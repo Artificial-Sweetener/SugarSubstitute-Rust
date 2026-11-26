@@ -82,6 +82,7 @@ pub(super) enum Observation {
     Zoom(crate::canvas_zoom_diagnostic::Record),
     Preview(crate::canvas_preview_diagnostic::Record),
     Selection(crate::canvas_selection_diagnostic::Record),
+    Refinement(crate::canvas_refinement_diagnostic::Record),
     Motion(crate::canvas_motion_diagnostic::Record),
     Bulk(sugarsubstitute_desktop::bulk_channel_diagnostic::Record),
     Present(sugarsubstitute_desktop::canvas_present_diagnostic::Record),
@@ -108,6 +109,7 @@ pub(super) struct Diagnostic {
     zoom_emitted: u16,
     preview_emitted: u16,
     selection_emitted: u16,
+    refinement_emitted: u16,
     motion_emitted: u16,
     bulk_emitted: u16,
     present_emitted: u16,
@@ -121,6 +123,8 @@ const ZOOM_RECORDS: u16 = 8192;
 const PREVIEW_RECORDS: u16 = 8192;
 /// Selection tier timings relayed per child run; a long session's later ones are discarded.
 const SELECTION_RECORDS: u16 = 8192;
+/// Refinement timings relayed per child run; a long session's later ones are discarded.
+const REFINEMENT_RECORDS: u16 = 8192;
 /// Settled camera motions relayed per child run; a long session's later ones are discarded.
 const MOTION_RECORDS: u16 = 8192;
 /// Bulk channel refusals relayed per child run; a page can provoke them, so later ones are
@@ -151,6 +155,7 @@ impl Diagnostic {
             zoom_emitted: 0,
             preview_emitted: 0,
             selection_emitted: 0,
+            refinement_emitted: 0,
             motion_emitted: 0,
             bulk_emitted: 0,
             present_emitted: 0,
@@ -228,6 +233,13 @@ impl Diagnostic {
                         if self.selection_emitted < SELECTION_RECORDS {
                             self.selection_emitted += 1;
                             emit(Observation::Selection(record));
+                        }
+                    } else if let Some(record) = crate::canvas_refinement_diagnostic::Record::parse(
+                        &self.bytes[..self.length],
+                    ) {
+                        if self.refinement_emitted < REFINEMENT_RECORDS {
+                            self.refinement_emitted += 1;
+                            emit(Observation::Refinement(record));
                         }
                     } else if let Some(record) =
                         crate::canvas_motion_diagnostic::Record::parse(&self.bytes[..self.length])

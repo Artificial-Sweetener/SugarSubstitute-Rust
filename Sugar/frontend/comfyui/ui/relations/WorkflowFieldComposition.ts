@@ -39,6 +39,7 @@ import { unsavedWorkWords } from '../core/session_notice/UnsavedWorkNotice.js';
 import { EmbeddedCanvasConnection } from '../core/embedded/EmbeddedCanvasConnection.js';
 import type { MemoryBudgetRegistry } from '../core/memory/MemoryBudgetRegistry.js';
 import { MemoryBudgetSettings } from '../settings/MemoryBudgetSettings.js';
+import { CanvasRendererSettings } from '../settings/CanvasRendererSettings.js';
 import type { SettingsWorkspaceRoute } from '../settings/SettingsWorkspaceRoute.js';
 import {
   WhatsNewPresenter,
@@ -198,6 +199,7 @@ export function createWorkflowFieldHost(options: WorkflowFieldHostOptions): {
         backend,
         updateReport,
         fileChoice,
+        canvasRenderer: () => new CanvasRendererSettings(options.app),
         sessionNotice: {
           notSaved: (lost) => {
             const words = unsavedWorkWords(lost);

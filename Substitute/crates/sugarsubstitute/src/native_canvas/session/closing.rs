@@ -134,6 +134,7 @@ impl Session {
         if let Some(job) = &self.device_job {
             job.cancel();
         }
+        self.listing.cancel();
         if let Some(job) = &self.loading {
             #[cfg(feature = "native-composition")]
             if let Some(owner) = &job.acquirer {

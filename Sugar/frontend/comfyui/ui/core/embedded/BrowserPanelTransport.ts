@@ -22,6 +22,7 @@ import type { ReleaseNotesClientMessage } from './ReleaseNotesRuntime.js';
 import type { BackendClientMessage } from './BackendRuntime.js';
 import type { UpdateReportClientMessage } from './UpdateReportRuntime.js';
 import type { FileChoiceClientMessage } from './FileChoiceRuntime.js';
+import type { CanvasRendererClientMessage } from './CanvasRendererRuntime.js';
 import type {
   LinedSessionNoticeClientMessage,
   SessionNoticeClientMessage,
@@ -43,7 +44,8 @@ export interface BrowserPanelTransport {
       | LinedSessionNoticeClientMessage
       | BackendClientMessage
       | UpdateReportClientMessage
-      | FileChoiceClientMessage,
+      | FileChoiceClientMessage
+      | CanvasRendererClientMessage,
   ): void;
   subscribe(receive: (value: unknown) => void): () => void;
 }

@@ -118,6 +118,8 @@ pub enum StartupObservationKind {
     PanelMessage,
     /// A memory protocol message.
     MemoryMessage,
+    /// A canvas renderer protocol message.
+    CanvasRendererMessage,
     /// An updates protocol message.
     UpdatesMessage,
     /// A release notes protocol message.
@@ -181,6 +183,7 @@ closed_tokens!(StartupObservationKind {
     MainRevealed,
     PanelMessage,
     MemoryMessage,
+    CanvasRendererMessage,
     UpdatesMessage,
     ReleaseNotesMessage,
     SessionNoticeMessage,

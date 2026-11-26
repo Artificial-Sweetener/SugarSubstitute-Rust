@@ -1014,6 +1014,13 @@ disposition = "fixture"
 rationale = "Capture only isolated formatter output to prove the relayed preview timing record's fixed fields and its refusal of other targets, schemas and values."
 
 [[records]]
+path = "crates/sugarsubstitute/src/canvas_refinement_diagnostic/tests.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:6155a34f1253b69549a7cc66e2b1db0d9b832a08a8705527dce1e9b853cc1583"
+disposition = "fixture"
+rationale = "Capture only isolated formatter output to prove the relayed canvas refinement record's fixed fields and its refusal of other targets, schemas and values."
+
+[[records]]
 path = "crates/sugarsubstitute/src/canvas_selection_diagnostic/tests.rs"
 owner = "sugarsubstitute"
 source_sha256 = "sha256:e3c14238d6a6b1166c107b72beb18038c7b36933900ca2fe700ba30386c02774"

@@ -38,6 +38,7 @@ import { isFileDragHostMessage } from '../FileDragValidation.generated.js';
 import { isBackendStateMessage } from '../BackendValidation.generated.js';
 import { isUpdateReportStateMessage } from '../UpdateReportValidation.generated.js';
 import { isFileChoiceHostMessage } from '../FileChoiceValidation.generated.js';
+import { isCanvasRendererStateMessage } from '../CanvasRendererValidation.generated.js';
 import { isSessionNoticeHostMessage as isLinedSessionNoticeHostMessage } from '../SessionNoticeV2Validation.generated.js';
 import { discoverCanvasSurface } from '../CanvasSurfaceDiscovery.js';
 import type { ConformanceExchange, HostConformanceReport } from './HostConformance.js';
@@ -171,6 +172,7 @@ function declaredMessage(message: unknown, declared: DeclaredHost | null): boole
     (isBackendStateMessage(message) && declared.serves(HOST_PROTOCOLS.backend)) ||
     (isUpdateReportStateMessage(message) && declared.serves(HOST_PROTOCOLS.updateReport)) ||
     (isFileChoiceHostMessage(message) && declared.serves(HOST_PROTOCOLS.fileChoice)) ||
+    (isCanvasRendererStateMessage(message) && declared.serves(HOST_PROTOCOLS.canvasRenderer)) ||
     (isLinedSessionNoticeHostMessage(message) &&
       declared.serves(HOST_PROTOCOLS.sessionNotice) &&
       declared.declares(HOST_CAPABILITIES.noticeLines))

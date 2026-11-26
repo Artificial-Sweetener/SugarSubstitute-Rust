@@ -7,7 +7,12 @@ use sugarsubstitute_image_gpu::AdapterCatalog;
 
 impl Session {
     pub(super) fn initialize_gpu(&mut self) -> Result<(), Box<dyn Error>> {
-        if self.gpu_ready || self.device_job.is_some() || !self.device_pending || !self.gpu_admitted
+        // One discovery at a time: a listing for the device setting finishes first.
+        if self.gpu_ready
+            || self.device_job.is_some()
+            || self.listing.in_flight()
+            || !self.device_pending
+            || !self.gpu_admitted
         {
             return Ok(());
         }

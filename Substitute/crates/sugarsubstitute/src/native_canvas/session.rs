@@ -5,6 +5,7 @@ mod acknowledgement;
 #[cfg(feature = "native-composition")]
 pub(crate) mod acquisition;
 mod activity;
+mod adapters;
 mod attachment;
 mod backdrop;
 mod backing;
@@ -212,6 +213,8 @@ pub(crate) struct Session {
     starting_owner: Option<ExecutionOwner>,
     initializing: Option<OwnedJob<(Resources, Scene), WorkError>>,
     device_job: Option<OwnedJob<Option<Arc<GpuDevice>>, WorkError>>,
+    /// The one adapter listing the device setting asked for, and what it found.
+    listing: adapters::Listing,
     #[cfg(all(windows, feature = "native-composition"))]
     host_graphics_job:
         Option<OwnedJob<Arc<sugarsubstitute_desktop::canvas::CanvasGraphics>, WorkError>>,
@@ -301,6 +304,8 @@ pub(crate) struct Session {
     motion: Option<zoom::MotionWatch>,
     /// The current source selection being timed until each backing tier shows.
     selection_watch: Option<crate::canvas_selection_diagnostic::SelectionWatch>,
+    /// The settled camera motion being timed until its finished detail shows.
+    refinement: Option<crate::canvas_refinement_diagnostic::RefinementWatch>,
     input_observed: Duration,
     expose_pending: bool,
     drawable: bool,
@@ -383,6 +388,7 @@ impl Session {
             starting_owner: None,
             initializing: None,
             device_job: None,
+            listing: adapters::Listing::default(),
             #[cfg(all(windows, feature = "native-composition"))]
             host_graphics_job: None,
             #[cfg(all(windows, feature = "native-composition"))]
@@ -455,6 +461,7 @@ impl Session {
             pacing: PresentationPacer::new(Duration::from_nanos(16_666_667))?,
             motion: None,
             selection_watch: None,
+            refinement: None,
             input_observed: Duration::ZERO,
             expose_pending: false,
             drawable: true,

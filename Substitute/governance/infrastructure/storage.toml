@@ -4345,7 +4345,7 @@ rationale = "An owned temporary session directory is inspected for saved archive
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:9e1e3e0a8dd07c0e77cf473ee37a7451c94c4ae68af7c80b799e1443a47c72db"
+source_sha256 = "sha256:428b48e888a4a32b119d5b53c553fc76bd49d1882585d7bd46a727205d46e635"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary cache anchors exercise the embedded canvas lifetime without accessing user storage."
@@ -4441,7 +4441,7 @@ rationale = "Read the bridge scripts, the host's recorded conformance answers an
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:81f4abda11476204c1583b761546f6c5db1995a48c54d7a5d792d7537bb08c99"
+source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
 capabilities = ["node:fs", "readFileSync"]
 disposition = "fixture"
 rationale = "Read the injected transport and protocol-policy bootstrap sources for executable envelope and custody regression tests."

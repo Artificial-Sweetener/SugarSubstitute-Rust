@@ -24,6 +24,8 @@ mod canvas_preparation_diagnostic;
 #[cfg(all(windows, any(feature = "native-composition", feature = "windows-native-host")))]
 mod canvas_preview_diagnostic;
 #[cfg(windows)]
+mod canvas_refinement_diagnostic;
+#[cfg(windows)]
 mod canvas_selection_diagnostic;
 #[cfg(all(windows, any(feature = "native-composition", feature = "windows-native-host")))]
 mod canvas_surface_diagnostic;

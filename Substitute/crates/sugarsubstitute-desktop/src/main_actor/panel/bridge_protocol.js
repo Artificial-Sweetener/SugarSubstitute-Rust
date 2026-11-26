@@ -17,6 +17,7 @@
   const updateReportRequests = ['watch', 'open'];
   const fileChoiceRequests = ['open', 'save'];
   const fileChoiceAnswers = ['chosen', 'dismissed', 'failed'];
+  const canvasRendererReports = ['watch', 'preference'];
   const requestTypes = ['context.request', 'source.request', 'geometry.request', 'edit.request',
     'workflow.request', 'surface.capabilities.request', 'surface.viewport.request',
     'surface.presentation.request', 'surface.prepare', 'surface.geometry', 'surface.select',
@@ -28,7 +29,8 @@
   const versions = value =>
     ['sugarcubes.updates', 'sugarcubes.session-notice'].includes(value.protocol) ? [1, 2] :
     ['sugarcubes.host', 'sugarcubes.memory', 'sugarcubes.release-notes', 'sugarcubes.file-drag',
-      'sugarcubes.backend', 'sugarcubes.update-report', 'sugarcubes.file-choice']
+      'sugarcubes.backend', 'sugarcubes.update-report', 'sugarcubes.file-choice',
+      'sugarcubes.canvas-renderer']
       .includes(value.protocol) ? [1] : [3];
   const speaks = value => versions(value).includes(value.version);
   const notification = value => value.protocol === 'sugarcubes.panel' ||
@@ -41,6 +43,7 @@
     value.protocol === 'sugarcubes.backend' && value.type === 'state' ||
     value.protocol === 'sugarcubes.update-report' && value.type === 'state' ||
     value.protocol === 'sugarcubes.file-choice' && fileChoiceAnswers.includes(value.type) ||
+    value.protocol === 'sugarcubes.canvas-renderer' && value.type === 'state' ||
     value.protocol === 'sugarcubes.canvas' && value.requestId === 0 &&
     ['surface.presentation.changed', 'surface.camera.changed', 'source.changed', 'edit.changed']
       .includes(value.type);
@@ -69,7 +72,8 @@
       value.protocol === 'sugarcubes.session-notice' && noticeRequests.includes(value.type) ||
       value.protocol === 'sugarcubes.backend' && backendRequests.includes(value.type) ||
       value.protocol === 'sugarcubes.update-report' && updateReportRequests.includes(value.type) ||
-      value.protocol === 'sugarcubes.file-choice' && fileChoiceRequests.includes(value.type),
+      value.protocol === 'sugarcubes.file-choice' && fileChoiceRequests.includes(value.type) ||
+      value.protocol === 'sugarcubes.canvas-renderer' && canvasRendererReports.includes(value.type),
     speaks,
     // A newer control message replaces a queued one of the same protocol and type, except an
     // update check or restart, a release notes load or a file choice: the host answers each by

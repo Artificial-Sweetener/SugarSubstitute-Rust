@@ -47,6 +47,7 @@ mod main_backend_page;
 #[cfg(any(target_os = "windows", test))]
 mod main_bulk;
 mod main_canvas_native;
+mod main_canvas_renderer_contract;
 #[cfg(any(target_os = "windows", test))]
 mod main_caption;
 mod main_caption_contract;
@@ -233,6 +234,7 @@ pub use main_canvas_native::{
     CanvasNativeNotification, CanvasNativeObservation, CanvasNativeReply, CanvasNativeReplyError,
     CanvasNativeRequestStorage,
 };
+pub use main_canvas_renderer_contract::{CanvasRendererCommand, CanvasRendererObservation};
 pub use main_environment::{MainEnvironmentError, MainEnvironmentFacts};
 pub use main_hosting::MainHosting;
 pub use main_memory_contract::{MemoryCommand, MemoryObservation};

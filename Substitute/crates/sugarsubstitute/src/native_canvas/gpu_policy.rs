@@ -30,6 +30,15 @@ pub(crate) enum GpuRequest {
 }
 
 impl EmbeddedGpuPolicy {
+    /// The device value the page's setting names this policy by.
+    #[cfg_attr(not(all(windows, feature = "native-composition")), allow(dead_code))]
+    pub(crate) fn value(self) -> String {
+        match self {
+            Self::Cpu => "cpu".to_owned(),
+            Self::Adapter(key) => key.to_string(),
+        }
+    }
+
     /// Session request for this policy, or none when it always presents CPU frames.
     #[cfg_attr(not(all(windows, feature = "native-composition")), allow(dead_code))]
     pub(crate) const fn request(self) -> Option<GpuRequest> {
@@ -59,6 +68,16 @@ pub(crate) fn embedded_policy(
             .map(EmbeddedGpuPolicy::Adapter)
             .map_err(|_| "unrecognized_renderer_preference"),
     }
+}
+
+/// Interpret the device the page's setting states: `cpu` or an adapter selector. Anything else,
+/// including the page's own word for no choice, leaves the device to the stored preference.
+#[cfg_attr(not(all(windows, feature = "native-composition")), allow(dead_code))]
+pub(crate) fn stated_policy(value: &str) -> Option<EmbeddedGpuPolicy> {
+    if value == "cpu" {
+        return Some(EmbeddedGpuPolicy::Cpu);
+    }
+    value.parse().ok().map(EmbeddedGpuPolicy::Adapter)
 }
 
 /// Select the embedded canvas adapter from one discovery result.
@@ -96,6 +115,21 @@ mod tests {
             luid: None,
             shared_textures: false,
         }
+    }
+
+    #[test]
+    fn a_stated_device_is_cpu_or_an_adapter_and_anything_else_states_nothing()
+    -> Result<(), Box<dyn std::error::Error>> {
+        assert_eq!(stated_policy("cpu"), Some(EmbeddedGpuPolicy::Cpu));
+        let card = EmbeddedGpuPolicy::Adapter("vulkan:10de:2b85".parse()?);
+        assert_eq!(stated_policy("vulkan:10de:2b85"), Some(card));
+        for text in ["default", "", "dx12:10de:2b85", "GPU", "vulkan:10de"] {
+            assert_eq!(stated_policy(text), None);
+        }
+        // A policy's value is the text that states it.
+        assert_eq!(stated_policy(&card.value()), Some(card));
+        assert_eq!(EmbeddedGpuPolicy::Cpu.value(), "cpu");
+        Ok(())
     }
 
     #[test]

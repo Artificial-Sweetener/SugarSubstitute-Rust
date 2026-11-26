@@ -31,6 +31,8 @@ impl Session {
         if self.deferred_retirement.is_none() {
             self.consume_device()?;
         }
+        self.consume_adapters();
+        self.discover_adapters()?;
         #[cfg(all(windows, feature = "native-composition"))]
         if self.deferred_retirement.is_none() {
             self.consume_host_graphics()?;
@@ -289,6 +291,7 @@ impl Session {
         let preview_pending = false;
         if self.initializing.is_some()
             || self.device_job.is_some()
+            || self.listing.in_flight()
             || graphics_in_flight
             || drag_out_in_flight
             || self.loading.is_some()

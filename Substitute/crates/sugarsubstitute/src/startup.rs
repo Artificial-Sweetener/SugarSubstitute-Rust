@@ -11,6 +11,10 @@
 mod backend_port;
 #[cfg(windows)]
 mod canvas;
+#[cfg(all(windows, any(feature = "windows-native-host", test)))]
+mod canvas_renderer;
+#[cfg(all(windows, any(feature = "windows-native-host", test)))]
+mod canvas_renderer_host;
 #[path = "startup/close_diagnostic.rs"]
 mod close_diagnostic;
 #[path = "startup/close_save.rs"]
@@ -123,6 +127,9 @@ pub struct StartupHost<B: StartupBackend> {
     /// The application memory budget, governing once a canvas exists.
     #[cfg(all(windows, any(feature = "windows-native-host", test)))]
     memory: Option<memory::MemoryGovernor>,
+    /// The page's canvas device preference and the device state it is owed.
+    #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+    canvas_renderer: canvas_renderer::RendererPage,
     /// The page's update state and its check and restart answers.
     #[cfg(all(windows, any(feature = "windows-native-host", test)))]
     updates: updates_page::UpdatesPage,
@@ -242,6 +249,8 @@ impl<B: StartupBackend> StartupHost<B> {
             canvas: None,
             #[cfg(all(windows, any(feature = "windows-native-host", test)))]
             memory: None,
+            #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+            canvas_renderer: canvas_renderer::RendererPage::default(),
             #[cfg(all(windows, any(feature = "windows-native-host", test)))]
             updates: updates_page::UpdatesPage::new()?,
             #[cfg(all(windows, any(feature = "windows-native-host", test)))]

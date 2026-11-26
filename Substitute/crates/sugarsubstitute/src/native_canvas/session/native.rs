@@ -433,6 +433,7 @@ impl Session {
         self.document.display_evidence = Some(evidence);
         if native_acknowledged {
             self.note_selection_shown(evidence.source_revision, evidence.tier);
+            self.note_refinement_shown(evidence.tier);
         }
         if native_acknowledged
             && self.first_image_queue_latency.is_none()

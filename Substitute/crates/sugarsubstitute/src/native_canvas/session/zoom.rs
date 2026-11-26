@@ -89,6 +89,25 @@ impl Session {
         }
     }
 
+    /// Record when a settled camera motion's finished detail reaches the screen, with the
+    /// navigation frames shown while it was awaited.
+    pub(super) fn note_refinement_shown(&mut self, tier: BackingTier) {
+        match tier {
+            BackingTier::Detail => {
+                let now = self.navigation_time();
+                if let Some(watch) = self.refinement.take() {
+                    watch.detail_shown(now).emit();
+                }
+            }
+            BackingTier::Navigation => {
+                if let Some(watch) = &mut self.refinement {
+                    watch.navigation_shown();
+                }
+            }
+            BackingTier::Fallback => {}
+        }
+    }
+
     /// Measure each camera motion: open a presentation window when the camera starts to move,
     /// and record what it presented once it settles and no frame is still in flight.
     pub(super) fn observe_motion(&mut self) -> Result<(), Box<dyn Error>> {
@@ -96,6 +115,8 @@ impl Session {
         let moving = self.document.tools.navigation().resampling();
         match self.motion {
             None if moving => {
+                // A new motion supersedes the refinement of the last one.
+                self.refinement = None;
                 let detail = self
                     .rendering
                     .as_ref()
@@ -111,6 +132,8 @@ impl Session {
                     return Ok(());
                 }
                 self.motion = None;
+                self.refinement =
+                    Some(crate::canvas_refinement_diagnostic::RefinementWatch::start(now));
                 let Some(window) = self.pacing.end_window() else { return Ok(()) };
                 #[cfg(all(
                     windows,

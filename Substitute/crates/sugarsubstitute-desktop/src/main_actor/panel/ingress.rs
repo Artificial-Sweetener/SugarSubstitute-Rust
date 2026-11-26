@@ -16,6 +16,7 @@ pub(in crate::main_actor) enum Ingress {
     Updates(crate::UpdatesObservation),
     ReleaseNotes(crate::ReleaseNotesObservation),
     SessionNotice(crate::SessionNoticeObservation),
+    CanvasRenderer(crate::CanvasRendererObservation),
     /// A backend watch or retry, which this adapter answers itself from its recovery owner.
     Backend {
         message: sugarsubstitute_contracts::host_backend::BackendClientMessage,
@@ -147,6 +148,14 @@ impl MainActor {
             crate::main_panel_ingress::ClientMessage::FileChoice(message) => {
                 Ingress::FileChoice { message, claim }
             }
+            crate::main_panel_ingress::ClientMessage::CanvasRenderer(message) => {
+                Ingress::CanvasRenderer(crate::CanvasRendererObservation::new(
+                    self.identity(),
+                    message,
+                    lease,
+                    claim,
+                ))
+            }
             crate::main_panel_ingress::ClientMessage::Native(request) => {
                 Ingress::Native(crate::CanvasNativeObservation::new(
                     self.identity(),
@@ -179,6 +188,9 @@ impl MainActor {
             Ingress::Updates(observation) => DesktopStartupObservation::UpdatesMessage(observation),
             Ingress::ReleaseNotes(observation) => {
                 DesktopStartupObservation::ReleaseNotesMessage(observation)
+            }
+            Ingress::CanvasRenderer(observation) => {
+                DesktopStartupObservation::CanvasRendererMessage(observation)
             }
             Ingress::SessionNotice(observation) => {
                 DesktopStartupObservation::SessionNoticeMessage(observation)

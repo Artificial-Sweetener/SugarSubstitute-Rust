@@ -55,6 +55,9 @@ impl HostProtocol {
     /// `sugarcubes.file-drag` version 1: the names of files dragged over the window, which the
     /// page cannot read before the drop.
     pub const FILE_DRAG: Self = Self { name: "sugarcubes.file-drag", version: 1 };
+    /// `sugarcubes.canvas-renderer` version 1: the device the person chose for the host's
+    /// canvas, and the devices the host can draw it on.
+    pub const CANVAS_RENDERER: Self = Self { name: "sugarcubes.canvas-renderer", version: 1 };
 
     /// Borrow the protocol's message name.
     pub const fn name(self) -> &'static str {

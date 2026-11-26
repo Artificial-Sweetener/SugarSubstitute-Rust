@@ -47,6 +47,10 @@ import {
 } from '../update_report/HostUpdateReportLink.js';
 import { HostFileDragLink } from '../file_drag/HostFileDragLink.js';
 import { HostFileChoiceLink, type HostFileChoice } from '../file_choice/HostFileChoiceLink.js';
+import {
+  HostCanvasRendererLink,
+  type CanvasRendererPreferences,
+} from '../canvas_renderer/HostCanvasRendererLink.js';
 
 /** Supply the browser lifetime without introducing another connection or preference owner. */
 export interface EmbeddedPanelOptions {
@@ -76,6 +80,8 @@ export interface EmbeddedPanelOptions {
   readonly updateReport?: UpdateReportWatcher;
   /** Gains the host's file dialog when the host declares `sugarcubes.file-choice`. */
   readonly fileChoice?: HostFileChoice;
+  /** Makes the owner of the canvas device choice when the host serves `sugarcubes.canvas-renderer`. */
+  readonly canvasRenderer?: () => CanvasRendererPreferences;
   connected(): boolean;
   subscribeConnection?(listener: (connected: boolean) => void): () => void;
   report(error: unknown): void;
@@ -94,6 +100,7 @@ export class EmbeddedPanelHost {
   #backend: HostBackendLink | null = null;
   #updateReport: HostUpdateReportLink | null = null;
   #fileChoice: HostFileChoiceLink | null = null;
+  #canvasRenderer: HostCanvasRendererLink | null = null;
   #stopHost: (() => void) | null = null;
   #timer: number | null = null;
 
@@ -183,6 +190,8 @@ export class EmbeddedPanelHost {
 
   /** Join each optional host protocol once the settled description declares it. */
   #joinHostServices(): void {
+    // First: the host must hear the canvas device before anything here uses the canvas.
+    this.#stateCanvasRenderer();
     this.#joinMemoryBudget();
     this.#watchHostUpdates();
     this.#watchHostReleaseNotes();
@@ -303,6 +312,26 @@ export class EmbeddedPanelHost {
     }
   }
 
+  /** Tell the host the chosen canvas device, and offer its devices, once it serves the protocol. */
+  #stateCanvasRenderer(): void {
+    if (
+      this.#canvasRenderer ||
+      !this.options.canvasRenderer ||
+      !this.options.host.read()?.serves(HOST_PROTOCOLS.canvasRenderer)
+    )
+      return;
+    try {
+      this.#canvasRenderer = new HostCanvasRendererLink(
+        this.transport,
+        this.options.canvasRenderer(),
+        this.options.report,
+      );
+      this.#canvasRenderer.start();
+    } catch (error: unknown) {
+      this.options.report(error);
+    }
+  }
+
   /** Join the desktop memory budget once the host declares that it serves it. */
   #joinMemoryBudget(): void {
     const host = this.options.host.read();
@@ -344,6 +373,8 @@ export class EmbeddedPanelHost {
     this.#backend = null;
     this.#updateReport?.dispose();
     this.#updateReport = null;
+    this.#canvasRenderer?.dispose();
+    this.#canvasRenderer = null;
     if (this.#fileChoice) this.options.fileChoice?.attach(null);
     this.#fileChoice?.dispose();
     this.#fileChoice = null;

@@ -28,6 +28,7 @@ mod close_save;
 mod comfy_source;
 #[cfg(feature = "native-composition")]
 pub(in crate::startup) mod session_source;
+mod start;
 #[cfg(feature = "native-composition")]
 mod surface;
 #[cfg(feature = "native-composition")]
@@ -60,6 +61,26 @@ pub(super) struct EmbeddedCanvas {
     scope: ScopeSpec,
     funding: CanvasFunding,
     session: Option<Session>,
+    /// The start the reveal armed, held until the page states its device or first uses the canvas.
+    armed: Option<start::Armed>,
+    /// The device the page stated before the session existed; none leaves the stored preference.
+    #[cfg_attr(
+        not(all(
+            windows,
+            any(feature = "native-composition", feature = "windows-native-host", test)
+        )),
+        allow(dead_code)
+    )]
+    stated: Option<EmbeddedGpuPolicy>,
+    /// Whether the page asked which adapters exist before there was a session to ask.
+    #[cfg_attr(
+        not(all(
+            windows,
+            any(feature = "native-composition", feature = "windows-native-host", test)
+        )),
+        allow(dead_code)
+    )]
+    adapters_requested: bool,
     #[cfg(feature = "native-composition")]
     input_directory: Option<PathBuf>,
     #[cfg(feature = "native-composition")]
@@ -171,6 +192,9 @@ impl EmbeddedCanvas {
             scope,
             funding,
             session: None,
+            armed: None,
+            stated: None,
+            adapters_requested: false,
             #[cfg(feature = "native-composition")]
             input_directory: None,
             #[cfg(feature = "native-composition")]
@@ -227,79 +251,6 @@ impl EmbeddedCanvas {
         identity: sugarsubstitute_contracts::startup::MainIdentity,
     ) -> Result<(), Box<dyn Error>> {
         self.surface.retire_navigation(identity, self.session.as_mut())
-    }
-
-    /// Start once on the application's existing executor; a reload retains the same session.
-    /// The renderer policy is fixed for the session; an unavailable GPU presents CPU frames.
-    pub(super) fn start(
-        &mut self,
-        client: ExecutionClient,
-        locale: &str,
-        gpu: EmbeddedGpuPolicy,
-    ) -> Result<(), Box<dyn Error>> {
-        if self.cutoff.is_some() {
-            return Err("Application canvas has closed admission".into());
-        }
-        if self.session.is_some() {
-            return Ok(());
-        }
-        // Only the composition can present GPU frames; other hosts keep CPU presentation.
-        #[cfg(all(windows, feature = "native-composition"))]
-        let gpu = gpu.request();
-        #[cfg(not(all(windows, feature = "native-composition")))]
-        let gpu = {
-            let _ = gpu;
-            None
-        };
-        let config = Config {
-            gpu,
-            capture: false,
-            verify_native: false,
-            cache: sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
-                &self.anchor,
-            )
-            .user(),
-            initial: InitialSource::AwaitHost,
-            locale: locale.to_owned(),
-            extent: Extent::new(1, 1)?,
-            maximum_extent: self.funding.maximum_extent,
-            retained_document_bytes: self.funding.retained_document_bytes,
-        };
-        let mut session =
-            Session::new(config, self.health.clone(), self.clock.clone(), self.jobs.clone())?;
-        #[cfg(all(windows, feature = "native-composition"))]
-        session.attach_composition_surface()?;
-        #[cfg(not(all(windows, feature = "native-composition")))]
-        session.attach_cpu_surface()?;
-        session.input(Input::Drawable(false))?;
-        #[cfg(feature = "native-composition")]
-        if let Some(limit) = self.retained_limit {
-            session.set_retained_limit(limit);
-        }
-        #[cfg(feature = "native-composition")]
-        if let Some(hertz) = self.display {
-            session.input(Input::DisplayRefresh(hertz))?;
-        }
-        #[cfg(feature = "native-composition")]
-        {
-            let directory = self.input_directory.clone().unwrap_or_else(|| {
-                sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
-                    &self.anchor,
-                )
-                .user()
-                .join(INPUT_DOCUMENTS)
-            });
-
-            self.surface.retained_bases =
-                Some(crate::input_documents::bases::RetainedBases::new(&directory));
-            session.persist_inputs(
-                crate::input_documents::InputDocumentStore::new(directory)?,
-                self.input_plan.clone(),
-            );
-        }
-        self.session = Some(session);
-        let runtime = Runtime::shared(client, self.scope)?;
-        self.session.as_mut().ok_or("Application canvas disappeared")?.start_runtime(runtime)
     }
 
     /// Bound retained output documents to the memory budget's native allowance, in bytes.
@@ -362,6 +313,7 @@ impl EmbeddedCanvas {
         claim: sugarsubstitute_contracts::execution::MemoryClaim,
         storage: sugarsubstitute_desktop::CanvasNativeRequestStorage,
     ) -> Result<(), Box<dyn Error>> {
+        self.start_armed()?;
         self.admit_composition_gpu();
         let edit = matches!(
             request,
@@ -391,6 +343,7 @@ impl EmbeddedCanvas {
         allocation: Option<sugarsubstitute_desktop::canvas::placement::WebViewAllocation>,
         claim: sugarsubstitute_contracts::execution::MemoryClaim,
     ) -> Result<(), Box<dyn Error>> {
+        self.start_armed()?;
         self.admit_composition_gpu();
         match message {
             sugarsubstitute_contracts::canvas_surface::CanvasSurfaceMessage::Cancel {

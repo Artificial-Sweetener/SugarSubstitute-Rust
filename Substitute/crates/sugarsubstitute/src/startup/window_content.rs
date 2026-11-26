@@ -260,7 +260,7 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
                         );
                         crate::native_canvas::gpu_policy::EmbeddedGpuPolicy::Cpu
                     });
-                canvas.start(self.execution.client()?, locale, policy)?;
+                canvas.arm(self.execution.client()?, locale, policy)?;
             }
             #[cfg(feature = "k1-native-qualification")]
             self.child.preview_after_main_revealed(identity, startup.session());
@@ -274,6 +274,10 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
         }
         #[cfg(all(windows, any(feature = "windows-native-host", test)))]
         if let Some(command) = self.memory.as_mut().and_then(memory::MemoryGovernor::take_command) {
+            return Ok(Some(command));
+        }
+        #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+        if let Some(command) = self.canvas_renderer.take_command() {
             return Ok(Some(command));
         }
         #[cfg(all(windows, any(feature = "windows-native-host", test)))]

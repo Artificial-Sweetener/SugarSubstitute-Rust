@@ -288,7 +288,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:ad5e81214e35da41366907d554797b9b6cdbdf62f29acea04337e9beb88cef14"
+source_sha256 = "sha256:414f8757fb7462bb143d3a89b3bc5de4a2cd239df92eb3955878c2256fce9f64"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -904,7 +904,7 @@ rationale = "Accept --record to save the conformance kit's transcript as this ho
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:81f4abda11476204c1583b761546f6c5db1995a48c54d7a5d792d7537bb08c99"
+source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
 capabilities = ["arguments"]
 rationale = "Accept an optional source fixture path to prove regressions against the prior transport implementation."
 

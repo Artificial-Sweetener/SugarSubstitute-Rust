@@ -7,6 +7,7 @@ use sugarsubstitute_contracts::{
     canvas_native::CanvasNativeRequest,
     canvas_surface::CanvasSurfaceMessage,
     host_backend::BackendClientMessage,
+    host_canvas_renderer::CanvasRendererClientMessage,
     host_file_choice::FileChoiceClientMessage,
     host_release_notes::ReleaseNotesClientMessage,
     host_session_notice::SessionNoticeClientMessage,
@@ -156,6 +157,7 @@ pub(crate) enum ClientMessage {
     Backend(BackendClientMessage),
     UpdateReport(UpdateReportClientMessage),
     FileChoice(FileChoiceClientMessage),
+    CanvasRenderer(CanvasRendererClientMessage),
 }
 
 impl ClientMessage {
@@ -169,7 +171,8 @@ impl ClientMessage {
             | Self::SessionNotice(_)
             | Self::Backend(_)
             | Self::UpdateReport(_)
-            | Self::FileChoice(_) => Lane::Control,
+            | Self::FileChoice(_)
+            | Self::CanvasRenderer(_) => Lane::Control,
             Self::Surface(CanvasSurfaceMessage::Cancel { .. }) => Lane::Cancellation,
             Self::Surface(_) | Self::Native(_) => Lane::Ordinary,
         }
@@ -185,7 +188,8 @@ impl ClientMessage {
             | Self::SessionNotice(_)
             | Self::Backend(_)
             | Self::UpdateReport(_)
-            | Self::FileChoice(_) => None,
+            | Self::FileChoice(_)
+            | Self::CanvasRenderer(_) => None,
             Self::Surface(CanvasSurfaceMessage::Request(value)) => Some(value.request_id()),
             Self::Surface(CanvasSurfaceMessage::Discovery(value)) => Some(value.request_id()),
             Self::Surface(CanvasSurfaceMessage::Presentation(value)) => Some(value.request_id()),
@@ -254,6 +258,9 @@ pub(crate) fn decode_payload(payload: &str, session: &PanelSession) -> Option<Cl
     }
     if let Ok(message) = FileChoiceClientMessage::decode(payload.as_bytes()) {
         return (message.session() == session).then_some(ClientMessage::FileChoice(message));
+    }
+    if let Ok(message) = CanvasRendererClientMessage::decode(payload.as_bytes()) {
+        return (message.session() == session).then_some(ClientMessage::CanvasRenderer(message));
     }
     let request = CanvasNativeRequest::decode(payload.as_bytes()).ok()?;
     (request.session() == session).then_some(ClientMessage::Native(request))
@@ -496,6 +503,27 @@ mod tests {
             assert!(decode_payload(&request, &other).is_none());
         }
         let state = r#"{"protocol":"sugarcubes.update-report","version":1,"session":"session-12345678","type":"state","revision":1,"available":true}"#;
+        assert!(decode_payload(state, &session).is_none(), "a page never sends the host's state");
+        Ok(())
+    }
+
+    #[test]
+    fn canvas_renderer_messages_ride_the_control_lane_for_their_own_session_only()
+    -> Result<(), Box<dyn Error>> {
+        let session = PanelSession::new("session-12345678".into())?;
+        let other = PanelSession::new("session-87654321".into())?;
+        for (kind, extra) in [("watch", ""), ("preference", r#","value":"vulkan:10de:2b85""#)] {
+            let request = format!(
+                r#"{{"protocol":"sugarcubes.canvas-renderer","version":1,"session":"session-12345678","type":"{kind}"{extra}}}"#
+            );
+            let message =
+                decode_payload(&request, &session).ok_or("Canvas renderer message was inert")?;
+            assert!(matches!(&message, ClientMessage::CanvasRenderer(_)));
+            assert_eq!(message.lane(), Lane::Control);
+            assert_eq!(message.request_id(), None);
+            assert!(decode_payload(&request, &other).is_none());
+        }
+        let state = r#"{"protocol":"sugarcubes.canvas-renderer","version":1,"session":"session-12345678","type":"state","revision":1,"active":"cpu","fallback":"","choices":[]}"#;
         assert!(decode_payload(state, &session).is_none(), "a page never sends the host's state");
         Ok(())
     }

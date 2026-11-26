@@ -61,6 +61,8 @@ impl<B: StartupBackend> StartupHost<B> {
         #[cfg(all(windows, any(feature = "windows-native-host", test)))]
         self.govern_memory();
         #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+        self.present_canvas_renderer();
+        #[cfg(all(windows, any(feature = "windows-native-host", test)))]
         if let Err(error) = self.refresh_updates() {
             tracing::warn!(operation = "updates_state", %error,
                 "The page's update state could not be funded; it keeps the previous state");
@@ -187,6 +189,10 @@ impl<B: StartupBackend> StartupHost<B> {
                 };
                 #[cfg(all(windows, any(feature = "windows-native-host", test)))]
                 let Some(observation) = self.observe_memory(observation)? else {
+                    return Ok(());
+                };
+                #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+                let Some(observation) = self.observe_canvas_renderer(observation)? else {
                     return Ok(());
                 };
                 #[cfg(all(windows, any(feature = "windows-native-host", test)))]

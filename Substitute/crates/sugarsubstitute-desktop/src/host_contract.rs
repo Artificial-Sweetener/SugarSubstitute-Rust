@@ -358,6 +358,9 @@ pub enum DesktopStartupCommand {
     /// Deliver a release notes state, open request or answer to the current top document; a
     /// newer state replaces an unsent older one, and nothing else is ever replaced.
     SendReleaseNotes(crate::ReleaseNotesCommand),
+    /// Deliver what the host's canvas offers and draws with to the current top document; a
+    /// newer state replaces an unsent older one.
+    SendCanvasRenderer(crate::CanvasRendererCommand),
     /// Deliver the notice the host owes about the session, or that it owes none, to the current
     /// top document; nothing is ever replaced.
     SendSessionNotice(crate::SessionNoticeCommand),
@@ -519,6 +522,8 @@ pub enum DesktopStartupObservation {
     UpdatesMessage(crate::UpdatesObservation),
     /// A bounded release notes request from the current native top-document context.
     ReleaseNotesMessage(crate::ReleaseNotesObservation),
+    /// A bounded canvas device preference or watch from the current native top-document context.
+    CanvasRendererMessage(crate::CanvasRendererObservation),
     /// A bounded session notice message from the current native top-document context.
     SessionNoticeMessage(crate::SessionNoticeObservation),
     /// The processes the current browser environment runs, for the memory budget's footprint.

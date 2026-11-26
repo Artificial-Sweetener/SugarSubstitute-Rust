@@ -55,6 +55,7 @@ pub(crate) fn observation_kind(observation: &DesktopStartupObservation) -> Start
         DesktopStartupObservation::MainRevealed(_) => Kind::MainRevealed,
         DesktopStartupObservation::PanelMessage(_) => Kind::PanelMessage,
         DesktopStartupObservation::MemoryMessage(_) => Kind::MemoryMessage,
+        DesktopStartupObservation::CanvasRendererMessage(_) => Kind::CanvasRendererMessage,
         DesktopStartupObservation::UpdatesMessage(_) => Kind::UpdatesMessage,
         DesktopStartupObservation::ReleaseNotesMessage(_) => Kind::ReleaseNotesMessage,
         DesktopStartupObservation::SessionNoticeMessage(_) => Kind::SessionNoticeMessage,

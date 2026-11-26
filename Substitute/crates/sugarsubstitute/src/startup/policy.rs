@@ -133,6 +133,7 @@ impl StartupPolicy {
                 DesktopStartupObservation::MainReloadRequested { .. }
                 | DesktopStartupObservation::PanelMessage(_)
                 | DesktopStartupObservation::MemoryMessage(_)
+                | DesktopStartupObservation::CanvasRendererMessage(_)
                 | DesktopStartupObservation::UpdatesMessage(_)
                 | DesktopStartupObservation::ReleaseNotesMessage(_)
                 | DesktopStartupObservation::SessionNoticeMessage(_)
@@ -208,6 +209,9 @@ impl StartupPolicy {
                 session.is_some_and(|session| observed.identity() == self.identity(session))
             }
             DesktopStartupObservation::MemoryMessage(observed) => {
+                session.is_some_and(|session| observed.identity() == self.identity(session))
+            }
+            DesktopStartupObservation::CanvasRendererMessage(observed) => {
                 session.is_some_and(|session| observed.identity() == self.identity(session))
             }
             DesktopStartupObservation::UpdatesMessage(observed) => {

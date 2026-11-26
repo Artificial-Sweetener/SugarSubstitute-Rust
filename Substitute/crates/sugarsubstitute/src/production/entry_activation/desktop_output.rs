@@ -229,6 +229,7 @@ impl DesktopOutput {
                     diagnostic::Observation::Zoom(record) => record.relay(self.run),
                     diagnostic::Observation::Preview(record) => record.relay(self.run),
                     diagnostic::Observation::Selection(record) => record.relay(self.run),
+                    diagnostic::Observation::Refinement(record) => record.relay(self.run),
                     diagnostic::Observation::Motion(record) => record.relay(self.run),
                     diagnostic::Observation::Bulk(record) => {
                         diagnostic::bulk::relay(self.run, record);

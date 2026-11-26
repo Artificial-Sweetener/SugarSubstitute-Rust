@@ -313,6 +313,11 @@ impl Session {
             source_stats_before: None,
         }) {
             Ok(job) => {
+                if tier == BackingTier::Detail
+                    && let Some(watch) = &mut self.refinement
+                {
+                    watch.detail_submitted();
+                }
                 self.rendering = Some(Rendering {
                     job,
                     document: identity,

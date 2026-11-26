@@ -137,3 +137,99 @@ fn closing_before_start_never_admits_a_new_canvas_scope() -> Result<(), Box<dyn 
     canvas.finish()?;
     Ok(())
 }
+
+/// The session's renderer is fixed when it is created, so a composition-hosted canvas waits for
+/// its page to state the person's device before it starts.
+#[cfg(windows)]
+#[test]
+fn an_armed_canvas_starts_with_the_device_its_page_states_and_keeps_it()
+-> Result<(), Box<dyn Error>> {
+    use crate::native_canvas::gpu_policy::EmbeddedGpuPolicy;
+    let waits = cfg!(feature = "native-composition");
+    let card = EmbeddedGpuPolicy::Adapter("vulkan:10de:2b85".parse()?);
+    for stated in [Some(EmbeddedGpuPolicy::Cpu), Some(card), None] {
+        let directory = tempfile::tempdir()?;
+        let clock = Arc::new(TestClock);
+        let wake = Arc::new(Wake::default());
+        // A session that asks for a graphics card reserves more than the default test capacity.
+        let mut owner = ExecutionOwner::with_memory_capacity(
+            clock.clone(),
+            wake.clone(),
+            NonZeroU64::new(1024 * 1024 * 1024).ok_or("Capacity absent")?,
+        )?;
+        let client = owner.client();
+        let mut canvas = EmbeddedCanvas::new(
+            directory.path().to_path_buf(),
+            DiagnosticHealth::fixture(),
+            clock,
+            JobSequence::new(),
+            ScopeSpec { id: ScopeId::new(1)?, deadline: None },
+            funding()?,
+        );
+        // The stored preference is the other device, so the stated one is what decides.
+        let stored = if stated == Some(card) { EmbeddedGpuPolicy::Cpu } else { card };
+        canvas.arm(client.clone(), "en", stored)?;
+        assert_eq!(canvas.session.is_none(), waits);
+        assert!(
+            canvas.renderer_status().is_none(),
+            "nothing is offered before adapters are listed"
+        );
+        canvas.prefer_renderer(stated)?;
+        let requested =
+            canvas.session.as_ref().ok_or("Canvas session absent")?.requested_renderer();
+        if waits {
+            assert_eq!(requested, stated.unwrap_or(stored));
+        }
+        // A device stated after the session exists, a second reveal and a second statement
+        // change nothing: the page states its device again at the next start.
+        canvas.prefer_renderer(Some(stored))?;
+        canvas.arm(client.clone(), "en", stored)?;
+        assert!(canvas.armed.is_none());
+        let session = canvas.session.as_ref().ok_or("Canvas session absent")?;
+        assert_eq!(session.requested_renderer(), requested);
+        let cutoff = Moment::from_nanos(15_000_000_000);
+        canvas.close_until(cutoff)?;
+        loop {
+            let revision = wake.revision();
+            client.drain_completions(NonZeroUsize::MIN.saturating_add(31))?;
+            if canvas.settled()? {
+                break;
+            }
+            wake.wait_after(revision);
+        }
+        canvas.finish()?;
+        wake.finish_shutdown(&mut owner, &client, cutoff)?;
+    }
+    Ok(())
+}
+
+/// A page that states no device does not keep the canvas from starting: its first canvas message
+/// starts it with the stored preference. A closing application starts nothing.
+#[cfg(windows)]
+#[test]
+fn an_armed_canvas_starts_with_the_stored_device_when_first_used_and_never_after_close()
+-> Result<(), Box<dyn Error>> {
+    use crate::native_canvas::gpu_policy::EmbeddedGpuPolicy;
+    let card = EmbeddedGpuPolicy::Adapter("vulkan:10de:2b85".parse()?);
+    let directory = tempfile::tempdir()?;
+    let clock = Arc::new(TestClock);
+    let owner = ExecutionOwner::new(clock.clone(), Arc::new(Wake::default()))?;
+    let mut canvas = EmbeddedCanvas::new(
+        directory.path().to_path_buf(),
+        DiagnosticHealth::fixture(),
+        clock,
+        JobSequence::new(),
+        ScopeSpec { id: ScopeId::new(1)?, deadline: None },
+        funding()?,
+    );
+    canvas.arm(owner.client(), "en", card)?;
+    if cfg!(feature = "native-composition") {
+        assert!(canvas.session.is_none());
+        canvas.close_until(Moment::from_nanos(10))?;
+        canvas.start_armed()?;
+        assert!(canvas.session.is_none() && canvas.armed.is_none());
+        assert!(canvas.arm(owner.client(), "en", card).is_err());
+    }
+    assert!(canvas.prefer_renderer(Some(card)).is_ok());
+    Ok(())
+}

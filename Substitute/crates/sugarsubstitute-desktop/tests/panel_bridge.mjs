@@ -508,6 +508,21 @@ test('the update report state reaches the page, and its watch and open ride the 
   assert.equal(f.deliver(state), true);
   assert.deepEqual(f.received.map(value => value.type), ['state']);
 });
+test('the canvas device state reaches the page, and its preference and watch ride the control lane', () => {
+  const f = fixture();
+  const renderer = (type, extra = {}) => ({ protocol: 'sugarcubes.canvas-renderer', version: 1, session, type, ...extra });
+  f.receipt('g', 'c', 1);
+  f.bridge.send(renderer('preference', { value: 'vulkan:10de:2b85' }));
+  f.bridge.send(renderer('watch'));
+  f.receipt('a', 'c', 1); f.receipt('g', 'c', 2);
+  assert.deepEqual(posted(f), [renderer('preference', { value: 'vulkan:10de:2b85' }), renderer('watch')]);
+  assert.ok(f.sent.every(value => value.startsWith('1:c:')));
+  const state = renderer('state', { revision: 2, active: 'cpu', fallback: '', choices: [{ value: 'cpu', name: '' }] });
+  for (const value of [{ ...state, version: 2 }, { ...state, session: 'another-session' }, renderer('watch')])
+    assert.equal(f.deliver(value), false);
+  assert.equal(f.deliver(state), true);
+  assert.deepEqual(f.received.map(value => value.type), ['state']);
+});
 test('file choice answers reach the page, and every open and save rides the control lane', () => {
   const f = fixture();
   const choice = (type, extra = {}) => ({ protocol: 'sugarcubes.file-choice', version: 1, session, type, ...extra });

@@ -6,6 +6,11 @@
       "sha256": "1ef20e30445d7387961285f8b4b24fe33b329755491a67f5e399dfcc9118ffc5"
     },
     {
+      "file": "canvas-renderer.schema.json",
+      "id": "https://artificialsweetener.ai/schemas/sugarcubes/canvas-renderer/v1",
+      "sha256": "64c5fd088bc09d7283d647b7150dee509d4f91a7ed4e0af87d70add8c9e5b74d"
+    },
+    {
       "file": "canvas.schema.json",
       "id": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3",
       "sha256": "92a0ac47892fd4559dd55b6716def6106ffedd5c2357b5ddfae229aee8dc0496"

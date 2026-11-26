@@ -179,6 +179,11 @@ pub(super) fn drain(
                     owner.send_memory(command).map(|()| None)
                 })?;
             }
+            DesktopStartupCommand::SendCanvasRenderer(command) => {
+                main_operation(session, content, |owner| {
+                    owner.send_canvas_renderer(command).map(|()| None)
+                })?;
+            }
             DesktopStartupCommand::SendUpdates(command) => {
                 main_operation(session, content, |owner| {
                     owner.send_updates(command).map(|()| None)

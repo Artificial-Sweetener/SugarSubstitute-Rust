@@ -138,7 +138,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:7240691a0faf528f46d5760674768cfd154dfc859eb4c326a463db2908745764"
+source_sha256 = "sha256:cc282dad389110e506cfd49f0971a6d31339f3648a4dc4063fa6ada1282137e8"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -384,7 +384,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:ad5e81214e35da41366907d554797b9b6cdbdf62f29acea04337e9beb88cef14"
+source_sha256 = "sha256:414f8757fb7462bb143d3a89b3bc5de4a2cd239df92eb3955878c2256fce9f64"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 
@@ -402,7 +402,7 @@ rationale = "Startup View binds output, cancel and retry accessible controls to 
 
 [[records]]
 path = "crates/sugarsubstitute/src/startup.rs"
-source_sha256 = "sha256:c943bbaf2365843e4d9d98f6a77f5861cda484928f9a068157c16ff0a9d5a378"
+source_sha256 = "sha256:6d0aa23f040ac9fea6fde7346f1c22d6afddfe7311283db8035e96960f49688c"
 kind = "presentation"
 rationale = "WindowContent returns the authoritative startup View accessible controls. This composing owner introduces no label literals."
 
@@ -432,7 +432,7 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:41e667f8ce0b892bb1e64323608f45f42fe7f96f1f48915435078e64c93dbba3"
+source_sha256 = "sha256:c6620becdb0a0124ed9e16ebc6d1bf9d3288be7df82b50f02ac39e9227db3431"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 
@@ -678,7 +678,7 @@ rationale = "The bounded WebView transport defines technical JavaScript properti
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
-source_sha256 = "sha256:da5214dd7ef66248ab72e5f9e0e15668d3901c073d569031ff839cc52972854e"
+source_sha256 = "sha256:b323bd7ea40a4968e3c5959269f6bf434647a4a005feb5cb7f2b227dcc86157d"
 kind = "native"
 rationale = "The native bootstrap policy validates session query identities and routes technical canvas protocol reply, cancellation and notification shapes; its message fields are empty protocol data."
 
@@ -690,7 +690,7 @@ rationale = "The bulk channel transport helper moves exact JSON bytes through ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
-source_sha256 = "sha256:81f4abda11476204c1583b761546f6c5db1995a48c54d7a5d792d7537bb08c99"
+source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
 kind = "fixture"
 rationale = "The isolated JavaScript VM fixture supplies promptId and sourceId attribution fields to exercise the actual bounded native transport; these technical protocol identities are fixture data and never become product labels or a prompt editor route."
 

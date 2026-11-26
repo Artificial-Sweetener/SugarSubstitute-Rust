@@ -47,6 +47,8 @@ const PROTOCOLS: [HostProtocol; 9] = [
 /// acrylic region a geometry message admits, which the page learns from `canvas.backdrop-regions`.
 /// A drag over a composition-hosted browser passes through the host, which can therefore name
 /// its files; a windowed browser takes its drags itself, so `sugarcubes.file-drag` is not served.
+/// The canvas's device can be chosen only where the host draws the canvas, so
+/// `sugarcubes.canvas-renderer` is served to a composition-hosted browser alone.
 ///
 /// # Errors
 /// Rejects a description the shared schema bounds refuse, which would be a defect here.
@@ -63,6 +65,9 @@ pub(crate) fn description(hosting: MainHosting) -> Result<HostDescription, Panel
     let mut protocols = PROTOCOLS.to_vec();
     if hosting == MainHosting::Composition {
         protocols.push(HostProtocol::FILE_DRAG);
+    }
+    if hosting.presents_native_canvas() {
+        protocols.push(HostProtocol::CANVAS_RENDERER);
     }
     HostDescription::new(protocols, capabilities)
 }

@@ -55,6 +55,13 @@ fn only_a_composition_hosted_browser_is_told_the_host_names_dragged_files() -> R
 }
 
 #[test]
+fn only_a_browser_whose_canvas_the_host_draws_is_offered_the_canvas_device() -> Result {
+    assert!(description(MainHosting::Composition)?.serves(HostProtocol::CANVAS_RENDERER));
+    assert!(!description(MainHosting::Windowed)?.serves(HostProtocol::CANVAS_RENDERER));
+    Ok(())
+}
+
+#[test]
 fn the_description_names_no_host_styles_and_encodes_as_the_shared_schema_requires() -> Result {
     let encoded = description(MainHosting::Composition)?.encode(&session()?)?;
     let value: serde_json::Value = serde_json::from_slice(&encoded)?;
@@ -74,6 +81,7 @@ fn the_description_names_no_host_styles_and_encodes_as_the_shared_schema_require
                 { "name": "sugarcubes.update-report", "version": 1 },
                 { "name": "sugarcubes.file-choice", "version": 1 },
                 { "name": "sugarcubes.file-drag", "version": 1 },
+                { "name": "sugarcubes.canvas-renderer", "version": 1 },
             ],
             "capabilities": [{ "name": "presentation.system-accent" }, { "name": "output.host-surface" }, { "name": "canvas.backdrop-regions" }, { "name": "updates.product-name" }, { "name": "session-notice.lines" }, { "name": "editing.text-menus" }, { "name": "session.checkpoint-scroll" }],
         })

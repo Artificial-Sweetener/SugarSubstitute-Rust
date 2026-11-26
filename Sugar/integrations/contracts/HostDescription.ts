@@ -41,6 +41,7 @@ export const HOST_PROTOCOLS = Object.freeze({
   backend: Object.freeze({ name: 'sugarcubes.backend', version: 1 }),
   updateReport: Object.freeze({ name: 'sugarcubes.update-report', version: 1 }),
   fileChoice: Object.freeze({ name: 'sugarcubes.file-choice', version: 1 }),
+  canvasRenderer: Object.freeze({ name: 'sugarcubes.canvas-renderer', version: 1 }),
 } as const satisfies Readonly<Record<string, HostProtocol>>);
 
 /** The capabilities SugarCubes reads from a host description. */

@@ -158,6 +158,13 @@ export const generationPage: SettingsPageLayout = {
           'Show the output canvas beside the graph in new workflow views.',
           'image-multiple',
         ),
+        row(
+          'generation.output_canvas.renderer',
+          'Canvas device',
+          'What draws the canvas: Software uses the processor, a graphics card is faster with large images. A change takes effect the next time SugarSubstitute starts.',
+          'image-multiple',
+          640,
+        ),
       ],
     },
     {
