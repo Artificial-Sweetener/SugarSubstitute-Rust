@@ -146,7 +146,9 @@ export class WorkflowMasonryHostLifecycle {
         this.#search.ready(view);
         this.#stack.ready(view, preparing);
       },
-      onSurfaceTransition: (entering) => this.#stack.transition(entering),
+      onSurfaceTransition: async (entering) => {
+        await Promise.all([this.#stack.transition(entering), this.#search.transition(entering)]);
+      },
       onSurfaceLeaving: () => {
         this.#properties.update(this.#controller.active);
         this.#stack.release();

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope themed finder chrome and transient search decoration to the owned masonry viewport. */
-import { fieldUnderlineCss } from '../../surface/appearance/FieldSurfaceStyles.js';
+import { fieldFrameCss, fieldUnderlineCss } from '../../surface/appearance/FieldSurfaceStyles.js';
 
 const acrylicGrain = new URL('../../../../textures/acrylic-grain.svg', import.meta.url).href;
 /** Install static styles once without affecting native Comfy toolbars or graph nodes. */
@@ -34,7 +34,14 @@ export function ensureFinderStyles(documentRef: Document): void {
     .sc-masonry-finder::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:url("${acrylicGrain}") repeat; opacity:.035; }
     .sc-masonry-finder[hidden], .sc-masonry-finder [hidden],
     [data-sc-search-card-hidden], [data-sc-search-field-hidden] { display:none !important; }
-    .sc-masonry-finder__group { display:flex; align-items:center; height:32px; width:296px; min-width:0; flex:1 1 296px; border:1px solid var(--sc-border); border-radius:var(--sc-control-radius); background:var(--sc-surface); }
+    /* The group is one field, drawn by the shared field definition: its edge here, its fills by the
+       field surface primitive through the two parts inside (a choice and a text part). */
+    .sc-masonry-finder__group { display:flex; align-items:center; height:32px; width:296px; min-width:0; flex:1 1 296px; overflow:clip; }
+    ${fieldFrameCss('.sc-masonry-finder__group', true)}
+    /* Outside a themed surface the field primitive is not installed; the parts keep the owned fill. */
+    .sc-masonry-finder__mode, .sc-masonry-finder__entry { background-color:var(--sc-surface); }
+    .sc-masonry-finder__mode:hover { background-color:var(--sc-surface-hover); }
+    .sc-masonry-finder__entry { display:flex; align-items:center; align-self:stretch; flex:1; min-width:0; }
     .sc-masonry-finder__input { display:flex; height:30px; width:100%; min-width:0; flex:1; --mod-textfield-background-color:transparent; --mod-textfield-border-width:0px; }
     .sc-masonry-finder__input::part(root) { padding:0; gap:0; border:0; background:transparent; }
     /* The whole group is the finder's one field: the shared focus underline spans it, cut by its
@@ -43,7 +50,7 @@ export function ensureFinderStyles(documentRef: Document): void {
     .sc-masonry-finder__group { position:relative; }
     ${fieldUnderlineCss('.sc-masonry-finder__group', '.sc-masonry-finder__group:focus-within')}
     .sc-masonry-finder__input::part(control) { min-width:0; padding:0 6px; }
-    .sc-masonry-finder [data-sc-button].sc-masonry-finder__mode { width:80px; height:30px; flex:0 0 80px; padding:0 10px; font-size:14px; font-weight:400; border-radius:4px 0 0 4px; border-right-width:1px; border-right-style:solid; border-right-color:var(--sc-border-subtle); }
+    .sc-masonry-finder [data-sc-button].sc-masonry-finder__mode { width:80px; height:auto; min-height:0; align-self:stretch; flex:0 0 80px; padding:0 10px; font-size:14px; font-weight:400; border-radius:0; border-right-width:1px; border-right-style:solid; border-right-color:var(--sc-border-subtle); }
     .sc-masonry-finder__mode::part(content) { width:100%; align-items:center; gap:10px; justify-content:space-between; }
     .sc-masonry-finder__mode-content { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; }
     .sc-masonry-finder__chevron { display:block; width:6px; height:6px; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:translateY(-2px) rotate(45deg); opacity:.75; }

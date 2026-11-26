@@ -19,6 +19,8 @@ import { applyOwnedTheme } from '../../surface/appearance/ThemeService.js';
 import { createFinderInput, createButton } from '../../surface/appearance/ControlFactory.js';
 import { readOwnedDarkTheme } from '../../surface/appearance/OwnedColorScheme.js';
 import type { FinderInputControl } from '../../surface/appearance/FinderControls.js';
+import { FIELD_PART_ATTRIBUTE } from '../../surface/appearance/FieldSurfaceStyles.js';
+import { surfaceMotion } from '../../surface/appearance/SurfaceMotionTokens.js';
 import { ensureFinderStyles } from './FinderStyles.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 
@@ -41,6 +43,7 @@ export class FinderView {
   readonly #actions: FinderActions;
   #context: SearchMode = 'text';
   #syncing = false;
+  #fade: Animation | null = null;
 
   /** Match the reference's 296px input group, context selector and ordered icon buttons. */
   constructor(documentRef: Document, actions: FinderActions) {
@@ -51,6 +54,8 @@ export class FinderView {
     this.element.setAttribute('role', 'search');
     this.element.setAttribute('aria-label', 'Find in masonry');
     this.element.setAttribute('data-capture-wheel', 'true');
+    // A themed surface: the finder's field takes the active style's field tokens and fills.
+    this.element.setAttribute('data-sc-style-surface', '');
     this.element.hidden = true;
     applyOwnedTheme(this.element, readOwnedDarkTheme(documentRef));
     this.#input = createFinderInput(documentRef);
@@ -86,9 +91,14 @@ export class FinderView {
     end.className = 'sc-masonry-finder__input-actions';
     end.slot = 'end';
     end.append(this.#clear, search);
+    this.#mode.setAttribute(FIELD_PART_ATTRIBUTE, 'choice');
+    const entry = documentRef.createElement('span');
+    entry.className = 'sc-masonry-finder__entry';
+    entry.setAttribute(FIELD_PART_ATTRIBUTE, 'text');
+    entry.append(this.#input, end);
     const group = documentRef.createElement('div');
     group.className = 'sc-masonry-finder__group';
-    group.append(this.#mode, this.#input, end);
+    group.append(this.#mode, entry);
     this.#next = this.#button('Next match (Enter)', 'arrow-down', () => actions.cycle(1));
     this.#previous = this.#button('Previous match (Shift+Enter)', 'arrow-up', () =>
       actions.cycle(-1),
@@ -129,15 +139,44 @@ export class FinderView {
   /** Retain the query controls while removing the visible overlay. */
   hide(): void {
     this.#menu.close();
+    this.#endFade();
     this.element.hidden = true;
+  }
+  /**
+   * Fade with the masonry surface as it assembles from the graph or returns to it, in the
+   * surface's own time and easing. A reversal continues from the opacity then shown; a finder
+   * that left stays unseen until its surface releases it.
+   */
+  async transition(entering: boolean): Promise<void> {
+    const windowRef = this.element.ownerDocument.defaultView;
+    const reduced = windowRef?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const from = this.#fade
+      ? (windowRef?.getComputedStyle(this.element).opacity ?? '')
+      : String(entering ? 0 : 1);
+    this.#endFade();
+    if (this.element.hidden || reduced || typeof this.element.animate !== 'function') return;
+    if (!entering) this.#menu.close();
+    const fade = this.element.animate([{ opacity: from }, { opacity: entering ? 1 : 0 }], {
+      duration: surfaceMotion.duration,
+      easing: surfaceMotion.easing,
+      fill: entering ? 'none' : 'forwards',
+    });
+    this.#fade = fade;
+    await Promise.allSettled([fade.finished]);
   }
   /** Remove the owned overlay and scoped theme on surface release. */
   dispose(): void {
     this.#menu.close();
+    this.#endFade();
     applyOwnedTheme(this.element, null);
     this.element.remove();
   }
 
+  /** Drop a running or held fade so the finder shows at its own opacity again. */
+  #endFade(): void {
+    this.#fade?.cancel();
+    this.#fade = null;
+  }
   /** Emit only validated context values from selected provider controls. */
   readonly #change = (): void => {
     if (this.#syncing) return;

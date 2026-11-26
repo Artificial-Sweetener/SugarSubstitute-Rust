@@ -275,6 +275,8 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     .sugarcubes-workflow-masonry__section {
       position:absolute; left:0; right:0; height:36px;
       display:flex; align-items:center; gap:12px;
+      /* One inset for the row: the title starts as far in as the buttons across from it end. */
+      padding-inline:12px;
       border-bottom:1px solid var(--interface-stroke,#454545);
     }
     .sugarcubes-workflow-masonry__section h2 {
@@ -283,7 +285,7 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     }
     /* The actions are the active style's own buttons; this only places them in the header. */
     .sugarcubes-workflow-masonry__actions {
-      margin-left:auto; display:flex; gap:8px; align-items:center; padding-inline-end:12px;
+      margin-left:auto; display:flex; gap:8px; align-items:center;
     }
     .sugarcubes-workflow-masonry__actions > [data-sc-button] { flex:none; }
     /* Comfy's own button face, from Comfy's tokens, for the native button its style is given:

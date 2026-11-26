@@ -114,6 +114,10 @@ export class MasonrySearchPresenter {
       } else this.#options.root.focus({ preventScroll: true });
     }
   }
+  /** Carry an open finder through its surface's assembly from the graph or its return to it. */
+  transition(entering: boolean): Promise<void> {
+    return this.#finder.transition(entering);
+  }
   /** Navigate already-computed selectable matches without rebuilding the source corpus. */
   cycle(direction: 1 | -1): void {
     this.#flush();

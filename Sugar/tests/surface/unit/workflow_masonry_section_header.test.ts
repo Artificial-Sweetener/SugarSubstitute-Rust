@@ -16,6 +16,7 @@
 /** Verify masonry shares Cube identity rendering and keeps loose headings literal. */
 import { describe, expect, jest, test } from '@jest/globals';
 import { WorkflowMasonrySectionHeaderView } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.js';
+import { ensureWorkflowMasonryStyles } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.js';
 import type { WorkflowMasonrySection } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js';
 import { CubeFaceCardStateService } from '../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
@@ -70,6 +71,18 @@ describe('masonry section identity', () => {
     expect(view.element.querySelector('[data-sugarcubes-model-pill]')?.textContent).toBe('SDXL');
     expect(action?.getAttribute('aria-label')).toBe('Open <img src=x> My Cube');
     view.dispose();
+  });
+  test('the title and the buttons across from it share one inset, owned by the row', () => {
+    ensureWorkflowMasonryStyles(document);
+    const css = (
+      document.getElementById('sugarcubes-workflow-masonry-styles')?.textContent ?? ''
+    ).replace(/\s+/g, ' ');
+    const rule = (selector: string): string =>
+      new RegExp(`${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    expect(rule('.sugarcubes-workflow-masonry__section')).toContain('padding-inline:12px');
+    // Neither side adds an inset of its own, so the two cannot drift apart.
+    expect(rule('.sugarcubes-workflow-masonry__actions')).not.toMatch(/padding|margin-right/);
+    expect(rule('.sugarcubes-workflow-masonry__section h2')).not.toMatch(/padding|margin-left/);
   });
   test('keeps loose section headings as literal text without Cube chrome or counts', () => {
     const section: WorkflowMasonrySection = {

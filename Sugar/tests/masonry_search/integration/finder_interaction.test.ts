@@ -21,6 +21,12 @@ import type {
   SearchSurface,
 } from '../../../frontend/comfyui/ui/search/presentation/SearchSurface.js';
 import type { FinderInputControl } from '../../../frontend/comfyui/ui/surface/appearance/FinderControls.js';
+import {
+  FIELD_PART_ATTRIBUTE,
+  fieldFrameCss,
+  fieldSurfaceCss,
+} from '../../../frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.js';
+import { surfaceMotion } from '../../../frontend/comfyui/ui/surface/appearance/SurfaceMotionTokens.js';
 import { SearchVisibility } from '../../../frontend/comfyui/ui/search/presentation/SearchVisibility.js';
 import { matchSearch } from '../../../frontend/comfyui/ui/search/domain/SearchMatching.js';
 import { buildSearchQuery } from '../../../frontend/comfyui/ui/search/domain/SearchQuery.js';
@@ -161,6 +167,74 @@ test('context selector provides a Fluent stroke divider without intercepting sea
   expect(f.presenter.state.active?.field).toBe('width');
   f.click('Next match (Enter)');
   expect(f.presenter.state.active?.field).toBe('height');
+});
+
+test('the finder’s field is drawn by the shared field definition, not by a look of its own', () => {
+  const f = fixture();
+  const finder = f.container.querySelector<HTMLElement>('.sc-masonry-finder');
+  const group = f.container.querySelector<HTMLElement>('.sc-masonry-finder__group');
+  if (!finder || !group) throw new Error('Finder field missing');
+  // A themed surface, so the active style's field tokens and fills reach it.
+  expect(finder.hasAttribute('data-sc-style-surface')).toBe(true);
+  // The context choice rests and hovers as a combo; the search text also takes the editing fill.
+  const parts = [...group.children].map((part) => part.getAttribute(FIELD_PART_ATTRIBUTE));
+  expect(parts).toEqual(['choice', 'text']);
+  expect(group.children[0]?.classList.contains('sc-masonry-finder__mode')).toBe(true);
+  expect(group.children[1]?.contains(f.input)).toBe(true);
+  const surface = fieldSurfaceCss().replace(/\s+/g, ' ');
+  expect(surface).toMatch(
+    /html :is\(\[data-sc-style-node\], \[data-sc-style-surface\]\) :is\([^)]*\[data-sc-field-part="choice"\], \[data-sc-field-part="text"\]\) \{ background-color:var\(--sc-field-surface\)/,
+  );
+  // Focus inside a choice never gives it the editing fill; a text part takes it.
+  const focused = /([^{}]*)\{ --sc-field-surface:var\(--sc-field-focus-fill\); \}/.exec(
+    surface,
+  )?.[1];
+  expect(focused).toContain('[data-sc-field-part="text"]');
+  expect(focused).not.toContain('[data-sc-field-part="choice"]');
+  // The edge is the one every combo frame has, from the same declaration.
+  const styles = (document.getElementById('sc-masonry-finder-styles')?.textContent ?? '').replace(
+    /\s+/g,
+    ' ',
+  );
+  expect(styles).toContain(
+    fieldFrameCss('.sc-masonry-finder__group', true).replace(/\s+/g, ' ').trim(),
+  );
+  // The group paints no fill of its own: its two parts are the field's painters.
+  expect(styles).not.toMatch(/\.sc-masonry-finder__group \{[^}]*background/);
+});
+
+test('the finder fades with its surface between masonry and the graph', async () => {
+  const f = fixture();
+  const finder = f.container.querySelector<HTMLElement>('.sc-masonry-finder');
+  if (!finder) throw new Error('Finder missing');
+  const runs: Array<{ frames: Keyframe[]; options: KeyframeAnimationOptions; cancelled: boolean }> =
+    [];
+  finder.animate = ((frames: Keyframe[], options: KeyframeAnimationOptions) => {
+    const run = { frames, options, cancelled: false };
+    runs.push(run);
+    return {
+      finished: Promise.resolve(),
+      cancel: () => {
+        run.cancelled = true;
+      },
+    } as unknown as Animation;
+  }) as typeof finder.animate;
+  await f.presenter.transition(false);
+  expect(runs[0]?.frames.map((frame) => frame.opacity)).toEqual(['1', 0]);
+  // The surface's own time and easing; gone until the surface releases it.
+  expect(runs[0]?.options).toEqual({
+    duration: surfaceMotion.duration,
+    easing: surfaceMotion.easing,
+    fill: 'forwards',
+  });
+  await f.presenter.transition(true);
+  expect(runs[0]?.cancelled).toBe(true);
+  expect(runs[1]?.frames.at(-1)?.opacity).toBe(1);
+  expect(runs[1]?.options.fill).toBe('none');
+  // A closed finder has nothing to move.
+  f.click('Close search (Esc)');
+  await f.presenter.transition(true);
+  expect(runs).toHaveLength(2);
 });
 
 test('finder icon actions use official subtle rounded buttons over textured acrylic', () => {

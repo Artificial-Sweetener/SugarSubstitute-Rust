@@ -130,6 +130,10 @@ export class MasonrySearchHost {
       }
     });
   }
+  /** Move the finder with the masonry surface as it enters from the graph or leaves for it. */
+  async transition(entering: boolean): Promise<void> {
+    await this.#presenter?.transition(entering);
+  }
   /** Reveal the full projection before navigation from the stack, retaining the user's query. */
   revealAll(): void {
     this.#presenter?.close(false);

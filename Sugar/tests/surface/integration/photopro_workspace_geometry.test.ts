@@ -294,7 +294,8 @@ test('shares square header tools and a centered, selected-only advanced disclosu
         gap: getComputedStyle(e).gap,
         padding: getComputedStyle(e).paddingRight,
       })),
-    ).toEqual({ gap: '8px', padding: '12px' });
+      // The tools add no inset of their own: the section row owns one for both of its ends.
+    ).toEqual({ gap: '8px', padding: '0px' });
     const advanced = '[data-testid="advanced-inputs-button"]';
     expect((await appearance(advanced)).height).toBe(18);
     const glyph = await page.locator(advanced).evaluate((e) => ({
