@@ -21,7 +21,7 @@ import { nativeNumericCss } from './NativeNumericStyles.js';
 import { scrollbarCss } from './ScrollbarStyles.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
 import { WORKFLOW_MASONRY_COLUMN_WIDTH, WORKFLOW_MASONRY_GAP, } from '../masonry/WorkflowMasonryLayout.js';
-import { fieldSurfaceCss } from './FieldSurfaceStyles.js';
+import { fieldFrameCss, fieldSurfaceCss } from './FieldSurfaceStyles.js';
 /** Share host geometry and native value presentation independently of the selected design system. */
 export function nativeAppearanceCss(palette, dark) {
     return `
@@ -153,9 +153,8 @@ export function nativeAppearanceCss(palette, dark) {
     ${nativeFieldLayoutCss('.sugarcubes-cube-face__node-card')}
     html [data-sc-style-combo-frame] {
       box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT};
-      border:var(--sc-field-border-width) solid var(--sc-control-stroke); border-bottom-color:var(--sc-control-bottom-stroke);
-      border-radius:var(--sc-field-radius);
     }
+    ${fieldFrameCss('html [data-sc-style-combo-frame]')}
     :where([data-sc-style-node], [data-sc-style-surface]) .sc-model-field:not(:has(.sc-model-banner, .sc-model-transfer-thumbnail)) .sc-model-field-arrow {
       color:var(--sc-text-muted);
     }

@@ -51,7 +51,8 @@ var HOST_PROTOCOLS = Object.freeze({
   fileDrag: Object.freeze({ name: "sugarcubes.file-drag", version: 1 }),
   backend: Object.freeze({ name: "sugarcubes.backend", version: 1 }),
   updateReport: Object.freeze({ name: "sugarcubes.update-report", version: 1 }),
-  fileChoice: Object.freeze({ name: "sugarcubes.file-choice", version: 1 })
+  fileChoice: Object.freeze({ name: "sugarcubes.file-choice", version: 1 }),
+  canvasRenderer: Object.freeze({ name: "sugarcubes.canvas-renderer", version: 1 })
 });
 var HOST_CAPABILITIES = Object.freeze({
   /** The host's configured presentation replaces the user's saved appearance while embedded. */

@@ -34,6 +34,7 @@ import { startEmbeddedPanel } from '../core/embedded/EmbeddedPanelHost.js';
 import { unsavedWorkWords } from '../core/session_notice/UnsavedWorkNotice.js';
 import { EmbeddedCanvasConnection } from '../core/embedded/EmbeddedCanvasConnection.js';
 import { MemoryBudgetSettings } from '../settings/MemoryBudgetSettings.js';
+import { CanvasRendererSettings } from '../settings/CanvasRendererSettings.js';
 import { WhatsNewPresenter, } from '../core/release_notes/WhatsNewPresenter.js';
 import { WhatsNewModal } from '../dialogs/WhatsNewModal.js';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog.js';
@@ -141,6 +142,7 @@ export function createWorkflowFieldHost(options) {
                 backend,
                 updateReport,
                 fileChoice,
+                canvasRenderer: () => new CanvasRendererSettings(options.app),
                 sessionNotice: {
                     notSaved: (lost) => {
                         const words = unsavedWorkWords(lost);

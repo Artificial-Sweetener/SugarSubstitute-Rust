@@ -26,6 +26,7 @@ import { HostBackendLink } from '../backend/HostBackendLink.js';
 import { HostUpdateReportLink, } from '../update_report/HostUpdateReportLink.js';
 import { HostFileDragLink } from '../file_drag/HostFileDragLink.js';
 import { HostFileChoiceLink } from '../file_choice/HostFileChoiceLink.js';
+import { HostCanvasRendererLink, } from '../canvas_renderer/HostCanvasRendererLink.js';
 /** Keep messaging active only while the owning SugarCubes document is alive. */
 export class EmbeddedPanelHost {
     options;
@@ -41,6 +42,7 @@ export class EmbeddedPanelHost {
     #backend = null;
     #updateReport = null;
     #fileChoice = null;
+    #canvasRenderer = null;
     #stopHost = null;
     #timer = null;
     /** Receive an identified adapter transport after Comfy and presentation setup have succeeded. */
@@ -132,6 +134,8 @@ export class EmbeddedPanelHost {
     }
     /** Join each optional host protocol once the settled description declares it. */
     #joinHostServices() {
+        // First: the host must hear the canvas device before anything here uses the canvas.
+        this.#stateCanvasRenderer();
         this.#joinMemoryBudget();
         this.#watchHostUpdates();
         this.#watchHostReleaseNotes();
@@ -229,6 +233,20 @@ export class EmbeddedPanelHost {
             this.options.report(error);
         }
     }
+    /** Tell the host the chosen canvas device, and offer its devices, once it serves the protocol. */
+    #stateCanvasRenderer() {
+        if (this.#canvasRenderer ||
+            !this.options.canvasRenderer ||
+            !this.options.host.read()?.serves(HOST_PROTOCOLS.canvasRenderer))
+            return;
+        try {
+            this.#canvasRenderer = new HostCanvasRendererLink(this.transport, this.options.canvasRenderer(), this.options.report);
+            this.#canvasRenderer.start();
+        }
+        catch (error) {
+            this.options.report(error);
+        }
+    }
     /** Join the desktop memory budget once the host declares that it serves it. */
     #joinMemoryBudget() {
         const host = this.options.host.read();
@@ -266,6 +284,8 @@ export class EmbeddedPanelHost {
         this.#backend = null;
         this.#updateReport?.dispose();
         this.#updateReport = null;
+        this.#canvasRenderer?.dispose();
+        this.#canvasRenderer = null;
         if (this.#fileChoice)
             this.options.fileChoice?.attach(null);
         this.#fileChoice?.dispose();

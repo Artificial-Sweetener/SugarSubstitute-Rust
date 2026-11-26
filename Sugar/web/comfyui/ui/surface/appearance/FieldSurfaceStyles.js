@@ -15,6 +15,15 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the one field-surface primitive that every themed field control inherits. */
 /**
+ * The parts of a field the pack assembles itself (the finder's context choice beside its search
+ * text). A choice part rests and hovers as a combo does; a text part also takes the editing fill.
+ */
+export const FIELD_PART_ATTRIBUTE = 'data-sc-field-part';
+const FIELD_CHOICE_PART = `[${FIELD_PART_ATTRIBUTE}="choice"]`;
+const FIELD_TEXT_PART = `[${FIELD_PART_ATTRIBUTE}="text"]`;
+/** Painters that are choices: focus alone never gives them the editing fill. */
+const CHOICE_PAINTERS = ['[data-sc-style-combo-frame]', FIELD_CHOICE_PART];
+/**
  * Identify the element that paints each field kind's surface.
  *
  * Each control contributes exactly one painter so translucent design-system fills never stack.
@@ -25,6 +34,8 @@ export const FIELD_SURFACE_PAINTERS = [
     '[data-sc-style-edit-frame] > input',
     '[data-sc-style-edit-frame] > textarea',
     '.sc-model-field',
+    FIELD_CHOICE_PART,
+    FIELD_TEXT_PART,
 ];
 /** Mark editor-backed fields whose provider paints the resolved surface inside its own component. */
 export const FIELD_SURFACE_DELEGATES = ['[data-sc-editor-field]'];
@@ -32,7 +43,7 @@ export const FIELD_SURFACE_DELEGATES = ['[data-sc-editor-field]'];
 const scope = ':is([data-sc-style-node], [data-sc-style-surface])';
 const allFields = [...FIELD_SURFACE_PAINTERS, ...FIELD_SURFACE_DELEGATES].join(', ');
 const editingFields = [...FIELD_SURFACE_PAINTERS, ...FIELD_SURFACE_DELEGATES]
-    .filter((selector) => selector !== '[data-sc-style-combo-frame]')
+    .filter((selector) => !CHOICE_PAINTERS.includes(selector))
     .join(', ');
 /**
  * Select fields in one state without specificity, so source order alone ranks rest, hover, focus
@@ -89,6 +100,20 @@ export function fieldOwnUnderlineCss(field, focused, colour = BRAND) {
     }
     ${focused} { background-size:var(--sc-field-underline-size,100% 2px); border-bottom-color:transparent; }
     @media (prefers-reduced-motion:reduce) { ${field} { transition:none; } }`;
+}
+/**
+ * A field's edge: the control stroke with its heavier bottom line and the field radius. A frame
+ * that can also show outside a themed surface, where there are no control strokes, names the
+ * owned theme's border and radius as what it falls back to.
+ */
+export function fieldFrameCss(frame, unthemed = false) {
+    const token = (name, fallback) => unthemed ? `var(${name},${fallback})` : `var(${name})`;
+    return `
+    ${frame} {
+      border:${token('--sc-field-border-width', '1px')} solid ${token('--sc-control-stroke', 'var(--sc-border)')};
+      border-bottom-color:${token('--sc-control-bottom-stroke', 'var(--sc-border)')};
+      border-radius:${token('--sc-field-radius', 'var(--sc-control-radius)')};
+    }`;
 }
 /**
  * Resolve every field's rest, hover, focused and disabled fill from the provider's field tokens.
