@@ -53,7 +53,7 @@ pub fn run(
                 } else {
                     copy.report.startup_failed
                 },
-                format_args!("{details}"),
+                format_args!("{}", launch_report(&details.to_string(), copy.report)),
             ) {
                 tracing::error!(operation="stable_launcher_failure_presentation",cause=?secondary,"Startup failure presentation failed");
                 return Err(crate::failure_details::retain_presentation(cause, secondary));
@@ -167,6 +167,29 @@ fn installation_root(
         .filter(|path| path.is_absolute() && path.parent().is_some())
         .ok_or("Installed launcher must reside in an installation directory")?;
     Ok(root.to_path_buf())
+}
+
+/// The report of a launch that did not start the application, with its cause chain and the lines
+/// the launcher logged leading up to it.
+fn launch_report(
+    chain: &str,
+    words: &sugarsubstitute_contracts::localization::incident::ReportMessages,
+) -> String {
+    use sugarsubstitute_contracts::incident::{
+        FailedPart, FailureActivity, FailureCause, PlainFailure,
+    };
+    crate::failure_report::SelfReport {
+        plain: PlainFailure {
+            part: FailedPart::Background,
+            cause: FailureCause::FailedStart,
+            activity: Some(FailureActivity::Starting),
+        },
+        exit: None,
+        failure: chain.lines().next().unwrap_or_default(),
+        cause: chain,
+        with_log: true,
+    }
+    .markdown(words)
 }
 
 #[cfg(test)]

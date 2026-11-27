@@ -121,19 +121,21 @@ impl ReportPresentation {
     }
 
     /// A launch that could not start: heading, explanation and the redacted cause chain.
+    /// A failure report written as Markdown explains itself with its plain sentence.
     pub fn startup_failure(
         copy: &'static Messages,
         window_title: &str,
         summary: &str,
         details: String,
     ) -> Self {
+        let message = failure_message(&details, copy, copy.report.startup_message);
         Self::new(
             ReportContent {
                 kind: ReportKind::StartupFailure,
                 severity: ReportSeverity::Error,
                 window_title: window_title.to_owned(),
                 title: summary.to_owned(),
-                message: copy.report.startup_message.to_owned(),
+                message,
                 summary: Vec::new(),
                 has_details: true,
             },
@@ -150,8 +152,9 @@ impl ReportPresentation {
         summary: &str,
         details: String,
     ) -> Self {
+        let message = failure_message(&details, copy, copy.report.stopped_message);
         let mut report = Self::startup_failure(copy, window_title, summary, details);
-        report.content.message = copy.report.stopped_message.to_owned();
+        report.content.message = message;
         report
     }
 
@@ -636,4 +639,13 @@ pub(crate) fn report_window(title: String) -> crate::installer::native::Window {
 /// Command availability shorthand.
 pub(super) const fn shown(enabled: bool) -> CommandState {
     CommandState { visible: true, enabled }
+}
+
+/// What a failure dialog says beneath its heading: a Markdown report's plain sentence and how to
+/// share the report, or the general explanation for a report without one.
+fn failure_message(details: &str, copy: &'static Messages, general: &str) -> String {
+    match crash::presentation::plain_sentence(details) {
+        Some(sentence) => format!("{sentence} {}", copy.report.explanation),
+        None => general.to_owned(),
+    }
 }

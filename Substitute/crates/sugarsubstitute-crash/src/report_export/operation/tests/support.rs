@@ -174,7 +174,7 @@ pub(super) fn export(
                     None,
                 )
                 .map_err(io::Error::other)?,
-                &[],
+                crate::report_view::ReportEvidence::default(),
                 "en",
                 context.memory(),
                 false,

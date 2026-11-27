@@ -120,6 +120,17 @@ impl TrialFacts {
 pub const UNRESPONSIVE_EXIT_STATUS: u32 = 0x5353_5744;
 /// Exit status of a Rust process whose main thread panicked.
 const PANIC_EXIT_STATUS: u32 = 101;
+/// Exit status of a process ended from outside by `TerminateProcess(-1)`, as .NET's
+/// `Process.Kill` and PowerShell's `Stop-Process` do. It carries error severity, but no
+/// exception has that status.
+const TERMINATED_EXIT_STATUS: u32 = 0xFFFF_FFFF;
+
+/// Whether an exit status is a fault the operating system ended the process over: an
+/// unhandled exception or a fail-fast, which carry NTSTATUS error severity. A process ended
+/// from outside with -1 is not one.
+pub const fn is_fault_status(status: u32) -> bool {
+    status >> 30 == 0b11 && status != TERMINATED_EXIT_STATUS
+}
 
 /// How the trial host's process ended, as its custody witness observed it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -138,7 +149,7 @@ impl HostExit {
         match self {
             Self::Finished => TrialVerdict::NoVerdict(Undecided::CloseRequested),
             Self::Ended(UNRESPONSIVE_EXIT_STATUS) => TrialVerdict::Bad(BadTrial::Unresponsive),
-            Self::Ended(status) if status >> 30 == 0b11 || status == PANIC_EXIT_STATUS => {
+            Self::Ended(status) if is_fault_status(status) || status == PANIC_EXIT_STATUS => {
                 TrialVerdict::Bad(BadTrial::Crashed)
             }
             Self::Ended(_) => TrialVerdict::NoVerdict(Undecided::ProcessEnded),

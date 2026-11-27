@@ -12,7 +12,10 @@ use crate::production::incident_host::{CollectionSources, HostIssue};
 use material::FailurePreparation;
 use sugarsubstitute_application::{incident::*, supervision::FailedDesktopFact};
 use sugarsubstitute_contracts::{execution::Moment, incident::*};
-use sugarsubstitute_crash::{FinishedCaptureSource, incident::HostFailureFact};
+use sugarsubstitute_crash::{
+    FinishedCaptureSource,
+    incident::{FailureLog, FailureRuntime, HostFailureFact},
+};
 use sugarsubstitute_supervision::diagnostic_storage::ProtectedDiagnosticWriteRequest;
 
 /// Keep the exact original native exit, finite preparation, source loans and first cause.
@@ -26,6 +29,8 @@ pub(super) struct IncidentCollection {
     request: Option<ProtectedDiagnosticWriteRequest>,
     capture: Option<FinishedCaptureSource>,
     host_failure: Option<HostFailureFact>,
+    /// The desktop's recent log, taken when collection is submitted so its last lines are in.
+    failure_log: Option<FailureLog>,
     /// What the desktop's own output said ended it; unexplained unless it recorded a panic.
     evidence: FailureEvidence,
     installed: bool,
@@ -49,6 +54,7 @@ impl IncidentCollection {
             request: None,
             capture: None,
             host_failure: None,
+            failure_log: None,
             evidence: FailureEvidence::Unexplained,
             installed: false,
             submitted: false,
@@ -311,6 +317,17 @@ fn advance(
         )? {
             return Ok(());
         }
+        if collection.failure_log.is_none()
+            && let Some(output) = record.start.as_ref().and_then(|start| start.output.as_ref())
+        {
+            let (text, dropped) = output.recent_log();
+            let runtime = FailureRuntime {
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                windows: sugarsubstitute_crash::windows_version().unwrap_or_default(),
+            };
+            collection.failure_log =
+                Some(FailureLog::new(&text, dropped, runtime, crate::diagnostics::scrubber()));
+        }
         let submitted = incidents.host.submit_collection(
             resources.client,
             resources.finite,
@@ -321,6 +338,7 @@ fn advance(
                 capture: &mut collection.capture,
                 occurred: material.context.at(),
                 host_failure: &mut collection.host_failure,
+                failure_log: &mut collection.failure_log,
             },
         );
         if collection.request.is_none() && collection.capture.is_none() {

@@ -120,6 +120,7 @@ pub(in crate::production) struct ReportingOperation {
     opening: Option<DiagnosticStoreOpening>,
     loaded: Option<CommittedIncident>,
     host_failure: Option<HostFailureFact>,
+    failure_log: Option<FailureLog>,
     view: Option<Box<PreparedViewContent>>,
     view_request: Option<(ReportBinding, &'static str, bool)>,
     original_deadline: Option<Moment>,
@@ -142,6 +143,7 @@ impl ReportingOperation {
             opening: None,
             loaded: None,
             host_failure: None,
+            failure_log: None,
             view: None,
             view_request: None,
             original_deadline: None,
@@ -283,6 +285,7 @@ impl ReportingOperation {
             return Err(ReportingCause::Store(IncidentStoreError::StaleRevision));
         }
         self.host_failure = repository.read_host_failure(current, context)?;
+        self.failure_log = repository.read_failure_log(current, context)?;
         self.view_request = Some((binding, locale, root_capture_degraded));
         self.original_deadline = context.deadline();
         Ok(())

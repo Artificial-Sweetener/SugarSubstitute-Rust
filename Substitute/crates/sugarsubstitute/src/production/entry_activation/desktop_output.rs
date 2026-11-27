@@ -318,6 +318,10 @@ impl DesktopOutput {
     pub(super) const fn panicked(&self) -> bool {
         self.panicked
     }
+    /// The window process's most recent log lines, for the report of its failure.
+    pub(super) fn recent_log(&self) -> (String, u64) {
+        self.diagnostic.recent_log()
+    }
 
     /// Borrow undrained observations or original failure while native retirement remains independent.
     pub(super) fn normal_close_pending(&self) -> bool {

@@ -128,7 +128,7 @@ reason = "Product services poll on their injected clock; this test clock freezes
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
-source_sha256 = "sha256:8a85367ca42e5d380667e91b7b4d6da6f3fe0255b0d5ac63f25a743bf7bc647c"
+source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
 reason = "The diagnostics execution owner sleeps on a real clock; the test jumps that clock past every former bound with an explicit offset, so the held writer outlasts each deadline by construction, not by load."
 
 [[real_time]]

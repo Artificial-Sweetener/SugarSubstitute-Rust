@@ -16,7 +16,7 @@ pub use record::{
 };
 pub use verdict::{
     BadTrial, CloseCause, FailedProcess, HostExit, TrialFacts, TrialVerdict,
-    UNRESPONSIVE_EXIT_STATUS, Undecided,
+    UNRESPONSIVE_EXIT_STATUS, Undecided, is_fault_status,
 };
 
 /// Selection schema read and written by this installation state owner.

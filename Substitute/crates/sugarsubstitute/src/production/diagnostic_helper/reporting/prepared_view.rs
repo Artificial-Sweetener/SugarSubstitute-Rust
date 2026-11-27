@@ -94,12 +94,15 @@ impl ReportingOperation {
         let stored =
             StoredIncidentSummary::new(current.summary().clone(), current.payload_revision())?;
         let evictions = current.evictions();
-        let fault = self.host_failure.as_ref().map(RedactedTextChunk::from_host_failure);
+        let evidence = sugarsubstitute_crash::report_view::ReportEvidence {
+            host_failure: self.host_failure.as_ref(),
+            log: self.failure_log.as_ref(),
+        };
         let view = ReportView::format(
             stored.summary(),
             binding,
             evictions,
-            fault.as_slice(),
+            evidence,
             locale,
             context.memory(),
             root_capture_degraded,

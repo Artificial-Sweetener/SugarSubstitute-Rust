@@ -39,7 +39,7 @@ impl Visitor<'_> {
         }
         let mut text =
             Bounded { text: String::new(), limit: self.remaining.min(DIAGNOSTIC_FIELD_BYTES) };
-        let complete = if sensitive(field.name(), "") {
+        let complete = if projection(field.name(), "") == Projection::Withhold {
             text.text.push_str("[redacted]");
             true
         } else {
@@ -50,13 +50,19 @@ impl Visitor<'_> {
             .is_some_and(|kind| Correlation::label(kind, canonical).is_err());
         let invalid_code = DIAGNOSTIC_CLOSED_CODE_FIELDS.contains(&field.name())
             && DiagnosticOperation::new(canonical).is_err();
-        let value =
-            if !complete || invalid_identity || invalid_code || sensitive(field.name(), &text.text)
-            {
-                "[redacted]"
-            } else {
-                &text.text
-            };
+        let scrubbed;
+        let value = if !complete || invalid_identity || invalid_code {
+            "[redacted]"
+        } else {
+            match projection(field.name(), &text.text) {
+                Projection::Withhold => "[redacted]",
+                Projection::Scrub => {
+                    scrubbed = super::scrubber().scrub(&text.text);
+                    &scrubbed
+                }
+                Projection::Keep => &text.text,
+            }
+        };
         if !self.first {
             self.result = self.writer.write_char(' ');
         }
@@ -120,43 +126,82 @@ impl fmt::Write for Bounded {
         Ok(())
     }
 }
-/// Free-form errors stay at their authoritative owner; persisted/routed copies omit their content.
-pub(super) fn sensitive(field: &str, text: &str) -> bool {
+/// How a routed copy of one field is written.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Projection {
+    /// Written as it is.
+    Keep,
+    /// Written with the person's folder, account names, credentials and web logins and
+    /// queries replaced, so the failure it explains stays readable.
+    Scrub,
+    /// Not written at all: the field holds a credential, an environment, arguments or a payload.
+    Withhold,
+}
+/// Field-name patterns whose whole value is withheld. Path and directory fields are scrubbed
+/// instead: where a failure happened is what explains it.
+fn withheld(name: &str) -> bool {
+    DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS
+        .iter()
+        .filter(|needle| !matches!(**needle, "path" | "directory"))
+        .any(|needle| name.contains(needle))
+}
+/// Decide how one field is routed. Credentials, environments, arguments and payloads are
+/// withheld; errors, causes, paths, addresses and any text that names one are scrubbed;
+/// everything else is kept.
+pub(super) fn projection(field: &str, text: &str) -> Projection {
     if DIAGNOSTIC_CLOSED_CODE_FIELDS.contains(&field)
         && DiagnosticOperation::new(text.trim_matches('"')).is_ok()
     {
-        return false;
+        return Projection::Keep;
     }
     let name = field.to_ascii_lowercase();
+    if withheld(&name) {
+        return Projection::Withhold;
+    }
     let value: String = text
         .chars()
         .map(|ch| if ch.is_control() { ' ' } else { ch.to_ascii_lowercase() })
         .collect();
-    DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS.iter().any(|needle| name.contains(needle))
-        || DIAGNOSTIC_SENSITIVE_FIELD_NAMES.contains(&field)
+    if DIAGNOSTIC_SENSITIVE_FIELD_NAMES.contains(&field)
+        || name.contains("path")
+        || name.contains("directory")
         || DIAGNOSTIC_SENSITIVE_TEXT.iter().any(|needle| value.contains(needle))
+    {
+        Projection::Scrub
+    } else {
+        Projection::Keep
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Credentials, environments and payloads are withheld; errors, causes and anything naming
+    /// a path or address are kept readable and scrubbed; closed codes and plain values are kept.
     #[test]
-    fn sensitive_copies_are_rejected_before_routing() {
+    fn credentials_are_withheld_and_failures_are_scrubbed_not_erased() {
+        for (field, value) in [
+            ("access_token", "abc"),
+            ("password", "x"),
+            ("environment", "PATH=x"),
+            ("arguments", "--x"),
+            ("payload", "{}"),
+        ] {
+            assert_eq!(projection(field, value), Projection::Withhold, "{field}");
+        }
         for (field, value) in [
             ("cause", "original cause"),
             ("message", r"C:\Users\private"),
             ("message", "Bearer abc"),
-            ("message", "Bearer\tabc"),
-            ("message", "Bearer\u{0085}abc"),
-            ("access_token", "abc"),
             ("url", "host"),
+            ("installation_path", "D:/x"),
         ] {
-            assert!(sensitive(field, value));
+            assert_eq!(projection(field, value), Projection::Scrub, "{field}");
         }
-        assert!(!sensitive("operation", "startup_readiness_acknowledged"));
-        assert!(!sensitive("native_stage", "pipe_open_message_token"));
-        assert!(!sensitive("operation", "verify_primary_token"));
-        assert!(!sensitive("request_id", "42"));
+        assert_eq!(projection("operation", "startup_readiness_acknowledged"), Projection::Keep);
+        assert_eq!(projection("native_stage", "pipe_open_message_token"), Projection::Keep);
+        assert_eq!(projection("operation", "verify_primary_token"), Projection::Keep);
+        assert_eq!(projection("request_id", "42"), Projection::Keep);
     }
     #[test]
     fn formatter_stops_before_retaining_oversized_output_and_controls() {

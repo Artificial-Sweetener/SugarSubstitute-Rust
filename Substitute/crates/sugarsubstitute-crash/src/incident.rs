@@ -120,6 +120,10 @@ pub use codec_summary::{
 };
 pub use error::{IncidentStoreError, IncidentStoreFailureCode};
 pub use evidence::{IncidentLogCode, RedactedDiagnosticFact, RedactedTextChunk};
+mod failure_log;
+pub use failure_log::{FailureLog, FailureRuntime};
+#[cfg(windows)]
+mod failure_log_read;
 mod host_failure;
 pub use host_failure::{HostFailureCategory, HostFailureFact};
 #[cfg(windows)]

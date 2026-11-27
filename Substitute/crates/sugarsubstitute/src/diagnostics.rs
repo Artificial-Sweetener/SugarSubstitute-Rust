@@ -14,7 +14,17 @@ use std::{
 mod cause_chain;
 mod fields;
 mod queue;
+pub(crate) mod tail;
 pub(crate) use cause_chain::CauseChain;
+
+/// The one scrubber of this process, for the person's own profile folder.
+pub(crate) fn scrubber() -> &'static sugarsubstitute_contracts::diagnostics::Scrubber {
+    static SCRUBBER: OnceLock<sugarsubstitute_contracts::diagnostics::Scrubber> = OnceLock::new();
+    SCRUBBER.get_or_init(|| {
+        let home = std::env::var("USERPROFILE").ok();
+        sugarsubstitute_contracts::diagnostics::Scrubber::new(home.as_deref())
+    })
+}
 #[cfg(windows)]
 mod service;
 #[cfg(all(windows, feature = "windows-native-host"))]

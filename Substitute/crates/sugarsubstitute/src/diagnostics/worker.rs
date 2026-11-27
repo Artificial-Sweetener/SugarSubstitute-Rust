@@ -51,12 +51,16 @@ pub(crate) fn project(value: &Value) -> Value {
                 .map(|line| {
                     if line.len() > DIAGNOSTIC_WORKER_LINE_BYTES {
                         "[oversized diagnostic]".into()
-                    } else if super::fields::sensitive("message", line) {
-                        "[redacted]".into()
                     } else {
-                        line.chars()
+                        let line = line
+                            .chars()
                             .map(|ch| if ch.is_control() { ' ' } else { ch })
-                            .collect::<String>()
+                            .collect::<String>();
+                        match super::fields::projection("message", &line) {
+                            super::fields::Projection::Keep => line,
+                            super::fields::Projection::Scrub => super::scrubber().scrub(&line),
+                            super::fields::Projection::Withhold => "[redacted]".into(),
+                        }
                     }
                 })
                 .collect::<Vec<_>>()
@@ -80,7 +84,8 @@ mod tests {
         let projected = project(
             &json!({"message":"token=secret", "omitted":5, "operation":"trusted", "properties":{"password":"secret"}}),
         );
-        assert_eq!(projected, json!({"message":"[redacted]", "omitted":5}));
+        // The credential's value goes; the word that says what it was stays.
+        assert_eq!(projected, json!({"message":"token=<redacted>", "omitted":5}));
         assert_eq!(
             project(&json!({"message":{"nested":"secret"}}))["message"],
             "[untrusted diagnostic]"

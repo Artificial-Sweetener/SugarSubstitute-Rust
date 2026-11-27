@@ -25,6 +25,8 @@ pub use error::{CrashAdmissionError, CrashError};
 pub use input::CaptureStartInput;
 #[cfg(windows)]
 pub use native::desktop_driver::{DesktopCaptureDriverAlreadyCreated, desktop_capture_driver};
+#[cfg(windows)]
+pub use native::windows_version::windows_version;
 
 pub mod incident;
 /// Format bounded charged redacted incident facts for native presentation.

@@ -84,7 +84,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
-source_sha256 = "sha256:804cc19467b49dde4f5bcb0aa4cb29158263191cb228157e09d7d75bd83387d9"
+source_sha256 = "sha256:0cb84473d80f722aea9928cd2b41de3df0f7bda2df26645d3863fdcaf1189fb0"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Stable installed entry point; the selected application owns the only visible startup window."
 
@@ -108,21 +108,15 @@ rationale = "Fixed native ABI symbol lookup for Bind only fixed DbgHelp exports 
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/capture_only.rs"
-source_sha256 = "sha256:fa4f7754d6138a4d581a50baa789b70f2e6a08afc721922b89d2c66edeb1ee63"
+source_sha256 = "sha256:72cd0f6fce6d1d55440034d2284225ec90b92ea50c7220e98362a2e72af1b6a1"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Format supplied bounded capture facts honestly; these fixtures create no native capture proof."
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/degraded.rs"
-source_sha256 = "sha256:01c6eba89b5c2dee99b71b454a8f8d2b9e5f110e6dfb271f5ee1e5e0ea89beb4"
+source_sha256 = "sha256:1aecee1f1ce3c1fd65c740bf672fb070ff7dd1f3d0a789641b4437e36badf300"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Keep localized degraded coverage explicit inside the same bounded owned report credit."
-
-[[records]]
-path = "crates/sugarsubstitute-crash/src/report_view/tests.rs"
-source_sha256 = "sha256:db3f929394808d82299e4a3027eeec812f71196118f3ff4732f02fd887ef58c8"
-kind = "fixture"
-rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Exercise actual bounded formatting, identity admission, Unicode and retained credit."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/console/focus/tests.rs"
@@ -384,7 +378,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:ac7c5d9b125c9224da1c5d0fa2d88cc869cacabc79373338fe3ddfb2b4c465f9"
+source_sha256 = "sha256:ee24cc436da8e02c2175be7cf6f581a27b0f8c0b545a4d22c32e60f6cdedc9fc"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 

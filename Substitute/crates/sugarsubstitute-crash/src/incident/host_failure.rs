@@ -96,6 +96,26 @@ impl HostFailureFact {
         })
     }
 
+    /// The operation that failed, a closed name such as `poll_frame`.
+    pub fn operation(&self) -> &str {
+        &self.operation
+    }
+    /// What the operation observed, a closed name.
+    pub fn observation(&self) -> &str {
+        &self.observation
+    }
+    /// The error's category.
+    pub const fn category(&self) -> HostFailureCategory {
+        self.category
+    }
+    /// The category's closed detail, when it has one.
+    pub fn detail(&self) -> Option<&str> {
+        self.detail.as_deref()
+    }
+    /// The native HRESULT or operating-system code, when there is one.
+    pub const fn native_code(&self) -> Option<i32> {
+        self.native_code
+    }
     /// Decode only the canonical version-one host-failure appendix.
     /// # Errors
     /// Rejects unknown schemas, extra fields, noncanonical numbers and free-form text.

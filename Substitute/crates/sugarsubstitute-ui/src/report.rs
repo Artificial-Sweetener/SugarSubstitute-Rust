@@ -268,7 +268,8 @@ impl ReportState {
     pub fn new(kind: ReportKind) -> Self {
         let mut state = Self {
             commands: [CommandState::default(); 8],
-            include_dump: false,
+            // A crash report takes its memory snapshot unless the person turns it off.
+            include_dump: matches!(kind, ReportKind::Crash),
             expansion: 0.0,
             expanded: false,
             interaction: Interaction::default(),

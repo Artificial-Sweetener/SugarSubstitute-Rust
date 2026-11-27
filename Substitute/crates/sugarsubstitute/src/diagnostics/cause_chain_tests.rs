@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Prove fatal causes stay readable link by link while sensitive links are withheld.
+//! Prove fatal causes stay readable link by link, scrubbed of the person.
 use super::*;
 
 #[derive(Debug)]
@@ -36,11 +36,10 @@ fn every_non_sensitive_link_of_a_fatal_cause_stays_readable() {
         "Production entry failed; caused by: Authenticated entry preparation failed; caused by: \
          Lifecycle input rejected: Overloaded"
     );
-    assert!(!super::super::fields::sensitive("cause_chain", &text));
 }
 
 #[test]
-fn a_link_naming_a_path_url_or_credential_is_withheld_alone() {
+fn a_link_naming_a_path_url_or_credential_stays_readable_without_the_person() {
     let cause = chain(&[
         "Workspace load stopped",
         r"Could not open D:\Users\private\workspace.json",
@@ -51,10 +50,9 @@ fn a_link_naming_a_path_url_or_credential_is_withheld_alone() {
     let text = CauseChain(cause.as_ref()).to_string();
     assert_eq!(
         text,
-        "Workspace load stopped; caused by: [redacted]; caused by: [redacted]; caused by: \
-         [redacted]; caused by: Access is denied"
+        r"Workspace load stopped; caused by: Could not open D:\Users\<user>\workspace.json; caused by: Request to http://127.0.0.1:8188/api failed; caused by: Bearer <redacted> rejected; caused by: Access is denied"
     );
-    assert!(!super::super::fields::sensitive("cause_chain", &text));
+    assert!(!text.contains("private") && !text.contains("abc"), "{text}");
 }
 
 #[test]
@@ -96,8 +94,7 @@ impl std::io::Write for Routed {
 
 #[cfg(all(windows, feature = "windows-native-host"))]
 #[test]
-fn a_routed_fatal_event_shows_its_cause_where_a_failure_field_shows_nothing()
--> Result<(), Box<dyn Error>> {
+fn a_routed_fatal_event_shows_its_cause_scrubbed_of_the_person() -> Result<(), Box<dyn Error>> {
     let cause = chain(&[
         "Production entry failed",
         r"Profile D:\Users\private could not open",
@@ -116,11 +113,10 @@ fn a_routed_fatal_event_shows_its_cause_where_a_failure_field_shows_nothing()
     });
     let bytes = sink.0.lock().map_err(|_| "Fixture sink poisoned")?;
     let line = std::str::from_utf8(&bytes)?;
-    assert!(line.contains("failure=[redacted]"), "{line}");
+    assert!(line.contains("failure=Production entry failed"), "{line}");
     assert!(
         line.contains(
-            "cause_chain=Production entry failed; caused by: [redacted]; caused by: Lifecycle \
-             input rejected: Overloaded"
+            r"cause_chain=Production entry failed; caused by: Profile D:\Users\<user> could not open; caused by: Lifecycle input rejected: Overloaded"
         ),
         "{line}"
     );

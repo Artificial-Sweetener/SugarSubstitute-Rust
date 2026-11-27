@@ -78,6 +78,10 @@ fn only_a_crash_a_panic_or_a_hang_is_an_abnormal_end() {
         (HostExit::Ended(UNRESPONSIVE_EXIT_STATUS), Some(BadTrial::Unresponsive)),
         (HostExit::Ended(1), None),
         (HostExit::Ended(0), None),
+        // Ended from outside with -1 (Stop-Process, Process.Kill): not a crash.
+        (HostExit::Ended(0xFFFF_FFFF), None),
+        // A C++ exception escaping is a crash.
+        (HostExit::Ended(0xE06D_7363), Some(BadTrial::Crashed)),
     ] {
         assert_eq!(exit.abnormal_end(), ending, "{exit:?}");
     }

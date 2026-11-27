@@ -8,9 +8,11 @@
 //! a finished coordinator, and one ended from outside (Task Manager, a forced shutdown), is not.
 use std::fmt;
 use sugarsubstitute_contracts::{
+    incident::{FailedPart, FailureCause, PlainFailure},
     installation::{BadTrial, HostExit},
-    localization::{Messages, messages},
+    localization::{Messages, incident::ReportMessages, messages},
 };
+use sugarsubstitute_crash::report_view::exit_status_text;
 
 /// Exit status of a Rust process that panicked.
 const PANIC_STATUS: u32 = 101;
@@ -26,28 +28,41 @@ pub(super) fn present<E: fmt::Display>(
     // The helper carries no language selection; it uses the canonical copy, as the launcher's
     // own failure report does.
     let copy = messages("en");
-    let why = match ending {
-        BadTrial::Unresponsive => copy.report.why_unresponsive,
-        _ if status == PANIC_STATUS => copy.report.why_internal,
-        _ => copy.report.why_crashed,
-    };
+    let report = death_report(ending, status, copy.report);
     tracing::error!(
         operation = "coordinator_died",
         status = %format_args!("0x{status:08X}"),
         "The coordinator this helper watched died; the user is told"
     );
-    if let Err(cause) = show(
-        copy,
-        crate::APPLICATION_NAME,
-        copy.report.title,
-        format_args!("{why}\n{}: 0x{status:08X}", copy.report.exit_code),
-    ) {
+    if let Err(cause) =
+        show(copy, crate::APPLICATION_NAME, copy.report.title, format_args!("{report}"))
+    {
         tracing::error!(
             operation = "coordinator_death_presentation",
             cause = %cause,
             "The report of the coordinator's death could not be shown"
         );
     }
+}
+
+/// The report of the coordinator's death: what it died of, read from its exit status.
+fn death_report(ending: BadTrial, status: u32, words: &ReportMessages) -> String {
+    let cause = match ending {
+        BadTrial::Unresponsive => FailureCause::StoppedResponding,
+        _ if status == PANIC_STATUS => FailureCause::InternalError,
+        _ => FailureCause::from_exception(status).unwrap_or(FailureCause::NoReason),
+    };
+    let exit = exit_status_text(status);
+    let failure = format!("The background process (coordinator) ended with exit status {exit}");
+    crate::failure_report::SelfReport {
+        plain: PlainFailure { part: FailedPart::Background, cause, activity: None },
+        exit: Some(exit),
+        failure: &failure,
+        cause: "",
+        // This helper's own log tells nothing of the coordinator.
+        with_log: false,
+    }
+    .markdown(words)
 }
 
 #[cfg(test)]
@@ -64,20 +79,29 @@ mod tests {
         seen
     }
 
-    /// Each way the coordinator can die is reported with its plain sentence and its status.
+    /// Each way the coordinator can die is reported with the plain sentence its exit status names,
+    /// and the status with its meaning.
     #[test]
     fn a_coordinator_that_died_is_reported_with_what_happened() {
         let copy = messages("en").report;
-        for (status, why) in [
-            (0xC000_00FD, copy.why_crashed),
-            (0xC000_0409, copy.why_crashed),
-            (PANIC_STATUS, copy.why_internal),
-            (UNRESPONSIVE_EXIT_STATUS, copy.why_unresponsive),
+        for (status, cause, exit) in [
+            (0xC000_00FD, FailureCause::StackOverflow, "0xC00000FD (stack overflow)"),
+            (0xC000_0409, FailureCause::FailFast, "0xC0000409 (fail-fast"),
+            (PANIC_STATUS, FailureCause::InternalError, "101 (Rust panic)"),
+            (UNRESPONSIVE_EXIT_STATUS, FailureCause::StoppedResponding, "0x53535744 (ended by"),
         ] {
             let (summary, details) = shown(Some(HostExit::Ended(status))).unwrap_or_default();
             assert_eq!(summary, copy.title);
-            assert!(details.starts_with(why), "{details}");
-            assert!(details.contains(&format!("0x{status:08X}")), "{details}");
+            let plain = PlainFailure { part: FailedPart::Background, cause, activity: None };
+            assert!(
+                details.starts_with(&format!(
+                    "## {}\n\n**{}**\n",
+                    copy.title,
+                    plain.sentence(copy)
+                )),
+                "{details}"
+            );
+            assert!(details.contains(&format!("| Exit status | {exit}")), "{details}");
         }
     }
 

@@ -147,7 +147,7 @@ fn application_failure_and_write_failure_keep_both_independent_sources()
 }
 
 #[test]
-fn sensitive_fields_never_invoke_arbitrary_error_formatters() {
+fn withheld_credential_fields_never_invoke_their_formatters() {
     struct Untrusted(Arc<AtomicUsize>);
     impl fmt::Debug for Untrusted {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -160,7 +160,7 @@ fn sensitive_fields_never_invoke_arbitrary_error_formatters() {
     let subscriber = subscriber(health.clone(), std::io::sink, "trace".into(), None);
     tracing::subscriber::with_default(
         subscriber,
-        || tracing::error!(operation="verify_primary_token",error=?Untrusted(calls.clone())),
+        || tracing::error!(operation="verify_primary_token",credential=?Untrusted(calls.clone())),
     );
     assert!(health.check().is_ok());
     assert_eq!(calls.load(Ordering::Acquire), 0);

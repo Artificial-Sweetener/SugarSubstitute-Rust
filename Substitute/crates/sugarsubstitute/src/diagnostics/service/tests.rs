@@ -139,8 +139,11 @@ fn native_route_preserves_correlation_redacts_copies_and_releases_every_director
     ] {
         assert!(frame.contains(expected), "missing {expected}: {frame}");
     }
-    assert!(!frame.contains("secret"));
-    assert!(frame.contains("cause=[redacted]"));
+    assert!(!frame.contains("secret"), "{frame}");
+    // A cause stays readable; the credential inside it does not, and a credential field is
+    // withheld whole.
+    assert!(frame.contains("cause=\"token=<redacted>\""), "{frame}");
+    assert!(frame.contains("credential=[redacted]"), "{frame}");
     let stderr = output.0.lock().map_err(|_| "Fixture output poisoned")?;
     assert_eq!(std::str::from_utf8(&stderr)?, frame);
     let pages: Vec<_> = std::fs::read_dir(&path)?.collect::<io::Result<_>>()?;

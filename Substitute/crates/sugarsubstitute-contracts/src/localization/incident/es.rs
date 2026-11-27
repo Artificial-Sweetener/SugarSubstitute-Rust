@@ -5,7 +5,7 @@ use super::ReportMessages;
 /// Complete ES incident presentation copy.
 pub static ES: ReportMessages = ReportMessages {
     title: "SugarSubstitute se cerró inesperadamente",
-    explanation: "Se guardó un informe en este equipo. Puedes copiarlo o exportarlo para compartir lo que pasó.",
+    explanation: "Copia el informe para compartir todos los detalles.",
     recovery_capture_degraded: "La captura de fallos de este coordinador y de sus ventanas actuales no está disponible. Las ventanas reiniciadas reciben un nuevo controlador de fallos.",
     copy: "Copiar informe",
     export: "Exportar informe",
@@ -88,5 +88,28 @@ pub static ES: ReportMessages = ReportMessages {
         "Dirección del fallo sin resolver",
         "Plazo de simbolización agotado",
         "Proceso auxiliar de simbolización falló",
+    ],
+    sentence: "{part} {why}{doing}.",
+    parts: ["La ventana de SugarSubstitute", "El proceso en segundo plano de SugarSubstitute"],
+    whys: [
+        "se bloqueó al leer o escribir memoria que no le pertenece",
+        "se quedó sin espacio de pila",
+        "se quedó sin memoria",
+        "se detuvo al detectar un fallo",
+        "se bloqueó por una excepción no controlada",
+        "encontró un error interno",
+        "encontró un error del que no pudo recuperarse",
+        "no pudo terminar de iniciarse",
+        "dejó de responder y se cerró",
+        "se detuvo sin dejar un motivo",
+    ],
+    doings: [
+        " mientras dibujaba la ventana",
+        " mientras dibujaba el lienzo",
+        " mientras cargaba la página de ComfyUI",
+        " durante el inicio",
+        " al cerrarse",
+        " dentro del controlador gráfico",
+        " dentro del navegador integrado (WebView2)",
     ],
 };

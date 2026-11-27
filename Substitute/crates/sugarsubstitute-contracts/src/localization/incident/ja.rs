@@ -5,7 +5,7 @@ use super::ReportMessages;
 /// Complete JA incident presentation copy.
 pub static JA: ReportMessages = ReportMessages {
     title: "SugarSubstitute が予期せず終了しました",
-    explanation: "このコンピューターにレポートを保存しました。コピーまたはエクスポートして、何が起きたかを共有できます。",
+    explanation: "レポートをコピーすると、詳細をすべて共有できます。",
     recovery_capture_degraded: "このコーディネーターと既存のウィンドウではクラッシュ情報を収集できません。再起動したウィンドウには新しいクラッシュハンドラーが割り当てられます。",
     copy: "レポートをコピー",
     export: "レポートをエクスポート",
@@ -88,5 +88,28 @@ pub static JA: ReportMessages = ReportMessages {
         "障害アドレス未解決",
         "シンボル解決期限超過",
         "シンボル解決ヘルパー失敗",
+    ],
+    sentence: "{doing}{part}で{why}。",
+    parts: ["SugarSubstitute のウィンドウ", "SugarSubstitute のバックグラウンド処理"],
+    whys: [
+        "所有していないメモリを読み書きしてクラッシュしました",
+        "スタック領域を使い果たしました",
+        "メモリが不足しました",
+        "障害を検出して自ら停止しました",
+        "未処理の例外でクラッシュしました",
+        "内部エラーが発生しました",
+        "回復できないエラーが発生しました",
+        "起動を完了できませんでした",
+        "応答しなくなったため終了しました",
+        "理由を残さずに停止しました",
+    ],
+    doings: [
+        "ウィンドウの描画中に、",
+        "キャンバスの描画中に、",
+        "ComfyUI のページの読み込み中に、",
+        "起動中に、",
+        "終了処理中に、",
+        "グラフィックスドライバー内で、",
+        "埋め込みブラウザー (WebView2) 内で、",
     ],
 };

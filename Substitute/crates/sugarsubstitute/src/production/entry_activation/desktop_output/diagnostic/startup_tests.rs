@@ -139,7 +139,7 @@ fn enriched_startup_failure_reuses_one_first_failure_slot_after_saturated_progre
     assert_eq!(seen.iter().filter(|value| matches!(value, Observation::Failure(_))).count(), 1);
     assert!(matches!(seen[30],Observation::Failure(failure) if failure.startup.is_some()));
     assert!(matches!(seen[31], Observation::MainFailure(_)));
-    assert_eq!(owner.bytes.len(), 512);
+    assert_eq!(owner.bytes.len(), sugarsubstitute_contracts::diagnostics::DIAGNOSTIC_EVENT_BYTES);
 }
 
 #[test]

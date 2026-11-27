@@ -224,7 +224,10 @@ fn main_and_generic_failures_both_survive_saturated_progress_in_either_order() {
         assert_eq!(seen.len(), 32);
         assert!(seen.iter().any(|value| matches!(value, Observation::MainFailure(_))));
         assert!(seen.iter().any(|value| matches!(value, Observation::Failure(_))));
-        assert_eq!(owner.bytes.len(), 512);
+        assert_eq!(
+            owner.bytes.len(),
+            sugarsubstitute_contracts::diagnostics::DIAGNOSTIC_EVENT_BYTES
+        );
     }
 }
 

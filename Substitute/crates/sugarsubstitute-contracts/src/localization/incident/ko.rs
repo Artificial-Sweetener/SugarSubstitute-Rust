@@ -5,7 +5,7 @@ use super::ReportMessages;
 /// Complete KO incident presentation copy.
 pub static KO: ReportMessages = ReportMessages {
     title: "SugarSubstitute가 예기치 않게 종료되었습니다",
-    explanation: "이 컴퓨터에 보고서를 저장했습니다. 보고서를 복사하거나 내보내서 무슨 일이 있었는지 공유할 수 있습니다.",
+    explanation: "보고서를 복사하면 모든 세부 정보를 공유할 수 있습니다.",
     recovery_capture_degraded: "이 코디네이터와 기존 창에서는 충돌 정보를 수집할 수 없습니다. 다시 시작한 창에는 새 충돌 처리기가 할당됩니다.",
     copy: "보고서 복사",
     export: "보고서 내보내기",
@@ -88,5 +88,28 @@ pub static KO: ReportMessages = ReportMessages {
         "오류 주소 확인 실패",
         "기호 해석 기한 만료",
         "기호 해석 보조 프로세스 실패",
+    ],
+    sentence: "{doing}{part}에서 {why}.",
+    parts: ["SugarSubstitute 창", "SugarSubstitute 백그라운드 프로세스"],
+    whys: [
+        "소유하지 않은 메모리를 읽거나 써서 충돌했습니다",
+        "스택 공간이 부족해졌습니다",
+        "메모리가 부족했습니다",
+        "오류를 감지하고 스스로 중지했습니다",
+        "처리되지 않은 예외로 충돌했습니다",
+        "내부 오류가 발생했습니다",
+        "복구할 수 없는 오류가 발생했습니다",
+        "시작을 완료하지 못했습니다",
+        "응답하지 않아 종료되었습니다",
+        "이유를 남기지 않고 중지되었습니다",
+    ],
+    doings: [
+        "창을 그리는 중에 ",
+        "캔버스를 그리는 중에 ",
+        "ComfyUI 페이지를 불러오는 중에 ",
+        "시작하는 중에 ",
+        "종료하는 중에 ",
+        "그래픽 드라이버 안에서 ",
+        "내장 브라우저(WebView2) 안에서 ",
     ],
 };

@@ -21,6 +21,8 @@ pub(in crate::production) struct CollectionInput {
     pub(in crate::production) seed: IncidentSeed,
     pub(in crate::production) occurred: IncidentUtc,
     pub(in crate::production) host_failure: Option<HostFailureFact>,
+    /// The failing process's recent log, kept with the incident.
+    pub(in crate::production) failure_log: Option<FailureLog>,
 }
 /// Keep every partial output and genuine cause before releasing any original claim.
 pub(in crate::production) struct CollectionOperation {
@@ -133,6 +135,7 @@ impl CollectionOperation {
                 capture,
                 dump_bytes,
                 host_failure: input.host_failure,
+                failure_log: input.failure_log,
             },
             coordinator,
             effects,

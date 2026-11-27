@@ -534,7 +534,7 @@ impl<C> Drop for CrashReport<C> {
     }
 }
 
-mod presentation;
+pub(in crate::report) mod presentation;
 
 #[cfg(test)]
 #[path = "crash_tests.rs"]

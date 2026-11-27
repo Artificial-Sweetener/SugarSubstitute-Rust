@@ -182,7 +182,10 @@ fn reporting_actual_view_uses_separate_finite_credit_and_two_nonclone_disposal_s
     snapshot::check(&view, &current.0, current.1)?;
     assert!(view.view().text().ends_with('\n'));
     assert!(!view.view().text().contains('\r'));
-    assert!(view.view().text().contains("レポート"));
+    assert!(view.view().text().starts_with(&format!(
+        "## {}\n",
+        sugarsubstitute_contracts::localization::messages("ja").report.title
+    )));
     assert!(view.view().text().contains(
         sugarsubstitute_contracts::localization::messages("ja").report.recovery_capture_degraded
     ));

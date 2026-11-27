@@ -95,7 +95,7 @@ pub(super) enum Observation {
 /// Fixed source scratch is covered by the containing Record's original metadata
 /// claim. Loss, oversized input and EOF invalidate partial lines; stdout is opaque.
 pub(super) struct Diagnostic {
-    bytes: [u8; 512],
+    bytes: [u8; LINE_BYTES],
     length: usize,
     discard: bool,
     sequences: [u64; 2],
@@ -117,7 +117,10 @@ pub(super) struct Diagnostic {
     bulk_emitted: u16,
     present_emitted: u16,
     gpu_timing_emitted: u16,
+    tail: crate::diagnostics::tail::Tail,
 }
+/// Longest line read, the routed event limit; a longer one is discarded whole.
+const LINE_BYTES: usize = sugarsubstitute_contracts::diagnostics::DIAGNOSTIC_EVENT_BYTES;
 /// Canvas request lifecycle records relayed per child run; later records are discarded.
 const CANVAS_RECORDS: u16 = 4096;
 /// Zoom records relayed per child run; each wheel step writes one, so later ones are discarded.
@@ -142,7 +145,7 @@ const GPU_TIMING_RECORDS: u16 = 32768;
 impl Diagnostic {
     pub(super) const fn new() -> Self {
         Self {
-            bytes: [0; 512],
+            bytes: [0; LINE_BYTES],
             length: 0,
             discard: false,
             sequences: [0; 2],
@@ -164,7 +167,12 @@ impl Diagnostic {
             bulk_emitted: 0,
             present_emitted: 0,
             gpu_timing_emitted: 0,
+            tail: crate::diagnostics::tail::Tail::new(),
         }
+    }
+    /// The window process's most recent log lines, oldest first, and how many older ones went.
+    pub(super) fn recent_log(&self) -> (String, u64) {
+        self.tail.text()
     }
     /// The authenticated output owner validates Run before these inert byte facts.
     pub(super) fn feed(
@@ -191,6 +199,11 @@ impl Diagnostic {
         }
         for &byte in bytes {
             if byte == b'\n' {
+                if !self.discard
+                    && !crate::diagnostics::tail::is_telemetry(&self.bytes[..self.length])
+                {
+                    self.tail.push(&self.bytes[..self.length]);
+                }
                 if !self.discard {
                     #[cfg(feature = "k1-native-qualification")]
                     if let Some(record) = qualification::parse(&self.bytes[..self.length]) {

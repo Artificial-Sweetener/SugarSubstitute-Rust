@@ -5,6 +5,9 @@ use std::{error::Error, fmt, num::NonZeroU64};
 include!(concat!(env!("OUT_DIR"), "/diagnostics_contract.rs"));
 #[cfg(test)]
 mod schema;
+#[path = "diagnostics/scrub.rs"]
+mod scrub;
+pub use scrub::{REDACTED, Scrubber, USER, USER_HOME};
 
 /// Select the authoritative concern represented by a structured identity field.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

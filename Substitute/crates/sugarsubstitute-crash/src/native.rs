@@ -22,6 +22,7 @@ pub(crate) mod incident_utc;
 mod module_pin;
 mod pins;
 pub(crate) mod symbol_provider;
+pub(crate) mod windows_version;
 
 pub(crate) const CALLBACK_PIN_BYTES: usize = 64 * 1024;
 pub(crate) type WatchJob = OwnedJob<ProcessExit, NativeObservationError>;

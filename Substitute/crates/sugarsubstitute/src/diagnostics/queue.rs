@@ -138,15 +138,14 @@ impl<W: Write> Routed<W> {
         }
         Ok(())
     }
-    /// Copy only bytes that the real sink accepted, under the complete-event bound.
+    /// Copy only bytes that the real sink accepted, under the complete-event bound. Every event
+    /// is kept for this process's recent log, routed or not.
     fn retain(&mut self, bytes: &[u8]) {
-        if self.queue.is_some() {
-            if self.frame.len() + bytes.len() <= EVENT_BYTES && !self.oversized {
-                self.frame.extend_from_slice(bytes);
-            } else {
-                self.frame.clear();
-                self.oversized = true;
-            }
+        if self.frame.len() + bytes.len() <= EVENT_BYTES && !self.oversized {
+            self.frame.extend_from_slice(bytes);
+        } else {
+            self.frame.clear();
+            self.oversized = true;
         }
     }
 }
@@ -180,17 +179,19 @@ impl<W: Write> Write for Routed<W> {
 }
 impl<W: Write> Drop for Routed<W> {
     fn drop(&mut self) {
+        let frame = if self.failed {
+            "operation=diagnostic_sink_failure incomplete_event=1\n".into()
+        } else if self.oversized {
+            "operation=diagnostic_oversized omitted_events=1\n".into()
+        } else {
+            String::from_utf8_lossy(&self.frame).into_owned()
+        };
+        if frame.is_empty() {
+            return;
+        }
+        super::tail::remember(&frame);
         if let Some(queue) = &self.queue {
-            let frame = if self.failed {
-                "operation=diagnostic_sink_failure incomplete_event=1\n".into()
-            } else if self.oversized {
-                "operation=diagnostic_oversized omitted_events=1\n".into()
-            } else {
-                String::from_utf8_lossy(&self.frame).into_owned()
-            };
-            if !frame.is_empty() {
-                queue.push(frame);
-            }
+            queue.push(frame);
         }
     }
 }

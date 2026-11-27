@@ -4,17 +4,24 @@
 use std::{error::Error, fmt};
 use sugarsubstitute_execution::EntryTransportError;
 
-/// Format at most sixteen borrowed causes, preserving configuration-source redaction.
+/// Format at most sixteen borrowed causes, preserving configuration-source redaction. The
+/// alternate form {:#?} puts each cause on its own line, as a report shows them.
 pub(in crate::production) struct FailureDisplay<'a>(
     pub(in crate::production) &'a (dyn Error + 'static),
 );
 impl fmt::Debug for FailureDisplay<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut cause = Some(self.0);
+        let separator = if f.alternate() {
+            "
+caused by: "
+        } else {
+            "; caused by: "
+        };
         for depth in 0..16 {
             let Some(current) = cause else { return Ok(()) };
             if depth != 0 {
-                f.write_str("; caused by: ")?;
+                f.write_str(separator)?;
             }
             if let Some(transport) = current.downcast_ref::<EntryTransportError>()
                 && matches!(

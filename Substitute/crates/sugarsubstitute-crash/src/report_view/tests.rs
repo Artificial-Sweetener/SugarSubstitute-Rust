@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Exercise actual bounded formatting, identity admission, Unicode and retained credit.
+//! Prove the report says what happened plainly and carries what a developer needs.
 use super::*;
+use crate::incident::{FailureLog, FailureRuntime, HostFailureCategory};
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},
 };
-use sugarsubstitute_contracts::{execution::MemoryRelease, lifecycle::*};
+use sugarsubstitute_contracts::{
+    diagnostics::Scrubber, execution::MemoryRelease, lifecycle::*, localization::LOCALES,
+};
 struct Release(Arc<AtomicU64>);
 impl MemoryRelease for Release {
     fn release(&self, bytes: u64) {
@@ -18,15 +21,28 @@ fn lease(bytes: u64) -> (MemoryLease, Arc<AtomicU64>) {
     (MemoryLease::new(bytes, Box::new(Release(released.clone()))), released)
 }
 fn summary() -> Result<IncidentSummary, Box<dyn Error>> {
+    summary_with(
+        ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0 },
+        FailureEvidence::Unexplained,
+    )
+}
+fn summary_with(
+    exit: ExitAttribution,
+    failure: FailureEvidence,
+) -> Result<IncidentSummary, Box<dyn Error>> {
     let owner = CoordinatorKey {
         namespace: NamespaceId::new([1; 32]),
         epoch: CoordinatorEpoch::new([2; 16])?,
     };
-    let key = IncidentKey::new(IncidentSubject::Desktop(RunKey {
-        owner,
-        instance: InstanceId::new(1)?,
-        generation: RunGeneration::new(1)?,
-    }));
+    // A coordinator's exit belongs to its own incident; a window's to the window's.
+    let key = IncidentKey::new(match exit {
+        ExitAttribution::Supervisor { .. } => IncidentSubject::Supervisor(owner),
+        _ => IncidentSubject::Desktop(RunKey {
+            owner,
+            instance: InstanceId::new(1)?,
+            generation: RunGeneration::new(1)?,
+        }),
+    });
     let seed = IncidentSeed::new(
         key,
         IncidentRevision::new(1)?,
@@ -38,9 +54,9 @@ fn summary() -> Result<IncidentSummary, Box<dyn Error>> {
         seed,
         IncidentRevision::new(2)?,
         SummaryFacts::new(
-            RetentionFacts::new(IncidentUtc::from_unix_seconds(101)?, None)?,
-            ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0 },
-            FailureEvidence::Unexplained,
+            RetentionFacts::new(IncidentUtc::from_unix_seconds(1_795_812_761)?, None)?,
+            exit,
+            failure,
             CaptureEvidence::Unavailable(CaptureAbsence::Missing),
             PayloadDisposition::Unavailable,
             ReportDisposition::new(0, None)?,
@@ -54,130 +70,187 @@ fn binding(summary: &IncidentSummary) -> Result<ReportBinding, IncidentError> {
 fn ledger(summary: &IncidentSummary) -> Result<SummaryEvictions, IncidentError> {
     SummaryEvictions::new(summary.seed().key().subject().coordinator().namespace, 0, 0, 0, None)
 }
-fn facts_summary(
-    failure: FailureEvidence,
-    capture: CaptureEvidence,
-    payload: PayloadDisposition,
-    symbols: SymbolOutcome,
-) -> Result<IncidentSummary, Box<dyn Error>> {
-    let s = summary()?;
-    Ok(IncidentSummary::new(
-        s.seed().clone(),
-        s.revision(),
-        SummaryFacts::new(
-            s.facts().retention(),
-            s.facts().exit(),
-            failure,
-            capture,
-            payload,
-            s.facts().reporting(),
-            symbols,
-        ),
+fn view(
+    summary: &IncidentSummary,
+    evidence: ReportEvidence<'_>,
+    locale: &str,
+) -> Result<ReportView, Box<dyn Error>> {
+    let (lease, _) = lease(1_000_000);
+    Ok(ReportView::format(
+        summary,
+        binding(summary)?,
+        ledger(summary)?,
+        evidence,
+        locale,
+        &lease,
+        false,
     )?)
 }
+fn log(text: &str) -> FailureLog {
+    FailureLog::new(
+        text,
+        3,
+        FailureRuntime { version: "0.11.1".into(), windows: "10.0.26200".into() },
+        &Scrubber::new(None),
+    )
+}
+
+/// The report opens with the heading and the plain sentence in the reader's language, then a
+/// table of facts; it carries no internal bookkeeping and never claims a report it is itself.
 #[test]
-fn report_preserves_each_capture_absence_and_symbol_failure_in_every_locale()
--> Result<(), Box<dyn Error>> {
-    let (lease, _) = lease(1_000_000);
-    let captures = [
-        CaptureAbsence::HandlerUnavailable,
-        CaptureAbsence::HandlerLost,
-        CaptureAbsence::Missing,
-        CaptureAbsence::Busy,
-        CaptureAbsence::DeadlineElapsed,
-        CaptureAbsence::WrongIdentity,
-        CaptureAbsence::Corrupt,
-        CaptureAbsence::Oversized,
-    ];
-    let symbols = [
-        SymbolFailure::MissingDump,
-        SymbolFailure::CorruptDump,
-        SymbolFailure::MissingSymbols,
-        SymbolFailure::WrongRelease,
-        SymbolFailure::UnknownModule,
-        SymbolFailure::UnresolvedAddress,
-        SymbolFailure::DeadlineElapsed,
-        SymbolFailure::HelperFailed,
-    ];
-    for locale in ["en", "zh-Hans", "ja", "ko", "es"] {
-        for (index, (capture, symbol)) in captures.into_iter().zip(symbols).enumerate() {
-            let s = facts_summary(
-                FailureEvidence::Unexplained,
-                CaptureEvidence::Unavailable(capture),
-                PayloadDisposition::Quarantined,
-                SymbolOutcome::Unresolved(UnresolvedSymbols::new(symbol, None)?),
-            )?;
-            let view =
-                ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], locale, &lease, false)?;
-            assert!(view.text().contains(messages(locale).report.capture_absence[index]));
-            assert!(view.text().contains(messages(locale).report.symbol_failure[index]));
-            assert!(view.text().contains(messages(locale).report.quarantined));
+fn the_report_opens_with_a_plain_sentence_then_the_facts() -> Result<(), Box<dyn Error>> {
+    for locale in LOCALES {
+        let words = locale.report;
+        let report = view(&summary()?, ReportEvidence::default(), locale.id)?;
+        let lines: Vec<&str> = report.text().lines().collect();
+        assert_eq!(lines[0], format!("## {}", words.title));
+        assert_eq!(
+            lines[2],
+            format!(
+                "**{}**",
+                PlainFailure {
+                    part: FailedPart::Window,
+                    cause: FailureCause::NoReason,
+                    activity: None
+                }
+                .sentence(words)
+            )
+        );
+        for row in
+            ["| What failed | The window process |", "| When | 2026-11-27 ", "| Exit status | 0 |"]
+        {
+            assert!(report.text().contains(row), "{}: {row}\n{}", locale.id, report.text());
         }
+        for gone in ["Revision", "Evicted", "Redacted diagnostics", "report was saved"] {
+            assert!(!report.text().contains(gone), "{gone}");
+        }
+        assert!(!report.text().contains(['\0', '\r']));
+        assert!(report.text().ends_with('\n'));
     }
     Ok(())
 }
+
+/// A native crash is named for its exception, with the code a developer searches for.
 #[test]
-fn report_startup_failure_retains_actual_category_without_unexpected_or_native_inference()
--> Result<(), Box<dyn Error>> {
-    use sugarsubstitute_contracts::startup::StartupFailureCode;
-    let (lease, _) = lease(1_000_000);
-    for code in [
-        StartupFailureCode::ConnectionPreparation,
-        StartupFailureCode::ConnectionUnavailable,
-        StartupFailureCode::ProcessExited,
-        StartupFailureCode::TimedOut,
-        StartupFailureCode::Presentation,
-    ] {
-        let s = facts_summary(
-            FailureEvidence::Startup(code),
-            CaptureEvidence::Unavailable(CaptureAbsence::HandlerUnavailable),
-            PayloadDisposition::Unavailable,
-            SymbolOutcome::NotRequested,
-        )?;
-        let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], "en", &lease, false)?;
-        assert!(view.text().contains(messages("en").report.startup_failure[startup_reason(code)]));
-        assert!(!view.text().contains("stopped unexpectedly"));
-        assert!(!view.text().contains(messages("en").report.native_fault));
-    }
+fn a_native_crash_is_named_for_its_exception() -> Result<(), Box<dyn Error>> {
+    let crashed = summary_with(
+        ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0xC000_00FD },
+        FailureEvidence::Unexplained,
+    )?;
+    let report = view(&crashed, ReportEvidence::default(), "en")?;
+    assert!(
+        report.text().contains("**The SugarSubstitute window ran out of stack space.**"),
+        "{}",
+        report.text()
+    );
+    assert!(report.text().contains("| Exit status | 0xC00000FD (stack overflow) |"));
+    let watchdog = summary_with(
+        ExitAttribution::Supervisor { status: 0x5353_5744 },
+        FailureEvidence::Unexplained,
+    )?;
+    let report = view(&watchdog, ReportEvidence::default(), "en")?;
+    assert!(report.text().contains("stopped responding and was closed"), "{}", report.text());
     Ok(())
 }
+
+/// What the failing process reported and logged becomes the sentence's activity, the failure
+/// row, a collapsed cause section and a collapsed log, with the run's versions.
 #[test]
-fn unavailable_capture_does_not_infer_clean_exit_or_native_fault() -> Result<(), Box<dyn Error>> {
-    let s = summary()?;
-    let (lease, _) = lease(1_000_000);
-    let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], "en", &lease, false)?;
-    assert!(view.text().contains("Unexplained termination"));
-    assert!(view.text().contains("Exit status: 0"));
-    assert!(!view.text().contains("Native exception"));
-    assert!(!view.text().contains(['\0', '\r']));
-    assert!(view.text().ends_with('\n'));
+fn the_reported_error_and_the_log_explain_the_failure() -> Result<(), Box<dyn Error>> {
+    let fact =
+        HostFailureFact::new("poll_frame", "None", HostFailureCategory::Opaque, None, None, 1, 1)?;
+    let log = log(
+        "INFO start\nERROR sugarsubstitute::startup: The running application failed and closes operation=\"application_frame_failed\" cause_chain=Workspace checkpoint rejected: Stale\n",
+    );
+    let report =
+        view(&summary()?, ReportEvidence { host_failure: Some(&fact), log: Some(&log) }, "en")?;
+    let text = report.text();
+    assert!(text.contains(
+        "**The SugarSubstitute window ran into an error it could not recover from while drawing the window.**"
+    ), "{text}");
+    assert!(text.contains("| Failure | reported error in `poll_frame`"), "{text}");
+    assert!(text.contains("| Version | 0.11.1 (build release_1) |"));
+    assert!(text.contains("| Windows | 10.0.26200 |"));
+    assert!(text.contains("<details><summary>Cause</summary>"));
+    assert!(text.contains("cause_chain=Workspace checkpoint rejected: Stale"));
+    assert!(
+        text.contains("<details><summary>Log: the last 2 lines (3 older lines not kept)</summary>")
+    );
+    assert!(text.contains("```text\nINFO start\n"), "{text}");
     Ok(())
 }
+
+/// A panic's message and source location reach the failure row from its record in the log.
 #[test]
-fn exact_namespace_revision_and_inventory_reject_before_credit() -> Result<(), Box<dyn Error>> {
+fn a_panic_reports_its_message_and_location() -> Result<(), Box<dyn Error>> {
+    let log = log(
+        "ERROR sugarsubstitute::panic_record: This process panicked operation=\"process_panicked\" file=\"crates\\\\x\\\\canvas.rs\" line=42 message=index out of bounds\nERROR sugarsubstitute::panic_record: Panic call stack frame operation=\"process_panicked_frame\" index=0 at=sugarsubstitute::canvas::draw at .\\crates\\x\\canvas.rs:42\n",
+    );
+    let panicked = summary_with(
+        ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 101 },
+        FailureEvidence::RustPanic,
+    )?;
+    let report = view(&panicked, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    assert!(
+        report
+            .text()
+            .contains("| Failure | Rust panic at crates\\x\\canvas.rs:42: index out of bounds |"),
+        "{}",
+        report.text()
+    );
+    assert!(
+        report.text().contains("hit an internal error while drawing the canvas."),
+        "{}",
+        report.text()
+    );
+    assert!(
+        report.text().contains(
+            "<details><summary>Panic call stack</summary>\n\n```text\nsugarsubstitute::canvas::draw at .\\crates\\x\\canvas.rs:42\n```"
+        ),
+        "{}",
+        report.text()
+    );
+    Ok(())
+}
+
+/// A log that holds a code fence cannot close the section that shows it.
+#[test]
+fn a_log_holding_a_fence_cannot_close_its_section() -> Result<(), Box<dyn Error>> {
+    let log = log("before\n```\nafter\n");
+    let report = view(&summary()?, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    assert!(report.text().contains("````text\nbefore\n```\nafter\n````"), "{}", report.text());
+    Ok(())
+}
+
+#[test]
+fn utc_dates_are_civil_dates() {
+    assert_eq!(markdown::utc_for_tests(0), "1970-01-01 00:00:00 UTC");
+    assert_eq!(markdown::utc_for_tests(1_795_812_761), "2026-11-27 20:52:41 UTC");
+    assert_eq!(markdown::utc_for_tests(951_782_400), "2000-02-29 00:00:00 UTC");
+}
+
+#[test]
+fn exact_namespace_and_revision_reject_before_credit() -> Result<(), Box<dyn Error>> {
     let s = summary()?;
     let (lease, _) = lease(ReportView::MAX_BYTES as u64 + ReportView::TRANSFER_HEADER_BYTES);
     let wrong =
         ReportBinding::new(s.seed().key(), IncidentRevision::new(3)?, ReportSessionId::new(1)?);
     assert!(matches!(
-        ReportView::format(&s, wrong, ledger(&s)?, &[], "en", &lease, false),
+        ReportView::format(&s, wrong, ledger(&s)?, ReportEvidence::default(), "en", &lease, false),
         Err(ReportViewError::Identity)
     ));
     let wrong_ledger = SummaryEvictions::new(NamespaceId::new([2; 32]), 0, 0, 0, None)?;
     assert!(matches!(
-        ReportView::format(&s, binding(&s)?, wrong_ledger, &[], "en", &lease, false),
+        ReportView::format(
+            &s,
+            binding(&s)?,
+            wrong_ledger,
+            ReportEvidence::default(),
+            "en",
+            &lease,
+            false
+        ),
         Err(ReportViewError::Identity)
-    ));
-    let tails: Vec<_> = (0..5)
-        .map(|_| {
-            RedactedTextChunk::from_facts(&[crate::incident::RedactedDiagnosticFact::Stage(
-                IncidentStage::Startup,
-            )])
-        })
-        .collect::<Result<_, _>>()?;
-    assert!(matches!(
-        ReportView::format(&s, binding(&s)?, ledger(&s)?, &tails, "en", &lease, false),
-        Err(ReportViewError::Tails)
     ));
     let claim = lease.claim(lease.bytes())?;
     drop(claim);
@@ -188,7 +261,15 @@ fn transferred_text_keeps_one_credit_until_actual_allocation_drop() -> Result<()
     let s = summary()?;
     let bytes = ReportView::MAX_BYTES as u64 + ReportView::TRANSFER_HEADER_BYTES;
     let (lease, released) = lease(bytes);
-    let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], "en", &lease, false)?;
+    let view = ReportView::format(
+        &s,
+        binding(&s)?,
+        ledger(&s)?,
+        ReportEvidence::default(),
+        "en",
+        &lease,
+        false,
+    )?;
     assert!(lease.claim(1).is_err());
     let (_, text, claim) = view.into_parts();
     drop(lease);
@@ -200,85 +281,11 @@ fn transferred_text_keeps_one_credit_until_actual_allocation_drop() -> Result<()
     Ok(())
 }
 #[test]
-fn every_registered_report_locale_formats_utf8_with_canonical_fallback()
--> Result<(), Box<dyn Error>> {
-    let s = summary()?;
-    let (lease, _) = lease(1_000_000);
-    for locale in ["en", "zh-Hans", "ja", "ko", "es", "unknown"] {
-        let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], locale, &lease, false)?;
-        assert!(view.text().starts_with(messages(locale).report.title));
-        assert!(view.text().contains(messages(locale).report.unexplained));
-    }
-    Ok(())
-}
-/// The second line is what a person reads first: what happened in plain words, then where
-/// the report is. The dialog shows that line beneath its heading.
-#[test]
-fn the_second_line_says_in_plain_words_what_happened_then_where_the_report_is()
--> Result<(), Box<dyn Error>> {
-    let s = summary()?;
-    let (lease, _) = lease(1_000_000);
-    for locale in ["en", "zh-Hans", "ja", "ko", "es"] {
-        let labels = messages(locale).report;
-        let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], locale, &lease, false)?;
-        let expected = format!("{} {}", labels.why_unexplained, labels.explanation);
-        assert_eq!(view.text().lines().nth(1), Some(expected.as_str()));
-        for sentence in [
-            labels.why_unexplained,
-            labels.why_host_failed,
-            labels.why_startup_failed,
-            labels.why_internal,
-            labels.why_crashed,
-        ] {
-            assert!(!sentence.is_empty() && !sentence.contains('\n'));
-        }
-    }
-    Ok(())
-}
-/// A process ended by the operating system over a fault crashed, and the report says so even
-/// when the fault itself could not be captured; its status reads as the documented code.
-#[test]
-fn an_exception_exit_status_reads_as_a_crash_with_its_documented_code() -> Result<(), Box<dyn Error>>
-{
-    let s = summary()?;
-    let (lease, _) = lease(1_000_000);
-    let crashed = IncidentSummary::new(
-        s.seed().clone(),
-        s.revision(),
-        SummaryFacts::new(
-            s.facts().retention(),
-            ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0xC000_0409 },
-            s.facts().failure(),
-            s.facts().capture(),
-            s.facts().payload().clone(),
-            s.facts().reporting(),
-            s.facts().symbols().clone(),
-        ),
-    )?;
-    let labels = messages("en").report;
-    let view = ReportView::format(
-        &crashed,
-        binding(&crashed)?,
-        ledger(&crashed)?,
-        &[],
-        "en",
-        &lease,
-        false,
-    )?;
-    let expected = format!("{} {}", labels.why_crashed, labels.explanation);
-    assert_eq!(view.text().lines().nth(1), Some(expected.as_str()));
-    assert!(view.text().contains("Exit status: 0xC0000409"));
-    // An ordinary error code is no crash.
-    let plain = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], "en", &lease, false)?;
-    assert!(!plain.text().contains(labels.why_crashed));
-    Ok(())
-}
-#[test]
 fn bounded_writer_preserves_unicode_and_explicit_omission_inside_ceiling()
 -> Result<(), Box<dyn Error>> {
     let mut writer = Writer::new(24, "[omitted]")?;
     writer.bytes("中文中文中文中文中文".as_bytes());
-    writer.line("ignored after omission");
+    writer.bytes(b"ignored after omission\n");
     let text = writer.finish();
     assert!(text.len() <= 24);
     assert!(text.capacity() <= 24);

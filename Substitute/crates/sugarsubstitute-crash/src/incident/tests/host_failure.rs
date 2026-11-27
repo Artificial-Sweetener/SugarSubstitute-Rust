@@ -53,7 +53,6 @@ fn committed_host_failure_is_reported_without_a_native_dump()
         assert_eq!(repository.read_host_failure(&current, &context)?, Some(host.clone()));
         let restored =
             repository.read_host_failure(&current, &context)?.ok_or("Host failure missing")?;
-        let tail = RedactedTextChunk::from_host_failure(&restored);
         let binding = ReportBinding::new(
             current.summary().seed().key(),
             current.summary().revision(),
@@ -64,17 +63,21 @@ fn committed_host_failure_is_reported_without_a_native_dump()
                 current.summary(),
                 binding,
                 current.evictions(),
-                std::slice::from_ref(&tail),
+                crate::report_view::ReportEvidence { host_failure: Some(&restored), log: None },
                 locale.id,
                 context.memory(),
                 false,
             )?;
-            assert!(view.text().contains("operation=main_frontend_effect"));
-            assert!(view.text().contains("category=Io detail=Io"));
-            let labels = locale.report;
-            assert!(view.text().contains(labels.host_failed));
-            assert!(!view.text().contains(labels.unexplained));
-            assert!(view.text().contains(&format!("{}: {}", labels.symbols, labels.unavailable)));
+            let text = view.text();
+            assert!(
+                text.contains("| Failure | reported error in `main_frontend_effect`"),
+                "{text}"
+            );
+            assert!(text.contains("operation=main_frontend_effect"), "{text}");
+            assert!(text.contains("category=Io detail=Io"), "{text}");
+            // What went wrong and what it was doing, in the reader's language.
+            let words = locale.report;
+            assert!(text.contains(words.whys[6]) && text.contains(words.doings[2]), "{text}");
         }
         repository.retire(&context)?;
         Ok(())

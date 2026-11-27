@@ -103,6 +103,7 @@ fn unavailable_capture_with_host_failure_commits_without_entering_native_dump_di
                 capture: CaptureEvidence::Unavailable(CaptureAbsence::Missing),
                 dump_bytes: 0,
                 host_failure: Some(host_failure.clone()),
+                failure_log: None,
             },
             &mut coordinator,
             &mut effects,

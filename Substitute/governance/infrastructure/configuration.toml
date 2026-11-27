@@ -70,6 +70,13 @@ capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
 [[records]]
+path = "crates/sugarsubstitute/src/diagnostics.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:2eb765a8b897087e68cefe06e90221f64c4e9ff109e0c477d2c22af72d98707d"
+capabilities = ["environment"]
+rationale = "Reads only USERPROFILE, once per process, so report and log text can replace the person's profile folder with <user-home>. It selects no setting and overrides no configuration."
+
+[[records]]
 path = "crates/sugarsubstitute-crash/build.rs"
 owner = "sugarsubstitute-crash"
 source_sha256 = "sha256:cb874c07e5888e7b91bd63917522232067ed5f3670b2c9b3322860bc53ad83f7"
@@ -288,7 +295,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:ac7c5d9b125c9224da1c5d0fa2d88cc869cacabc79373338fe3ddfb2b4c465f9"
+source_sha256 = "sha256:ee24cc436da8e02c2175be7cf6f581a27b0f8c0b545a4d22c32e60f6cdedc9fc"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -323,7 +330,7 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:804cc19467b49dde4f5bcb0aa4cb29158263191cb228157e09d7d75bd83387d9"
+source_sha256 = "sha256:0cb84473d80f722aea9928cd2b41de3df0f7bda2df26645d3863fdcaf1189fb0"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

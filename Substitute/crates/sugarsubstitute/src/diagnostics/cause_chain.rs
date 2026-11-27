@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Keep the non-sensitive links of a fatal cause chain readable in routed diagnostics.
+//! Keep every link of a fatal cause chain readable in routed diagnostics, scrubbed of the person.
 use std::{error::Error, fmt};
 
 /// Most links one chain shows; deeper causes are summarized by a count.
@@ -12,9 +12,9 @@ const REDACTED: &str = "[redacted]";
 
 /// Display an error and its sources for a `cause_chain` field.
 ///
-/// Each link is judged on its own text: a link that names a path, URL, credential or other
-/// sensitive text is replaced by `[redacted]` while the remaining links stay readable, so an
-/// operator learns which owner failed and why without receiving private detail. A startup
+/// Each link stays readable: the person's folder, account names, credentials and the login or
+/// query of a web address are replaced in place, so a reader learns which owner failed, where
+/// and why without receiving who the person is. A startup
 /// configuration error ends the chain, because its sources quote configuration content.
 pub(crate) struct CauseChain<'a>(pub(crate) &'a (dyn Error + 'static));
 
@@ -25,8 +25,15 @@ impl fmt::Display for CauseChain<'_> {
         for depth in 0..LINKS {
             let Some(cause) = current else { return Ok(()) };
             let text = cause.to_string();
-            let link =
-                if super::fields::sensitive("cause_chain", &text) { REDACTED } else { &text };
+            let scrubbed;
+            let link = match super::fields::projection("cause_chain", &text) {
+                super::fields::Projection::Keep => &text,
+                super::fields::Projection::Scrub => {
+                    scrubbed = super::scrubber().scrub(&text);
+                    &scrubbed
+                }
+                super::fields::Projection::Withhold => REDACTED,
+            };
             let separator = if depth == 0 { "" } else { SEPARATOR };
             let available = BYTES.saturating_sub(written + separator.len());
             if link.len() > available {

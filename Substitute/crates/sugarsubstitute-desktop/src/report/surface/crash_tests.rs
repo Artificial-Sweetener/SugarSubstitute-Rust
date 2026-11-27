@@ -398,13 +398,14 @@ fn a_session_unsettled_fifteen_seconds_after_close_keeps_its_custody_and_fails()
 /// The dialog explains with the report's own second line, which says in plain words what
 /// happened; a report without that line gets the general explanation.
 #[test]
-fn the_dialog_explains_with_the_reports_plain_second_line() {
+fn the_dialog_says_what_happened_with_the_reports_plain_sentence() {
     let copy = messages("en");
-    let plain = format!("{} {}", copy.report.why_internal, copy.report.explanation);
-    let details = format!("{}\n{plain}\nBuild: k1\n", copy.report.title);
-    assert_eq!(ReportPresentation::crash(copy, details).content.message, plain);
+    let sentence = "The SugarSubstitute window hit an internal error while drawing the canvas.";
+    let details = format!("## {}\n\n**{sentence}**\n\n| | |\n|---|---|\n", copy.report.title);
+    let report = ReportPresentation::crash(copy, details.clone());
+    assert_eq!(report.content.message, format!("{sentence} {}", copy.report.explanation));
+    // The window keeps the report as written; Copy hands it on as Markdown.
+    assert_eq!(report.details(), Some(details.as_str()));
     let bare = ReportPresentation::crash(copy, "heading only\n".to_owned());
     assert_eq!(bare.content.message, copy.report.explanation);
-    let foreign = ReportPresentation::crash(copy, "heading\nsome other second line\n".to_owned());
-    assert_eq!(foreign.content.message, copy.report.explanation);
 }

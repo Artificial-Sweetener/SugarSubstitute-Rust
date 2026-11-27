@@ -57,6 +57,8 @@ pub use native_entry::{NativeEntry, unavailable_native_entry};
 mod backend_conflict;
 #[cfg(all(windows, feature = "windows-native-host"))]
 mod failure_details;
+#[cfg(all(windows, feature = "windows-native-host"))]
+mod failure_report;
 #[cfg(all(target_os = "windows", feature = "windows-native-host"))]
 mod forwarding_root;
 #[cfg(all(target_os = "windows", feature = "windows-native-host"))]

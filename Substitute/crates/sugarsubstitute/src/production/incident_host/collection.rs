@@ -3,7 +3,10 @@
 //! Move the exact funded coordinator command into one real original collection worker.
 use super::super::diagnostic_helper::collection::CollectionInput;
 use super::*;
-use sugarsubstitute_crash::{FinishedCaptureSource, incident::HostFailureFact};
+use sugarsubstitute_crash::{
+    FinishedCaptureSource,
+    incident::{FailureLog, HostFailureFact},
+};
 use sugarsubstitute_supervision::diagnostic_storage::ProtectedDiagnosticWriteRequest;
 /// Borrow the genuine retained sources and separately injected occurrence timestamp.
 pub(in crate::production) struct CollectionSources<'a> {
@@ -11,6 +14,8 @@ pub(in crate::production) struct CollectionSources<'a> {
     pub(in crate::production) capture: &'a mut Option<FinishedCaptureSource>,
     pub(in crate::production) occurred: IncidentUtc,
     pub(in crate::production) host_failure: &'a mut Option<HostFailureFact>,
+    /// The failing process's recent log, scrubbed of the person.
+    pub(in crate::production) failure_log: &'a mut Option<FailureLog>,
 }
 impl IncidentHost {
     /// Borrow exact checked restoration of passive input that never entered native work.
@@ -124,7 +129,7 @@ impl IncidentHost {
         until: Moment,
         sources: CollectionSources<'_>,
     ) -> Result<(), HostIssue> {
-        let CollectionSources { request, capture, occurred, host_failure } = sources;
+        let CollectionSources { request, capture, occurred, host_failure, failure_log } = sources;
         if self.closing {
             return Err(HostIssue::Closed);
         }
@@ -155,6 +160,7 @@ impl IncidentHost {
             seed: seed.clone(),
             occurred,
             host_failure: host_failure.take(),
+            failure_log: failure_log.take(),
         });
         let effect = state.state.effects[index].take();
         let submitted =
@@ -163,6 +169,7 @@ impl IncidentHost {
             *request = Some(input.request);
             *capture = Some(input.capture);
             *host_failure = input.host_failure;
+            *failure_log = input.failure_log;
             if let Some(state) = &mut policy.state {
                 state.state.effects[index] = effect;
             }

@@ -207,7 +207,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Act
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_export/operation/tests/support.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:5dad84d0b911c1f089fe960cb1313ccdbee138c3b58a6c00147532e9048767aa"
+source_sha256 = "sha256:bef317183da8ca31162e93165666928e3ab93b809019787082977bc3fdfcb925"
 capabilities = ["std::fs::create_dir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify actual receiving files through central finite main/cleanup workers. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -3110,7 +3110,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Adm
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:8a85367ca42e5d380667e91b7b4d6da6f3fe0255b0d5ac63f25a743bf7bc647c"
+source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
 capabilities = ["std::fs::read", "std::fs::read_dir", "std::fs::rename", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify routing, overload, original memory custody and actual native sink retirement. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

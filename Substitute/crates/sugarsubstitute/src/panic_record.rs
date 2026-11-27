@@ -39,6 +39,49 @@ fn record(info: &PanicHookInfo<'_>) {
         message = %message,
         "This process panicked"
     );
+    // The call stack that led here, one record per frame so each survives on its own. The
+    // release keeps line tables and ships its symbols, so frames name their source lines.
+    let backtrace = std::backtrace::Backtrace::force_capture().to_string();
+    for (index, frame) in frames(&backtrace).into_iter().enumerate().take(FRAMES) {
+        tracing::error!(operation = FRAME_OPERATION, index, at = %frame, "Panic call stack frame");
+    }
+}
+
+/// Operation name of one call stack frame of a panic.
+pub(crate) const FRAME_OPERATION: &str = "process_panicked_frame";
+/// Most frames recorded.
+const FRAMES: usize = 48;
+
+/// One line per frame, `function at file:line`, without the frames of the panic machinery.
+fn frames(backtrace: &str) -> Vec<String> {
+    let mut frames: Vec<String> = Vec::new();
+    for line in backtrace.lines() {
+        let line = line.trim();
+        if let Some(at) = line.strip_prefix("at ") {
+            if let Some(last) = frames.last_mut() {
+                last.push_str(" at ");
+                last.push_str(at);
+            }
+        } else if let Some((number, function)) = line.split_once(": ")
+            && number.chars().all(|ch| ch.is_ascii_digit())
+        {
+            frames.push(function.to_owned());
+        }
+    }
+    let machinery = |frame: &String| {
+        [
+            "std::backtrace",
+            "std::panicking",
+            "core::panicking",
+            "panic_record::",
+            "rust_begin_unwind",
+            "__rustc",
+        ]
+        .iter()
+        .any(|name| frame.contains(name))
+    };
+    let start = frames.iter().rposition(machinery).map_or(0, |at| at + 1);
+    frames.split_off(start.min(frames.len()))
 }
 
 /// Whether one line of a process's diagnostic output is its panic record. Only the marker is
@@ -67,5 +110,20 @@ mod tests {
         assert!(!names_panic(quoted.as_bytes()));
         assert!(!names_panic(b"operation=\"process_panicked\""));
         assert!(!names_panic(&[0xff, 0xfe]));
+    }
+
+    /// A backtrace becomes one line per frame with its source location, starting at the code
+    /// that panicked rather than inside the panic machinery.
+    #[test]
+    fn a_backtrace_becomes_one_line_per_frame_from_the_panicking_code() {
+        let backtrace = "   0: std::backtrace::Backtrace::create\n             at /rustc/x/library/std/src/backtrace.rs:331\n   1: sugarsubstitute::panic_record::record\n   2: std::panicking::rust_panic_with_hook\n   3: sugarsubstitute::startup::poll_frame\n             at .\\crates\\sugarsubstitute\\src\\startup.rs:412\n   4: main\n";
+        assert_eq!(
+            super::frames(backtrace),
+            vec![
+                r"sugarsubstitute::startup::poll_frame at .\crates\sugarsubstitute\src\startup.rs:412"
+                    .to_owned(),
+                "main".to_owned()
+            ]
+        );
     }
 }

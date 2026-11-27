@@ -5,7 +5,7 @@ use super::ReportMessages;
 /// Complete EN incident presentation copy.
 pub static EN: ReportMessages = ReportMessages {
     title: "SugarSubstitute closed unexpectedly",
-    explanation: "A report was saved on this computer. You can copy or export it to share what happened.",
+    explanation: "Copy the report to share the full details.",
     recovery_capture_degraded: "Crash capture for this coordinator and its existing windows is unavailable. Restarted windows receive a fresh crash handler.",
     copy: "Copy report",
     export: "Export report",
@@ -88,5 +88,28 @@ pub static EN: ReportMessages = ReportMessages {
         "Fault address unresolved",
         "Symbolization deadline elapsed",
         "Symbolization helper failed",
+    ],
+    sentence: "{part} {why}{doing}.",
+    parts: ["The SugarSubstitute window", "SugarSubstitute's background process"],
+    whys: [
+        "crashed reading or writing memory it does not own",
+        "ran out of stack space",
+        "ran out of memory",
+        "stopped itself after detecting a fault",
+        "crashed with an unhandled exception",
+        "hit an internal error",
+        "ran into an error it could not recover from",
+        "could not finish starting",
+        "stopped responding and was closed",
+        "stopped without leaving a reason",
+    ],
+    doings: [
+        " while drawing the window",
+        " while drawing the canvas",
+        " while loading the ComfyUI page",
+        " while starting",
+        " while closing",
+        " inside the graphics driver",
+        " inside the embedded browser (WebView2)",
     ],
 };

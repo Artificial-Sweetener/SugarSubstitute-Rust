@@ -3,6 +3,10 @@
 //! Report a failed application entry after its original cleanup lifetime.
 use super::entry_runner::EntryActivation;
 use std::error::Error;
+use sugarsubstitute_contracts::{
+    incident::{FailedPart, FailureActivity, FailureCause, PlainFailure},
+    localization::incident::ReportMessages,
+};
 
 /// Present only this user-facing Root's failed lifetime, retaining its exact original error.
 /// A lifetime whose window had opened is reported through `show_running`, as the application
@@ -39,20 +43,31 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
         sugarsubstitute_supervision::profiles::ProfileInUse::in_error_chain(cause.as_ref());
     let running = !in_use && super::entry_runner::presentation::window_opened::<C>(cause.as_ref());
     let details = super::entry_runner::FailureDisplay(cause.as_ref());
-    let shown = if running {
-        show_running(
-            copy,
-            sugarsubstitute::APPLICATION_NAME,
-            copy.report.title,
-            format_args!("{details:?}"),
-        )
-    } else {
+    let shown = if in_use {
+        // Another window already holds this profile: the dialog says so, with nothing to report.
         show(
             copy,
             sugarsubstitute::APPLICATION_NAME,
-            if in_use { copy.profile_in_use } else { copy.report.startup_failed },
+            copy.profile_in_use,
             format_args!("{details:?}"),
         )
+    } else {
+        let report = failure_report(cause.as_ref(), running, copy.report);
+        if running {
+            show_running(
+                copy,
+                sugarsubstitute::APPLICATION_NAME,
+                copy.report.title,
+                format_args!("{report}"),
+            )
+        } else {
+            show(
+                copy,
+                sugarsubstitute::APPLICATION_NAME,
+                copy.report.startup_failed,
+                format_args!("{report}"),
+            )
+        }
     };
     if let Err(secondary) = shown {
         tracing::error!(operation="startup_failure_presentation",cause=?secondary,
@@ -60,4 +75,30 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
         return crate::failure_details::retain_presentation(cause, secondary);
     }
     cause
+}
+
+/// The report of the coordinator's own failed lifetime: a panic, a failure after its window had
+/// opened, or a start that did not finish, with its cause chain and the lines it logged leading
+/// up to it.
+fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMessages) -> String {
+    let why = if super::entry_runner::find_panic(cause).is_some() {
+        FailureCause::InternalError
+    } else if running {
+        FailureCause::ReportedError
+    } else {
+        FailureCause::FailedStart
+    };
+    let chain = format!("{:#?}", super::entry_runner::FailureDisplay(cause));
+    crate::failure_report::SelfReport {
+        plain: PlainFailure {
+            part: FailedPart::Background,
+            cause: why,
+            activity: (!running).then_some(FailureActivity::Starting),
+        },
+        exit: None,
+        failure: chain.lines().next().unwrap_or_default(),
+        cause: &chain,
+        with_log: true,
+    }
+    .markdown(words)
 }

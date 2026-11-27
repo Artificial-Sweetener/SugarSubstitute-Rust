@@ -57,6 +57,12 @@ impl RedactedTextChunk {
         let bytes = fact.to_string().into_bytes();
         Self { original_bytes: bytes.len() as u64, bytes, omitted_bytes: 0, host_failure: true }
     }
+    /// Store the failing process's log, already scrubbed of the person and bounded by
+    /// [`FailureLog`](super::FailureLog).
+    pub fn from_failure_log(log: &super::FailureLog) -> Self {
+        let bytes = log.encode().into_bytes();
+        Self { original_bytes: bytes.len() as u64, bytes, omitted_bytes: 0, host_failure: false }
+    }
     /// Format 1..=2048 typed facts while retaining explicit generated-source omission counts.
     /// # Errors
     /// Rejects empty or oversized fact inventories. No clock, native path or error is sampled.

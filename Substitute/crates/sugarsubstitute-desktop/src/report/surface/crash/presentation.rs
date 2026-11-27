@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! What the crash report window shows: its heading and the plain explanation of what happened.
+//! What the crash report window shows: what happened in plain words, then the report.
+//!
+//! The report arrives as GitHub-flavored Markdown, which is what "Copy report" puts on the
+//! clipboard, so a pasted issue renders as written. The window shows the same text without the
+//! Markdown marks, and its message is the report's plain sentence followed by how to share it.
 use super::*;
 
 impl ReportPresentation {
-    /// A previous run ended abnormally: heading, explanation and the full redacted report.
-    /// The report's second line says in plain words what happened; it is the explanation
-    /// shown beneath the heading, and the general one stands in for a report without it.
+    /// A run ended abnormally: heading, what happened and the full report.
     pub(in crate::report) fn crash(copy: &'static Messages, details: String) -> Self {
-        let message = details
-            .lines()
-            .nth(1)
-            .filter(|line| line.ends_with(copy.report.explanation))
-            .unwrap_or(copy.report.explanation)
-            .to_owned();
+        let message = match plain_sentence(&details) {
+            Some(sentence) => format!("{sentence} {}", copy.report.explanation),
+            None => copy.report.explanation.to_owned(),
+        };
         Self::new(
             ReportContent {
                 kind: ReportKind::Crash,
@@ -27,5 +27,90 @@ impl ReportPresentation {
             Some(details),
             copy,
         )
+    }
+}
+
+/// The report's plain sentence: its first line written wholly in bold.
+pub(in crate::report) fn plain_sentence(report: &str) -> Option<&str> {
+    report.lines().find_map(|line| {
+        line.strip_prefix("**").and_then(|rest| rest.strip_suffix("**")).filter(|s| !s.is_empty())
+    })
+}
+
+/// The report as the window shows it: the same words without the Markdown marks.
+pub(in crate::report) fn shown_text(report: &str) -> String {
+    let mut shown = String::with_capacity(report.len());
+    let mut blank = false;
+    let mut fenced = false;
+    for line in report.lines() {
+        if line.starts_with("```")
+            && line.trim_start_matches('`').chars().all(char::is_alphanumeric)
+        {
+            fenced = !fenced;
+            continue;
+        }
+        let text = if fenced {
+            Some(line.to_owned())
+        } else if let Some(heading) = line.strip_prefix("## ") {
+            Some(heading.to_owned())
+        } else if let Some(bold) = line.strip_prefix("**").and_then(|rest| rest.strip_suffix("**"))
+        {
+            Some(bold.to_owned())
+        } else if let Some(quote) = line.strip_prefix("> ") {
+            Some(quote.to_owned())
+        } else if let Some(title) =
+            line.strip_prefix("<details><summary>").and_then(|rest| rest.strip_suffix("</summary>"))
+        {
+            Some(title.to_owned())
+        } else if line == "</details>" || line == "| | |" || line == "|---|---|" {
+            None
+        } else if let Some(cells) = line.strip_prefix("| ").and_then(|rest| rest.strip_suffix(" |"))
+        {
+            let cells = cells.replace("\\|", "\u{0}");
+            let (label, value) = cells.split_once(" | ").unwrap_or(("", &cells));
+            let value = value.replace('`', "").replace('\u{0}', "|");
+            Some(if label.is_empty() { value } else { format!("{label}: {value}") })
+        } else {
+            Some(line.to_owned())
+        };
+        let Some(text) = text else { continue };
+        if text.is_empty() {
+            if !blank && !shown.is_empty() {
+                shown.push('\n');
+            }
+            blank = true;
+            continue;
+        }
+        blank = false;
+        shown.push_str(&text);
+        shown.push('\n');
+    }
+    shown
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REPORT: &str = "## SugarSubstitute closed unexpectedly\n\n**The SugarSubstitute window ran out of stack space while drawing the canvas.**\n\n| | |\n|---|---|\n| What failed | The window process |\n| Failing frame | `sugarsubstitute.exe+0x1f6bb07` `__chkstk` |\n| Failure | a \\| b |\n\n<details><summary>Log: the last 2 lines</summary>\n\n```text\n## not a heading\nERROR x\n```\n\n</details>\n\n";
+
+    /// The window shows the report's words without Markdown marks; text inside a fence is kept
+    /// exactly as the process logged it.
+    #[test]
+    fn the_window_shows_the_report_without_markdown_marks() {
+        assert_eq!(
+            shown_text(REPORT),
+            "SugarSubstitute closed unexpectedly\n\nThe SugarSubstitute window ran out of stack space while drawing the canvas.\n\nWhat failed: The window process\nFailing frame: sugarsubstitute.exe+0x1f6bb07 __chkstk\nFailure: a | b\n\nLog: the last 2 lines\n\n## not a heading\nERROR x\n\n"
+        );
+    }
+
+    /// The message beneath the heading is the report's plain sentence.
+    #[test]
+    fn the_message_is_the_reports_plain_sentence() {
+        assert_eq!(
+            plain_sentence(REPORT),
+            Some("The SugarSubstitute window ran out of stack space while drawing the canvas.")
+        );
+        assert_eq!(plain_sentence("no sentence here\n"), None);
     }
 }

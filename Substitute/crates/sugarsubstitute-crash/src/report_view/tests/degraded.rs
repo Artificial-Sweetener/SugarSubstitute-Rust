@@ -13,7 +13,7 @@ fn degraded_notice_is_optional_localized_and_uses_the_existing_exact_credit()
             &summary,
             binding(&summary)?,
             ledger(&summary)?,
-            &[],
+            ReportEvidence::default(),
             locale,
             &lease,
             false,
@@ -26,13 +26,13 @@ fn degraded_notice_is_optional_localized_and_uses_the_existing_exact_credit()
             &summary,
             binding(&summary)?,
             ledger(&summary)?,
-            &[],
+            ReportEvidence::default(),
             locale,
             &lease,
             true,
         )?;
         assert_eq!(degraded.text().matches(notice).count(), 1);
-        assert_eq!(degraded.text().replace(&format!("{notice}\n"), ""), expected);
+        assert_eq!(degraded.text().replace(&format!("> {notice}\n\n"), ""), expected);
         assert!(degraded.text().len() <= ReportView::MAX_BYTES);
         assert!(!degraded.text().contains(['\0', '\r']));
         assert!(degraded.text().ends_with('\n'));
@@ -56,7 +56,7 @@ fn degraded_coverage_cannot_bypass_binding_or_existing_allocation_bound()
                 &summary,
                 binding(&summary)?,
                 ledger(&summary)?,
-                &[],
+                ReportEvidence::default(),
                 "en",
                 &insufficient,
                 root_capture_degraded
@@ -73,7 +73,15 @@ fn degraded_coverage_cannot_bypass_binding_or_existing_allocation_bound()
         ReportSessionId::new(1)?,
     );
     assert!(matches!(
-        ReportView::format(&summary, wrong, ledger(&summary)?, &[], "en", &lease, true),
+        ReportView::format(
+            &summary,
+            wrong,
+            ledger(&summary)?,
+            ReportEvidence::default(),
+            "en",
+            &lease,
+            true
+        ),
         Err(ReportViewError::Identity)
     ));
     let untouched = lease.claim(bytes)?;

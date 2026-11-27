@@ -122,7 +122,7 @@ fn consumer_failure_reuses_first_generic_slot_with_unchanged_progress_and_main_r
     let main=b"operation=\"main_failure_transition\" failed_operation=\"decode_main_observation\" launch=1 navigation=1 observation=Probe code=JsonData\n";
     owner.feed(OutputStream::Stderr, 83, false, false, main, |v| seen.push(v));
     assert_eq!(seen.len(), 32);
-    assert_eq!(owner.bytes.len(), 512);
+    assert_eq!(owner.bytes.len(), sugarsubstitute_contracts::diagnostics::DIAGNOSTIC_EVENT_BYTES);
     assert_eq!(seen.iter().filter(|v| matches!(v, Observation::Failure(_))).count(), 1);
     assert!(matches!(seen[30],Observation::Failure(f) if f.consume.is_some()&&f.startup.is_none()));
     assert!(matches!(seen[31], Observation::MainFailure(_)));

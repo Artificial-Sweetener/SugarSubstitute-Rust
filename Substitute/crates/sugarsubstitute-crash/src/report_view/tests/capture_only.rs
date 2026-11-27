@@ -3,7 +3,7 @@
 //! Format supplied bounded capture facts honestly; these fixtures create no native capture proof.
 use super::*;
 #[test]
-fn capture_only_reports_localized_unobserved_exit_and_preserves_exact_native_fault_and_subject()
+fn capture_only_reports_an_unobserved_exit_and_names_the_native_fault_and_part()
 -> Result<(), Box<dyn Error>> {
     let original = summary()?;
     let IncidentSubject::Desktop(run) = original.seed().key().subject() else {
@@ -40,19 +40,28 @@ fn capture_only_reports_localized_unobserved_exit_and_preserves_exact_native_fau
                 &summary,
                 binding(&summary)?,
                 ledger(&summary)?,
-                &[],
+                ReportEvidence::default(),
                 locale,
                 &lease,
                 false,
             )?;
-            let labels = messages(locale).report;
-            assert_eq!(
-                view.text().lines().filter(|line| *line == labels.exit_unobserved).count(),
-                1
+            let text = view.text();
+            assert!(text.contains("| Exit status | not observed |"), "{text}");
+            assert!(
+                text.contains(
+                    "| Failure | native exception 0xC0000005 at 0x7010, access violation |"
+                ),
+                "{text}"
             );
-            assert!(!view.text().contains(&format!("{}:", labels.exit_code)));
-            assert!(view.text().contains(&format!("{}: 0xc0000005 @ 0x7010", labels.native_fault)));
-            assert!(view.text().contains(&format!("{}: {}", labels.capture, labels.retained)));
+            assert!(text.contains("| Memory dump | captured |"), "{text}");
+            let part = match subject {
+                IncidentSubject::Desktop(_) => "| What failed | The window process |",
+                IncidentSubject::Supervisor(_) => {
+                    "| What failed | The background process (coordinator) |"
+                }
+            };
+            assert!(text.contains(part), "{text}");
+            assert!(text.contains(messages(locale).report.whys[0]), "{text}");
             assert_eq!(view.binding().incident(), key);
             assert_eq!(summary.seed().key().subject(), subject);
             assert_eq!(summary.facts().exit(), ExitAttribution::CaptureOnly);

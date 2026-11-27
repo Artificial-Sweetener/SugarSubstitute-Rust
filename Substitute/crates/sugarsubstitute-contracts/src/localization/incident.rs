@@ -170,11 +170,20 @@ pub struct ReportMessages {
     pub pack_update_message: &'static str,
     /// Accepted startup failure categories in the explicit StartupFailureCode order.
     pub startup_failure: [&'static str; 5],
+    /// The plain sentence saying what happened, with `{part}`, `{why}` and `{doing}` filled in
+    /// from [`Self::parts`], [`Self::whys`] and [`Self::doings`]; `{doing}` may be empty.
+    pub sentence: &'static str,
+    /// Which part of SugarSubstitute failed, in [`FailedPart`](crate::incident::FailedPart) order.
+    pub parts: [&'static str; 2],
+    /// What went wrong, in [`FailureCause`](crate::incident::FailureCause) order.
+    pub whys: [&'static str; 10],
+    /// What it was doing, in [`FailureActivity`](crate::incident::FailureActivity) order.
+    pub doings: [&'static str; 7],
 }
 
 impl ReportMessages {
     /// Borrow every owned label for complete-coverage validation.
-    pub fn labels(&self) -> [&'static str; 79] {
+    pub fn labels(&self) -> [&'static str; 99] {
         [
             self.title,
             self.explanation,
@@ -255,6 +264,26 @@ impl ReportMessages {
             self.startup_failure[2],
             self.startup_failure[3],
             self.startup_failure[4],
+            self.sentence,
+            self.parts[0],
+            self.parts[1],
+            self.whys[0],
+            self.whys[1],
+            self.whys[2],
+            self.whys[3],
+            self.whys[4],
+            self.whys[5],
+            self.whys[6],
+            self.whys[7],
+            self.whys[8],
+            self.whys[9],
+            self.doings[0],
+            self.doings[1],
+            self.doings[2],
+            self.doings[3],
+            self.doings[4],
+            self.doings[5],
+            self.doings[6],
         ]
     }
 }

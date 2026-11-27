@@ -24,7 +24,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:c69340f595249dcd209957a761bcc05b0403a8255bf22044565c4d81d2374f65"
+source_sha256 = "sha256:2eb765a8b897087e68cefe06e90221f64c4e9ff109e0c477d2c22af72d98707d"
 disposition = "routing"
 rationale = "Process-global supported subscriber and original diagnostic failure health."
 
@@ -38,7 +38,7 @@ rationale = "An isolated counting subscriber observes focus changes on private-d
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/cause_chain_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a147136052b43250753718d8eb674b6f583b9e89cadbbac74844cd8dcfa0f977"
+source_sha256 = "sha256:04fead67f27cf219c424a2c7eb04c8463f3b4982992242fbb46c5994f7cd73ff"
 disposition = "fixture"
 rationale = "An isolated formatter captures one fatal event to prove its cause chain stays readable while sensitive links and the free-form failure field stay redacted; runtime routing is unchanged."
 
@@ -93,7 +93,7 @@ rationale = "Repository build or verification diagnostics remain developer outpu
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/fields.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:250b64f822608b7b8b6a81f71603f70eb543689b4e63d1f6c5c927d929ac6aa9"
+source_sha256 = "sha256:03def4944443f05133a185489fe5612306d48a77e4b4e0c6f025ba54cc9cfec5"
 disposition = "routing"
 rationale = "Supported bounded field formatter applies the shared contract before redacted output."
 
@@ -107,7 +107,7 @@ rationale = "Native sink calls suppress recursive executor events within source-
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:8a85367ca42e5d380667e91b7b4d6da6f3fe0255b0d5ac63f25a743bf7bc647c"
+source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 
@@ -121,7 +121,7 @@ rationale = "Host lifetime composes the existing execution adapter with the prot
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a0d4ce66a4d3e79bbaae631636e095dddd750af3a64f8ca1f9ebc428eec7fbb8"
+source_sha256 = "sha256:ed926620bfbd564a67c032477fd3e49a6ac77b7b1675b65cf249b3108e634188"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 
@@ -170,7 +170,7 @@ rationale = "Only the inline test module selects a local supported formatter to 
 [[records]]
 path = "crates/sugarsubstitute/src/production/diagnostic_helper/reporting/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:6917b4fed73f124ea53f81a3c27824b61313cdb36e7d7f925f9a96da2973f510"
+source_sha256 = "sha256:559eed8f303b01ede0ac76de146a1c5ad0f2599e1799b2a2e989faa81be21515"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 

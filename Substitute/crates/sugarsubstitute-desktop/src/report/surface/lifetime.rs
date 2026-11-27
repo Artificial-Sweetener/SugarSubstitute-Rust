@@ -100,7 +100,11 @@ impl<'a> ReportLifetime<'a> {
         presentation: ReportPresentation,
         owner: impl ReportOwner + 'a,
     ) -> Result<Self> {
-        let details = presentation.details.as_deref().map(DetailsText::new).transpose()?;
+        let details = presentation
+            .details
+            .as_deref()
+            .map(|text| DetailsText::new(&shown(presentation.content.kind, text)))
+            .transpose()?;
         let inventory = ReportLayout::inventory(presentation.content.kind, &presentation.labels);
         let state = ReportState::new(presentation.content.kind);
         Ok(Self {
@@ -152,10 +156,12 @@ impl<'a> ReportLifetime<'a> {
             },
         )?;
         if let Some(details) = requests.details {
-            self.details = Some(DetailsText::new(&details)?);
+            self.details =
+                Some(DetailsText::new(&shown(self.presentation.content.kind, &details))?);
             self.presentation.details = Some(details);
             self.presentation.content.has_details = true;
-            self.state.include_dump = false;
+            // A memory snapshot goes with a crash report unless the person turns it off.
+            self.state.include_dump = matches!(self.presentation.content.kind, ReportKind::Crash);
             self.details_revision += 1;
         }
         if let Some(before) = requests.copy {
@@ -174,7 +180,8 @@ impl<'a> ReportLifetime<'a> {
         &self,
         before: Option<sugarsubstitute_contracts::execution::CounterDeadline>,
     ) -> Option<ClipboardTransfer> {
-        let text = self.details.as_ref()?.text().to_owned();
+        // The report as written: a crash report is Markdown that renders where it is pasted.
+        let text = self.presentation.details.clone()?;
         Some(ClipboardTransfer { text, before })
     }
 
@@ -423,5 +430,15 @@ impl Lifetime for ReportLifetime<'_> {
     }
     fn finish(&mut self) -> Result {
         self.owner.finish()
+    }
+}
+
+/// The text the details box shows: a failure report without its Markdown marks, any other
+/// report as written.
+fn shown(kind: ReportKind, text: &str) -> String {
+    if kind == ReportKind::Crash || text.starts_with("## ") {
+        super::crash::presentation::shown_text(text)
+    } else {
+        text.to_owned()
     }
 }

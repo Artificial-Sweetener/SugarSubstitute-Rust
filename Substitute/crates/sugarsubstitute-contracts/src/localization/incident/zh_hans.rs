@@ -5,7 +5,7 @@ use super::ReportMessages;
 /// Complete ZH_HANS incident presentation copy.
 pub static ZH_HANS: ReportMessages = ReportMessages {
     title: "SugarSubstitute 意外关闭",
-    explanation: "报告已保存在这台电脑上。你可以复制或导出报告，分享发生了什么。",
+    explanation: "复制报告即可分享完整的详细信息。",
     recovery_capture_degraded: "此协调器及其现有窗口的崩溃捕获不可用。重新启动的窗口将使用新的崩溃处理程序。",
     copy: "复制报告",
     export: "导出报告",
@@ -88,5 +88,28 @@ pub static ZH_HANS: ReportMessages = ReportMessages {
         "故障地址未解析",
         "符号解析期限已过",
         "符号解析辅助进程失败",
+    ],
+    sentence: "{doing}{part}{why}。",
+    parts: ["SugarSubstitute 窗口", "SugarSubstitute 后台进程"],
+    whys: [
+        "因读写不属于它的内存而崩溃",
+        "栈空间耗尽",
+        "内存不足",
+        "检测到故障后自行停止",
+        "因未处理的异常而崩溃",
+        "遇到内部错误",
+        "遇到无法恢复的错误",
+        "未能完成启动",
+        "停止响应，已被关闭",
+        "在未留下原因的情况下停止",
+    ],
+    doings: [
+        "在绘制窗口时，",
+        "在绘制画布时，",
+        "在加载 ComfyUI 页面时，",
+        "在启动时，",
+        "在关闭时，",
+        "在显卡驱动程序中，",
+        "在内置浏览器 (WebView2) 中，",
     ],
 };

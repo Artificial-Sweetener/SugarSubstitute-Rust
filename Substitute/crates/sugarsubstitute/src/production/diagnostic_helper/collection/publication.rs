@@ -12,6 +12,7 @@ pub(super) struct CollectionEvidence {
     pub(super) capture: CaptureEvidence,
     pub(super) dump_bytes: u64,
     pub(super) host_failure: Option<HostFailureFact>,
+    pub(super) failure_log: Option<FailureLog>,
 }
 
 impl CollectionOperation {
@@ -29,9 +30,12 @@ impl CollectionOperation {
     ) -> Result<(), IncidentStoreError> {
         let repository = self.repository.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
         let host_failure = evidence.host_failure.as_ref().map(RedactedTextChunk::from_host_failure);
+        let failure_log = evidence.failure_log.as_ref().map(RedactedTextChunk::from_failure_log);
         let dump_bytes = evidence.dump_bytes;
-        let bytes = dump_bytes
-            .checked_add(host_failure.as_ref().map_or(0, |value| value.as_bytes().len() as u64))
+        let bytes = [&host_failure, &failure_log]
+            .into_iter()
+            .flatten()
+            .try_fold(dump_bytes, |sum, chunk| sum.checked_add(chunk.as_bytes().len() as u64))
             .ok_or(IncidentStoreError::Capacity)?;
         let headroom = if dump_bytes == 0 {
             131072
@@ -54,7 +58,7 @@ impl CollectionOperation {
             Some(repository.begin_publish(preflight, evidence.scope.operation().id(), context)?);
         let ticket = self.ticket.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
         let mut attachments = Vec::new();
-        attachments.try_reserve_exact(2).map_err(|_| IncidentStoreError::Capacity)?;
+        attachments.try_reserve_exact(3).map_err(|_| IncidentStoreError::Capacity)?;
         if dump_bytes != 0 {
             self.stage = CollectionStage::CopyPayload;
             let report = self.report.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
@@ -64,6 +68,14 @@ impl CollectionOperation {
             attachments.push(repository.append_text(
                 ticket,
                 AttachmentKind::Fault,
+                chunk,
+                context,
+            )?);
+        }
+        if let Some(chunk) = failure_log {
+            attachments.push(repository.append_text(
+                ticket,
+                AttachmentKind::Log,
                 chunk,
                 context,
             )?);
