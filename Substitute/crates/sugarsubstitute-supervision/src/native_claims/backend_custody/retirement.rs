@@ -127,6 +127,14 @@ impl State {
         if !self.stopping || self.registrations.iter().flatten().any(|entry| !entry.settled()) {
             return Ok(false);
         }
+        // A parent that ends closes its handles, and with them its end of the transport, before
+        // Windows signals its exit. Settling in that gap would lose how it ended, so a parent
+        // that sent no finish is waited for: its signal wakes this owner, and the helper's own
+        // retirement cutoff still bounds a parent that never ends.
+        if !self.finish_authorized && self.parent.as_ref().is_some_and(|parent| !parent.signaled())
+        {
+            return Ok(false);
+        }
         let proof = self.control.cleanup(Moment::from_nanos(u64::MAX))?;
         let exit = if self.finish_authorized {
             Some(sugarsubstitute_contracts::installation::HostExit::Finished)
