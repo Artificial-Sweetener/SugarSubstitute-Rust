@@ -74,7 +74,7 @@ impl<S: RasterSource> CpuRenderer<S> {
         output: Extent,
         context: &JobContext,
     ) -> Result<ProjectionBuffers, RenderError> {
-        self.evaluator.release_sparse_batch();
+        self.evaluator.release_region_batch();
         let first = self.projection_buffer(output, context)?;
         let second = self.projection_buffer(output, context)?;
         Ok(ProjectionBuffers::new(first, second))
@@ -125,7 +125,7 @@ impl<S: RasterSource> CpuRenderer<S> {
         context: &JobContext,
         navigation: bool,
     ) -> Result<CpuPreparation, RenderError> {
-        self.evaluator.release_sparse_batch();
+        self.evaluator.release_region_batch();
         check(context)?;
         let RenderRequest {
             document,
@@ -168,8 +168,9 @@ impl<S: RasterSource> CpuRenderer<S> {
         })
     }
     /// Evaluate at most one aligned viewport tile and return only a complete immutable update.
-    /// A bounded same-row group may stage its mandatory sparse source leaf before that tile;
-    /// composition and publication remain tile-local and demand-driven.
+    /// A bounded same-row group first prepares what its tiles share: its mandatory sparse source
+    /// leaf, or its filtered resamples computed side by side on the job's helper threads.
+    /// Composition and publication remain tile-local and demand-driven.
     /// `None` asks the caller to yield within the same original admitted job. Its original
     /// cancellation, deadline and memory custody remain authoritative. Tile dependencies use the shared DAG's bounded region
     /// rules and row-level cancellation checks; a cold pyramid dependency may require many tiles.
@@ -194,19 +195,18 @@ impl<S: RasterSource> CpuRenderer<S> {
         }
         self.evaluator.graph().extent(preparation.output)?;
         if preparation.batch_remaining == 0 {
-            let maximum =
-                match self.evaluator.sparse_region_batch_limit(preparation.output, context) {
-                    Ok(maximum) => maximum,
-                    Err(cause) => {
-                        preparation
-                            .pending
-                            .as_mut()
-                            .ok_or(RenderError::Invalid("Canvas preparation already completed"))?
-                            .fail();
-                        self.evaluator.release_sparse_batch();
-                        return Err(cause.into());
-                    }
-                };
+            let maximum = match self.evaluator.region_batch_limit(preparation.output, context) {
+                Ok(maximum) => maximum,
+                Err(cause) => {
+                    preparation
+                        .pending
+                        .as_mut()
+                        .ok_or(RenderError::Invalid("Canvas preparation already completed"))?
+                        .fail();
+                    self.evaluator.release_region_batch();
+                    return Err(cause.into());
+                }
+            };
             let siblings = preparation
                 .pending
                 .as_mut()
@@ -214,7 +214,7 @@ impl<S: RasterSource> CpuRenderer<S> {
                 .sibling_regions(maximum);
             if let Some(siblings) = siblings {
                 let length = siblings.len();
-                let outcome = self.evaluator.prepare_sparse_regions(
+                let outcome = self.evaluator.prepare_regions(
                     preparation.output,
                     siblings.as_slice(),
                     context,
@@ -225,7 +225,7 @@ impl<S: RasterSource> CpuRenderer<S> {
                         .as_mut()
                         .ok_or(RenderError::Invalid("Canvas preparation already completed"))?
                         .fail();
-                    self.evaluator.release_sparse_batch();
+                    self.evaluator.release_region_batch();
                     return Err(cause.into());
                 }
                 preparation.batch_remaining = length;
@@ -256,13 +256,13 @@ impl<S: RasterSource> CpuRenderer<S> {
             Ok(complete) => complete,
             Err(cause) => {
                 preparation.batch_remaining = 0;
-                self.evaluator.release_sparse_batch();
+                self.evaluator.release_region_batch();
                 return Err(cause);
             }
         };
         preparation.batch_remaining = preparation.batch_remaining.saturating_sub(1);
         if preparation.batch_remaining == 0 {
-            self.evaluator.release_sparse_batch();
+            self.evaluator.release_region_batch();
         }
         if complete {
             let pending = preparation

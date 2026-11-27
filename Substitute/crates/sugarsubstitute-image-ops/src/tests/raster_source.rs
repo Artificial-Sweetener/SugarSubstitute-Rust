@@ -87,12 +87,12 @@ fn partial_warm_batch_pins_its_cached_leaf_while_the_missing_leaf_stays_scalar()
         drop(evaluator.region(output, first, context)?);
         assert_eq!(sparse_reads.load(Ordering::Relaxed), 1);
 
-        evaluator.prepare_sparse_regions(output, &[first, second], context)?;
+        evaluator.prepare_regions(output, &[first, second], context)?;
         drop(evaluator.region(output, second, context)?);
         drop(evaluator.region(output, first, context)?);
         assert_eq!(sparse_reads.load(Ordering::Relaxed), 2);
         assert!(evaluator.stats().resident_tiles <= 4);
-        evaluator.release_sparse_batch();
+        evaluator.release_region_batch();
         Ok(())
     })
 }

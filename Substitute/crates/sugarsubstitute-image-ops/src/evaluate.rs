@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Bounded demand-driven CPU evaluation with feature-owned process-local tile reuse.
 mod blur;
+mod resampled;
 mod reuse;
 use crate::{
-    Graph, ImageError, NodeId, Operation, Pixel, RasterSamples, Region, Sampling, TILE_EDGE, Tile,
-    TileRetention,
+    Extent, Graph, ImageError, NodeId, Operation, Pixel, RasterSamples, Region, Sampling,
+    TILE_EDGE, Tile, TileRetention,
     buffer::Buffer,
     check,
     raster_source::{MAX_RASTER_SAMPLE_BATCH, RasterSampleRequest, RasterSource},
@@ -85,28 +86,31 @@ impl<S: RasterSource> Evaluator<S> {
     pub fn stats(&self) -> EvaluationStats {
         EvaluationStats { resident_tiles: self.cache.len(), ..self.stats }
     }
-    /// Maximum same-row output regions that can safely retain one planned sparse source spine.
+    /// Maximum same-row output regions worth preparing as one group: as many as can safely
+    /// retain one planned sparse source spine, or a row of filtered resamples computed together.
     /// # Errors
     /// Rejects a foreign output and preserves planner cancellation or graph failures.
-    pub fn sparse_region_batch_limit(
+    pub fn region_batch_limit(
         &self,
         output: NodeId,
         context: &JobContext,
     ) -> Result<usize, ImageError> {
-        Ok(self
-            .graph
-            .sparse_source_plan(output, context)?
-            .maximum_regions(self.cache.capacity())
-            .min(MAX_RASTER_SAMPLE_BATCH))
+        let plan = self.graph.sparse_source_plan(output, context)?;
+        Ok(if plan.source().is_some() {
+            plan.maximum_regions(self.cache.capacity()).min(MAX_RASTER_SAMPLE_BATCH)
+        } else {
+            resampled::RESAMPLED_GROUP
+        })
     }
-    /// Stage a bounded same-row sparse source batch in existing semantic tile retention.
+    /// Prepare what a bounded same-row group of output regions shares, in existing semantic tile
+    /// retention: its sparse source batch, or its filtered resamples computed side by side.
     ///
-    /// All source reads must succeed before any staged tile enters retention. Ordinary DAG
+    /// All sparse source reads must succeed before any staged tile enters retention. Ordinary DAG
     /// evaluation still owns vector coverage, masks, adjustments, composition and publication.
     /// Single-region groups remain on the scalar evaluator path.
     /// # Errors
     /// Rejects invalid groups and preserves graph, source, memory and worker-control failures.
-    pub fn prepare_sparse_regions(
+    pub fn prepare_regions(
         &mut self,
         output: NodeId,
         regions: &[Region],
@@ -130,12 +134,12 @@ impl<S: RasterSource> Evaluator<S> {
             return Err(ImageError::Invalid("Invalid sparse output region batch"));
         }
         let plan = self.graph.sparse_source_plan(output, context)?;
+        let Some(source) = plan.source() else {
+            return self.prepare_resampled_regions(output, regions, context);
+        };
         if regions.len() > plan.maximum_regions(self.cache.capacity()) {
             return Err(ImageError::Invalid("Sparse output region batch exceeds retention"));
         }
-        let Some(source) = plan.source() else {
-            return Ok(());
-        };
         self.cache.prefer_level(self.graph.requested_pyramid_level(output)?);
         let key = self.graph.fingerprint(source)?;
         let level = self.graph.pyramid_level(source)?;
@@ -195,7 +199,7 @@ impl<S: RasterSource> Evaluator<S> {
         Ok(())
     }
     /// Release transient sparse-leaf custody after its complete sibling group is consumed.
-    pub fn release_sparse_batch(&mut self) {
+    pub fn release_region_batch(&mut self) {
         self.cache.release_batch();
     }
     /// Release the evaluator's tile references. Outside retained results keep their charges.
@@ -408,14 +412,7 @@ impl<S: RasterSource> Evaluator<S> {
         region: Region,
         context: &JobContext,
     ) -> Result<Arc<Tile>, ImageError> {
-        let aligned = match self.graph.operation(node)? {
-            Operation::Raster { .. } => true,
-            Operation::Resample { input, extent, sampling } => {
-                sampling == Sampling::resize(self.graph.extent(input)?, extent)
-            }
-            _ => false,
-        };
-        if !aligned {
+        if !self.aligned(node)? {
             return self.region(node, region, context);
         }
         let x = region.x() / TILE_EDGE;
@@ -424,6 +421,16 @@ impl<S: RasterSource> Evaluator<S> {
             return self.tile(node, x, y, context);
         }
         Ok(Arc::new(Tile { buffer: self.input(node, region, context)? }))
+    }
+    /// Whether a node's pixels are stored on the shared tile grid: an asset or a pyramid level.
+    fn aligned(&self, node: NodeId) -> Result<bool, ImageError> {
+        Ok(match self.graph.operation(node)? {
+            Operation::Raster { .. } => true,
+            Operation::Resample { input, extent, sampling } => {
+                sampling == Sampling::resize(self.graph.extent(input)?, extent)
+            }
+            _ => false,
+        })
     }
     /// Gather only a bounded operation halo from source graph tiles, releasing each borrowed tile
     /// before requesting the next. Recursive pyramid evaluation never gathers a full base image.

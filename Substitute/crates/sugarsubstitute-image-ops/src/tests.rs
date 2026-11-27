@@ -19,6 +19,7 @@ mod phase;
 mod preview;
 mod raster_source;
 mod reference;
+mod resampled;
 mod retention;
 mod reuse;
 mod sampling;
