@@ -41,6 +41,34 @@ impl FailureDocument {
     /// The document as GitHub-flavored Markdown.
     pub fn markdown(&self, words: &ReportMessages) -> String {
         let mut out = String::new();
+        self.facts(&mut out, words);
+        let sections = fitted(&self.sections, BODY_BYTES.saturating_sub(out.len()));
+        let mut line = |text: &str| {
+            out.push_str(text);
+            out.push('\n');
+        };
+        for (title, text) in &sections {
+            if text.trim().is_empty() {
+                continue;
+            }
+            let mut fence = String::from("```");
+            while text.contains(fence.as_str()) {
+                fence.push('`');
+            }
+            line(&format!("<details><summary>{title}</summary>"));
+            line("");
+            line(&format!("{fence}text"));
+            line(text.trim_end_matches('\n'));
+            line(&fence);
+            line("");
+            line("</details>");
+            line("");
+        }
+        out
+    }
+
+    /// The heading, the plain sentence, any note and the table of facts.
+    fn facts(&self, out: &mut String, words: &ReportMessages) {
         let mut line = |text: &str| {
             out.push_str(text);
             out.push('\n');
@@ -80,25 +108,43 @@ impl FailureDocument {
             line(&row("Memory dump", dump));
         }
         line("");
-        for (title, text) in &self.sections {
-            if text.trim().is_empty() {
-                continue;
-            }
-            let mut fence = String::from("```");
-            while text.contains(fence.as_str()) {
-                fence.push('`');
-            }
-            line(&format!("<details><summary>{title}</summary>"));
-            line("");
-            line(&format!("{fence}text"));
-            line(text.trim_end_matches('\n'));
-            line(&fence);
-            line("");
-            line("</details>");
-            line("");
-        }
-        out
     }
+}
+
+/// Most bytes of a report body. GitHub caps an issue body at 65,536 characters; a character is
+/// at least one byte, so a body this size always fits with room for the person's own words.
+pub const BODY_BYTES: usize = 60_000;
+/// Room each collapsed section's wrapping takes beyond its title and text.
+const SECTION_WRAPPING: usize = 64;
+
+/// The sections cut to fit `room` bytes: the longest gives up its oldest lines first, and says
+/// how many it left out.
+fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
+    let mut fitted = sections.to_vec();
+    let size = |sections: &[(String, String)]| {
+        sections
+            .iter()
+            .map(|(title, text)| title.len() + text.len() + SECTION_WRAPPING)
+            .sum::<usize>()
+    };
+    while size(&fitted) > room {
+        let over = size(&fitted) - room;
+        let Some((_, text)) = fitted.iter_mut().max_by_key(|(_, text)| text.len()) else { break };
+        let lines: Vec<&str> = text.lines().collect();
+        let mut cut = 0;
+        let mut dropped = 0;
+        while dropped < lines.len() && cut < over + 80 {
+            cut += lines[dropped].len() + 1;
+            dropped += 1;
+        }
+        if dropped == 0 {
+            break;
+        }
+        let kept = lines[dropped..].join("\n");
+        *text =
+            format!("[{dropped} earlier lines left out so the report fits a GitHub issue]\n{kept}");
+    }
+    fitted
 }
 
 /// The collapsed section of a log's last lines, titled with how many lines it holds and how many

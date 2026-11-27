@@ -170,7 +170,14 @@ impl<C: ReportSessionContent> CrashReport<C> {
         for action in [ReportAction::Copy, ReportAction::Export, ReportAction::Close] {
             report.set_command(action, shown(actionable));
         }
-        report.set_command(ReportAction::IncludeDump, shown(actionable));
+        // A snapshot to include exists only when the report's facts say one was captured.
+        report.set_command(
+            ReportAction::IncludeDump,
+            sugarsubstitute_ui::report::CommandState {
+                visible: presentation::dump_captured(self.view.text()),
+                enabled: actionable,
+            },
+        );
         let restart = self.state.restart().allows_restart();
         report.set_command(
             ReportAction::Restart,

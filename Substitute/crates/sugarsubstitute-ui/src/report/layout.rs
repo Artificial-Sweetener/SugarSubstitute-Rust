@@ -95,15 +95,18 @@ impl ReportLayout {
             let value = measure(&row.value, value_width, 14.0, 20.0, 600)?.height.max(20.0);
             summary.push((label, value));
         }
-        let consent = if content.kind.offers_dump() {
-            let width = WIDTH - 2.0 * MARGIN - CHECK - 9.0;
-            Some((
-                measure(labels.include_dump, width, 14.0, 20.0, 400)?.height.max(20.0),
-                measure(labels.dump_warning, width, 12.0, 16.0, 400)?.height,
-            ))
-        } else {
-            None
-        };
+        // The snapshot choice takes room only while its owner offers it: a report without a
+        // captured dump has no snapshot to include.
+        let consent =
+            if content.kind.offers_dump() && state.command(ReportAction::IncludeDump).visible {
+                let width = WIDTH - 2.0 * MARGIN - CHECK - 9.0;
+                Some((
+                    measure(labels.include_dump, width, 14.0, 20.0, 400)?.height.max(20.0),
+                    measure(labels.dump_warning, width, 12.0, 16.0, 400)?.height,
+                ))
+            } else {
+                None
+            };
         let mut buttons = Vec::new();
         for action in content.kind.commands() {
             if state.command(*action).visible {

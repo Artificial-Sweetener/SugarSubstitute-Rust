@@ -52,12 +52,23 @@ fn death_report(ending: BadTrial, status: u32, words: &ReportMessages) -> String
         _ if status == PANIC_STATUS => FailureCause::InternalError,
         _ => FailureCause::from_exception(status).unwrap_or(FailureCause::NoReason),
     };
+    // What the helper knows beyond the status: the background process has no crash capture of
+    // its own, so a native exception leaves neither a dump nor a call stack.
+    let failure = match cause {
+        FailureCause::StoppedResponding => {
+            "stopped answering its watchdog for 20 seconds of activity and was ended"
+        }
+        FailureCause::InternalError => "Rust panic",
+        FailureCause::NoReason => "ended abnormally without a recorded cause",
+        _ => {
+            "native exception (the background process takes no crash capture: no dump or call stack)"
+        }
+    };
     let exit = exit_status_text(status);
-    let failure = format!("The background process (coordinator) ended with exit status {exit}");
     crate::failure_report::SelfReport {
         plain: PlainFailure { part: FailedPart::Background, cause, activity: None },
         exit: Some(exit),
-        failure: &failure,
+        failure,
         cause: "",
         // This helper's own log tells nothing of the coordinator.
         with_log: false,

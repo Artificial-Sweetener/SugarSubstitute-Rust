@@ -64,6 +64,12 @@ pub trait ConflictBackend: Clone + Send + Sync + 'static {
     /// # Errors
     /// Report actual resource-release failures without claiming settlement.
     fn retire_relaunch(&self) -> Result<(), Self::Error>;
+    /// Whether the failure that ended resolution only found nothing to resolve: the contested
+    /// resource was free, or held by this application itself. Such an end is an ordinary outcome,
+    /// not a fault.
+    fn found_nothing(&self) -> bool {
+        false
+    }
 }
 /// What conflict resolution is doing, as a surface presents it.
 ///

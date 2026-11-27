@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Keep the failing process's recent log with its incident, scrubbed of the person.
+//! Keep the recent log of the failing process and its coordinator with its incident, scrubbed of
+//! the person.
 //!
 //! The log is what explains a failure: the cause chains, the panic record and what the
 //! process was doing just before. It is kept as the process wrote it, with the person's
@@ -20,7 +21,8 @@ pub struct FailureRuntime {
     pub windows: String,
 }
 
-/// The failing process's most recent log lines, oldest first, with what the run was.
+/// The most recent log lines of the failing process and its coordinator, oldest first, with what
+/// the run was.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FailureLog {
     text: String,

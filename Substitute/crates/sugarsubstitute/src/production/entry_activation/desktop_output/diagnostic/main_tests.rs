@@ -28,7 +28,7 @@ fn authenticated_main_failure_becomes_bounded_incident_evidence()
 fn a_desktop_panic_record_is_observed_once() {
     let line = "ERROR sugarsubstitute::panic_record: A thread of this process panicked \
                 operation=\"process_panicked\" thread=\"main\" file=\"a.rs\" line=3 \
-                message=index out of bounds\r\n";
+                panic=index out of bounds\r\n";
     let mut owner = Diagnostic::new();
     let mut seen = Vec::new();
     for sequence in 1..=2 {

@@ -36,7 +36,8 @@ fn record(info: &PanicHookInfo<'_>) {
         operation = OPERATION,
         file = location.map_or("unknown", std::panic::Location::file),
         line = location.map_or(0, std::panic::Location::line),
-        message = %message,
+        // Not message: tracing writes a field of that name as the event's text, without its key.
+        panic = %message,
         "This process panicked"
     );
     // The call stack that led here, one record per frame so each survives on its own. The
@@ -68,19 +69,22 @@ fn frames(backtrace: &str) -> Vec<String> {
             frames.push(function.to_owned());
         }
     }
-    let machinery = |frame: &String| {
+    // The panic enters through these frames, and nothing outside the panic does: the code that
+    // panicked is the frame after the last of them. `std::panicking::try`, which every thread's
+    // start runs through, is not one of them.
+    let entry = |frame: &String| {
         [
-            "std::backtrace",
-            "std::panicking",
-            "core::panicking",
-            "panic_record::",
+            "core::panicking::",
+            "std::panicking::begin_panic",
+            "std::panicking::rust_panic_with_hook",
             "rust_begin_unwind",
-            "__rustc",
+            "panic_record::",
+            "std::backtrace",
         ]
         .iter()
         .any(|name| frame.contains(name))
     };
-    let start = frames.iter().rposition(machinery).map_or(0, |at| at + 1);
+    let start = frames.iter().rposition(entry).map_or(0, |at| at + 1);
     frames.split_off(start.min(frames.len()))
 }
 
@@ -103,7 +107,7 @@ mod tests {
     fn only_a_line_whose_own_operation_is_the_panic_record_names_a_panic() {
         let line = "2026-11-27T00:00:00Z ERROR sugarsubstitute::panic_record: This process \
                     panicked operation=\"process_panicked\" file=\"a.rs\" \
-                    line=3 message=index out of bounds";
+                    line=3 panic=index out of bounds";
         assert!(names_panic(line.as_bytes()));
         // Another record that merely quotes the name is not a panic.
         let quoted = "WARN x: operation=\"other\" detail=operation=\"process_panicked\" y";
@@ -113,15 +117,18 @@ mod tests {
     }
 
     /// A backtrace becomes one line per frame with its source location, starting at the code
-    /// that panicked rather than inside the panic machinery.
+    /// that panicked rather than inside the panic machinery, and keeping the frames that called it
+    /// even where a thread's start runs through the panic runtime.
     #[test]
     fn a_backtrace_becomes_one_line_per_frame_from_the_panicking_code() {
-        let backtrace = "   0: std::backtrace::Backtrace::create\n             at /rustc/x/library/std/src/backtrace.rs:331\n   1: sugarsubstitute::panic_record::record\n   2: std::panicking::rust_panic_with_hook\n   3: sugarsubstitute::startup::poll_frame\n             at .\\crates\\sugarsubstitute\\src\\startup.rs:412\n   4: main\n";
+        let backtrace = "   0: std::backtrace::Backtrace::create\n             at /rustc/x/library/std/src/backtrace.rs:331\n   1: sugarsubstitute::panic_record::record\n   2: std::panicking::rust_panic_with_hook\n   3: std::panicking::begin_panic_handler::closure$0\n   4: core::panicking::panic_fmt\n   5: sugarsubstitute::startup::poll_frame\n             at .\\crates\\sugarsubstitute\\src\\startup.rs:412\n   6: std::panicking::try::do_call\n   7: std::panic::catch_unwind\n   8: main\n";
         assert_eq!(
             super::frames(backtrace),
             vec![
                 r"sugarsubstitute::startup::poll_frame at .\crates\sugarsubstitute\src\startup.rs:412"
                     .to_owned(),
+                "std::panicking::try::do_call".to_owned(),
+                "std::panic::catch_unwind".to_owned(),
                 "main".to_owned()
             ]
         );

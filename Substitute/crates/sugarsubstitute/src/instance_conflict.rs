@@ -93,7 +93,12 @@ impl<B: ConflictBackend> Service<B> {
         Ok(())
     }
     fn fail(&mut self, cause: Box<dyn Error>) {
-        tracing::error!(operation="profile_conflict_resolution", cause=?cause, "Profile conflict resolution failed with original cause retained");
+        if self.session.found_nothing() {
+            tracing::info!(operation="profile_conflict_resolution", outcome="nothing_to_resolve", cause=?cause,
+                "Conflict resolution found nothing to resolve");
+        } else {
+            tracing::error!(operation="profile_conflict_resolution", cause=?cause, "Profile conflict resolution failed with original cause retained");
+        }
         if self.failure.is_none() {
             self.failure = Some(cause);
         }

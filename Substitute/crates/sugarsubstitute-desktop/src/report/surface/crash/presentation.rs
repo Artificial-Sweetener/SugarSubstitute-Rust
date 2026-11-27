@@ -37,7 +37,14 @@ pub(in crate::report) fn plain_sentence(report: &str) -> Option<&str> {
     })
 }
 
-/// The report as the window shows it: the same words without the Markdown marks.
+/// Whether the report's facts say a memory dump was captured: only then is there a snapshot for
+/// the person to include or leave out.
+pub(in crate::report) fn dump_captured(report: &str) -> bool {
+    report.lines().any(|line| line == "| Memory dump | captured |")
+}
+
+/// The report as the window shows it: the same words without the Markdown marks, and without the
+/// heading and plain sentence the window already shows above it.
 pub(in crate::report) fn shown_text(report: &str) -> String {
     let mut shown = String::with_capacity(report.len());
     let mut blank = false;
@@ -51,11 +58,11 @@ pub(in crate::report) fn shown_text(report: &str) -> String {
         }
         let text = if fenced {
             Some(line.to_owned())
-        } else if let Some(heading) = line.strip_prefix("## ") {
-            Some(heading.to_owned())
-        } else if let Some(bold) = line.strip_prefix("**").and_then(|rest| rest.strip_suffix("**"))
+        } else if line.starts_with("## ")
+            || (line.starts_with("**") && line.ends_with("**") && line.len() > 4)
         {
-            Some(bold.to_owned())
+            // The heading and the plain sentence are what the window says above the report.
+            None
         } else if let Some(quote) = line.strip_prefix("> ") {
             Some(quote.to_owned())
         } else if let Some(title) =
@@ -94,14 +101,22 @@ mod tests {
 
     const REPORT: &str = "## SugarSubstitute closed unexpectedly\n\n**The SugarSubstitute window ran out of stack space while drawing the canvas.**\n\n| | |\n|---|---|\n| What failed | The window process |\n| Failing frame | `sugarsubstitute.exe+0x1f6bb07` `__chkstk` |\n| Failure | a \\| b |\n\n<details><summary>Log: the last 2 lines</summary>\n\n```text\n## not a heading\nERROR x\n```\n\n</details>\n\n";
 
-    /// The window shows the report's words without Markdown marks; text inside a fence is kept
-    /// exactly as the process logged it.
+    /// The window shows the report's words without Markdown marks and without repeating its own
+    /// heading and sentence; text inside a fence is kept exactly as the process logged it.
     #[test]
     fn the_window_shows_the_report_without_markdown_marks() {
         assert_eq!(
             shown_text(REPORT),
-            "SugarSubstitute closed unexpectedly\n\nThe SugarSubstitute window ran out of stack space while drawing the canvas.\n\nWhat failed: The window process\nFailing frame: sugarsubstitute.exe+0x1f6bb07 __chkstk\nFailure: a | b\n\nLog: the last 2 lines\n\n## not a heading\nERROR x\n\n"
+            "What failed: The window process\nFailing frame: sugarsubstitute.exe+0x1f6bb07 __chkstk\nFailure: a | b\n\nLog: the last 2 lines\n\n## not a heading\nERROR x\n\n"
         );
+    }
+
+    /// The snapshot choice is offered only for a report whose facts say a dump was captured.
+    #[test]
+    fn only_a_captured_dump_offers_the_snapshot_choice() {
+        assert!(dump_captured("| | |\n|---|---|\n| Memory dump | captured |\n"));
+        assert!(!dump_captured(REPORT));
+        assert!(!dump_captured("| Memory dump | not captured: no crash was captured |\n"));
     }
 
     /// The message beneath the heading is the report's plain sentence.

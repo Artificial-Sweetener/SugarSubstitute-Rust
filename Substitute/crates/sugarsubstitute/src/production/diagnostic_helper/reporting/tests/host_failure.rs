@@ -70,11 +70,14 @@ fn copied_report_includes_the_stored_host_failure_after_file_cleanup() -> TestRe
             let content = operation.take_view().ok_or("Actual report view missing")?;
             let text = content.view().text();
             assert!(
-                text.contains("| Failure | reported error in `main_frontend_effect`"),
+                text.contains("| Failure | error reported in `main_frontend_effect`"),
                 "{text}"
             );
-            assert!(text.contains("operation=main_frontend_effect"), "{text}");
-            assert!(text.contains("category=Io detail=Io"), "{text}");
+            // The row names only what the record knows: its category, once.
+            assert!(
+                text.contains("| Failure | error reported in `main_frontend_effect` (Io) |"),
+                "{text}"
+            );
             assert!(text.contains("while loading the ComfyUI page"), "{text}");
             assert!(text.contains("| Failing frame | not resolved (no native crash) |"), "{text}");
             Ok::<_, TestError>(())

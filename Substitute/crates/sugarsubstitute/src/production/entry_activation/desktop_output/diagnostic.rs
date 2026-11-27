@@ -199,10 +199,10 @@ impl Diagnostic {
         }
         for &byte in bytes {
             if byte == b'\n' {
-                if !self.discard
-                    && !crate::diagnostics::tail::is_telemetry(&self.bytes[..self.length])
-                {
-                    self.tail.push(&self.bytes[..self.length]);
+                let line = &self.bytes[..self.length];
+                if !self.discard && !crate::diagnostics::tail::is_routine(line) {
+                    let line = crate::diagnostics::tail::compact(&String::from_utf8_lossy(line));
+                    self.tail.push(line.as_bytes());
                 }
                 if !self.discard {
                     #[cfg(feature = "k1-native-qualification")]

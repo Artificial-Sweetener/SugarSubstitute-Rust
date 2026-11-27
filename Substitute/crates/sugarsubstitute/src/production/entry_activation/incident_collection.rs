@@ -320,7 +320,14 @@ fn advance(
         if collection.failure_log.is_none()
             && let Some(output) = record.start.as_ref().and_then(|start| start.output.as_ref())
         {
-            let (text, dropped) = output.recent_log();
+            // What both processes logged leading up to the failure, in the order they wrote it.
+            let (window, window_dropped) = output.recent_log();
+            let (coordinator, coordinator_dropped) = crate::diagnostics::tail::recent();
+            let text = crate::diagnostics::tail::interleave(&[
+                ("window", &window),
+                ("coordinator", &coordinator),
+            ]);
+            let dropped = window_dropped + coordinator_dropped;
             let runtime = FailureRuntime {
                 version: env!("CARGO_PKG_VERSION").to_owned(),
                 windows: sugarsubstitute_crash::windows_version().unwrap_or_default(),

@@ -153,6 +153,11 @@ impl ConflictBackend for BackendPortSession {
     fn retire_relaunch(&self) -> Result<(), BackendConflictError> {
         Ok(())
     }
+
+    /// A free port, or one held by a running copy of this application, has no conflict.
+    fn found_nothing(&self) -> bool {
+        matches!(self.finding(), Finding::NotListening | Finding::Application)
+    }
 }
 
 fn observe(state: &State) -> Result<ConflictObservation, BackendConflictError> {
@@ -301,5 +306,24 @@ mod tests {
             + 64 * 1024
             + MAX_SYSTEM_STATS_BYTES as u64;
         assert!(RESERVATION_BYTES >= claimed + 1024 * 1024);
+    }
+
+    /// A free port, or one held by a running copy of this application, ends discovery without a
+    /// conflict; every other finding that ends it is a real failure.
+    #[test]
+    fn only_a_free_or_own_port_ends_discovery_with_nothing_to_resolve() {
+        use super::{BackendPortSession, Finding, PoisonError};
+        use sugarsubstitute_contracts::instance_conflict::ConflictBackend;
+        for (finding, nothing) in [
+            (Finding::NotListening, true),
+            (Finding::Application, true),
+            (Finding::Unknown, false),
+            (Finding::Foreign, false),
+            (Finding::Unverified, false),
+        ] {
+            let session = BackendPortSession::new(8188);
+            session.state.lock().unwrap_or_else(PoisonError::into_inner).finding = finding;
+            assert_eq!(session.found_nothing(), nothing, "{finding:?}");
+        }
     }
 }

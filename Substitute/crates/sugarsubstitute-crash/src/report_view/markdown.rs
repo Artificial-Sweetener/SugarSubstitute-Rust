@@ -9,6 +9,7 @@ use super::{
     ReportEvidence, Writer,
     document::{FailureDocument, exit_status_text, log_section},
 };
+use crate::incident::HostFailureCategory;
 use sugarsubstitute_contracts::{
     incident::*,
     installation::{UNRESPONSIVE_EXIT_STATUS, is_fault_status},
@@ -54,7 +55,7 @@ fn document(
         build: Some(summary.seed().build().as_str().to_owned()),
         windows: runtime.map(|runtime| runtime.windows.clone()).unwrap_or_default(),
         exit: Some(exit_status(facts.exit())),
-        failure: failure(facts.failure(), evidence),
+        failure: failure(facts.failure(), facts.exit(), evidence),
         failing_frame: Some(failing_frame(facts.symbols())),
         dump: Some(dump(facts.capture())),
         sections,
@@ -108,13 +109,18 @@ pub(super) fn plain(summary: &IncidentSummary, evidence: ReportEvidence<'_>) -> 
     let activity = module
         .and_then(FailureActivity::from_module)
         .or_else(|| {
+            evidence
+                .log
+                .is_some_and(|log| closing_before_failure(log.text()))
+                .then_some(FailureActivity::Closing)
+        })
+        .or_else(|| {
             evidence.host_failure.and_then(|fact| FailureActivity::from_operation(fact.operation()))
         })
         .or_else(|| {
             let line = evidence.log.and_then(|log| panic_line(log.text()))?;
             line.contains("canvas").then_some(FailureActivity::DrawingCanvas)
-        })
-        .or((cause == FailureCause::FailedStart).then_some(FailureActivity::Starting));
+        });
     PlainFailure { part, cause, activity }
 }
 
@@ -127,7 +133,11 @@ fn exit_status(exit: ExitAttribution) -> String {
     }
 }
 
-fn failure(evidence_kind: FailureEvidence, evidence: ReportEvidence<'_>) -> String {
+fn failure(
+    evidence_kind: FailureEvidence,
+    exit: ExitAttribution,
+    evidence: ReportEvidence<'_>,
+) -> String {
     match evidence_kind {
         FailureEvidence::NativeFault { code, address } => {
             let name = exception_name(code).map_or(String::new(), |name| format!(", {name}"));
@@ -138,25 +148,46 @@ fn failure(evidence_kind: FailureEvidence, evidence: ReportEvidence<'_>) -> Stri
         FailureEvidence::Startup(code) => format!("startup failed: {}", startup_reason(code)),
         FailureEvidence::Unexplained => match evidence.host_failure {
             Some(fact) => {
-                let mut text = format!(
-                    "reported error in `{}` (observed `{}`, {:?}",
-                    fact.operation(),
-                    fact.observation(),
-                    fact.category()
-                );
-                if let Some(detail) = fact.detail() {
-                    text.push_str(&format!(" {detail}"));
+                // Only what the record knows: an unknown observation or an uncategorized error
+                // says nothing.
+                let mut known = Vec::new();
+                if fact.observation() != "None" {
+                    known.push(format!("observed `{}`", fact.observation()));
+                }
+                if fact.category() != HostFailureCategory::Opaque {
+                    let category = format!("{:?}", fact.category());
+                    // A detail that only repeats its category adds nothing.
+                    match fact.detail().filter(|detail| *detail != category) {
+                        Some(detail) => known.push(format!("{category} {detail}")),
+                        None => known.push(category),
+                    }
                 }
                 if let Some(code) = fact.native_code() {
-                    text.push_str(&format!(", code 0x{:08X}", code.cast_unsigned()));
+                    known.push(format!("code 0x{:08X}", code.cast_unsigned()));
                 }
-                text.push(')');
+                let mut text = format!("error reported in `{}`", fact.operation());
+                if !known.is_empty() {
+                    text.push_str(&format!(" ({})", known.join(", ")));
+                }
                 text
             }
             None if evidence.log.is_some_and(|log| panic_line(log.text()).is_some()) => {
                 panic_summary(evidence)
             }
-            None => "no recorded cause".to_owned(),
+            None => match (evidence.log.and_then(|log| last_error(log.text())), exit) {
+                (Some(error), _) => format!("error: {error}"),
+                // The exception the process ended with; the memory dump row says whether it was
+                // captured (a fail-fast ends the process before any handler runs).
+                (
+                    None,
+                    ExitAttribution::Desktop { status, .. }
+                    | ExitAttribution::Supervisor { status },
+                ) if u32::try_from(status).is_ok_and(is_fault_status) => format!(
+                    "ended with exception {}",
+                    exit_status_text(u32::try_from(status).unwrap_or_default())
+                ),
+                _ => "no recorded cause".to_owned(),
+            },
         },
     }
 }
@@ -171,7 +202,7 @@ fn panic_summary(evidence: ReportEvidence<'_>) -> String {
             rest.split(' ').next().unwrap_or("").trim_matches('"').replace("\\\\", "\\")
         })
     };
-    let message = line.split_once("message=").map_or("", |(_, rest)| rest.trim());
+    let message = line.split_once(" panic=").map_or("", |(_, rest)| rest.trim());
     match (field("file="), field("line=")) {
         (Some(file), Some(at)) => format!("Rust panic at {file}:{at}: {message}"),
         _ => format!("Rust panic: {message}"),
@@ -187,6 +218,25 @@ fn panic_stack(evidence: ReportEvidence<'_>) -> String {
         .filter_map(|line| line.split_once(" at=").map(|(_, frame)| frame.trim()))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Whether the window had begun to close before anything failed: its close record comes before
+/// the first failure record in the log.
+fn closing_before_failure(log: &str) -> bool {
+    let close = log.lines().position(|line| line.contains("operation=\"startup_close_begins\""));
+    let failure = log.lines().position(|line| {
+        ["process_panicked", "desktop_failure_transition", "main_failure_transition"]
+            .iter()
+            .any(|operation| line.contains(&format!("operation=\"{operation}\"")))
+            || line.contains(" cause_chain=")
+    });
+    matches!((close, failure), (Some(close), Some(failure)) if close < failure)
+}
+
+/// The root cause of the newest error the log records with a cause chain: its deepest link.
+fn last_error(log: &str) -> Option<&str> {
+    let (_, chain) = log.lines().rev().find_map(|line| line.split_once(" cause_chain="))?;
+    chain.split("; caused by: ").last().map(str::trim).filter(|error| !error.is_empty())
 }
 
 fn panic_line(log: &str) -> Option<&str> {
@@ -243,25 +293,35 @@ fn dump(capture: CaptureEvidence) -> String {
     }
 }
 
-/// The lines that say why: the reported error, the panic record and every error and cause
-/// chain the log holds, newest last.
+/// The lines that say why: the panic record and every error the log holds, newest last, each
+/// cause chain written one link per line beneath its record.
 fn cause_lines(evidence: ReportEvidence<'_>) -> String {
-    let mut lines: Vec<String> = Vec::new();
-    if let Some(fact) = evidence.host_failure {
-        lines.push(fact.to_string().trim_end().to_owned());
-    }
-    if let Some(log) = evidence.log {
-        let mut found: Vec<&str> = log
-            .text()
-            .lines()
-            .filter(|line| {
-                line.contains(" ERROR ")
+    let Some(log) = evidence.log else { return String::new() };
+    let mut found: Vec<&str> = log
+        .text()
+        .lines()
+        .filter(|line| {
+            // The panic's frames have their own section.
+            !line.contains("operation=\"process_panicked_frame\"")
+                && (line.contains(" ERROR ")
                     || line.contains("cause_chain=")
-                    || line.contains("operation=\"process_panicked\"")
-            })
-            .collect();
-        let skip = found.len().saturating_sub(CAUSE_LINES);
-        lines.extend(found.drain(skip..).map(str::to_owned));
+                    || line.contains("operation=\"process_panicked\""))
+        })
+        .collect();
+    let skip = found.len().saturating_sub(CAUSE_LINES);
+    let mut lines = Vec::new();
+    for line in found.drain(skip..) {
+        match line.split_once(" cause_chain=") {
+            Some((record, chain)) => {
+                lines.push(record.to_owned());
+                let mut links = chain.trim().split("; caused by: ");
+                if let Some(first) = links.next() {
+                    lines.push(format!("    {first}"));
+                }
+                lines.extend(links.map(|link| format!("    caused by: {link}")));
+            }
+            None => lines.push(line.to_owned()),
+        }
     }
     lines.join("\n")
 }

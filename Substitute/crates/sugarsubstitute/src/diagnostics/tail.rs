@@ -4,8 +4,8 @@
 //!
 //! Every process keeps its own recent lines, so a failure it reports about itself carries the
 //! lines leading up to it; the coordinator also keeps each window process's lines. The lines are
-//! routed log output, already scrubbed of the person by the formatter. Telemetry records are not
-//! kept: they arrive many times a second and would push out the lines that explain a failure.
+//! routed log output, already scrubbed of the person by the formatter. Telemetry records and
+//! internal bookkeeping are not kept: they would push out the lines that explain a failure.
 //! The newest lines are kept whole; the oldest go first.
 use std::sync::Mutex;
 
@@ -24,15 +24,92 @@ const TELEMETRY: [&str; 9] = [
     "image_gpu_timing",
 ];
 
+/// Internal bookkeeping records: each step of a handshake, close or qualification trace. A
+/// report reads the milestones and failures around them instead.
+const BOOKKEEPING: [&str; 10] = [
+    "child_close_control",
+    "child_connection_transition",
+    "child_native_qualification",
+    "child_preparation_transition",
+    "child_shutdown_budget",
+    "entry_bootstrap_progress",
+    "frontend_probe_diagnostic",
+    "main_command_dispatched",
+    "root_idle_gate",
+    "startup_readiness_acknowledged",
+];
+/// The coordinator's relays of the window's own handshake, probe and close steps.
+const RELAYED_BOOKKEEPING: [&str; 4] = ["close", "connection", "frontend_probe", "preparation"];
+/// Fields whose value is a run's internal identity, long and the same on every line.
+const IDENTITY_FIELDS: [&str; 3] =
+    [" identity=MainIdentity {", " run=RunKey {", " owner=CoordinatorKey {"];
+
 /// This process's own recent log.
 static RECENT: Mutex<Tail> = Mutex::new(Tail::new());
 
-/// Keep one routed event of this process, unless it is telemetry.
+/// Keep one routed event of this process, unless it is routine.
 pub(super) fn remember(frame: &str) {
     let line = frame.strip_suffix('\n').unwrap_or(frame);
-    if !is_telemetry(line.as_bytes()) {
+    if !is_routine(line.as_bytes()) {
+        let line = compact(line);
         RECENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(line.as_bytes());
     }
+}
+
+/// A line without the internal run identities it carries.
+pub(crate) fn compact(line: &str) -> String {
+    let mut line = line.to_owned();
+    for field in IDENTITY_FIELDS {
+        while let Some(start) = line.find(field) {
+            let mut depth = 0_usize;
+            let mut end = line.len();
+            for (offset, ch) in line[start + field.len() - 1..].char_indices() {
+                match ch {
+                    '{' => depth += 1,
+                    '}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end = start + field.len() - 1 + offset + 1;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            line.replace_range(start..end, "");
+        }
+    }
+    line
+}
+
+/// The recent lines of several processes in the order they were written, each tagged with its
+/// process. Lines start with their UTC timestamp; a line without one stays with the line before.
+#[cfg_attr(not(all(windows, feature = "windows-native-host")), allow(dead_code))]
+pub(crate) fn interleave(sources: &[(&str, &str)]) -> String {
+    let mut entries: Vec<(&str, usize, String)> = Vec::new();
+    for (order, (name, text)) in sources.iter().enumerate() {
+        for line in text.lines() {
+            match line.split_once(' ') {
+                Some((stamp, rest)) if stamp.ends_with('Z') && stamp.contains('T') => {
+                    entries.push((stamp, order, format!("{stamp} [{name}] {}", rest.trim_start())));
+                }
+                _ => match entries.last_mut() {
+                    Some(last) if last.1 == order => {
+                        last.2.push('\n');
+                        last.2.push_str(line);
+                    }
+                    _ => entries.push(("", order, format!("[{name}] {line}"))),
+                },
+            }
+        }
+    }
+    entries.sort_by(|left, right| left.0.cmp(right.0));
+    let mut merged = String::new();
+    for (_, _, line) in entries {
+        merged.push_str(&line);
+        merged.push('\n');
+    }
+    merged
 }
 
 /// This process's recent log lines, oldest first, and how many older lines were let go.
@@ -41,12 +118,20 @@ pub(crate) fn recent() -> (String, u64) {
     RECENT.lock().unwrap_or_else(std::sync::PoisonError::into_inner).text()
 }
 
-/// Whether a line is one of the high-volume telemetry records rather than the process's log.
-pub(crate) fn is_telemetry(line: &[u8]) -> bool {
+/// Whether a line is routine: a high-volume telemetry record or internal bookkeeping, rather
+/// than the log that explains a failure.
+pub(crate) fn is_routine(line: &[u8]) -> bool {
     let Ok(line) = std::str::from_utf8(line) else { return false };
-    line.split_once("operation=\"")
-        .and_then(|(_, rest)| rest.split_once('"'))
-        .is_some_and(|(operation, _)| TELEMETRY.contains(&operation))
+    line.split_once("operation=\"").and_then(|(_, rest)| rest.split_once('"')).is_some_and(
+        |(operation, _)| {
+            // The coordinator relays the window's records under `desktop_child_` names.
+            let relayed = operation.strip_prefix("desktop_child_").unwrap_or(operation);
+            TELEMETRY.contains(&relayed)
+                || BOOKKEEPING.contains(&operation)
+                || relayed.starts_with("canvas_")
+                || RELAYED_BOOKKEEPING.contains(&relayed)
+        },
+    )
 }
 
 /// A fixed ring of complete lines, each ending in a newline, oldest first.
@@ -118,13 +203,38 @@ mod tests {
         assert!(text.ends_with("x\n") && !text.contains("second"));
     }
 
-    /// A process keeps its own log lines for its report, and leaves its telemetry out.
+    /// A process keeps its own log lines for its report, without telemetry, bookkeeping or the
+    /// run identities its lines carry.
     #[test]
-    fn a_process_keeps_its_own_log_lines_without_telemetry() {
-        remember("INFO x: operation=\"tail_test_kept\" kept=1\n");
+    fn a_process_keeps_its_own_log_lines_without_routine_records() {
+        remember(
+            "INFO x: operation=\"tail_test_kept\" identity=MainIdentity { run: RunKey { owner: CoordinatorKey { namespace: NamespaceId([1, 2]) } }, launch: LaunchId(1) } kept=1\n",
+        );
         remember("INFO x: operation=\"canvas_zoom\" tail_test_telemetry=1\n");
+        remember("INFO x: operation=\"child_close_control\" tail_test_bookkeeping=1\n");
+        remember("INFO x: operation=\"desktop_child_canvas_surface\" tail_test_relayed=1\n");
+        remember("INFO x: operation=\"desktop_child_image_gpu_timing\" tail_test_relayed=1\n");
+        remember("WARN x: operation=\"desktop_child_failure\" tail_test_failure=1\n");
         let (text, _) = recent();
         assert!(text.contains("operation=\"tail_test_kept\" kept=1\n"), "{text}");
-        assert!(!text.contains("tail_test_telemetry"), "{text}");
+        assert!(!text.contains("tail_test_telemetry") && !text.contains("tail_test_bookkeeping"));
+        assert!(
+            !text.contains("tail_test_relayed") && text.contains("tail_test_failure=1"),
+            "{text}"
+        );
+    }
+
+    /// Two processes' lines read in the order they were written, each tagged with its process,
+    /// a continuation line staying with its record.
+    #[test]
+    fn two_processes_lines_interleave_in_time_order() {
+        let window = "2026-11-27T22:49:01.073Z  WARN w: first failure\n2026-11-27T22:49:01.402Z ERROR w: lifetime\n  continued\n";
+        let coordinator = "2026-11-27T22:49:01.100Z  INFO c: saw it\n";
+        assert_eq!(
+            interleave(&[("window", window), ("coordinator", coordinator)]),
+            "2026-11-27T22:49:01.073Z [window] WARN w: first failure\n\
+             2026-11-27T22:49:01.100Z [coordinator] INFO c: saw it\n\
+             2026-11-27T22:49:01.402Z [window] ERROR w: lifetime\n  continued\n"
+        );
     }
 }

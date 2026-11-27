@@ -185,7 +185,7 @@ fn launch_report(
             activity: Some(FailureActivity::Starting),
         },
         exit: None,
-        failure: chain.lines().next().unwrap_or_default(),
+        failure: chain.lines().last().unwrap_or_default(),
         cause: chain,
         with_log: true,
     }

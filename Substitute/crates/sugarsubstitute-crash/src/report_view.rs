@@ -8,7 +8,7 @@
 //! text with the Markdown marks removed. Nothing here reads files or grants native authority.
 mod document;
 mod markdown;
-pub use document::{FailureDocument, exit_status_text, log_section, utc};
+pub use document::{BODY_BYTES, FailureDocument, exit_status_text, log_section, utc};
 #[cfg(test)]
 mod tests;
 mod writer;

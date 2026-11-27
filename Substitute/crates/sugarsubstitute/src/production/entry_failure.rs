@@ -96,9 +96,16 @@ fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMe
             activity: (!running).then_some(FailureActivity::Starting),
         },
         exit: None,
-        failure: chain.lines().next().unwrap_or_default(),
+        // The root cause: the deepest link of the chain.
+        failure: root_cause(&chain),
         cause: &chain,
         with_log: true,
     }
     .markdown(words)
+}
+
+/// The deepest link of a cause chain written one link per line.
+fn root_cause(chain: &str) -> &str {
+    let last = chain.lines().last().unwrap_or_default();
+    last.strip_prefix("caused by: ").unwrap_or(last)
 }

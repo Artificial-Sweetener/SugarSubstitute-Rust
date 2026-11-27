@@ -70,11 +70,14 @@ fn committed_host_failure_is_reported_without_a_native_dump()
             )?;
             let text = view.text();
             assert!(
-                text.contains("| Failure | reported error in `main_frontend_effect`"),
+                text.contains("| Failure | error reported in `main_frontend_effect`"),
                 "{text}"
             );
-            assert!(text.contains("operation=main_frontend_effect"), "{text}");
-            assert!(text.contains("category=Io detail=Io"), "{text}");
+            // The row names only what the record knows: its category, once.
+            assert!(
+                text.contains("| Failure | error reported in `main_frontend_effect` (Io) |"),
+                "{text}"
+            );
             // What went wrong and what it was doing, in the reader's language.
             let words = locale.report;
             assert!(text.contains(words.whys[6]) && text.contains(words.doings[2]), "{text}");

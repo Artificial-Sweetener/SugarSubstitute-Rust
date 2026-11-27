@@ -82,7 +82,7 @@ pub const fn exception_name(code: u32) -> Option<&'static str> {
         0xC000_00FD => "stack overflow",
         0xC000_0017 => "out of memory",
         0xC000_012D => "commitment limit reached",
-        0xC000_0409 => "fail-fast (stack buffer overrun or abort)",
+        0xC000_0409 => "fail-fast: stack buffer overrun or abort",
         0xC000_0602 => "fail-fast exception",
         0xC000_001D => "illegal instruction",
         0xC000_0094 => "integer divide by zero",
@@ -156,7 +156,11 @@ impl PlainFailure {
     pub fn sentence(&self, words: &ReportMessages) -> String {
         let part = words.parts[self.part as usize];
         let why = words.whys[self.cause as usize];
-        let doing = self.activity.map_or("", |activity| words.doings[activity as usize]);
+        // A start that did not finish was starting: saying so again adds nothing.
+        let doing = match (self.cause, self.activity) {
+            (FailureCause::FailedStart, Some(FailureActivity::Starting)) | (_, None) => "",
+            (_, Some(activity)) => words.doings[activity as usize],
+        };
         words.sentence.replace("{part}", part).replace("{why}", why).replace("{doing}", doing)
     }
 }
@@ -183,6 +187,16 @@ mod tests {
         assert_eq!(
             bare.sentence(messages("en").report),
             "The SugarSubstitute window ran out of stack space."
+        );
+        // A start that did not finish is not said to have been starting as well.
+        let start = PlainFailure {
+            part: FailedPart::Window,
+            cause: FailureCause::FailedStart,
+            activity: Some(FailureActivity::Starting),
+        };
+        assert_eq!(
+            start.sentence(messages("en").report),
+            PlainFailure { activity: None, ..start }.sentence(messages("en").report)
         );
         for locale in LOCALES {
             let sentence = failure.sentence(locale.report);
