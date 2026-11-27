@@ -213,6 +213,12 @@ impl DesktopExitTransaction {
             DesktopObservation::Exited { code, .. } => {
                 let attribution = if self.completed {
                     match self.transaction.and_then(|transaction| transaction.intent) {
+                        // A start that stated its own failure failed to start, whatever code
+                        // the process then left with: only a deliberate exit has to prove
+                        // itself with the code it stated.
+                        Some((CompletionIntent::StartupFailed, _)) => {
+                            DesktopExitKind::StartupFailed
+                        }
                         Some((intent, expected)) if code == expected => match intent {
                             CompletionIntent::Normal => DesktopExitKind::Normal,
                             CompletionIntent::StartupCancelled => DesktopExitKind::StartupCancelled,

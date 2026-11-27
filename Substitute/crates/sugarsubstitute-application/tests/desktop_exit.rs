@@ -66,6 +66,10 @@ fn cancellation_failure_and_wrong_native_status_keep_distinct_attribution() -> T
     for (intent, code, expected) in [
         (CompletionIntent::StartupCancelled, 0, DesktopExitKind::StartupCancelled),
         (CompletionIntent::StartupFailed, 0, DesktopExitKind::StartupFailed),
+        // A start that stated its failure stays a failed start when its process leaves with
+        // an error code; a deliberate exit that does so was no deliberate exit.
+        (CompletionIntent::StartupFailed, 1, DesktopExitKind::StartupFailed),
+        (CompletionIntent::StartupCancelled, 1, DesktopExitKind::Unexpected),
         (CompletionIntent::Normal, 1, DesktopExitKind::Unexpected),
         // A running application that stated it failed is never a deliberate exit, whether or
         // not its process then exits with the code it stated.
