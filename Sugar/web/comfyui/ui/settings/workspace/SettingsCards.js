@@ -212,7 +212,8 @@ function renderControl(document, context, control, report, stops) {
             select.style.width = `${String(control.width ?? 180)}px`;
             const options = () => {
                 const choices = control.choices.read();
-                const ids = choices.map((choice) => choice.value).join('\n');
+                // A choice can keep its value and change its label, as a device that became unavailable.
+                const ids = choices.map((choice) => `${choice.value}\t${choice.label}`).join('\n');
                 if (select.dataset.choices !== ids) {
                     select.dataset.choices = ids;
                     select.replaceChildren(...choices.map((choice) => {

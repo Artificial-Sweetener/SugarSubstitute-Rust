@@ -63,10 +63,17 @@ export class EmbeddedPanelHost {
                 this.options.hostAccent?.set(presentation.accentColor ?? null);
                 if (host.declares(HOST_CAPABILITIES.hostStyles))
                     this.options.presentation.set(presentation);
-                if (host.serves(HOST_PROTOCOLS.canvas))
-                    this.options.canvas?.connect(this.transport, this.options.window, this.options.report, {
+                if (host.serves(HOST_PROTOCOLS.canvas)) {
+                    const connect = () => this.options.canvas?.connect(this.transport, this.options.window, this.options.report, {
                         masks: host.serves(HOST_PROTOCOLS.canvasMasks),
                     });
+                    // The host fixes the canvas's device when the canvas is first used, so the canvas
+                    // waits until the host has heard which device was chosen.
+                    if (this.#canvasRenderer)
+                        this.#canvasRenderer.afterStated(connect);
+                    else
+                        connect();
+                }
                 return true;
             },
             connected: this.options.connected,

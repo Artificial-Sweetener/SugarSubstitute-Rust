@@ -36,6 +36,8 @@ export class HostCanvasRendererLink {
     #revision = -1;
     #started = false;
     #disposed = false;
+    /** What waits for the host to have heard the preference; null once it has, or cannot. */
+    #waiting = [];
     constructor(transport, preferences, report) {
         this.transport = transport;
         this.preferences = preferences;
@@ -51,11 +53,36 @@ export class HostCanvasRendererLink {
         this.#stops.push(this.preferences.subscribe((value) => this.#prefer(value)));
         this.#send({ ...this.#envelope(), type: 'watch' });
     }
+    /**
+     * Run `proceed` once the host has heard the preference. The bridge carries the preference and
+     * canvas requests on separate lanes, so only the host's answer proves the order: its first
+     * state follows the preference and the watch that asked for it. A link that ended, or could
+     * not send, keeps nothing waiting.
+     */
+    afterStated(proceed) {
+        if (this.#waiting)
+            this.#waiting.push(proceed);
+        else
+            proceed();
+    }
+    #release() {
+        const waiting = this.#waiting;
+        this.#waiting = null;
+        for (const proceed of waiting ?? []) {
+            try {
+                proceed();
+            }
+            catch (error) {
+                this.report(error);
+            }
+        }
+    }
     /** Stop listening and withdraw what the choice's owner shows for this host. */
     dispose() {
         if (this.#disposed)
             return;
         this.#disposed = true;
+        this.#release();
         for (const stop of this.#stops.splice(0))
             stop();
         this.preferences.dispose();
@@ -77,6 +104,7 @@ export class HostCanvasRendererLink {
         if (value.revision <= this.#revision)
             return;
         this.#revision = value.revision;
+        this.#release();
         try {
             this.preferences.present({
                 active: value.active,
