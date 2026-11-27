@@ -142,6 +142,10 @@ impl DamagePlan {
         }
         Ok(())
     }
+    /// Also repaint one device region, clipped to the surface.
+    pub fn include(&mut self, region: Region) {
+        self.dirty.insert(region);
+    }
     /// Optional overlap copy, performed before applying prepared dirty pixels.
     pub const fn blit(&self) -> Option<PixelBlit> {
         self.blit

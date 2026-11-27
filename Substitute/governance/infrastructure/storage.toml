@@ -4273,7 +4273,7 @@ rationale = "Owned temporary directories keep viewer document and refinement fix
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/refinement.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:0233ced2f4766cdc639faf28d7137b3d910945851815016dc8b69252537f0e42"
+source_sha256 = "sha256:0c7cb6c0fa31147f662183b26b9720779b19ab08f98f4d0dbeecbb56764b81d7"
 capabilities = ["tempfile::TempDir"]
 disposition = "fixture"
 rationale = "Owned temporary directories keep viewer document and refinement fixtures portable and isolated; test teardown retains the directory through its actual session lifetime."

@@ -34,6 +34,9 @@ pub(super) struct DocumentState {
     pub(super) display_buffers: [Option<ProjectionBuffer>; 2],
     pub(super) display_buffer_extent: Option<sugarsubstitute_image_ops::Extent>,
     pub(super) presented: Option<Presented>,
+    /// The detail frame published before all its rows were finished, and the first device row
+    /// a repair still has to finish. It describes only the frame it names.
+    pub(super) soft_detail: Option<(FrameStamp, u32)>,
     pub(super) fallback_presented: Option<Presented>,
     pub(super) navigation_presented: Option<Presented>,
     /// The content each tier's presented backing shows, by tier.
@@ -112,6 +115,7 @@ impl DocumentState {
             display_buffers: [None, None],
             display_buffer_extent: None,
             presented: None,
+            soft_detail: None,
             fallback_presented: None,
             navigation_presented: None,
             presented_documents: [None, None, None],

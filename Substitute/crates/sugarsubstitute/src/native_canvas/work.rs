@@ -416,6 +416,8 @@ fn place(
 /// One immutable prepared request plus optional newly admitted UI backing for physical resize.
 pub(super) struct Packet {
     pub(super) sampling_scale: f64,
+    /// First device row of a detail backing that a later repair still has to finish.
+    pub(super) soft_from: Option<u32>,
     pub(super) tier: BackingTier,
     pub(super) reconstruction: Reconstruction,
     pub(super) display_buffers: Option<ProjectionBuffers>,
@@ -462,6 +464,9 @@ pub(super) struct Prepare {
     pub(super) display_extent: Extent,
     pub(super) gpu_surface: Option<GpuSurface>,
     pub(super) finished: bool,
+    /// Whether finished rows may be published before the rest; arly_at is when.
+    pub(super) progressive: bool,
+    pub(super) early_at: Option<sugarsubstitute_contracts::execution::Moment>,
     pub(super) cpu: Option<CpuPreparation>,
     pub(super) display_buffers: Option<ProjectionBuffers>,
     pub(super) started: Option<std::time::Instant>,

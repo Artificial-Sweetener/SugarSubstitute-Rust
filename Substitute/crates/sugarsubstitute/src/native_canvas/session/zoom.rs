@@ -92,10 +92,13 @@ impl Session {
     /// Record when a settled camera motion's finished detail reaches the screen, with the
     /// softer frames shown while it was awaited. Only detail prepared on the shown camera's own
     /// sampling grid is finished: detail kept from the camera before the motion is shown
-    /// resampled until its replacement arrives, and counts as a soft frame like navigation.
+    /// resampled until its replacement arrives, and counts as a soft frame like navigation. So
+    /// does a detail frame published before all its rows were finished.
     pub(super) fn note_refinement_shown(&mut self, evidence: &DisplayEvidence) {
         let finished = evidence.tier == BackingTier::Detail
-            && evidence.coverage.viewport().shares_sampling_grid(evidence.view);
+            && evidence.coverage.viewport().shares_sampling_grid(evidence.view)
+            && self.backing_stamp(BackingTier::Detail) == Some(evidence.source)
+            && self.soft_detail_from().is_none();
         if finished {
             let now = self.navigation_time();
             if let Some(watch) = self.refinement.take() {

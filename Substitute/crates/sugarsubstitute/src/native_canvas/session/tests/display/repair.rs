@@ -26,6 +26,7 @@ impl CpuTask<work::Packet, WorkError> for RepairBoundary {
             },
         )?;
         Ok(CpuStep::Complete(work::Packet {
+            soft_from: None,
             sampling_scale: self.view.zoom(),
             tier: BackingTier::Fallback,
             reconstruction: Reconstruction::Preview,

@@ -4,6 +4,7 @@
 use super::*;
 mod comparison;
 mod coverage;
+mod early;
 mod phase;
 mod placement;
 mod progressive;

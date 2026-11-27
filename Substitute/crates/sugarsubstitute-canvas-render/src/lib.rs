@@ -11,7 +11,7 @@ mod projection;
 mod surface;
 mod update;
 pub use backdrop::{BackdropCrop, BackdropGraph, BackdropPlan, BackdropRegion, MAX_BACKDROPS};
-pub use cpu::{CpuPreparation, CpuRenderer};
+pub use cpu::{CpuPreparation, CpuRenderer, EarlyPublication};
 pub use gpu::{GpuRenderer, PreparedGpuUpdate};
 pub use gpu_surface::{GpuFrame, GpuSurface};
 pub use overlay::{OverlayPixel, OverlayPixels};

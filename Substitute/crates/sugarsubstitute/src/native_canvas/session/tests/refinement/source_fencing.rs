@@ -119,6 +119,7 @@ fn successful_render_rejects_payload_outside_its_admitted_document_or_source()
                 },
             )?;
             Ok::<_, WorkError>(Packet {
+                soft_from: None,
                 sampling_scale: view.zoom(),
                 tier: BackingTier::Detail,
                 reconstruction: Reconstruction::Preview,

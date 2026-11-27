@@ -4,6 +4,7 @@
 use super::*;
 use std::sync::{Condvar, Mutex};
 mod camera_readiness;
+mod early_publication;
 mod source_fencing;
 
 pub(super) use crate::completion_wake::Wake;

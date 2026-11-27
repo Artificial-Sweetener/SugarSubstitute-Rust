@@ -51,6 +51,30 @@ pub(super) fn frame_reuse(
     Ok(FrameReuse { compatible: true, damage })
 }
 
+/// Also repaint the rows from `row` down, which a detail frame published early has not
+/// finished. A plan that moves retained pixels would carry unfinished rows along with them, so
+/// it repaints the whole surface instead.
+/// # Errors
+/// Preserves region construction failures.
+pub(super) fn repaint_soft_rows(
+    mut damage: DamagePlan,
+    row: u32,
+) -> Result<DamagePlan, sugarsubstitute_image_ops::ImageError> {
+    let surface = damage.dirty().surface();
+    if damage.blit().is_some() {
+        return Ok(DamagePlan::full(surface));
+    }
+    if row < surface.height() {
+        damage.include(sugarsubstitute_image_ops::Region::new(
+            0,
+            row,
+            surface.width(),
+            surface.height() - row,
+        )?);
+    }
+    Ok(damage)
+}
+
 impl Session {
     /// Preserve an already sharper document/source product while a coarser destination is pending.
     /// Exact preparation cannot exceed its device grid or the original raster sampling density.
@@ -65,6 +89,12 @@ impl Session {
                 && shown.view.zoom() > prepared.zoom()
                 && shown.sampling_scale >= prepared.zoom().min(1.0)
         })
+    }
+    /// The first device row the shown detail backing still has to finish, when its frame was
+    /// published before all its rows were.
+    pub(super) fn soft_detail_from(&self) -> Option<u32> {
+        let (stamp, row) = self.document.soft_detail?;
+        (self.backing_stamp(BackingTier::Detail) == Some(stamp)).then_some(row)
     }
     /// Anticipate a zoom-out destination without changing the displayed camera or authored graph.
     /// Fine pixel inspection retains the current physical scale until it crosses twofold zoom.
@@ -188,7 +218,7 @@ impl Session {
             )?;
             let desired = coverage::detail(detail_view)?;
             let current = if let Some(shown) = self.document.presented.as_ref() {
-                shown.document == identity
+                (shown.document == identity
                     && shown.source_revision == scene.source_revision
                     && shown.comparison == comparison
                     && shown.reconstruction == reconstruction
@@ -198,14 +228,26 @@ impl Session {
                         detail_view,
                         document_extent,
                     )?
-                    && shown.coverage.crop(target_view, document_extent)?.is_some()
+                    && shown.coverage.crop(target_view, document_extent)?.is_some())
+                .then_some(shown.coverage)
             } else {
-                false
+                None
             };
-            if current {
-                return Ok(());
+            match current {
+                // A frame published before all its rows were finished keeps its camera while
+                // the rest is repaired, so the finished rows stay.
+                Some(shown) if self.soft_detail_from().is_some() => {
+                    // The next rows wait until the frame they repair is the one on screen.
+                    if self.document.display_source != self.backing_stamp(BackingTier::Detail)
+                        || !self.display_shows_current_source()
+                    {
+                        return Ok(());
+                    }
+                    (BackingTier::Detail, shown, reconstruction)
+                }
+                Some(_) => return Ok(()),
+                None => (BackingTier::Detail, desired, reconstruction),
             }
-            (BackingTier::Detail, desired, reconstruction)
         };
         let view = coverage.viewport();
         let shown = match tier {
@@ -223,7 +265,13 @@ impl Session {
             reconstruction,
             view,
         )?;
-        let damage = reuse.damage;
+        let damage = match self.soft_detail_from().filter(|_| tier == BackingTier::Detail) {
+            Some(row) => repaint_soft_rows(reuse.damage, row)?,
+            None => reuse.damage,
+        };
+        let progressive = tier == BackingTier::Detail
+            && self.config.gpu.is_none()
+            && !reconstruction.is_preview();
         let replace_surface = if self.config.gpu.is_some() {
             let surface = match tier {
                 BackingTier::Fallback => self.document.fallback_gpu_front.as_ref(),
@@ -307,6 +355,8 @@ impl Session {
             display_extent,
             gpu_surface,
             finished: false,
+            progressive,
+            early_at: None,
             cpu: None,
             display_buffers: None,
             started: None,

@@ -409,6 +409,12 @@ impl Session {
                     BackingTier::Detail => self.document.presented = Some(shown),
                     BackingTier::Navigation => self.document.navigation_presented = Some(shown),
                 }
+                if packet.tier == BackingTier::Detail {
+                    self.document.soft_detail = packet
+                        .soft_from
+                        .zip(self.backing_stamp(BackingTier::Detail))
+                        .map(|(row, stamp)| (stamp, row));
+                }
                 self.document.presented_documents[packet.tier.index()] =
                     Some((rendering.document, rendering.snapshot.clone()));
                 self.last_prepare = packet.elapsed;

@@ -92,4 +92,53 @@ impl Preparation {
     pub(crate) fn finish(self) -> PreparedUpdate {
         self.update
     }
+    /// Exact application-assigned destination generation.
+    pub(crate) const fn target(&self) -> FrameStamp {
+        self.update.update.target
+    }
+    /// Whether the single patch repaints the whole surface.
+    pub(crate) fn repaints_surface(&self) -> bool {
+        self.band().is_some_and(|band| band == self.update.update.damage.dirty().surface().region())
+    }
+    /// The single full-width patch of an update that copies no retained pixels.
+    fn band(&self) -> Option<Region> {
+        let damage = &self.update.update.damage;
+        let mut regions = damage.dirty().regions();
+        let band = regions.next()?;
+        (damage.blit().is_none()
+            && regions.next().is_none()
+            && band.x() == 0
+            && band.width() == damage.dirty().surface().width())
+        .then_some(band)
+    }
+    /// The device row a full-width band has been produced up to, while rows remain: reported
+    /// only between tile rows, after at least one, so everything above it is complete.
+    pub(crate) fn produced_through(&mut self) -> Option<u32> {
+        if self.failed || self.patch != 0 {
+            return None;
+        }
+        let band = self.band()?;
+        let next = *self.tiles.as_mut()?.peek()?;
+        (next.x() == band.x() && next.y() > band.y()).then_some(next.y())
+    }
+    /// Keep only the rows above `row` as a complete, smaller repair of the same base.
+    /// # Errors
+    /// Rejects an update that is not a partly produced full-width repair band.
+    pub(crate) fn finish_above(mut self, row: u32) -> Result<PreparedUpdate, RenderError> {
+        const INVALID: RenderError =
+            RenderError::Invalid("Canvas preparation has no finished rows to keep");
+        if self.produced_through() != Some(row) || self.update.update.base.is_none() {
+            return Err(INVALID);
+        }
+        let surface = self.update.update.damage.dirty().surface();
+        let patch = self.update.patches[0].as_mut().ok_or(INVALID)?;
+        let rows = row - patch.region.y();
+        patch.region = Region::new(patch.region.x(), patch.region.y(), patch.region.width(), rows)?;
+        patch.pixels.truncate(rows as usize * patch.region.width() as usize);
+        let mut damage = DamagePlan::unchanged(surface);
+        damage.include(patch.region);
+        self.update.update =
+            UpdatePlan::new(self.update.update.target, self.update.update.base, damage)?;
+        Ok(self.update)
+    }
 }

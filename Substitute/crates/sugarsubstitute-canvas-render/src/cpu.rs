@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Prepare only requested viewport damage through the shared image-operation DAG.
+mod early;
 use crate::{
     PreparedUpdate, RenderError,
     projection::{ProjectionBuffer, ProjectionBuffers},
     surface::Preparation,
     update::UpdatePlan,
 };
-use sugarsubstitute_canvas::RenderRequest;
+pub use early::EarlyPublication;
+use sugarsubstitute_canvas::{CompiledView, RenderRequest};
 use sugarsubstitute_contracts::execution::{JobContext, MemoryLease};
 use sugarsubstitute_image_ops::{
     EvaluationStats, Evaluator, Extent, Graph, NodeId, RasterSource, SrgbEncoder,
@@ -29,6 +31,7 @@ pub struct CpuPreparation {
     pending: Option<Preparation>,
     batch_remaining: usize,
     sampling_scale: f64,
+    soft_from: Option<u32>,
 }
 impl CpuPreparation {
     /// Conservative samples per document pixel represented by the compiled raster/mask pyramids.
@@ -127,21 +130,32 @@ impl<S: RasterSource> CpuRenderer<S> {
     ) -> Result<CpuPreparation, RenderError> {
         self.evaluator.release_region_batch();
         check(context)?;
-        let RenderRequest {
-            document,
-            comparison,
-            view,
-            reconstruction,
-            matte,
-            target,
-            base,
-            damage,
-        } = request;
-        if damage.dirty().surface() != view.surface() {
+        if request.damage.dirty().surface() != request.view.surface() {
             return Err(RenderError::Invalid("Canvas damage and viewport dimensions differ"));
         }
-        let update = UpdatePlan::new(target, base, damage)?;
-        let compiled = if navigation {
+        let update = UpdatePlan::new(request.target, request.base, request.damage)?;
+        let compiled = self.compile(&request, navigation)?;
+        let sampling_scale = compiled.sampling_scale();
+        let (graph, output) = compiled.into_parts();
+        let pending = Some(Preparation::new(update, context.memory())?);
+        self.evaluator.replace_graph(graph);
+        Ok(CpuPreparation {
+            output,
+            pending,
+            context: context.clone(),
+            batch_remaining: 0,
+            sampling_scale,
+            soft_from: None,
+        })
+    }
+    /// Compile a request's document and camera, for navigation from the nearest ready pyramid.
+    fn compile(
+        &self,
+        request: &RenderRequest<'_>,
+        navigation: bool,
+    ) -> Result<CompiledView, RenderError> {
+        let RenderRequest { document, comparison, view, reconstruction, matte, .. } = *request;
+        Ok(if navigation {
             document.compile_navigation_view(
                 view,
                 comparison,
@@ -154,17 +168,6 @@ impl<S: RasterSource> CpuRenderer<S> {
             )?
         } else {
             document.compile_view(view, comparison, matte, reconstruction, &self.memory)?
-        };
-        let sampling_scale = compiled.sampling_scale();
-        let (graph, output) = compiled.into_parts();
-        let pending = Some(Preparation::new(update, context.memory())?);
-        self.evaluator.replace_graph(graph);
-        Ok(CpuPreparation {
-            output,
-            pending,
-            context: context.clone(),
-            batch_remaining: 0,
-            sampling_scale,
         })
     }
     /// Evaluate at most one aligned viewport tile and return only a complete immutable update.

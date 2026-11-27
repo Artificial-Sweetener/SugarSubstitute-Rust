@@ -158,6 +158,8 @@ impl PreparePreview {
             display_extent,
             gpu_surface: None,
             finished: false,
+            progressive: false,
+            early_at: None,
             cpu: None,
             display_buffers: None,
             started: None,

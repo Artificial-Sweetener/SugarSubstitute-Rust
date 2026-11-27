@@ -71,6 +71,7 @@ pub(super) fn prepare(
         None
     };
     Ok(Packet {
+        soft_from: None,
         sampling_scale,
         tier: input.tier,
         reconstruction: input.reconstruction,
