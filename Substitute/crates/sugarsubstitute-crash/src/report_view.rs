@@ -104,7 +104,19 @@ fn write_facts(
             ..
         }
     );
+    // A process the operating system ended over a fault leaves a native capture, an exception
+    // status as its exit code, or both: it crashed, whether or not the fault itself was read.
+    let status = match summary.facts().exit() {
+        ExitAttribution::Desktop { status, .. } | ExitAttribution::Supervisor { status } => {
+            Some(status)
+        }
+        ExitAttribution::CaptureOnly => None,
+    };
+    let fault_status = status.filter(|status| (0xC000_0000..=0xFFFF_FFFF).contains(status));
+    let crashed =
+        fault_status.is_some() || matches!(summary.facts().capture(), CaptureEvidence::Finished(_));
     let why = match summary.facts().failure() {
+        FailureEvidence::Unexplained if crashed => l.why_crashed,
         // A start that failed is a failed start, whatever else is known about it.
         FailureEvidence::Unexplained if failed_start => l.why_startup_failed,
         FailureEvidence::Unexplained if host_failure => l.why_host_failed,
@@ -117,11 +129,11 @@ fn write_facts(
     w.line_args(format_args!("{why} {}", l.explanation));
     w.named(l.build, format_args!("{}", summary.seed().build().as_str()));
     w.named(l.revision, format_args!("{}", summary.revision().get()));
-    match summary.facts().exit() {
-        ExitAttribution::Desktop { status, .. } | ExitAttribution::Supervisor { status } => {
-            w.named(l.exit_code, format_args!("{status}"));
-        }
-        ExitAttribution::CaptureOnly => w.line(l.exit_unobserved),
+    match (status, fault_status) {
+        // An exception status reads as the code the operating system documents.
+        (_, Some(status)) => w.named(l.exit_code, format_args!("0x{status:08X}")),
+        (Some(status), None) => w.named(l.exit_code, format_args!("{status}")),
+        (None, None) => w.line(l.exit_unobserved),
     }
     match summary.facts().failure() {
         FailureEvidence::Unexplained => {

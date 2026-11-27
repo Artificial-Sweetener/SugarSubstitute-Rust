@@ -235,6 +235,44 @@ fn the_second_line_says_in_plain_words_what_happened_then_where_the_report_is()
     }
     Ok(())
 }
+/// A process ended by the operating system over a fault crashed, and the report says so even
+/// when the fault itself could not be captured; its status reads as the documented code.
+#[test]
+fn an_exception_exit_status_reads_as_a_crash_with_its_documented_code() -> Result<(), Box<dyn Error>>
+{
+    let s = summary()?;
+    let (lease, _) = lease(1_000_000);
+    let crashed = IncidentSummary::new(
+        s.seed().clone(),
+        s.revision(),
+        SummaryFacts::new(
+            s.facts().retention(),
+            ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0xC000_0409 },
+            s.facts().failure(),
+            s.facts().capture(),
+            s.facts().payload().clone(),
+            s.facts().reporting(),
+            s.facts().symbols().clone(),
+        ),
+    )?;
+    let labels = messages("en").report;
+    let view = ReportView::format(
+        &crashed,
+        binding(&crashed)?,
+        ledger(&crashed)?,
+        &[],
+        "en",
+        &lease,
+        false,
+    )?;
+    let expected = format!("{} {}", labels.why_crashed, labels.explanation);
+    assert_eq!(view.text().lines().nth(1), Some(expected.as_str()));
+    assert!(view.text().contains("Exit status: 0xC0000409"));
+    // An ordinary error code is no crash.
+    let plain = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], "en", &lease, false)?;
+    assert!(!plain.text().contains(labels.why_crashed));
+    Ok(())
+}
 #[test]
 fn bounded_writer_preserves_unicode_and_explicit_omission_inside_ceiling()
 -> Result<(), Box<dyn Error>> {
