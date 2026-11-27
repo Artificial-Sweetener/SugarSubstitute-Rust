@@ -15,6 +15,7 @@ pub fn entry(
     probe: io::Result<Option<InheritedUpdaterProbe>>,
     engine: io::Result<Option<EngineLaunch>>,
 ) -> ExitCode {
+    crate::panic_record::install();
     let result = crate::diagnostics::Diagnostics::run(
         crate::diagnostics::RecordsBase::RunningImage,
         |_health| {

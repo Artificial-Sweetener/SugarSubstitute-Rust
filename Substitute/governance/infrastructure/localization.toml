@@ -84,7 +84,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
-source_sha256 = "sha256:a90306ed9ae803200572e7504b03ce651064d8215751e42edab9352ff35b4c6a"
+source_sha256 = "sha256:804cc19467b49dde4f5bcb0aa4cb29158263191cb228157e09d7d75bd83387d9"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Stable installed entry point; the selected application owns the only visible startup window."
 
@@ -384,7 +384,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:414f8757fb7462bb143d3a89b3bc5de4a2cd239df92eb3955878c2256fce9f64"
+source_sha256 = "sha256:eb60f6faf582c3df7e761503366953581bf4bb0c5c867a720e8c0db3b297f9df"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 

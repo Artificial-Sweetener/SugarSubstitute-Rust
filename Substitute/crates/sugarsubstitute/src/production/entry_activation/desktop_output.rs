@@ -39,6 +39,8 @@ pub(super) struct DesktopOutput {
     run: RunKey,
     diagnostic: diagnostic::Diagnostic,
     main_failure: Option<diagnostic::MainFailure>,
+    /// The desktop process wrote its panic record before it ended.
+    panicked: bool,
 }
 #[derive(Debug)]
 enum Issue {
@@ -97,6 +99,7 @@ impl DesktopOutput {
             run,
             diagnostic: diagnostic::Diagnostic::new(),
             main_failure: None,
+            panicked: false,
         }
     }
     /// Replace only external I/O; the execution worker and byte reservation remain production owners.
@@ -198,6 +201,7 @@ impl DesktopOutput {
                 return Err(WindowsOutputError::ForeignIdentity);
             }
             let first_main_failure = &mut self.main_failure;
+            let panicked = &mut self.panicked;
             self.diagnostic.feed(actual.stream(),actual.sequence().get(),actual.gap().is_some(),actual.end(),actual.bytes(),|observed| {
                 match observed {
                     #[cfg(feature = "k1-native-qualification")]
@@ -279,6 +283,11 @@ impl DesktopOutput {
                             code=?failure.code,
                             "Observed original main failure within its owned desktop output");
                     }
+                    diagnostic::Observation::Panicked => {
+                        *panicked = true;
+                        tracing::warn!(operation="desktop_child_panicked",run=?self.run,
+                            "Observed the owned desktop's panic record");
+                    }
                     diagnostic::Observation::MainRetirement(retirement) => {
                         tracing::info!(operation="desktop_child_main_retirement",run=?self.run,
                             launch=retirement.launch,navigation=retirement.navigation,reason=?retirement.reason,
@@ -303,6 +312,11 @@ impl DesktopOutput {
         sugarsubstitute_crash::incident::IncidentStoreError,
     > {
         self.main_failure.map(diagnostic::MainFailure::incident_fact).transpose()
+    }
+
+    /// Whether the desktop process recorded a panic before it ended.
+    pub(super) const fn panicked(&self) -> bool {
+        self.panicked
     }
 
     /// Borrow undrained observations or original failure while native retirement remains independent.

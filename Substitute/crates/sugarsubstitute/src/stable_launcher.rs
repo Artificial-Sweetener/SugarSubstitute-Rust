@@ -37,6 +37,7 @@ pub(crate) fn run_update_engine(
 pub fn run(
     engine: std::io::Result<Option<sugarsubstitute_supervision::application_launch::EngineLaunch>>,
 ) -> ExitCode {
+    crate::panic_record::install();
     let result = crate::diagnostics::Diagnostics::run(
         crate::diagnostics::RecordsBase::RunningImage,
         |_health| {

@@ -174,6 +174,7 @@ pub(super) fn dispatch(
             {
                 session.splash.window()?.request_redraw();
             }
+            observe_surface_failure(session);
         }
         Event::RedrawRequested(id)
             if session.splash.window.as_ref().is_some_and(|window| window.id() == id) =>
@@ -187,6 +188,7 @@ pub(super) fn dispatch(
             {
                 session.splash.window()?.request_redraw();
             }
+            observe_surface_failure(session);
             if session.splash.presentations.as_ref().is_some_and(|owner| owner.preparing_first()) {
                 presentation::submit(session, content, shape, context.timings)?;
             }
@@ -359,6 +361,22 @@ fn progress_main(
         Ok(None) => Ok(()),
         Err(cause) => fail_main(session, content, cause),
     }
+}
+
+/// Tell the coordinator, in the one main-failure frame it keeps, that the application window
+/// retained a failure of its own while its main surface existed. The coordinator's report then
+/// names a failure the application reported instead of an unexplained end.
+fn observe_surface_failure(session: &mut Session) {
+    if session.main_failures_reported {
+        return;
+    }
+    let (Some(failure), Some(owner)) =
+        (session.splash.state.failure.as_ref(), session.main.as_ref())
+    else {
+        return;
+    };
+    failure.observe_main_failure(owner.identity(), "None");
+    session.main_failures_reported = true;
 }
 
 /// Close current native admission before transferring its original failure once.

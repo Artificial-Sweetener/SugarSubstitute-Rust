@@ -49,6 +49,7 @@ mod lifecycle_harness;
 mod native_entry;
 #[cfg(any(all(windows, feature = "windows-native-host"), test))]
 mod panel_host;
+mod panic_record;
 #[cfg(test)]
 mod paused_clock;
 pub use native_entry::{NativeEntry, unavailable_native_entry};
@@ -290,6 +291,7 @@ pub fn run(
         Option<sugarsubstitute_supervision::setup_storage::InheritedLaunch>,
     >,
 ) -> ExitCode {
+    panic_record::install();
     match run_application(
         #[cfg(all(windows, feature = "windows-native-host"))]
         inherited,

@@ -74,6 +74,8 @@ pub(super) enum Observation {
     Close(crate::close_diagnostic::CloseTrace),
     MainFailure(MainFailure),
     MainRetirement(main_retirement::MainRetirement),
+    /// The desktop process wrote its panic record.
+    Panicked,
     Transport(crate::production::child_transport_diagnostic::Record),
     Probe(sugarsubstitute_desktop::frontend_probe_diagnostic::Record),
     Readiness(crate::production::startup_readiness_diagnostic::Record),
@@ -102,6 +104,7 @@ pub(super) struct Diagnostic {
     emitted: u8,
     failure_seen: bool,
     main_failure_seen: bool,
+    panic_seen: bool,
     retirements_emitted: u8,
     probe_emitted: u8,
     probe_timeout_seen: bool,
@@ -148,6 +151,7 @@ impl Diagnostic {
             emitted: 0,
             failure_seen: false,
             main_failure_seen: false,
+            panic_seen: false,
             retirements_emitted: 0,
             probe_emitted: 0,
             probe_timeout_seen: false,
@@ -310,6 +314,13 @@ impl Diagnostic {
                         if self.retirements_emitted < 16 {
                             self.retirements_emitted += 1;
                             emit(Observation::MainRetirement(retirement));
+                        }
+                    } else if crate::panic_record::names_panic(&self.bytes[..self.length]) {
+                        // Kept apart from the phase cap: a panic is reported however much came
+                        // before it.
+                        if !self.panic_seen {
+                            self.panic_seen = true;
+                            emit(Observation::Panicked);
                         }
                     } else if let Some(failure) = main::parse(&self.bytes[..self.length]) {
                         if !self.main_failure_seen && self.emitted < 32 {

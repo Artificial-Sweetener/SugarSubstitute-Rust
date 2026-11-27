@@ -26,6 +26,8 @@ pub(super) struct IncidentCollection {
     request: Option<ProtectedDiagnosticWriteRequest>,
     capture: Option<FinishedCaptureSource>,
     host_failure: Option<HostFailureFact>,
+    /// What the desktop's own output said ended it; unexplained unless it recorded a panic.
+    evidence: FailureEvidence,
     installed: bool,
     submitted: bool,
     cleanup_until: Option<Moment>,
@@ -47,6 +49,7 @@ impl IncidentCollection {
             request: None,
             capture: None,
             host_failure: None,
+            evidence: FailureEvidence::Unexplained,
             installed: false,
             submitted: false,
             cleanup_until: None,
@@ -205,6 +208,12 @@ fn advance(
     {
         collection.host_failure = output.host_failure()?;
     }
+    if !collection.installed
+        && let Some(output) = record.start.as_ref().and_then(|start| start.output.as_ref())
+        && output.panicked()
+    {
+        collection.evidence = FailureEvidence::RustPanic;
+    }
     if collection.first.is_some() && !collection.installed {
         return Ok(());
     }
@@ -257,7 +266,7 @@ fn advance(
                 )
                 .map_err(outer)?,
             material.fact,
-            FailureEvidence::Unexplained,
+            collection.evidence,
             material.context,
         )?;
         let Some(IncidentEffect::CollectEvidence { scope, attribution, failure, .. }) =
@@ -271,7 +280,7 @@ fn advance(
                     kind: fact.attribution(),
                     status: fact.actual_status(),
                 })
-            || *failure != FailureEvidence::Unexplained
+            || *failure != collection.evidence
             || scope.original() != original
         {
             return Err("Actual failed desktop collection command changed".into());

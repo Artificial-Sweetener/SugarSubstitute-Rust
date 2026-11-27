@@ -22,6 +22,23 @@ fn authenticated_main_failure_becomes_bounded_incident_evidence()
     Ok(())
 }
 
+/// A desktop process that panics writes one record; the coordinator observes it once, however
+/// often the line arrives, and keeps nothing of its text.
+#[test]
+fn a_desktop_panic_record_is_observed_once() {
+    let line = "ERROR sugarsubstitute::panic_record: A thread of this process panicked \
+                operation=\"process_panicked\" thread=\"main\" file=\"a.rs\" line=3 \
+                message=index out of bounds\r\n";
+    let mut owner = Diagnostic::new();
+    let mut seen = Vec::new();
+    for sequence in 1..=2 {
+        owner.feed(OutputStream::Stderr, sequence, false, false, line.as_bytes(), |value| {
+            seen.push(value)
+        });
+    }
+    assert_eq!(seen, vec![Observation::Panicked]);
+}
+
 #[test]
 fn native_canvas_and_composition_failures_accept_only_exact_operations_and_closed_codes() {
     for (operation, code, expected) in [
@@ -29,6 +46,10 @@ fn native_canvas_and_composition_failures_accept_only_exact_operations_and_close
         ("canvas_upload", "Io(Other)", Code::Io("Other")),
         ("canvas_reply_queue", "Opaque", Code::Opaque),
         ("commit_browser_visual", "Hresult(-2147023170)", Code::Hresult(-2147023170)),
+        // The window's own surface failing while the application runs.
+        ("poll_frame", "Opaque", Code::Opaque),
+        ("request_frame", "Io(Other)", Code::Io("Other")),
+        ("set_content_visibility", "Opaque", Code::Opaque),
     ] {
         let line = LINE.replace("decode_main_observation", operation).replace("JsonData", code);
         let parsed = parse(line.as_bytes());

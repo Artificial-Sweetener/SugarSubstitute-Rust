@@ -288,7 +288,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:414f8757fb7462bb143d3a89b3bc5de4a2cd239df92eb3955878c2256fce9f64"
+source_sha256 = "sha256:eb60f6faf582c3df7e761503366953581bf4bb0c5c867a720e8c0db3b297f9df"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -323,14 +323,14 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a90306ed9ae803200572e7504b03ce651064d8215751e42edab9352ff35b4c6a"
+source_sha256 = "sha256:804cc19467b49dde4f5bcb0aa4cb29158263191cb228157e09d7d75bd83387d9"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
 [[records]]
 path = "crates/sugarsubstitute/src/updates/entry.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:c3c4408e34437697066a3820deccb1febbdc64131d2becb6c95ddd0bdddbf574"
+source_sha256 = "sha256:3e3e670539d97063fc39114757aef55505541ba0d77a15b885d2f1aaf6287585"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

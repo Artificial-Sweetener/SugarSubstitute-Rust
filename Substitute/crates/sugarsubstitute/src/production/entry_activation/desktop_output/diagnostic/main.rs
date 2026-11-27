@@ -202,6 +202,10 @@ const OPERATIONS: &[&str] = &[
     "observe_main_browser",
     "observe_main_visibility",
     "pending_canvas_surface",
+    // The window's own surface failed while the application was running.
+    "poll_frame",
+    "request_frame",
+    "set_content_visibility",
     "position_canvas_surface",
     "parse_main_receipt",
     "progress_main_construction",
