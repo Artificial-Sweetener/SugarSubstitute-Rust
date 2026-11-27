@@ -1389,7 +1389,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/protection/retirement.rs",
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
 ]
-source_sha256 = "sha256:1e653ad2eccd7c51ef9bf7b6b6f185d5a674a643aa5b3757a6cd07ccad53dcc0"
+source_sha256 = "sha256:502281de023fa8e06e6b66f9c7442471046970fb7b398bb505baf3df16216bb5"
 classification = "protocol"
 preservation = "must_preserve"
 current_version = 4

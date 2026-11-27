@@ -127,6 +127,12 @@ impl State {
         if !self.stopping || self.registrations.iter().flatten().any(|entry| !entry.settled()) {
             return Ok(false);
         }
+        // Settlement happens once. Its owner keeps calling until the transport's terminal
+        // arrives; repeating it would read the parent again after retiring its watch and lose
+        // how the parent ended.
+        if self.settled {
+            return Ok(true);
+        }
         // A parent that ends closes its handles, and with them its end of the transport, before
         // Windows signals its exit. Settling in that gap would lose how it ended, so a parent
         // that sent no finish is waited for: its signal wakes this owner, and the helper's own
@@ -149,6 +155,11 @@ impl State {
                 _ => None,
             }
         };
+        tracing::info!(
+            operation = "custody_parent_ended",
+            exit = ?exit,
+            "Custody settled with how its parent ended"
+        );
         self.host_exit = exit;
         if !self.trial.settle(proof.until(), exit)? {
             return Ok(false);
