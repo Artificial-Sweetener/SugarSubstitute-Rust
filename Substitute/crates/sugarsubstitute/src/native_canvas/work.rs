@@ -464,8 +464,9 @@ pub(super) struct Prepare {
     pub(super) display_extent: Extent,
     pub(super) gpu_surface: Option<GpuSurface>,
     pub(super) finished: bool,
-    /// Whether finished rows may be published before the rest; arly_at is when.
-    pub(super) progressive: bool,
+    /// How long this job works before its finished rows are published, from when it began
+    /// preparing; absence publishes only the complete frame.
+    pub(super) early_after: Option<std::time::Duration>,
     pub(super) early_at: Option<sugarsubstitute_contracts::execution::Moment>,
     pub(super) cpu: Option<CpuPreparation>,
     pub(super) display_buffers: Option<ProjectionBuffers>,

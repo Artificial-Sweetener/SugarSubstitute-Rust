@@ -3,9 +3,12 @@
 //! Configure one canvas lifetime independently of a standalone window or command line.
 
 use super::gpu_policy::GpuRequest;
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 use sugarsubstitute_image_ops::Extent;
 
+/// How long a software detail frame is prepared before the rows it has finished reach the
+/// screen. A frame prepared sooner is published once, complete, and does no other work.
+pub(crate) const EARLY_PUBLICATION: Duration = Duration::from_millis(100);
 /// The initial source decision belongs to the composing host.
 pub(crate) enum InitialSource {
     /// Keep the initialized canvas empty until the host supplies a source.
@@ -39,4 +42,7 @@ pub(crate) struct Config {
     /// Storage this session funds for recently shown output documents kept for instant
     /// reselection, in bytes; zero retains none.
     pub(crate) retained_document_bytes: u64,
+    /// When a software detail frame still being prepared publishes its finished rows; absence
+    /// publishes every frame complete.
+    pub(crate) early_publication: Option<Duration>,
 }

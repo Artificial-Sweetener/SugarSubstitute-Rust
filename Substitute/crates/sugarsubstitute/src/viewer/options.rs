@@ -46,6 +46,7 @@ impl Options {
             extent,
             maximum_extent,
             retained_document_bytes: 0,
+            early_publication: Some(crate::native_canvas::config::EARLY_PUBLICATION),
         }
     }
 

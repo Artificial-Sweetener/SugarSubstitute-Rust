@@ -5,10 +5,6 @@ use super::*;
 use std::time::{Duration, Instant};
 use sugarsubstitute_canvas_render::EarlyPublication;
 
-/// How long a detail preparation works before the rows it has finished reach the screen. A
-/// preparation that finishes sooner publishes once, complete, and does no other work.
-const EARLY_PUBLICATION: Duration = Duration::from_millis(100);
-
 pub(super) fn step(
     input: &mut Prepare,
     renderer: &mut CpuRenderer<SourcePort>,
@@ -27,9 +23,7 @@ pub(super) fn step(
             renderer.begin(request, context)?
         };
         input.cpu = Some(preparation);
-        if input.progressive {
-            input.early_at = context.now().checked_add(EARLY_PUBLICATION).ok();
-        }
+        input.early_at = input.early_after.and_then(|after| context.now().checked_add(after).ok());
         return Ok(CpuStep::Yield);
     }
     if input.early_at.is_some_and(|at| context.now() >= at) {

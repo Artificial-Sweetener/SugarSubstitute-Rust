@@ -4265,7 +4265,7 @@ rationale = "Owned temporary PNG and cache fixtures verify retained encoded inpu
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:6c728441f7a7cbf779e32a96dc6ca1dd5cc309aedf89593c11d517235dd6aab1"
+source_sha256 = "sha256:0ab6e4f188d6813d9c68cc71687347dd91eb879b09632ddac78e3c5c5e99857b"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary directories keep viewer document and refinement fixtures portable and isolated; test teardown retains the directory through its actual session lifetime."
@@ -4353,7 +4353,7 @@ rationale = "Owned temporary cache anchors exercise the embedded canvas lifetime
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:89046db0ab412ddaffe204966eaf3e03285251d9b5b6250bf2eba9b1008fb00e"
+source_sha256 = "sha256:c96473d1b6618a7cd534ff3db9fb9dc1553d9f9fd02e0b7b3f9c888fb55691e5"
 capabilities = ["std::fs::File::create", "std::fs::create_dir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary PNG fixtures exercise current output selection and native presentation acknowledgement without accessing user storage."

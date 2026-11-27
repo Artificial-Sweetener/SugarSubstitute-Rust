@@ -61,6 +61,8 @@ pub(super) struct EmbeddedCanvas {
     scope: ScopeSpec,
     funding: CanvasFunding,
     session: Option<Session>,
+    /// When a slow software detail frame publishes its finished rows; see `Config`.
+    early_publication: Option<Duration>,
     /// The start the reveal armed, held until the page states its device or first uses the canvas.
     armed: Option<start::Armed>,
     /// The device the page stated before the session existed; none leaves the stored preference.
@@ -184,6 +186,12 @@ impl EmbeddedCanvas {
         let surface = surface::NativeSurface::fixture(anchor.join("canvas-qualification-output"));
         #[cfg(all(feature = "native-composition", not(test)))]
         let surface = surface::NativeSurface::new();
+        // Fixtures publish every frame complete unless a test asks otherwise, so an injected
+        // clock never decides what a frame holds.
+        #[cfg(test)]
+        let early_publication = None;
+        #[cfg(not(test))]
+        let early_publication = Some(crate::native_canvas::config::EARLY_PUBLICATION);
         Self {
             anchor,
             health,
@@ -192,6 +200,7 @@ impl EmbeddedCanvas {
             scope,
             funding,
             session: None,
+            early_publication,
             armed: None,
             stated: None,
             adapters_requested: false,

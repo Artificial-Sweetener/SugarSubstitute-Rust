@@ -30,6 +30,7 @@ mod boundary;
 mod cancellation;
 mod capture;
 mod comparison;
+mod early_publication;
 mod failure;
 mod frame_acknowledgement;
 mod gate;

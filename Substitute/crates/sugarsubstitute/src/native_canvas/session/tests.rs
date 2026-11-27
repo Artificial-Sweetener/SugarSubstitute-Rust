@@ -43,6 +43,7 @@ fn session_with_sequence(
         extent: Extent::new(320, 240)?,
         maximum_extent: Extent::new(64, 64)?,
         retained_document_bytes: RETAINED_DOCUMENT_BYTES,
+        early_publication: None,
     };
     let clock = Arc::new(TestClock(AtomicU64::new(0)));
     let mut session = Session::new(config, DiagnosticHealth::fixture(), clock.clone(), sequence)?;

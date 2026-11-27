@@ -92,9 +92,15 @@ impl Session {
     }
     /// The first device row the shown detail backing still has to finish, when its frame was
     /// published before all its rows were.
-    pub(super) fn soft_detail_from(&self) -> Option<u32> {
+    pub(crate) fn soft_detail_from(&self) -> Option<u32> {
         let (stamp, row) = self.document.soft_detail?;
         (self.backing_stamp(BackingTier::Detail) == Some(stamp)).then_some(row)
+    }
+    /// Choose when later detail frames publish their finished rows, as the session's
+    /// configuration does for a whole lifetime.
+    #[cfg(all(test, feature = "native-composition"))]
+    pub(crate) fn publish_early_after(&mut self, after: Option<Duration>) {
+        self.config.early_publication = after;
     }
     /// Anticipate a zoom-out destination without changing the displayed camera or authored graph.
     /// Fine pixel inspection retains the current physical scale until it crosses twofold zoom.
@@ -237,12 +243,6 @@ impl Session {
                 // A frame published before all its rows were finished keeps its camera while
                 // the rest is repaired, so the finished rows stay.
                 Some(shown) if self.soft_detail_from().is_some() => {
-                    // The next rows wait until the frame they repair is the one on screen.
-                    if self.document.display_source != self.backing_stamp(BackingTier::Detail)
-                        || !self.display_shows_current_source()
-                    {
-                        return Ok(());
-                    }
                     (BackingTier::Detail, shown, reconstruction)
                 }
                 Some(_) => return Ok(()),
@@ -269,9 +269,9 @@ impl Session {
             Some(row) => repaint_soft_rows(reuse.damage, row)?,
             None => reuse.damage,
         };
-        let progressive = tier == BackingTier::Detail
-            && self.config.gpu.is_none()
-            && !reconstruction.is_preview();
+        let early_after = self.config.early_publication.filter(|_| {
+            tier == BackingTier::Detail && self.config.gpu.is_none() && !reconstruction.is_preview()
+        });
         let replace_surface = if self.config.gpu.is_some() {
             let surface = match tier {
                 BackingTier::Fallback => self.document.fallback_gpu_front.as_ref(),
@@ -355,7 +355,7 @@ impl Session {
             display_extent,
             gpu_surface,
             finished: false,
-            progressive,
+            early_after,
             early_at: None,
             cpu: None,
             display_buffers: None,

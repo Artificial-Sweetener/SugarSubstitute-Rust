@@ -167,6 +167,7 @@ impl EmbeddedCanvas {
             extent: Extent::new(1, 1)?,
             maximum_extent: self.funding.maximum_extent,
             retained_document_bytes: self.funding.retained_document_bytes,
+            early_publication: self.early_publication,
         };
         let mut session =
             Session::new(config, self.health.clone(), self.clock.clone(), self.jobs.clone())?;
