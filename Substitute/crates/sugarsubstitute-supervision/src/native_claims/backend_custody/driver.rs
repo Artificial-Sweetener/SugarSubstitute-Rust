@@ -416,10 +416,24 @@ impl BackendCustodyDriver for Driver {
                 let mut access = self.source.access().map_err(|cause| {
                     NativeObservationError::new("custody_source_failure", cause)
                 })?;
-                access
-                    .state()
-                    .map_err(|cause| NativeObservationError::new("custody_source_failure", cause))?
-                    .fail(ClaimError::new("custody_transport_retirement", cause));
+                let state = access.state().map_err(|cause| {
+                    NativeObservationError::new("custody_source_failure", cause)
+                })?;
+                // A parent that ended without its finish took its end of the pipe with it, so
+                // the transport ends with it: that is the departure settlement already
+                // observed, not a failure of this helper.
+                if matches!(
+                    state.host_exit,
+                    Some(sugarsubstitute_contracts::installation::HostExit::Ended(_))
+                ) {
+                    tracing::info!(
+                        operation = "custody_transport_ended_with_parent",
+                        cause = %cause,
+                        "The custody transport ended with its parent"
+                    );
+                } else {
+                    state.fail(ClaimError::new("custody_transport_retirement", cause));
+                }
             }
         }
         self.session = None;

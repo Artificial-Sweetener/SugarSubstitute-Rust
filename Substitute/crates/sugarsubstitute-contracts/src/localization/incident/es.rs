@@ -35,6 +35,7 @@ pub static ES: ReportMessages = ReportMessages {
     why_startup_failed: "SugarSubstitute no pudo terminar de iniciarse.",
     why_internal: "SugarSubstitute encontró un error interno y se cerró.",
     why_crashed: "SugarSubstitute se bloqueó.",
+    why_unresponsive: "SugarSubstitute dejó de responder, así que se cerró.",
     unavailable: "No disponible",
     pending: "Pendiente",
     retained: "Conservado",

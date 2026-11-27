@@ -76,6 +76,10 @@ impl Lifetime {
             uncaptured_sampled: false,
         }
     }
+    /// How the coordinator this helper watched ended, once its custody settled.
+    pub(super) fn host_exit(&self) -> Option<sugarsubstitute_contracts::installation::HostExit> {
+        self.source.as_ref()?.host_exit()
+    }
     /// Drain original completion diagnostics before acknowledging the bounded owner facts.
     fn drain(&mut self, max: NonZeroUsize) -> Result<(), Box<dyn Error>> {
         let batch =

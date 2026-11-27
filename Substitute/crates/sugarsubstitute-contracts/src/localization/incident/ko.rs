@@ -35,6 +35,7 @@ pub static KO: ReportMessages = ReportMessages {
     why_startup_failed: "SugarSubstitute가 시작을 완료하지 못했습니다.",
     why_internal: "SugarSubstitute에서 내부 오류가 발생하여 종료되었습니다.",
     why_crashed: "SugarSubstitute가 충돌했습니다.",
+    why_unresponsive: "SugarSubstitute가 응답하지 않아 종료되었습니다.",
     unavailable: "사용 불가",
     pending: "대기 중",
     retained: "보존됨",

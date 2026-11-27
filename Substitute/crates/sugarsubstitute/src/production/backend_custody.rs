@@ -13,10 +13,18 @@ mod lifetime;
 mod role;
 #[path = "backend_custody/terminal.rs"]
 mod terminal;
+#[path = "backend_custody/witness_report.rs"]
+mod witness_report;
 use std::{error::Error, ffi::OsString};
 /// Parse and run only this dedicated headless role through the existing desktop pump.
+///
+/// This helper outlives the coordinator it watches. When that coordinator died (it crashed,
+/// panicked, or stopped responding and was ended), nothing else is left to say so: once the
+/// helper's own work has settled, it tells the user.
 pub(super) fn run(arguments: impl IntoIterator<Item = OsString>) -> Result<(), Box<dyn Error>> {
     let mut lifetime = lifetime::Lifetime::new(role::Role::parse(arguments)?);
-    sugarsubstitute_desktop::run_headless(&mut lifetime)?;
+    let pumped = sugarsubstitute_desktop::run_headless(&mut lifetime);
+    witness_report::present(lifetime.host_exit(), sugarsubstitute_desktop::show_running_failure);
+    pumped?;
     Ok(())
 }

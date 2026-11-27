@@ -35,6 +35,7 @@ pub static JA: ReportMessages = ReportMessages {
     why_startup_failed: "SugarSubstitute は起動を完了できませんでした。",
     why_internal: "SugarSubstitute で内部エラーが発生したため、終了しました。",
     why_crashed: "SugarSubstitute がクラッシュしました。",
+    why_unresponsive: "SugarSubstitute が応答しなくなったため、終了しました。",
     unavailable: "利用不可",
     pending: "未処理",
     retained: "保持済み",

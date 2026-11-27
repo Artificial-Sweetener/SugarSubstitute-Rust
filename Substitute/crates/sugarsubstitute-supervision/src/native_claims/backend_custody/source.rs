@@ -39,6 +39,8 @@ pub(super) struct State {
     pub(super) finish_authorized: bool,
     pub(super) stop_until: Option<sugarsubstitute_contracts::execution::Moment>,
     pub(super) settled: bool,
+    /// How the parent ended, once settlement read it: its authenticated finish or its exit code.
+    pub(super) host_exit: Option<sugarsubstitute_contracts::installation::HostExit>,
     pub(super) failed: bool,
     pub(super) first: Option<ClaimError>,
     pub(super) secondary: [Option<ClaimError>; 8],
@@ -100,6 +102,7 @@ impl BackendCustodySource {
                     finish_authorized: false,
                     stop_until: None,
                     settled: false,
+                    host_exit: None,
                     failed: false,
                     first: None,
                     secondary: std::array::from_fn(|_| None),
@@ -173,6 +176,13 @@ impl BackendCustodySource {
     /// In-flight native callbacks cannot hide this published observation.
     pub fn retirement_until(&self) -> Option<sugarsubstitute_contracts::execution::Moment> {
         self.memory.cleanup_until()
+    }
+    /// How the parent coordinator ended, once settlement observed it: an authenticated finish,
+    /// or the exit code it left. Absent before settlement or while a native callback holds the
+    /// state.
+    pub fn host_exit(&self) -> Option<sugarsubstitute_contracts::installation::HostExit> {
+        let owner = self.owner.as_ref()?;
+        super::super::lock(owner).as_ref()?.host_exit
     }
     /// Observe only actual cached unresolved custody; it grants no Released authority.
     pub fn unresolved(&self) -> bool {

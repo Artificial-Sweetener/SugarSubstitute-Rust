@@ -22,6 +22,12 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
         std::fmt::Arguments<'_>,
     ) -> Result<(), E>,
 ) -> Box<dyn Error> {
+    if super::entry_runner::find_panic(cause.as_ref()).is_some_and(|panic| panic.witnessed()) {
+        tracing::error!(operation="application_panic_witnessed",
+            cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),
+            "The coordinator panicked; its custody witness reports it once this process ends");
+        return cause;
+    }
     if super::entry_runner::is_normal_shutdown_failure::<C>(cause.as_ref()) {
         tracing::error!(operation="application_shutdown_failed",
             cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),

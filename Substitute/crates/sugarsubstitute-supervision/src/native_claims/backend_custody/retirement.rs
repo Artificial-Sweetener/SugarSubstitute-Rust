@@ -141,6 +141,7 @@ impl State {
                 _ => None,
             }
         };
+        self.host_exit = exit;
         if !self.trial.settle(proof.until(), exit)? {
             return Ok(false);
         }

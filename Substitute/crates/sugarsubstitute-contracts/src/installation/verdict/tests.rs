@@ -65,3 +65,20 @@ fn the_witness_calls_only_crashes_panics_and_hangs_bad() {
         assert_eq!(exit.verdict(), verdict, "{exit:?}");
     }
 }
+
+/// A host that died is named for what killed it; a finished host and one ended from outside
+/// (Task Manager, a forced shutdown) are not deaths of the application.
+#[test]
+fn only_a_crash_a_panic_or_a_hang_is_an_abnormal_end() {
+    for (exit, ending) in [
+        (HostExit::Finished, None),
+        (HostExit::Ended(0xC000_00FD), Some(BadTrial::Crashed)),
+        (HostExit::Ended(0xC000_0409), Some(BadTrial::Crashed)),
+        (HostExit::Ended(101), Some(BadTrial::Crashed)),
+        (HostExit::Ended(UNRESPONSIVE_EXIT_STATUS), Some(BadTrial::Unresponsive)),
+        (HostExit::Ended(1), None),
+        (HostExit::Ended(0), None),
+    ] {
+        assert_eq!(exit.abnormal_end(), ending, "{exit:?}");
+    }
+}

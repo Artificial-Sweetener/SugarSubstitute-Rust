@@ -60,7 +60,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner.rs"
-source_sha256 = "sha256:f77546e7a2297f215ed6e1a5c671b5e25e02a8bff2b66cb482daf0e557848702"
+source_sha256 = "sha256:e075cff843ea5381233419037562d886c3d8ca15803bfcef66492bf0b4463a55"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Retain real entry, authority, child and execution lifetimes through native pumping."
 
@@ -120,7 +120,7 @@ rationale = "Behavioral fixture explicitly exercises localized registry coverage
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests.rs"
-source_sha256 = "sha256:7a6dca70867577af5f289e273fb5542548dfca48de85593894fe5d88a1fd1d68"
+source_sha256 = "sha256:db3f929394808d82299e4a3027eeec812f71196118f3ff4732f02fd887ef58c8"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Exercise actual bounded formatting, identity admission, Unicode and retained credit."
 
@@ -384,7 +384,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:eb60f6faf582c3df7e761503366953581bf4bb0c5c867a720e8c0db3b297f9df"
+source_sha256 = "sha256:ac7c5d9b125c9224da1c5d0fa2d88cc869cacabc79373338fe3ddfb2b4c465f9"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 

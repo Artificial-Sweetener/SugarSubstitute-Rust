@@ -35,6 +35,7 @@ pub static ZH_HANS: ReportMessages = ReportMessages {
     why_startup_failed: "SugarSubstitute 未能完成启动。",
     why_internal: "SugarSubstitute 遇到内部错误，因此已关闭。",
     why_crashed: "SugarSubstitute 崩溃了。",
+    why_unresponsive: "SugarSubstitute 停止响应，因此已关闭。",
     unavailable: "不可用",
     pending: "待处理",
     retained: "已保留",

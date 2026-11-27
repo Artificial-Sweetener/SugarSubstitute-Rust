@@ -3118,7 +3118,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Qua
 [[records]]
 path = "crates/sugarsubstitute/src/production/backend_custody/lifetime.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:03f15d4023ecf65c1e5496f3c8ae7a13f5da77a8041e1903df1d055c3cf3adc1"
+source_sha256 = "sha256:0efed9b308a393ccab71332e641c5c3484c8464c8bcfc8e6432e609c48fc9898"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Retain the one real execution and custody source through authenticated pumping. This receiver does not inspect filesystem state."

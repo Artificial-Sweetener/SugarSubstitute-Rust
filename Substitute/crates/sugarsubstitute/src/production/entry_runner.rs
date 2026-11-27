@@ -71,6 +71,11 @@ pub(crate) struct EntryResources<'a> {
 pub(crate) trait EntryActivation {
     /// Borrow the already authenticated locale; absence uses canonical fallback without reading settings.
     fn presentation_locale(&self) -> Option<sugarsubstitute_contracts::configuration::LocaleId>;
+    /// Whether an independent custody witness watches this coordinator. It outlives the
+    /// coordinator, reads how it ended and reports its death to the user.
+    fn custody_witnessed(&self) -> bool {
+        false
+    }
     /// Consume a genuinely authenticated source into the existing child admission.
     /// On failure retain partial admitted custody and its original cause in this owner.
     /// Unexecuted rejection leaves this identical option unchanged. An admitted
@@ -236,9 +241,13 @@ pub(in crate::production) fn retain_failure<C: EntryActivation + 'static>(
         "Production entry failed with retained startup and cleanup causes");
     Box::new(failure)
 }
+#[path = "entry_runner/failure_display.rs"]
+mod failure_display;
 #[path = "entry_runner/panicked.rs"]
 mod panicked;
-pub(super) use panicked::EntryPanic;
+pub(super) use failure_display::FailureDisplay;
+pub(crate) use panicked::PANIC_EXIT_STATUS;
+pub(super) use panicked::{EntryPanic, find_panic};
 struct RunFailure<C: EntryActivation> {
     pump: Box<dyn Error>,
     lifetime: Box<EntryRunner<C>>,
@@ -262,47 +271,6 @@ impl<C: EntryActivation> RunFailure<C> {
     /// Borrow the original application cause, including failure before owner initialization.
     fn primary(&self) -> &(dyn Error + 'static) {
         self.lifetime.failure_source().unwrap_or(self.pump.as_ref())
-    }
-}
-/// Format at most sixteen borrowed causes, preserving configuration-source redaction.
-pub(super) struct FailureDisplay<'a>(pub(super) &'a (dyn Error + 'static));
-impl fmt::Debug for FailureDisplay<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut cause = Some(self.0);
-        for depth in 0..16 {
-            let Some(current) = cause else { return Ok(()) };
-            if depth != 0 {
-                f.write_str("; caused by: ")?;
-            }
-            if let Some(transport) = current.downcast_ref::<EntryTransportError>()
-                && matches!(
-                    transport,
-                    EntryTransportError::Closed
-                        | EntryTransportError::Busy
-                        | EntryTransportError::InvalidOperation
-                        | EntryTransportError::InvalidDeadline
-                        | EntryTransportError::InvalidPhase
-                        | EntryTransportError::Authentication
-                        | EntryTransportError::Malformed
-                        | EntryTransportError::Capacity
-                )
-            {
-                fmt::Debug::fmt(transport, f)?;
-            } else {
-                fmt::Display::fmt(current, f)?;
-            }
-            if current
-                .downcast_ref::<sugarsubstitute_configuration::startup::StartupConfigurationError>()
-                .is_some()
-            {
-                return Ok(());
-            }
-            cause = current.source();
-        }
-        if cause.is_some() {
-            f.write_str("; further causes retained")?;
-        }
-        Ok(())
     }
 }
 impl<C: EntryActivation> fmt::Debug for RunFailure<C> {

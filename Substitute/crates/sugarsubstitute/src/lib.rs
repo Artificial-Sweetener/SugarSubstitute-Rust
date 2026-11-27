@@ -298,8 +298,19 @@ pub fn run(
     ) {
         Ok(None) => ExitCode::SUCCESS,
         Ok(Some(code)) => std::process::exit(code),
-        Err(_retained) => ExitCode::FAILURE,
+        Err(retained) => failure_exit(retained.as_ref()),
     }
+}
+
+/// Exit with a status that says how the lifetime failed, where its cause tells.
+fn failure_exit(cause: &(dyn Error + 'static)) -> ExitCode {
+    #[cfg(all(windows, feature = "windows-native-host"))]
+    if let Some(status) = production::failure_exit_status(cause) {
+        return ExitCode::from(status);
+    }
+    #[cfg(not(all(windows, feature = "windows-native-host")))]
+    let _ = cause;
+    ExitCode::FAILURE
 }
 
 /// Observe original diagnostic health after the actual application lifetime and its final event.

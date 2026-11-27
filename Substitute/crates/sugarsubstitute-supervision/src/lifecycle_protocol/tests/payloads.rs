@@ -141,7 +141,8 @@ fn unknown_reply_intent_and_zero_nested_identity_fail_closed() -> TestResult {
                 expected_code: 259,
             },
             112,
-            4,
+            // Tags 1-4 are Normal, StartupCancelled, StartupFailed and Failed.
+            5,
         ),
     ] {
         let mut source = encoded(payload)?;

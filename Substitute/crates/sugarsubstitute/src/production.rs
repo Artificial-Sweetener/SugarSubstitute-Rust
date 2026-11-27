@@ -35,6 +35,12 @@ mod startup_readiness_diagnostic;
 
 pub(crate) use runtime::{execute, execute_inherited};
 
+/// Exit status of a failed application lifetime when its cause says more than failure: a caught
+/// coordinator panic still exits as a panic, which its custody witness reports as a crash.
+pub(crate) fn failure_exit_status(cause: &(dyn std::error::Error + 'static)) -> Option<u8> {
+    entry_runner::find_panic(cause).map(|_| entry_runner::PANIC_EXIT_STATUS)
+}
+
 #[path = "production/diagnostic_helper.rs"]
 mod diagnostic_helper;
 #[path = "production/incident_host.rs"]

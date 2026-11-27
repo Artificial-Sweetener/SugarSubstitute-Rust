@@ -144,6 +144,15 @@ impl HostExit {
             Self::Ended(_) => TrialVerdict::NoVerdict(Undecided::ProcessEnded),
         }
     }
+    /// How the host died, when it did, whether or not a trial was open: it crashed or panicked,
+    /// or stopped responding and its watchdog ended it. A finished host and one ended from
+    /// outside did not die, and the user is told nothing about them.
+    pub const fn abnormal_end(self) -> Option<BadTrial> {
+        match self.verdict() {
+            TrialVerdict::Bad(ending) => Some(ending),
+            TrialVerdict::NoVerdict(_) => None,
+        }
+    }
 }
 
 #[cfg(test)]

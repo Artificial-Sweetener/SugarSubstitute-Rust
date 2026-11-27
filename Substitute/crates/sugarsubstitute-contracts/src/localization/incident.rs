@@ -110,6 +110,8 @@ pub struct ReportMessages {
     pub why_internal: &'static str,
     /// Plain sentence for a native crash.
     pub why_crashed: &'static str,
+    /// Plain sentence for an application that stopped responding and was ended.
+    pub why_unresponsive: &'static str,
     /// Explicit unavailable evidence status.
     pub unavailable: &'static str,
     /// Evidence or operation remains pending.
@@ -172,7 +174,7 @@ pub struct ReportMessages {
 
 impl ReportMessages {
     /// Borrow every owned label for complete-coverage validation.
-    pub fn labels(&self) -> [&'static str; 78] {
+    pub fn labels(&self) -> [&'static str; 79] {
         [
             self.title,
             self.explanation,
@@ -205,6 +207,7 @@ impl ReportMessages {
             self.why_startup_failed,
             self.why_internal,
             self.why_crashed,
+            self.why_unresponsive,
             self.unavailable,
             self.pending,
             self.retained,

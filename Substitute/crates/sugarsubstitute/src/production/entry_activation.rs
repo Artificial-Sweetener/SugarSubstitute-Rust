@@ -191,6 +191,9 @@ impl ProductionActivation {
     }
 }
 impl EntryActivation for ProductionActivation {
+    fn custody_witnessed(&self) -> bool {
+        self.backend.as_ref().is_some_and(|owner| owner.backend.profile_custody_parent().is_some())
+    }
     fn presentation_locale(&self) -> Option<sugarsubstitute_contracts::configuration::LocaleId> {
         self.records
             .iter()
