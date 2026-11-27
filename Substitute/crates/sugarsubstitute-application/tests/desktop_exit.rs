@@ -67,12 +67,25 @@ fn cancellation_failure_and_wrong_native_status_keep_distinct_attribution() -> T
         (CompletionIntent::StartupCancelled, 0, DesktopExitKind::StartupCancelled),
         (CompletionIntent::StartupFailed, 0, DesktopExitKind::StartupFailed),
         (CompletionIntent::Normal, 1, DesktopExitKind::Unexpected),
+        // A running application that stated it failed is never a deliberate exit, whether or
+        // not its process then exits with the code it stated.
+        (CompletionIntent::Failed, 0, DesktopExitKind::Unexpected),
+        (CompletionIntent::Failed, 1, DesktopExitKind::Unexpected),
     ] {
         let mut transaction = DesktopExitTransaction::new(run, process)?;
         transaction.begin(run, shutdown, intent, 0, Moment::from_nanos(0))?;
+        // Before and after its exit, a failed intent is no request to close normally.
+        assert_eq!(
+            transaction.normal_close_request().is_some(),
+            matches!(intent, CompletionIntent::Normal | CompletionIntent::StartupCancelled)
+        );
         observe(&mut transaction, DesktopObservation::Completed { run, shutdown })?;
         observe(&mut transaction, DesktopObservation::Exited { process, code })?;
         assert_eq!(transaction.poll(Moment::from_nanos(0))?.exit, Some(expected));
+        if intent == CompletionIntent::Failed {
+            assert!(transaction.normal_close_request().is_none());
+            assert_eq!(transaction.failed_incident()?.attribution(), DesktopExitKind::Unexpected);
+        }
     }
     Ok(())
 }

@@ -73,6 +73,7 @@ fn all_fixed_operations_roundtrip_with_stable_kind_and_payload_lengths() -> Test
         (CompletionIntent::Normal, 1),
         (CompletionIntent::StartupCancelled, 2),
         (CompletionIntent::StartupFailed, 3),
+        (CompletionIntent::Failed, 4),
     ] {
         let source = encoded(WirePayload::ExitIntent { shutdown, intent, expected_code: 259 })?;
         assert_eq!(source[112], tag);

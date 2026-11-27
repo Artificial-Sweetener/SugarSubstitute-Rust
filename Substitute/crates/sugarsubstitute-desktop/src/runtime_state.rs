@@ -40,9 +40,15 @@ impl SurfaceState {
         }
     }
 
-    /// Preserve the first cause and enter the same owned close path as user closure.
+    /// Preserve the first cause and close through the same owned teardown as user closure,
+    /// after telling the content that a failure, not the user, ends it. A failure that arrives
+    /// while a close is already under way is a cleanup failure of that close and changes nothing
+    /// about why it began.
     pub(crate) fn fail(&mut self, content: &mut impl WindowContent, error: DesktopError) {
         DesktopError::retain_first(&mut self.failure, error);
+        if !self.closing {
+            content.failure_close_requested();
+        }
         self.close(content);
     }
 

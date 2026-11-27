@@ -157,6 +157,9 @@ impl StartupBackend for ProductionChild {
     fn observe_close_phase(&mut self, phase: sugarsubstitute_application::startup::StartupPhase) {
         self.phase = Some(phase);
     }
+    fn observe_running_failure(&mut self) {
+        self.window_failed = true;
+    }
     fn begin_shutdown(&mut self) -> BackendResult<ShutdownInitiation> {
         ProductionChild::begin_shutdown(self)
     }

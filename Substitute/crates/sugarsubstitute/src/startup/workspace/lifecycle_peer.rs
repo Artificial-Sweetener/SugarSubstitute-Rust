@@ -89,6 +89,10 @@ pub(crate) struct WindowPeer {
     exited: bool,
     terminated: bool,
     revealed: bool,
+    /// A scenario asked the next frame to fail.
+    fail_next: bool,
+    /// The surface retained a failure and closed over it.
+    failed: bool,
     last: String,
 }
 
@@ -127,6 +131,8 @@ impl WindowPeer {
             native_close: false,
             native_retired: false,
             exited: false,
+            fail_next: false,
+            failed: false,
             terminated: false,
             revealed: false,
             last: String::new(),
@@ -171,6 +177,15 @@ impl WindowPeer {
     pub(crate) fn click_restart_to_apply(&mut self) -> HarnessResult {
         self.wire.log().note("window: the user presses Restart to apply");
         self.fixture.host.restart_to_apply()
+    }
+
+    /// The window's next frame fails, as a failure inside the running application does.
+    /// # Errors
+    /// Never; the failure is delivered on the next turn.
+    pub(crate) fn fail_running(&mut self) -> HarnessResult {
+        self.wire.log().note("window: the running application's next frame fails");
+        self.fail_next = true;
+        Ok(())
     }
 
     /// The user cancels loading by closing the splash.
@@ -273,10 +288,11 @@ impl WindowPeer {
                 .startup
                 .as_ref()
                 .is_some_and(|startup| startup.session().phase() == StartupPhase::Running);
-            self.intent = Some(if running {
-                CompletionIntent::Normal
-            } else {
-                CompletionIntent::StartupCancelled
+            self.intent = Some(match (child.running_failures > 0, running) {
+                (true, true) => CompletionIntent::Failed,
+                (true, false) => CompletionIntent::StartupFailed,
+                (false, true) => CompletionIntent::Normal,
+                (false, false) => CompletionIntent::StartupCancelled,
             });
             self.queued.push_back(Control::ExitIntent);
         }
@@ -370,7 +386,22 @@ impl LifecyclePeer for WindowPeer {
             return Ok(Turn { progressed, busy: false, due: None });
         }
         let maximum = NonZeroUsize::MIN.saturating_add(31);
-        let _frame = self.fixture.host.poll_frame(maximum)?;
+        let frame = if std::mem::take(&mut self.fail_next) {
+            Err("Injected frame failure".into())
+        } else {
+            self.fixture.host.poll_frame(maximum).map(|_| ())
+        };
+        if let Err(cause) = frame {
+            if self.failed {
+                return Err(cause);
+            }
+            // The native surface keeps its first failure, tells its content that a failure
+            // closes it, and closes through the same teardown as a user close.
+            self.failed = true;
+            self.wire.log().note("window: the surface retained a failure and closes");
+            sugarsubstitute_desktop::WindowContent::failure_close_requested(&mut self.fixture.host);
+            self.native_close = true;
+        }
         while let Some(command) = self.fixture.host.take_command()? {
             if matches!(command, DesktopStartupCommand::Close) {
                 self.wire.log().note("window: the native window closes");
@@ -388,7 +419,7 @@ impl LifecyclePeer for WindowPeer {
         if self.completed_done && !self.exited && self.fixture.host.poll_shutdown()? {
             self.fixture.host.finish_shutdown()?;
             self.exited = true;
-            self.wire.signal(Delivery::Exited(0))?;
+            self.wire.signal(Delivery::Exited(u32::from(self.failed)))?;
         }
         let fingerprint = self.fingerprint();
         progressed |= fingerprint != self.last;

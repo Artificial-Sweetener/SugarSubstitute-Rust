@@ -213,6 +213,9 @@ pub trait StartupBackend {
     /// with the last completion batch predates the events delivered since, so a close in the
     /// turn a failed start settled would otherwise be classified as that start still failing.
     fn observe_close_phase(&mut self, phase: sugarsubstitute_application::startup::StartupPhase);
+    /// Learn that a failure retained by the window, not a deliberate close, ends the
+    /// application. The exit that follows must never be described as a normal one.
+    fn observe_running_failure(&mut self);
     /// Request capture shutdown without substituting a new measurement for pending evidence.
     fn begin_shutdown(&mut self) -> BackendResult<ShutdownInitiation>;
     /// Borrow the original shutdown transaction without sampling or renewing its cutoff.

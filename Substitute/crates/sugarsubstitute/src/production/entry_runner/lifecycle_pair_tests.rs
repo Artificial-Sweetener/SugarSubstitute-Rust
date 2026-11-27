@@ -221,6 +221,32 @@ fn a_coordinator_close_lets_the_window_close_normally_then_cleans_up() -> Harnes
     expect(&pair, !state.relaunch_requested, "a close relaunches nothing")
 }
 
+/// A failure inside the running application closes its window, and is never a deliberate close:
+/// the window states that it failed and exits by itself, and the coordinator neither takes that
+/// as a request to close normally nor shuts down as if the user had closed the application.
+#[test]
+fn a_window_that_fails_while_running_never_closes_as_a_deliberate_close() -> HarnessResult {
+    let mut pair = pair(WindowStart::Revealed)?;
+    pair.run_until("the coordinator learns the window opened", |pair| {
+        Ok(coordinator(pair)?.window_opened)
+    })?;
+    pair.window.act(WindowPeer::fail_running)?;
+    pair.run_until("the window is gone", |pair| {
+        let window = window(pair)?;
+        Ok(window.exited || window.terminated)
+    })?;
+    let window = window(&mut pair)?;
+    expect(
+        &pair,
+        window.exit_intent == Some(CompletionIntent::Failed),
+        &format!("a failed exit intent: {:?}", window.exit_intent),
+    )?;
+    expect(&pair, window.exited && !window.terminated, "the window exited by itself")?;
+    let state = coordinator(&mut pair)?;
+    expect(&pair, !state.normal_shutdown, "the coordinator did not accept a deliberate close")?;
+    expect(&pair, !state.relaunch_requested, "a failure relaunches nothing by itself")
+}
+
 /// "Cancel loading" with a backend whose cleanup failed while a SugarCubes job finished: the
 /// coordinator exits once its last desktop is gone.
 #[test]

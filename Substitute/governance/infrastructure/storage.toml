@@ -4401,7 +4401,7 @@ rationale = "Owned temporary PNG outputs are read into the fixture cache as enco
 [[records]]
 path = "crates/sugarsubstitute/src/startup/platform_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:fc0af32cddd31b3b7d71a67eef0cab5e5ff89cffbe57af012ae16590ac935c18"
+source_sha256 = "sha256:4e5e020ad158f25e3b4a8716cc703257fd24cdec9f88157f84808edd86c53d48"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache anchor verifies platform startup rejects invalid canvas scope and path configurations."
@@ -4908,7 +4908,7 @@ rationale = "Owned temporary profile and workspace roots qualify the actual sess
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:55ce21db81924f1447817421e835251635ccd9420117a4ab3cb0104ac0f479f1"
+source_sha256 = "sha256:6e98a59b9ded0ef8187699ed55ea844b918898d66c9b825ee359b8b08acc465e"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."
@@ -4916,7 +4916,7 @@ rationale = "An owned temporary workspace is seeded with a previous run's checkp
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/close_save_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:fc196e05d2617b0cd304aa4318b014cb1686b7aa2b2b5cb87d3cca4ce19ffab1"
+source_sha256 = "sha256:900df2dded6edd0b7129665a1e66026b0c9e7ff955b08f4aceac6667d7d851b7"
 capabilities = ["std::fs::remove_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "The owned temporary workspace's checkpoint folder is replaced by a file to inject a failed final publication, which the close save must record before the exit intent."
@@ -4948,7 +4948,7 @@ rationale = "Owned temporary checkpoint files qualify atomic publication, exact 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/closing_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:477d7addb19deb4a17926003382a2a08218ff9a476a2182ed8ff7b34e98d9098"
+source_sha256 = "sha256:e9a3580b80863f2cd0bcd1aa5b4412f08996d3e1801f177247ec0ffce42a7cd7"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary workspace drives actual missing-checkpoint load and durable publication through the execution owner, proving ordinary startup polling retains the native peer until final delivery or the unchanged capture cutoff."

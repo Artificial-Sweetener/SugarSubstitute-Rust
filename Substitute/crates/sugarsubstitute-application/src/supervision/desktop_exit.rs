@@ -217,6 +217,9 @@ impl DesktopExitTransaction {
                             CompletionIntent::Normal => DesktopExitKind::Normal,
                             CompletionIntent::StartupCancelled => DesktopExitKind::StartupCancelled,
                             CompletionIntent::StartupFailed => DesktopExitKind::StartupFailed,
+                            // A failure that ended the running application is no deliberate
+                            // exit, even when the process then exits with the code it stated.
+                            CompletionIntent::Failed => DesktopExitKind::Unexpected,
                         },
                         _ => DesktopExitKind::Unexpected,
                     }

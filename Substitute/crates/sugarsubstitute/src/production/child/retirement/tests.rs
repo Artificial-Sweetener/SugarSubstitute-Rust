@@ -343,6 +343,25 @@ fn a_close_in_the_turn_a_failed_start_settled_cancels_startup_without_a_crash_re
     assert_eq!(child.shutdown.intent, Some(CompletionIntent::StartupCancelled));
     Ok(())
 }
+/// A window that closed itself over a retained failure never states a deliberate close: a
+/// running application states that it failed, and one still starting that its start failed.
+#[test]
+fn a_window_that_failed_never_states_a_normal_or_cancelled_exit() -> Result<()> {
+    use crate::startup::StartupBackend;
+    use sugarsubstitute_application::startup::StartupPhase;
+    for (phase, expected) in [
+        (StartupPhase::Running, CompletionIntent::Failed),
+        (StartupPhase::PreparingConnection, CompletionIntent::StartupFailed),
+    ] {
+        let (mut child, _) = inert_whole_close_child()?;
+        child.phase = Some(phase);
+        StartupBackend::observe_running_failure(&mut child);
+        assert_eq!(child.completion_intent(), expected);
+        child.begin_shutdown()?;
+        assert_eq!(child.shutdown.intent, Some(expected));
+    }
+    Ok(())
+}
 #[test]
 fn first_whole_close_intent_survives_phase_failure_registration_and_queue_delay_in_actual_payload()
 -> Result<()> {

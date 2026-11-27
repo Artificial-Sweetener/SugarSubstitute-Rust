@@ -57,6 +57,9 @@ impl WindowContent for Content {
     fn user_close_requested(&mut self) {
         self.calls.push("user_close");
     }
+    fn failure_close_requested(&mut self) {
+        self.calls.push("failure_close");
+    }
     fn poll_shutdown(&mut self) -> Result<bool, Box<dyn Error>> {
         self.calls.push("settle");
         self.shutdown.pop_front().unwrap_or(Ok(false))
@@ -100,8 +103,15 @@ fn user_close_is_notified_once_before_cleanup_and_cannot_reclassify_a_failure() 
     let mut surface = SurfaceState::new(None);
     surface.fail(&mut content, DesktopError::message("original", "Native failure"));
     surface.close_by_user(&mut content);
-    assert_eq!(content.calls, vec!["hide", "cancel"]);
+    // The content learns that a failure closes it before any cleanup, and never that the user did.
+    assert_eq!(content.calls, vec!["failure_close", "hide", "cancel"]);
     assert!(surface.failure.is_some());
+    // A failure during a close the user began is a cleanup failure of that close.
+    let mut content = Content::default();
+    let mut surface = SurfaceState::new(None);
+    surface.close_by_user(&mut content);
+    surface.fail(&mut content, DesktopError::message("cleanup", "Native failure"));
+    assert_eq!(content.calls, vec!["user_close", "hide", "cancel"]);
 }
 impl MemoryRelease for Release {
     fn release(&self, _: u64) {
@@ -371,6 +381,6 @@ fn request_error_retains_its_original_cause_while_shutdown_failures_do_not_repla
             .to_string(),
         "original admission cause"
     );
-    assert_eq!(content.calls, ["show", "prepare", "hide", "cancel"]);
+    assert_eq!(content.calls, ["show", "prepare", "failure_close", "hide", "cancel"]);
     Ok(())
 }

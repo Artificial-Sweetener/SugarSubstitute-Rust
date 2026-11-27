@@ -69,6 +69,7 @@ fn payload(
                 CompletionIntent::Normal => 1,
                 CompletionIntent::StartupCancelled => 2,
                 CompletionIntent::StartupFailed => 3,
+                CompletionIntent::Failed => 4,
             })?;
             writer.u32(*expected_code)
         }

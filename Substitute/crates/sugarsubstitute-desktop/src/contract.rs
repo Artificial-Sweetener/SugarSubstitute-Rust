@@ -233,6 +233,9 @@ pub trait WindowContent {
     /// Observe explicit native user close intent before shutdown starts. This is
     /// presentation policy only; it grants no cancellation or retirement proof.
     fn user_close_requested(&mut self) {}
+    /// Observe that a retained failure, not the user, is about to close the surface, before
+    /// shutdown starts. The owner must then never describe its exit as a deliberate close.
+    fn failure_close_requested(&mut self) {}
     /// Wake the native pump for application work even when its presentation is hidden.
     fn activity_deadline(&self) -> Option<std::time::Instant> {
         None

@@ -194,9 +194,14 @@ impl ProductionChild {
         let handled_attempt = self.phase
             == Some(sugarsubstitute_application::startup::StartupPhase::Stopped)
             && self.attempt.as_ref().is_some_and(|attempt| attempt.settled_without_failure());
+        let running =
+            self.phase == Some(sugarsubstitute_application::startup::StartupPhase::Running);
         if self.failure.is_some() || self.failed && !handled_attempt {
             CompletionIntent::StartupFailed
-        } else if self.phase == Some(sugarsubstitute_application::startup::StartupPhase::Running) {
+        } else if self.window_failed {
+            // The window closed itself over a failure: never a deliberate close.
+            if running { CompletionIntent::Failed } else { CompletionIntent::StartupFailed }
+        } else if running {
             CompletionIntent::Normal
         } else {
             CompletionIntent::StartupCancelled

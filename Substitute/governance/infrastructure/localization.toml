@@ -42,7 +42,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/child/retirement/tests.rs"
-source_sha256 = "sha256:a863fef0f38351c9b0f5256689abe49128860cb25a12592de287bfcda068fe13"
+source_sha256 = "sha256:9849961905d54a87587232cda37328cfde4e594d28faab4e63b9ad830b63eeaa"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Verify the real transaction queue and immutable cleanup budget without native authority fakes."
 
@@ -402,7 +402,7 @@ rationale = "Startup View binds output, cancel and retry accessible controls to 
 
 [[records]]
 path = "crates/sugarsubstitute/src/startup.rs"
-source_sha256 = "sha256:6d0aa23f040ac9fea6fde7346f1c22d6afddfe7311283db8035e96960f49688c"
+source_sha256 = "sha256:da05ca6988346c00db116207f3fd75a08a1a50f052444a514ceb713c06e9e6e9"
 kind = "presentation"
 rationale = "WindowContent returns the authoritative startup View accessible controls. This composing owner introduces no label literals."
 
@@ -420,7 +420,7 @@ rationale = "ConsoleView carries the composing locale owner label and original t
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/contract.rs"
-source_sha256 = "sha256:8b9cd5bc727f26997aaa00aba27212bfa15a5a5f41e988f36b760c1e924e961e"
+source_sha256 = "sha256:d1813841edd821a70c29b3bdb187a91003b505d66849e69731fa0a1df0158e8d"
 kind = "native"
 rationale = "Presentation contracts declare localized title and accessible-control fields; they contain no locale inventory or product copy."
 
@@ -462,7 +462,7 @@ rationale = "External document/probe fixtures use defineProperty to detect prema
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/runtime_state_tests.rs"
-source_sha256 = "sha256:22b410ee92d6d3e68c5d7e60b1c17f3528076e39607b9764569901e727427af6"
+source_sha256 = "sha256:665983cbc30ba1857acae00c5890db155262ef524717140054f729a3434ab7dc"
 kind = "fixture"
 rationale = "Dedicated behavioral fixtures exercise supplied accessible-control snapshots or Unicode glyph shaping. Their technical example text does not provide a production catalog."
 

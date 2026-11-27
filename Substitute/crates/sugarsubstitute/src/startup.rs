@@ -395,6 +395,9 @@ impl<B: StartupBackend> WindowContent for StartupHost<B> {
         }
         Ok(())
     }
+    fn failure_close_requested(&mut self) {
+        self.child.observe_running_failure();
+    }
     fn request_shutdown(&mut self) -> Result<(), Box<dyn Error>> {
         self.close_owned()
     }

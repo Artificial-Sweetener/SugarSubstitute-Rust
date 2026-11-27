@@ -61,6 +61,9 @@ pub enum CompletionIntent {
     StartupCancelled,
     /// A known startup readiness failure.
     StartupFailed,
+    /// The running application retained a failure and is closing because of it. Never a
+    /// deliberate close: its exit is reported as an unexpected one, whatever its exit code.
+    Failed,
 }
 /// Distinct trusted facts admitted by the desktop exit owner.
 #[derive(Debug)]

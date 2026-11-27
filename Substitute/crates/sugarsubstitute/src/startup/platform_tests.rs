@@ -30,6 +30,8 @@ pub(super) struct Platform {
     /// Update checks the window asked this fake child to request from the coordinator.
     pub(in crate::startup) check_requests: usize,
     pub(in crate::startup) shutdown_starts: usize,
+    /// Times the window said a retained failure, not a deliberate close, ends it.
+    pub(in crate::startup) running_failures: usize,
     /// The startup phase the window said its close began in.
     pub(in crate::startup) close_phase: Option<StartupPhase>,
     /// Whether this fake child's cleanup failed, so a failed start never settles.
@@ -162,6 +164,9 @@ impl StartupBackend for Platform {
     }
     fn observe_close_phase(&mut self, phase: StartupPhase) {
         self.close_phase = Some(phase);
+    }
+    fn observe_running_failure(&mut self) {
+        self.running_failures += 1;
     }
     fn begin_shutdown(&mut self) -> BackendResult<ShutdownInitiation> {
         self.shutdown_starts += 1;

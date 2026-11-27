@@ -126,6 +126,8 @@ pub(crate) struct ProductionChild {
     failed_frame: Option<ReceivedLifecycleFrame>,
     failure: Option<Box<dyn Error>>,
     failed: bool,
+    /// The window retained a failure and closed itself over it; see `completion_intent`.
+    window_failed: bool,
     shutdown: retirement::ChildShutdown,
     permanent: Option<ProcessLifetimeCapture>,
     prepared: bool,
@@ -202,6 +204,7 @@ impl ProductionChild {
             failed_frame: None,
             failure: None,
             failed: false,
+            window_failed: false,
             shutdown: retirement::ChildShutdown::new(),
             permanent: None,
             prepared: false,

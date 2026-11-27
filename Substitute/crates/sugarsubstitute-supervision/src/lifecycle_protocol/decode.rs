@@ -198,6 +198,7 @@ fn intent(tag: u8) -> Result<CompletionIntent, ProtocolError> {
         1 => Ok(CompletionIntent::Normal),
         2 => Ok(CompletionIntent::StartupCancelled),
         3 => Ok(CompletionIntent::StartupFailed),
+        4 => Ok(CompletionIntent::Failed),
         _ => Err(ProtocolError::UnsupportedTag),
     }
 }
