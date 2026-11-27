@@ -36,9 +36,17 @@ impl EmbeddedCanvas {
                 return Err("Application canvas has closed admission".into());
             }
             self.armed = Some(Armed { client, locale: locale.to_owned(), stored });
-            return Ok(());
+            // A page that stated its device before the window was revealed is not asked again.
+            return if self.stated.is_some() { self.start_armed() } else { Ok(()) };
         }
         self.start(client, locale, stored)
+    }
+
+    /// Whether the main window has been revealed to this canvas. The desktop delivers nothing
+    /// to a page before then, so the canvas's device state is owed to the page from here on.
+    #[cfg(all(windows, any(feature = "windows-native-host", test)))]
+    pub(in crate::startup) const fn revealed(&self) -> bool {
+        self.armed.is_some() || self.session.is_some()
     }
 
     /// Hear the device the page's setting states; none leaves the stored preference. It decides

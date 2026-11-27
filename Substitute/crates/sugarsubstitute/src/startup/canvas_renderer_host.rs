@@ -46,7 +46,14 @@ impl<B: StartupBackend> StartupHost<B> {
         if self.closing {
             return;
         }
-        let Some(status) = self.canvas.as_ref().map(canvas::EmbeddedCanvas::renderer_status) else {
+        // The desktop drops what is sent to a page before its window is revealed, so the state
+        // stays owed until then.
+        let Some(status) = self
+            .canvas
+            .as_ref()
+            .filter(|canvas| canvas.revealed())
+            .map(canvas::EmbeddedCanvas::renderer_status)
+        else {
             return;
         };
         if let Err(error) = self.canvas_renderer.present(&status) {

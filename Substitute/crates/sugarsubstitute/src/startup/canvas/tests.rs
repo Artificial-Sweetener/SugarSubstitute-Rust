@@ -206,6 +206,56 @@ fn an_armed_canvas_starts_with_the_device_its_page_states_and_keeps_it()
 /// A page that states no device does not keep the canvas from starting: its first canvas message
 /// starts it with the stored preference. A closing application starts nothing.
 #[cfg(windows)]
+/// A page can state its device before the window is revealed. The canvas keeps the statement,
+/// owes the page nothing until the reveal, and starts with the stated device at the reveal.
+#[test]
+fn a_device_stated_before_the_reveal_is_kept_and_starts_the_canvas_at_the_reveal()
+-> Result<(), Box<dyn Error>> {
+    use crate::native_canvas::gpu_policy::EmbeddedGpuPolicy;
+    let directory = tempfile::tempdir()?;
+    let clock = Arc::new(TestClock);
+    let wake = Arc::new(Wake::default());
+    let mut owner = ExecutionOwner::with_memory_capacity(
+        clock.clone(),
+        wake.clone(),
+        NonZeroU64::new(1024 * 1024 * 1024).ok_or("Capacity absent")?,
+    )?;
+    let mut canvas = EmbeddedCanvas::new(
+        directory.path().to_path_buf(),
+        DiagnosticHealth::fixture(),
+        clock,
+        JobSequence::new(),
+        ScopeSpec { id: ScopeId::new(1)?, deadline: None },
+        funding()?,
+    );
+    assert!(!canvas.revealed());
+    canvas.prefer_renderer(Some(EmbeddedGpuPolicy::Cpu))?;
+    assert!(!canvas.revealed());
+    assert!(canvas.session.is_none());
+    let card = EmbeddedGpuPolicy::Adapter("vulkan:10de:2b85".parse()?);
+    canvas.arm(owner.client(), "en", card)?;
+    assert!(canvas.revealed());
+    let session = canvas.session.as_ref().ok_or("The stated device did not start the canvas")?;
+    if cfg!(feature = "native-composition") {
+        assert_eq!(session.requested_renderer(), EmbeddedGpuPolicy::Cpu);
+    }
+    assert_eq!(canvas.renderer_status().active, EmbeddedGpuPolicy::Cpu.value());
+    let client = owner.client();
+    let cutoff = Moment::from_nanos(15_000_000_000);
+    canvas.close_until(cutoff)?;
+    loop {
+        let revision = wake.revision();
+        client.drain_completions(NonZeroUsize::MIN.saturating_add(31))?;
+        if canvas.settled()? {
+            break;
+        }
+        wake.wait_after(revision);
+    }
+    canvas.finish()?;
+    wake.finish_shutdown(&mut owner, &client, cutoff)?;
+    Ok(())
+}
+
 #[test]
 fn an_armed_canvas_starts_with_the_stored_device_when_first_used_and_never_after_close()
 -> Result<(), Box<dyn Error>> {
