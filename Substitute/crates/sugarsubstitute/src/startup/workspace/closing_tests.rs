@@ -377,7 +377,7 @@ fn poll_frame_keeps_native_peer_until_exact_final_durable_delivery() -> TestResu
     };
     let mut captured = transfer.finish(&transfer_id, now)?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
-    driver.publishing(&ticket, &captured)?;
+    driver.publishing(&ticket, &captured, now)?;
     let receipt = fixture.save(captured.checkpoint.clone())?;
     fixture
         .host

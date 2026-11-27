@@ -31,13 +31,23 @@ impl WorkspaceDriver {
     }
     /// Admit the sole publisher after its matching native input and immutable asset work was
     /// submitted under the original request. This never acknowledges a saved revision.
+    ///
+    /// The capture may have waited for its native inputs while the page moved on. A capture the
+    /// page has superseded is released here exactly as one found superseded when it was decoded:
+    /// the policy schedules the next capture and the caller drops this one.
     /// # Errors
     /// Refuses stale runtime/generation/entry facts without dispatching storage.
     pub fn publishing(
         &mut self,
         ticket: &CaptureTicket,
         captured: &transfer::CapturedWorkspace,
+        now: Moment,
     ) -> Result<(), StoreError> {
+        if self.policy.admit_capture_identity(ticket, &captured.checkpoint).is_err() {
+            self.capture = None;
+            self.policy.superseded(ticket, now).map_err(application)?;
+            return Err(SessionError::Stale.into());
+        }
         self.policy.publish(ticket, &captured.checkpoint).map_err(application)
     }
     /// Observe checked atomic publication. An unrelated receipt cannot change durable state.

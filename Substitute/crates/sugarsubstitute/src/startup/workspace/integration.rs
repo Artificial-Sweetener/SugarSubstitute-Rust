@@ -38,7 +38,7 @@ impl<B: StartupBackend> StartupHost<B> {
                 .transpose()?
                 .flatten()
         {
-            workspace.offer_inputs(native, backend)?;
+            workspace.offer_inputs(native, backend, now)?;
         }
         workspace.submit_publication(now)?;
         #[cfg(feature = "native-composition")]

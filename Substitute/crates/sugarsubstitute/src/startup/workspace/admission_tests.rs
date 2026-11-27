@@ -114,7 +114,7 @@ fn a_publication_no_executor_can_admit_fails_the_final_save() -> TestResult {
         generation: 0,
         surfaces: Vec::new(),
     };
-    work.offer_inputs(inputs, context)?;
+    work.offer_inputs(inputs, context, now)?;
     let _limited = limit(&mut fixture)?;
     let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
     work.submit_publication(now)?;

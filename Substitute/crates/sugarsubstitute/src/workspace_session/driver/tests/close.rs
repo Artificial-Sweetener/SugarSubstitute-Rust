@@ -99,7 +99,7 @@ fn final_close_waits_for_exact_durable_delivery_receipt_and_keeps_host_revision_
     driver.decoded_capture(&request_id, &ticket, &mut captured, Moment::from_nanos(4))?;
     assert_eq!(captured.checkpoint.previous_id.as_deref(), Some(previous.as_str()));
     assert!(!driver.close_ready(Moment::from_nanos(5)));
-    driver.publishing(&ticket, &captured)?;
+    driver.publishing(&ticket, &captured, Moment::from_nanos(5))?;
     let receipt = SaveReceipt {
         checkpoint_id: ticket.checkpoint.as_str().into(),
         revision: ticket.revision,

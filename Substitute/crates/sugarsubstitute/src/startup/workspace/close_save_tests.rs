@@ -148,7 +148,7 @@ fn a_failed_final_workspace_publication_is_recorded_before_the_exit_intent() -> 
     };
     let mut captured = transfer.finish(&transfer_id, now)?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
-    driver.publishing(&ticket, &captured)?;
+    driver.publishing(&ticket, &captured, now)?;
     // Fault injection at the publication's store write: its directory is a file.
     let checkpoints = fixture.directory.path().join("checkpoints");
     if checkpoints.is_dir() {

@@ -25,8 +25,17 @@ fn closing_with_final_capture(
     Ok(driver.next_message().ok_or("Missing final capture")?)
 }
 
-#[test]
-fn a_delivered_capture_is_decoded_and_published_after_any_elapsed_time() -> TestResult {
+/// A final capture the page delivered in full and the host decoded, awaiting its native inputs.
+struct Decoded {
+    ticket: CaptureTicket,
+    captured: transfer::CapturedWorkspace,
+    fence: SessionFence,
+    cutoff: Moment,
+}
+
+/// Request the final capture, deliver it and decode it, as the host does before it asks the
+/// canvas for the inputs the checkpoint is published with.
+fn decoded_final_capture() -> Result<(WorkspaceDriver, Decoded), Box<dyn Error>> {
     let (mut driver, fence) = fixture()?;
     let mut checkpoint = driver
         .restored
@@ -36,7 +45,7 @@ fn a_delivered_capture_is_decoded_and_published_after_any_elapsed_time() -> Test
         .1
         .clone();
     let cutoff = LATER.checked_add(std::time::Duration::from_secs(3_600))?;
-    let request = closing_with_final_capture(&mut driver, fence, cutoff)?;
+    let request = closing_with_final_capture(&mut driver, fence.clone(), cutoff)?;
     let SessionOperation::Capture { checkpoint_id, revision, .. } = request.operation else {
         return Err("Final capture was not requested".into());
     };
@@ -95,7 +104,13 @@ fn a_delivered_capture_is_decoded_and_published_after_any_elapsed_time() -> Test
     driver.tick(LATER)?;
     let mut captured = transfer.finish(&transfer_id, Moment::from_nanos(3))?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, LATER)?;
-    driver.publishing(&ticket, &captured)?;
+    Ok((driver, Decoded { ticket, captured, fence, cutoff }))
+}
+
+#[test]
+fn a_delivered_capture_is_decoded_and_published_after_any_elapsed_time() -> TestResult {
+    let (mut driver, Decoded { ticket, captured, .. }) = decoded_final_capture()?;
+    driver.publishing(&ticket, &captured, LATER)?;
     let receipt = SaveReceipt {
         checkpoint_id: ticket.checkpoint.as_str().into(),
         revision: ticket.revision,
@@ -112,6 +127,26 @@ fn a_delivered_capture_is_decoded_and_published_after_any_elapsed_time() -> Test
     Ok(())
 }
 
+/// The capture waits for the canvas's inputs between decoding and publishing. A page that
+/// moves on in that wait supersedes it: the capture is released, never an error that ends the
+/// application, and the next capture is requested.
+#[test]
+fn a_capture_the_page_superseded_while_it_waited_for_inputs_is_released() -> TestResult {
+    let (mut driver, Decoded { ticket, captured, mut fence, cutoff }) = decoded_final_capture()?;
+    fence.revision += 1;
+    fence.bindings[0].graph_revision += 1;
+    assert!(ready(&mut driver, fence)?.is_none());
+    let refused = driver.publishing(&ticket, &captured, LATER);
+    assert!(matches!(refused, Err(StoreError::Contract(SessionError::Stale))), "{refused:?}");
+    // Released: the same capture cannot be published or finished afterwards.
+    assert!(driver.publishing(&ticket, &captured, LATER).is_err());
+    // The close still owes a save, so the page is asked for the newer state.
+    driver.tick(LATER)?;
+    let next = driver.next_message().ok_or("No capture followed the superseded one")?;
+    assert!(matches!(next.operation, SessionOperation::Capture { .. }), "{:?}", next.operation);
+    assert_eq!(driver.shutdown_cutoff(), Some(cutoff));
+    Ok(())
+}
 #[test]
 fn a_page_that_never_delivers_is_bounded_by_the_capture_cutoff_alone() -> TestResult {
     let (mut driver, fence) = fixture()?;

@@ -25,6 +25,7 @@ impl WorkspaceWork {
         &mut self,
         native: WorkspaceInputs,
         backend: WorkspaceContext,
+        now: Moment,
     ) -> Result<(), Box<dyn Error>> {
         let expected = self.context.as_ref().ok_or("Workspace context absent")?;
         if backend.identity != expected.identity
@@ -37,7 +38,21 @@ impl WorkspaceWork {
         let (ticket, captured) =
             self.capture.take().ok_or("Workspace input snapshot was not requested")?;
         let driver = self.driver.as_mut().ok_or("Workspace driver absent")?;
-        driver.publishing(&ticket, &captured)?;
+        match driver.publishing(&ticket, &captured, now) {
+            Ok(()) => {}
+            // The page moved on while this capture waited for the canvas's inputs; the driver
+            // has released it and the next capture follows.
+            Err(StoreError::Contract(
+                sugarsubstitute_contracts::desktop_session::SessionError::Stale,
+            )) => {
+                tracing::warn!(
+                    operation = "workspace_capture_superseded",
+                    "A workspace capture was superseded while it waited for canvas inputs"
+                );
+                return Ok(());
+            }
+            Err(cause) => return Err(cause.into()),
+        }
         let baseline = driver.baseline();
         self.publish_input = Some(Input { ticket, captured, native, backend, baseline });
         Ok(())
