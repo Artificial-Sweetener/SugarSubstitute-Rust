@@ -27,6 +27,8 @@ impl ReportView {
     pub const TRANSFER_HEADER_BYTES: u64 = 512;
 
     /// Format supplied committed facts and at most four already redacted diagnostic tails.
+    /// The first line is the heading and the second the plain explanation of what happened;
+    /// a presenter shows that second line beneath its heading.
     /// The coverage flag adds localized presentation copy within the same allocation bound.
     /// It neither reads files nor authenticates facts or grants native capture authority.
     ///
@@ -93,8 +95,26 @@ fn write_facts(
     l: &ReportMessages,
     host_failure: bool,
 ) {
+    // The second line is what the dialog shows beneath its heading: what happened in plain
+    // words, then where the report is.
+    let failed_start = matches!(
+        summary.facts().exit(),
+        ExitAttribution::Desktop {
+            kind: sugarsubstitute_contracts::lifecycle::DesktopExitKind::StartupFailed,
+            ..
+        }
+    );
+    let why = match summary.facts().failure() {
+        // A start that failed is a failed start, whatever else is known about it.
+        FailureEvidence::Unexplained if failed_start => l.why_startup_failed,
+        FailureEvidence::Unexplained if host_failure => l.why_host_failed,
+        FailureEvidence::Unexplained => l.why_unexplained,
+        FailureEvidence::Startup(_) => l.why_startup_failed,
+        FailureEvidence::RustPanic | FailureEvidence::Abort => l.why_internal,
+        FailureEvidence::NativeFault { .. } => l.why_crashed,
+    };
     w.line(l.title);
-    w.line(l.explanation);
+    w.line_args(format_args!("{why} {}", l.explanation));
     w.named(l.build, format_args!("{}", summary.seed().build().as_str()));
     w.named(l.revision, format_args!("{}", summary.revision().get()));
     match summary.facts().exit() {

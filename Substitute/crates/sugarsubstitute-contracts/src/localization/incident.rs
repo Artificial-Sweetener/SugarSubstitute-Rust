@@ -100,6 +100,16 @@ pub struct ReportMessages {
     pub abort: &'static str,
     /// Observed native exception mechanism.
     pub native_fault: &'static str,
+    /// Plain sentence for an end that left no reason, shown above the saved-report sentence.
+    pub why_unexplained: &'static str,
+    /// Plain sentence for a failure the running application reported before it closed.
+    pub why_host_failed: &'static str,
+    /// Plain sentence for a start that did not finish.
+    pub why_startup_failed: &'static str,
+    /// Plain sentence for an internal error (a panic or an abort) that closed the application.
+    pub why_internal: &'static str,
+    /// Plain sentence for a native crash.
+    pub why_crashed: &'static str,
     /// Explicit unavailable evidence status.
     pub unavailable: &'static str,
     /// Evidence or operation remains pending.
@@ -162,7 +172,7 @@ pub struct ReportMessages {
 
 impl ReportMessages {
     /// Borrow every owned label for complete-coverage validation.
-    pub fn labels(&self) -> [&'static str; 73] {
+    pub fn labels(&self) -> [&'static str; 78] {
         [
             self.title,
             self.explanation,
@@ -190,6 +200,11 @@ impl ReportMessages {
             self.panic,
             self.abort,
             self.native_fault,
+            self.why_unexplained,
+            self.why_host_failed,
+            self.why_startup_failed,
+            self.why_internal,
+            self.why_crashed,
             self.unavailable,
             self.pending,
             self.retained,

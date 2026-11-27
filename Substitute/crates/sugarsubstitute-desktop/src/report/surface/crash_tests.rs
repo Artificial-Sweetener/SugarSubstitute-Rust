@@ -394,3 +394,17 @@ fn a_session_unsettled_fifteen_seconds_after_close_keeps_its_custody_and_fails()
     assert_eq!(failure.operation(), "report_native_shutdown_deadline");
     Ok(())
 }
+
+/// The dialog explains with the report's own second line, which says in plain words what
+/// happened; a report without that line gets the general explanation.
+#[test]
+fn the_dialog_explains_with_the_reports_plain_second_line() {
+    let copy = messages("en");
+    let plain = format!("{} {}", copy.report.why_internal, copy.report.explanation);
+    let details = format!("{}\n{plain}\nBuild: k1\n", copy.report.title);
+    assert_eq!(ReportPresentation::crash(copy, details).content.message, plain);
+    let bare = ReportPresentation::crash(copy, "heading only\n".to_owned());
+    assert_eq!(bare.content.message, copy.report.explanation);
+    let foreign = ReportPresentation::crash(copy, "heading\nsome other second line\n".to_owned());
+    assert_eq!(foreign.content.message, copy.report.explanation);
+}

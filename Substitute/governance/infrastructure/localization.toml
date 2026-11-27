@@ -120,7 +120,7 @@ rationale = "Behavioral fixture explicitly exercises localized registry coverage
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests.rs"
-source_sha256 = "sha256:2d361cccc80b2d59c2962643f57335c3d3218d19cd334ee3cac1f52b090f2351"
+source_sha256 = "sha256:7a6dca70867577af5f289e273fb5542548dfca48de85593894fe5d88a1fd1d68"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Exercise actual bounded formatting, identity admission, Unicode and retained credit."
 

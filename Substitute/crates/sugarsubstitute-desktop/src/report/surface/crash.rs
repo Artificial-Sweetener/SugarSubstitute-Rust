@@ -534,24 +534,7 @@ impl<C> Drop for CrashReport<C> {
     }
 }
 
-impl ReportPresentation {
-    /// A previous run ended abnormally: heading, explanation and the full redacted report.
-    pub(in crate::report) fn crash(copy: &'static Messages, details: String) -> Self {
-        Self::new(
-            ReportContent {
-                kind: ReportKind::Crash,
-                severity: ReportSeverity::Error,
-                window_title: copy.report.title.to_owned(),
-                title: copy.report.title.to_owned(),
-                message: copy.report.explanation.to_owned(),
-                summary: Vec::new(),
-                has_details: true,
-            },
-            Some(details),
-            copy,
-        )
-    }
-}
+mod presentation;
 
 #[cfg(test)]
 #[path = "crash_tests.rs"]

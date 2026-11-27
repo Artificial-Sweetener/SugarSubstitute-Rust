@@ -211,6 +211,30 @@ fn every_registered_report_locale_formats_utf8_with_canonical_fallback()
     }
     Ok(())
 }
+/// The second line is what a person reads first: what happened in plain words, then where
+/// the report is. The dialog shows that line beneath its heading.
+#[test]
+fn the_second_line_says_in_plain_words_what_happened_then_where_the_report_is()
+-> Result<(), Box<dyn Error>> {
+    let s = summary()?;
+    let (lease, _) = lease(1_000_000);
+    for locale in ["en", "zh-Hans", "ja", "ko", "es"] {
+        let labels = messages(locale).report;
+        let view = ReportView::format(&s, binding(&s)?, ledger(&s)?, &[], locale, &lease, false)?;
+        let expected = format!("{} {}", labels.why_unexplained, labels.explanation);
+        assert_eq!(view.text().lines().nth(1), Some(expected.as_str()));
+        for sentence in [
+            labels.why_unexplained,
+            labels.why_host_failed,
+            labels.why_startup_failed,
+            labels.why_internal,
+            labels.why_crashed,
+        ] {
+            assert!(!sentence.is_empty() && !sentence.contains('\n'));
+        }
+    }
+    Ok(())
+}
 #[test]
 fn bounded_writer_preserves_unicode_and_explicit_omission_inside_ceiling()
 -> Result<(), Box<dyn Error>> {
