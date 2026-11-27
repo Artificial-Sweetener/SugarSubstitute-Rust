@@ -170,9 +170,14 @@ pub(crate) fn run<C: EntryActivation + 'static>(
 fn drive<C: EntryActivation + 'static>(
     mut lifetime: Box<EntryRunner<C>>,
 ) -> Result<(), Box<dyn Error>> {
-    match run_headless(lifetime.as_mut()) {
-        Ok(()) => Ok(()),
-        Err(pump) => Err(retain_failure(Box::new(pump), lifetime)),
+    // A panic of the coordinator is a failure of the application like any other: it is caught
+    // here so it is reported, and never ends the process without a word.
+    let pumped =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run_headless(lifetime.as_mut())));
+    match pumped {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(pump)) => Err(retain_failure(Box::new(pump), lifetime)),
+        Err(payload) => Err(Box::new(panicked::EntryPanic::retire(payload, lifetime))),
     }
 }
 
@@ -231,6 +236,9 @@ pub(in crate::production) fn retain_failure<C: EntryActivation + 'static>(
         "Production entry failed with retained startup and cleanup causes");
     Box::new(failure)
 }
+#[path = "entry_runner/panicked.rs"]
+mod panicked;
+pub(super) use panicked::EntryPanic;
 struct RunFailure<C: EntryActivation> {
     pump: Box<dyn Error>,
     lifetime: Box<EntryRunner<C>>,

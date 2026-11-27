@@ -20,6 +20,9 @@ pub(in crate::production) fn locale<C: EntryActivation + 'static>(
                 failure.lifetime.child.presentation_locale().map_or("en", |locale| locale.as_str()),
             );
         }
+        if let Some(panic) = cause.downcast_ref::<super::EntryPanic>() {
+            return panic.locale();
+        }
         current = cause.source();
     }
     localization::messages("en")
@@ -39,6 +42,9 @@ pub(in crate::production) fn window_opened<C: EntryActivation + 'static>(
             return failure.lifetime.authority.as_ref().is_some_and(
                 crate::production::coordinator_authority::CoordinatorAuthority::window_opened,
             );
+        }
+        if let Some(panic) = cause.downcast_ref::<super::EntryPanic>() {
+            return panic.window_opened();
         }
         current = cause.source();
     }
@@ -101,6 +107,56 @@ mod tests {
             assert!(shown);
             assert!(std::ptr::eq(original, returned.as_ref() as *const dyn Error));
         }
+        Ok(())
+    }
+
+    /// A coordinator that panicked is reported like any other failed lifetime, in its own
+    /// locale, with what the panic said; it is never taken for a deliberate shutdown.
+    #[test]
+    fn a_panicked_coordinator_is_reported_in_its_locale_with_its_message()
+    -> Result<(), Box<dyn Error>> {
+        let path = PathBuf::from("unopened-input");
+        let command = ProductionCommand {
+            launch_selection: None,
+            installation: path.clone(),
+            diagnostics: Default::default(),
+            options: unopened_paths()?.into(),
+        };
+        let child = NoChild(
+            Some(sugarsubstitute_contracts::configuration::LocaleId::new("ja")?),
+            false,
+            false,
+            false,
+        );
+        let lifetime = Box::new(EntryRunner::new(
+            command,
+            path,
+            Box::new(child),
+            crate::diagnostics::DiagnosticHealth::fixture(),
+        ));
+        let failure: Box<dyn Error> =
+            Box::new(crate::production::entry_runner::EntryPanic::retire(
+                Box::new("index out of bounds"),
+                lifetime,
+            ));
+        assert_eq!(locale::<NoChild>(failure.as_ref()).id, "ja");
+        assert!(!window_opened::<NoChild>(failure.as_ref()));
+        assert!(!crate::production::entry_runner::is_normal_shutdown_failure::<NoChild>(
+            failure.as_ref()
+        ));
+        let mut shown = false;
+        crate::production::entry_failure::report_failure::<NoChild, std::io::Error>(
+            failure,
+            |copy, _, summary, details| {
+                assert_eq!(copy.id, "ja");
+                assert_eq!(summary, copy.report.startup_failed);
+                assert!(details.to_string().contains("index out of bounds"));
+                shown = true;
+                Ok(())
+            },
+            |_, _, _, _| Err(std::io::Error::other("Reported as a running failure")),
+        );
+        assert!(shown);
         Ok(())
     }
 }

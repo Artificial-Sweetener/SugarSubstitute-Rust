@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Artificial Sweetener and contributors
+//! Turn a panic of the coordinator into a reported failure of the application.
+use super::{EntryActivation, EntryRunner};
+use std::{any::Any, error::Error, fmt};
+use sugarsubstitute_contracts::localization::{self, Messages};
+
+/// A coordinator whose turn panicked. Its lifetime is already gone: nothing of a panicked owner
+/// is used again except what its failure report needs, taken before it was released.
+pub(in crate::production) struct EntryPanic {
+    message: String,
+    locale: &'static Messages,
+    window_opened: bool,
+}
+impl EntryPanic {
+    /// Take what the report needs from the panicked lifetime, then release it. Releasing it
+    /// ends every process it owns, so no window of the application outlives its coordinator
+    /// while the failure is shown. A second panic while releasing is contained: the first
+    /// one is what gets reported.
+    pub(super) fn retire<C: EntryActivation + 'static>(
+        payload: Box<dyn Any + Send>,
+        lifetime: Box<EntryRunner<C>>,
+    ) -> Self {
+        let message = payload
+            .downcast_ref::<&'static str>()
+            .copied()
+            .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+            .unwrap_or("")
+            .chars()
+            .take(240)
+            .collect();
+        let facts = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            (
+                lifetime
+                    .child
+                    .presentation_locale()
+                    .map_or("en", |locale| locale.as_str())
+                    .to_owned(),
+                lifetime.authority.as_ref().is_some_and(
+                    crate::production::coordinator_authority::CoordinatorAuthority::window_opened,
+                ),
+            )
+        }));
+        let (locale, window_opened) = facts.unwrap_or_else(|_| ("en".to_owned(), false));
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || drop(lifetime))).is_err() {
+            tracing::error!(
+                operation = "production_entry_release_panicked",
+                "Releasing the panicked coordinator lifetime panicked again"
+            );
+        }
+        tracing::error!(
+            operation = "production_entry_panicked",
+            window_opened,
+            "The coordinator panicked; its failure is reported"
+        );
+        Self { message, locale: localization::messages(&locale), window_opened }
+    }
+    /// The locale the panicked lifetime had selected.
+    pub(super) const fn locale(&self) -> &'static Messages {
+        self.locale
+    }
+    /// Whether the panicked lifetime had opened its window.
+    pub(super) const fn window_opened(&self) -> bool {
+        self.window_opened
+    }
+}
+impl fmt::Debug for EntryPanic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("EntryPanic")
+            .field("message", &self.message)
+            .field("locale", &self.locale.id)
+            .field("window_opened", &self.window_opened)
+            .finish()
+    }
+}
+impl fmt::Display for EntryPanic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SugarSubstitute hit an internal error: {}", self.message)
+    }
+}
+impl Error for EntryPanic {}
