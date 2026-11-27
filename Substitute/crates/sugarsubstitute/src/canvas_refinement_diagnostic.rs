@@ -28,7 +28,8 @@ impl RefinementWatch {
         self.detail_jobs = self.detail_jobs.saturating_add(1);
     }
 
-    /// A navigation frame reached the screen while detail was awaited.
+    /// A softer frame reached the screen while detail was awaited: navigation, or detail kept
+    /// from the camera before the motion.
     pub(crate) fn navigation_shown(&mut self) {
         self.navigation = self.navigation.saturating_add(1);
     }
@@ -43,7 +44,7 @@ impl RefinementWatch {
     }
 }
 
-/// One refinement: whole microseconds from the settle to the detail on screen, the navigation
+/// One refinement: whole microseconds from the settle to the detail on screen, the softer
 /// frames shown meanwhile and the detail preparations submitted for it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Record {

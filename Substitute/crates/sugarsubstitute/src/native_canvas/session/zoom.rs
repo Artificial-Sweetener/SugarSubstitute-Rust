@@ -90,21 +90,21 @@ impl Session {
     }
 
     /// Record when a settled camera motion's finished detail reaches the screen, with the
-    /// navigation frames shown while it was awaited.
-    pub(super) fn note_refinement_shown(&mut self, tier: BackingTier) {
-        match tier {
-            BackingTier::Detail => {
-                let now = self.navigation_time();
-                if let Some(watch) = self.refinement.take() {
-                    watch.detail_shown(now).emit();
-                }
+    /// softer frames shown while it was awaited. Only detail prepared on the shown camera's own
+    /// sampling grid is finished: detail kept from the camera before the motion is shown
+    /// resampled until its replacement arrives, and counts as a soft frame like navigation.
+    pub(super) fn note_refinement_shown(&mut self, evidence: &DisplayEvidence) {
+        let finished = evidence.tier == BackingTier::Detail
+            && evidence.coverage.viewport().shares_sampling_grid(evidence.view);
+        if finished {
+            let now = self.navigation_time();
+            if let Some(watch) = self.refinement.take() {
+                watch.detail_shown(now).emit();
             }
-            BackingTier::Navigation => {
-                if let Some(watch) = &mut self.refinement {
-                    watch.navigation_shown();
-                }
-            }
-            BackingTier::Fallback => {}
+        } else if evidence.tier != BackingTier::Fallback
+            && let Some(watch) = &mut self.refinement
+        {
+            watch.navigation_shown();
         }
     }
 
