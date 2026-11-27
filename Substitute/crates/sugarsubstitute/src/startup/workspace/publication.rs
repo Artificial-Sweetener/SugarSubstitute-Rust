@@ -39,14 +39,21 @@ impl WorkspaceWork {
             self.capture.take().ok_or("Workspace input snapshot was not requested")?;
         let driver = self.driver.as_mut().ok_or("Workspace driver absent")?;
         match driver.publishing(&ticket, &captured, now) {
-            Ok(()) => {}
+            Ok(()) => tracing::info!(
+                operation = "workspace_capture_offered",
+                outcome = "publishing",
+                revision = ticket.revision,
+                "A workspace capture received its canvas inputs"
+            ),
             // The page moved on while this capture waited for the canvas's inputs; the driver
             // has released it and the next capture follows.
             Err(StoreError::Contract(
                 sugarsubstitute_contracts::desktop_session::SessionError::Stale,
             )) => {
                 tracing::warn!(
-                    operation = "workspace_capture_superseded",
+                    operation = "workspace_capture_offered",
+                    outcome = "superseded",
+                    revision = ticket.revision,
                     "A workspace capture was superseded while it waited for canvas inputs"
                 );
                 return Ok(());

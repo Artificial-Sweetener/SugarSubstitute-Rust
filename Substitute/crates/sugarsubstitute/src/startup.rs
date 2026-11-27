@@ -377,7 +377,21 @@ impl<B: StartupBackend> WindowContent for StartupHost<B> {
         Ok(())
     }
     fn poll_frame(&mut self, max: NonZeroUsize) -> Result<Option<PreparedFrame>, Box<dyn Error>> {
-        let frame = self.consume(max)?;
+        let frame = match self.consume(max) {
+            Ok(frame) => frame,
+            Err(cause) => {
+                // Written when it happens: a teardown that never finishes would otherwise take
+                // the reason for it along.
+                if !self.closing {
+                    tracing::error!(
+                        operation = "application_frame_failed",
+                        cause_chain = %crate::diagnostics::CauseChain(cause.as_ref()),
+                        "The running application failed and closes"
+                    );
+                }
+                return Err(cause);
+            }
+        };
         if frame.is_some()
             && let Some(view) = &mut self.view
         {

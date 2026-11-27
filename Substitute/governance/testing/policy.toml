@@ -183,7 +183,7 @@ reason = "The canvas reports its next wake as a native Instant; the test convert
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/startup.rs"
-source_sha256 = "sha256:da05ca6988346c00db116207f3fd75a08a1a50f052444a514ceb713c06e9e6e9"
+source_sha256 = "sha256:d1c1426e62162d6366a6ad653c2d188df896b073c68545e64c0eb8ad3fc8f472"
 reason = "The test-only constructor round trip builds the startup host, whose constructor requires the real monotonic execution clock; the round trip asserts the constructed parts and never reads a duration."
 
 [[real_time]]

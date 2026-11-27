@@ -402,7 +402,7 @@ rationale = "Startup View binds output, cancel and retry accessible controls to 
 
 [[records]]
 path = "crates/sugarsubstitute/src/startup.rs"
-source_sha256 = "sha256:da05ca6988346c00db116207f3fd75a08a1a50f052444a514ceb713c06e9e6e9"
+source_sha256 = "sha256:d1c1426e62162d6366a6ad653c2d188df896b073c68545e64c0eb8ad3fc8f472"
 kind = "presentation"
 rationale = "WindowContent returns the authoritative startup View accessible controls. This composing owner introduces no label literals."
 
