@@ -22,10 +22,39 @@ fn actual_request(instance: u64, at: u64) -> Result<DesktopCloseRequest> {
     )?;
     exit.normal_close_request().ok_or_else(|| "Actual deliberate request missing".into())
 }
+/// The same accepted request after its desktop completed and exited as it stated.
+fn exited_request(instance: u64, at: u64) -> Result<DesktopCloseRequest> {
+    let stated = actual_request(instance, at)?;
+    let mut exit = DesktopExitTransaction::new(stated.run(), stated.process())?;
+    let shutdown = ShutdownId::new(instance)?;
+    exit.begin(stated.run(), shutdown, CompletionIntent::Normal, 0, Moment::from_nanos(at))?;
+    for observation in [
+        DesktopObservation::Completed { run: stated.run(), shutdown },
+        DesktopObservation::Exited { process: stated.process(), code: 0 },
+    ] {
+        exit.observe(observation).map_err(|rejected| format!("{:?}", rejected.reason))?;
+    }
+    exit.normal_close_request().ok_or_else(|| "Actual exited request missing".into())
+}
+/// A stated close is no ground to begin the coordinator's own shutdown: a desktop that fails
+/// after stating it still owes its report. Only its attributed deliberate exit is.
+#[test]
+fn a_stated_close_starts_no_shutdown_until_its_desktop_exited_as_stated() -> Result<()> {
+    let stated = actual_request(1, 10)?;
+    assert!(!stated.exited());
+    assert!(requested_role(stated.run(), Some(stated)).is_none());
+    let exited = exited_request(1, 10)?;
+    assert!(exited.exited());
+    assert_eq!(
+        original_budget([requested_role(exited.run(), Some(exited))].into_iter(), None),
+        Some(exited.budget())
+    );
+    Ok(())
+}
 #[test]
 fn accepted_last_window_close_starts_shutdown_before_background_retirement() -> Result<()> {
-    let first = actual_request(1, 10)?;
-    let second = actual_request(2, 30)?;
+    let first = exited_request(1, 10)?;
+    let second = exited_request(2, 30)?;
     assert_eq!(
         original_budget([requested_role(first.run(), Some(first))].into_iter(), None),
         Some(first.budget())

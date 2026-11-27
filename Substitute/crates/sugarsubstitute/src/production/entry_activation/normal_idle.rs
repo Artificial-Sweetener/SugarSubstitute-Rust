@@ -165,9 +165,12 @@ impl ProductionActivation {
     }
 }
 
-/// A matching accepted request authorizes cleanup, never disposal or native retirement.
+/// A matching accepted request whose process has exited as it stated authorizes cleanup, never
+/// disposal or native retirement. The stated intent alone does not: a desktop that fails after
+/// stating a deliberate close still owes its report, which a shutdown already begun cannot
+/// collect or present.
 fn requested_role(run: RunKey, request: Option<DesktopCloseRequest>) -> Option<Role> {
-    let request = request.filter(|request| request.run() == run)?;
+    let request = request.filter(|request| request.run() == run && request.exited())?;
     Some(Role::Normal { budget: request.budget(), retired: false })
 }
 
