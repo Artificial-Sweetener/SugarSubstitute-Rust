@@ -209,3 +209,51 @@ test('a chosen device the host cannot use stays selected and says so', () => {
   // A stored value that is not bounded text reads as no choice.
   expect(new CanvasRendererSettings(comfy('x'.repeat(65)).app).read()).toBe('default');
 });
+
+test('what uses the canvas waits until the host has answered, and never for a link that ended', () => {
+  const preferences = {
+    read: () => 'cpu',
+    subscribe: () => () => undefined,
+    present: () => undefined,
+    dispose: () => undefined,
+  };
+  const fail = (error: unknown): never => {
+    throw error;
+  };
+  const host = channel();
+  const link = new HostCanvasRendererLink(host.transport, preferences, fail);
+  link.start();
+  const ran: string[] = [];
+  link.afterStated(() => ran.push('first'));
+  // The preference is on its way; only the host's state proves it arrived.
+  expect(ran).toEqual([]);
+  host.host({ ...envelope, type: 'state', revision: 1, active: 'cpu', fallback: '', choices: [] });
+  expect(ran).toEqual(['first']);
+  link.afterStated(() => ran.push('later'));
+  expect(ran).toEqual(['first', 'later']);
+
+  // A link that ends before any answer keeps nothing waiting.
+  const silent = channel();
+  const ended = new HostCanvasRendererLink(silent.transport, preferences, fail);
+  ended.start();
+  ended.afterStated(() => ran.push('released'));
+  ended.dispose();
+  expect(ran.at(-1)).toBe('released');
+
+  // Nor does one whose transport refuses the preference.
+  const reported: unknown[] = [];
+  const broken = new HostCanvasRendererLink(
+    {
+      session,
+      send: () => {
+        throw new Error('closed');
+      },
+      subscribe: () => () => undefined,
+    },
+    preferences,
+    (error) => void reported.push(error),
+  );
+  broken.start();
+  broken.afterStated(() => ran.push('unsent'));
+  expect([ran.at(-1), reported.length]).toEqual(['unsent', 1]);
+});

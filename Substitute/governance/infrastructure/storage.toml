@@ -4345,7 +4345,7 @@ rationale = "An owned temporary session directory is inspected for saved archive
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:428b48e888a4a32b119d5b53c553fc76bd49d1882585d7bd46a727205d46e635"
+source_sha256 = "sha256:31dbf371d11412b3fcac0669cd6084d00036b91e61557bd9822810cf63105dde"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary cache anchors exercise the embedded canvas lifetime without accessing user storage."

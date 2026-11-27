@@ -41,13 +41,12 @@ impl<B: StartupBackend> StartupHost<B> {
         }
     }
 
-    /// Queue the canvas's device state for a watching page once its adapters are known.
+    /// Queue the canvas's device state for a watching page whenever it has not seen it.
     pub(super) fn present_canvas_renderer(&mut self) {
         if self.closing {
             return;
         }
-        let Some(status) = self.canvas.as_ref().and_then(canvas::EmbeddedCanvas::renderer_status)
-        else {
+        let Some(status) = self.canvas.as_ref().map(canvas::EmbeddedCanvas::renderer_status) else {
             return;
         };
         if let Err(error) = self.canvas_renderer.present(&status) {

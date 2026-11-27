@@ -170,10 +170,10 @@ fn an_armed_canvas_starts_with_the_device_its_page_states_and_keeps_it()
         let stored = if stated == Some(card) { EmbeddedGpuPolicy::Cpu } else { card };
         canvas.arm(client.clone(), "en", stored)?;
         assert_eq!(canvas.session.is_none(), waits);
-        assert!(
-            canvas.renderer_status().is_none(),
-            "nothing is offered before adapters are listed"
-        );
+        // Before the session exists the status is the device it will start with.
+        if waits {
+            assert_eq!(canvas.renderer_status().active, stored.value());
+        }
         canvas.prefer_renderer(stated)?;
         let requested =
             canvas.session.as_ref().ok_or("Canvas session absent")?.requested_renderer();
