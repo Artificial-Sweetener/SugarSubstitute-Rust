@@ -207,7 +207,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Act
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_export/operation/tests/support.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:bef317183da8ca31162e93165666928e3ab93b809019787082977bc3fdfcb925"
+source_sha256 = "sha256:f878bc2672a4fd585f0f012b9e0c86a3f85584fc617c1e639e04e325fd17f630"
 capabilities = ["std::fs::create_dir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify actual receiving files through central finite main/cleanup workers. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

@@ -13,7 +13,7 @@ pub static ZH_HANS: ReportMessages = ReportMessages {
     restart: "重新启动 SugarSubstitute",
     restart_unavailable: "无法准备重新启动。事件记录仍保存在本地。",
     include_dump: "包含内存快照（帮助我们找到原因）",
-    dump_warning: "内存快照可能包含密码或其他私人信息。",
+    dump_warning: "快照中会移除你的帐户名、个人资料文件夹、环境变量和密码。",
     save_title: "保存报告",
     update_save_title: "导出更新报告",
     text_filter: "文本报告 (*.txt)",

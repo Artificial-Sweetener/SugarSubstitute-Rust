@@ -13,7 +13,7 @@ pub static JA: ReportMessages = ReportMessages {
     restart: "SugarSubstitute を再起動",
     restart_unavailable: "再起動の準備ができませんでした。インシデントは引き続きローカルに保存されています。",
     include_dump: "メモリのスナップショットを含める（原因の特定に役立ちます）",
-    dump_warning: "メモリのスナップショットには、パスワードやその他の個人情報が含まれる場合があります。",
+    dump_warning: "スナップショットからは、アカウント名、プロファイル フォルダー、環境変数、パスワードが削除されます。",
     save_title: "レポートを保存",
     update_save_title: "アップデートレポートをエクスポート",
     text_filter: "テキストレポート (*.txt)",

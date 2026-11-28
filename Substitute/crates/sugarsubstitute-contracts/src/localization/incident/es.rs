@@ -13,7 +13,7 @@ pub static ES: ReportMessages = ReportMessages {
     restart: "Reiniciar SugarSubstitute",
     restart_unavailable: "No se pudo preparar el reinicio. El incidente sigue guardado localmente.",
     include_dump: "Incluir una instantánea de memoria (nos ayuda a encontrar la causa)",
-    dump_warning: "Una instantánea de memoria puede contener contraseñas u otra información privada.",
+    dump_warning: "De la instantánea se eliminan tu nombre de cuenta, tu carpeta de perfil, las variables de entorno y las contraseñas.",
     save_title: "Guardar el informe",
     update_save_title: "Exportar informe de actualización",
     text_filter: "Informe de texto (*.txt)",

@@ -245,8 +245,9 @@ pub(super) fn export(
         .submit_report_export(&main_scope, main_spec, &permit, move |context| {
             let admission =
                 main_client.report_export_admission(&context).map_err(io::Error::other)?;
-            let operation = ReportExportOperation::new(admission, intent, tracked, None)
-                .map_err(|failure| io::Error::other(failure.0))?;
+            let operation =
+                ReportExportOperation::new(admission, intent, tracked, None, Default::default())
+                    .map_err(|failure| io::Error::other(failure.0))?;
             let mut shared =
                 main_shared.lock().map_err(|_| io::Error::other("export owner poisoned"))?;
             *shared = Some(operation);

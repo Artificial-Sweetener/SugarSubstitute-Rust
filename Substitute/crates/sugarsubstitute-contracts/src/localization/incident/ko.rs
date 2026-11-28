@@ -13,7 +13,7 @@ pub static KO: ReportMessages = ReportMessages {
     restart: "SugarSubstitute 다시 시작",
     restart_unavailable: "다시 시작을 준비하지 못했습니다. 사고 기록은 로컬에 계속 저장되어 있습니다.",
     include_dump: "메모리 스냅샷 포함(원인을 찾는 데 도움이 됩니다)",
-    dump_warning: "메모리 스냅샷에는 비밀번호나 기타 개인 정보가 포함될 수 있습니다.",
+    dump_warning: "스냅샷에서 계정 이름, 프로필 폴더, 환경 변수, 비밀번호가 제거됩니다.",
     save_title: "보고서 저장",
     update_save_title: "업데이트 보고서 내보내기",
     text_filter: "텍스트 보고서 (*.txt)",

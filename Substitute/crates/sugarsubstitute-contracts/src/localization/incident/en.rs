@@ -13,7 +13,7 @@ pub static EN: ReportMessages = ReportMessages {
     restart: "Restart SugarSubstitute",
     restart_unavailable: "Restart could not be prepared. The incident remains stored locally.",
     include_dump: "Include a memory snapshot (helps us find the cause)",
-    dump_warning: "A memory snapshot can contain passwords or other private information.",
+    dump_warning: "Your account name, profile folder, environment variables and passwords are removed from the snapshot.",
     save_title: "Save the report",
     update_save_title: "Export update report",
     text_filter: "Text report (*.txt)",
