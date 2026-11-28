@@ -24,7 +24,7 @@ export class ComfyDesktopDocumentAdoption {
      *
      * Returns whether the tab changed. A tab Comfy is opening for the person is left to that load.
      */
-    async adopt(document, context, capturedAt, current) {
+    async adopt(document, context, capturedAt, current, pythonImport = false) {
         const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
         if (!isRecord(workflow) || workflow.isLoading === true)
             return false;
@@ -34,13 +34,22 @@ export class ComfyDesktopDocumentAdoption {
             await invoke(workflow, 'load');
             assertCurrent(current);
         }
-        if (this.options.documents.capture(context, 0).graphJson === document.graphJson)
+        const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
+        if (sameGraph) {
+            if (pythonImport && isRecord(workflow.changeTracker)) {
+                workflow.changeTracker.initialState = parseGraph(document.baselineGraphJson ?? document.graphJson);
+                workflow.isModified = document.dirty;
+            }
             return false;
+        }
         const draft = this.options.draftTimes(text(workflow.path) ?? '');
-        if (draft === 'unreadable')
+        if (draft === 'unreadable' && !pythonImport)
             return false;
         const saved = workflow.isTemporary === true ? null : time(workflow.lastModified);
-        if (capturedAt <= Math.max(draft ?? -Infinity, saved ?? -Infinity))
+        // Imported project files acquire their destination modification time after Python saved the draft.
+        if (!pythonImport &&
+            typeof draft !== 'string' &&
+            capturedAt <= Math.max(draft ?? -Infinity, saved ?? -Infinity))
             return false;
         const graph = parseGraph(document.graphJson);
         const view = { scale: document.view.scale, offset: [document.view.x, document.view.y] };

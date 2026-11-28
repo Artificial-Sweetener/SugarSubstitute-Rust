@@ -73,6 +73,25 @@ test('a draft Comfy kept after the checkpoint was captured stays, and so does a 
   f.dispose();
 });
 
+test('a freshly copied Python project reopens with its unsaved edits and original baseline', async () => {
+  const { f, tabs, saved } = await reopenedOlder(1);
+  const [named] = tabs;
+  if (!named) throw new Error('Expected the saved workflow.');
+  named.lastModified = f.checkpoint.capturedAt + 100;
+  const checkpoint = { ...f.checkpoint, producer: 'SugarSubstitute/Python 0.28.0' };
+  await f.runtime.materialize(checkpoint, new DesktopSessionCancellation());
+  const doc = checkpoint.entries[0]!.document;
+  expect(named.changeTracker?.activeState).toEqual(saved[0]);
+  expect(named.changeTracker?.initialState).toEqual(
+    JSON.parse(doc.baselineGraphJson ?? doc.graphJson),
+  );
+  expect(named.isModified).toBe(doc.dirty);
+  expect(f.host.workflow.openWorkflows).toEqual(tabs);
+  expect(f.host.workflow.activeWorkflow).toBe(named);
+  expect(f.errors).toEqual([]);
+  f.dispose();
+});
+
 test('a draft older than the checkpoint does not keep its tab, whichever tab Comfy showed', async () => {
   const { f, tabs, saved, restore } = await reopenedOlder(1);
   f.setDraftTimes(() => f.checkpoint.capturedAt - 1);

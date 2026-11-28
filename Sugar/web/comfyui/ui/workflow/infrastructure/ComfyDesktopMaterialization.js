@@ -46,7 +46,7 @@ export class ComfyDesktopMaterialization {
                 const context = contexts.get(entry.id);
                 if (!context)
                     continue;
-                if (await this.options.adoption.adopt(entry.document, context, checkpoint.capturedAt, current))
+                if (await this.options.adoption.adopt(entry.document, context, checkpoint.capturedAt, current, checkpoint.producer.startsWith('SugarSubstitute/Python ')))
                     adopted = true;
                 this.options.assertCurrent(cancellation);
             }
