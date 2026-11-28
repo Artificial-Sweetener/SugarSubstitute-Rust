@@ -24,7 +24,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:2eb765a8b897087e68cefe06e90221f64c4e9ff109e0c477d2c22af72d98707d"
+source_sha256 = "sha256:4de76bf7be4915ba07819b8a544e798116637ba117dcbaa48fb49c893c553476"
 disposition = "routing"
 rationale = "Process-global supported subscriber and original diagnostic failure health."
 
@@ -38,7 +38,7 @@ rationale = "An isolated counting subscriber observes focus changes on private-d
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/cause_chain_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:04fead67f27cf219c424a2c7eb04c8463f3b4982992242fbb46c5994f7cd73ff"
+source_sha256 = "sha256:6351d193ab49e963fb3cc311edc623222ecef06dd677294f365f33f7a4571eee"
 disposition = "fixture"
 rationale = "An isolated formatter captures one fatal event to prove its cause chain stays readable while sensitive links and the free-form failure field stay redacted; runtime routing is unchanged."
 

@@ -130,7 +130,8 @@ fn startup_diagnostic_preserves_nested_causes_and_bounds_cyclic_sources()
         Box::new(ConstructorFailure),
     );
     let diagnostic = format!("{:?}", FailureDisplay(&original));
-    assert!(diagnostic.contains("caused by: Original child construction failure"));
+    // The execution error already ends with its cause, so the cause is shown once.
+    assert_eq!(diagnostic.matches("Original child construction failure").count(), 1);
     let cyclic = format!("{:?}", FailureDisplay(&CyclicCause));
     assert_eq!(cyclic.matches("native operation failed").count(), 16);
     assert!(cyclic.ends_with("further causes retained"));
@@ -144,6 +145,21 @@ fn startup_diagnostic_preserves_nested_causes_and_bounds_cyclic_sources()
     let diagnostic = format!("{:?}", FailureDisplay(&configuration));
     assert!(!diagnostic.contains("retained-config-secret"));
     assert!(!diagnostic.contains("unrecognized"));
+    // A wrapper that writes `operation: cause` and names that cause as its source shows it once.
+    #[derive(Debug)]
+    struct Wrapper(ConstructorFailure);
+    impl fmt::Display for Wrapper {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(f, "headless_activity: {}", self.0)
+        }
+    }
+    impl Error for Wrapper {
+        fn source(&self) -> Option<&(dyn Error + 'static)> {
+            Some(&self.0)
+        }
+    }
+    let wrapped = format!("{:#?}", FailureDisplay(&Wrapper(ConstructorFailure)));
+    assert_eq!(wrapped, format!("headless_activity: {ConstructorFailure}"));
     for (cause, expected) in [
         (EntryTransportError::Closed, "Closed"),
         (EntryTransportError::InvalidDeadline, "InvalidDeadline"),

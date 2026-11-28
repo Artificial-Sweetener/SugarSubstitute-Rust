@@ -10,6 +10,13 @@ const BYTES: usize = 1024;
 const SEPARATOR: &str = "; caused by: ";
 const REDACTED: &str = "[redacted]";
 
+/// Whether `link` only repeats the end of the link before it, as a wrapper does that writes
+/// `operation: cause` and also names that cause as its source. Such a link is left out; the chain
+/// continues with its own source.
+pub(crate) fn repeats(previous: &str, link: &str) -> bool {
+    !link.is_empty() && previous.len() > link.len() && previous.ends_with(link)
+}
+
 /// Display an error and its sources for a `cause_chain` field.
 ///
 /// Each link stays readable: the person's folder, account names, credentials and the login or
@@ -22,9 +29,17 @@ impl fmt::Display for CauseChain<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut written = 0;
         let mut current = Some(self.0);
-        for depth in 0..LINKS {
+        let mut previous = String::new();
+        let (mut depth, mut skipped) = (0, 0);
+        while depth < LINKS {
             let Some(cause) = current else { return Ok(()) };
             let text = cause.to_string();
+            if depth != 0 && skipped < LINKS && repeats(&previous, &text) {
+                skipped += 1;
+                current = cause.source();
+                continue;
+            }
+            depth += 1;
             let scrubbed;
             let link = match super::fields::projection("cause_chain", &text) {
                 super::fields::Projection::Keep => &text,
@@ -34,7 +49,7 @@ impl fmt::Display for CauseChain<'_> {
                 }
                 super::fields::Projection::Withhold => REDACTED,
             };
-            let separator = if depth == 0 { "" } else { SEPARATOR };
+            let separator = if depth == 1 { "" } else { SEPARATOR };
             let available = BYTES.saturating_sub(written + separator.len());
             if link.len() > available {
                 let end = (0..=available.saturating_sub(3))
@@ -52,6 +67,7 @@ impl fmt::Display for CauseChain<'_> {
             {
                 return Ok(());
             }
+            previous = text;
             current = cause.source();
         }
         let mut deeper = 0_usize;

@@ -11,7 +11,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
     },
 };
-mod cause_chain;
+pub(crate) mod cause_chain;
 mod fields;
 mod queue;
 pub(crate) mod tail;
