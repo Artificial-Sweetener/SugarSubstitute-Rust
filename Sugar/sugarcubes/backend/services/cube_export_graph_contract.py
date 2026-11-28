@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Container, Collection, Mapping, Sequence
 from typing import Any
 
 from ...exporter.graph import CubeAnalysis
@@ -292,7 +292,7 @@ def collect_selected_cube_subgraph_contract_violations(
 
 def collect_missing_node_class_types(
     class_types: Collection[str],
-    node_class_mappings: Mapping[str, Any],
+    node_class_mappings: Container[object],
 ) -> list[str]:
     """Return sorted class types missing from the active Comfy registry."""
 

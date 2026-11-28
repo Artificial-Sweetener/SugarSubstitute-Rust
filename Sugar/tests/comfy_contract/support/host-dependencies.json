@@ -4292,10 +4292,7 @@
     "host import target folder_paths"
   ],
   "sugarcubes/backend/comfy_node_registry.py": [
-    "dynamic attribute getattr(module, 'NODE_CLASS_MAPPINGS', None)",
-    "dynamic attribute getattr(module, '__file__', None)",
-    "dynamic host import nodes",
-    "host import target nodes"
+    "dynamic attribute getattr(module, '__file__', None)"
   ],
   "sugarcubes/backend/queue_order_routes.py": [
     "dynamic attribute getattr(getattr(server, 'PromptServer', None), 'instance', None)",
@@ -4314,10 +4311,7 @@
     "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
   ],
   "sugarcubes/backend/self_update/comfy_start.py": [
-    "dynamic attribute getattr(server, 'start_multi_address', None)",
-    "dynamic attribute getattr(sys.modules.get('nodes'), 'NODE_CLASS_MAPPINGS', None)",
-    "dynamic host import nodes",
-    "host import target nodes"
+    "dynamic attribute getattr(server, 'start_multi_address', None)"
   ],
   "sugarcubes/comfy/image_metadata.py": [
     "dynamic attribute getattr(arguments, 'disable_metadata', False)",
@@ -4336,6 +4330,13 @@
     "host directory getter get_temp_directory",
     "host directory getter get_user_directory",
     "host import target folder_paths"
+  ],
+  "sugarcubes/comfy/node_registry.py": [
+    "dynamic attribute getattr(module, 'NODE_DISPLAY_NAME_MAPPINGS', {})",
+    "dynamic host import nodes",
+    "host import target nodes",
+    "host node registry NODE_CLASS_MAPPINGS",
+    "host node registry NODE_DISPLAY_NAME_MAPPINGS"
   ],
   "sugarcubes/danbooru/integration.py": [
     "dynamic attribute getattr(instance, 'app', None)",
@@ -4371,19 +4372,14 @@
     "dynamic attribute getattr(instance, 'prompt_queue', None)",
     "dynamic attribute getattr(instance, 'routes', None)",
     "dynamic attribute getattr(prompt_server, 'instance', prompt_server)",
-    "dynamic attribute getattr(sys.modules.get('nodes'), 'NODE_CLASS_MAPPINGS', None)",
     "dynamic host import execution",
-    "dynamic host import nodes",
-    "host import target execution",
-    "host import target nodes"
+    "host import target execution"
   ],
   "sugarcubes/execution/spatial_probe_service.py": [
     "host member self._execution.run"
   ],
   "sugarcubes/exporter/definition_snapshot.py": [
     "dynamic attribute getattr(internal_module, '_ComfyNodeInternal', None)",
-    "dynamic attribute getattr(nodes_module, 'NODE_CLASS_MAPPINGS')",
-    "dynamic attribute getattr(nodes_module, 'NODE_DISPLAY_NAME_MAPPINGS', {})",
     "dynamic attribute getattr(obj_class, 'API_NODE', None)",
     "dynamic attribute getattr(obj_class, 'CATEGORY', 'sd')",
     "dynamic attribute getattr(obj_class, 'DEPRECATED', False)",
@@ -4397,11 +4393,8 @@
     "dynamic attribute getattr(obj_class, 'RETURN_NAMES', None)",
     "dynamic attribute getattr(obj_class, 'RETURN_TYPES', ())",
     "dynamic attribute getattr(obj_class, '__module__', 'nodes')",
-    "dynamic attribute hasattr(nodes_module, 'NODE_CLASS_MAPPINGS')",
     "dynamic host import comfy_api.internal",
-    "dynamic host import nodes",
-    "host import target comfy_api.internal",
-    "host import target nodes"
+    "host import target comfy_api.internal"
   ],
   "sugarcubes/frontend_assets.py": [
     "dynamic attribute getattr(instance, 'app', None)",
@@ -4411,9 +4404,6 @@
     "dynamic attribute getattr(constructor, 'INPUT_TYPES', None)",
     "dynamic attribute getattr(import_module('torch'), 'Tensor', None)",
     "dynamic attribute getattr(loader, 'load_image', None)",
-    "dynamic attribute getattr(nodes, 'NODE_CLASS_MAPPINGS', None)",
-    "dynamic host import nodes",
-    "host import target nodes",
     "host protocol _ImageLoader.load_image(self, image: str)",
     "host protocol _Tensor.cpu(self)",
     "host protocol _Tensor.detach(self)",
@@ -4426,11 +4416,8 @@
     "dynamic attribute getattr(candidate, 'INPUT_IS_LIST', False)",
     "dynamic attribute getattr(candidate, 'INPUT_TYPES', None)",
     "dynamic attribute getattr(candidate, 'RETURN_TYPES', None)",
-    "dynamic attribute getattr(import_module('nodes'), 'NODE_CLASS_MAPPINGS', None)",
     "dynamic attribute getattr(result, 'expand', None)",
     "dynamic attribute getattr(result, 'result', None)",
-    "dynamic host import nodes",
-    "host import target nodes",
     "host protocol _Node.INPUT_TYPES(self)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py": [
@@ -4507,13 +4494,10 @@
     "host import target comfy_execution.utils.get_executing_context"
   ],
   "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": [
-    "dynamic attribute getattr(module, 'NODE_CLASS_MAPPINGS', None)",
     "dynamic attribute getattr(node, 'INPUT_TYPES', None)",
     "dynamic attribute getattr(node, 'OUTPUT_NODE', False)",
     "dynamic attribute getattr(node, 'RETURN_TYPES', None)",
-    "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)",
-    "dynamic host import nodes",
-    "host import target nodes"
+    "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)"
   ],
   "sugarcubes/output_saving/infrastructure/runtime.py": [
     "dynamic host import folder_paths",

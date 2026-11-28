@@ -37,6 +37,7 @@ from .comfy_spatial_probe import ComfySpatialProbe, SpatialNativeQueue
 from .models import ApiPrompt
 from .spatial_probe_graph import SpatialProbeGraph
 from .spatial_probe_registry import SpatialProbeRegistry
+from ..comfy.node_registry import installed_nodes_module, registered_classes
 from .spatial_probe_service import SpatialProbeService
 from .spatial_probe_values import SpatialFieldTarget
 
@@ -47,8 +48,8 @@ _MAX_BYTES = 8 * 1024 * 1024
 
 def _registry() -> Mapping[str, object]:
     """Read the active registry lazily after all normal custom nodes are registered."""
-    value: object = getattr(sys.modules.get("nodes"), "NODE_CLASS_MAPPINGS", None)
-    if not isinstance(value, Mapping):
+    value = registered_classes(installed_nodes_module())
+    if value is None:
         raise RuntimeError("The active Comfy node registry is unavailable.")
     return {key: item for key, item in value.items() if isinstance(key, str)}
 
@@ -237,7 +238,9 @@ def install_spatial_probe_handlers(
             except Exception:
                 # Native installed schema and execution providers can raise arbitrary host exceptions here.
                 _logger.exception("Spatial probe native boundary failed")
-                return json_error("The native spatial probe is unavailable.", status=500)
+                return json_error(
+                    "The native spatial probe is unavailable.", status=500
+                )
 
         return run
 

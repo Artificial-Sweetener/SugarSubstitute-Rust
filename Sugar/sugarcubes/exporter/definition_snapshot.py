@@ -22,6 +22,11 @@ import re
 from copy import deepcopy
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from ..comfy.node_registry import (
+    optional_nodes_module,
+    probed_definition_class,
+    registered_display_name,
+)
 from ..cube_model.picker_fields import compact_picker_field_spec
 from .graph import Graph
 
@@ -138,14 +143,10 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
     """Resolve a node definition through the live Comfy registry when available."""
 
     nodes_module, comfy_node_internal_type = _load_comfy_runtime()
-    if nodes_module is None or not hasattr(nodes_module, "NODE_CLASS_MAPPINGS"):
+    if nodes_module is None:
         return None
 
-    mapping = getattr(nodes_module, "NODE_CLASS_MAPPINGS")
-    if not isinstance(mapping, Mapping):
-        return None
-
-    obj_class = mapping.get(class_type)
+    obj_class = probed_definition_class(nodes_module, class_type)
     if obj_class is None:
         return None
 
@@ -195,11 +196,7 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
         info["output_name"] = info["output"]
 
     info["name"] = class_type
-    display_map = getattr(nodes_module, "NODE_DISPLAY_NAME_MAPPINGS", {})
-    if isinstance(display_map, Mapping) and class_type in display_map:
-        info["display_name"] = display_map[class_type]
-    else:
-        info["display_name"] = class_type
+    info["display_name"] = registered_display_name(nodes_module, class_type)
 
     description = getattr(obj_class, "DESCRIPTION", "")
     info["description"] = description if isinstance(description, str) else ""
@@ -232,10 +229,7 @@ def _load_comfy_runtime() -> Tuple[Any, Any]:
     if _COMFY_RUNTIME_RESOLVED:
         return _COMFY_NODES_MODULE, _COMFY_NODE_INTERNAL_TYPE
 
-    try:
-        _COMFY_NODES_MODULE = importlib.import_module("nodes")
-    except (ImportError, ModuleNotFoundError):
-        _COMFY_NODES_MODULE = None
+    _COMFY_NODES_MODULE = optional_nodes_module()
 
     try:
         internal_module = importlib.import_module("comfy_api.internal")

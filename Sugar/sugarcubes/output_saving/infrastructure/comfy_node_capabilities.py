@@ -19,8 +19,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
-import sys
 
+from ...comfy.node_registry import installed_nodes_module, registered_classes
 from ..domain.run_plan import SourceKind
 from ..domain.saver_contract import ImageSaverContract
 
@@ -32,9 +32,9 @@ class ComfySavingNodeCapabilities:
 
     def catalog(self) -> list[dict[str, object]]:
         """Identify supported and native-only image outputs explicitly for management controls."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        if not isinstance(mappings, Mapping):
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        if mappings is None:
             return []
         statuses: list[dict[str, object]] = []
         for name in mappings:
@@ -55,9 +55,9 @@ class ComfySavingNodeCapabilities:
 
     def qualified_class(self, name: str) -> ImageSaverContract | None:
         """Require exact built-ins or explicit custom-author delegation before sink replacement."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        node: object = mappings.get(name) if isinstance(mappings, Mapping) else None
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        node: object = mappings.get(name) if mappings is not None else None
         if (
             node is None
             or getattr(node, "RETURN_TYPES", None) != ("IMAGE",)
@@ -96,9 +96,9 @@ class ComfySavingNodeCapabilities:
 
     def image_output_class(self, name: str) -> bool:
         """Identify unmanaged image-output surfaces while leaving all their native side effects intact."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        node: object = mappings.get(name) if isinstance(mappings, Mapping) else None
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        node: object = mappings.get(name) if mappings is not None else None
         if node is None or getattr(node, "OUTPUT_NODE", False) is not True:
             return False
         return bool(self._image_inputs(name, node))

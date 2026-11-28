@@ -24,10 +24,11 @@ import argparse
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, Sequence
+from typing import Sequence
 
 
 from .characterization import test_declarations
+from .observation import Touch
 
 
 @dataclass(frozen=True)
@@ -38,22 +39,6 @@ class OwnedInteraction:
     owner: str
     behavior: str
     fixtures: tuple[str, ...]
-
-
-class HostObservation(Protocol):
-    """The location and dependency reported by a language-specific source scanner."""
-
-    @property
-    def path(self) -> str: ...
-
-    @property
-    def line(self) -> int: ...
-
-    @property
-    def kind(self) -> str: ...
-
-    @property
-    def assumption(self) -> str: ...
 
 
 def legacy_sites(document: dict[str, object]) -> set[tuple[str, str]]:
@@ -104,7 +89,7 @@ def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -
 
 
 def verify_ownership(
-    policy: Path, entries: Sequence[HostObservation]
+    policy: Path, entries: Sequence[Touch]
 ) -> dict[str, OwnedInteraction]:
     """Return reviewed dependency owners or reject bypasses, overlapping claims and stale rules."""
     document = tomllib.loads(policy.read_text(encoding="utf-8"))
@@ -114,7 +99,7 @@ def verify_ownership(
     claims: dict[str, OwnedInteraction] = {}
     prerequisites: set[tuple[str, str]] = set()
     names: set[str] = set()
-    observed: dict[str, list[HostObservation]] = defaultdict(list)
+    observed: dict[str, list[Touch]] = defaultdict(list)
     for entry in entries:
         observed[f"{entry.kind} {entry.assumption}"].append(entry)
     problems = []

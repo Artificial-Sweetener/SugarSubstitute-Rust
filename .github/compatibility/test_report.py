@@ -37,6 +37,12 @@ from members import changed_members
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
 
+    def test_firefox_native_renderer_reports_reason_independently_of_probe_port(self) -> None:
+        heading = "Error: page.evaluate: Comfy frontend module discovery exceeded its bounded fetch count."
+        for port in (62109, 62798):
+            trace = f"NativeRendererCompatibilityError@http://127.0.0.1:{port}/ComfyRuntimeModuleLoader.js:47:9"
+            self.assertEqual(observed_difference(f"{heading}\n{trace}"), heading)
+
     def test_missing_graph_member_locates_its_consumers(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

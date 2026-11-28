@@ -24,7 +24,11 @@ import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from tools.compatibility.consumers import direct_consumers, module_key
+from tools.compatibility.consumers import (
+    direct_consumers,
+    downstream_consumers,
+    module_key,
+)
 from tools.testing.policy import load_test_policy
 from tools.testing.selection import TestSelectionError, authored_path, select_paths
 
@@ -63,6 +67,17 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
         )
     )
     imported_by = direct_consumers(root, scope)
+    activation_edges = frozenset(
+        (module_key(dependency), entrypoint)
+        for contract in contracts
+        if "activation_edge" in contract
+        for dependency, entrypoint in [contract["activation_edge"]]
+    )
+    for dependency, entrypoint in activation_edges:
+        if entrypoint not in imported_by.get(dependency, set()):
+            broad.append(
+                f"Installed-host activation changed: {dependency} in {entrypoint}"
+            )
     for path in sorted(set(paths)):
         if not path.startswith("Sugar/"):
             broad.append(f"Repository change: {path}")
@@ -75,14 +90,21 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             continue
         groups.update(group.name for group in selection.groups)
         areas.update(group.area for group in selection.groups)
-        module = module_key(authored_path(relative))
+        source = authored_path(relative)
+        if any(
+            module_key(source) == target or source == entry
+            for target, entry in activation_edges
+        ):
+            broad.append(f"Installed-host activation changed: {source}")
         callers: set[str] = set()
-        for caller in imported_by.get(module, set()):
+        for caller in downstream_consumers(
+            source, imported_by, activation_edges=activation_edges
+        ):
             owners = {area.name for area in policy.areas if area.owns(caller)}
             callers.update(owners or {"unclassified"})
         if callers - {group.area for group in selection.groups}:
             broad.append(
-                f"Shared dependency {relative} is imported by {', '.join(sorted(callers))}"
+                f"Shared dependency {relative} reaches {', '.join(sorted(callers))}"
             )
         if (
             not selection.groups

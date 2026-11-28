@@ -51,6 +51,7 @@ repair = "Trace the host menu hook, active canvas and selection object and check
 [[contract]]
 id = "native-dimension-actions"
 test = "projected dimension menu swaps both native field values"
+activation_edge = ["frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui.ts"]
 owners = ["frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts"]
 assumption = "A right click on an actual projected scalar field opens the dimension actions. Swapping width and height writes both native widget values and updates the mounted controls."
 repair = "Inspect field metadata, the native card target and pointer route before checking the two field write callbacks and refreshed values."
@@ -86,7 +87,7 @@ repair = "Check native userdata URL decoding, conflict statuses and the user-fol
 [[contract]]
 id = "output-capabilities"
 test = "output management recognizes native save and preview nodes"
-owners = ["sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py", "sugarcubes/backend/routes.py"]
+owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py", "sugarcubes/backend/routes.py"]
 assumption = "The two native image output nodes expose an IMAGE input called images, and output policy classifies them for managed saves and previews."
 repair = "Compare object_info with the installed output capability adapter, including the output-node flag, input key and native image type."
 
@@ -149,7 +150,7 @@ repair = "Check setting delivery, inspect the live native node DOM on both trans
 [[contract]]
 id = "native-image-inputs"
 test = "preview preserves the selected channel and dimensions after upload"
-owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
+owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
 assumption = "Comfy resolves annotated input filenames and LoadImage or LoadImageMask returns native tensors with the expected axes and alpha convention."
 repair = "Compare /upload/image with the decoded preview. Inspect the object-info schema, the host loader method, channel mapping, and the resulting PNG pixel values."
 

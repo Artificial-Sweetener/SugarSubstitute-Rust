@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Container, Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Optional
 
@@ -42,7 +42,7 @@ from .cube_save_target_planner import CubeSaveTargetPlanner
 from .local_flavor_service import LocalFlavorService
 
 _logger = logging.getLogger(__name__)
-NodeClassMappingsProvider = Callable[[], Mapping[str, Any]]
+NodeClassMappingsProvider = Callable[[], Container[object]]
 FinalizedDefinitionProvider = Callable[
     [Path, str, Mapping[str, Any]], Mapping[str, Any]
 ]

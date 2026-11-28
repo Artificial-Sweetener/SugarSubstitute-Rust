@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from importlib import import_module
 from typing import Protocol, cast
 
+from ...comfy.node_registry import preview_node_classes
 from .input_preview_settings import InputPreviewSettings, Primitive
 
 
@@ -34,9 +34,9 @@ class _Node(Protocol):
 
 def load_native_mask(file: str, settings: InputPreviewSettings) -> object:
     """Run only a registered unambiguous file-mask source, preserving its own processing semantics."""
-    mapping: object = getattr(import_module("nodes"), "NODE_CLASS_MAPPINGS", None)
+    mapping = preview_node_classes()
     constructor: object = (
-        mapping.get(settings.class_type) if isinstance(mapping, dict) else None
+        mapping.get(settings.class_type) if mapping is not None else None
     )
     if not callable(constructor):
         raise ValueError("The mask loader is not registered.")

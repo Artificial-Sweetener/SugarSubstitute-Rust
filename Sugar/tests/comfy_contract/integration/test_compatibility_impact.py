@@ -78,3 +78,54 @@ def test_adapter_change_selects_each_historical_fixture_from_the_ownership_recor
         for reason in fixtures
     )
     assert any("only_the_selected_directory" in reason.reason for reason in fixtures)
+
+
+def test_indirect_feature_consumers_and_activation_changes_get_all_hosts() -> None:
+    """The model dialog's internal caller reaches prompt editing through another module."""
+    shared = assess(("Sugar/frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts",))
+    assert not shared.representative
+    assert "prompt_editor" in shared.reason
+    for path in (
+        "Sugar/frontend/comfyui/ui.ts",
+        "Sugar/frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
+    ):
+        assert not assess((path,)).representative
+
+
+def test_downstream_inventory_reports_all_paths_once_through_a_cycle() -> None:
+    """Separate direct consumers from every transitive caller without counting the origin."""
+    from tools.compatibility.consumers import downstream_consumers
+
+    graph = {
+        "owner": {"helper.ts"},
+        "helper": {"owner.ts", "feature.ts"},
+        "feature": {"entry.ts"},
+    }
+    assert downstream_consumers("owner.ts", graph) == {
+        "helper.ts",
+        "feature.ts",
+        "entry.ts",
+    }
+    assert downstream_consumers(
+        "owner.ts", graph, activation_edges=frozenset({("feature", "entry.ts")})
+    ) == {"helper.ts", "feature.ts"}
+
+
+def test_native_probe_reaches_the_companion_and_uses_its_connection_contract() -> None:
+    """Keep the native readiness owner connected to its production binary and endpoint type."""
+    from tools.compatibility.consumers import (
+        direct_consumers,
+        downstream_consumers,
+        module_key,
+    )
+    from tools.compatibility.impact import ROOT
+
+    package = "integrations/gimp/companion/src"
+    paths = [p.relative_to(ROOT).as_posix() for p in (ROOT / package).rglob("*.rs")]
+    graph = direct_consumers(ROOT, paths)
+    probe = f"{package}/infrastructure/probe.rs"
+    assert f"{package}/infrastructure.rs" in graph[module_key(probe)]
+    assert f"{package}/main.rs" in downstream_consumers(probe, graph)
+    assert {probe, f"{package}/infrastructure/panel.rs"} <= graph[
+        f"{package}/connection"
+    ]

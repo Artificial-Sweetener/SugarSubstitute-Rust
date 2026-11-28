@@ -2308,6 +2308,7 @@
   "sugarcubes/comfy/__init__.py",
   "sugarcubes/comfy/image_metadata.py",
   "sugarcubes/comfy/media_directories.py",
+  "sugarcubes/comfy/node_registry.py",
   "sugarcubes/cube_model/__init__.py",
   "sugarcubes/cube_model/authored_default_policy.py",
   "sugarcubes/cube_model/cube_identity.py",

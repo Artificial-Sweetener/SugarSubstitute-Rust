@@ -151,8 +151,12 @@ def observed_difference(error: str) -> str:
     """Prefer a measured size, a changed field, or the host error over a generic assertion header."""
     lines = [line.strip() for line in error.splitlines() if line.strip()]
     for line in lines:
-        if "Expected an image" in line or "NativeRendererCompatibilityError" in line:
+        if "Expected an image" in line or "NativeRendererCompatibilityError:" in line:
             return line[:240]
+    if any("NativeRendererCompatibilityError@" in line for line in lines):
+        message = next((line for line in lines if line.startswith("Error: ")), None)
+        if message:
+            return message[:240]
     measurements = [
         line
         for line in lines

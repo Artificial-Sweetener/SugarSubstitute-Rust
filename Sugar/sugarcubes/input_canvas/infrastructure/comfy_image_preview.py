@@ -24,6 +24,7 @@ import numpy as np
 import numpy.typing as npt
 from PIL import Image
 from .comfy_media_path import validate_input_file
+from ...comfy.node_registry import preview_node_classes
 from .input_preview_settings import InputPreviewSettings
 
 
@@ -61,10 +62,9 @@ def native_image_preview(
     if settings.kind != "image" or not 0 <= maximum_size <= 1024:
         raise ValueError("Invalid image source preview settings.")
     validate_input_file(file)
-    nodes = import_module("nodes")
-    mapping: object = getattr(nodes, "NODE_CLASS_MAPPINGS", None)
+    mapping = preview_node_classes()
     constructor: object = (
-        mapping.get(settings.class_type) if isinstance(mapping, dict) else None
+        mapping.get(settings.class_type) if mapping is not None else None
     )
     schema_method: object = getattr(constructor, "INPUT_TYPES", None)
     schema: object = schema_method() if callable(schema_method) else None
@@ -85,7 +85,7 @@ def native_image_preview(
         or metadata.get("image_folder") not in (None, "input", "output", "temp")
     ):
         raise ValueError("The selected field is not a registered image upload source.")
-    core: object = mapping.get("LoadImage") if isinstance(mapping, dict) else None
+    core: object = mapping.get("LoadImage") if mapping is not None else None
     loader: object = core() if callable(core) else None
     if not callable(getattr(loader, "load_image", None)):
         raise RuntimeError("Comfy's source image decoder is unavailable.")

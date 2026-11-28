@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry"]
 
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
@@ -129,6 +129,20 @@ dependencies = ["ARIA landmark Canvas Toolbar", "host selector or token .minimap
 behavior = "Masonry suppresses both the native canvas toolbar and minimap in its graph scope, including late mounts, and restores their native opacity and interaction when it closes."
 fixtures = ["tests/surface/unit/workflow_masonry_graph_reveal.test.ts::suppresses late navigation mounts and restores host opacity priority and inert state"]
 
+[[interaction]]
+name = "Read Comfy's live node class and display registries"
+owner = "sugarcubes/comfy/node_registry.py"
+dependencies = ["host import target nodes", "host node registry NODE_CLASS_MAPPINGS", "host node registry NODE_DISPLAY_NAME_MAPPINGS"]
+behavior = "Startup checks exact registered class identities. Probe requests snapshot string keys. Image and mask previews require a concrete dict. Imports cache the optional module and use native membership. Exports check presence before reading a live Mapping and preserve its display label. Saving matches native identities on the installed module. Export validation rejects a local shadow and overlays the pack's marker classes."
+fixtures = [
+  "tests/comfy_contract/contract/test_node_registry_forms.py::test_loaded_registry_identity_snapshot_and_preview_dictionary",
+  "tests/comfy_contract/contract/test_node_registry_forms.py::test_import_registry_lookups_preserve_lazy_loader_and_membership_semantics",
+  "tests/comfy_contract/contract/test_node_registry_forms.py::test_export_registry_probes_presence_then_reads_the_live_mapping",
+  "tests/backend_api/unit/test_init_helpers.py::test_resolve_active_comfy_node_class_mappings_prefers_host_registry",
+  "tests/backend_api/unit/test_init_helpers.py::test_resolve_active_comfy_node_class_mappings_ignores_local_shadowing",
+  "tests/output_saving/unit/test_comfy_saver_qualification.py::test_explicit_custom_author_contract_qualifies_an_alternate_image_input",
+]
+
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]
 "host import target execution" = [
@@ -141,15 +155,6 @@ fixtures = ["tests/surface/unit/workflow_masonry_graph_reveal.test.ts::suppresse
   "sugarcubes/model_library/infrastructure/comfy_roots.py",
   "sugarcubes/output_saving/infrastructure/runtime.py",
   "sugarcubes_model_roots/__init__.py",
-]
-"host import target nodes" = [
-  "sugarcubes/backend/comfy_node_registry.py",
-  "sugarcubes/backend/self_update/comfy_start.py",
-  "sugarcubes/execution/spatial_probe_http.py",
-  "sugarcubes/exporter/definition_snapshot.py",
-  "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py",
-  "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py",
-  "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py",
 ]
 "host import target server" = [
   "__init__.py",

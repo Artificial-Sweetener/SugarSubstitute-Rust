@@ -26,7 +26,9 @@ import pytest
 from pathlib import Path
 from typing import Any, Iterator
 
-from tools.compatibility.inventory import ROOT, SUPPORT, Touch, backend
+from tools.compatibility.inventory import ROOT, SUPPORT
+from tools.compatibility.observation import Touch
+from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.ownership import check_legacy_growth, verify_ownership
 
 _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
@@ -106,11 +108,21 @@ def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
         "from comfy.model_detection import detect_unet_config",
         "import comfy as cm\ncm.model_detection",
         'import importlib\nimportlib.import_module("comfy.model_detection")',
+        'from importlib import import_module as resolve\nresolve("comfy.model_detection")',
+        'import importlib as loader\nloader.import_module("comfy.model_detection")',
+        'from sys import modules as loaded\nloaded.get("comfy.model_detection")',
+        'import sys as runtime\nruntime.modules["comfy.model_detection"]',
     ):
         other = tmp_path / "consumer.py"
         other.write_text(snippet, encoding="utf-8")
         with pytest.raises(ValueError, match="consumer.py:") as failure:
-            verify_ownership(policy, [*uses, *backend(str(other))])
+            verify_ownership(
+                policy,
+                [
+                    *uses,
+                    *python_observations(str(other), other.read_text(encoding="utf-8")),
+                ],
+            )
         assert f"use {owner}" in str(failure.value)
     with pytest.raises(ValueError, match="no longer implements"):
         verify_ownership(policy, [])
@@ -227,6 +239,28 @@ def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> No
     )
 
 
+def test_live_node_registry_bypasses_are_distinct_from_pack_class_exports(
+    tmp_path: Path,
+) -> None:
+    """Detect access to host mappings through a dynamic key while permitting pack registration."""
+    consumer = tmp_path / "consumer.py"
+    consumer.write_text(
+        "from .nodes import NODE_CLASS_MAPPINGS\n"
+        '__all__ = ["NODE_CLASS_MAPPINGS"]\n'
+        'key = "NODE_CLASS_MAPPINGS"\n'
+        "mapping = getattr(handle, key)\n"
+        "labels = handle.NODE_DISPLAY_NAME_MAPPINGS\n",
+        encoding="utf-8",
+    )
+    assert {
+        (item.line, item.assumption)
+        for item in python_observations(
+            str(consumer), consumer.read_text(encoding="utf-8")
+        )
+        if item.kind == "host node registry"
+    } == {(3, "NODE_CLASS_MAPPINGS"), (5, "NODE_DISPLAY_NAME_MAPPINGS")}
+
+
 def test_host_module_prerequisite_is_scoped_to_the_owner_and_its_operation(
     tmp_path: Path,
 ) -> None:
@@ -249,7 +283,14 @@ def test_host_module_prerequisite_is_scoped_to_the_owner_and_its_operation(
         added = tmp_path / "feature.py"
         added.write_text(snippet, encoding="utf-8")
         with pytest.raises(ValueError, match="use owner.py"):
-            verify_ownership(policy, [module, directory, *backend(str(added))])
+            verify_ownership(
+                policy,
+                [
+                    module,
+                    directory,
+                    *python_observations(str(added), added.read_text(encoding="utf-8")),
+                ],
+            )
     with pytest.raises(ValueError, match="requires a declared"):
         verify_ownership(
             policy,

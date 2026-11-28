@@ -52,3 +52,30 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
     new, _ = python_definitions(tmp_path, entries)
     assert "folder_paths.get_output_directory" not in new
     assert old[setting] != new[setting]
+
+
+def test_upstream_node_registry_change_names_the_owner_and_definition(
+    tmp_path: Path,
+) -> None:
+    """Keep registry removals and native declaration shape changes visible in the report."""
+    source = tmp_path / "nodes.py"
+    source.write_text(
+        "NODE_CLASS_MAPPINGS: dict = {}\nNODE_DISPLAY_NAME_MAPPINGS = {}\n",
+        encoding="utf-8",
+    )
+    owner = "sugarcubes/comfy/node_registry.py"
+    entries = {
+        owner: [
+            "host node registry NODE_CLASS_MAPPINGS",
+            "host node registry NODE_DISPLAY_NAME_MAPPINGS",
+        ]
+    }
+    before, locations = python_definitions(tmp_path, entries)
+    target = "nodes.NODE_CLASS_MAPPINGS"
+    assert locations[target]["sugarSources"] == [owner]
+    assert locations[target]["line"] == 1
+    assert locations[target]["file"] == "nodes.py"
+    source.write_text("NODE_CLASS_MAPPINGS = []\n", encoding="utf-8")
+    after, _ = python_definitions(tmp_path, entries)
+    assert after[target] != before[target]
+    assert "nodes.NODE_DISPLAY_NAME_MAPPINGS" in before.keys() - after.keys()

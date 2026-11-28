@@ -25,218 +25,18 @@ import re
 import subprocess
 import tomllib
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
 from tools.compatibility.ownership_report import write_interface_report
 from tools.compatibility.ownership import verify_ownership
+from tools.compatibility.observation import Touch
+from tools.compatibility.python_inventory import python_observations
 from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORT = ROOT / "tests" / "comfy_contract" / "support"
-HOST_MODULES = {
-    "folder_paths",
-    "comfy",
-    "comfy_api",
-    "comfy_execution",
-    "comfy_extras",
-    "server",
-    "nodes",
-    "execution",
-    "node_helpers",
-    "latent_preview",
-    "comfy_api_nodes",
-    "app",
-}
-HOST_NAMES = {
-    "PromptServer",
-    "ExecutionBlocker",
-    "folder_paths",
-    "prompt_queue",
-    "prompt_server",
-    "_prompt_server",
-    "comfy_execution",
-    "_execution",
-    "node_replace_manager",
-    "NODE_CLASS_MAPPINGS",
-    "folder_names_and_paths",
-}
-
-
-@dataclass(frozen=True, order=True, slots=True)
-class Touch:
-    """Keep the source location independently of its line-number-insensitive review identity."""
-
-    path: str
-    line: int
-    kind: str
-    assumption: str
-    intent: str = ""
-
-
-def named_host_setting(path: str, node: ast.AST) -> Touch | None:
-    """Recognize directory and metadata capabilities through imports, member reads and literals."""
-    if isinstance(node, ast.Attribute):
-        name = node.attr
-    elif isinstance(node, ast.alias):
-        name = node.name
-    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-        name = node.value
-    else:
-        return None
-    if re.fullmatch(r"get_(?:input|output|temp|user|system_user)_directory", name):
-        return Touch(path, node.lineno, "host directory getter", name)
-    if name == "disable_metadata":
-        return Touch(path, node.lineno, "host CLI setting", name)
-    return None
-
-
-def backend(path: str) -> list[Touch]:
-    """Follow imported host names and record dynamic module discovery and native adapter protocols."""
-    source = (ROOT / path).read_text(encoding="utf-8-sig")
-    tree = ast.parse(source)
-    result: list[Touch] = []
-    names = set(HOST_NAMES)
-    imported_modules: dict[str, str] = {}
-    for node in ast.walk(tree):
-        if reference := named_host_setting(path, node):
-            result.append(reference)
-        if (
-            isinstance(node, ast.ImportFrom)
-            and not node.level
-            and node.module is not None
-            and node.module.split(".")[0] in HOST_MODULES
-        ):
-            names.update(alias.asname or alias.name for alias in node.names)
-            result.append(Touch(path, node.lineno, "host import target", node.module))
-            for alias in node.names:
-                result.append(
-                    Touch(
-                        path,
-                        node.lineno,
-                        "host import target",
-                        f"{node.module}.{alias.name}",
-                    )
-                )
-            result.append(Touch(path, node.lineno, "host import", ast.unparse(node)))
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] in HOST_MODULES:
-                    names.add(alias.asname or alias.name.split(".")[0])
-                    imported_modules[alias.asname or alias.name.split(".")[0]] = (
-                        alias.name if alias.asname else alias.name.split(".")[0]
-                    )
-                    result.append(
-                        Touch(path, node.lineno, "host import target", alias.name)
-                    )
-                    result.append(Touch(path, node.lineno, "host import", alias.name))
-        if (
-            isinstance(node, ast.Call)
-            and node.args
-            and isinstance(node.args[0], ast.Constant)
-        ):
-            value = node.args[0].value
-            if isinstance(value, str) and value.split(".")[0] in HOST_MODULES:
-                if ast.unparse(node.func) in {
-                    "import_module",
-                    "importlib.import_module",
-                    "sys.modules.get",
-                    "__import__",
-                }:
-                    result.append(Touch(path, node.lineno, "host import target", value))
-                    result.append(
-                        Touch(path, node.lineno, "dynamic host import", value)
-                    )
-    touches_host = (
-        bool(result)
-        or "comfy" in Path(path).stem
-        or any(
-            isinstance(node, ast.arg) and node.arg in names for node in ast.walk(tree)
-        )
-    )
-    for node in ast.walk(tree):
-        if (
-            touches_host
-            and isinstance(node, ast.ClassDef)
-            and any(
-                ast.unparse(base).split(".")[-1] == "Protocol" for base in node.bases
-            )
-        ):
-            for member in node.body:
-                if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    result.append(
-                        Touch(
-                            path,
-                            member.lineno,
-                            "host protocol",
-                            f"{node.name}.{member.name}({ast.unparse(member.args)})",
-                        )
-                    )
-                elif isinstance(member, ast.AnnAssign):
-                    result.append(
-                        Touch(
-                            path,
-                            member.lineno,
-                            "host protocol",
-                            f"{node.name}.{ast.unparse(member)}",
-                        )
-                    )
-        if isinstance(node, ast.Attribute):
-            if isinstance(node.value, ast.Name) and node.value.id in imported_modules:
-                result.append(
-                    Touch(
-                        path,
-                        node.lineno,
-                        "host import target",
-                        f"{imported_modules[node.value.id]}.{node.attr}",
-                    )
-                )
-            parts = ast.unparse(node).split(".")
-            if any(p in names for p in parts[:-1]):
-                result.append(
-                    Touch(path, node.lineno, "host member", ast.unparse(node))
-                )
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id in {"getattr", "setattr", "hasattr"}
-        ):
-            if (
-                len(node.args) >= 2
-                and isinstance(node.args[1], ast.Constant)
-                and isinstance(node.args[1].value, str)
-            ):
-                if touches_host:
-                    result.append(
-                        Touch(
-                            path,
-                            node.lineno,
-                            "dynamic attribute",
-                            ast.unparse(node)[:260],
-                        )
-                    )
-    documentation: dict[int, str] = {}
-    for owner in ast.walk(tree):
-        if isinstance(
-            owner, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
-        ):
-            description = ast.get_docstring(owner)
-            if description:
-                start = getattr(owner, "lineno", 1)
-                end = getattr(owner, "end_lineno", len(source.splitlines()))
-                for line in range(start, (end or start) + 1):
-                    documentation[line] = description.split("\n\n")[0]
-    return [
-        Touch(
-            item.path,
-            item.line,
-            item.kind,
-            item.assumption,
-            documentation.get(item.line, ""),
-        )
-        for item in result
-    ]
 
 
 def native_edges(path: str) -> list[Touch]:
@@ -296,7 +96,9 @@ def discover() -> list[Touch]:
     paths = source_scope()
     for path in paths:
         if path.endswith(".py"):
-            entries.extend(backend(path))
+            entries.extend(
+                python_observations(path, (ROOT / path).read_text(encoding="utf-8-sig"))
+            )
         elif path.endswith((".rs", ".css")):
             entries.extend(native_edges(path))
     output = subprocess.check_output(

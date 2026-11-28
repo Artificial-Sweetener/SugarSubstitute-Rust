@@ -124,6 +124,10 @@ def python_definitions(
                 name = value.removeprefix("host directory getter ")
                 requested["folder_paths"].add(name)
                 consumers[f"folder_paths.{name}"].add(path)
+            elif value.startswith("host node registry "):
+                name = value.removeprefix("host node registry ")
+                requested["nodes"].add(name)
+                consumers[f"nodes.{name}"].add(path)
             elif value.startswith("host CLI setting "):
                 name = value.removeprefix("host CLI setting ")
                 cli_flags.add(name)
@@ -235,6 +239,35 @@ def python_definitions(
                     "sha256": hashlib.sha256(signature.encode()).hexdigest(),
                     "sugarSources": sorted(consumers[qualified]),
                 }
+
+        if module == "nodes":
+            for assignment in tree.body:
+                if isinstance(assignment, ast.Assign):
+                    targets = assignment.targets
+                elif (
+                    isinstance(assignment, ast.AnnAssign)
+                    and assignment.value is not None
+                ):
+                    targets = [assignment.target]
+                else:
+                    continue
+                for declared in targets:
+                    if (
+                        isinstance(declared, ast.Name)
+                        and declared.id
+                        in {"NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"}
+                        and declared.id in attributes
+                    ):
+                        qualified = f"{module}.{declared.id}"
+                        signatures[qualified] = type(assignment.value).__name__
+                        definitions[qualified] = {
+                            "file": source.relative_to(core).as_posix(),
+                            "line": assignment.lineno,
+                            "sha256": hashlib.sha256(
+                                ast.dump(assignment).encode()
+                            ).hexdigest(),
+                            "sugarSources": sorted(consumers[qualified]),
+                        }
 
         for function in tree.body:
             if isinstance(function, ast.ClassDef) and function.name in {
