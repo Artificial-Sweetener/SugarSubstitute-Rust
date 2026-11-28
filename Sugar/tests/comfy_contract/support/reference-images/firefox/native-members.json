@@ -93,6 +93,14 @@
     "subgraphs",
     "unpackSubgraph"
   ],
+  "link": [
+    "id",
+    "origin_id",
+    "origin_slot",
+    "target_id",
+    "target_slot",
+    "type"
+  ],
   "litegraph": [
     "createNode",
     "EVENT",

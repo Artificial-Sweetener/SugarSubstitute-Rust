@@ -16,6 +16,8 @@
 /** Classify host property reads across direct access, destructuring and reflected keys. */
 import ts from 'typescript';
 
+const linkEndpointFields = new Set(['origin_id', 'target_id', 'origin', 'target']);
+const nativeLinkTypes = new Set(['ComfyLink', 'ComfyLinkEndpointRecord']);
 const nativeNodeIdentities = new Set(['ComfyNode', 'NativeGraphNode', 'NativeBoundaryNode']);
 const nativeSubgraphNodes = new Set([
   'ComfyNode',
@@ -32,7 +34,8 @@ export function nativeMemberKind(
   receiver: ts.Node,
   name: string,
 ): string | null {
-  if (!['getLink', 'graph', 'subgraph', 'id'].includes(name)) return null;
+  if (!linkEndpointFields.has(name) && !['getLink', 'graph', 'subgraph', 'id'].includes(name))
+    return null;
   const value = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
   const types = value.isUnionOrIntersection() ? value.types : [value];
   for (const type of types) {
@@ -42,6 +45,19 @@ export function nativeMemberKind(
         ts.isInterfaceDeclaration(member.parent) ? member.parent.name.text : '',
       ) ?? [];
     const symbol = type.getSymbol()?.name ?? '';
+    if (linkEndpointFields.has(name)) {
+      const rawEndpoint =
+        (name === 'origin_id' || name === 'target_id') &&
+        !property &&
+        (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown));
+      if (
+        rawEndpoint ||
+        nativeLinkTypes.has(symbol) ||
+        owners.some((owner) => nativeLinkTypes.has(owner))
+      )
+        return 'host link endpoint';
+      continue;
+    }
     if (name === 'id') {
       if (
         nativeNodeIdentities.has(symbol) ||

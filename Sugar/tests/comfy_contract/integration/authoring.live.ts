@@ -16,14 +16,19 @@
 /** Exercise authoring, projection and serialization through the running pack's public entry points. */
 import { test, expect } from '../support/LiveComfy.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
-import { command, importIntoBlank, setting } from '../support/NativeWorkflow.js';
+import {
+  command,
+  importIntoBlank,
+  LINKED_IMAGES_WORKFLOW,
+  setting,
+} from '../support/NativeWorkflow.js';
 import type { snapshotInstance } from '../../../frontend/comfyui/ui/graph/DirtySnapshotter.js';
 import type { ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 
 test('dirty snapshots preserve native link endpoints and distinguish edits from moving a whole Cube', async ({
   loaded: page,
 }) => {
-  const observed = await page.evaluate(async () => {
+  const observed = await page.evaluate(async (workflow) => {
     const { app } = await import('/scripts/app.js');
     const module = '/extensions/SugarCubes/comfyui/ui/graph/DirtySnapshotter.js';
     const dirty: { snapshotInstance: typeof snapshotInstance } = await import(module);
@@ -37,43 +42,7 @@ test('dirty snapshots preserve native link endpoints and distinguish edits from 
         };
       };
     };
-    await host.loadGraphData({
-      version: 0.4,
-      last_node_id: 2,
-      last_link_id: 1,
-      nodes: [
-        {
-          id: 1,
-          type: 'EmptyImage',
-          pos: [100, 100],
-          size: [270, 140],
-          flags: {},
-          order: 0,
-          mode: 0,
-          inputs: [],
-          outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [1] }],
-          properties: {},
-          widgets_values: [32, 16, 1, 16711680],
-        },
-        {
-          id: 2,
-          type: 'ImageInvert',
-          pos: [480, 160],
-          size: [140, 80],
-          flags: {},
-          order: 1,
-          mode: 0,
-          inputs: [{ name: 'image', type: 'IMAGE', link: 1 }],
-          outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [] }],
-          properties: {},
-          widgets_values: [],
-        },
-      ],
-      links: [[1, 1, 0, 2, 0, 'IMAGE']],
-      groups: [],
-      config: {},
-      extra: {},
-    });
+    await host.loadGraphData(workflow);
     const capture = (x: number, y: number) =>
       dirty.snapshotInstance(host.graph, [1, 2], [], [x, y], null);
     const before = capture(100, 100);
@@ -88,7 +57,7 @@ test('dirty snapshots preserve native link endpoints and distinguish edits from 
     const edited = capture(180, 130);
     width.value = 32;
     return { before, moved, edited, restored: capture(180, 130) };
-  });
+  }, LINKED_IMAGES_WORKFLOW);
   expect(observed.before.links).toEqual([
     // DirtySnapshotter deliberately normalizes LiteGraph's renderer-specific link type.
     { origin: '1', origin_slot: 0, target: '2', target_slot: 0, type: '' },

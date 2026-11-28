@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
 import { isNativeGraphNode } from '../ComfyCubeRuntimeGraphBoundary.js';
@@ -22,8 +23,8 @@ export function readNativeCubeConnection(graph, id) {
     const link = graph.getLink(id);
     if (!link)
         throw new Error(`Cube connection '${String(id)}' is unavailable.`);
-    const sourceId = link.origin_id ?? link.origin;
-    const targetId = link.target_id ?? link.target;
+    const sourceId = comfyLinkOriginId(link);
+    const targetId = comfyLinkTargetId(link);
     if (sourceId === null || sourceId === undefined || targetId === null || targetId === undefined)
         throw new Error('Cube connection has an unavailable native endpoint.');
     return {
@@ -52,16 +53,16 @@ export function restoreNativeCubeConnections(graph, connections) {
         const id = connection.target.inputs?.[connection.targetSlot]?.link;
         const current = id === null || id === undefined ? null : graph.getLink(id);
         if (current &&
-            (current.origin_id ?? current.origin) === comfyNodeId(connection.source) &&
+            comfyLinkOriginId(current) === comfyNodeId(connection.source) &&
             current.origin_slot === connection.sourceSlot)
             continue;
         connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
         const restoredId = connection.target.inputs?.[connection.targetSlot]?.link;
         const restored = restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
         if (!restored ||
-            (restored.origin_id ?? restored.origin) !== comfyNodeId(connection.source) ||
+            comfyLinkOriginId(restored) !== comfyNodeId(connection.source) ||
             restored.origin_slot !== connection.sourceSlot ||
-            (restored.target_id ?? restored.target) !== comfyNodeId(connection.target) ||
+            comfyLinkTargetId(restored) !== comfyNodeId(connection.target) ||
             restored.target_slot !== connection.targetSlot)
             throw new Error('Native Cube connection could not be restored.');
     }

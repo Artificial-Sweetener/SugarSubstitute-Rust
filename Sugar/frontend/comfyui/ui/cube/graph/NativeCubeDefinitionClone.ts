@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Clone serialized native contents with isolated runtime node identities and unchanged Cube symbols. */
+import {
+  canonicalLinkOriginId,
+  canonicalLinkTargetId,
+  setCanonicalLinkOriginId,
+  setCanonicalLinkTargetId,
+} from '../../graph/ComfyLinkEndpoints.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { isRecord } from '../../types/common.js';
 import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
@@ -51,8 +57,14 @@ export function cloneNativeCubeDefinition(
       link[1] = ids.get(String(link[1])) ?? link[1];
       link[3] = ids.get(String(link[3])) ?? link[3];
     } else if (isRecord(link)) {
-      link.origin_id = ids.get(String(link.origin_id)) ?? link.origin_id;
-      link.target_id = ids.get(String(link.target_id)) ?? link.target_id;
+      setCanonicalLinkOriginId(
+        link,
+        ids.get(String(canonicalLinkOriginId(link))) ?? canonicalLinkOriginId(link),
+      );
+      setCanonicalLinkTargetId(
+        link,
+        ids.get(String(canonicalLinkTargetId(link))) ?? canonicalLinkTargetId(link),
+      );
     }
   }
   remapNativeReferences(data.widgets, ids);

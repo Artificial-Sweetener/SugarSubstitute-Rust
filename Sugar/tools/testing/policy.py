@@ -17,10 +17,13 @@
 
 from __future__ import annotations
 
+import json
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
+
+from tools.compatibility.consumers import HostDependencies
 
 from .model import (
     ContractSubscription,
@@ -176,6 +179,7 @@ def load_test_policy(path: Path) -> TestPolicy:
             ContractSubscription(boundary=boundary_name, groups=groups)
         )
     fixtures: list[HostFixture] = []
+    dependencies = None
     if "host_ownership" in root:
         fixture_file = path.parent / _string(root["host_ownership"], "host_ownership")
         with fixture_file.open("rb") as stream:
@@ -191,8 +195,14 @@ def load_test_policy(path: Path) -> TestPolicy:
                 if group.name not in declared_groups:
                     raise TestPolicyError(f"Undeclared proof group for {ref}")
                 fixtures.append(HostFixture(owner, ref, group))
+        scope_file = fixture_file.with_name("source-scope.json")
+        scope = _strings(json.loads(scope_file.read_bytes()), "host source scope")
+        dependencies = HostDependencies(
+            path.parent, frozenset(scope), frozenset(f.owner for f in fixtures)
+        )
     return TestPolicy(
-        host_fixtures=tuple(fixtures),
+        host_dependencies=dependencies,
+        host_fixtures=tuple(dict.fromkeys(fixtures)),
         schema=schema,
         test_root=_string(root["test_root"], "test_root"),
         areas=tuple(areas),

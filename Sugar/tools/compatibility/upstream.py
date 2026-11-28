@@ -52,6 +52,7 @@ def frontend_names(entry: str) -> set[str]:
             "host node landmark ",
             "host node attachment ",
             "host node identity ",
+            "host link endpoint ",
             "host graph hook ",
             "host editor canvas ",
         )
@@ -416,7 +417,10 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
                         )
                     )
                     and len(symbol) >= 6
-                ):
+                ) or entry in {
+                    "host link endpoint origin_id",
+                    "host link endpoint target_id",
+                }:
                     anchors.add(symbol)
     symbols, definitions = source_symbols(Path(package) / "static", names, anchors)
     signatures, core_definitions = python_definitions(checkout, entries)

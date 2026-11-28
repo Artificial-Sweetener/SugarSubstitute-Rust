@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
 
+import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -103,7 +104,7 @@ export class ComfyCubePreviewCatalog implements CubePreviewCatalog {
     let frontier = [
       ...(links.outgoing.get(String(comfyNodeId(cube))) ?? [])
         .filter((link) => readSlot(link.origin_slot) === outputSlot)
-        .map((link) => readNodeId(link.target_id ?? link.target)),
+        .map((link) => readNodeId(comfyLinkTargetId(link))),
       ...(effectiveLinks.get(String(comfyNodeId(cube))) ?? [])
         .filter((link) => link.originSlot === outputSlot)
         .map((link) => readNodeId(link.targetId)),
@@ -118,7 +119,7 @@ export class ComfyCubePreviewCatalog implements CubePreviewCatalog {
         visited.add(nodeId);
         media.push(...this.#readNodeItems(nodeId, label));
         for (const link of links.outgoing.get(nodeId) ?? []) {
-          const targetId = readNodeId(link.target_id ?? link.target);
+          const targetId = readNodeId(comfyLinkTargetId(link));
           if (targetId && !visited.has(targetId)) nextFrontier.push(targetId);
         }
         for (const link of effectiveLinks.get(nodeId) ?? []) {

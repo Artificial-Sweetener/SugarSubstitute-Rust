@@ -295,9 +295,7 @@ def main() -> None:
             ROOT, args.output.with_name("local-characterizations.json"), local_tests
         )
         write_interface_report(
-            ROOT,
             args.output.with_name("host-interfaces.json"),
-            scope,
             policy,
             interactions,
             contracts,

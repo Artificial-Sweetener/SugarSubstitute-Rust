@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeLayoutEngine.js`.
  */
+import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { optionalComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { CUBE_MARKER_KINDS } from '../graph/CubeMarkers.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
@@ -70,8 +71,8 @@ function buildEdgeIndex({ graph, instanceByMarkerId, proximityMatches, }) {
     if (graph) {
         const { links } = buildLinkIndex(graph);
         for (const link of links) {
-            const originId = link.origin_id ?? link.origin;
-            const targetId = link.target_id ?? link.target;
+            const originId = comfyLinkOriginId(link);
+            const targetId = comfyLinkTargetId(link);
             if (originId == null || targetId == null) {
                 continue;
             }

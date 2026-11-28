@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId } from './ComfyNodeIdentity.js';
 const SUBGRAPH_INPUT_NODE_ID = '-10';
 /** Index boundary-supplied widget names by their target node identity. */
@@ -40,9 +41,9 @@ export function indexSubgraphBoundaryWidgetNames(subgraph) {
 function boundaryLinkTargets(links) {
     const targets = new Map();
     for (const link of links ?? []) {
-        const originId = graphIdKey(link.origin_id ?? link.origin);
+        const originId = graphIdKey(comfyLinkOriginId(link));
         const linkId = graphIdKey(link.id);
-        const targetId = graphIdKey(link.target_id ?? link.target);
+        const targetId = graphIdKey(comfyLinkTargetId(link));
         if (originId === SUBGRAPH_INPUT_NODE_ID && linkId && targetId) {
             targets.set(linkId, targetId);
         }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover legacy nested-subgraph values from their co-persisted definition clone. */
+import { canonicalLinkOriginId, canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 const CONTROL_AFTER_GENERATE_VALUES = new Set(['fixed', 'increment', 'decrement', 'randomize']);
 /** Replace incomplete wrapper arrays with values resolved through saved semantic identities. */
@@ -64,9 +65,9 @@ function resolveBoundaryWidgetValues(definition) {
 /** Resolve one boundary link to a target widget value stored in the same node snapshot. */
 function resolveBoundaryTargetValue(linkId, nodes, links) {
     const link = links.get(idKey(linkId));
-    if (!link || idKey(link.origin_id) !== '-10')
+    if (!link || idKey(canonicalLinkOriginId(link)) !== '-10')
         return { found: false };
-    const target = nodes.get(idKey(link.target_id));
+    const target = nodes.get(idKey(canonicalLinkTargetId(link)));
     const targetSlot = Number(link.target_slot);
     const inputs = target ? readRecords(target.inputs) : [];
     const input = Number.isInteger(targetSlot) && targetSlot >= 0 ? inputs[targetSlot] : undefined;

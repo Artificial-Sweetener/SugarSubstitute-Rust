@@ -92,3 +92,42 @@ export async function loadWorkflow(page: Page): Promise<void> {
     });
   });
 }
+
+/** Saved workflow whose single native image link connects node 1 slot 0 to node 2 slot 0. */
+export const LINKED_IMAGES_WORKFLOW = {
+  version: 0.4,
+  last_node_id: 2,
+  last_link_id: 1,
+  nodes: [
+    {
+      id: 1,
+      type: 'EmptyImage',
+      pos: [100, 100],
+      size: [270, 140],
+      flags: {},
+      order: 0,
+      mode: 0,
+      inputs: [],
+      outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [1] }],
+      properties: {},
+      widgets_values: [32, 16, 1, 16711680],
+    },
+    {
+      id: 2,
+      type: 'ImageInvert',
+      pos: [480, 160],
+      size: [140, 80],
+      flags: {},
+      order: 1,
+      mode: 0,
+      inputs: [{ name: 'image', type: 'IMAGE', link: 1 }],
+      outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [] }],
+      properties: {},
+      widgets_values: [],
+    },
+  ],
+  links: [[1, 1, 0, 2, 0, 'IMAGE']],
+  groups: [],
+  config: {},
+  extra: {},
+};

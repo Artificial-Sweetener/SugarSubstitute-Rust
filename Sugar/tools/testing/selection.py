@@ -127,14 +127,22 @@ def select_paths(
         if not path:
             continue
         groups = _groups_for_path(policy, path, removed=path in removed_paths)
+        source = authored_path(path)
+        dependencies = policy.host_dependencies
+        owners = (
+            dependencies.fixture_owners.get(source, set())
+            if dependencies and source in dependencies.scope
+            else {source}
+        )
         for fixture in policy.host_fixtures:
-            if fixture.owner == authored_path(path):
+            if fixture.owner in owners:
                 selected.add(fixture.group)
                 reasons.append(
                     SelectionReason(
                         path,
                         fixture.group,
-                        f"historical host fixture {fixture.reference}",
+                        f"historical host fixture {fixture.reference} for {fixture.owner}",
+                        fixture=fixture,
                     )
                 )
         for group, reason in groups:

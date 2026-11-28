@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
+import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
@@ -89,7 +90,7 @@ function resolveDownstreamPromptRole(node) {
             continue;
         visited.add(current);
         for (const link of outgoingLinks(graph, current)) {
-            const target = nodes.get(String(link.target_id ?? link.target));
+            const target = nodes.get(String(comfyLinkTargetId(link)));
             if (!target)
                 continue;
             const input = target.inputs?.[numericSlot(link.target_slot)];

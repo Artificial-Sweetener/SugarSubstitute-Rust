@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extract persisted group-era Cubes before Comfy configures their runtime objects. */
+import { canonicalLinkOriginId, canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 /** Own conversion and removal of persisted group-era workflow records. */
 export class LegacyCubeWorkflowExtractor {
@@ -285,9 +286,9 @@ function parseLegacyLink(value) {
     const tuple = Array.isArray(value) ? value : null;
     const record = isRecord(value) ? value : null;
     const id = tuple?.[0] ?? record?.id;
-    const originNodeId = tuple?.[1] ?? record?.origin_id;
+    const originNodeId = tuple?.[1] ?? (record == null ? undefined : canonicalLinkOriginId(record));
     const originSlot = readSlot(tuple?.[2] ?? record?.origin_slot);
-    const targetNodeId = tuple?.[3] ?? record?.target_id;
+    const targetNodeId = tuple?.[3] ?? (record == null ? undefined : canonicalLinkTargetId(record));
     const targetSlot = readSlot(tuple?.[4] ?? record?.target_slot);
     if (!isGraphId(id) ||
         !isGraphId(originNodeId) ||

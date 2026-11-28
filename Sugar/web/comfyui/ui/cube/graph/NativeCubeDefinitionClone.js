@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Clone serialized native contents with isolated runtime node identities and unchanged Cube symbols. */
+import { canonicalLinkOriginId, canonicalLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 /** Detach native widget-store identities while preserving connections, literal values and symbols. */
 export function cloneNativeCubeDefinition(original, createId) {
@@ -30,8 +47,8 @@ export function cloneNativeCubeDefinition(original, createId) {
             link[3] = ids.get(String(link[3])) ?? link[3];
         }
         else if (isRecord(link)) {
-            link.origin_id = ids.get(String(link.origin_id)) ?? link.origin_id;
-            link.target_id = ids.get(String(link.target_id)) ?? link.target_id;
+            setCanonicalLinkOriginId(link, ids.get(String(canonicalLinkOriginId(link))) ?? canonicalLinkOriginId(link));
+            setCanonicalLinkTargetId(link, ids.get(String(canonicalLinkTargetId(link))) ?? canonicalLinkTargetId(link));
         }
     }
     remapNativeReferences(data.widgets, ids);

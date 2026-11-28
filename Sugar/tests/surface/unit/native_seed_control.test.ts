@@ -137,6 +137,14 @@ test('promoted seed lookup retains the live receiver and stops at the first usab
       return function (this: unknown, id: unknown) {
         expect(this).toBe(subgraph);
         ids.push(id);
+        if (id === 0) {
+          return {
+            get target() {
+              throw new Error('promoted seeds require the native target_id');
+            },
+            target_slot: 0,
+          };
+        }
         return id === 1 ? { target_id: 1, target_slot: 0 } : null;
       };
     },

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 import re
 import tomllib
@@ -45,6 +47,8 @@ def rust_module_imports(path: str, source: str, crate: str) -> set[str]:
             r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", source
         )
     }
+    if re.search(rf"\b{re.escape(crate)}::", source):
+        imports.add(f"{root}/lib")
     prefixes = {
         "crate": root,
         crate: root,
@@ -72,6 +76,15 @@ def direct_consumers(root: Path, paths: Iterable[str]) -> dict[str, set[str]]:
         for p in paths
         if Path(p).suffix in {".ts", ".tsx", ".py", ".rs"} and (root / p).is_file()
     }
+    families = {
+        ".ts": "typescript",
+        ".tsx": "typescript",
+        ".py": "python",
+        ".rs": "rust",
+    }
+    definitions: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for path in sources:
+        definitions[families[Path(path).suffix], module_key(path)].add(path)
     modules = frozenset(
         module_key(p).replace("/", ".") for p in sources if p.endswith(".py")
     )
@@ -99,28 +112,56 @@ def direct_consumers(root: Path, paths: Iterable[str]) -> dict[str, set[str]]:
         else:
             imports = set(typescript_imports(path, source))
         for target in imports:
-            consumers[target].add(path)
+            for provider in definitions.get((families[Path(path).suffix], target), ()):
+                consumers[provider].add(path)
     return consumers
 
 
-def downstream_consumers(
+def reachable_modules(
     path: str,
-    imported_by: dict[str, set[str]],
+    edges: dict[str, set[str]],
     *,
-    activation_edges: frozenset[tuple[str, str]] = frozenset(),
+    excluded_edges: frozenset[tuple[str, str]] = frozenset(),
 ) -> set[str]:
-    """Follow reverse imports through re-exports and cycles to the affected production files."""
-    origin = module_key(path)
-    pending = [origin]
-    visited = {origin}
-    callers: set[str] = set()
+    """Follow resolved file paths in either import direction once through cycles and re-exports."""
+    visited = {path}
+    pending = [path]
     while pending:
-        target = pending.pop()
-        for caller in imported_by.get(target, ()):
-            key = module_key(caller)
-            if (target, caller) in activation_edges or key in visited:
-                continue
-            callers.add(caller)
-            visited.add(key)
-            pending.append(key)
-    return callers
+        source = pending.pop()
+        for target in edges.get(source, ()):
+            if target not in visited and (source, target) not in excluded_edges:
+                visited.add(target)
+                pending.append(target)
+    return visited - {path}
+
+
+@dataclass(frozen=True)
+class HostDependencies:
+    """Resolve compatibility proof against the production sources in one checkout or staged snapshot."""
+
+    root: Path
+    scope: frozenset[str]
+    owners: frozenset[str]
+
+    @cached_property
+    def callers(self) -> dict[str, set[str]]:
+        """Scan imports once for this snapshot's policy selection and release matrix."""
+        return direct_consumers(self.root, self.scope)
+
+    @cached_property
+    def fixture_owners(self) -> dict[str, set[str]]:
+        """Select an owner for changes anywhere in its caller chain or implementation dependencies."""
+        providers: dict[str, set[str]] = defaultdict(set)
+        for dependency, callers in self.callers.items():
+            for caller in callers:
+                providers[caller].add(dependency)
+        obligations: dict[str, set[str]] = defaultdict(set)
+        for owner in self.owners:
+            affected = (
+                {owner}
+                | reachable_modules(owner, self.callers)
+                | reachable_modules(owner, providers)
+            )
+            for source in affected:
+                obligations[source].add(owner)
+        return obligations

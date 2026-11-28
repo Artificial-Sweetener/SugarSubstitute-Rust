@@ -199,8 +199,8 @@ repair = "Inspect the picker catalog response, the graph captured for the stack,
 [[contract]]
 id = "host-browser-members"
 test = "live host members consumed by SugarCubes remain reachable"
-owners = ["types/comfyui/app.d.ts", "frontend/comfyui/ui/types/graph.ts"]
-assumption = "The running page provides the native objects and members recorded for the representative graph, canvas, workflow store, node and widgets."
+owners = ["types/comfyui/app.d.ts", "frontend/comfyui/ui/types/graph.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
+assumption = "The running page provides the native objects and members recorded for the representative graph, canvas, workflow store, node, widgets and the live EmptyImage-to-ImageInvert link."
 repair = "Use the missing member in host-dependencies.json to locate each source consumer. Compare its current owner in the installed frontend with the verified control."
 
 [[contract]]
@@ -233,7 +233,7 @@ repair = "Inspect prompt role detection, source ordering, the native WidgetSelec
 [[contract]]
 id = "native-dirty-state"
 test = "dirty snapshots preserve native link endpoints"
-owners = ["frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/GraphQuery.ts"]
+owners = ["frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "A real EmptyImage-to-ImageInvert connection keeps its endpoint IDs and slots. Moving the pair and its anchor together preserves the saved state. Changing width from 32 to 48 changes the snapshot and restoring 32 restores the original."
 repair = "Inspect live node positions, widget arrays and LiteGraph link storage. Compare snapshotInstance with the expected relative positions and the assertion for each endpoint."
 

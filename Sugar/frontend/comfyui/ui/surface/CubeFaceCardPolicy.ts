@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
 
+import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
@@ -175,7 +176,7 @@ export function linkedOriginNodeIds(node: ComfyNode, graph: ComfyGraph | undefin
   return (node.inputs ?? []).flatMap((input) =>
     inputLinkIds(input).flatMap((linkId) => {
       const link = resolveGraphLink(ownerGraph, linkId);
-      const originId = link?.origin_id ?? link?.origin;
+      const originId = link == null ? undefined : comfyLinkOriginId(link);
       return originId === null || originId === undefined ? [] : [originId];
     }),
   );

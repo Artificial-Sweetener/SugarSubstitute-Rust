@@ -25,9 +25,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from tools.compatibility.consumers import (
-    direct_consumers,
-    downstream_consumers,
-    module_key,
+    reachable_modules,
 )
 from tools.testing.policy import load_test_policy
 from tools.testing.selection import TestSelectionError, authored_path, select_paths
@@ -43,6 +41,7 @@ class HostImpact:
     reason: str
     groups: tuple[str, ...]
     contracts: tuple[str, ...]
+    historical_fixtures: tuple[str, ...]
 
 
 def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
@@ -54,6 +53,7 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
         )
     )["contract"]
     groups: set[str] = set()
+    fixtures: set[str] = set()
     contracts_by_area: dict[str, set[str]] = {}
     for contract in contracts:
         for area in policy.areas:
@@ -61,18 +61,20 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
                 contracts_by_area.setdefault(area.name, set()).add(contract["id"])
     areas: set[str] = set()
     broad: list[str] = []
-    scope: list[str] = json.loads(
-        (root / "tests/comfy_contract/support/source-scope.json").read_text(
-            encoding="utf-8"
+    dependencies = policy.host_dependencies
+    if dependencies is None:
+        raise ValueError(
+            "Installed-host impact requires the reviewed production dependency scope"
         )
-    )
-    imported_by = direct_consumers(root, scope)
+    imported_by = dependencies.callers
     activation_edges = frozenset(
-        (module_key(dependency), entrypoint)
+        (dependency, entrypoint)
         for contract in contracts
         if "activation_edge" in contract
         for dependency, entrypoint in [contract["activation_edge"]]
     )
+    runtime_anchors = {owner for contract in contracts for owner in contract["owners"]}
+    runtime_anchors.update(dependency for dependency, _ in activation_edges)
     for dependency, entrypoint in activation_edges:
         if entrypoint not in imported_by.get(dependency, set()):
             broad.append(
@@ -89,20 +91,34 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             broad.append(f"Unknown impact: {path}")
             continue
         groups.update(group.name for group in selection.groups)
-        areas.update(group.area for group in selection.groups)
+        fixtures.update(
+            reason.fixture.reference for reason in selection.reasons if reason.fixture
+        )
+        feature_areas = {
+            reason.group.area for reason in selection.reasons if reason.fixture is None
+        }
+        areas.update(feature_areas)
         source = authored_path(relative)
+        if source not in dependencies.scope:
+            broad.append(f"Outside the reviewed host source scope: {source}")
         if any(
-            module_key(source) == target or source == entry
-            for target, entry in activation_edges
+            source == target or source == entry for target, entry in activation_edges
         ):
             broad.append(f"Installed-host activation changed: {source}")
         callers: set[str] = set()
-        for caller in downstream_consumers(
-            source, imported_by, activation_edges=activation_edges
-        ):
+        downstream = reachable_modules(
+            source, imported_by, excluded_edges=activation_edges
+        )
+        for caller in downstream:
             owners = {area.name for area in policy.areas if area.owns(caller)}
             callers.update(owners or {"unclassified"})
-        if callers - {group.area for group in selection.groups}:
+        if source in dependencies.scope and runtime_anchors.isdisjoint(
+            {source} | downstream
+        ):
+            broad.append(
+                f"No caller path to a reviewed installed-host contract for {source}"
+            )
+        if callers - feature_areas:
             broad.append(
                 f"Shared dependency {relative} reaches {', '.join(sorted(callers))}"
             )
@@ -126,8 +142,15 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             "Area-local change in " + next(iter(areas)),
             tuple(sorted(groups)),
             covered,
+            tuple(sorted(fixtures)),
         )
-    return HostImpact(False, reason, tuple(sorted(groups)), covered)
+    return HostImpact(
+        False,
+        reason,
+        tuple(sorted(groups)),
+        tuple(sorted(c["id"] for c in contracts)),
+        tuple(sorted(fixtures)),
+    )
 
 
 def main() -> None:

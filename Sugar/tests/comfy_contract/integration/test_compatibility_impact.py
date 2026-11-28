@@ -17,6 +17,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from tools.compatibility.impact import assess
 
 
@@ -80,6 +83,53 @@ def test_adapter_change_selects_each_historical_fixture_from_the_ownership_recor
     assert any("only_the_selected_directory" in reason.reason for reason in fixtures)
 
 
+def test_consumer_and_internal_provider_run_historical_fixtures_for_the_owned_interface() -> (
+    None
+):
+    """Run the historical examples when callers or shared implementation dependencies change."""
+    from tools.compatibility.impact import ROOT
+    from tools.testing.policy import load_test_policy
+    from tools.testing.selection import select_paths
+
+    policy = load_test_policy(ROOT / "TEST_POLICY.toml")
+    for source, assertion in (
+        (
+            "frontend/comfyui/ui/surface/NodeCardIconHost.ts",
+            "adopts a header accessory",
+        ),
+        (
+            "frontend/comfyui/ui/types/common.ts",
+            "reads the live graph again after validating",
+        ),
+    ):
+        selected = select_paths(policy, (source,))
+        assert any(
+            assertion in reason.reason
+            and reason.reason.startswith("historical host fixture ")
+            for reason in selected.reasons
+        ), source
+        generated = source.replace("frontend/", "web/").removesuffix(".ts") + ".js"
+        assert select_paths(policy, (generated,)).groups == selected.groups
+
+
+def test_matrix_summary_names_the_historical_cases_and_full_qualification_obligations() -> (
+    None
+):
+    """Expose the local repair cases on a consumer and the release scenarios required for unknown changes."""
+    import tomllib
+    from tools.compatibility.impact import ROOT
+
+    impact = assess(("Sugar/frontend/comfyui/ui/surface/NodeCardIconHost.ts",))
+    assert any(
+        "adopts a header accessory" in case for case in impact.historical_fixtures
+    )
+    manifest = ROOT / "tests/comfy_contract/support/host-contracts.toml"
+    contracts = tomllib.loads(manifest.read_text(encoding="utf-8"))["contract"]
+    unknown = assess((".github/compatibility/report.py",))
+    assert not unknown.representative
+    assert set(unknown.contracts) == {contract["id"] for contract in contracts}
+
+
 def test_indirect_feature_consumers_and_activation_changes_get_all_hosts() -> None:
     """The model dialog's internal caller reaches prompt editing through another module."""
     shared = assess(("Sugar/frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts",))
@@ -94,20 +144,20 @@ def test_indirect_feature_consumers_and_activation_changes_get_all_hosts() -> No
 
 def test_downstream_inventory_reports_all_paths_once_through_a_cycle() -> None:
     """Separate direct consumers from every transitive caller without counting the origin."""
-    from tools.compatibility.consumers import downstream_consumers
+    from tools.compatibility.consumers import reachable_modules
 
     graph = {
-        "owner": {"helper.ts"},
-        "helper": {"owner.ts", "feature.ts"},
-        "feature": {"entry.ts"},
+        "owner.ts": {"helper.ts"},
+        "helper.ts": {"owner.ts", "feature.ts"},
+        "feature.ts": {"entry.ts"},
     }
-    assert downstream_consumers("owner.ts", graph) == {
+    assert reachable_modules("owner.ts", graph) == {
         "helper.ts",
         "feature.ts",
         "entry.ts",
     }
-    assert downstream_consumers(
-        "owner.ts", graph, activation_edges=frozenset({("feature", "entry.ts")})
+    assert reachable_modules(
+        "owner.ts", graph, excluded_edges=frozenset({("feature.ts", "entry.ts")})
     ) == {"helper.ts", "feature.ts"}
 
 
@@ -115,8 +165,7 @@ def test_native_probe_reaches_the_companion_and_uses_its_connection_contract() -
     """Keep the native readiness owner connected to its production binary and endpoint type."""
     from tools.compatibility.consumers import (
         direct_consumers,
-        downstream_consumers,
-        module_key,
+        reachable_modules,
     )
     from tools.compatibility.impact import ROOT
 
@@ -124,8 +173,76 @@ def test_native_probe_reaches_the_companion_and_uses_its_connection_contract() -
     paths = [p.relative_to(ROOT).as_posix() for p in (ROOT / package).rglob("*.rs")]
     graph = direct_consumers(ROOT, paths)
     probe = f"{package}/infrastructure/probe.rs"
-    assert f"{package}/infrastructure.rs" in graph[module_key(probe)]
-    assert f"{package}/main.rs" in downstream_consumers(probe, graph)
+    assert f"{package}/infrastructure.rs" in graph[probe]
+    assert f"{package}/main.rs" in reachable_modules(probe, graph)
     assert {probe, f"{package}/infrastructure/panel.rs"} <= graph[
-        f"{package}/connection"
+        f"{package}/connection.rs"
     ]
+
+
+def test_reexports_select_the_historical_owner_without_treating_sibling_features_as_callers(
+    tmp_path: Path,
+) -> None:
+    """A shared helper affects an adapter, while another feature importing that helper stays independent."""
+    from tools.compatibility.consumers import HostDependencies
+
+    sources = {
+        "helper.ts": "export const lookup = 1;",
+        "owner.ts": "export { lookup } from './helper.js';",
+        "facade.ts": "export * from './owner.js';",
+        "feature.ts": "import { lookup } from './facade.js';",
+        "other-feature.ts": "import { lookup } from './helper.js';",
+        "helper.rs": "pub const LOOKUP: u8 = 1;",
+    }
+    for name, contents in sources.items():
+        (tmp_path / name).write_text(contents, encoding="utf-8")
+    graph = HostDependencies(tmp_path, frozenset(sources), frozenset({"owner.ts"}))
+    assert graph.fixture_owners == {
+        path: {"owner.ts"}
+        for path in ("helper.ts", "owner.ts", "facade.ts", "feature.ts")
+    }
+
+
+def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualification(
+    tmp_path: Path,
+) -> None:
+    """Area membership alone cannot establish the live impact of a new or bypassed adapter."""
+    from tools.compatibility.impact import ROOT
+
+    support = Path("tests/comfy_contract/support")
+    (tmp_path / support).mkdir(parents=True)
+    (tmp_path / "TEST_POLICY.toml").write_bytes(
+        (ROOT / "TEST_POLICY.toml").read_bytes()
+    )
+    ownership = support / "host-ownership.toml"
+    (tmp_path / ownership).write_bytes((ROOT / ownership).read_bytes())
+    area = Path("frontend/comfyui/ui/editor_actions/presentation")
+    (tmp_path / area).mkdir(parents=True)
+    entry = (area / "Entry.ts").as_posix()
+    helper = (area / "Helper.ts").as_posix()
+    (tmp_path / entry).write_text("import './Helper.js';", encoding="utf-8")
+    (tmp_path / helper).write_text("export const active = true;", encoding="utf-8")
+    (tmp_path / support / "host-contracts.toml").write_text(
+        '[[contract]]\nid = "editor"\nowners = ["' + entry + '"]\n', encoding="utf-8"
+    )
+    scope = tmp_path / support / "source-scope.json"
+    scope.write_text(json.dumps([entry]), encoding="utf-8")
+    missing = assess((f"Sugar/{helper}",), tmp_path)
+    assert (
+        not missing.representative
+        and "Outside the reviewed host source scope" in missing.reason
+    )
+    scope.write_text(json.dumps([entry, helper]), encoding="utf-8")
+    assert assess((f"Sugar/{helper}",), tmp_path).representative
+    (tmp_path / entry).write_text("export {};", encoding="utf-8")
+    unreachable = assess((f"Sugar/{helper}",), tmp_path)
+    assert (
+        not unreachable.representative
+        and "No caller path to a reviewed installed-host contract" in unreachable.reason
+    )
+
+    orphan = (area / "Orphan.ts").as_posix()
+    (tmp_path / orphan).write_text("import './Helper.js';", encoding="utf-8")
+    (tmp_path / helper).write_text("import './Orphan.js';", encoding="utf-8")
+    scope.write_text(json.dumps([entry, helper, orphan]), encoding="utf-8")
+    assert not assess((f"Sugar/{helper}",), tmp_path).representative

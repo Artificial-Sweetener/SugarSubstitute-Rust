@@ -84,6 +84,7 @@ class FailureEvidence(unittest.TestCase):
             "node.ts": ["host node attachment subgraph", "host node identity id"],
             "canvas.ts": ["host editor canvas subgraph"],
             "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
+            "link.ts": ["host link endpoint target_id"],
         }
         sites = {
             (path, entry): [17]
@@ -94,6 +95,7 @@ class FailureEvidence(unittest.TestCase):
             ("node", "subgraph", "node.ts"),
             ("canvas", "subgraph", "canvas.ts"),
             ("graph", "getLink", "graph.ts"),
+            ("link", "target_id", "link.ts"),
             ("node", "id", "node.ts"),
             ("graph", "id", "graph.ts"),
         ):

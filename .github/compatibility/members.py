@@ -34,6 +34,7 @@ def change_sites(
         "graph": {"graph", "comfygraph"},
         "canvas": {"canvas", "graphcanvas", "comfycanvas"},
         "node": {"node", "nodeData", "comfynode"},
+        "link": {"link", "comfylink"},
         "widget": {"widget", "comfywidget"},
         "output": {"output", "comfyoutput"},
         "litegraph": {"litegraph", "litegraphhost"},
@@ -45,6 +46,7 @@ def change_sites(
     )
     classified = {
         "node": ("host node identity", "host node attachment"),
+        "link": ("host link endpoint",),
         "canvas": ("host editor canvas",),
         "graph": ("host graph hook",),
     }

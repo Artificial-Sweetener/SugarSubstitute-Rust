@@ -202,6 +202,39 @@ describe('graph helpers', () => {
     expect(getGraphNodes({ nodes: 'nope' })).toEqual([]);
   });
 
+  test('indexes canonical and historical endpoints independently without reading unused aliases', () => {
+    const reads: string[] = [];
+    const link = {
+      id: 7,
+      get origin_id() {
+        reads.push('origin_id');
+        return 0;
+      },
+      get origin() {
+        throw new Error('an explicit zero has no fallback');
+      },
+      get target_id() {
+        reads.push('target_id');
+        return null;
+      },
+      get target() {
+        reads.push('target');
+        return '00';
+      },
+    };
+    const empty = { id: 8, origin_id: null, origin: 'legacy', target_id: '', target: 'other' };
+    const missing = { id: 9, origin: 'partial' };
+    const index = buildLinkIndex({ links: [link, empty, missing] });
+    expect(reads).toEqual(['origin_id', 'target_id', 'target']);
+    expect(index.outgoing.get('0')?.[0]).toBe(link);
+    expect(index.incoming.get('00')?.[0]).toBe(link);
+    expect(index.outgoing.get('legacy')?.[0]).toBe(empty);
+    expect(index.incoming.get('')?.[0]).toBe(empty);
+    expect(index.incoming.has('other')).toBe(false);
+    expect(index.outgoing.has('partial')).toBe(false);
+    expect(index.links[2]).toBe(missing);
+  });
+
   test('collectGraphLinks supports arrays, maps, and objects', () => {
     const map = new Map([
       ['a', { id: 1 }],

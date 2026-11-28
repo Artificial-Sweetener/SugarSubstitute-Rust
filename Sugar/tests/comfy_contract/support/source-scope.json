@@ -389,6 +389,7 @@
   "frontend/comfyui/ui/graph/BaselineStore.ts",
   "frontend/comfyui/ui/graph/Bounds.ts",
   "frontend/comfyui/ui/graph/ComfyGraphMethod.ts",
+  "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
   "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
+import { comfyLinkOriginId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import {
   preferredGraphNodes,
@@ -46,7 +47,7 @@ export class NativeRelationIdentity {
       const link =
         readNativeGraphLink(graph, input.link) ??
         links.find((link) => String(link.id) === String(input.link));
-      const sourceId = link?.origin_id ?? link?.origin;
+      const sourceId = link == null ? undefined : comfyLinkOriginId(link);
       const source = (preferredGraphNodes(graph) ?? []).find(
         (candidate) => String(comfyNodeId(candidate)) === String(sourceId),
       );

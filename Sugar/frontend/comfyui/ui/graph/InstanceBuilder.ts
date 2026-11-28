@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/InstanceBuilder.js`.
  */
 
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { buildLinkIndex, getGraphGroups, getGraphNodes } from './GraphQuery.js';
 import {
@@ -98,7 +99,7 @@ function computeCubeSubgraph(
     }
     const edges = outgoing.get(marker.id) ?? [];
     for (const edge of edges) {
-      const targetId = edge.target_id ?? edge.target;
+      const targetId = comfyLinkTargetId(edge);
       if (targetId == null || isMarkerId(targetId)) {
         continue;
       }
@@ -115,7 +116,7 @@ function computeCubeSubgraph(
     if (current === undefined) break;
     const edges = outgoing.get(current) ?? [];
     for (const edge of edges) {
-      const targetId = edge.target_id ?? edge.target;
+      const targetId = comfyLinkTargetId(edge);
       if (targetId == null || isMarkerId(targetId)) {
         continue;
       }
@@ -135,7 +136,7 @@ function computeCubeSubgraph(
     }
     const edges = incoming.get(marker.id) ?? [];
     for (const edge of edges) {
-      const sourceId = edge.origin_id ?? edge.origin;
+      const sourceId = comfyLinkOriginId(edge);
       if (sourceId == null || isMarkerId(sourceId)) {
         continue;
       }
@@ -152,7 +153,7 @@ function computeCubeSubgraph(
     if (current === undefined) break;
     const edges = incoming.get(current) ?? [];
     for (const edge of edges) {
-      const sourceId = edge.origin_id ?? edge.origin;
+      const sourceId = comfyLinkOriginId(edge);
       if (sourceId == null || isMarkerId(sourceId)) {
         continue;
       }
@@ -193,7 +194,7 @@ function computeCubeSubgraph(
     if (current === undefined) break;
     const edgesOut = outgoing.get(current) ?? [];
     for (const edge of edgesOut) {
-      const targetId = edge.target_id ?? edge.target;
+      const targetId = comfyLinkTargetId(edge);
       if (targetId == null || isMarkerId(targetId)) {
         continue;
       }
@@ -205,7 +206,7 @@ function computeCubeSubgraph(
     }
     const edgesIn = incoming.get(current) ?? [];
     for (const edge of edgesIn) {
-      const sourceId = edge.origin_id ?? edge.origin;
+      const sourceId = comfyLinkOriginId(edge);
       if (sourceId == null || isMarkerId(sourceId)) {
         continue;
       }
@@ -336,8 +337,8 @@ export class InstanceBuilder {
 
       const adjacency = new Map<string, Set<string>>();
       for (const link of links) {
-        const originId = link.origin_id ?? link.origin;
-        const targetId = link.target_id ?? link.target;
+        const originId = comfyLinkOriginId(link);
+        const targetId = comfyLinkTargetId(link);
         if (originId == null || targetId == null) {
           continue;
         }

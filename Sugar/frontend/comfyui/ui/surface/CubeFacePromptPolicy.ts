@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
+import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget } from '../types/graph.js';
@@ -104,7 +105,7 @@ function resolveDownstreamPromptRole(node: ComfyNode): PromptRole | null {
     if (!current || visited.has(current)) continue;
     visited.add(current);
     for (const link of outgoingLinks(graph, current)) {
-      const target = nodes.get(String(link.target_id ?? link.target));
+      const target = nodes.get(String(comfyLinkTargetId(link)));
       if (!target) continue;
       const input = target.inputs?.[numericSlot(link.target_slot)];
       const role = input ? roleForInput(input.name ?? input.label ?? '') : null;

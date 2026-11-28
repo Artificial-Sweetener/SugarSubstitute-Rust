@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Normalize Comfy subgraph connection primitives without changing identity. */
+import { canonicalLinkOriginId, canonicalLinkTargetId } from './ComfyLinkEndpoints.js';
 /** Normalize object- and tuple-shaped Comfy links while preserving node ids. */
 export function normalizeSubgraphLinks(rawLinks) {
     if (!Array.isArray(rawLinks))
@@ -72,9 +73,9 @@ function readLinkValues(rawLink) {
         return null;
     return {
         id: rawLink.id,
-        originId: rawLink.origin_id,
+        originId: canonicalLinkOriginId(rawLink),
         originSlot: rawLink.origin_slot,
-        targetId: rawLink.target_id,
+        targetId: canonicalLinkTargetId(rawLink),
         targetSlot: rawLink.target_slot,
         type: rawLink.type,
         parentId: rawLink.parentId,

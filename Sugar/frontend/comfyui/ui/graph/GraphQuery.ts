@@ -17,6 +17,13 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
 
+import {
+  canonicalLinkOriginId,
+  comfyLinkOriginId,
+  comfyLinkTargetId,
+  setCanonicalLinkOriginId,
+  setCanonicalLinkTargetId,
+} from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -140,9 +147,9 @@ function buildLinkKey(link: ComfyLink | null | undefined): string {
   if (id) {
     return `id:${id}`;
   }
-  const origin = normalizeLinkId(link.origin_id ?? link.origin);
+  const origin = normalizeLinkId(comfyLinkOriginId(link));
   const originSlot = normalizeLinkId(link.origin_slot);
-  const target = normalizeLinkId(link.target_id ?? link.target);
+  const target = normalizeLinkId(comfyLinkTargetId(link));
   const targetSlot = normalizeLinkId(link.target_slot);
   if (!origin || !target) {
     return '';
@@ -174,7 +181,7 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
 
   const inputsByLinkId = new Map<
     string,
-    Array<{ target_id: GraphId; target_slot: number; type: unknown }>
+    Array<{ targetNodeId: GraphId; targetSlot: number; type: unknown }>
   >();
   for (const node of nodes) {
     if (node == null || !hasComfyNodeId(node) || !Array.isArray(node.inputs)) {
@@ -190,8 +197,8 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
         inputsByLinkId.set(key, []);
       }
       inputsByLinkId.get(key)?.push({
-        target_id: comfyNodeId(node),
-        target_slot: slotIndex,
+        targetNodeId: comfyNodeId(node),
+        targetSlot: slotIndex,
         type: input?.type ?? null,
       });
     }
@@ -222,8 +229,8 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
           target_slot: null,
           type: output?.type ?? null,
         };
-        if (existing.origin_id == null) {
-          existing.origin_id = comfyNodeId(node);
+        if (canonicalLinkOriginId(existing) == null) {
+          setCanonicalLinkOriginId(existing, comfyNodeId(node));
         }
         if (existing.origin_slot == null) {
           existing.origin_slot = slotIndex;
@@ -234,8 +241,8 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
         const targets = inputsByLinkId.get(key);
         if (Array.isArray(targets) && targets.length) {
           const [target] = targets;
-          existing.target_id = target?.target_id ?? null;
-          existing.target_slot = target?.target_slot ?? null;
+          setCanonicalLinkTargetId(existing, target?.targetNodeId ?? null);
+          existing.target_slot = target?.targetSlot ?? null;
           if (!existing.type && target?.type) {
             existing.type = target.type;
           }
@@ -254,8 +261,8 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
       id: coerceLinkId(key),
       origin_id: null,
       origin_slot: null,
-      target_id: target?.target_id ?? null,
-      target_slot: target?.target_slot ?? null,
+      target_id: target?.targetNodeId ?? null,
+      target_slot: target?.targetSlot ?? null,
       type: target?.type ?? null,
     });
   }
@@ -357,8 +364,8 @@ export function buildLinkIndex(graph: unknown): LinkIndex {
   const incoming = new Map<string, ComfyLink[]>();
   const links = collectGraphLinks(graph);
   for (const link of links) {
-    const originId = link.origin_id ?? link.origin;
-    const targetId = link.target_id ?? link.target;
+    const originId = comfyLinkOriginId(link);
+    const targetId = comfyLinkTargetId(link);
     if (originId == null || targetId == null) {
       continue;
     }

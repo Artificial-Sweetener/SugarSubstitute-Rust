@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
+import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes, resolveBoundaryLink } from '../../graph/GraphQuery.js';
@@ -238,8 +239,8 @@ function resolveConnection(
 ): ResolvedSubgraphConnection | null {
   const link = resolveBoundaryLink(graph, linkId);
   if (!link) return null;
-  const inputNode = readGraphNode(graph, link.target_id ?? link.target);
-  const outputNode = readGraphNode(graph, link.origin_id ?? link.origin);
+  const inputNode = readGraphNode(graph, comfyLinkTargetId(link));
+  const outputNode = readGraphNode(graph, comfyLinkOriginId(link));
   const inputSlot = Number(link.target_slot);
   const outputSlot = Number(link.origin_slot);
   const input = inputNode?.inputs?.[inputSlot];

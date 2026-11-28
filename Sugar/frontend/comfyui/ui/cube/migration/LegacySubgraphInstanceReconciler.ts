@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover legacy nested-subgraph values from their co-persisted definition clone. */
 
+import { canonicalLinkOriginId, canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 
@@ -89,8 +90,8 @@ function resolveBoundaryTargetValue(
   links: ReadonlyMap<string, UnknownRecord>,
 ): ResolvedValue {
   const link = links.get(idKey(linkId));
-  if (!link || idKey(link.origin_id) !== '-10') return { found: false };
-  const target = nodes.get(idKey(link.target_id));
+  if (!link || idKey(canonicalLinkOriginId(link)) !== '-10') return { found: false };
+  const target = nodes.get(idKey(canonicalLinkTargetId(link)));
   const targetSlot = Number(link.target_slot);
   const inputs = target ? readRecords(target.inputs) : [];
   const input = Number.isInteger(targetSlot) && targetSlot >= 0 ? inputs[targetSlot] : undefined;

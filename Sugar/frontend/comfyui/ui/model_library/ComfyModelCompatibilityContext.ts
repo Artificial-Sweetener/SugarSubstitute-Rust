@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphLinks } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -122,7 +123,7 @@ function upstreamModel(
           : null;
   if (!isRecord(link)) return null;
   const origin = scope.nodes.find(
-    (candidate) => String(comfyNodeId(candidate)) === String(link.origin_id),
+    (candidate) => String(comfyNodeId(candidate)) === String(canonicalLinkOriginId(link)),
   );
   return origin ? upstreamModel(scope, origin, snapshot, seen) : null;
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve upstream nodes that may publish a live preview for one Cube output. */
+import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
@@ -32,7 +33,7 @@ export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
         const locators = [];
         for (const nodeId of frontier) {
             for (const link of links.incoming.get(nodeId) ?? []) {
-                const upstreamId = readNodeId(link.origin_id ?? link.origin);
+                const upstreamId = readNodeId(comfyLinkOriginId(link));
                 if (!upstreamId || visited.has(upstreamId))
                     continue;
                 visited.add(upstreamId);

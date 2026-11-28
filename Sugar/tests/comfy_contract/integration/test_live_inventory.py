@@ -234,7 +234,15 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "const header = `node-header-${wrapper.id}`;\n"
         "const title = \"[data-testid = 'node-title']\";\n"
         "const nativeId = 'node-title';\n"
-        "const editInput = 'node-title-input';\n",
+        "const editInput = 'node-title-input';\n"
+        "interface ComfyLink { origin_id?: number; target?: string }\n"
+        "declare const liveLink: ComfyLink;\n"
+        "read(liveLink, 'target');\n"
+        "const { origin_id: sourceId } = liveLink;\n"
+        "read(root, 'target_id');\n"
+        "interface WorkflowEndpoint { origin_id: string; target: string }\n"
+        "declare const normalized: WorkflowEndpoint;\n"
+        "normalized.origin_id; normalized.target;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -283,6 +291,11 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         for item in json.loads(result)
         if item["kind"] == "host node landmark"
     } == {(37, "node-header-"), (38, "node-title"), (39, "node-title")}
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host link endpoint"
+    } == {(43, "target"), (44, "origin_id"), (45, "target_id")}
 
 
 def test_authored_styles_and_html_cannot_bypass_native_header_ownership(

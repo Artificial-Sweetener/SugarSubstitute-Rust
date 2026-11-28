@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import {
@@ -179,7 +180,8 @@ export function resolveNativeSeedOwner(
   for (const link of nativePromotedInputLinks(graph, slot)) {
     if (!isRecord(link) || !hasNativeGraphNodes(graph)) continue;
     const target = nativeGraphNodes(graph).find(
-      (value: unknown) => isRecord(value) && String(comfyNodeId(value)) === String(link.target_id),
+      (value: unknown) =>
+        isRecord(value) && String(comfyNodeId(value)) === String(canonicalLinkTargetId(link)),
     );
     if (!isRecord(target) || !Array.isArray(target.inputs) || typeof link.target_slot !== 'number')
       continue;

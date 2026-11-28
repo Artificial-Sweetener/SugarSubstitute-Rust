@@ -17,6 +17,9 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 
+import { LINKED_IMAGES_WORKFLOW } from '../support/NativeWorkflow.js';
+import type { ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
+
 interface MemberRequest {
   owner: string;
   key: string;
@@ -25,6 +28,13 @@ interface MemberRequest {
 /** Group exact source expressions by the representative host object that supplies the member. */
 function requests(inventory: Record<string, string[]>): MemberRequest[] {
   const members = new Map<string, MemberRequest>();
+  const classifiedOwners: Record<string, string> = {
+    'link endpoint': 'link',
+    'graph hook': 'graph',
+    'node identity': 'node',
+    'node attachment': 'node',
+    'editor canvas': 'canvas',
+  };
   const aliases: Record<string, string> = {
     appref: 'app',
     apprecord: 'app',
@@ -36,6 +46,7 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
     comfyapplication: 'app',
     comfygraph: 'graph',
     comfynode: 'node',
+    comfylink: 'link',
     comfywidget: 'widget',
     comfyoutput: 'output',
     comfycanvas: 'canvas',
@@ -43,6 +54,16 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
   };
   for (const entries of Object.values(inventory)) {
     for (const expression of entries) {
+      const classified =
+        /^host (link endpoint|graph hook|node identity|node attachment|editor canvas) (\w+)$/.exec(
+          expression,
+        );
+      if (classified) {
+        const owner = classifiedOwners[classified[1]!]!;
+        const key = classified[2]!;
+        members.set(owner + '.' + key, { owner, key });
+        continue;
+      }
       const match =
         /^host member (?:this\.(?:#?options\.)?)?(app(?:Ref|Record)?|comfyApp|graph|canvas|graphCanvas|liteGraph|workflowStore|extensionManager|nodeData)\??\.([a-zA-Z_$][\w$]*)$/i.exec(
           expression,
@@ -69,33 +90,43 @@ test('live host members consumed by SugarCubes remain reachable on the represent
   const inventory = JSON.parse(
     await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
   ) as Record<string, string[]>;
-  const members = await page.evaluate(async (targets) => {
-    const { app } = await import('/scripts/app.js');
-    const manager: unknown = Reflect.get(app, 'extensionManager');
-    const node = window.LiteGraph?.createNode('EmptyImage');
-    const objects: Record<string, unknown> = {
-      app,
-      graph: app.graph,
-      canvas: Reflect.get(app, 'canvas'),
-      litegraph: window.LiteGraph,
-      api: Reflect.get(app, 'api'),
-      extensionmanager: manager,
-      workflow: manager && typeof manager === 'object' ? Reflect.get(manager, 'workflow') : null,
-      node,
-      widget: node?.widgets?.[0],
-      output: node?.outputs?.[0],
-    };
-    const result: Record<string, string[]> = {};
-    for (const { owner, key } of targets) {
-      const host = objects[owner];
-      if (!host || (typeof host !== 'object' && typeof host !== 'function') || !(key in host))
-        continue;
-      (result[owner] ??= []).push(key);
-    }
-    return result;
-  }, requests(inventory));
-  expect(Object.keys(members)).toEqual(
-    expect.arrayContaining(['app', 'graph', 'canvas', 'node', 'widget']),
+  const members = await page.evaluate(
+    async ({ targets, workflow }) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as typeof app & {
+        loadGraphData(value: unknown): Promise<void>;
+        graph: ComfyGraph;
+      };
+      await host.loadGraphData(workflow);
+      const link = host.graph.getLink?.(1);
+      const manager: unknown = Reflect.get(app, 'extensionManager');
+      const node = window.LiteGraph?.createNode('EmptyImage');
+      const objects: Record<string, unknown> = {
+        app,
+        graph: app.graph,
+        canvas: Reflect.get(app, 'canvas'),
+        litegraph: window.LiteGraph,
+        api: Reflect.get(app, 'api'),
+        extensionmanager: manager,
+        workflow: manager && typeof manager === 'object' ? Reflect.get(manager, 'workflow') : null,
+        node,
+        link,
+        widget: node?.widgets?.[0],
+        output: node?.outputs?.[0],
+      };
+      const result: Record<string, string[]> = {};
+      for (const { owner, key } of targets) {
+        const host = objects[owner];
+        if (!host || (typeof host !== 'object' && typeof host !== 'function') || !(key in host))
+          continue;
+        (result[owner] ??= []).push(key);
+      }
+      return result;
+    },
+    { targets: requests(inventory), workflow: LINKED_IMAGES_WORKFLOW },
   );
+  expect
+    .soft(Object.keys(members))
+    .toEqual(expect.arrayContaining(['app', 'graph', 'canvas', 'node', 'widget', 'link']));
   expect(JSON.stringify(members, null, 2)).toMatchSnapshot('native-members.json');
 });

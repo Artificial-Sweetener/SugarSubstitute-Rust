@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
 
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId } from './ComfyNodeIdentity.js';
 import type { ComfyLink, ComfyNode, GraphId } from '../types/graph.js';
 
@@ -49,9 +50,9 @@ export function indexSubgraphBoundaryWidgetNames(
 function boundaryLinkTargets(links: readonly ComfyLink[] | undefined): ReadonlyMap<string, string> {
   const targets = new Map<string, string>();
   for (const link of links ?? []) {
-    const originId = graphIdKey(link.origin_id ?? link.origin);
+    const originId = graphIdKey(comfyLinkOriginId(link));
     const linkId = graphIdKey(link.id);
-    const targetId = graphIdKey(link.target_id ?? link.target);
+    const targetId = graphIdKey(comfyLinkTargetId(link));
     if (originId === SUBGRAPH_INPUT_NODE_ID && linkId && targetId) {
       targets.set(linkId, targetId);
     }

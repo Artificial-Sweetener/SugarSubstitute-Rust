@@ -16,6 +16,7 @@
 
 /** Resolve upstream nodes that may publish a live preview for one Cube output. */
 
+import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -47,7 +48,7 @@ export function upstreamPreviewLocatorLayers(
     const locators: string[] = [];
     for (const nodeId of frontier) {
       for (const link of links.incoming.get(nodeId) ?? []) {
-        const upstreamId = readNodeId(link.origin_id ?? link.origin);
+        const upstreamId = readNodeId(comfyLinkOriginId(link));
         if (!upstreamId || visited.has(upstreamId)) continue;
         visited.add(upstreamId);
         next.push(upstreamId);

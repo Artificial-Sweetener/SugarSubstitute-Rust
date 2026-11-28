@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { collectGraphLinks, getGraphNodes } from '../../graph/GraphQuery.js';
@@ -102,7 +103,7 @@ export class ComfyInputAssociationGraph {
         });
         const edges = [];
         for (const link of collectGraphLinks(graph)) {
-            const provider = byId.get(String(link.origin_id ?? link.origin)), consumer = byId.get(String(link.target_id ?? link.target));
+            const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
             if (!provider || !consumer || !validSlot(link.origin_slot) || !validSlot(link.target_slot))
                 continue;
             const origin = this.#boundaries.resolveOutput(provider, link.origin_slot);
@@ -182,7 +183,7 @@ export class ComfyInputAssociationGraph {
             .map((node) => [String(comfyNodeId(node)), node]));
         const inputs = [];
         for (const link of collectGraphLinks(graph)) {
-            const provider = byId.get(String(link.origin_id ?? link.origin)), consumer = byId.get(String(link.target_id ?? link.target));
+            const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
             const output = link.origin_slot, input = link.target_slot;
             if (!provider || !consumer || !validSlot(output) || !validSlot(input))
                 continue;

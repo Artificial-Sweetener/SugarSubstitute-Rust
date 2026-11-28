@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
+import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { promptLoraItem } from './PromptLoraCatalog.js';
@@ -49,7 +50,7 @@ export function promptUpstreamValues(node) {
     const values = [];
     for (let current = pending.pop(); current !== undefined; current = pending.pop())
         for (const link of incoming.get(current) ?? []) {
-            const originId = link.origin_id ?? link.origin;
+            const originId = comfyLinkOriginId(link);
             if (originId == null)
                 continue;
             const key = String(originId);
@@ -97,7 +98,7 @@ function textPath(node) {
     const pending = [String(comfyNodeId(node))];
     for (let current = pending.pop(); current !== undefined; current = pending.pop())
         for (const link of outgoing.get(current) ?? []) {
-            const targetId = link.target_id ?? link.target;
+            const targetId = comfyLinkTargetId(link);
             if (targetId == null)
                 continue;
             const key = String(targetId);

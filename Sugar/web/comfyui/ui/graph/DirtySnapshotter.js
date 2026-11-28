@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
 import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
@@ -334,8 +335,8 @@ function snapshotLinks(graph, idSet, idLookup = null, useInputNames = false, nod
     const links = collectGraphLinks(graph);
     const entries = [];
     for (const link of links) {
-        const originId = link.origin_id ?? link.origin;
-        const targetId = link.target_id ?? link.target;
+        const originId = comfyLinkOriginId(link);
+        const targetId = comfyLinkTargetId(link);
         if (originId == null || targetId == null) {
             continue;
         }

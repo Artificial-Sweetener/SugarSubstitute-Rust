@@ -25,7 +25,7 @@ from typing import TypedDict
 from tools.testing.model import TestPolicy
 from tools.testing.selection import select_paths
 
-from .consumers import direct_consumers, downstream_consumers, module_key
+from .consumers import reachable_modules
 from .ownership import OwnedInteraction
 
 
@@ -37,19 +37,22 @@ class LiveContract(TypedDict):
 
 
 def write_interface_report(
-    root: Path,
     destination: Path,
-    scope: list[str],
     policy: TestPolicy,
     interactions: dict[str, OwnedInteraction],
     contracts: list[LiveContract],
 ) -> None:
     """Index reviewed interfaces with direct module consumers and downstream proof obligations."""
-    consumers = direct_consumers(root, scope)
+    dependencies = policy.host_dependencies
+    if dependencies is None:
+        raise ValueError(
+            "Interface reporting requires the reviewed production dependency scope"
+        )
+    consumers = dependencies.callers
     interface_report = []
     for interaction in sorted(set(interactions.values()), key=lambda entry: entry.name):
-        callers = sorted(consumers.get(module_key(interaction.owner), set()))
-        downstream = downstream_consumers(interaction.owner, consumers)
+        callers = sorted(consumers.get(interaction.owner, set()))
+        downstream = reachable_modules(interaction.owner, consumers)
         area_names = {
             area.name
             for path in [interaction.owner, *downstream]
@@ -64,6 +67,11 @@ def write_interface_report(
                 ),
                 "direct_module_consumers": callers,
                 "downstream_module_consumers": sorted(downstream),
+                "historical_fixture_inputs": sorted(
+                    path
+                    for path, owners in dependencies.fixture_owners.items()
+                    if interaction.owner in owners
+                ),
                 "affected_areas": sorted(area_names),
                 "owner_proof_groups": sorted(
                     g.name for g in select_paths(policy, (interaction.owner,)).groups

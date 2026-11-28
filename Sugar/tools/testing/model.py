@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+from tools.compatibility.consumers import HostDependencies
+
 
 def matches_path(path: str, pattern: str) -> bool:
     """Match exact paths, directory prefixes, or POSIX glob patterns."""
@@ -104,6 +106,7 @@ class TestPolicy:
     subscriptions: tuple[ContractSubscription, ...]
     full_suite_sources: tuple[str, ...] = ()
     host_fixtures: tuple[HostFixture, ...] = ()
+    host_dependencies: HostDependencies | None = None
 
     @property
     def groups(self) -> tuple[TestGroup, ...]:
@@ -127,6 +130,7 @@ class SelectionReason:
     path: str
     group: TestGroup
     reason: str
+    fixture: HostFixture | None = None
 
 
 @dataclass(frozen=True, slots=True)
