@@ -143,9 +143,9 @@ repair = "Compare the queue receipt and history response in the trace. Inspect v
 [[contract]]
 id = "renderer-styles"
 test = "native node survives Nodes 2.0 to 1.0 and back with authored values"
-owners = ["frontend/comfyui/ui/core/ComfyRendererMode.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyRendererMode.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts", "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/DisplayLabels.ts"]
 assumption = "Comfy's active renderer preference and mounted native card stay synchronized. Returning to Nodes 2.0 restores the selected style on the actual card and preserves all four authored values."
-repair = "Compare the visible width, height, batch_size and color fields before and after remount with the same four graphToPrompt inputs. A missing row shortens the card even when the graph retains its value. Compare the scoped native-card and legacy-canvas images for dimensions, controls and styling."
+repair = "Compare all four labels before and after remount with the graphToPrompt inputs. GIMP displays Batch Size and Color on its numeric controls. Check ComfyNativeNumericField and GimpThemeRuntime if a native widget changes type or bypasses those controls. A missing row shortens the card even when the graph retains its value. Compare the scoped native-card and legacy-canvas images for dimensions, controls and styling."
 
 [[contract]]
 id = "native-image-inputs"

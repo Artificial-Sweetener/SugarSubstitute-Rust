@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { nativePromotedInputLinks, hasNativeGraphNodes, nativeGraphNodes, } from '../../graph/GraphQuery.js';
 import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
-import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { isSeedMode, isComfySeedModeControl } from '../../graph/ComfySeedMode.js';
 const seedNames = new Set(['seed', 'noise_seed', 'variation_seed']);
@@ -141,24 +141,19 @@ export function resolveNativeSeedOwner(node, name, seen = new Set()) {
     const slot = Array.isArray(inputNode.slots)
         ? inputNode.slots.find((value) => isRecord(value) && value.name === name)
         : undefined;
-    if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
-        for (const id of slot.linkIds) {
-            const link = graph.getLink.call(graph, id);
-            if (!isRecord(link) || !hasNativeGraphNodes(graph))
-                continue;
-            const target = nativeGraphNodes(graph).find((value) => isRecord(value) && String(value.id) === String(link.target_id));
-            if (!isRecord(target) ||
-                !Array.isArray(target.inputs) ||
-                typeof link.target_slot !== 'number')
-                continue;
-            const input = target.inputs[link.target_slot];
-            const binding = isRecord(input) && isRecord(input.widget) ? input.widget : {};
-            if (typeof binding.name !== 'string')
-                continue;
-            const resolved = resolveNativeSeedOwner(target, binding.name, seen);
-            if (resolved)
-                return resolved;
-        }
+    for (const link of nativePromotedInputLinks(graph, slot)) {
+        if (!isRecord(link) || !hasNativeGraphNodes(graph))
+            continue;
+        const target = nativeGraphNodes(graph).find((value) => isRecord(value) && String(value.id) === String(link.target_id));
+        if (!isRecord(target) || !Array.isArray(target.inputs) || typeof link.target_slot !== 'number')
+            continue;
+        const input = target.inputs[link.target_slot];
+        const binding = isRecord(input) && isRecord(input.widget) ? input.widget : {};
+        if (typeof binding.name !== 'string')
+            continue;
+        const resolved = resolveNativeSeedOwner(target, binding.name, seen);
+        if (resolved)
+            return resolved;
     }
     return { node, widget };
 }

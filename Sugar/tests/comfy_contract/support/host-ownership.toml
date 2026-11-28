@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -18,11 +18,11 @@ behavior = "Keep the first native action bar inside the caller's search root. A 
 fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
 
 [[interaction]]
-name = "Read the native graph's private link collection"
+name = "Resolve and enumerate native graph links"
 owner = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependencies = ["host private member _links"]
+dependencies = ["host graph hook getLink", "host private member _links", "typed host member ComfyGraph._links", "typed host member ComfyGraph.links", "typed host member ComfyGraph.getLink"]
 behavior = "Resolve links with the caller's method and collection priority. Keep exact Map and array ID types, object keys and slot reconstruction for graphs without populated tables."
-fixtures = ["tests/graph/unit/graph_helpers.test.ts::link lookup preserves method precedence, exact Map and array IDs, and record keys", "tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable"]
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::link lookup preserves method precedence, exact Map and array IDs, and record keys", "tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable", "tests/graph/unit/graph_helpers.test.ts::boundary and proximity queries keep their distinct public and backing link table precedence", "tests/authoring/unit/comfy_cube_root_mutation_adapter.test.ts::binds root mutations and narrows dynamic link values", "tests/authoring/unit/comfy_cube_root_mutation_adapter.test.ts::root link lookup follows a replacement hook and reports removal at the next call", "tests/surface/unit/native_seed_control.test.ts::promoted seed lookup retains the live receiver and stops at the first usable link", "tests/surface/unit/native_seed_control.test.ts::resolves a promoted seed to its internal mode without changing the exposed value"]
 
 [[interaction]]
 name = "Detect checkpoint architectures using Comfy model detection"
@@ -55,9 +55,9 @@ fixtures = ["tests/graph/unit/graph_helpers.test.ts::group overlays retain the s
 [[interaction]]
 name = "Read and update native group bounds in place"
 owner = "frontend/comfyui/ui/graph/Bounds.ts"
-dependencies = ["host private member _bounding"]
-behavior = "Read live position and size before the native bounding buffer. A write updates existing writable coordinate buffers in place and replaces unavailable public coordinates."
-fixtures = ["tests/graph/unit/graph_helpers.test.ts::group resizing preserves host buffer references and updates each coordinate", "tests/graph/unit/graph_helpers.test.ts::readGroupBounds prefers pos/size over stale _bounding"]
+dependencies = ["host private member _bounding", "typed host member ComfyGroup._bounding", "typed host member ComfyGroup.pos", "typed host member ComfyGroup.size"]
+behavior = "Read live position and size before the native bounding buffer. A write updates existing writable coordinate buffers in place and replaces unavailable public coordinates. Renderer projection replaces both public vectors. Rigid moves mutate position alone. Position-free snapshots bypass the coordinate getters."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::group resizing preserves host buffer references and updates each coordinate", "tests/graph/unit/graph_helpers.test.ts::readGroupBounds prefers pos/size over stale _bounding", "tests/graph/unit/graph_helpers.test.ts::group snapshots omit coordinate reads when position is excluded and copy live values when included", "tests/surface/integration/renderer_geometry_coordinator.test.ts::solves renderer growth from the immutable authored baseline", "tests/graph/unit/cube_mover.test.ts::a rigid delta mutates the mounted group position and leaves its other buffers alone"]
 
 [[interaction]]
 name = "Read live native subgraph registries"
@@ -140,6 +140,20 @@ behavior = "Masonry suppresses both the native canvas toolbar and minimap in its
 fixtures = ["tests/surface/unit/workflow_masonry_graph_reveal.test.ts::suppresses late navigation mounts and restores host opacity priority and inert state"]
 
 [[interaction]]
+name = "Resolve the installed Comfy server and its active singleton"
+owner = "sugarcubes/comfy/installed_runtime.py"
+dependencies = ["host import target server", "host server binding PromptServer", "host server binding instance"]
+behavior = "Startup uses the host's already-loaded server. Route installation accepts a direct server or its instance and preserves an explicit missing singleton. Queue reordering requires the currently installed singleton on every request and returns 503 if the queue is unavailable."
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_accept_a_server_or_its_instance_and_preserve_explicit_absence", "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement"]
+
+[[interaction]]
+name = "Discover Comfy's loaded execution module"
+owner = "sugarcubes/comfy/installed_runtime.py"
+dependencies = ["host import target execution"]
+behavior = "Startup and spatial execution read the installed module at the point of composition. An absent runtime leaves startup with its registration error and rejects spatial probe installation."
+fixtures = ["tests/runtime/unit/test_execution_node_resolver_api.py::test_extension_composes_the_public_registry_into_its_active_queue", "tests/comfy_contract/contract/test_server_forms.py::test_runtime_discovery_observes_replacement_without_importing_execution"]
+
+[[interaction]]
 name = "Read Comfy's live node class and display registries"
 owner = "sugarcubes/comfy/node_registry.py"
 dependencies = ["host import target nodes", "host node registry NODE_CLASS_MAPPINGS", "host node registry NODE_DISPLAY_NAME_MAPPINGS"]
@@ -195,20 +209,19 @@ dependencies = ["host private member subTree", "host private member ssContent", 
 behavior = "Walk native component and suspense edges once per node, stopping at the first requested match for singular lookups. Card presentation and model fields require the rendered component subtree. Widget targeting can also use a direct VNode element. Only HTML elements qualify."
 fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element", "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk"]
 
+[[interaction]]
+name = "Read and temporarily suppress live Comfy node preview images"
+owner = "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
+dependencies = ["host private member imgs", "host private member animatedImages", "typed host member ComfyNode.imgs"]
+behavior = "Menus, hit testing and decoded output lookup use the mounted image array. Card measurement reads both native media fields. Projection temporarily hides them and restores the exact inherited or owned values, including after a failed draw. Output lookup checks image identity in the active document, decoded dimensions and the nested execution path."
+fixtures = ["tests/graph/unit/comfy_graph_preview_image_source.test.ts::locator fallback skips undecoded and non-image entries and survives a graph cycle", "tests/surface/unit/native_media_replacement.test.ts::suppresses only the leased card and restores exact native media properties after drawing or failure", "tests/output_canvas/integration/canvas_legacy_thumbnail_actions.test.ts::routes the hovered batch exactly and restores native drawing without retaining a focused overlay", "tests/cube/unit/cube_face_node_measurement.test.ts::retains native preview height for an ordered mask loader in Nodes 1.0"]
+
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]
-"host import target execution" = [
-  "__init__.py",
-  "sugarcubes/execution/spatial_probe_http.py",
-]
 "host import target folder_paths" = [
   "prestartup_script.py",
   "sugarcubes/input_canvas/infrastructure/comfy_media_path.py",
   "sugarcubes/model_library/infrastructure/comfy_roots.py",
   "sugarcubes/output_saving/infrastructure/runtime.py",
   "sugarcubes_model_roots/__init__.py",
-]
-"host import target server" = [
-  "__init__.py",
-  "sugarcubes/backend/queue_order_routes.py",
 ]

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure Nodes 1.0 face bodies without mutating graph-owned slot collections. */
 
+import { hasNativePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import {
@@ -65,16 +66,6 @@ export function measureCubeFaceNodeBodyHeight(
   return nativePreviewHeight === null
     ? widgetBodyHeight
     : Math.max(widgetBodyHeight, nativePreviewHeight);
-}
-
-/** Detect native card media that must retain Comfy's authored preview allocation. */
-function hasNativePreviewMedia(node: ComfyNode): boolean {
-  const imgs = Reflect.get(node, 'imgs');
-  const animatedImages = Reflect.get(node, 'animatedImages');
-  return (
-    (Array.isArray(imgs) && imgs.length > 0) ||
-    (Array.isArray(animatedImages) && animatedImages.length > 0)
-  );
 }
 
 /** Measure the complete vertical allocation Comfy's arrange pass assigns one widget. */

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply measured renderer geometry to one live cube from its authored baseline. */
+import { nativeGroupPosition, nativeGroupSize, replaceGroupCoordinates } from '../graph/Bounds.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
 import { translateAuthoredLayoutBaseline, } from './AuthoredLayoutBaseline.js';
@@ -68,7 +69,7 @@ function alignBaselineWithLiveGroup(instance) {
     const authoredGroup = instance.baseline.group;
     if (!authoredGroup)
         return instance.baseline;
-    const livePos = readVector2(instance.group.pos, Number.NaN, Number.NaN);
+    const livePos = readVector2(nativeGroupPosition(instance.group), Number.NaN, Number.NaN);
     if (!livePos.every(Number.isFinite))
         return instance.baseline;
     const expectedX = instance.baseline.origin[0] + authoredGroup.x;
@@ -83,14 +84,13 @@ function writeSolvedGroup(instance, solvedRects, renderer) {
     if (!presentation)
         return false;
     const target = toComfyGroupStorageRect(presentation, renderer);
-    const currentPos = readVector2(instance.group.pos, Number.NaN, Number.NaN);
-    const currentSize = readVector2(instance.group.size, Number.NaN, Number.NaN);
+    const currentPos = readVector2(nativeGroupPosition(instance.group), Number.NaN, Number.NaN);
+    const currentSize = readVector2(nativeGroupSize(instance.group), Number.NaN, Number.NaN);
     const changed = !nearlyEqual(currentPos[0], target.x) ||
         !nearlyEqual(currentPos[1], target.y) ||
         !nearlyEqual(currentSize[0], target.w) ||
         !nearlyEqual(currentSize[1], target.h);
-    instance.group.pos = [target.x, target.y];
-    instance.group.size = [target.w, target.h];
+    replaceGroupCoordinates(instance.group, target);
     const currentBounds = isRecord(instance.metadata.bounds) ? instance.metadata.bounds : {};
     instance.metadata.bounds = { ...currentBounds, ...target };
     return changed;

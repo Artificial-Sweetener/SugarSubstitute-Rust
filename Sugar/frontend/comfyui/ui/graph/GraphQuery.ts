@@ -18,13 +18,9 @@
  */
 
 import { isRecord } from '../types/common.js';
+import type { UnknownRecord } from '../types/common.js';
+import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
 import type { ComfyGraph, ComfyGroup, ComfyLink, ComfyNode, GraphId } from '../types/graph.js';
-
-export interface LinkIndex {
-  outgoing: Map<string, ComfyLink[]>;
-  incoming: Map<string, ComfyLink[]>;
-  links: ComfyLink[];
-}
 
 /** Read Comfy's live node array, preserving the collection identity and missing-value result. */
 export function nativeGraphNodes<T>(graph: { readonly _nodes: T }): T;
@@ -75,6 +71,12 @@ export function getGraphGroups(graph: unknown): ComfyGroup[] {
   if (!isRecord(graph)) return [];
   const groups = graphGroupCollection<unknown>(graph);
   return Array.isArray(groups) ? groups : [];
+}
+
+export interface LinkIndex {
+  outgoing: Map<string, ComfyLink[]>;
+  incoming: Map<string, ComfyLink[]>;
+  links: ComfyLink[];
 }
 
 function normalizeLinkId(value: unknown): string {
@@ -260,6 +262,42 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
   return Array.from(linksById.values());
 }
 
+/** Bind a required lookup for root mutations, following replacement hooks on the same graph. */
+export function requireGraphLinkReader(graph: UnknownRecord): (id: GraphId) => ComfyLink | null {
+  const lookup = requireLiveGraphMethod(graph, 'getLink');
+  return (id) => {
+    const value = lookup(id);
+    return isRecord(value) ? value : null;
+  };
+}
+
+/** Read only the graph method, retaining a native miss for the caller's own fallback. */
+export function readNativeGraphLink(graph: ComfyGraph, id: GraphId): ComfyLink | null | undefined {
+  return graph.getLink?.(id);
+}
+
+/** Visit promoted input links lazily so the first valid internal seed ends discovery. */
+export function* nativePromotedInputLinks(graph: UnknownRecord, slot: unknown): Generator<unknown> {
+  if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
+    for (const id of slot.linkIds) yield graph.getLink.call(graph, id);
+  }
+}
+
+/** Proximity uses the native lookup when present and otherwise searches the public table. */
+export function resolvePublicGraphLink(
+  graph: ComfyGraph | null | undefined,
+  linkId: GraphId | null,
+): ComfyLink | null {
+  if (!graph || linkId == null) return null;
+  if (typeof graph.getLink === 'function') return graph.getLink(linkId) ?? null;
+  const links = graph.links;
+  if (links instanceof Map) return links.get(linkId) ?? null;
+  if (Array.isArray(links)) {
+    return links.find((link) => String(link.id) === String(linkId)) ?? null;
+  }
+  return links?.[String(linkId)] ?? null;
+}
+
 /** Prefer the public collection when present, including an explicitly empty collection. */
 export function preferredGraphLinks<T>(graph: { links?: T; _links?: T }): T | undefined {
   return graph.links ?? graph._links;
@@ -285,7 +323,7 @@ export function resolveBoundaryLink(graph: ComfyGraph, linkId: GraphId): ComfyLi
 
 /** Resolve one host graph link using its method first, then its preferred collection and exact identifier. */
 export function resolveGraphLink(graph: ComfyGraph, id: GraphId): ComfyLink | null {
-  const fromMethod = graph.getLink?.(id);
+  const fromMethod = readNativeGraphLink(graph, id);
   if (fromMethod) return fromMethod;
   const links = preferredGraphLinks(graph);
   if (links instanceof Map) return links.get(id) ?? null;

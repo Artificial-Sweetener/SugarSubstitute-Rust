@@ -23,6 +23,7 @@ from collections.abc import Callable
 
 from aiohttp import web
 
+from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 
 from .comfy_mask_preview import native_mask_preview
@@ -42,7 +43,7 @@ def install_input_previews(
     ] = native_image_preview,
 ) -> None:
     """Install native source interpretation independently of document editing or execution projection."""
-    instance: object = getattr(prompt_server, "instance", prompt_server)
+    instance: object = prompt_server_instance(prompt_server)
     application: object = getattr(instance, "app", None)
     routes: object = getattr(instance, "routes", None)
     if not isinstance(application, web.Application) or not isinstance(

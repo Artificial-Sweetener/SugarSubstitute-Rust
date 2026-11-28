@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
 from typing import cast
 
@@ -31,6 +30,11 @@ from .sugarcubes import (
     export_cubes,
     write_cube,
     write_cubes,
+)
+from .sugarcubes.comfy.installed_runtime import (
+    installed_execution_module,
+    installed_prompt_server,
+    prompt_server_instance,
 )
 from .sugarcubes.backend.composition import build_backend_services
 from .sugarcubes.backend.routes import register_routes
@@ -60,17 +64,12 @@ __version__ = "0.38.0"
 _EXTENSION_ROOT = extension_root()
 _LOGGER = logging.getLogger(__name__)
 
-_prompt_server_module = sys.modules.get("server")
-PromptServer = (
-    getattr(_prompt_server_module, "PromptServer", None)
-    if _prompt_server_module is not None
-    else None
-)
+PromptServer = installed_prompt_server()
 if PromptServer is not None:
     try:
-        prompt_server = getattr(PromptServer, "instance", PromptServer)
+        prompt_server = prompt_server_instance(PromptServer)
         install_canvas_module_mime(PromptServer, Path(__file__).parent.name)
-        comfy_execution = sys.modules.get("execution")
+        comfy_execution = installed_execution_module()
         if comfy_execution is None:
             raise RuntimeError("Comfy execution module is unavailable")
         _output_saving_runtime = install_output_saving(PromptServer)

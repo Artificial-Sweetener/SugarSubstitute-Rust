@@ -1,12 +1,4 @@
 {
-  "__init__.py": [
-    "dynamic attribute getattr(PromptServer, 'instance', PromptServer)",
-    "dynamic attribute getattr(_prompt_server_module, 'PromptServer', None)",
-    "dynamic host import execution",
-    "dynamic host import server",
-    "host import target execution",
-    "host import target server"
-  ],
   "frontend/comfyui/page_load_report.ts": [
     "dynamic member extensions",
     "dynamic member name",
@@ -888,12 +880,6 @@
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.setProperty"
   ],
-  "frontend/comfyui/ui/geometry/ComfyInstanceGeometry.ts": [
-    "host member instance.group.pos",
-    "host member instance.group.size",
-    "typed host member ComfyGroup.pos",
-    "typed host member ComfyGroup.size"
-  ],
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": [
     "DOM lookup '[data-node-id]'",
     "host member node.flags",
@@ -937,10 +923,20 @@
     "host member group._bounding",
     "host member group.pos",
     "host member group.size",
+    "host member group?.pos",
+    "host member group?.size",
     "host private member _bounding",
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
     "typed host member ComfyGroup.size"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": [
+    "dynamic member animatedImages",
+    "dynamic member imgs",
+    "host member node.imgs",
+    "host private member animatedImages",
+    "host private member imgs",
+    "typed host member ComfyNode.imgs"
   ],
   "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts": [
     "host member graph?._subgraphs",
@@ -978,8 +974,6 @@
     "host member group.color",
     "host member group.flags",
     "host member group.font_size",
-    "host member group.pos",
-    "host member group.size",
     "host member group.title",
     "host member input.name",
     "host member input?.name",
@@ -1007,8 +1001,6 @@
     "typed host member ComfyGroup.color",
     "typed host member ComfyGroup.flags",
     "typed host member ComfyGroup.font_size",
-    "typed host member ComfyGroup.pos",
-    "typed host member ComfyGroup.size",
     "typed host member ComfyGroup.title",
     "typed host member ComfyInput.name",
     "typed host member ComfyLink.origin",
@@ -1035,6 +1027,7 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/graph/GraphQuery.ts": [
+    "host graph hook getLink",
     "host member entry.id",
     "host member existing.origin_id",
     "host member existing.origin_slot",
@@ -1586,12 +1579,6 @@
     "host member this.canvas.hidden",
     "host member this.canvas.setAttribute"
   ],
-  "frontend/comfyui/ui/layout/CubeBoundsReconciler.ts": [
-    "host member group?.pos",
-    "host member group?.size",
-    "typed host member ComfyGroup.pos",
-    "typed host member ComfyGroup.size"
-  ],
   "frontend/comfyui/ui/layout/CubeContainmentService.ts": [
     "host member liteGraph?.[name]",
     "host member node.flags",
@@ -1633,9 +1620,7 @@
     "typed host member ComfyGraph.setDirtyCanvas"
   ],
   "frontend/comfyui/ui/layout/CubeMover.ts": [
-    "host member group.pos",
     "host member node.pos",
-    "typed host member ComfyGroup.pos",
     "typed host member ComfyNode.pos"
   ],
   "frontend/comfyui/ui/menus/ContextMenuStyles.ts": [
@@ -2033,17 +2018,11 @@
     "typed host member ComfyGraph.setDirtyCanvas"
   ],
   "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
-    "host member graph.getLink",
-    "host member graph.links",
-    "host member link.id",
     "host member node.getConnectionPos",
     "host member node.getSlotPosition",
     "host member node.id",
     "host member node.pos",
     "host member node.size",
-    "typed host member ComfyGraph.getLink",
-    "typed host member ComfyGraph.links",
-    "typed host member ComfyLink.id",
     "typed host member ComfyNode.getConnectionPos",
     "typed host member ComfyNode.getSlotPosition",
     "typed host member ComfyNode.id",
@@ -2376,7 +2355,6 @@
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": [
     "host member candidate.id",
-    "host member graph.getLink",
     "host member input.link",
     "host member input.name",
     "host member link.id",
@@ -2388,7 +2366,6 @@
     "host member node.inputs",
     "host member source.id",
     "host member source.properties",
-    "typed host member ComfyGraph.getLink",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.name",
     "typed host member ComfyLink.id",
@@ -2662,10 +2639,8 @@
   ],
   "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts": [
     "host member value.id",
-    "host member value.imgs",
     "host member value.subgraph",
     "typed host member ComfyNode.id",
-    "typed host member ComfyNode.imgs",
     "typed host member ComfyNode.subgraph"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCanvasOverlay.ts": [
@@ -2977,9 +2952,7 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts": [
-    "dynamic member animatedImages",
     "dynamic member constructor",
-    "dynamic member imgs",
     "host member candidate.name",
     "host member node.size",
     "host member owner.widgets",
@@ -3439,7 +3412,6 @@
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": [
     "host member app.graph",
     "host member graph.afterChange",
-    "host member graph.getLink",
     "host member graph.inputNode"
   ],
   "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts": [
@@ -4293,21 +4265,8 @@
   "sugarcubes/backend/comfy_node_registry.py": [
     "dynamic attribute getattr(module, '__file__', None)"
   ],
-  "sugarcubes/backend/queue_order_routes.py": [
-    "dynamic attribute getattr(getattr(server, 'PromptServer', None), 'instance', None)",
-    "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(mutex, '__enter__', None)",
-    "dynamic attribute getattr(mutex, '__exit__', None)",
-    "dynamic attribute getattr(queue, 'mutex', None)",
-    "dynamic attribute getattr(queue, 'queue', None)",
-    "dynamic attribute getattr(queue, 'server', None)",
-    "dynamic attribute getattr(server, 'PromptServer', None)",
-    "dynamic attribute getattr(server, 'queue_updated', None)",
-    "dynamic host import server",
-    "host import target server"
-  ],
   "sugarcubes/backend/routes.py": [
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(server, 'routes')"
   ],
   "sugarcubes/backend/self_update/comfy_start.py": [
     "dynamic attribute getattr(server, 'start_multi_address', None)"
@@ -4321,6 +4280,17 @@
     "host import target comfy.cli_args",
     "host import target comfy.cli_args.args",
     "host member args.disable_metadata"
+  ],
+  "sugarcubes/comfy/installed_runtime.py": [
+    "dynamic attribute getattr(installed_prompt_server(), 'instance', None)",
+    "dynamic attribute getattr(module, 'PromptServer', None)",
+    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)",
+    "dynamic host import execution",
+    "dynamic host import server",
+    "host import target execution",
+    "host import target server",
+    "host server binding PromptServer",
+    "host server binding instance"
   ],
   "sugarcubes/comfy/media_directories.py": [
     "dynamic host import folder_paths",
@@ -4339,8 +4309,7 @@
   ],
   "sugarcubes/danbooru/integration.py": [
     "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/execution/comfy_execution_port.py": [
     "host member self._execution.SENSITIVE_EXTRA_DATA_KEYS",
@@ -4369,10 +4338,7 @@
   "sugarcubes/execution/spatial_probe_http.py": [
     "dynamic attribute getattr(instance, 'app', None)",
     "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)",
-    "dynamic host import execution",
-    "host import target execution"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/execution/spatial_probe_service.py": [
     "host member self._execution.run"
@@ -4396,8 +4362,7 @@
     "host import target comfy_api.internal"
   ],
   "sugarcubes/frontend_assets.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'app', None)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": [
     "dynamic attribute getattr(constructor, 'INPUT_TYPES', None)",
@@ -4434,13 +4399,11 @@
   ],
   "sugarcubes/input_canvas/infrastructure/http_routes.py": [
     "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/input_canvas/infrastructure/prepared_input_http.py": [
     "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": [
     "host import from comfy import model_detection",
@@ -4484,8 +4447,7 @@
   "sugarcubes/model_library/integration.py": [
     "dynamic attribute getattr(instance, 'app', None)",
     "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/nodes.py": [
     "host import from comfy_execution.utils import get_executing_context",
@@ -4506,8 +4468,7 @@
     "dynamic attribute getattr(instance, 'add_on_prompt_handler', None)",
     "dynamic attribute getattr(instance, 'app', None)",
     "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)",
-    "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
+    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/runtime/cube_output_images.py": [
     "host import folder_paths",

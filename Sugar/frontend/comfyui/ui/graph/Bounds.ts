@@ -19,6 +19,7 @@
 
 import type { Bounds, RectBounds, Vec2 } from '../types/common.js';
 import type { ComfyGroup } from '../types/graph.js';
+import { coordinateOrZero } from './VectorUtils.js';
 import { isRecord } from '../types/common.js';
 
 function isNumericSequence(value: unknown, minimumLength: number): value is ArrayLike<number> {
@@ -73,6 +74,34 @@ export function readGroupBounds(group: unknown): Bounds | null {
     return [bounding[0] ?? 0, bounding[1] ?? 0, bounding[2] ?? 0, bounding[3] ?? 0];
   }
   return null;
+}
+
+/** Return the live position without consulting group size or normalizing its storage. */
+export function nativeGroupPosition(group: ComfyGroup | null | undefined): ComfyGroup['pos'] {
+  return group?.pos;
+}
+
+/** Return the live size without reading the group's position or its private bounds. */
+export function nativeGroupSize(group: ComfyGroup | null | undefined): ComfyGroup['size'] {
+  return group?.size;
+}
+
+/** Renderer projection assigns both public vectors even when the solved rect is unchanged. */
+export function replaceGroupCoordinates(
+  group: ComfyGroup,
+  target: Pick<RectBounds, 'x' | 'y' | 'w' | 'h'>,
+): void {
+  group.pos = [target.x, target.y];
+  group.size = [target.w, target.h];
+}
+
+/** Translate a mounted group in place, preserving its vectors and native setter behavior. */
+export function translateGroupPosition(group: ComfyGroup | null | undefined, delta: Vec2): void {
+  if (!group || !group.pos) {
+    return;
+  }
+  group.pos[0] = coordinateOrZero(group.pos[0]) + delta[0];
+  group.pos[1] = coordinateOrZero(group.pos[1]) + delta[1];
 }
 
 /** A mounted group may retain ordinary or typed coordinate buffers across redraws. */

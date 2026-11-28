@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place an accessible hover action above Nodes 1 image widgets without changing their drawing or pointer behavior. */
+import { nativeNodePreviewImages } from '../../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../../types/common.js';
 import { createImageRevealButton } from './ComfyImageRevealDom.js';
 /** Borrow foreground callbacks only from cached output sources; use Comfy's existing render clock. */
@@ -80,7 +81,7 @@ export class ComfyLegacyImageReveal {
             this.#clear(node);
             return;
         }
-        const images = Array.isArray(node.imgs) ? node.imgs : [];
+        const images = nativeNodePreviewImages(node);
         const chosen = typeof node.imageIndex === 'number' ? node.imageIndex : images.length === 1 ? 0 : null;
         const rects = chosen !== null
             ? [[0, widget.y, size[0], widget.computedHeight]]

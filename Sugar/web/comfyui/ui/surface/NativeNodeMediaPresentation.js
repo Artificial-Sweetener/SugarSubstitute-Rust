@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Replace native media in an exact projected card without modifying its graph-owned image state. */
+import { withHiddenNodePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 const attribute = 'data-sc-native-media';
 const owners = new WeakMap();
 /** Read the nearest projected media replacement without discovering nodes from DOM state. */
@@ -39,22 +56,5 @@ export class NativeNodeMediaReplacement {
 export function withNativeNodeMediaPresentation(element, node, draw) {
     if (isNativeNodeMediaPresented(element))
         return draw();
-    const keys = ['imgs', 'animatedImages'];
-    const remembered = keys.map((key) => ({
-        key,
-        value: Reflect.get(node, key),
-        owned: Object.hasOwn(node, key),
-    }));
-    for (const key of keys)
-        Reflect.set(node, key, []);
-    try {
-        return draw();
-    }
-    finally {
-        for (const { key, value, owned } of remembered) {
-            Reflect.set(node, key, value);
-            if (!owned)
-                Reflect.deleteProperty(node, key);
-        }
-    }
+    return withHiddenNodePreviewMedia(node, draw);
 }

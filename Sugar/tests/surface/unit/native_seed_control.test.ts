@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove seed detection and mode edits retain canonical Comfy widget ownership. */
 import { expect, jest, test } from '@jest/globals';
-import { ComfyNativeSeedControlAdapter } from '../../../frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js';
+import {
+  ComfyNativeSeedControlAdapter,
+  resolveNativeSeedOwner,
+} from '../../../frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 /** Create a renamed integer editor linked to Comfy's native mode control. */
@@ -119,6 +122,31 @@ test('resolves a promoted seed to its internal mode without changing the exposed
   expect(promoted.value).toBe(123);
   expect(f.widget.value).toBe(123);
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:1' }, 0)).not.toBeNull();
+});
+
+test('promoted seed lookup retains the live receiver and stops at the first usable link', () => {
+  const f = fixture('seed');
+  f.node.inputs = [{ widget: { name: 'seed' } }];
+  const ids: unknown[] = [];
+  let reads = 0;
+  const subgraph = {
+    _nodes: [f.node],
+    inputNode: { slots: [{ name: 'outer', linkIds: [0, 1, 2] }] },
+    get getLink() {
+      reads++;
+      return function (this: unknown, id: unknown) {
+        expect(this).toBe(subgraph);
+        ids.push(id);
+        return id === 1 ? { target_id: 1, target_slot: 0 } : null;
+      };
+    },
+  };
+  const cube = { widgets: [{ name: 'outer' }], subgraph };
+  const resolved = resolveNativeSeedOwner(cube, 'outer');
+  expect(resolved?.node).toBe(f.node);
+  expect(resolved?.widget).toBe(f.widget);
+  expect(ids).toEqual([0, 1]);
+  expect(reads).toBe(3);
 });
 
 test('indexes root subgraphs and rejects cycles and missing promoted widget links', () => {

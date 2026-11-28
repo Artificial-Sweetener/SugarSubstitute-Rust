@@ -16,8 +16,8 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
-import { collectGraphLinks, getGraphNodes } from './GraphQuery.js';
-import { readNodeBounds } from './Bounds.js';
+import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
+import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
 function isPlainObject(value) {
     if (!value || typeof value !== 'object') {
@@ -375,8 +375,8 @@ export function snapshotGroup(group, includePosition) {
     }
     return {
         title: typeof group.title === 'string' ? group.title : '',
-        pos: includePosition ? normalizeVec2(group.pos) : null,
-        size: includePosition ? normalizeVec2(group.size) : null,
+        pos: includePosition ? normalizeVec2(nativeGroupPosition(group)) : null,
+        size: includePosition ? normalizeVec2(nativeGroupSize(group)) : null,
         color: sanitizeValue(group.color, new WeakSet(), 0),
         bgcolor: sanitizeValue(group.bgcolor, new WeakSet(), 0),
         font_size: sanitizeValue(group.font_size, new WeakSet(), 0),

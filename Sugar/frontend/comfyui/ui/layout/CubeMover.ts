@@ -17,7 +17,8 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeMover.js`.
  */
 
-import { readGroupBounds } from '../graph/Bounds.js';
+import { coordinateOrZero } from '../graph/VectorUtils.js';
+import { readGroupBounds, translateGroupPosition } from '../graph/Bounds.js';
 import {
   computeInstanceBounds,
   inflateInstanceBounds,
@@ -60,25 +61,12 @@ interface MovableInstanceIndex {
   instances?: MovableCubeInstance[];
 }
 
-function readNumber(value: unknown, fallback = 0): number {
-  const num = Number(value);
-  return Number.isFinite(num) ? num : fallback;
-}
-
 function moveNode(node: ComfyNode | null | undefined, delta: Vec2): void {
   if (!node || !node.pos || typeof node.pos[0] === 'undefined') {
     return;
   }
-  node.pos[0] = readNumber(node.pos[0], 0) + delta[0];
-  node.pos[1] = readNumber(node.pos[1], 0) + delta[1];
-}
-
-function moveGroup(group: ComfyGroup | null | undefined, delta: Vec2): void {
-  if (!group || !group.pos) {
-    return;
-  }
-  group.pos[0] = readNumber(group.pos[0], 0) + delta[0];
-  group.pos[1] = readNumber(group.pos[1], 0) + delta[1];
+  node.pos[0] = coordinateOrZero(node.pos[0]) + delta[0];
+  node.pos[1] = coordinateOrZero(node.pos[1]) + delta[1];
 }
 
 /**
@@ -92,8 +80,8 @@ export function moveInstanceByDelta(
   if (!instance || !delta) {
     return;
   }
-  const dx = readNumber(delta.dx, 0);
-  const dy = readNumber(delta.dy, 0);
+  const dx = coordinateOrZero(delta.dx);
+  const dy = coordinateOrZero(delta.dy);
   if (!dx && !dy) {
     return;
   }
@@ -102,7 +90,7 @@ export function moveInstanceByDelta(
   const markers = Array.isArray(instance.markers) ? instance.markers : [];
   nodes.forEach((node) => moveNode(node, deltaVec));
   markers.forEach((marker) => moveNode(marker, deltaVec));
-  moveGroup(instance.group, deltaVec);
+  translateGroupPosition(instance.group, deltaVec);
 
   const shouldRecompute = options.recomputeBounds !== false;
   if (!shouldRecompute) {
@@ -110,10 +98,10 @@ export function moveInstanceByDelta(
     const baseBounds = isRecord(metadataBounds) ? metadataBounds : instance.bounds;
     if (baseBounds && isRecord(baseBounds)) {
       const shifted = {
-        x: readNumber(baseBounds.x, 0) + dx,
-        y: readNumber(baseBounds.y, 0) + dy,
-        w: readNumber(baseBounds.w, 0),
-        h: readNumber(baseBounds.h, 0),
+        x: coordinateOrZero(baseBounds.x) + dx,
+        y: coordinateOrZero(baseBounds.y) + dy,
+        w: coordinateOrZero(baseBounds.w),
+        h: coordinateOrZero(baseBounds.h),
         ...resolveCanonicalPadding(instance.metadata, baseBounds),
       };
       instance.bounds = { ...shifted };

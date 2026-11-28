@@ -84,6 +84,10 @@ describe('renderer geometry coordinator', () => {
     const { graph, group, nodes } = createFixture();
     const liteGraph = { vueNodesMode: false } as LiteGraphHost;
     const frames: FrameRequestCallback[] = [];
+    const originalPosition = group.pos;
+    const originalSize = group.size;
+    const bounding = new Float32Array([1, 2, 3, 4]);
+    group._bounding = bounding;
     const onStabilized = jest.fn();
     const setDirty = jest.fn();
     const coordinator = new RendererGeometryCoordinator({
@@ -104,6 +108,9 @@ describe('renderer geometry coordinator', () => {
     expect(nodes[1]?.pos).toEqual([245, 30]);
     expect(group.pos).toEqual([-10, -40]);
     expect(group.size).toEqual([490, 160]);
+    expect(group.pos).not.toBe(originalPosition);
+    expect(group.size).not.toBe(originalSize);
+    expect(Array.from(bounding)).toEqual([1, 2, 3, 4]);
     expect(onStabilized).toHaveBeenCalledWith(graph);
     expect(setDirty).toHaveBeenCalledWith(true, true);
   });

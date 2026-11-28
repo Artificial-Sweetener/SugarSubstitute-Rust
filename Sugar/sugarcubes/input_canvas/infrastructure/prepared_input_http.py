@@ -23,6 +23,7 @@ import logging
 
 from aiohttp import web
 
+from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 from ...execution.limits import MAX_NATIVE_SCOPE_NODES
 from ...execution.models import ApiPrompt
@@ -41,7 +42,7 @@ def install_prepared_input_route(
     prompt_server: object, prepare: PreparedInputPrompt
 ) -> None:
     """Install one normal-prompt adapter to the same owner used by direct Cube execution."""
-    instance: object = getattr(prompt_server, "instance", prompt_server)
+    instance: object = prompt_server_instance(prompt_server)
     application: object = getattr(instance, "app", None)
     routes: object = getattr(instance, "routes", None)
     if not isinstance(application, web.Application) or not isinstance(

@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import heapq
 import logging
-import sys
 from typing import Any
 
+from ..comfy.installed_runtime import installed_prompt_server_instance
 from ..authoring.queue_order import reordered_places
 from .responses import BackendError, json_error_from_exception, json_success
 from .validation import parse_json_body
@@ -90,9 +90,7 @@ def reorder_waiting_jobs(queue: object, order: list[str]) -> list[str]:
 def _comfy_queue() -> object:
     """Find the running ComfyUI's queue, which only its server module can name."""
 
-    # ComfyUI loads its server module under this name; outside ComfyUI it is absent.
-    server: object = sys.modules.get("server")
-    instance: object = getattr(getattr(server, "PromptServer", None), "instance", None)
+    instance = installed_prompt_server_instance()
     queue: object = getattr(instance, "prompt_queue", None)
     if queue is None:
         raise BackendError("ComfyUI's queue is unavailable", status=503)

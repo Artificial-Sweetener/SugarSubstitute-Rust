@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
+import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 /** Own link resolution and surface-slot positions at the Comfy adapter boundary. */
 export class ComfyGraphGeometry {
     #logger;
@@ -22,24 +23,10 @@ export class ComfyGraphGeometry {
     constructor(logger) {
         this.#logger = logger;
     }
-    /** Resolve one live graph link across Comfy's supported link containers. */
-    resolveLink(graph, linkId) {
-        if (!graph || linkId == null)
-            return null;
-        if (typeof graph.getLink === 'function')
-            return graph.getLink(linkId) ?? null;
-        const links = graph.links;
-        if (links instanceof Map)
-            return links.get(linkId) ?? null;
-        if (Array.isArray(links)) {
-            return links.find((link) => String(link.id) === String(linkId)) ?? null;
-        }
-        return links?.[String(linkId)] ?? null;
-    }
     /** Return the first live link on one input or output slot. */
     firstLiveLink(graph, slot) {
         for (const linkId of readLinkIds(slot)) {
-            const link = this.resolveLink(graph, linkId);
+            const link = resolvePublicGraphLink(graph, linkId);
             if (link)
                 return link;
         }

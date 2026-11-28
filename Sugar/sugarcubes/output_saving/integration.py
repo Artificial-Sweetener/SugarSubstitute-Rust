@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from aiohttp import web
 
+from ..comfy.installed_runtime import prompt_server_instance
 from .host_binding import bind_runtime_images, release_runtime_images
 from .infrastructure.http_routes import managed_image_middleware, register_saving_routes
 from .infrastructure.queue_lifecycle import SavingQueueLifecycle
@@ -30,7 +31,7 @@ _RUNTIME = web.AppKey("sugarcubes.output_saving", OutputSavingRuntime)
 
 def install_output_saving(prompt_server: object) -> OutputSavingRuntime:
     """Compose one runtime per host and preserve native routes and queue observers."""
-    instance: object = getattr(prompt_server, "instance", prompt_server)
+    instance: object = prompt_server_instance(prompt_server)
     application: object = getattr(instance, "app", None)
     routes: object = getattr(instance, "routes", None)
     queue: object = getattr(instance, "prompt_queue", None)

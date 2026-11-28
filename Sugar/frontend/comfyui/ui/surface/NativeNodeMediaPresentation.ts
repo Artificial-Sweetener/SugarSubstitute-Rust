@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace native media in an exact projected card without modifying its graph-owned image state. */
+import { withHiddenNodePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 import type { ComfyNode } from '../types/graph.js';
 
 const attribute = 'data-sc-native-media';
@@ -57,19 +58,5 @@ export function withNativeNodeMediaPresentation<Result>(
   draw: () => Result,
 ): Result {
   if (isNativeNodeMediaPresented(element)) return draw();
-  const keys = ['imgs', 'animatedImages'] as const;
-  const remembered = keys.map((key) => ({
-    key,
-    value: Reflect.get(node, key),
-    owned: Object.hasOwn(node, key),
-  }));
-  for (const key of keys) Reflect.set(node, key, []);
-  try {
-    return draw();
-  } finally {
-    for (const { key, value, owned } of remembered) {
-      Reflect.set(node, key, value);
-      if (!owned) Reflect.deleteProperty(node, key);
-    }
-  }
+  return withHiddenNodePreviewMedia(node, draw);
 }

@@ -16,6 +16,11 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/VectorUtils.js`.
  */
+/** Coerce an individual layout coordinate, using the origin for non-finite values. */
+export function coordinateOrZero(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
 /**
  * Read vector2.
  */

@@ -21,12 +21,12 @@ from collections.abc import Awaitable, Callable, Mapping
 import json
 import logging
 import math
-import sys
 from typing import cast
 from uuid import UUID
 
 from aiohttp import web
 
+from ..comfy.installed_runtime import installed_execution_module, prompt_server_instance
 from ..backend.responses import json_error
 from .comfy_execution_port import (
     ComfyExecutionModuleLike,
@@ -137,11 +137,11 @@ async def _body(request: web.Request) -> Mapping[str, object]:
 
 def install_spatial_probe_routes(prompt_server: object) -> None:
     """Compose the normal native queue adapter with measurement-only execution and thin routes."""
-    instance: object = getattr(prompt_server, "instance", prompt_server)
+    instance: object = prompt_server_instance(prompt_server)
     app: object = getattr(instance, "app", None)
     routes: object = getattr(instance, "routes", None)
     queue: object = getattr(instance, "prompt_queue", None)
-    execution: object = sys.modules.get("execution")
+    execution: object = installed_execution_module()
     if (
         not isinstance(app, web.Application)
         or not isinstance(routes, web.RouteTableDef)

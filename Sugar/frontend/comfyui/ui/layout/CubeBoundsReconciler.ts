@@ -24,7 +24,7 @@ import {
   resolveCanonicalPadding,
   writeCanonicalBounds,
 } from '../graph/CubeBounds.js';
-import { readGroupBounds } from '../graph/Bounds.js';
+import { nativeGroupPosition, nativeGroupSize, readGroupBounds } from '../graph/Bounds.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import type { CubeBoundsPayload } from '../graph/CubeBounds.js';
 import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
@@ -100,8 +100,8 @@ function groupMatchesBounds(
   if (!bounds) {
     return false;
   }
-  const pos = group?.pos;
-  const size = group?.size;
+  const pos = nativeGroupPosition(group);
+  const size = nativeGroupSize(group);
   const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) && (pos?.length || 0) >= 2;
   const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) && (size?.length || 0) >= 2;
   if (hasPos && hasSize) {

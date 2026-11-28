@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
-import { collectGraphLinks, preferredGraphNodes } from '../../graph/GraphQuery.js';
+import {
+  preferredGraphNodes,
+  collectGraphLinks,
+  readNativeGraphLink,
+} from '../../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyLink, ComfyNode } from '../../types/graph.js';
 
 /** Cache connection inventories for one topology discovery operation. */
@@ -39,7 +43,8 @@ export class NativeRelationIdentity {
         this.#links.set(graph, links);
       }
       const link =
-        graph.getLink?.(input.link) ?? links.find((link) => String(link.id) === String(input.link));
+        readNativeGraphLink(graph, input.link) ??
+        links.find((link) => String(link.id) === String(input.link));
       const sourceId = link?.origin_id ?? link?.origin;
       const source = (preferredGraphNodes(graph) ?? []).find(
         (candidate) => String(candidate.id) === String(sourceId),

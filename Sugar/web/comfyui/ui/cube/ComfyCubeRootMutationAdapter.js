@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
-import { isRecord } from '../types/common.js';
+import { requireGraphLinkReader } from '../graph/GraphQuery.js';
+import { requireLiveGraphMethod } from '../graph/ComfyGraphMethod.js';
 /** Centralize validated root insertion, removal, node lookup, and link lookup. */
 export class ComfyCubeRootMutationAdapter {
     #add;
@@ -23,10 +24,10 @@ export class ComfyCubeRootMutationAdapter {
     #getLink;
     /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
     constructor(graph) {
-        this.#add = requireBoundMethod(graph, 'add');
-        this.#remove = requireBoundMethod(graph, 'remove');
-        this.#getNodeById = requireBoundMethod(graph, 'getNodeById');
-        this.#getLink = requireBoundMethod(graph, 'getLink');
+        this.#add = requireLiveGraphMethod(graph, 'add');
+        this.#remove = requireLiveGraphMethod(graph, 'remove');
+        this.#getNodeById = requireLiveGraphMethod(graph, 'getNodeById');
+        this.#getLink = requireGraphLinkReader(graph);
     }
     /** Insert one native Cube node into the authoritative root graph. */
     add(node) {
@@ -42,18 +43,6 @@ export class ComfyCubeRootMutationAdapter {
     }
     /** Return one normalized Comfy link record. */
     getLink(id) {
-        const value = this.#getLink(id);
-        return isRecord(value) ? value : null;
+        return this.#getLink(id);
     }
-}
-/** Validate the initial capability and resolve its current hook chain at invocation. */
-function requireBoundMethod(owner, name) {
-    if (typeof owner[name] !== 'function')
-        throw new TypeError(`LGraph.${name} is unavailable.`);
-    return (...args) => {
-        const method = owner[name];
-        if (typeof method !== 'function')
-            throw new TypeError(`LGraph.${name} is unavailable.`);
-        return Reflect.apply(method, owner, args);
-    };
 }

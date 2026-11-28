@@ -206,7 +206,16 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "unrelated.get(root, '_nodes');\n"
         "read(root, '_vnode');\n"
         "const { $pinia: store } = root;\n"
-        "Object.hasOwn(root, 'subTree');\n",
+        "Object.hasOwn(root, 'subTree');\n"
+        "root.getLink;\n"
+        "read(root, 'getLink');\n"
+        "root['getLink'];\n"
+        "interface SugarConnection { getLink(id: number): unknown }\n"
+        "declare const connection: SugarConnection;\n"
+        "connection.getLink(0);\n"
+        "read(root, 'imgs');\n"
+        "const { getLink: graphLookup } = root;\n"
+        "const { getLink: sugarLookup } = connection;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -229,8 +238,12 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         (11, "_vnode"),
         (12, "$pinia"),
         (13, "subTree"),
+        (20, "imgs"),
         *((line, key) for line in (6, 7, 8) for key in ("_nodes", "_links")),
     }
+    assert {
+        item["line"] for item in json.loads(result) if item["kind"] == "host graph hook"
+    } == {14, 15, 16, 21}
 
 
 def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:
@@ -335,3 +348,22 @@ def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh
         check_legacy_growth(
             policy.replace('["typed host member "]', "[]"), policy, frozenset()
         )
+
+
+def test_server_binding_aliases_do_not_claim_an_unrelated_instance() -> None:
+    """Follow native singleton aliases while leaving SugarCubes' own instance metadata alone."""
+    source = (
+        "from server import PromptServer as Registry\n"
+        "alias = Registry\n"
+        "owner = getattr(module, 'PromptServer', None)\n"
+        "getattr(alias, 'instance', None)\n"
+        "owner.instance\n"
+        "metadata.get('instance')\n"
+        "unrelated.instance\n"
+    )
+    bindings = {
+        (touch.line, touch.assumption)
+        for touch in python_observations("consumer.py", source)
+        if touch.kind == "host server binding"
+    }
+    assert bindings == {(3, "PromptServer"), (4, "instance"), (5, "instance")}

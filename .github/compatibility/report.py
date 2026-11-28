@@ -214,7 +214,9 @@ def observed_difference(error: str) -> str:
         line
         for line in lines
         if line.startswith(("+", "-"))
-        and not line.startswith(("+++", "---", "- Expected", "+ Received"))
+        and not line.startswith(
+            ("+++", "---", "- Expected", "+ Received", "- Timeout ", "- waiting for ")
+        )
     ]
     return (
         " ".join(changes[:2])[:240]

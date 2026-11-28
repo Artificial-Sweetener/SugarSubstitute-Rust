@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
 import { isRecord } from '../types/common.js';
+import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
 /** Return the backing value without copying it or invoking graph serialization. */
 export function nativeGraphNodes(graph) {
     return graph?._nodes;
@@ -222,6 +223,39 @@ function collectLinksFromSlots(graph) {
     }
     return Array.from(linksById.values());
 }
+/** Bind a required lookup for root mutations, following replacement hooks on the same graph. */
+export function requireGraphLinkReader(graph) {
+    const lookup = requireLiveGraphMethod(graph, 'getLink');
+    return (id) => {
+        const value = lookup(id);
+        return isRecord(value) ? value : null;
+    };
+}
+/** Read only the graph method, retaining a native miss for the caller's own fallback. */
+export function readNativeGraphLink(graph, id) {
+    return graph.getLink?.(id);
+}
+/** Visit promoted input links lazily so the first valid internal seed ends discovery. */
+export function* nativePromotedInputLinks(graph, slot) {
+    if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
+        for (const id of slot.linkIds)
+            yield graph.getLink.call(graph, id);
+    }
+}
+/** Proximity uses the native lookup when present and otherwise searches the public table. */
+export function resolvePublicGraphLink(graph, linkId) {
+    if (!graph || linkId == null)
+        return null;
+    if (typeof graph.getLink === 'function')
+        return graph.getLink(linkId) ?? null;
+    const links = graph.links;
+    if (links instanceof Map)
+        return links.get(linkId) ?? null;
+    if (Array.isArray(links)) {
+        return links.find((link) => String(link.id) === String(linkId)) ?? null;
+    }
+    return links?.[String(linkId)] ?? null;
+}
 /** Prefer the public collection when present, including an explicitly empty collection. */
 export function preferredGraphLinks(graph) {
     return graph.links ?? graph._links;
@@ -251,7 +285,7 @@ export function resolveBoundaryLink(graph, linkId) {
 }
 /** Resolve one host graph link using its method first, then its preferred collection and exact identifier. */
 export function resolveGraphLink(graph, id) {
-    const fromMethod = graph.getLink?.(id);
+    const fromMethod = readNativeGraphLink(graph, id);
     if (fromMethod)
         return fromMethod;
     const links = preferredGraphLinks(graph);

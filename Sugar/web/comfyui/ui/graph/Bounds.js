@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Bounds.js`.
  */
+import { coordinateOrZero } from './VectorUtils.js';
 import { isRecord } from '../types/common.js';
 function isNumericSequence(value, minimumLength) {
     if (Array.isArray(value)) {
@@ -68,6 +69,27 @@ export function readGroupBounds(group) {
         return [bounding[0] ?? 0, bounding[1] ?? 0, bounding[2] ?? 0, bounding[3] ?? 0];
     }
     return null;
+}
+/** Return the live position without consulting group size or normalizing its storage. */
+export function nativeGroupPosition(group) {
+    return group?.pos;
+}
+/** Return the live size without reading the group's position or its private bounds. */
+export function nativeGroupSize(group) {
+    return group?.size;
+}
+/** Renderer projection assigns both public vectors even when the solved rect is unchanged. */
+export function replaceGroupCoordinates(group, target) {
+    group.pos = [target.x, target.y];
+    group.size = [target.w, target.h];
+}
+/** Translate a mounted group in place, preserving its vectors and native setter behavior. */
+export function translateGroupPosition(group, delta) {
+    if (!group || !group.pos) {
+        return;
+    }
+    group.pos[0] = coordinateOrZero(group.pos[0]) + delta[0];
+    group.pos[1] = coordinateOrZero(group.pos[1]) + delta[1];
 }
 /** A mounted group may retain ordinary or typed coordinate buffers across redraws. */
 function hasWritableCoordinates(value, length) {

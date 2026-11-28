@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
 
+import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 import type { Vec2 } from '../../types/common.js';
 import type {
   ComfyGraph,
@@ -37,25 +38,13 @@ export class ComfyGraphGeometry {
     this.#logger = logger;
   }
 
-  /** Resolve one live graph link across Comfy's supported link containers. */
-  resolveLink(graph: ComfyGraph | null | undefined, linkId: GraphId | null): ComfyLink | null {
-    if (!graph || linkId == null) return null;
-    if (typeof graph.getLink === 'function') return graph.getLink(linkId) ?? null;
-    const links = graph.links;
-    if (links instanceof Map) return links.get(linkId) ?? null;
-    if (Array.isArray(links)) {
-      return links.find((link) => String(link.id) === String(linkId)) ?? null;
-    }
-    return links?.[String(linkId)] ?? null;
-  }
-
   /** Return the first live link on one input or output slot. */
   firstLiveLink(
     graph: ComfyGraph | null | undefined,
     slot: LinkSlot | undefined,
   ): ComfyLink | null {
     for (const linkId of readLinkIds(slot)) {
-      const link = this.resolveLink(graph, linkId);
+      const link = resolvePublicGraphLink(graph, linkId);
       if (link) return link;
     }
     return null;

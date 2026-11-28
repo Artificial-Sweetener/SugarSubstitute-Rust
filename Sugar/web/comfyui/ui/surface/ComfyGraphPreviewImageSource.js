@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy-owned decoded preview images across renderer modes. */
+import { nativeNodePreviewImages } from '../graph/ComfyNodePreviewMedia.js';
 import { getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Find decoded output media without taking ownership away from Comfy nodes. */
@@ -82,11 +83,9 @@ export class ComfyGraphPreviewImageSource {
                 const nodeId = readNonEmptyString(value.id);
                 const nodePath = nodeId ? [...executionPath, nodeId] : executionPath;
                 const locator = nodePath.length > 0 ? nodePath.join(':') : null;
-                if (Array.isArray(value.imgs)) {
-                    for (const image of value.imgs) {
-                        if (image instanceof imageConstructor)
-                            images.push({ image, locator });
-                    }
+                for (const image of nativeNodePreviewImages(value)) {
+                    if (image instanceof imageConstructor)
+                        images.push({ image, locator });
                 }
                 if (isRecord(value.subgraph)) {
                     pending.push({ graph: value.subgraph, executionPath: nodePath });

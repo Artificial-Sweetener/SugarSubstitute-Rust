@@ -27,10 +27,18 @@ async function expectAuthoredFields(card: Locator, style: string, phase: string)
   await expect.soft
     .poll(
       async () => {
-        const visible = await Promise.all(
-          fields.map((field) => card.getByText(field, { exact: true }).first().isVisible()),
-        );
-        return fields.filter((_, index) => visible[index]);
+        const visible = await card
+          .getByText(/^(width|height|batch[ _]size|color)$/i)
+          .filter({ visible: true })
+          .allTextContents();
+        const labels = visible.map((label) => label.trim());
+        return fields.map((field) => {
+          if (labels.includes(field)) return field;
+          const normalized = field.toLowerCase().replaceAll('_', ' ');
+          return (
+            labels.find((label) => label.toLowerCase().replaceAll('_', ' ') === normalized) ?? null
+          );
+        });
       },
       { message: `EmptyImage must show all four authored fields ${phase}` },
     )

@@ -34,8 +34,10 @@ const program = ts.createProgram(
   config.options,
 );
 const checker = program.getTypeChecker();
-// Vue's mount, store and component internals live outside the declared Comfy graph types.
+// Native preview state and Vue internals are also read on dynamically typed host objects.
 const hostPrivateMembers = new Set([
+  'imgs',
+  'animatedImages',
   '_vnode',
   '__vueParentComponent',
   '__vue_app__',
@@ -61,6 +63,21 @@ const hostMember =
   /^(?:app(?:Ref|Record)?|comfyApp|litegraph|lgraphcanvas|lgraphnode|comfyAPI|graph|canvas|nodeType|nodeDef|nodeData|workflowStore|extensionManager|graphCanvas|promptQueue)$/i;
 const hostTypes =
   /^(?:Comfy(?:App(?:lication)?|Graph|Group|Node(?:Definition|Constructor)?|Widget|Input|Output|Link|Canvas|HostApi)|LiteGraphHost|LGraph(?:Canvas|Node)?)$/;
+/** A graph hook can come from Comfy's declared interface or a dynamic host record. */
+function nativeGraphReceiver(receiver: ts.Node): boolean {
+  const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+  const property = type.getProperty('getLink');
+  if (
+    property?.declarations?.some(
+      (item) => ts.isInterfaceDeclaration(item.parent) && item.parent.name.text === 'ComfyGraph',
+    )
+  )
+    return true;
+  return (
+    !property &&
+    Boolean(type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))
+  );
+}
 const cssAtom =
   /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|minimap-main-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
 const hostLiteral =
@@ -88,19 +105,32 @@ for (const source of program.getSourceFiles()) {
     const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     results.push({ path, line, kind, assumption, intent: intent(node) });
   };
-  const recordPrivateKey = (key: ts.Expression): void => {
+  const recordPrivateKey = (key: ts.Expression, receiver?: ts.Node): void => {
     const type = checker.getTypeAtLocation(key);
     for (const candidate of type.isUnion() ? type.types : [type]) {
+      if (
+        candidate.isStringLiteral() &&
+        candidate.value === 'getLink' &&
+        receiver &&
+        nativeGraphReceiver(receiver)
+      )
+        record(key, 'host graph hook', 'getLink');
       if (candidate.isStringLiteral() && hostPrivateMembers.has(candidate.value))
         record(key, 'host private member', candidate.value);
     }
   };
   const visit = (node: ts.Node): void => {
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword)
-      recordPrivateKey(node.left);
+      recordPrivateKey(node.left, node.right);
     if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
       const member = node.propertyName ?? node.name;
-      if (ts.isComputedPropertyName(member)) recordPrivateKey(member.expression);
+      if (
+        (ts.isIdentifier(member) || ts.isStringLiteralLike(member)) &&
+        member.text === 'getLink' &&
+        nativeGraphReceiver(node.parent)
+      )
+        record(node, 'host graph hook', 'getLink');
+      if (ts.isComputedPropertyName(member)) recordPrivateKey(member.expression, node.parent);
       if (
         (ts.isIdentifier(member) || ts.isStringLiteral(member)) &&
         hostPrivateMembers.has(member.text)
@@ -108,10 +138,17 @@ for (const source of program.getSourceFiles()) {
         record(node, 'host private member', member.text);
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      if (ts.isElementAccessExpression(node)) recordPrivateKey(node.argumentExpression);
+      if (ts.isElementAccessExpression(node))
+        recordPrivateKey(node.argumentExpression, node.expression);
       else if (hostPrivateMembers.has(node.name.text))
         record(node, 'host private member', node.name.text);
       const receiver = node.expression;
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        node.name.text === 'getLink' &&
+        nativeGraphReceiver(receiver)
+      )
+        record(node, 'host graph hook', 'getLink');
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
       const receiverName = ts.isIdentifier(receiver)
@@ -162,6 +199,17 @@ for (const source of program.getSourceFiles()) {
     }
     if (ts.isCallExpression(node) && node.arguments[1]) {
       const declaration = checker.getResolvedSignature(node)?.declaration;
+      if (
+        declaration &&
+        ts.isFunctionDeclaration(declaration) &&
+        declaration.name?.text === 'requireLiveGraphMethod' &&
+        declaration
+          .getSourceFile()
+          .fileName.replaceAll('\\', '/')
+          .endsWith('/graph/ComfyGraphMethod.ts')
+      ) {
+        recordPrivateKey(node.arguments[1], node.arguments[0]);
+      }
       if (declaration && program.isSourceFileDefaultLibrary(declaration.getSourceFile())) {
         const owner = ts.isModuleBlock(declaration.parent)
           ? declaration.parent.parent
@@ -183,7 +231,7 @@ for (const source of program.getSourceFiles()) {
               owner.name.text === 'ObjectConstructor' &&
               ['hasOwn', 'defineProperty', 'getOwnPropertyDescriptor'].includes(name)))
         )
-          recordPrivateKey(node.arguments[1]);
+          recordPrivateKey(node.arguments[1], node.arguments[0]);
       }
     }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Resolve editable Cube-boundary controls without moving their value ownership. */
+import { readNativeGraphLink } from '../graph/GraphQuery.js';
 /** Present exposed editable controls without classifying their boundary link as consumption. */
 export function presentCubeCardNode(node, sources) {
     if (!sources.length)
@@ -14,7 +31,7 @@ export function resolveCubeCardWidgetSources(cube, node) {
     for (const input of node.inputs ?? []) {
         if (input.link == null || !input.widget?.name)
             continue;
-        const link = cube.subgraph.getLink?.(input.link);
+        const link = readNativeGraphLink(cube.subgraph, input.link);
         if (!link || String(link.origin_id) !== String(cube.subgraph.inputNode.id))
             continue;
         if (typeof link.origin_slot !== 'number')

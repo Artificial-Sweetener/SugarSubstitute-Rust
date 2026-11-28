@@ -15,15 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, test } from '@jest/globals';
 import {
-  buildLinkIndex,
-  collectGraphLinks,
   getGraphGroups,
   getGraphNodes,
   graphGroupCollection,
   hasNativeGraphNodes,
   nativeGraphNodes,
   preferredGraphNodes,
+  buildLinkIndex,
+  collectGraphLinks,
   resolveGraphLink,
+  resolveBoundaryLink,
 } from '../../../frontend/comfyui/ui/graph/GraphQuery.js';
 import {
   getNodeCenter,
@@ -36,6 +37,8 @@ import {
   nativeSubgraphDefinitions,
   registeredSubgraphDefinitions,
 } from '../../../frontend/comfyui/ui/graph/ComfySubgraphDefinitions.js';
+import { ComfyGraphGeometry } from '../../../frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.js';
+import { snapshotGroup } from '../../../frontend/comfyui/ui/graph/DirtySnapshotter.js';
 import { readWidgetValue, writeWidgetValue } from '../../../frontend/comfyui/ui/graph/Markers.js';
 import { coerceVec2, readVector2 } from '../../../frontend/comfyui/ui/graph/VectorUtils.js';
 import {
@@ -84,6 +87,24 @@ describe('graph helpers', () => {
     expect(getGraphGroups({ groups: 'invalid' })).toEqual([]);
   });
 
+  test('group snapshots omit coordinate reads when position is excluded and copy live values when included', () => {
+    const reads: string[] = [];
+    const group = {
+      get pos() {
+        reads.push('pos');
+        return new Float32Array([12, -4]);
+      },
+      get size() {
+        reads.push('size');
+        return [60, 38];
+      },
+    };
+    expect(snapshotGroup(group, false)).toMatchObject({ pos: null, size: null });
+    expect(reads).toEqual([]);
+    expect(snapshotGroup(group, true)).toMatchObject({ pos: [12, -4], size: [60, 38] });
+    expect(reads).toEqual(['pos', 'size']);
+  });
+
   test('group resizing preserves host buffer references and updates each coordinate', () => {
     const pos = new Float32Array([1, 2]);
     const size = [3, 4];
@@ -100,6 +121,26 @@ describe('graph helpers', () => {
     const missing = { pos: [], size: [] };
     writeGroupBounds(missing, rect);
     expect(missing).toEqual({ pos: [10, 20], size: [30, 40] });
+  });
+
+  test('boundary and proximity queries keep their distinct public and backing link table precedence', () => {
+    const geometry = new ComfyGraphGeometry(console);
+    const backing = { id: '3', origin_id: 'private' };
+    const exposed = { id: 3, origin_id: 'public' };
+    const both = { links: [exposed], _links: [backing] };
+    expect(resolveBoundaryLink(both, 3)).toBe(backing);
+    expect(geometry.firstLiveLink(both, { link: '3' })).toBe(exposed);
+    expect(geometry.firstLiveLink({ _links: [backing] }, { link: 3 })).toBeNull();
+    expect(geometry.firstLiveLink({ links: new Map([[3, exposed]]) }, { link: '3' })).toBeNull();
+    const methodOnly = {
+      ...both,
+      getLink() {
+        expect(this).toBe(methodOnly);
+        return null;
+      },
+    };
+    expect(resolveBoundaryLink(methodOnly, 3)).toBeNull();
+    expect(geometry.firstLiveLink(methodOnly, { link: 3 })).toBeNull();
   });
 
   test('link lookup preserves method precedence, exact Map and array IDs, and record keys', () => {

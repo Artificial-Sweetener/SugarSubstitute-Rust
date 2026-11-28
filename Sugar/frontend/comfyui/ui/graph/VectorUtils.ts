@@ -19,6 +19,12 @@
 
 import type { Vec2 } from '../types/common.js';
 
+/** Coerce an individual layout coordinate, using the origin for non-finite values. */
+export function coordinateOrZero(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
+
 /**
  * Read vector2.
  */

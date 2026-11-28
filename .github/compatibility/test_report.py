@@ -88,6 +88,16 @@ class FailureEvidence(unittest.TestCase):
             "Expected: 44px Observed: no element matched locator('#toolbar')",
         )
 
+    def test_visible_field_differences_report_expected_and_observed_spelling(
+        self,
+    ) -> None:
+        """Keep literal user-facing labels when polling reports a timeout after its value diff."""
+        error = 'EmptyImage must show all four authored fields\n- Expected  - 1\n+ Received  + 1\n-   "Color",\n+   "color",\n- Timeout 12000ms exceeded'
+        self.assertEqual(observed_difference(error), '-   "Color", +   "color",')
+        self.assertEqual(
+            observed_difference(error.replace('+   "color",\n', "")), '-   "Color",'
+        )
+
 
 class IssueLifecycle(unittest.TestCase):
     """Drive the GitHub CLI boundary while observing the actual issue body and incident identity."""
