@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
@@ -190,7 +191,7 @@ export class RelationHostLifecycle {
     );
     this.#chromePresence = new HostSurfaceObserver(
       this.options.document.body,
-      '.actionbar-container,.sc-plugin-overrides-slot',
+      `${COMFY_ACTION_BAR},.sc-plugin-overrides-slot`,
       changed,
     );
     this.options.document.addEventListener('input', this.#nativeEdit, true);

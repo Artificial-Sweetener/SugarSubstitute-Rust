@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
-import { getGraphNodes } from '../../graph/GraphQuery.js';
+import { getGraphNodes, resolveBoundaryLink } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 /** Own the one recursive translation from surface slots to prompt endpoints. */
 export class NativeSubgraphBoundaryResolver {
@@ -129,7 +129,7 @@ function resolveSubgraphOutput(node, slot) {
 }
 /** Resolve one boundary link without requiring Comfy's concrete LLink class. */
 function resolveConnection(graph, linkId) {
-    const link = readGraphLink(graph, linkId);
+    const link = resolveBoundaryLink(graph, linkId);
     if (!link)
         return null;
     const inputNode = readGraphNode(graph, link.target_id ?? link.target);
@@ -145,29 +145,6 @@ function resolveConnection(graph, linkId) {
         ...(outputNode ? { outputNode } : {}),
         ...(output ? { output } : {}),
     };
-}
-/** Read one graph link across Comfy's public and serialized containers. */
-function readGraphLink(graph, linkId) {
-    if (typeof graph.getLink === 'function')
-        return graph.getLink(linkId) ?? null;
-    for (const container of [graph._links, graph.links]) {
-        if (container instanceof Map) {
-            const value = container.get(linkId);
-            if (value)
-                return value;
-        }
-        else if (Array.isArray(container)) {
-            const value = container.find((entry) => String(entry.id) === String(linkId));
-            if (value)
-                return value;
-        }
-        else if (isRecord(container)) {
-            const value = container[String(linkId)];
-            if (isRecord(value))
-                return value;
-        }
-    }
-    return null;
 }
 /** Read one real graph node without assuming a concrete LGraph implementation. */
 function readGraphNode(graph, id) {

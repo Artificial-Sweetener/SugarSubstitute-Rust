@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { NativeSubgraphChangeObserver } from '../surface/NativeSubgraphChangeObserver.js';
@@ -88,7 +105,7 @@ export class RelationHostLifecycle {
                 this.#schedulePresentation();
         };
         this.#presence = new HostSurfaceObserver(this.options.document.body, '.sugarcubes-cube-face__node-card,.lg-node[data-node-id],[data-sugarcubes-cube-face-projection]', changed, { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' });
-        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, '.actionbar-container,.sc-plugin-overrides-slot', changed);
+        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, `${COMFY_ACTION_BAR},.sc-plugin-overrides-slot`, changed);
         this.options.document.addEventListener('input', this.#nativeEdit, true);
         this.options.document.addEventListener('change', this.#nativeEdit, true);
         this.#unsubscribeChoices = subscribeNativeNodeCardRefresh(this.options.document, [], () => this.#schedule());

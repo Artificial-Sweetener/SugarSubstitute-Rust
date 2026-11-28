@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
+import { resolveGraphLink } from '../graph/GraphQuery.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
 import { cubeFaceNodeAllowsActivationControl, inferCubeFaceTransformSignals, isHardHiddenCubeFaceNode, } from './CubeFaceNodeSemantics.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
@@ -132,16 +133,4 @@ function inputLinkIds(input) {
         ...(input.links ?? []),
         ...(input.link === null || input.link === undefined ? [] : [input.link]),
     ];
-}
-/** Resolve one host graph link without coupling the ordering policy to a graph implementation. */
-export function resolveGraphLink(graph, id) {
-    const fromMethod = graph.getLink?.(id);
-    if (fromMethod)
-        return fromMethod;
-    const links = graph.links ?? graph._links;
-    if (links instanceof Map)
-        return links.get(id) ?? null;
-    if (Array.isArray(links))
-        return links.find((link) => link.id === id) ?? null;
-    return links?.[String(id)] ?? null;
 }

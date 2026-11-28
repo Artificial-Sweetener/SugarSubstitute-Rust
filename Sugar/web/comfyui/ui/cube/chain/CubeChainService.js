@@ -1,4 +1,4 @@
-import { resolveGraphLink } from '../../surface/CubeFaceCardPolicy.js';
+import { resolveGraphLink } from '../../graph/GraphQuery.js';
 import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';

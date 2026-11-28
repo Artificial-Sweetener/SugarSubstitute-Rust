@@ -22,10 +22,12 @@ import os
 import sys
 import subprocess
 import tomllib
+import pytest
 from pathlib import Path
 from typing import Any, Iterator
 
-from tools.compatibility.inventory import ROOT, SUPPORT
+from tools.compatibility.inventory import ROOT, SUPPORT, Touch, backend
+from tools.compatibility.ownership import check_legacy_growth, verify_ownership
 
 
 def _tests(suites: list[dict[str, Any]]) -> Iterator[str]:
@@ -79,3 +81,66 @@ def test_host_source_inventory_matches_checkout() -> None:
         cwd=ROOT,
         check=True,
     )
+
+
+def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
+    tmp_path: Path,
+) -> None:
+    """A refreshed dependency snapshot cannot authorize bypassing a declared interface."""
+    policy = tmp_path / "owners.toml"
+    owner = "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    policy.write_text(
+        f'[[interaction]]\nname="detect models"\nowner="{owner}"\n'
+        'dependencies=["host import target comfy.model_detection"]\n',
+        encoding="utf-8",
+    )
+    uses = [Touch(owner, 3, "host import target", "comfy.model_detection")]
+    assert verify_ownership(policy, uses) == {
+        "host import target comfy.model_detection": owner
+    }
+    for snippet in (
+        "from comfy import model_detection as impl",
+        "from comfy.model_detection import detect_unet_config",
+        "import comfy as cm\ncm.model_detection",
+        'import importlib\nimportlib.import_module("comfy.model_detection")',
+    ):
+        other = tmp_path / "consumer.py"
+        other.write_text(snippet, encoding="utf-8")
+        with pytest.raises(ValueError, match="consumer.py:") as failure:
+            verify_ownership(policy, [*uses, *backend(str(other))])
+        assert f"use {owner}" in str(failure.value)
+    with pytest.raises(ValueError, match="no longer implements"):
+        verify_ownership(policy, [])
+    policy.write_text(policy.read_text(encoding="utf-8") * 2, encoding="utf-8")
+    with pytest.raises(ValueError, match="repeated host interaction"):
+        verify_ownership(policy, uses)
+
+
+def test_private_host_members_cannot_gain_a_new_or_grandfathered_caller(
+    tmp_path: Path,
+) -> None:
+    """Allow historical callers to shrink while enforcing ownership on every new direct contact."""
+    policy = tmp_path / "policy.toml"
+    base = (
+        'protected_kinds=["host private member"]\n'
+        '[[interaction]]\nname="links"\nowner="links.ts"\n'
+        'dependencies=["host private member _links"]\n'
+        '[legacy]\n"host private member _nodes"=["cards.ts"]\n'
+    )
+    policy.write_text(base, encoding="utf-8")
+    owner = Touch("links.ts", 2, "host private member", "_links")
+    old = Touch("cards.ts", 3, "host private member", "_nodes")
+    verify_ownership(policy, [owner, old])
+    with pytest.raises(ValueError, match="new.ts:5"):
+        verify_ownership(
+            policy, [owner, old, Touch("new.ts", 5, old.kind, old.assumption)]
+        )
+    with pytest.raises(ValueError, match="retired legacy"):
+        verify_ownership(policy, [owner])
+    with pytest.raises(ValueError, match="New legacy"):
+        check_legacy_growth(base.replace('["cards.ts"]', '["cards.ts","new.ts"]'), base)
+    check_legacy_growth(base.partition("[legacy]")[0], base)
+    with pytest.raises(ValueError, match="Removed Comfy ownership"):
+        check_legacy_growth(
+            base.replace('protected_kinds=["host private member"]', ""), base
+        )

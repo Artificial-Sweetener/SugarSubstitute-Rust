@@ -1,0 +1,153 @@
+protected_kinds = ["host private member", "host import target", "native wire route"]
+
+[[interaction]]
+name = "Locate Comfy's action bar and workflow actions"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
+
+[[interaction]]
+name = "Read the native graph's private link collection"
+owner = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependencies = ["host private member _links"]
+
+[[interaction]]
+name = "Detect checkpoint architectures using Comfy model detection"
+owner = "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+dependencies = ["host import target comfy.model_detection", "host import target comfy.supported_models", "host import target comfy.supported_models_base"]
+
+[[interaction]]
+name = "Probe ComfyUI readiness from the native editor companion"
+owner = "integrations/gimp/companion/src/infrastructure/probe.rs"
+dependencies = ["native wire route /system_stats"]
+
+# Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
+[legacy]
+"host import target comfy" = [
+  "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py",
+]
+"host import target comfy.cli_args" = [
+  "sugarcubes/output_saving/infrastructure/runtime.py",
+  "sugarcubes/runtime/cube_output_images.py",
+]
+"host import target comfy.cli_args.args" = [
+  "sugarcubes/runtime/cube_output_images.py",
+]
+"host import target comfy.utils" = [
+  "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py",
+]
+"host import target comfy_api.internal" = [
+  "sugarcubes/exporter/definition_snapshot.py",
+]
+"host import target comfy_execution.utils" = [
+  "sugarcubes/nodes.py",
+]
+"host import target comfy_execution.utils.get_executing_context" = [
+  "sugarcubes/nodes.py",
+]
+"host import target comfy_extras.nodes_save_3d" = [
+  "sugarcubes/runtime/model_output_preview.py",
+]
+"host import target execution" = [
+  "__init__.py",
+  "sugarcubes/execution/spatial_probe_http.py",
+]
+"host import target folder_paths" = [
+  "prestartup_script.py",
+  "sugarcubes/input_canvas/infrastructure/comfy_media_path.py",
+  "sugarcubes/model_library/infrastructure/comfy_credentials.py",
+  "sugarcubes/model_library/infrastructure/comfy_roots.py",
+  "sugarcubes/output_saving/infrastructure/runtime.py",
+  "sugarcubes/runtime/cube_output_images.py",
+  "sugarcubes/runtime/model_output_preview.py",
+  "sugarcubes/runtime/video_output_preview.py",
+  "sugarcubes_model_roots/__init__.py",
+]
+"host import target folder_paths.get_output_directory" = [
+  "sugarcubes/runtime/cube_output_images.py",
+]
+"host import target folder_paths.get_save_image_path" = [
+  "sugarcubes/runtime/cube_output_images.py",
+]
+"host import target folder_paths.get_temp_directory" = [
+  "sugarcubes/runtime/cube_output_images.py",
+]
+"host import target nodes" = [
+  "sugarcubes/backend/comfy_node_registry.py",
+  "sugarcubes/backend/self_update/comfy_start.py",
+  "sugarcubes/execution/spatial_probe_http.py",
+  "sugarcubes/exporter/definition_snapshot.py",
+  "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py",
+  "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py",
+  "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py",
+]
+"host import target server" = [
+  "__init__.py",
+  "sugarcubes/backend/queue_order_routes.py",
+]
+"host private member _bounding" = [
+  "frontend/comfyui/ui/graph/Bounds.ts",
+  "frontend/comfyui/ui/graph/CubeBounds.ts",
+]
+"host private member _groups" = [
+  "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
+  "frontend/comfyui/ui/graph/GraphQuery.ts",
+  "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts",
+]
+"host private member _nodes" = [
+  "frontend/comfyui/ui/affordance/CubeBlueprintMigrationDetector.ts",
+  "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts",
+  "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts",
+  "frontend/comfyui/ui/cube/chain/CubeChainOrder.ts",
+  "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
+  "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+  "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
+  "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
+  "frontend/comfyui/ui/cube/node/CubeGraphInventory.ts",
+  "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
+  "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
+  "frontend/comfyui/ui/graph/GraphQuery.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.ts",
+  "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts",
+  "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeSeedReuseBinding.ts",
+  "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts",
+  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts",
+  "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
+  "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
+  "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts",
+  "frontend/comfyui/ui/surface/CubeFaceCardStateService.ts",
+  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
+  "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+  "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+  "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts",
+]
+"host private member _subgraphs" = [
+  "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
+  "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts",
+  "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+]

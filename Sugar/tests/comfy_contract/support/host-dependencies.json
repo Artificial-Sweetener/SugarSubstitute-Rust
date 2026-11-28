@@ -3,7 +3,9 @@
     "dynamic attribute getattr(PromptServer, 'instance', PromptServer)",
     "dynamic attribute getattr(_prompt_server_module, 'PromptServer', None)",
     "dynamic host import execution",
-    "dynamic host import server"
+    "dynamic host import server",
+    "host import target execution",
+    "host import target server"
   ],
   "frontend/comfyui/page_load_report.ts": [
     "dynamic member extensions",
@@ -115,7 +117,7 @@
     "host member canvas.selectedItems"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-save-cube-button-styles\"",
     "host selector or token --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": [
@@ -157,11 +159,13 @@
     "host selector or token .p-tooltip-arrow"
   ],
   "frontend/comfyui/ui/affordance/CubeBlueprintMigrationDetector.ts": [
-    "host member graph._nodes"
+    "host member graph._nodes",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts": [
     "host member graph._nodes",
-    "host member graph.remove"
+    "host member graph.remove",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts": [
     "DOM lookup '[data-testid^=\"node-header-\"]'",
@@ -183,7 +187,8 @@
   "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts": [
     "host member graph._nodes",
     "host member graph.convertToSubgraph",
-    "host member graph.unpackSubgraph"
+    "host member graph.unpackSubgraph",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts": [
     "DOM lookup '[data-pc-section=\"text\"], .p-tooltip-text'",
@@ -222,11 +227,10 @@
     "host transport removeEventListener logs"
   ],
   "frontend/comfyui/ui/console/ConsoleCaptionButton.ts": [
-    "DOM lookup FRAME",
-    "DOM lookup STYLE_ID"
+    "DOM lookup \"sugarcubes-console-caption-styles\""
   ],
   "frontend/comfyui/ui/console/ConsoleStyles.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-console-styles\"",
     "host selector or token --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/console/WorkspaceConsole.ts": [
@@ -237,7 +241,7 @@
     "DOM lookup 'vue-app'"
   ],
   "frontend/comfyui/ui/controls/ModelAutocompleteControl.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-model-autocomplete-styles\"",
     "host selector or token --comfy-menu-bg",
     "host selector or token --p-border-radius-md",
     "host selector or token --p-border-radius-sm",
@@ -261,7 +265,7 @@
     "host member app.extensionManager"
   ],
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": [
-    "DOM lookup GRAPH_CANVAS_PANEL",
+    "DOM lookup \".graph-canvas-panel\"",
     "host selector or token .graph-canvas"
   ],
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
@@ -270,6 +274,12 @@
     "host selector or token .lg-node",
     "host selector or token [data-node-id]",
     "module, endpoint or setting Comfy.VueNodes.Enabled"
+  ],
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": [
+    "ARIA landmark Workflow actions",
+    "DOM lookup \".actionbar-container\"",
+    "DOM lookup \"button[aria-label=\\\"Workflow actions\\\"]\"",
+    "host selector or token .actionbar-container"
   ],
   "frontend/comfyui/ui/core/ControlPlacement.ts": [
     "DOM lookup ':focus-within'",
@@ -333,6 +343,7 @@
     "host member options.canvas.graph",
     "host member this.#graph.add",
     "host member this.#graph?.add",
+    "host private member _nodes",
     "typed host member ComfyGraph.add"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": [
@@ -364,7 +375,8 @@
     "host member canvas.drawNode",
     "host member canvas.graph_mouse",
     "host member canvas.processWidgetClick",
-    "host member graph.subgraphs"
+    "host member graph.subgraphs",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": [
     "dynamic member isSubgraphNode",
@@ -403,6 +415,7 @@
     "host member node?.widgets",
     "host member widget.name",
     "host member widget.value",
+    "host private member _subgraphs",
     "typed host member ComfyGraph._subgraphs",
     "typed host member ComfyGraph.subgraphs",
     "typed host member ComfyNode.id",
@@ -439,6 +452,7 @@
     "host member match.inputNode?.id",
     "host member match.outputNode?.id",
     "host member node.id",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.id"
@@ -493,8 +507,12 @@
     "host transport fetchApi /sugarcubes/v2/executions/queue",
     "typed host member ComfyHostApi.fetchApi"
   ],
+  "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts": [
+    "host private member _nodes"
+  ],
   "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts": [
-    "host member context.graph.setDirtyCanvas"
+    "host member context.graph.setDirtyCanvas",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts": [
     "dynamic member slots",
@@ -544,6 +562,7 @@
     "host member node.rebuildInputWidgetBindings",
     "host member node.subgraph",
     "host member node.type",
+    "host private member _nodes",
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.rebuildInputWidgetBindings",
     "typed host member ComfyNode.subgraph",
@@ -561,11 +580,7 @@
     "typed host member ComfyNode.setPos"
   ],
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
-    "host member entry.id",
-    "host member graph._links",
-    "host member graph.getLink",
     "host member graph.getNodeById",
-    "host member graph.links",
     "host member input.name",
     "host member input.widget",
     "host member inputNode.id",
@@ -593,7 +608,6 @@
     "typed host member ComfyInput.label",
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.widget",
-    "typed host member ComfyLink.id",
     "typed host member ComfyLink.origin",
     "typed host member ComfyLink.origin_id",
     "typed host member ComfyLink.origin_slot",
@@ -611,20 +625,32 @@
     "host member options.graph.onConfigure",
     "host member options.graph.onSerialize"
   ],
+  "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts": [
+    "host private member _nodes"
+  ],
   "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": [
     "dynamic member comfyClass",
-    "dynamic member constructor"
+    "dynamic member constructor",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/cube/node/ComfyCubeNodeLifecycleAdapter.ts": [
     "host adapter member graph.onConfigure",
     "host member options.graph.onConfigure"
   ],
+  "frontend/comfyui/ui/cube/node/CubeGraphInventory.ts": [
+    "host private member _nodes"
+  ],
   "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts": [
     "host member output.name",
+    "host private member _nodes",
     "typed host member ComfyOutput.name"
+  ],
+  "frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.ts": [
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts": [
     "host member node.graph?._nodes",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes"
   ],
   "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": [
@@ -691,7 +717,7 @@
     "module, endpoint or setting /scripts/ui.js"
   ],
   "frontend/comfyui/ui/dialogs/DialogStyles.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-dialog-styles\"",
     "host selector or token .p-autocomplete-overlay",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
@@ -719,7 +745,7 @@
     "DOM lookup 'vue-app'"
   ],
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-modal-appearance\"",
     "host selector or token --comfy-menu-bg",
     "host selector or token --p-primary-color",
     "host selector or token --p-primary-contrast-color",
@@ -834,6 +860,7 @@
     "host member node.id",
     "host member node.widgets",
     "host member widget.name",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.id",
@@ -927,6 +954,8 @@
     "host member group.properties",
     "host member node.id",
     "host member node.properties",
+    "host private member _groups",
+    "host private member _nodes",
     "typed host member ComfyGraph._groups",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.groups",
@@ -948,6 +977,9 @@
     "host member group?.__sugarcubes_imported",
     "typed host member ComfyGroup.__sugarcubes_imported"
   ],
+  "frontend/comfyui/ui/graph/Bounds.ts": [
+    "host private member _bounding"
+  ],
   "frontend/comfyui/ui/graph/CubeBounds.ts": [
     "host member group._bounding",
     "host member group.pos",
@@ -960,6 +992,7 @@
     "host member node?.flags",
     "host member node?.pos",
     "host member node?.size",
+    "host private member _bounding",
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
     "typed host member ComfyGroup.properties",
@@ -1042,6 +1075,7 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/graph/GraphQuery.ts": [
+    "host member entry.id",
     "host member existing.origin_id",
     "host member existing.origin_slot",
     "host member existing.target_id",
@@ -1050,6 +1084,7 @@
     "host member graph._groups",
     "host member graph._links",
     "host member graph._nodes",
+    "host member graph.getLink",
     "host member graph.groups",
     "host member graph.links",
     "host member graph.nodes",
@@ -1072,6 +1107,12 @@
     "host member output?.link",
     "host member output?.links",
     "host member output?.type",
+    "host private member _groups",
+    "host private member _links",
+    "host private member _nodes",
+    "typed host member ComfyGraph._links",
+    "typed host member ComfyGraph.getLink",
+    "typed host member ComfyGraph.links",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.type",
     "typed host member ComfyLink.id",
@@ -1248,6 +1289,7 @@
     "host member graph?._subgraphs",
     "host member rawEntry.graph.asSerialisable",
     "host member rawEntry.graph.serialize",
+    "host private member _subgraphs",
     "typed host member ComfyGraph._subgraphs"
   ],
   "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": [
@@ -1263,6 +1305,7 @@
     "host member widget.value",
     "host member workflowNode.id",
     "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]",
+    "host private member _subgraphs",
     "typed host member ComfyGraph._subgraphs",
     "typed host member ComfyNode.id",
     "typed host member ComfyNode.widgets",
@@ -1642,11 +1685,10 @@
     "typed host member ComfyNode.pos"
   ],
   "frontend/comfyui/ui/menus/ContextMenuStyles.ts": [
-    "DOM lookup STYLE_ID"
+    "DOM lookup \"sugarcubes-context-menu-styles\""
   ],
   "frontend/comfyui/ui/menus/TextFieldEditMenu.ts": [
     "DOM lookup 'textarea, input'",
-    "DOM lookup SUGARCUBES_SURFACES",
     "DOM lookup `[${FIELD_MENU_OWNER}]`"
   ],
   "frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts": [
@@ -1657,12 +1699,12 @@
     "host member app.refreshComboInNodes.call"
   ],
   "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts": [
-    "host member scope.graph._links",
-    "host member scope.graph.extra",
-    "host member scope.graph.links"
+    "host member scope.graph.extra"
   ],
   "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts": [
-    "DOM lookup '[data-cube-node-locator]'"
+    "DOM lookup '[data-cube-node-locator]'",
+    "host private member _nodes",
+    "host private member _subgraphs"
   ],
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": [
     "DOM lookup '.lg-node'",
@@ -1681,6 +1723,8 @@
     "DOM lookup '[data-node-id]'",
     "host member app.graph",
     "host member scope.graph.id",
+    "host private member _nodes",
+    "host private member _subgraphs",
     "host selector or token [data-node-id]"
   ],
   "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts": [
@@ -1693,6 +1737,7 @@
     "host member canvas.selected_nodes",
     "host member next.graph._nodes",
     "host member next.graph.nodes",
+    "host private member _nodes",
     "module, endpoint or setting /view"
   ],
   "frontend/comfyui/ui/model_library/CubeModelRequirements.ts": [
@@ -1800,7 +1845,8 @@
     "host member graph._nodes",
     "host member graph.nodes",
     "host member graph.outputs",
-    "host member this.graph.outputs"
+    "host member this.graph.outputs",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasViewportStyles.ts": [
     "DOM lookup 'sugarcubes-output-viewport-styles'",
@@ -1835,20 +1881,12 @@
     "host member graph._nodes",
     "host member graph.add",
     "host member graph.nodes",
-    "host member graph.remove"
+    "host member graph.remove",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
-    "DOM lookup '.actionbar-container'",
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
-    "host selector or token .actionbar-container",
     "host selector or token [data-testid=\"queue-overlay-toggle\"]"
-  ],
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts": [
-    "DOM lookup '.actionbar-container'",
-    "host selector or token .actionbar-container"
-  ],
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts": [
-    "host selector or token .actionbar-container"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
     "DOM lookup '.graph-canvas-panel'",
@@ -1892,9 +1930,7 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasOcclusions.ts": [
     "DOM lookup ':modal'",
     "DOM lookup ':popover-open'",
-    "DOM lookup 'dialog[open], [aria-modal=\"true\"]'",
-    "DOM lookup ATTACHMENT_CHROME",
-    "DOM lookup OWNED_OVERLAYS"
+    "DOM lookup 'dialog[open], [aria-modal=\"true\"]'"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/CanvasOverviewStyles.ts": [
     "DOM lookup 'sugarcubes-output-overview-styles'",
@@ -1932,8 +1968,9 @@
     "host member canvas.width"
   ],
   "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": [
+    "ARIA landmark filename_prefix",
+    "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"",
     "DOM lookup '[data-node-id]'",
-    "DOM lookup PREFIX_SELECTOR",
     "host selector or token [data-node-id]"
   ],
   "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": [
@@ -2017,6 +2054,7 @@
     "host member graph?.setDirtyCanvas",
     "host member group.properties",
     "host member group?.properties",
+    "host private member _groups",
     "typed host member ComfyCanvas.setDirty",
     "typed host member ComfyGraph._groups",
     "typed host member ComfyGraph.groups",
@@ -2111,6 +2149,7 @@
     "host member graph._nodes",
     "host member node?.pos",
     "host member node?.size",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyNode.pos",
     "typed host member ComfyNode.size"
@@ -2131,7 +2170,7 @@
     "typed host member ComfyNode.size"
   ],
   "frontend/comfyui/ui/picker/ComfyCubeAddMenuPresenter.ts": [
-    "DOM lookup STYLE_ID"
+    "DOM lookup \"sugarcubes-add-cube-menu-styles\""
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
     "dynamic member unregisterNodeType"
@@ -2153,8 +2192,8 @@
     "DOM lookup `[${PRESENTED_PACK_TYPE_ATTRIBUTE}]`"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts": [
-    "DOM lookup RESULTS_LIST_SELECTOR",
-    "DOM lookup RESULT_SELECTOR",
+    "DOM lookup \"#results-list\"",
+    "DOM lookup \"[data-testid=\\\"result-item\\\"]\"",
     "DOM lookup `[${PRESENTED_PACK_TYPE_ATTRIBUTE}]`",
     "host selector or token [data-testid=\"result-item\"]"
   ],
@@ -2168,6 +2207,8 @@
     "host member liteGraph.createNode"
   ],
   "frontend/comfyui/ui/picker/CubeStackCartStyles.ts": [
+    "ARIA landmark Cube cart",
+    "ARIA landmark Cube library",
     "DOM lookup 'sc-cube-stack-cart-styles'",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
@@ -2195,7 +2236,6 @@
     "module, endpoint or setting Comfy.NewBlankWorkflow"
   ],
   "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts": [
-    "DOM lookup EDITOR_SELECTOR",
     "host member canvas._key_callback",
     "host member canvas.read_only",
     "host member canvas?._key_callback",
@@ -2218,6 +2258,7 @@
     "host member surface.node.title",
     "host member surface.widget.computedDisabled",
     "host member surface.widget.value",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.graph",
@@ -2240,6 +2281,7 @@
     "host member node.type",
     "host member origin.widgets",
     "host member widget.value",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyLink.origin",
@@ -2299,7 +2341,7 @@
     "host member options.app?.graph",
     "host member options.app?.graph?.serialize",
     "host member this.options.app?.graph",
-    "host selector or token .actionbar-container",
+    "host private member _nodes",
     "host selector or token .lg-node",
     "host selector or token [data-node-id]",
     "typed host member ComfyApplication.graph",
@@ -2354,6 +2396,7 @@
     "host member graph?.add",
     "host member this.#graph?.setDirtyCanvas",
     "host member this.application()?.graph",
+    "host private member _nodes",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
     "typed host member ComfyCanvas.ds",
@@ -2383,14 +2426,10 @@
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
     "DOM lookup '.actionbar .drag-handle'",
-    "DOM lookup '.actionbar-container'",
     "DOM lookup '.graph-canvas-panel'",
     "DOM lookup '.p-splitterpanel'",
     "DOM lookup 'button'",
-    "DOM lookup 'button[aria-label=\"Workflow actions\"]'",
     "DOM lookup 'graph-canvas-container'",
-    "host member canvas?.querySelector",
-    "host selector or token .actionbar-container",
     "host selector or token .graph-canvas",
     "host selector or token .p-splitterpanel"
   ],
@@ -2442,6 +2481,7 @@
     "host member node.inputs",
     "host member source.id",
     "host member source.properties",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.getLink",
     "typed host member ComfyGraph.nodes",
@@ -2484,6 +2524,7 @@
     "host member widget.callback",
     "host member widget.name",
     "host member widget.value",
+    "host private member _nodes",
     "typed host member ComfyGraph.canvas",
     "typed host member ComfyGraph.setDirtyCanvas",
     "typed host member ComfyInput.type",
@@ -2544,6 +2585,7 @@
     "host member graph?.afterChange",
     "host member graph?.beforeChange",
     "host member graph?.setDirtyCanvas",
+    "host private member _nodes",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyGraph.setDirtyCanvas"
@@ -2591,7 +2633,6 @@
     "DOM lookup 'sc-relation-styles'",
     "host selector or token --comfy-input-bg",
     "host selector or token --comfy-menu-bg",
-    "host selector or token .actionbar-container",
     "host selector or token .lg-node-header",
     "host selector or token [data-testid=\"node-title\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]"
@@ -2606,6 +2647,7 @@
     "host member graph._nodes",
     "host member graph.nodes",
     "host member node.id",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.id"
@@ -2712,6 +2754,7 @@
     "host member link.target_id",
     "host member node.id",
     "host member node.subgraph",
+    "host private member _nodes",
     "module, endpoint or setting /api/view",
     "module, endpoint or setting /view",
     "typed host member ComfyLink.origin_slot",
@@ -2722,6 +2765,9 @@
   ],
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module"
+  ],
+  "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts": [
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCanvasOverlay.ts": [
     "host member canvas.ownerDocument",
@@ -2869,8 +2915,8 @@
     "typed host member ComfyNode.subgraph"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": [
+    "DOM lookup \":scope > [data-testid=\\\"node-inner-wrapper\\\"]\"",
     "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
-    "DOM lookup NATIVE_INNER_WRAPPER_SELECTOR",
     "host selector or token [data-testid=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts": [
@@ -2951,8 +2997,11 @@
     "host member this.canvas.setup"
   ],
   "frontend/comfyui/ui/surface/CubeAddIcon.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-cube-add-icon-styles\"",
     "host selector or token --comfy-menu-bg"
+  ],
+  "frontend/comfyui/ui/surface/CubeCanvasLayout.ts": [
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/surface/CubeCardVisibilitySignature.ts": [
     "host member node.id",
@@ -2983,10 +3032,11 @@
   ],
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts": [
     "host member graph._nodes",
-    "host member graph.id"
+    "host member graph.id",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
-    "DOM lookup VIEWPORT_SELECTOR",
+    "DOM lookup \"#graph-canvas-container > #graph-canvas\"",
     "host selector or token #graph-canvas",
     "host selector or token #graph-canvas-container"
   ],
@@ -2996,10 +3046,11 @@
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"default-alias\"]`"
   ],
   "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts": [
-    "host member graph.id"
+    "host member graph.id",
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts": [
-    "DOM lookup styleId",
+    "DOM lookup \"sugarcubes-cube-activation-styles\"",
     "host selector or token --p-primary-active-color",
     "host selector or token --p-primary-color",
     "host selector or token --p-primary-contrast-color",
@@ -3012,10 +3063,6 @@
     "host selector or token .p-toggleswitch-slider"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
-    "host member graph._links",
-    "host member graph.getLink",
-    "host member graph.links",
-    "host member link.id",
     "host member link?.origin",
     "host member link?.origin_id",
     "host member node.graph",
@@ -3023,10 +3070,6 @@
     "host member node.inputs",
     "host member node.title",
     "host member node.type",
-    "typed host member ComfyGraph._links",
-    "typed host member ComfyGraph.getLink",
-    "typed host member ComfyGraph.links",
-    "typed host member ComfyLink.id",
     "typed host member ComfyLink.origin",
     "typed host member ComfyLink.origin_id",
     "typed host member ComfyNode.graph",
@@ -3046,6 +3089,7 @@
     "host member target._nodes",
     "host member target.extra",
     "host member target.nodes",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.extra",
     "typed host member ComfyGraph.nodes",
@@ -3098,14 +3142,10 @@
     "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
-    "host member graph._links",
     "host member graph._nodes",
-    "host member graph.getLink",
-    "host member graph.links",
     "host member graph.nodes",
     "host member input.label",
     "host member input.name",
-    "host member link.id",
     "host member link.target",
     "host member link.target_id",
     "host member link.target_slot",
@@ -3123,14 +3163,11 @@
     "host member widget.name",
     "host member widget.options",
     "host member widget.type",
-    "typed host member ComfyGraph._links",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
-    "typed host member ComfyGraph.getLink",
-    "typed host member ComfyGraph.links",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyInput.label",
     "typed host member ComfyInput.name",
-    "typed host member ComfyLink.id",
     "typed host member ComfyLink.target",
     "typed host member ComfyLink.target_id",
     "typed host member ComfyLink.target_slot",
@@ -3177,7 +3214,7 @@
     "host selector or token --p-primary-color"
   ],
   "frontend/comfyui/ui/surface/CubeModelPillDomRenderer.ts": [
-    "DOM lookup STYLE_ID"
+    "DOM lookup \"sugarcubes-model-pill-styles\""
   ],
   "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts": [
     "dynamic member bgcolor",
@@ -3190,6 +3227,7 @@
     "host member node.id",
     "host member node.subgraph",
     "host member outputNode.id",
+    "host private member _nodes",
     "typed host member ComfyLink.origin",
     "typed host member ComfyLink.origin_id",
     "typed host member ComfyNode.id",
@@ -3214,19 +3252,26 @@
     "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.name"
   ],
+  "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts": [
+    "host private member _nodes"
+  ],
   "frontend/comfyui/ui/surface/CubeSurfaceDomLayout.ts": [
     "host member card.node.size",
     "typed host member ComfyNode.size"
+  ],
+  "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts": [
+    "host private member _nodes"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts": [
     "DOM lookup '#vue-app'"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
     "host member widget.name",
+    "host private member _nodes",
     "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-cube-surface-styles\"",
     "host selector or token --comfy-menu-bg",
     "host selector or token --p-border-radius-md",
     "host selector or token --p-border-radius-sm",
@@ -3442,7 +3487,7 @@
     "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": [
-    "DOM lookup '.actionbar-container'",
+    "ARIA landmark Set Global Override",
     "DOM lookup '.p-breadcrumb-item-label'",
     "DOM lookup '.subgraph-breadcrumb'",
     "DOM lookup '[data-sugarcubes-model-pill]'",
@@ -3454,7 +3499,6 @@
     "host member app.graph",
     "host member app?.canvas",
     "host member app?.canvas?.graph",
-    "host selector or token .actionbar-container",
     "host selector or token .p-breadcrumb-item-label",
     "host selector or token [data-testid=\"subgraph-breadcrumb-back\"]",
     "host selector or token [data-testid^=\"subgraph-breadcrumb-item-\"]",
@@ -3468,6 +3512,7 @@
     "host member graph._nodes",
     "host member graph.nodes",
     "host member node.id",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.id",
@@ -3520,7 +3565,6 @@
     "DOM lookup '.lg-node, .sugarcubes-native-widget'",
     "DOM lookup 'vue-app'",
     "DOM lookup `.lg-node, ${surfaceSelector}`",
-    "DOM lookup surfaceSelector",
     "host selector or token .lg-node",
     "module, endpoint or setting Comfy.ColorPalette.change"
   ],
@@ -3545,7 +3589,9 @@
     "host member graph._nodes",
     "host member graph.afterChange",
     "host member graph.getLink",
-    "host member graph.inputNode"
+    "host member graph.inputNode",
+    "host private member _nodes",
+    "host private member _subgraphs"
   ],
   "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts": [
     "DOM lookup ':focus-within'"
@@ -3636,8 +3682,8 @@
     "host selector or token [data-testid=\"node-title\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": [
-    "DOM lookup id",
-    "DOM lookup triggerSelector"
+    "DOM lookup \"[role=\\\"combobox\\\"]\"",
+    "DOM lookup id"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.ts": [
     "native component WidgetInputNumber",
@@ -3683,7 +3729,6 @@
   ],
   "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts": [
     "DOM lookup '#graph-canvas-container'",
-    "DOM lookup OWNED_SCOPE_SELECTOR",
     "host selector or token #graph-canvas-container"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts": [
@@ -3709,7 +3754,7 @@
     "host selector or token [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": [
-    "DOM lookup OWNER_SELECTOR",
+    "DOM lookup \"[data-pd-tooltip]\"",
     "host selector or token .p-tooltip"
   ],
   "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts": [
@@ -3724,7 +3769,7 @@
     "host selector or token [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.ts": [
-    "DOM lookup STYLE_ID",
+    "DOM lookup \"sugarcubes-owned-numeric-controls\"",
     "host selector or token --comfy-input-bg",
     "host selector or token --p-primary-color"
   ],
@@ -3788,19 +3833,19 @@
     "host member app.extensionManager"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": [
-    "DOM lookup '.actionbar-container'",
+    "ARIA landmark Cancel current run",
     "DOM lookup '.batch-count'",
     "DOM lookup '.queue-button-group'",
     "DOM lookup 'button'",
     "DOM lookup 'button[aria-label=\"Cancel current run\"]'",
     "host member app.api",
     "host member app.extensionManager",
-    "host selector or token .actionbar-container",
     "module, endpoint or setting Comfy.QueuePrompt"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
+    "ARIA landmark Cancel current run",
+    "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
     "DOM lookup 'button[data-testid=\"queue-overlay-toggle\"]'",
-    "DOM lookup CANCEL_RUN",
     "host selector or token [data-testid=\"queue-overlay-toggle\"]"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts": [
@@ -3852,24 +3897,25 @@
     "host member canvas.setDirty",
     "host member canvas.visible_area",
     "host member graph._nodes",
+    "host private member _nodes",
     "host selector or token .lg-node",
     "host selector or token [data-node-id]",
     "module, endpoint or setting Comfy.Node.Opacity"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": [
+    "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
     "DOM lookup '.p-toolbar-start > .ml-auto'",
     "DOM lookup '.p-toolbar-start'",
     "DOM lookup '.side-bar-panel'",
-    "DOM lookup GENERATION_QUEUE_DOCK",
     "host member this.app.extensionManager",
     "host selector or token .p-toolbar-start",
     "host selector or token [data-testid=\"job-history-sidebar\"]"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": [
+    "DOM lookup \"[data-testid=\\\"job-assets-list\\\"] .h-12 > div\"",
     "DOM lookup '#vue-app'",
     "DOM lookup '.flex-col > div'",
     "DOM lookup '[data-job-id]'",
-    "DOM lookup ROW",
     "dynamic member __vue_app__",
     "host member this.options.app.api",
     "host selector or token [data-testid=\"job-assets-list\"]",
@@ -3896,14 +3942,10 @@
   "frontend/comfyui/ui/surface/frame/PluginModePreference.ts": [
     "host member app.ui"
   ],
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts": [
-    "DOM lookup '.actionbar-container'",
-    "host selector or token .actionbar-container"
-  ],
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
-    "DOM lookup GENERATION_QUEUE_DOCK",
-    "DOM lookup PANEL",
-    "DOM lookup STYLE_ID"
+    "DOM lookup \".side-bar-panel\"",
+    "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
+    "DOM lookup \"sugarcubes-sidebar-close-styles\""
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
     "DOM lookup '.workflow-tabs-container .workflow-tabs-container'",
@@ -3934,11 +3976,8 @@
     "module, endpoint or setting Comfy.ShowSettingsDialog"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
-    "DOM lookup '.actionbar-container'",
-    "DOM lookup 'button'",
-    "DOM lookup 'button[aria-label=\"Workflow actions\"]'",
-    "DOM lookup EXTENSIONS_ICON",
-    "host selector or token .actionbar-container"
+    "DOM lookup \"[class~=\\\"icon-[comfy--extensions-blocks]\\\"]\"",
+    "DOM lookup 'button'"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
     "host selector or token --comfy-menu-bg",
@@ -3976,18 +4015,17 @@
     "module, endpoint or setting /queue"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [
-    "DOM lookup BUTTON",
+    "DOM lookup \"button[data-sc-generation-queue]\"",
     "host member graph.getNodeById",
     "host member this.options.app.graph"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueDialogs.ts": [
-    "DOM lookup STYLE_ID"
+    "DOM lookup \"sc-generation-queue-asset-styles\""
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": [
     "host member this.host.app.loadGraphData"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueReorder.ts": [
-    "DOM lookup ROW",
     "DOM lookup `${ROW}[data-dragging]`"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueView.ts": [
@@ -4034,6 +4072,7 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts": [
+    "ARIA landmark Canvas Toolbar",
     "DOM lookup '#graph-canvas-container'",
     "DOM lookup '.lg-node, .sugarcubes-workflow-masonry'",
     "DOM lookup '.lg-node[data-node-id]'",
@@ -4072,14 +4111,14 @@
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts": [
     "host member node.id",
     "host member node.sugarcubesPresentationOnly",
+    "host private member _nodes",
     "typed host member ComfyNode.id",
     "typed host member ComfyNode.sugarcubesPresentationOnly"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": [
+    "DOM lookup \".actionbar-container, [data-testid=\\\"properties-panel\\\"]\"",
+    "DOM lookup \"i[class~=\\\"icon-[lucide--panel-right]\\\"], i[class~=\\\"icon-[lucide--panel-left]\\\"]\"",
     "DOM lookup 'button'",
-    "DOM lookup ICON",
-    "DOM lookup SURFACES",
-    "host selector or token .actionbar-container",
     "host selector or token [data-testid=\"properties-panel\"]"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": [
@@ -4090,10 +4129,11 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
+    "ARIA landmark Canvas Toolbar",
+    "DOM lookup \"[aria-label=\\\"Canvas Toolbar\\\"], .minimap-main-container\"",
+    "DOM lookup \"[data-testid=\\\"selection-toolbox\\\"]\"",
     "DOM lookup '#graph-canvas-container'",
     "DOM lookup 'sugarcubes-workflow-masonry-styles'",
-    "DOM lookup MOUNTED_HIDES",
-    "DOM lookup MOUNTED_STILLS",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"graph\"]`",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"graph-chrome\"]`",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"mounted\"]`",
@@ -4105,9 +4145,7 @@
     "host selector or token [data-testid=\"selection-toolbox\"]"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
-    "DOM lookup '.actionbar-container'",
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
-    "host selector or token .actionbar-container",
     "host selector or token [data-testid=\"queue-overlay-toggle\"]"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts": [
@@ -4147,6 +4185,7 @@
     "host member graph._nodes",
     "host member graph.nodes",
     "host member node.id",
+    "host private member _nodes",
     "typed host member ComfyGraph._nodes",
     "typed host member ComfyGraph.nodes",
     "typed host member ComfyNode.id"
@@ -4230,8 +4269,8 @@
     "DOM lookup '.sp-lora-chip'"
   ],
   "frontend/sugarprompt/editor/src/exact-weight.ts": [
-    "DOM lookup '.sp-exact-weight-input'",
-    "DOM lookup weightLabelSelector"
+    "DOM lookup \".sp-emphasis-weight, .sp-lora-weight\"",
+    "DOM lookup '.sp-exact-weight-input'"
   ],
   "frontend/sugarprompt/editor/src/lora-active.ts": [
     "DOM lookup '.sp-lora-chip'"
@@ -4346,15 +4385,15 @@
     "DOM lookup '.sp-lora-weight'"
   ],
   "frontend/sugarprompt/editor/src/weight-interactions.ts": [
-    "DOM lookup steppableLabelSelector"
+    "DOM lookup \".sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']\""
   ],
   "frontend/sugarprompt/editor/src/weight-pointer.ts": [
-    "DOM lookup steppableLabelSelector"
+    "DOM lookup \".sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']\""
   ],
   "frontend/sugarprompt/editor/src/wheel-geometry.ts": [
+    "DOM lookup \".sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']\"",
     "DOM lookup '.sp-lora-chip'",
-    "DOM lookup '.sp-lora-weight'",
-    "DOM lookup steppableLabelSelector"
+    "DOM lookup '.sp-lora-weight'"
   ],
   "integrations/gimp/companion/src/connection.rs": [
     "readiness member devices",
@@ -4433,12 +4472,14 @@
     "host member HOST_PROTOCOLS.canvas.name"
   ],
   "prestartup_script.py": [
-    "dynamic host import folder_paths"
+    "dynamic host import folder_paths",
+    "host import target folder_paths"
   ],
   "sugarcubes/backend/comfy_node_registry.py": [
     "dynamic attribute getattr(module, 'NODE_CLASS_MAPPINGS', None)",
     "dynamic attribute getattr(module, '__file__', None)",
-    "dynamic host import nodes"
+    "dynamic host import nodes",
+    "host import target nodes"
   ],
   "sugarcubes/backend/queue_order_routes.py": [
     "dynamic attribute getattr(getattr(server, 'PromptServer', None), 'instance', None)",
@@ -4450,7 +4491,8 @@
     "dynamic attribute getattr(queue, 'server', None)",
     "dynamic attribute getattr(server, 'PromptServer', None)",
     "dynamic attribute getattr(server, 'queue_updated', None)",
-    "dynamic host import server"
+    "dynamic host import server",
+    "host import target server"
   ],
   "sugarcubes/backend/routes.py": [
     "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
@@ -4458,7 +4500,8 @@
   "sugarcubes/backend/self_update/comfy_start.py": [
     "dynamic attribute getattr(server, 'start_multi_address', None)",
     "dynamic attribute getattr(sys.modules.get('nodes'), 'NODE_CLASS_MAPPINGS', None)",
-    "dynamic host import nodes"
+    "dynamic host import nodes",
+    "host import target nodes"
   ],
   "sugarcubes/danbooru/integration.py": [
     "dynamic attribute getattr(instance, 'app', None)",
@@ -4496,7 +4539,9 @@
     "dynamic attribute getattr(prompt_server, 'instance', prompt_server)",
     "dynamic attribute getattr(sys.modules.get('nodes'), 'NODE_CLASS_MAPPINGS', None)",
     "dynamic host import execution",
-    "dynamic host import nodes"
+    "dynamic host import nodes",
+    "host import target execution",
+    "host import target nodes"
   ],
   "sugarcubes/execution/spatial_probe_service.py": [
     "host member self._execution.run"
@@ -4520,7 +4565,9 @@
     "dynamic attribute getattr(obj_class, '__module__', 'nodes')",
     "dynamic attribute hasattr(nodes_module, 'NODE_CLASS_MAPPINGS')",
     "dynamic host import comfy_api.internal",
-    "dynamic host import nodes"
+    "dynamic host import nodes",
+    "host import target comfy_api.internal",
+    "host import target nodes"
   ],
   "sugarcubes/frontend_assets.py": [
     "dynamic attribute getattr(instance, 'app', None)",
@@ -4532,6 +4579,7 @@
     "dynamic attribute getattr(loader, 'load_image', None)",
     "dynamic attribute getattr(nodes, 'NODE_CLASS_MAPPINGS', None)",
     "dynamic host import nodes",
+    "host import target nodes",
     "host protocol _ImageLoader.load_image(self, image: str)",
     "host protocol _Tensor.cpu(self)",
     "host protocol _Tensor.detach(self)",
@@ -4548,6 +4596,7 @@
     "dynamic attribute getattr(result, 'expand', None)",
     "dynamic attribute getattr(result, 'result', None)",
     "dynamic host import nodes",
+    "host import target nodes",
     "host protocol _Node.INPUT_TYPES(self)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py": [
@@ -4561,7 +4610,8 @@
   "sugarcubes/input_canvas/infrastructure/comfy_media_path.py": [
     "dynamic attribute getattr(folders, 'annotated_filepath', None)",
     "dynamic attribute getattr(folders, 'get_input_directory', None)",
-    "dynamic host import folder_paths"
+    "dynamic host import folder_paths",
+    "host import target folder_paths"
   ],
   "sugarcubes/input_canvas/infrastructure/http_routes.py": [
     "dynamic attribute getattr(instance, 'app', None)",
@@ -4576,6 +4626,11 @@
   "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": [
     "host import from comfy import model_detection",
     "host import from comfy import model_detection, supported_models, supported_models_base, utils",
+    "host import target comfy",
+    "host import target comfy.model_detection",
+    "host import target comfy.supported_models",
+    "host import target comfy.supported_models_base",
+    "host import target comfy.utils",
     "host member model_detection.convert_diffusers_mmdit",
     "host member model_detection.detect_unet_config",
     "host member model_detection.model_config_from_diffusers_unet",
@@ -4584,7 +4639,8 @@
   ],
   "sugarcubes/model_library/infrastructure/comfy_credentials.py": [
     "dynamic attribute getattr(module, 'get_system_user_directory', None)",
-    "dynamic host import folder_paths"
+    "dynamic host import folder_paths",
+    "host import target folder_paths"
   ],
   "sugarcubes/model_library/infrastructure/comfy_model_usage.py": [
     "dynamic attribute getattr(queue, 'put', None)",
@@ -4597,6 +4653,7 @@
     "dynamic attribute getattr(module, 'folder_names_and_paths', None)",
     "dynamic attribute getattr(module, 'models_dir', None)",
     "dynamic host import folder_paths",
+    "host import target folder_paths",
     "host protocol FolderPaths.filename_list_cache: dict[str, object]",
     "host protocol FolderPaths.folder_names_and_paths: dict[str, tuple[list[str], set[str]]]",
     "host protocol FolderPaths.get_filename_list(self, folder_name: str)",
@@ -4611,7 +4668,9 @@
     "dynamic attribute getattr(prompt_server, 'instance', prompt_server)"
   ],
   "sugarcubes/nodes.py": [
-    "host import from comfy_execution.utils import get_executing_context"
+    "host import from comfy_execution.utils import get_executing_context",
+    "host import target comfy_execution.utils",
+    "host import target comfy_execution.utils.get_executing_context"
   ],
   "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": [
     "dynamic attribute getattr(module, 'NODE_CLASS_MAPPINGS', None)",
@@ -4619,13 +4678,16 @@
     "dynamic attribute getattr(node, 'OUTPUT_NODE', False)",
     "dynamic attribute getattr(node, 'RETURN_TYPES', None)",
     "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)",
-    "dynamic host import nodes"
+    "dynamic host import nodes",
+    "host import target nodes"
   ],
   "sugarcubes/output_saving/infrastructure/runtime.py": [
     "dynamic attribute getattr(arguments, 'disable_metadata', False)",
     "dynamic attribute getattr(module, 'args', None)",
     "dynamic host import comfy.cli_args",
-    "dynamic host import folder_paths"
+    "dynamic host import folder_paths",
+    "host import target comfy.cli_args",
+    "host import target folder_paths"
   ],
   "sugarcubes/output_saving/integration.py": [
     "dynamic attribute getattr(instance, 'add_on_prompt_handler', None)",
@@ -4637,6 +4699,12 @@
   "sugarcubes/runtime/cube_output_images.py": [
     "host import folder_paths",
     "host import from comfy.cli_args import args",
+    "host import target comfy.cli_args",
+    "host import target comfy.cli_args.args",
+    "host import target folder_paths",
+    "host import target folder_paths.get_output_directory",
+    "host import target folder_paths.get_save_image_path",
+    "host import target folder_paths.get_temp_directory",
     "host member args.disable_metadata",
     "host member folder_paths.get_output_directory",
     "host member folder_paths.get_save_image_path",
@@ -4650,6 +4718,8 @@
     "dynamic attribute getattr(value, 'vertices', None)",
     "dynamic host import comfy_extras.nodes_save_3d",
     "dynamic host import folder_paths",
+    "host import target comfy_extras.nodes_save_3d",
+    "host import target folder_paths",
     "host protocol _MeshWriter.get_mesh_batch_item(self, mesh: object, index: int)",
     "host protocol _MeshWriter.save_glb(self, vertices: _ModelTensor, faces: _ModelTensor, filepath: str, *, uvs: _ModelTensor | None, vertex_colors: _ModelTensor | None, texture_image: Image.Image | None, unlit: bool)",
     "host protocol _ModelFile.format(self)",
@@ -4664,6 +4734,7 @@
   ],
   "sugarcubes/runtime/video_output_preview.py": [
     "host import folder_paths",
+    "host import target folder_paths",
     "host protocol _FolderPaths.get_input_directory(self)",
     "host protocol _FolderPaths.get_output_directory(self)",
     "host protocol _FolderPaths.get_temp_directory(self)",
@@ -4676,7 +4747,8 @@
   "sugarcubes_model_roots/__init__.py": [
     "dynamic attribute getattr(module, 'base_path', None)",
     "dynamic attribute getattr(module, 'models_dir', None)",
-    "dynamic host import folder_paths"
+    "dynamic host import folder_paths",
+    "host import target folder_paths"
   ],
   "sugarcubes_model_roots/startup.py": [
     "dynamic attribute getattr(getattr(folder_paths, name, None), 'clear', None)",

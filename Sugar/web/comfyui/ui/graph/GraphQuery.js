@@ -211,6 +211,45 @@ function collectLinksFromSlots(graph) {
     }
     return Array.from(linksById.values());
 }
+/** Prefer the public collection when present, including an explicitly empty collection. */
+export function preferredGraphLinks(graph) {
+    return graph.links ?? graph._links;
+}
+/** Read one graph link across Comfy's public and serialized containers. */
+export function resolveBoundaryLink(graph, linkId) {
+    if (typeof graph.getLink === 'function')
+        return graph.getLink(linkId) ?? null;
+    for (const container of [graph._links, graph.links]) {
+        if (container instanceof Map) {
+            const value = container.get(linkId);
+            if (value)
+                return value;
+        }
+        else if (Array.isArray(container)) {
+            const value = container.find((entry) => String(entry.id) === String(linkId));
+            if (value)
+                return value;
+        }
+        else if (isRecord(container)) {
+            const value = container[String(linkId)];
+            if (isRecord(value))
+                return value;
+        }
+    }
+    return null;
+}
+/** Resolve one host graph link using its method first, then its preferred collection and exact identifier. */
+export function resolveGraphLink(graph, id) {
+    const fromMethod = graph.getLink?.(id);
+    if (fromMethod)
+        return fromMethod;
+    const links = preferredGraphLinks(graph);
+    if (links instanceof Map)
+        return links.get(id) ?? null;
+    if (Array.isArray(links))
+        return links.find((link) => link.id === id) ?? null;
+    return links?.[String(id)] ?? null;
+}
 /**
  * Collect graph links.
  */

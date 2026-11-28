@@ -23,7 +23,7 @@
  */
 import type { ComfyGraph } from '../../types/graph.js';
 import type { ProximityMatch } from '../../overlays/proximity/ProximityModel.js';
-import { resolveGraphLink } from '../../surface/CubeFaceCardPolicy.js';
+import { resolveGraphLink } from '../../graph/GraphQuery.js';
 import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import { requireCubeIdentity, type CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import { readInstanceId, type CubeNodeCatalog } from '../node/CubeNodeCatalog.js';

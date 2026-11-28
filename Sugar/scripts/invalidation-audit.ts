@@ -193,8 +193,16 @@ function staticString(
   seen.add(node);
   if (ts.isStringLiteralLike(node)) return node.text;
   if (ts.isIdentifier(node)) {
-    const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
-    return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
+    const symbol = checker.getSymbolAtLocation(node);
+    const declaration =
+      symbol &&
+      (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
+        .valueDeclaration;
+    return declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      ts.isVariableDeclarationList(declaration.parent) &&
+      declaration.parent.flags & ts.NodeFlags.Const &&
+      declaration.initializer
       ? staticString(declaration.initializer, checker, seen)
       : null;
   }

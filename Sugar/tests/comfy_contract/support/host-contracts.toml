@@ -121,7 +121,7 @@ repair = "Read browser-diagnostics for module, registration or setup failures. I
 [[contract]]
 id = "substitute-toolbar"
 test = "Substitute frame retains a 44px toolbar row on the live graph"
-owners = ["frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
 assumption = "The workflow selector and action bar have an identifiable shared container. The layout owner marks that row and places progress at its lower edge."
 repair = "Inspect the action bar and Workflow actions accessibility tree in the trace. Follow those elements to the shared row in the candidate DOM and reconcile its owner. Verify the row measures 44 CSS pixels."
 

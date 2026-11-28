@@ -27,11 +27,12 @@ afterEach(() => {
 });
 
 /** Compile a real DOM-typed source fixture with isolated policy ownership. */
-function audit(source: string, approved = false) {
+function audit(source: string, approved = false, landmarks?: string) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'sc-observer-audit-'));
   roots.push(root);
   mkdirSync(path.join(root, 'frontend'));
   const file = path.join(root, 'frontend/feature.ts');
+  if (landmarks) writeFileSync(path.join(root, 'frontend/landmarks.ts'), landmarks);
   writeFileSync(file, source);
   const program = ts.createProgram([file], { target: ts.ScriptTarget.ES2022, strict: true });
   return auditInvalidation(program, root, new Set(approved ? ['frontend/feature.ts'] : []));
@@ -96,4 +97,21 @@ test('rejects wildcard and dynamic surface selectors and permits declared scoped
       declaration + 'const selector=".lg-node"; new HostSurfaceObserver(document.body,selector);',
     ),
   ).toEqual([]);
+});
+
+test('resolves imported landmark values and rejects dynamic or wildcard imports', () => {
+  const consumer =
+    'import { landmark as selector } from "./landmarks.js";' +
+    'class HostSurfaceObserver {constructor(root:Node,selector:string){}};' +
+    'new HostSurfaceObserver(document.body,selector);';
+  expect(audit(consumer, false, 'export const landmark=".actionbar-container";')).toEqual([]);
+  for (const source of [
+    'export const landmark="*";',
+    'export let landmark=".native";',
+    'export const landmark=location.hash;',
+  ]) {
+    expect(audit(consumer, false, source)).toEqual([
+      expect.objectContaining({ rule: 'UI_SURFACE_SCOPE' }),
+    ]);
+  }
 });

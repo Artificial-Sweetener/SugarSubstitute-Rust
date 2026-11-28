@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Gate Comfy's native Properties affordance while masonry owns the workspace. */
+import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-const SURFACES = '.actionbar-container, [data-testid="properties-panel"]';
+const SURFACES = `${COMFY_ACTION_BAR}, [data-testid="properties-panel"]`;
 const ICON = 'i[class~="icon-[lucide--panel-right]"], i[class~="icon-[lucide--panel-left]"]';
 /** Preserve native button state across panel relocation, replacement, and teardown. */
 export class WorkflowMasonryPropertiesButton {

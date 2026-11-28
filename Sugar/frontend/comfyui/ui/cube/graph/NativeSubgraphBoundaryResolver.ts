@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
-import { getGraphNodes } from '../../graph/GraphQuery.js';
+import { getGraphNodes, resolveBoundaryLink } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import type {
   ComfyGraph,
@@ -234,7 +234,7 @@ function resolveConnection(
   graph: TraversableSubgraph,
   linkId: GraphId,
 ): ResolvedSubgraphConnection | null {
-  const link = readGraphLink(graph, linkId);
+  const link = resolveBoundaryLink(graph, linkId);
   if (!link) return null;
   const inputNode = readGraphNode(graph, link.target_id ?? link.target);
   const outputNode = readGraphNode(graph, link.origin_id ?? link.origin);
@@ -249,24 +249,6 @@ function resolveConnection(
     ...(outputNode ? { outputNode } : {}),
     ...(output ? { output } : {}),
   };
-}
-
-/** Read one graph link across Comfy's public and serialized containers. */
-function readGraphLink(graph: TraversableSubgraph, linkId: GraphId): ComfyLink | null {
-  if (typeof graph.getLink === 'function') return graph.getLink(linkId) ?? null;
-  for (const container of [graph._links, graph.links]) {
-    if (container instanceof Map) {
-      const value = container.get(linkId);
-      if (value) return value;
-    } else if (Array.isArray(container)) {
-      const value = container.find((entry) => String(entry.id) === String(linkId));
-      if (value) return value;
-    } else if (isRecord(container)) {
-      const value = container[String(linkId)];
-      if (isRecord(value)) return value as ComfyLink;
-    }
-  }
-  return null;
 }
 
 /** Read one real graph node without assuming a concrete LGraph implementation. */

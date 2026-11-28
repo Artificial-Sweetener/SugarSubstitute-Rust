@@ -34,6 +34,18 @@ const program = ts.createProgram(
   config.options,
 );
 const checker = program.getTypeChecker();
+const hostPrivateMembers = new Set<string>();
+for (const source of program.getSourceFiles()) {
+  if (!source.fileName.replaceAll('\\', '/').endsWith('frontend/comfyui/ui/types/graph.ts'))
+    continue;
+  for (const declaration of source.statements) {
+    if (!ts.isInterfaceDeclaration(declaration)) continue;
+    for (const member of declaration.members) {
+      if (member.name && ts.isIdentifier(member.name) && member.name.text.startsWith('_'))
+        hostPrivateMembers.add(member.name.text);
+    }
+  }
+}
 const results: Touch[] = [];
 const hostMember =
   /^(?:app(?:Ref|Record)?|comfyApp|litegraph|lgraphcanvas|lgraphnode|comfyAPI|graph|canvas|nodeType|nodeDef|nodeData|workflowStore|extensionManager|graphCanvas|promptQueue)$/i;
@@ -67,7 +79,25 @@ for (const source of program.getSourceFiles()) {
     results.push({ path, line, kind, assumption, intent: intent(node) });
   };
   const visit = (node: ts.Node): void => {
+    if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+      const member = node.propertyName ?? node.name;
+      if (
+        (ts.isIdentifier(member) || ts.isStringLiteral(member)) &&
+        hostPrivateMembers.has(member.text)
+      )
+        record(node, 'host private member', member.text);
+    }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const argumentType = ts.isElementAccessExpression(node)
+        ? checker.getTypeAtLocation(node.argumentExpression)
+        : undefined;
+      const property = ts.isPropertyAccessExpression(node)
+        ? node.name.text
+        : argumentType?.isStringLiteral()
+          ? argumentType.value
+          : undefined;
+      if (property && hostPrivateMembers.has(property))
+        record(node, 'host private member', property);
       const receiver = node.expression;
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
@@ -108,6 +138,8 @@ for (const source of program.getSourceFiles()) {
       ts.isTemplateTail(node)
     ) {
       if (hostLiteral.test(node.text)) record(node, 'module, endpoint or setting', node.text);
+      for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
+        if (match[1]) record(node, 'ARIA landmark', match[1]);
       for (const atom of new Set(node.text.match(cssAtom)))
         record(node, 'host selector or token', atom);
     }
@@ -120,7 +152,11 @@ for (const source of program.getSourceFiles()) {
           method,
         )
       ) {
-        const selector = argument.getText(source);
+        const type = checker.getTypeAtLocation(argument);
+        const selector =
+          ts.isIdentifier(argument) && type.isStringLiteral()
+            ? JSON.stringify(type.value)
+            : argument.getText(source);
         if (!/^[`'"](?:[.#](?:sc-|sugarcubes-)|\[data-sc-)/.test(selector))
           record(argument, 'DOM lookup', selector);
       }

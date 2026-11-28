@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { preferredGraphLinks } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { decodeModelRequirement } from '../cube/ModelRequirement.js';
 import { resolveModelFamily } from './ModelRelationships.js';
@@ -93,7 +94,7 @@ function upstreamModel(scope, node, snapshot, seen) {
     if (inputs.length !== 1 || inputs[0]?.link === undefined || inputs[0].link === null)
         return null;
     const id = inputs[0].link;
-    const links = scope.graph.links ?? scope.graph._links;
+    const links = preferredGraphLinks(scope.graph);
     const link = links instanceof Map
         ? links.get(id)
         : isRecord(links)

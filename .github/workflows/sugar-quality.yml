@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -46,6 +48,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+
+      - name: Check historical Comfy interface exceptions against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: pwsh
+        run: python -m tools.compatibility.ownership --base $env:BASE_SHA
 
       - name: Setup pinned Rust checks
         run: rustup toolchain install 1.93.1 --profile minimal --component clippy,rustfmt

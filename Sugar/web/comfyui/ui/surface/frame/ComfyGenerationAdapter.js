@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
+import { COMFY_ACTION_BAR, findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** ComfyUI's run modes that queue the batch again once the queue is empty. */
@@ -42,7 +43,7 @@ export class ComfyGenerationAdapter {
             element.removeAttribute('data-sc-generation-native');
             this.#marked.delete(element);
         }
-        const native = this.document.querySelector('.actionbar-container');
+        const native = findComfyActionBar(this.document);
         const group = native?.querySelector('.queue-button-group');
         const run = group?.querySelector('button');
         const cancel = native?.querySelector('button[aria-label="Cancel current run"]');
@@ -152,7 +153,7 @@ export class ComfyGenerationAdapter {
     /** Observe only mounted native generation surfaces and the public batch settings store. */
     subscribe(changed) {
         this.#listeners.add(changed);
-        const observer = new HostSurfaceObserver(this.document.body, '.actionbar-container', changed, {
+        const observer = new HostSurfaceObserver(this.document.body, COMFY_ACTION_BAR, changed, {
             content: true,
             attributes: ['disabled'],
             exclude: '.sc-substitute-frame,.sc-generation-strip,.sc-plugin-toolbar-start',

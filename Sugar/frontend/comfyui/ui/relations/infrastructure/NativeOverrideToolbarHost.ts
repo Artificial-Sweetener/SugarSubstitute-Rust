@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's Run strip and workflow panel without moving native controls. */
+import { findComfyActionBar, findComfyWorkflowActions } from '../../core/ComfyToolbarLandmarks.js';
 import type {
   OverrideToolbarHost,
   OverrideToolbarFloatingSurface,
@@ -187,7 +188,7 @@ export class NativeOverrideToolbarHost implements OverrideToolbarHost {
   /** Identify the shared top row and native actionbar through Comfy's mounted surface contract. */
   #read(): ToolbarSurfaces | null {
     const canvas = this.document.getElementById('graph-canvas-container');
-    const actionbar = canvas?.querySelector<HTMLElement>('.actionbar-container');
+    const actionbar = findComfyActionBar(canvas);
     const panel = actionbar?.closest<HTMLElement>('.p-splitterpanel');
     if (!actionbar || !panel?.querySelector('.graph-canvas-panel')) return null;
     let runRow: HTMLElement = actionbar;
@@ -196,7 +197,7 @@ export class NativeOverrideToolbarHost implements OverrideToolbarHost {
     let line = runRow;
     let ancestor: HTMLElement | null = actionbar.parentElement;
     while (ancestor && ancestor !== runRow) {
-      if (ancestor.querySelector('button[aria-label="Workflow actions"]')) {
+      if (findComfyWorkflowActions(ancestor)) {
         line = ancestor;
         break;
       }

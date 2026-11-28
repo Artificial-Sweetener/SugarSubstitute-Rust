@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
 
-import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
+import { resolveGraphLink } from '../graph/GraphQuery.js';
+import type { ComfyGraph, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
 import {
   cubeFaceNodeAllowsActivationControl,
@@ -185,14 +186,4 @@ function inputLinkIds(input: { link?: GraphId | null; links?: GraphId[] | null }
     ...(input.links ?? []),
     ...(input.link === null || input.link === undefined ? [] : [input.link]),
   ];
-}
-
-/** Resolve one host graph link without coupling the ordering policy to a graph implementation. */
-export function resolveGraphLink(graph: ComfyGraph, id: GraphId): ComfyLink | null {
-  const fromMethod = graph.getLink?.(id);
-  if (fromMethod) return fromMethod;
-  const links = graph.links ?? graph._links;
-  if (links instanceof Map) return links.get(id) ?? null;
-  if (Array.isArray(links)) return links.find((link) => link.id === id) ?? null;
-  return links?.[String(id)] ?? null;
 }

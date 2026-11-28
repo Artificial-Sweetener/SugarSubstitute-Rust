@@ -29,6 +29,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
+from tools.compatibility.ownership import verify_ownership
 from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,18 +80,36 @@ def backend(path: str) -> list[Touch]:
     tree = ast.parse(source)
     result: list[Touch] = []
     names = set(HOST_NAMES)
+    imported_modules: dict[str, str] = {}
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.ImportFrom)
             and not node.level
-            and (node.module or "").split(".")[0] in HOST_MODULES
+            and node.module is not None
+            and node.module.split(".")[0] in HOST_MODULES
         ):
             names.update(alias.asname or alias.name for alias in node.names)
+            result.append(Touch(path, node.lineno, "host import target", node.module))
+            for alias in node.names:
+                result.append(
+                    Touch(
+                        path,
+                        node.lineno,
+                        "host import target",
+                        f"{node.module}.{alias.name}",
+                    )
+                )
             result.append(Touch(path, node.lineno, "host import", ast.unparse(node)))
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.split(".")[0] in HOST_MODULES:
                     names.add(alias.asname or alias.name.split(".")[0])
+                    imported_modules[alias.asname or alias.name.split(".")[0]] = (
+                        alias.name if alias.asname else alias.name.split(".")[0]
+                    )
+                    result.append(
+                        Touch(path, node.lineno, "host import target", alias.name)
+                    )
                     result.append(Touch(path, node.lineno, "host import", alias.name))
         if (
             isinstance(node, ast.Call)
@@ -105,6 +124,7 @@ def backend(path: str) -> list[Touch]:
                     "sys.modules.get",
                     "__import__",
                 }:
+                    result.append(Touch(path, node.lineno, "host import target", value))
                     result.append(
                         Touch(path, node.lineno, "dynamic host import", value)
                     )
@@ -143,6 +163,15 @@ def backend(path: str) -> list[Touch]:
                         )
                     )
         if isinstance(node, ast.Attribute):
+            if isinstance(node.value, ast.Name) and node.value.id in imported_modules:
+                result.append(
+                    Touch(
+                        path,
+                        node.lineno,
+                        "host import target",
+                        f"{imported_modules[node.value.id]}.{node.attr}",
+                    )
+                )
             parts = ast.unparse(node).split(".")
             if any(p in names for p in parts[:-1]):
                 result.append(
@@ -223,8 +252,14 @@ def native_edges(path: str) -> list[Touch]:
                     )
                 )
         else:
+            for landmark in re.finditer(
+                r"""\[aria-label\s*=\s*["']([^"']+)["']\s*\]""", source
+            ):
+                entries.append(
+                    Touch(path, line, "ARIA landmark", landmark[1], source.strip())
+                )
             for match in re.finditer(
-                r"(?:[.#](?:comfy|lg-|p-|graph-canvas)[\w-]*|--(?:comfy|p-)[\w-]+)",
+                r"(?:[.#](?:comfy|lg-|p-|graph-canvas|actionbar-container)[\w-]*|--(?:comfy|p-)[\w-]+)",
                 source,
             ):
                 entries.append(
@@ -389,6 +424,7 @@ def main() -> None:
     parser.add_argument("--write-index", action="store_true")
     args = parser.parse_args()
     entries = discover()
+    owners_by_dependency = verify_ownership(SUPPORT / "host-ownership.toml", entries)
     assumptions: dict[str, list[str]] = defaultdict(list)
     for entry in entries:
         assumptions[entry.path].append(f"{entry.kind} {entry.assumption}")
@@ -423,6 +459,9 @@ def main() -> None:
                 [
                     {
                         **asdict(e),
+                        "exclusive_owner": owners_by_dependency.get(
+                            f"{e.kind} {e.assumption}"
+                        ),
                         "area": owners[e.path],
                         "api_status": api_status(e),
                         "direct_local_test_imports": local_tests.get(e.path, []),

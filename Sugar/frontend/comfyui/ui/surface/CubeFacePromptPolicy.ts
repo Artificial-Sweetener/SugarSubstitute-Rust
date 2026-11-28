@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
-import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
+import { resolveGraphLink } from '../graph/GraphQuery.js';
+import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget } from '../types/graph.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 
 /** Reserve two masonry columns for the one semantic prompt card in a responsive row. */
@@ -128,17 +129,9 @@ function outgoingLinks(graph: ComfyGraph, node: ComfyNode): ComfyLink[] {
     ...(output.links ?? []),
     ...(output.link === null || output.link === undefined ? [] : [output.link]),
   ]);
-  return ids.map((id) => resolveLink(graph, id)).filter((link): link is ComfyLink => link !== null);
-}
-
-/** Resolve a host link by id without requiring one particular Comfy graph implementation. */
-function resolveLink(graph: ComfyGraph, id: GraphId): ComfyLink | null {
-  const fromMethod = graph.getLink?.(id);
-  if (fromMethod) return fromMethod;
-  const links = graph.links ?? graph._links;
-  if (links instanceof Map) return links.get(id) ?? null;
-  if (Array.isArray(links)) return links.find((link) => link.id === id) ?? null;
-  return links?.[String(id)] ?? null;
+  return ids
+    .map((id) => resolveGraphLink(graph, id))
+    .filter((link): link is ComfyLink => link !== null);
 }
 
 /** Restrict topology inference to nodes that can continue CONDITIONING flow. */

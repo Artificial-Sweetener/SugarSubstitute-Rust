@@ -39,6 +39,12 @@ The comparison records changes to consumed Python implementations and frontend s
 
 To compare local results, place one complete host run in `control/` and each candidate in a sibling directory. Run `python .github/compatibility/report.py --evidence <parent-directory>` from the repository root. Read `compatibility-report.md` in that directory. An incident yields a nonzero exit code.
 
+## Ownership of Comfy interactions
+
+[The ownership policy](tests/comfy_contract/support/host-ownership.toml) assigns each reviewed interaction to the production module that implements it. Consumers call that module. Each entry identifies the observable dependencies that would reveal another implementation. The inventory checks ownership before writing either snapshot. A violation reports the consumer's file and line and the owner to call. Removing the last implementation from the owner also fails the check.
+
+Use `python -m tools.compatibility.inventory` from Sugar to run the same check as CI. Private native members, direct Python host imports and native wire routes require a declared owner for new access. The policy records existing exceptions by dependency and source path. Pull requests compare that list with the base commit and can only shrink it. When moving a boundary, update its owner, migrate the callers and retain the historical fixtures together. The generated line-level ledger identifies registered dependencies through the `exclusive_owner` field. An empty field identifies a dependency whose exclusive ownership has yet to be classified.
+
 ## Alerts and recovery
 
 [The workflow](../.github/workflows/sugar-upstream-compatibility.yml) polls at minutes 13 and 43 each hour on the default branch. GitHub scheduling and runner availability affect delivery time. A changed upstream matrix or SugarCubes revision starts a fresh comparison. A trusted default-branch run opens one incident issue and updates it when the failure set changes. A fully green comparison closes the issue. Pull requests produce a comparison artifact. An unavailable control, missing checks or unavailable source evidence leave qualification incomplete. The scheduled monitor retries unchanged incomplete results in the next six-hour UTC window. A new upstream or SugarCubes revision is eligible at the next half-hour poll. Manual dispatch always retries immediately. Source changes identify dependencies requiring review. Browser results identify observed divergences.

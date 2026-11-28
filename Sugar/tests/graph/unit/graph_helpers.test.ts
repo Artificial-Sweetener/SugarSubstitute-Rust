@@ -19,6 +19,7 @@ import {
   collectGraphLinks,
   getGraphGroups,
   getGraphNodes,
+  resolveGraphLink,
 } from '../../../frontend/comfyui/ui/graph/GraphQuery.js';
 import {
   getNodeCenter,
@@ -36,6 +37,17 @@ import {
 import { resolveInstanceDisplayName } from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
 
 describe('graph helpers', () => {
+  test('link lookup preserves method precedence, exact Map and array IDs, and record keys', () => {
+    const link = { id: 0, origin_id: 1 };
+    const other = { id: '0', origin_id: 2 };
+    const links = new Map([[0, link]]);
+    expect(resolveGraphLink({ getLink: () => other, links }, 0)).toBe(other);
+    expect(resolveGraphLink({ getLink: () => null, links }, 0)).toBe(link);
+    expect(resolveGraphLink({ links, _links: [other] }, '0')).toBeNull();
+    expect(resolveGraphLink({ _links: [link, other] }, '0')).toBe(other);
+    expect(resolveGraphLink({ links: { '0': link } }, 0)).toBe(link);
+    expect(resolveGraphLink({}, 0)).toBeNull();
+  });
   test('getGraphNodes returns _nodes or nodes arrays', () => {
     expect(getGraphNodes(null)).toEqual([]);
     expect(getGraphNodes({ _nodes: [1, 2] })).toEqual([1, 2]);

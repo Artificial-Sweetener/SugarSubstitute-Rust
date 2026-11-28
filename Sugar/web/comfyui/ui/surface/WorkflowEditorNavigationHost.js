@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
+import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { workflowEditorNavigationCss } from './WorkflowEditorNavigationStyles.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
@@ -46,7 +47,7 @@ export class WorkflowEditorNavigationHost {
             return;
         const { document } = this.options;
         document.head.append(this.#style);
-        this.#presence = new HostSurfaceObserver(document.body, '.subgraph-breadcrumb,.actionbar-container,.sc-orb-actions', () => this.#reconcile(), {
+        this.#presence = new HostSurfaceObserver(document.body, `.subgraph-breadcrumb,${COMFY_ACTION_BAR},.sc-orb-actions`, () => this.#reconcile(), {
             content: true,
             characterData: true,
             attributes: ['data-active'],
@@ -78,7 +79,7 @@ export class WorkflowEditorNavigationHost {
         this.#updatePin(nested
             ? document.querySelector('.sc-orb-actions [aria-label="Set Global Override"]')
             : null);
-        const bar = document.querySelector('.actionbar-container');
+        const bar = findComfyActionBar(document);
         const native = document.querySelector('.subgraph-breadcrumb');
         const back = native?.querySelector('[data-testid="subgraph-breadcrumb-back"]');
         if (!nested || !bar || !native || !back) {
