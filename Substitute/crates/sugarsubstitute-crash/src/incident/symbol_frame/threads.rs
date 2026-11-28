@@ -222,7 +222,10 @@ fn read_stack(
         return Ok(StackMemory::default());
     }
     let mut bytes = vec![0; take as usize];
-    source.bytes(at + skip, &mut bytes)?;
+    // Read in pieces the committed reader accepts; one oversized request fails the whole lease.
+    for (index, piece) in bytes.chunks_mut(super::READ_CHUNK).enumerate() {
+        source.bytes(at + skip + (index * super::READ_CHUNK) as u64, piece)?;
+    }
     Ok(StackMemory { start: start + skip, bytes })
 }
 

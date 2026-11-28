@@ -9,6 +9,8 @@ const STACK: u64 = 0x9000;
 struct Dump(Vec<u8>);
 impl Read for Dump {
     fn bytes(&mut self, offset: u64, output: &mut [u8]) -> Result<(), SymbolFrameError> {
+        // The committed reader fails any request larger than its chunk bound.
+        assert!(output.len() <= super::super::READ_CHUNK, "read of {} bytes", output.len());
         let start = usize::try_from(offset).map_err(|_| SymbolFrameError::Corrupt)?;
         let bytes = self.0.get(start..start + output.len()).ok_or(SymbolFrameError::Corrupt)?;
         output.copy_from_slice(bytes);
@@ -117,6 +119,21 @@ fn every_thread_is_walked_the_crashing_one_first_from_its_fault() -> Result<(), 
     assert!(walked.threads[0].crashed && !walked.threads[1].crashed);
     // The crashing thread starts at the fault, then returns to the address on its stack.
     assert_eq!(walked.threads[0].frames, vec![BASE + 0x900, BASE + 0x501]);
+    assert_eq!(walked.threads[1].frames, vec![BASE + 0x100, BASE + 0x500]);
+    Ok(())
+}
+
+/// A stack larger than one committed-reader chunk is read in pieces the reader accepts.
+#[test]
+fn a_stack_larger_than_one_read_is_read_in_pieces() -> Result<(), SymbolFrameError> {
+    let mut source = dump(2);
+    source.0.resize(0x50000, 0);
+    let row = 0x404;
+    source.u32(row + 32, 0x19000);
+    source.u32(row + 36, 0x30000);
+    source.u64(0x30000, BASE + 0x500);
+    let length = source.0.len() as u64;
+    let walked = walk_dump(&mut source, length, &LeafImage)?;
     assert_eq!(walked.threads[1].frames, vec![BASE + 0x100, BASE + 0x500]);
     Ok(())
 }

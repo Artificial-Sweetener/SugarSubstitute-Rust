@@ -58,11 +58,18 @@ impl CapturedExceptionFrame {
 trait Read {
     fn bytes(&mut self, offset: u64, output: &mut [u8]) -> Result<(), SymbolFrameError>;
 }
+/// Most bytes one read may ask the committed reader for; a larger request is a reader failure
+/// that the lease retains, so every read is split to fit.
+const READ_CHUNK: usize = sugarsubstitute_supervision::diagnostic_storage::DIAGNOSTIC_IO_BYTES;
 impl Read for IncidentDumpReadLease {
     fn bytes(&mut self, offset: u64, output: &mut [u8]) -> Result<(), SymbolFrameError> {
-        let count = self.read_chunk(offset, output).map_err(SymbolFrameError::Source)?;
-        if count != output.len() {
-            return Err(SymbolFrameError::Corrupt);
+        let mut at = offset;
+        for chunk in output.chunks_mut(READ_CHUNK) {
+            let count = self.read_chunk(at, chunk).map_err(SymbolFrameError::Source)?;
+            if count != chunk.len() {
+                return Err(SymbolFrameError::Corrupt);
+            }
+            at += chunk.len() as u64;
         }
         Ok(())
     }
