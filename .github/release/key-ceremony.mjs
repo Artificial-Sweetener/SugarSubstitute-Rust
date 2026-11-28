@@ -140,7 +140,7 @@ export async function ceremony({
   keys,
   publish,
   checkout = scriptCheckout,
-  repo = 'Artificial-Sweetener/SugarSubstitute-Rust',
+  repo = 'Artificial-Sweetener/SugarSubstitute',
   now = Math.floor(Date.now() / 1000),
   log = console.log,
   execute = runTool,

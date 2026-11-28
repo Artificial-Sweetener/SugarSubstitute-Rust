@@ -101,7 +101,7 @@ describe('key ceremony', () => {
       commands,
       secrets.map((secret) =>
         secretCommand(
-          'Artificial-Sweetener/SugarSubstitute-Rust',
+          'Artificial-Sweetener/SugarSubstitute',
           secret.name,
           path.join(options.keys, secret.file),
         ),

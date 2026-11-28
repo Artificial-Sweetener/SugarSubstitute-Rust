@@ -74,6 +74,8 @@ export async function publish(options, context) {
         '--notes-file',
         notesFile,
         '--verify-tag',
+        // Installed Python launchers resolve the final Python release through /releases/latest.
+        '--latest=false',
       ],
       context,
     );
