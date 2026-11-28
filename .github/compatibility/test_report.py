@@ -443,6 +443,28 @@ class Qualification(unittest.TestCase):
                 review["server.PromptServer.queue_updated"]["candidate"]["sha256"],
                 "new",
             )
+            header_path = "src/NodeHeader.vue"
+            for name in ("control", "new"):
+                source = root / name / "upstream.json"
+                data = json.loads(source.read_text())
+                if name == "control":
+                    data["frontend"]["node-header-"] = [header_path]
+                    data["definitions"] = {
+                        header_path: {
+                            "sha256": "original",
+                            "anchors": "node-header-",
+                            "lines": {"node-header-": [14]},
+                        }
+                    }
+                    data["consumers"] = {
+                        "node-header-": ["frontend/ComfyNodeCardLandmarks.ts"]
+                    }
+                source.write_text(json.dumps(data), encoding="utf-8")
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and complete)
+            self.assertIn("Frontend source no longer contains `node-header-`", body)
+            self.assertIn("`src/NodeHeader.vue:14`", body)
+            self.assertIn("`frontend/ComfyNodeCardLandmarks.ts`", body)
             (root / "new/coverage-index.json").write_text("truncated", encoding="utf-8")
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)

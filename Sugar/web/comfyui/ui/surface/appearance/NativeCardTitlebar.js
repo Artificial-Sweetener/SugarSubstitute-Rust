@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Delegate themed titlebar gestures to existing native collapse and activation controls. */
+import { COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 /** Own reversible header interaction wiring without owning node state or layout. */
 export class NativeCardTitlebar {
     #bindings = new Map();
@@ -42,7 +43,7 @@ export class NativeCardTitlebar {
             header.dataset.scTitlebarControls = '';
         else
             delete header.dataset.scTitlebarControls;
-        const title = header.querySelector('[data-testid="node-title"]')?.textContent?.trim() ?? 'node';
+        const title = header.querySelector(COMFY_NODE_TITLE)?.textContent?.trim() ?? 'node';
         header.dataset.scTitlebarCollapsed = String(collapsed);
         if (action) {
             header.dataset.scTitlebarAction = action;

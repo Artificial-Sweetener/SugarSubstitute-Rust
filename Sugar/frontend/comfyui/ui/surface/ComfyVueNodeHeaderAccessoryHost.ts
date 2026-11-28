@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adopt Cube-owned controls into the exact native Nodes 2 card header row. */
+import { COMFY_NODE_TITLE, findComfyNodeHeader } from '../core/ComfyNodeCardLandmarks.js';
 
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -30,7 +31,7 @@ export class ComfyVueNodeHeaderAccessoryHost {
 
   /** Move the accessory into the current native header's in-flow trailing row. */
   reconcile(nativeRoot: HTMLElement, node: ComfyNode): boolean {
-    const header = findNativeNodeHeader(nativeRoot, node);
+    const header = findComfyNodeHeader(nativeRoot, comfyNodeIdText(node));
     if (!header) return false;
     const row = nativeNodeHeaderAccessoryRow(header);
     if (!row) return false;
@@ -51,20 +52,9 @@ export class ComfyVueNodeHeaderAccessoryHost {
   }
 }
 
-/** Locate one exact card header without matching projected descendant cards. */
-function findNativeNodeHeader(nativeRoot: HTMLElement, node: ComfyNode): HTMLElement | null {
-  const expectedTestId = `node-header-${comfyNodeIdText(node)}`;
-  for (const candidate of nativeRoot.querySelectorAll<HTMLElement>(
-    '[data-testid^="node-header-"]',
-  )) {
-    if (candidate.getAttribute('data-testid') === expectedTestId) return candidate;
-  }
-  return null;
-}
-
 /** Resolve Comfy's stable title-and-badges flex row inside the native header. */
 function nativeNodeHeaderAccessoryRow(header: HTMLElement): HTMLElement | null {
-  const title = header.querySelector<HTMLElement>('[data-testid="node-title"]');
+  const title = header.querySelector<HTMLElement>(COMFY_NODE_TITLE);
   const semanticRow = title?.parentElement?.parentElement;
   if (semanticRow instanceof HTMLElement && semanticRow.parentElement === header) {
     return semanticRow;

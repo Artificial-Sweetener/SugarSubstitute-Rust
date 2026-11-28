@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native Comfy fields with Spectrum 2 foundations while retaining host interaction owners. */
+import { COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { spectrumTokenDeclarations } from './SpectrumThemeRuntime.js';
 /** Apply Photoshop panel colors, Spectrum corners and quiet rows without changing native geometry. */
@@ -31,7 +32,7 @@ export function spectrumAppearanceCss(dark) {
         radius: 'var(--spectrum-corner-radius-large-default)',
     }, dark) +
         `
-    [data-sc-style-node] [data-testid="node-title"] { font-weight:600; }
+    [data-sc-style-node] ${COMFY_NODE_TITLE} { font-weight:600; }
     ${scope} ${field} {
       border:var(--sc-field-border-width) solid var(--sc-field-stroke);
       border-radius:var(--sc-field-radius);

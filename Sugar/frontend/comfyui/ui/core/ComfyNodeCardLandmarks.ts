@@ -17,3 +17,34 @@
 export const COMFY_NODE_CARD = '.lg-node';
 /** Require Comfy's mounted node identity when resolving a live card to a graph node. */
 export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}[data-node-id]`;
+
+/** Identify a native Nodes 2 header in both interaction and appearance rules. */
+export const COMFY_NODE_HEADER = '[data-testid^="node-header-"]';
+/** Address the title inside the current native header. */
+export const COMFY_NODE_TITLE = '[data-testid="node-title"]';
+
+const HEADER_ID_PREFIX = 'node-header-';
+
+/** Format a native header identity using the ID representation chosen by its caller. */
+export function comfyNodeHeaderTestId(id: string): string {
+  return HEADER_ID_PREFIX + id;
+}
+
+/** Return the enclosing native header's node ID, including the empty suffix. */
+export function closestComfyHeaderNodeId(element: Element): string | undefined {
+  return element
+    .closest<HTMLElement>(COMFY_NODE_HEADER)
+    ?.dataset.testid?.slice(HEADER_ID_PREFIX.length);
+}
+
+/** Match the exact native ID within a card even when a projected child header comes first. */
+export function findComfyNodeHeader(
+  root: HTMLElement,
+  id = root.dataset.nodeId ?? '',
+): HTMLElement | null {
+  const expected = comfyNodeHeaderTestId(id);
+  for (const header of root.querySelectorAll<HTMLElement>(COMFY_NODE_HEADER)) {
+    if (header.getAttribute('data-testid') === expected) return header;
+  }
+  return null;
+}

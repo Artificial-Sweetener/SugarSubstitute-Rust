@@ -26,6 +26,7 @@ import pytest
 from pathlib import Path
 from typing import Any, Iterator
 
+from tools.compatibility import inventory
 from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
@@ -229,7 +230,11 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "read(wrapper, 'id');\n"
         "const { id: nodeId } = wrapper;\n"
         "declare const note: {id: string};\n"
-        "note.id;\n",
+        "note.id;\n"
+        "const header = `node-header-${wrapper.id}`;\n"
+        "const title = \"[data-testid = 'node-title']\";\n"
+        "const nativeId = 'node-title';\n"
+        "const editInput = 'node-title-input';\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -272,7 +277,41 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         item["line"]
         for item in json.loads(result)
         if item["kind"] == "host node identity"
-    } == {33, 34}
+    } == {33, 34, 37}
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host node landmark"
+    } == {(37, "node-header-"), (38, "node-title"), (39, "node-title")}
+
+
+def test_authored_styles_and_html_cannot_bypass_native_header_ownership(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Find Comfy title and header contacts through stylesheet selectors and embedded markup."""
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    (tmp_path / "theme.css").write_text(
+        "[data-testid\n ^= 'node-header-'] { padding: 0 }\n"
+        "[data-testid = node-title] { color: red }\n"
+        "[data-testid=node-title-input] { color: blue }",
+        encoding="utf-8",
+    )
+    (tmp_path / "panel.html").write_text(
+        '<h2 data-testid="node-header-projected"><span data-testid="node-title"></span></h2>',
+        encoding="utf-8",
+    )
+    observed = {
+        (item.path, item.line, item.assumption)
+        for path in ("theme.css", "panel.html")
+        for item in inventory.native_edges(path)
+        if item.kind == "host node landmark"
+    }
+    assert observed == {
+        ("theme.css", 1, "node-header-"),
+        ("theme.css", 3, "node-title"),
+        ("panel.html", 1, "node-header-"),
+        ("panel.html", 1, "node-title"),
+    }
 
 
 def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:

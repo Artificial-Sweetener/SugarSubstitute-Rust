@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
-import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../core/ComfyNodeCardLandmarks.js';
 import { ensureNodeCardAppearanceStyles } from './appearance/NodeCardAppearanceStyles.js';
 
 const STYLE_ID = 'sugarcubes-cube-surface-styles';
@@ -196,7 +196,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       user-select: none;
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
-      [data-testid^="node-header-"]
+      ${COMFY_NODE_HEADER}
       > .sugarcubes-cube-face__header {
       box-sizing: border-box;
       width: 100%;
@@ -358,7 +358,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       z-index: 10;
     }
     .sugarcubes-native-node-card
-      [data-testid^="node-header-"][data-sugarcube-card-header-accessory] {
+      ${COMFY_NODE_HEADER}[data-sugarcube-card-header-accessory] {
       overflow: clip;
     }
     .sugarcubes-cube-face__activation {

@@ -154,6 +154,12 @@ for (const source of program.getSourceFiles()) {
       ts.isTemplateTail(node)
     ) {
       if (hostLiteral.test(node.text)) record(node, 'module, endpoint or setting', node.text);
+      if (node.text.includes('node-header-')) record(node, 'host node landmark', 'node-header-');
+      if (
+        node.text === 'node-title' ||
+        /\[\s*data-testid\s*=\s*["']?node-title["']?\s*\]/.test(node.text)
+      )
+        record(node, 'host node landmark', 'node-title');
       if (node.text === 'vue-app' || node.text.includes('#vue-app'))
         record(node, 'host Vue mount landmark', 'vue-app');
       if (node.text.includes('[data-v-app]'))

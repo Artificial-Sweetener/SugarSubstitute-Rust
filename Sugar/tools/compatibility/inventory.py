@@ -41,10 +41,28 @@ SUPPORT = ROOT / "tests" / "comfy_contract" / "support"
 
 def native_edges(path: str) -> list[Touch]:
     """Locate wire dependencies in native editor clients and host-facing stylesheet selectors."""
-    entries = []
-    for line, source in enumerate(
-        (ROOT / path).read_text(encoding="utf-8-sig").splitlines(), 1
-    ):
+    entries: list[Touch] = []
+    contents = (ROOT / path).read_text(encoding="utf-8-sig")
+    if path.endswith((".css", ".html")):
+        for landmark in re.finditer(
+            r"""\bdata-testid\s*\^?=\s*["']?(node-header-[\w-]*|node-title)(?=["'\s\]>])""",
+            contents,
+        ):
+            name = (
+                "node-header-"
+                if landmark[1].startswith("node-header-")
+                else landmark[1]
+            )
+            entries.append(
+                Touch(
+                    path,
+                    1 + contents.count("\n", 0, landmark.start()),
+                    "host node landmark",
+                    name,
+                    landmark[0],
+                )
+            )
+    for line, source in enumerate(contents.splitlines(), 1):
         if path.endswith(".rs"):
             for match in re.finditer(
                 r'/(?:system_stats|object_info|userdata|upload|view|history|queue|prompt|sugarcubes/[^\s"?#]+)\b',
@@ -99,7 +117,7 @@ def discover() -> list[Touch]:
             entries.extend(
                 python_observations(path, (ROOT / path).read_text(encoding="utf-8-sig"))
             )
-        elif path.endswith((".rs", ".css")):
+        elif path.endswith((".rs", ".css", ".html")):
             entries.extend(native_edges(path))
     output = subprocess.check_output(
         ["node", "--import", "tsx", "scripts/compatibility/frontend-inventory.ts"],

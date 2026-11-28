@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_CARD, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import {
@@ -197,9 +197,7 @@ export class NativeCardAdapter {
     }
     const headerVNode = findVueComponents(vnode, 'NodeHeader')[0];
     const header = headerVNode ? resolveVueElement(headerVNode) : null;
-    const title = header?.querySelector<HTMLElement>(
-      '[data-testid="node-title"] .editable-text > span',
-    );
+    const title = header?.querySelector<HTMLElement>(`${COMFY_NODE_TITLE} .editable-text > span`);
     if (title) labelElements.push(title);
     const headerComponent = isRecord(headerVNode?.component) ? headerVNode.component : {};
     const headerProps = isRecord(headerComponent.props) ? headerComponent.props : {};

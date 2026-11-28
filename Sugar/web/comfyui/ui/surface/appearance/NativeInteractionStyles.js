@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
 import { NODE_CHIN } from './NodeChinStyles.js';
 /** Keep interaction styling scoped to positively identified native presentation boundaries. */
@@ -30,7 +30,7 @@ export function nativeInteractionCss() {
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-sc-style-fields] {
       min-height:0; flex:1; overflow:clip;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-testid^="node-header-"],
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_NODE_HEADER},
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${NODE_CHIN} {
       flex-shrink:0;
     }

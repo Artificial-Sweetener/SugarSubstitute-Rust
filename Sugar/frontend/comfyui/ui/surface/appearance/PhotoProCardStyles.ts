@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style PhotoPro card headings and rows without replacing native collapse controls. */
+import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 
 /** Place the host chevron at the icon edge and retain only card boundary rules. */
 export function photoProCardCss(): string {
@@ -31,19 +32,19 @@ export function photoProCardCss(): string {
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] { --color-bypass:var(--sc-text-secondary); }
     html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] [data-cube-card-activation] { margin:0 0 0 8px; padding:0; }
     html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] > :first-child { justify-content:flex-start; gap:0; }
-    html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] > :first-child > :has(> [data-testid="node-title"]) { flex:0 1 auto; margin-right:0; }
+    html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] > :first-child > :has(> ${COMFY_NODE_TITLE}) { flex:0 1 auto; margin-right:0; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card .sugarcubes-workflow-masonry__node-icon { display:none; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-masonry-title-icon] { padding-left:0; }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid^="node-header-"] {
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_HEADER} {
       height:24px; min-height:24px; padding:0 2px; border-bottom:0;
     }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-titlebar-controls]:has([data-testid="node-collapse-button"]:not([hidden])) > :first-child {
       padding-left:17px; padding-right:0;
     }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid="node-title"] {
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} {
       padding-left:0; font-size:10px; line-height:14px; font-weight:600;
     }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid="node-title"] .editable-text { font-weight:600; }
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:600; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-testid="node-collapse-button"] {
       left:0; right:auto; width:14px; height:18px; padding:0; color:var(--sc-text-subtle); background:transparent; border:0;
     }

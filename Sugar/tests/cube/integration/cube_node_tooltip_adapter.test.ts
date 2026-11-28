@@ -22,7 +22,9 @@ import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNode
 test('uses literal Cube metadata and restores the host tooltip on disposal', () => {
   document.body.replaceChildren();
   const header = document.createElement('div');
-  header.setAttribute('data-testid', 'node-header-cube-node');
+  const node = cubeNode();
+  node.id = 'cube"node\\\\nested';
+  header.setAttribute('data-testid', `node-header-${node.id}`);
   const title = document.createElement('div');
   title.setAttribute('data-testid', 'node-title');
   title.setAttribute('aria-describedby', 'node-tooltip');
@@ -35,7 +37,7 @@ test('uses literal Cube metadata and restores the host tooltip on disposal', () 
   tooltip.append(text);
   document.body.append(header, tooltip);
   const catalog = new CubeNodeCatalog();
-  catalog.add(cubeNode());
+  catalog.add(node);
   const adapter = new CubeNodeTooltipAdapter({ document, nodes: catalog });
 
   adapter.install();

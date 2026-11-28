@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -236,6 +236,13 @@ owner = "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts"
 dependencies = ["host node identity id", "typed host member ComfyNode.id"]
 behavior = "Raw node and serialized-node lookups retain the original numeric or string ID. Optional traversal preserves absence. Mounted card text uses one native read and the empty string for absence. Layout metadata checks for a present ID and reads it again before stringifying. Creation and cloning assign through the native setter. Preview paths retain their own trimming and finite-number policy."
 fixtures = ["tests/graph/unit/graph_helpers.test.ts::raw node identity, card keys and live layout keys retain their distinct native reads", "tests/graph/unit/comfy_graph_preview_image_source.test.ts::preview locators trim string node IDs and retain the enclosing path for non-finite IDs", "tests/cube/unit/comfy_cube_node_factory.test.ts::creates one detached real subgraph node for an insertion owner"]
+
+[[interaction]]
+name = "Address native node headers and titles"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host node landmark node-header-", "host node landmark node-title", 'host selector or token [data-testid^="node-header-"]', 'host selector or token [data-testid="node-title"]']
+behavior = "The Cube face and projected accessories find the first exact native header within their own card. Rename uses the nearest header, and tooltips resolve the identified node in the document. Card icons stay inside their projection cell. All appearance rules address the same native title and header through the original selectors."
+fixtures = ["tests/surface/integration/comfy_vue_node_card_renderer.test.ts::adopts a header accessory into the exact native title row and reconciles replacement", "tests/surface/integration/comfy_vue_cube_node_host.test.ts::mounts Cube chrome inside the native header drag surface", "tests/cube/integration/cube_node_tooltip_adapter.test.ts::uses literal Cube metadata and restores the host tooltip on disposal"]
 
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]

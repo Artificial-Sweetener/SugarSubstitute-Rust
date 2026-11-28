@@ -770,7 +770,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     nativeRoot.className = 'lg-node';
     const first = nativeCardHeader('inside-accessory');
     const projected = nativeCardHeader('projected-child');
-    nativeRoot.append(first.header, projected.header);
+    nativeRoot.append(projected.header, first.header);
     const target = document.createElement('div');
     const accessory = document.createElement('label');
     accessory.dataset.cubeCardActivation = 'inside-accessory';

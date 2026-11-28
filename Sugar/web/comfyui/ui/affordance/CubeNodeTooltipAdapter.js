@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
+import { comfyTestIdSelector } from '../core/ComfyTestId.js';
+import { COMFY_NODE_HEADER, COMFY_NODE_TITLE, comfyNodeHeaderTestId, } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -34,7 +36,7 @@ export class CubeNodeTooltipAdapter {
     }
     /** Observe lazy PrimeVue tooltip mounts and reconcile current Cube headers. */
     install() {
-        this.#observer = new HostSurfaceObserver(this.#document.body, '[data-testid^="node-header-"],.p-tooltip', () => this.#schedule(), { content: true });
+        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_NODE_HEADER},.p-tooltip`, () => this.#schedule(), { content: true });
         this.refresh();
     }
     /** Restore host tooltip text when the graph-bound runtime is replaced. */
@@ -60,8 +62,8 @@ export class CubeNodeTooltipAdapter {
     }
     /** Follow the header-to-tooltip accessibility relationship without reading translated text. */
     #adaptNode(node) {
-        const header = this.#document.querySelector(`[data-testid="node-header-${cssEscape(String(comfyNodeId(node)))}"]`);
-        const title = header?.querySelector('[data-testid="node-title"]');
+        const header = this.#document.querySelector(comfyTestIdSelector(comfyNodeHeaderTestId(String(comfyNodeId(node)))));
+        const title = header?.querySelector(COMFY_NODE_TITLE);
         const tooltipId = title?.getAttribute('aria-describedby');
         const text = tooltipId
             ? this.#document.getElementById(tooltipId)?.querySelector('.p-tooltip-text')
@@ -74,8 +76,4 @@ export class CubeNodeTooltipAdapter {
         if (text.textContent !== description)
             text.textContent = description;
     }
-}
-/** Escape generated graph ids without relying on browser-specific CSS globals. */
-function cssEscape(value) {
-    return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }

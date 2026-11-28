@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
+import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
@@ -102,22 +103,22 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     [data-sc-style-node] > [data-testid="node-inner-wrapper"]::before {
       border-radius:inherit;
     }
-    [data-sc-style-node] [data-testid^="node-header-"] {
+    [data-sc-style-node] ${COMFY_NODE_HEADER} {
       font-family:var(--sc-font-family); font-size:14px; font-weight:400;
       height:49px; min-height:49px; padding:0 10px;
       display:flex; align-items:center; border-radius:var(--sc-node-card-radius) var(--sc-node-card-radius) 0 0;
     }
-    [data-sc-style-node][data-cube-face-body="header-only"] [data-testid^="node-header-"] {
+    [data-sc-style-node][data-cube-face-body="header-only"] ${COMFY_NODE_HEADER} {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] [data-testid^="node-header-"][data-sc-titlebar-collapsed="true"] {
+    [data-sc-style-node] ${COMFY_NODE_HEADER}[data-sc-titlebar-collapsed="true"] {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] [data-testid^="node-header-"] > :first-child { width:100%; }
-    [data-sc-style-node] [data-testid="node-title"] { font-size:14px; }
-    .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid="node-title"] { padding-left:30px; }
+    [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child { width:100%; }
+    [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:14px; }
+    .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
     [data-sc-style-node] { filter:none; font-family:var(--sc-font-family); }
-    [data-sc-style-node] [data-testid="node-title"] .editable-text { font-weight:400; padding-left:0; padding-right:0; }
+    [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:400; padding-left:0; padding-right:0; }
     .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-fields]) {
       padding:0; gap:0;
     }
@@ -126,10 +127,10 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       border-radius:0 0 var(--sc-node-card-radius) var(--sc-node-card-radius);
     }
     ${nodeChinCss()}
-    [data-sc-style-node]:has([data-sc-style-row]) [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) {
+    [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) {
       border-bottom:1px solid var(--sc-row-stroke);
     }
-    .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
+    .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
     [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-ports]:not([hidden])) {
       padding-top:0; gap:0;

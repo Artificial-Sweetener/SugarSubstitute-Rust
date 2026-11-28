@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the default Cube-face visual treatment independently of layout geometry. */
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../../core/ComfyNodeCardLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 
 /** Install default card roles while shared native control foregrounds retain one owner. */
@@ -31,7 +31,7 @@ export function ensureNodeCardAppearanceStyles(documentRef: Document): void {
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card,
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD},
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} > [data-testid="node-inner-wrapper"],
-    html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card [data-testid^="node-header-"],
+    html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_HEADER},
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card [data-testid^="node-body-"] {
       border-radius:0 !important;
     }

@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own decorative node-title icons within one projected native card header. */
-import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { COMFY_NODE_HEADER, COMFY_NODE_TITLE, comfyNodeHeaderTestId, } from '../core/ComfyNodeCardLandmarks.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveNodeCardIcon } from './NodeCardIconPolicy.js';
 const iconFiles = {
     application: 'app-generic.svg',
@@ -51,9 +52,9 @@ export class NodeCardIconHost {
         const icon = this.#cell.hasAttribute('data-cube-node-id') || this.#cell.hasAttribute('data-masonry-card')
             ? resolveNodeCardIcon(this.#node)
             : null;
-        const title = [...this.#cell.querySelectorAll('[data-testid="node-title"]')].find((candidate) => candidate.closest('[data-cube-node-id], [data-masonry-card]') === this.#cell &&
-            candidate.closest('[data-testid^="node-header-"]')?.getAttribute('data-testid') ===
-                `node-header-${String(comfyNodeId(this.#node) ?? '')}`) ?? null;
+        const title = [...this.#cell.querySelectorAll(COMFY_NODE_TITLE)].find((candidate) => candidate.closest('[data-cube-node-id], [data-masonry-card]') === this.#cell &&
+            candidate.closest(COMFY_NODE_HEADER)?.getAttribute('data-testid') ===
+                comfyNodeHeaderTestId(comfyNodeIdText(this.#node))) ?? null;
         if (this.#title !== title || !icon)
             this.#releaseTitle();
         if (!title || !icon)

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve Cube definition identity while Comfy edits a graph-local instance title. */
+import { closestComfyHeaderNodeId } from '../core/ComfyNodeCardLandmarks.js';
 
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -125,8 +126,7 @@ export class CubeInstanceRenameGuard {
 
   /** Resolve Nodes 2.0 by header id and Nodes 1.0 by the authoritative selection. */
   #resolveNode(input: HTMLInputElement): CubeNode | null {
-    const header = input.closest<HTMLElement>('[data-testid^="node-header-"]');
-    const headerId = header?.dataset.testid?.slice('node-header-'.length);
+    const headerId = closestComfyHeaderNodeId(input);
     if (headerId) {
       return this.#nodes.list().find((node) => String(comfyNodeId(node)) === headerId) ?? null;
     }

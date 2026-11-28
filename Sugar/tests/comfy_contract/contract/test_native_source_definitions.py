@@ -145,3 +145,35 @@ def test_native_vue_and_pinia_fields_trace_back_to_the_shipped_frontend_package(
     assert symbols["$pinia"] == ["node_modules/pinia/dist/pinia.mjs"]
     assert symbols["data-v-app"] == ["../../src/main.ts"]
     assert definitions["../../src/main.ts"]["anchors"] == "data-v-app"
+
+
+def test_templated_native_header_ids_report_exact_upstream_source_lines(
+    tmp_path: Path,
+) -> None:
+    """The suffix expression ends the native ID prefix and preserves differently named fields."""
+    names = {
+        symbol
+        for entry in (
+            "host node landmark node-header-",
+            "host node landmark node-title",
+        )
+        for symbol in frontend_names(entry)
+    }
+    assert names == {"node-header-", "node-title"}
+    contents = (
+        "<header\n"
+        '  :data-testid="`node-header-${nodeData?.id}`">\n'
+        '<span data-testid="node-title">Name</span>\n'
+        '<input data-testid="node-title-input">\n'
+        "<!-- node-title -->\n"
+    )
+    (tmp_path / "header.js.map").write_text(
+        json.dumps({"sources": ["src/NodeHeader.vue"], "sourcesContent": [contents]}),
+        encoding="utf-8",
+    )
+    refs, definitions = source_symbols(tmp_path, names, names)
+    assert refs == {name: ["src/NodeHeader.vue"] for name in names}
+    assert definitions["src/NodeHeader.vue"]["lines"] == {
+        "node-header-": [2],
+        "node-title": [3, 5],
+    }

@@ -73,6 +73,7 @@
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/core/ComfyRendererMode.ts",
+  "frontend/comfyui/ui/core/ComfyTestId.ts",
   "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/core/ComfyVueMount.ts",
   "frontend/comfyui/ui/core/ContentDigest.ts",

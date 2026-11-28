@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style relation chrome with Comfy tokens and explicit embedded Substitute presentation. */
+import { COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from '../../surface/appearance/OwnedControlAppearanceStyles.js';
 import { globalOverrideCardCss } from './GlobalOverrideCardStyles.js';
@@ -62,7 +63,7 @@ export function ensureRelationStyles(document: Document): void {
   [data-sc-choice-locked] { color:var(--muted-foreground); opacity:.5; cursor:default; }
   [data-sc-choice-lock] { margin-left:auto; flex-shrink:0; }
   .sc-field-relation.sc-node-link { margin-left:auto; flex:0 1 var(--sc-link-preferred-width,160px); width:var(--sc-link-preferred-width,160px); min-width:60px; max-width:var(--sc-link-preferred-width,160px); height:33px; }
-  .lg-node-header:has(.sc-node-link) > :first-child > :first-child:has([data-testid="node-title"]) { flex-shrink:0; }
+  .lg-node-header:has(.sc-node-link) > :first-child > :first-child:has(${COMFY_NODE_TITLE}) { flex-shrink:0; }
   .sc-field-relation.sc-node-link.sc-relation-canvas-header { max-width:50%; }
   [data-sc-relation-hidden="true"] { display:none !important; }
   .sc-field-relation { display:flex; align-items:center; min-width:0; flex:1; color:var(--fg-color); font:inherit; }

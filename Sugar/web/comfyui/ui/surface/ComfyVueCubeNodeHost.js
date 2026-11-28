@@ -16,7 +16,7 @@
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
-import { COMFY_IDENTIFIED_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
@@ -159,7 +159,7 @@ export class ComfyVueCubeNodeHost {
         const resolvedMinimumHeight = body
             ? resolveComfyVueCubeMinimumHeight({
                 faceMinimumHeight: minimumHeight,
-                headerFlowHeight: readFlowHeight(findNativeNodeHeader(mount.nodeRoot)),
+                headerFlowHeight: readFlowHeight(findComfyNodeHeader(mount.nodeRoot)),
                 footerFlowHeight: mount.editorFooter.getFlowHeight(),
                 nodeHeight: Number(node.size[1]),
                 nodeRoot: mount.nodeRoot,
@@ -263,7 +263,7 @@ function findNativeNodeBody(nodeRoot) {
 /** Hide generic subgraph content while retaining native slots, borders, and resize handles. */
 function hideNativeCubeContent(nodeRoot, body) {
     const hidden = new Map();
-    const nativeHeader = findNativeNodeHeader(nodeRoot);
+    const nativeHeader = findComfyNodeHeader(nodeRoot);
     const rootRecord = isRecord(nodeRoot) ? nodeRoot : {};
     const componentTree = mountedVueParent(rootRecord);
     for (const componentName of ['NodeWidgets', 'NodeContent', 'LivePreview', 'NodeBadges']) {
@@ -286,7 +286,7 @@ function hideNativeCubeContent(nodeRoot, body) {
 function reconcileNativeHeader(mount) {
     if (!mount.header)
         return false;
-    const nativeHeader = findNativeNodeHeader(mount.nodeRoot);
+    const nativeHeader = findComfyNodeHeader(mount.nodeRoot);
     if (!nativeHeader)
         return false;
     restoreElement(nativeHeader, mount.hiddenElements);
@@ -298,15 +298,6 @@ function reconcileNativeHeader(mount) {
     if (mount.header.parentElement !== nativeHeader)
         nativeHeader.append(mount.header);
     return true;
-}
-/** Locate the owning root node's header without selecting projected child-card headers. */
-function findNativeNodeHeader(nodeRoot) {
-    const expectedTestId = `node-header-${nodeRoot.dataset.nodeId ?? ''}`;
-    for (const candidate of nodeRoot.querySelectorAll('[data-testid^="node-header-"]')) {
-        if (candidate.getAttribute('data-testid') === expectedTestId)
-            return candidate;
-    }
-    return null;
 }
 /** Measure one explicit native flow owner without deriving it from face position. */
 function readFlowHeight(element) {

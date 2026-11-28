@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
+import { comfyTestIdSelector } from '../core/ComfyTestId.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
@@ -108,7 +109,7 @@ export class ComfyCubeEditorChromeAdapter {
     if (!context) return;
     const graphId = readGraphId(nativeNodeSubgraph(context.node));
     const breadcrumb = this.#document.querySelector<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(graphId)}"]`,
+      comfyTestIdSelector(`subgraph-breadcrumb-item-subgraph-${graphId}`),
     );
     const label = breadcrumb?.querySelector<HTMLElement>('.p-breadcrumb-item-label');
     const title = resolveCubeModelTitle({
@@ -149,7 +150,9 @@ export class ComfyCubeEditorChromeAdapter {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     const menu = target.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`,
+      comfyTestIdSelector(
+        `subgraph-breadcrumb-menu-subgraph-${readGraphId(nativeNodeSubgraph(context.node))}`,
+      ),
     );
     if (!menu) return;
     const item = target.closest<HTMLElement>('li');
@@ -171,7 +174,9 @@ export class ComfyCubeEditorChromeAdapter {
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     const breadcrumb = target?.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`,
+      comfyTestIdSelector(
+        `subgraph-breadcrumb-item-subgraph-${readGraphId(nativeNodeSubgraph(context.node))}`,
+      ),
     );
     if (!breadcrumb) return;
     stop(event);
@@ -205,7 +210,7 @@ export class ComfyCubeEditorChromeAdapter {
   /** Find only the active definition's stable PrimeVue breadcrumb menu. */
   #activeMenu(graphId: string): HTMLElement | null {
     return this.#document.querySelector<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(graphId)}"]`,
+      comfyTestIdSelector(`subgraph-breadcrumb-menu-subgraph-${graphId}`),
     );
   }
 
@@ -323,11 +328,6 @@ function readCubeTitle(node: Parameters<typeof requireCubeIdentity>[0]): string 
 function readGraphId(graph: object): string {
   const value = Reflect.get(graph, 'id');
   return typeof value === 'string' ? value : '';
-}
-
-/** Escape a dynamic id without depending on browser-specific CSS globals. */
-function cssEscape(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
 /** Restore one optional host attribute exactly. */

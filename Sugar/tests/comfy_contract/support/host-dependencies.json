@@ -76,10 +76,10 @@
     "DOM lookup '[data-testid=\"subgraph-breadcrumb-back\"]'",
     "DOM lookup '[data-testid=\"subgraph-editor-toggle\"]'",
     "DOM lookup 'li'",
-    "DOM lookup `[data-testid=\"subgraph-breadcrumb-item-subgraph-${cssEscape(graphId)}\"]`",
-    "DOM lookup `[data-testid=\"subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}\"]`",
-    "DOM lookup `[data-testid=\"subgraph-breadcrumb-menu-subgraph-${cssEscape(graphId)}\"]`",
-    "DOM lookup `[data-testid=\"subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}\"]`",
+    "DOM lookup comfyTestIdSelector(\n        `subgraph-breadcrumb-item-subgraph-${readGraphId(nativeNodeSubgraph(context.node))}`,\n      )",
+    "DOM lookup comfyTestIdSelector(\n        `subgraph-breadcrumb-menu-subgraph-${readGraphId(nativeNodeSubgraph(context.node))}`,\n      )",
+    "DOM lookup comfyTestIdSelector(`subgraph-breadcrumb-item-subgraph-${graphId}`)",
+    "DOM lookup comfyTestIdSelector(`subgraph-breadcrumb-menu-subgraph-${graphId}`)",
     "DOM lookup iconSelector",
     "DOM lookup tooltipId",
     "dynamic member id",
@@ -144,22 +144,16 @@
   "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts": [
     "host member graph.remove"
   ],
-  "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts": [
-    "DOM lookup '[data-testid^=\"node-header-\"]'",
-    "host selector or token [data-testid^=\"node-header-\"]"
-  ],
   "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": [
     "dynamic member displayType"
   ],
   "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts": [
+    "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",
     "DOM lookup '.p-tooltip-text'",
-    "DOM lookup '[data-testid=\"node-title\"]'",
-    "DOM lookup `[data-testid=\"node-header-${cssEscape(String(comfyNodeId(node)))}\"]`",
+    "DOM lookup comfyTestIdSelector(comfyNodeHeaderTestId(String(comfyNodeId(node))))",
     "DOM lookup tooltipId",
     "host selector or token .p-tooltip",
-    "host selector or token .p-tooltip-text",
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token .p-tooltip-text"
   ],
   "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts": [
     "host member graph.convertToSubgraph",
@@ -241,8 +235,13 @@
     "host selector or token .graph-canvas"
   ],
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": [
+    "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
+    "host node landmark node-header-",
+    "host node landmark node-title",
     "host selector or token .lg-node",
-    "host selector or token [data-node-id]"
+    "host selector or token [data-node-id]",
+    "host selector or token [data-testid=\"node-title\"]",
+    "host selector or token [data-testid^=\"node-header-\"]"
   ],
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts": [
     "host member app.config",
@@ -2404,7 +2403,6 @@
     "host selector or token --comfy-input-bg",
     "host selector or token --comfy-menu-bg",
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"node-title\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
@@ -2681,12 +2679,10 @@
     "DOM lookup '.lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]'",
     "DOM lookup '[data-sugarcube-edge-resize], [data-sugarcube-port-leaders], [data-sugarcube-output-leader]'",
     "DOM lookup '[data-testid^=\"node-body-\"]'",
-    "DOM lookup '[data-testid^=\"node-header-\"]'",
     "host selector or token .lg-slot",
     "host selector or token [data-node-id]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeResizeHost.ts": [
     "DOM lookup '[data-sugarcube-edge-resize]'"
@@ -2713,10 +2709,7 @@
     "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts": [
-    "DOM lookup '[data-testid=\"node-title\"]'",
-    "DOM lookup '[data-testid^=\"node-header-\"]'",
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "DOM lookup \"[data-testid=\\\"node-title\\\"]\""
   ],
   "frontend/comfyui/ui/surface/ComfyVueTree.ts": [
     "host member app._context",
@@ -2989,7 +2982,6 @@
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
     "host selector or token [data-testid=\"subgraph-enter-button\"]",
-    "host selector or token [data-testid^=\"node-header-\"]",
     "host selector or token [data-testid^=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": [
@@ -3145,11 +3137,9 @@
     "typed host member ComfyNode.isSubgraphNode"
   ],
   "frontend/comfyui/ui/surface/NodeCardIconHost.ts": [
-    "DOM lookup '[data-cube-node-id], [data-masonry-card]'",
-    "DOM lookup '[data-testid=\"node-title\"]'",
-    "DOM lookup '[data-testid^=\"node-header-\"]'",
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",
+    "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
+    "DOM lookup '[data-cube-node-id], [data-masonry-card]'"
   ],
   "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": [
     "host member node.class_type",
@@ -3271,20 +3261,12 @@
   "frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts": [
     "DOM lookup 'body'"
   ],
-  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
-  ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
     "host selector or token [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts": [
     "DOM lookup 'button'",
     "DOM lookup 'input'"
-  ],
-  "frontend/comfyui/ui/surface/appearance/GimpWorkspaceStyles.ts": [
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
     "host member app.ui",
@@ -3306,10 +3288,8 @@
     "host selector or token --p-toggleswitch-checked-hover-background",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
-    "host selector or token [data-testid=\"node-title\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": [
     "DOM lookup ':scope > button'",
@@ -3324,16 +3304,15 @@
     "DOM lookup '[data-capture-wheel]'",
     "DOM lookup '[data-testid=\"advanced-inputs-button\"]'",
     "DOM lookup '[data-testid=\"node-collapse-button\"]'",
-    "DOM lookup '[data-testid=\"node-title\"] .editable-text > span'",
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[data-testid=\"widget-select-default-trigger\"]'",
     "DOM lookup '[data-testid^=\"node-body-\"]'",
     "DOM lookup 'input:not([type=\"checkbox\"]), textarea'",
+    "DOM lookup `${COMFY_NODE_TITLE} .editable-text > span`",
     "host member nodeData.widgets",
     "host selector or token .lg-slot",
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"node-title\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
     "host selector or token [data-testid^=\"node-body-\"]"
@@ -3342,12 +3321,11 @@
     "DOM lookup \".lg-node[data-node-id]\""
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardTitlebar.ts": [
+    "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",
     "DOM lookup '[data-cube-card-activation] [data-sc-activation-switch]'",
     "DOM lookup '[data-testid=\"node-collapse-button\"]'",
-    "DOM lookup '[data-testid=\"node-title\"]'",
     "DOM lookup 'button, input, textarea, select, a, label, [contenteditable=\"true\"], [role=\"switch\"], [role=\"combobox\"]'",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"node-title\"]"
+    "host selector or token [data-testid=\"node-collapse-button\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": [
     "DOM lookup \"[role=\\\"combobox\\\"]\"",
@@ -3373,8 +3351,7 @@
   "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts": [
     "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -3411,8 +3388,7 @@
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
@@ -3443,9 +3419,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts": [
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"node-title\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid=\"node-collapse-button\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": [
     "host selector or token [data-testid=\"widget-select-default-viewport\"]"
@@ -3460,9 +3434,6 @@
   ],
   "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": [
     "host selector or token .p-scrollpanel-bar"
-  ],
-  "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"node-title\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": [
     "DOM lookup '[hidden]'"
@@ -3797,10 +3768,9 @@
   ],
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts": [
     "DOM lookup \".lg-node\"",
+    "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
     "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
-    "DOM lookup '[data-testid^=\"node-header-\"]'",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": [
     "host member app.ui"

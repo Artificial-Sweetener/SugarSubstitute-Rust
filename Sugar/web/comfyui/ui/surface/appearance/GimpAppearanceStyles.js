@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose GIMP panel and graph paint around the existing native layout and interaction owners. */
+import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
 import { gimpTokenDeclarations } from './GimpThemeTokens.js';
@@ -46,9 +47,9 @@ export function gimpSurfaceCss() {
     ${controls} :is(input,textarea,[role="combobox"]):not([type="checkbox"]):not([type="range"]):not([data-sc-number-input]):not([data-sc-style-combo-frame] *) { border-radius:3px; background:var(--sc-gimp-widget); color:var(--sc-gimp-foreground); }
     ${controls} :is(button,input,textarea,[role="combobox"],[role="tab"]):focus-visible:not([data-sc-style-combo-frame] *) { outline:1px dotted var(--sc-gimp-foreground); outline-offset:-3px; }
     ${scope} [data-sc-style-node] { --sc-node-card-radius:3px; }
-    ${scope} [data-sc-style-node] [data-testid^="node-header-"] { box-sizing:border-box; min-height:32px; height:32px; border-bottom:1px solid var(--sc-gimp-strongBorder); background:var(--sc-gimp-widget); }
-    ${scope} [data-sc-style-node] [data-testid="node-title"] { font-size:12px; font-weight:600; }
-    ${scope} [data-sc-style-node] [data-testid="node-title"] .editable-text { font-weight:600; }
+    ${scope} [data-sc-style-node] ${COMFY_NODE_HEADER} { box-sizing:border-box; min-height:32px; height:32px; border-bottom:1px solid var(--sc-gimp-strongBorder); background:var(--sc-gimp-widget); }
+    ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:12px; font-weight:600; }
+    ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:600; }
     ${scope} [data-sc-style-node] [data-sc-style-row], ${scope}[data-sc-compact-masonry] [data-sc-style-node] [data-sc-style-row] { min-height:28px; padding-top:1px; padding-bottom:1px; border-color:transparent; }
     ${scope} .sugarcubes-cube-face__node-card [data-sc-style-row] > [data-sc-style-control], ${scope} .sugarcubes-cube-face__node-card [data-sc-style-layout] { min-height:var(--sc-control-height); }
     ${scope} [data-sc-style-row] ~ [data-sc-style-row] { border-top-color:transparent; }
@@ -58,7 +59,7 @@ export function gimpSurfaceCss() {
     ${scope} sc-gimp-search { height:var(--sc-control-height); width:100%; }
     ${scope} [data-sc-titlebar-controls] [data-cube-card-activation] { margin-left:8px; padding:0; }
     ${scope} [data-sc-titlebar-controls] > :first-child { justify-content:flex-start; }
-    ${scope} [data-sc-titlebar-controls] > :first-child > :has(> [data-testid="node-title"]) { flex:0 1 auto; margin-right:0; }
+    ${scope} [data-sc-titlebar-controls] > :first-child > :has(> ${COMFY_NODE_TITLE}) { flex:0 1 auto; margin-right:0; }
     ${scope} [data-sc-editor-field="gimp"] { --sc-editor-content-padding:4px 6px; --sc-editor-content-padding-left:6px; }
     ${scope} [data-sc-prompt-style="gimp"] .cm-editor { font:12px/18px var(--sc-font-family); }
     ${scope} :is([data-sc-menu-surface="actions"],[data-sc-menu-surface="choices"][data-sc-style-popup]) { padding:3px; border:1px solid var(--sc-gimp-border); border-radius:3px; background:var(--sc-gimp-background); color:var(--sc-gimp-foreground); box-shadow:var(--sc-shadow-medium); font:12px/18px var(--sc-font-family); }

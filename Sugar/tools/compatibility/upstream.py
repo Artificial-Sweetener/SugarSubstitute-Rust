@@ -25,6 +25,7 @@ import subprocess
 from collections import defaultdict
 from copy import copy
 from pathlib import Path
+from typing import TypedDict
 
 from tools.compatibility.inventory import SUPPORT
 
@@ -48,6 +49,7 @@ def frontend_names(entry: str) -> set[str]:
             "dynamic member ",
             "native component ",
             "host private member ",
+            "host node landmark ",
             "host node attachment ",
             "host node identity ",
             "host graph hook ",
@@ -64,12 +66,20 @@ def frontend_names(entry: str) -> set[str]:
     return set()
 
 
+class FrontendDefinition(TypedDict):
+    """Index reviewed dependencies at the original lines shipped in a frontend source map."""
+
+    sha256: str
+    anchors: str
+    lines: dict[str, list[int]]
+
+
 def source_symbols(
     directory: Path, wanted: set[str], anchors: set[str]
-) -> tuple[dict[str, list[str]], dict[str, dict[str, str]]]:
+) -> tuple[dict[str, list[str]], dict[str, FrontendDefinition]]:
     """Find referring frontend sources in the exact installed release's source maps."""
     found: dict[str, set[str]] = defaultdict(set)
-    definitions: dict[str, dict[str, str]] = {}
+    definitions: dict[str, FrontendDefinition] = {}
     seen: set[tuple[str, int]] = set()
     mappings = sorted(directory.glob("**/*.js.map")) + sorted(
         directory.glob("**/*.css.map")
@@ -103,14 +113,21 @@ def source_symbols(
             if key in seen:
                 continue
             seen.add(key)
-            terms = wanted.intersection(re.findall(r"[\w$-]+", source))
+            # The interpolation delimiter ends a literal prefix such as node-header-.
+            text = source.replace("${", " {")
+            terms = wanted.intersection(re.findall(r"[\w$-]+", text))
             for word in terms:
                 found[word].add(name)
-            matched = sorted(terms & anchors)
+            matched = terms & anchors
             if matched:
+                lines: dict[str, list[int]] = defaultdict(list)
+                for number, line in enumerate(text.splitlines(), 1):
+                    for symbol in matched.intersection(re.findall(r"[\w$-]+", line)):
+                        lines[symbol].append(number)
                 definitions[name] = {
                     "sha256": hashlib.sha256(source.encode()).hexdigest(),
-                    "anchors": ", ".join(matched),
+                    "anchors": ", ".join(sorted(matched)),
+                    "lines": dict(sorted(lines.items())),
                 }
     return {key: sorted(paths) for key, paths in sorted(found.items())}, definitions
 
@@ -392,6 +409,7 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
                         (
                             "host private member ",
                             "host Vue mount landmark ",
+                            "host node landmark ",
                             "native component ",
                             "bundle discovery ",
                             "host selector or token ",

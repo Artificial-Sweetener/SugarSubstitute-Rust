@@ -581,7 +581,7 @@ def summarize(
             unverified: set[str] = set()
             for path, before in control_sources.get("definitions", {}).items():
                 after = sources.get("definitions", {}).get(path)
-                if before == after:
+                if after and before["sha256"] == after["sha256"]:
                     continue
                 owners = sorted(
                     {
@@ -653,9 +653,21 @@ def summarize(
                 )
                 for symbol in missing:
                     owners = control_sources.get("consumers", {}).get(symbol, [])
+                    locations = []
+                    definitions = control_sources.get("definitions", {})
+                    for path in control_sources["frontend"][symbol]:
+                        numbers = (
+                            definitions.get(path, {}).get("lines", {}).get(symbol, [])
+                        )
+                        if numbers:
+                            locations.append(f"{path}:{numbers[0]}")
+                    refs = locations or control_sources["frontend"][symbol]
                     lines.append(
-                        f"- Frontend source no longer contains `{symbol}` (control: `{control_sources['frontend'][symbol][0]}`). "
+                        f"- Frontend source no longer contains `{symbol}`. Control locations "
+                        + ", ".join(f"`{path}`" for path in refs[:3])
+                        + ". SugarCubes consumers "
                         + ", ".join(f"`{path}`" for path in owners[:3])
+                        + "."
                     )
                 for key, (before, after) in changed.items():
                     lines.append(
