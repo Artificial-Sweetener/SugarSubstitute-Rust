@@ -46,11 +46,11 @@ impl WorkspaceWork {
                 "A workspace capture received its canvas inputs"
             ),
             // The page moved on while this capture waited for the canvas's inputs; the driver
-            // has released it and the next capture follows.
+            // has released it and the next capture follows. An ordinary outcome, not a fault.
             Err(StoreError::Contract(
                 sugarsubstitute_contracts::desktop_session::SessionError::Stale,
             )) => {
-                tracing::warn!(
+                tracing::info!(
                     operation = "workspace_capture_offered",
                     outcome = "superseded",
                     revision = ticket.revision,

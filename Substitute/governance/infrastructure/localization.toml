@@ -432,7 +432,7 @@ rationale = "Main caption/recovery contracts borrow localized labels from the ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:8cd3fa03578809b73e4e17298da63d3105ff27a4b01030484d024eb3eb4556ae"
+source_sha256 = "sha256:15a208e839d18b2edb8df704a3367aad910ae1f5a831b9a17e491bef2450e847"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
 

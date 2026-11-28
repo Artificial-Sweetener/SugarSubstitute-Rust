@@ -5,6 +5,8 @@
 use crate::shutdown as custody;
 #[path = "startup_admission.rs"]
 mod admission;
+#[path = "startup_event_storm.rs"]
+mod event_storm;
 #[path = "startup_events.rs"]
 mod events;
 #[path = "startup_main_fence.rs"]
@@ -51,6 +53,8 @@ struct Session {
     next_frame: Instant,
     /// Whether the main actor did work in this loop iteration, so its next step runs at once.
     main_advanced: bool,
+    /// Events seen while the splash retires, named if the queue never empties.
+    storm: event_storm::EventStorm,
     started: Instant,
     drain: NonZeroUsize,
     splash_retirement_reported: bool,
@@ -210,6 +214,7 @@ pub fn run_startup(
         pressed: None,
         next_frame: started,
         main_advanced: false,
+        storm: event_storm::EventStorm::default(),
         started,
         drain,
         splash_retirement_reported: false,

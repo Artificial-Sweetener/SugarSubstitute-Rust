@@ -57,6 +57,11 @@ pub(super) fn dispatch(
     if matches!(event, Event::UserEvent(NativeAction::Activity)) {
         session.observers.consumed_wake();
     }
+    if matches!(event, Event::MainEventsCleared) {
+        session.storm.cleared();
+    } else if session.splash.retiring && !session.splash.retired {
+        session.storm.observe(|| super::event_storm::kind(&event));
+    }
     session.activity.bind(content.run_key())?;
     if context.limit.is_some_and(|deadline| Instant::now() >= deadline) {
         session.close(content);

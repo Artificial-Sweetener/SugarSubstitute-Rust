@@ -235,6 +235,16 @@ fn footer_shows_each_kinds_commands() -> Result {
         assert_eq!(footer, sorted, "{kind:?} lays commands out right to left");
         assert!(visible(&frame).contains(&ReportAction::Dismiss));
         assert_eq!(visible(&frame).contains(&ReportAction::IncludeDump), kind.offers_dump());
+        // The title bar carries no caption: the window title is drawn nowhere.
+        let title = &content(kind).window_title;
+        assert!(
+            !frame
+                .shell
+                .iter()
+                .chain(&frame.page)
+                .any(|element| matches!(element, Element::Label { text, .. } if text == title)),
+            "{kind:?} draws its window title"
+        );
     }
     Ok(())
 }

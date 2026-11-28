@@ -105,7 +105,7 @@ impl ReportLayout {
             bounds: rect(0.0, 0.0, width, height),
             appearance: Decoration::DialogSurface,
         });
-        Self::title_bar(&mut shell, content);
+        Self::title_bar(&mut shell);
         let mut body = Builder::new(surface.theme, labels, state);
         let mut frame = ReportFrame::empty();
         let footer = if height + 0.5 >= self.height(expansion) {
@@ -174,11 +174,11 @@ impl ReportLayout {
             .collect();
     }
 
-    /// Caption title and close; the rest of the strip moves the window.
-    fn title_bar(b: &mut Builder<'_>, content: &ReportContent) {
+    /// The close button; the rest of the strip moves the window. The strip carries no caption:
+    /// the heading below already says what the window is. The window title still names it to
+    /// Windows (taskbar, Alt+Tab, screen readers).
+    fn title_bar(b: &mut Builder<'_>) {
         let primary = tone(TextTone::Primary, b.theme);
-        let caption = label(16.0, 9.0, WIDTH - CLOSE_WIDTH - 32.0, 16.0, 12.0, 16.0, primary);
-        b.text(&content.window_title, caption);
         let close = rect(WIDTH - CLOSE_WIDTH, 0.0, CLOSE_WIDTH, TITLE_BAR);
         let dismiss = b.peer(ReportAction::Dismiss, close);
         b.elements.push(Element::Decoration {

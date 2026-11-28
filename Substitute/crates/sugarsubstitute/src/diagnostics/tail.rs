@@ -26,7 +26,7 @@ const TELEMETRY: [&str; 9] = [
 
 /// Internal bookkeeping records: each step of a handshake, close or qualification trace. A
 /// report reads the milestones and failures around them instead.
-const BOOKKEEPING: [&str; 10] = [
+const BOOKKEEPING: [&str; 14] = [
     "child_close_control",
     "child_connection_transition",
     "child_native_qualification",
@@ -34,15 +34,27 @@ const BOOKKEEPING: [&str; 10] = [
     "child_shutdown_budget",
     "entry_bootstrap_progress",
     "frontend_probe_diagnostic",
+    "frontend_source_inspection",
     "main_command_dispatched",
+    "parent_main_retirement_ack",
+    "parent_startup_request_received",
+    "readiness_attempt_terminal",
     "root_idle_gate",
     "startup_readiness_acknowledged",
 ];
 /// The coordinator's relays of the window's own handshake, probe and close steps.
 const RELAYED_BOOKKEEPING: [&str; 4] = ["close", "connection", "frontend_probe", "preparation"];
 /// Fields whose value is a run's internal identity, long and the same on every line.
-const IDENTITY_FIELDS: [&str; 3] =
-    [" identity=MainIdentity {", " run=RunKey {", " owner=CoordinatorKey {"];
+const IDENTITY_FIELDS: [&str; 5] = [
+    " identity=MainIdentity {",
+    " run=RunKey {",
+    " owner=CoordinatorKey {",
+    " resource=ResourceKey {",
+    " key=BackendCustodyKey {",
+];
+/// Modules whose records only relay what the window process already logged itself.
+const RELAY_MODULES: [&str; 1] =
+    ["sugarsubstitute::production::entry_activation::desktop_output::qualification:"];
 
 /// This process's own recent log.
 static RECENT: Mutex<Tail> = Mutex::new(Tail::new());
@@ -122,6 +134,9 @@ pub(crate) fn recent() -> (String, u64) {
 /// than the log that explains a failure.
 pub(crate) fn is_routine(line: &[u8]) -> bool {
     let Ok(line) = std::str::from_utf8(line) else { return false };
+    if RELAY_MODULES.iter().any(|module| line.contains(module)) {
+        return true;
+    }
     line.split_once("operation=\"").and_then(|(_, rest)| rest.split_once('"')).is_some_and(
         |(operation, _)| {
             // The coordinator relays the window's records under `desktop_child_` names.
@@ -215,6 +230,10 @@ mod tests {
         remember("INFO x: operation=\"desktop_child_canvas_surface\" tail_test_relayed=1\n");
         remember("INFO x: operation=\"desktop_child_image_gpu_timing\" tail_test_relayed=1\n");
         remember("WARN x: operation=\"desktop_child_failure\" tail_test_failure=1\n");
+        remember(
+            "INFO sugarsubstitute::production::entry_activation::desktop_output::qualification: Observed operation=\"main_revealed\" tail_test_relay=1\n",
+        );
+        remember("INFO x: operation=\"readiness_attempt_terminal\" tail_test_polling=1\n");
         let (text, _) = recent();
         assert!(text.contains("operation=\"tail_test_kept\" kept=1\n"), "{text}");
         assert!(!text.contains("tail_test_telemetry") && !text.contains("tail_test_bookkeeping"));
