@@ -22,13 +22,12 @@ const PANIC_STATUS: u32 = 101;
 pub(super) fn present<E: fmt::Display>(
     exit: Option<HostExit>,
     stacks: Option<String>,
+    locale: &str,
     show: impl FnOnce(&'static Messages, &str, &str, fmt::Arguments<'_>) -> Result<(), E>,
 ) {
     let Some(exit @ HostExit::Ended(status)) = exit else { return };
     let Some(ending) = exit.abnormal_end() else { return };
-    // The helper carries no language selection; it uses the canonical copy, as the launcher's
-    // own failure report does.
-    let copy = messages("en");
+    let copy = messages(locale);
     let report = death_report(ending, status, stacks, copy.report);
     tracing::error!(
         operation = "coordinator_died",
@@ -98,8 +97,16 @@ mod tests {
     }
 
     fn shown_with(exit: Option<HostExit>, stacks: Option<String>) -> Option<(String, String)> {
+        shown_in(exit, stacks, "en")
+    }
+
+    fn shown_in(
+        exit: Option<HostExit>,
+        stacks: Option<String>,
+        locale: &str,
+    ) -> Option<(String, String)> {
         let mut seen = None;
-        present(exit, stacks, |_, _, summary, details| {
+        present(exit, stacks, locale, |_, _, summary, details| {
             seen = Some((summary.to_owned(), details.to_string()));
             Ok::<(), fmt::Error>(())
         });
@@ -148,6 +155,26 @@ mod tests {
             "{details}"
         );
         assert!(details.contains("its call stacks were read first"), "{details}");
+    }
+
+    /// The report speaks the session's language: its title and plain sentence come from that
+    /// locale's copy.
+    #[test]
+    fn a_coordinator_death_is_reported_in_the_sessions_language() {
+        let copy = messages("ja").report;
+        let (summary, details) =
+            shown_in(Some(HostExit::Ended(0xC000_00FD)), None, "ja").unwrap_or_default();
+        assert_eq!(summary, copy.title);
+        assert_ne!(copy.title, messages("en").report.title);
+        let plain = PlainFailure {
+            part: FailedPart::Background,
+            cause: FailureCause::StackOverflow,
+            activity: None,
+        };
+        assert!(
+            details.starts_with(&format!("## {}\n\n**{}**\n", copy.title, plain.sentence(copy))),
+            "{details}"
+        );
     }
 
     /// A coordinator that finished, or that was ended from outside, did not die: nothing is shown.

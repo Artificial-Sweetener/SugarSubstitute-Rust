@@ -8,6 +8,7 @@ use std::{
 };
 use sugarsubstitute_contracts::{
     backend_custody::{BackendCustodyKey, BackendCustodySession},
+    configuration::LocaleId,
     lifecycle::{CoordinatorEpoch, CoordinatorKey, NamespaceId},
 };
 use sugarsubstitute_execution::windows_backend_custody::{
@@ -18,6 +19,8 @@ pub(super) struct Role {
     pub(super) input: Option<InheritedLifecycleBootstrap>,
     pub(super) original: LifecyclePipeDeadline,
     pub(super) key: BackendCustodyKey,
+    /// The coordinator's presentation language, in which its death is reported.
+    pub(super) locale: LocaleId,
     pub(super) installation: Option<PathBuf>,
 }
 impl Role {
@@ -36,6 +39,7 @@ impl Role {
         let namespace = NamespaceId::new(hex(&field(&mut arguments, "--namespace")?)?);
         let epoch = CoordinatorEpoch::new(hex(&field(&mut arguments, "--epoch")?)?)?;
         let session = BackendCustodySession::new(field(&mut arguments, "--session")?.parse()?)?;
+        let locale = LocaleId::new(&field(&mut arguments, "--locale")?)?;
         if arguments.next().as_deref() != Some(OsStr::new("--installation")) {
             return Err("Custody installation field missing".into());
         }
@@ -51,6 +55,7 @@ impl Role {
             input: Some(input),
             original: LifecyclePipeDeadline::new(ticks, frequency)?,
             key: BackendCustodyKey::new(CoordinatorKey { namespace, epoch }, session),
+            locale,
             installation: Some(installation),
         })
     }
@@ -88,4 +93,65 @@ fn hex<const N: usize>(value: &str) -> Result<[u8; N], Box<dyn Error>> {
         *out = digit(pair[0])? * 16 + digit(pair[1])?;
     }
     Ok(result)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn arguments() -> Vec<OsString> {
+        let namespace = "03".repeat(32);
+        let epoch = "04".repeat(16);
+        [
+            "--internal-backend-custody",
+            "--bootstrap",
+            "1",
+            "--until-qpc",
+            "100",
+            "--qpc-frequency",
+            "10",
+            "--namespace",
+            &namespace,
+            "--epoch",
+            &epoch,
+            "--session",
+            "1",
+            "--locale",
+            "ja",
+            "--installation",
+            r"E:\Programs\SugarSubstitute",
+        ]
+        .into_iter()
+        .map(OsString::from)
+        .collect()
+    }
+
+    /// The helper reads the session's language from its fixed fields, before the installation.
+    #[test]
+    fn the_role_carries_the_sessions_language() -> Result<(), Box<dyn Error>> {
+        let role = Role::parse(arguments())?;
+        assert_eq!(role.locale.as_str(), "ja");
+        assert_eq!(role.key.session().get(), 1);
+        assert_eq!(
+            role.installation.as_deref(),
+            Some(std::path::Path::new(r"E:\Programs\SugarSubstitute"))
+        );
+        Ok(())
+    }
+
+    /// A missing, misplaced or unknown language rejects the invocation.
+    #[test]
+    fn the_role_rejects_a_missing_or_unknown_language() {
+        for invalid in ["", "unknown", "JA", " ja"] {
+            let mut input = arguments();
+            input[14] = invalid.into();
+            assert!(Role::parse(input).is_err(), "accepted {invalid:?}");
+        }
+        let mut missing = arguments();
+        missing.drain(13..15);
+        assert!(Role::parse(missing).is_err());
+        let mut reordered = arguments();
+        reordered.swap(13, 15);
+        reordered.swap(14, 16);
+        assert!(Role::parse(reordered).is_err());
+    }
 }

@@ -32,6 +32,7 @@ fn lifetime_at(now: u64) -> Result<TestRig, Box<dyn Error>> {
             },
             BackendCustodySession::new(1)?,
         ),
+        locale: sugarsubstitute_contracts::configuration::LocaleId::new("en")?,
         installation: None,
     };
     let clock = Arc::new(TestClock(AtomicU64::new(now)));

@@ -126,6 +126,20 @@ capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
 [[records]]
+path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:67ec5130edec046cb457dc6897b3719c23a0def7b01af3e3396cf67a68941b10"
+capabilities = ["document"]
+rationale = "Reads only the presentation language of a release's saved startup settings, on the launcher's admitted storage worker through pinned release directories, so a launch failure is reported in the person's language. It selects no launch setting."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale/tests.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:e80d27ece443f4c7ffe3df5bf9331b00b184493816c2f9b6fd5d861bc88f30e2"
+capabilities = ["document"]
+rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
+
+[[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/existing.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:a1d60ebffd7699ff6bfc7d843110ebd36d2a408df21b8e73d783bf776daee6f1"
@@ -330,7 +344,7 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:10f94ad3fb1ac62937048f6a603491f1f18a8f8d45a688a2ab245ba381435ac6"
+source_sha256 = "sha256:35daa88751d98fd4183bf0dac5733ed0aa7d7ca2799a647ce122137e3b917c38"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

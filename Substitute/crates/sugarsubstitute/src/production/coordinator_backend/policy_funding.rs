@@ -231,6 +231,7 @@ mod tests {
         backend.configure_custody(
             r"D:\SugarSubstitute-Rust\artifacts\unopened-helper.exe".into(),
             r"D:\SugarSubstitute-Rust\artifacts\unopened-installation".into(),
+            sugarsubstitute_contracts::configuration::LocaleId::new("en")?,
         )?;
         assert!(backend.custody_options.is_some());
         assert!(backend.custody.is_none());
@@ -251,6 +252,7 @@ mod tests {
             .configure_custody(
                 executable,
                 r"D:\SugarSubstitute-Rust\artifacts\unopened-installation".into(),
+                sugarsubstitute_contracts::configuration::LocaleId::new("en")?,
             )
             .err()
             .ok_or("Unfunded witness path was retained")?;

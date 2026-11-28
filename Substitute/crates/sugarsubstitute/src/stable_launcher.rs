@@ -41,10 +41,13 @@ pub fn run(
     let result = crate::diagnostics::Diagnostics::run(
         crate::diagnostics::RecordsBase::RunningImage,
         |_health| {
-            let Err(cause) = run_inner(engine) else { return Ok(()) };
+            let mut report_locale = None;
+            let Err(cause) = run_inner(engine, &mut report_locale) else { return Ok(()) };
             let details = crate::failure_details::Details(cause.as_ref());
             tracing::error!(operation="stable_launcher_failed",cause=%details,"Installed application could not start");
-            let copy = sugarsubstitute_contracts::localization::messages("en");
+            let copy = sugarsubstitute_contracts::localization::messages(
+                report_locale.as_ref().map_or("en", |locale| locale.as_str()),
+            );
             if let Err(secondary) = sugarsubstitute_desktop::show_startup_failure(
                 copy,
                 crate::APPLICATION_NAME,
@@ -68,8 +71,12 @@ pub fn run(
 }
 
 /// Run the stable entry or this generation's launch engine while the caller retains diagnostics.
+///
+/// A launch engine sets `report_locale` to the language its release saved, once read; the stable
+/// entry reads only the launch pointer and leaves it unset, so its failures read in English.
 fn run_inner(
     engine: std::io::Result<Option<sugarsubstitute_supervision::application_launch::EngineLaunch>>,
+    report_locale: &mut Option<sugarsubstitute_contracts::configuration::LocaleId>,
 ) -> Result<(), Box<dyn Error>> {
     let executable = std::env::current_exe()?;
     match engine? {
@@ -82,11 +89,10 @@ fn run_inner(
                 .ok_or("Launch engine generation folder is unnamed")?;
             let generation =
                 sugarsubstitute_contracts::installation::GenerationId::new(generation.to_owned())?;
-            sugarsubstitute_desktop::run_headless(&mut lifetime::Launcher::engine(
-                root,
-                generation,
-                launch.hops(),
-            ))?;
+            let mut launcher = lifetime::Launcher::engine(root, generation, launch.hops());
+            let ran = sugarsubstitute_desktop::run_headless(&mut launcher);
+            *report_locale = launcher.report_locale();
+            ran?;
         }
         None => {
             let root = installation_root(&executable, std::env::args_os().skip(1))?;

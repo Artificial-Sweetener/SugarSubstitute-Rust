@@ -1986,6 +1986,14 @@ disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Saved-data recovery is independent of old executables and never guesses conflicting settings. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 
 [[records]]
+path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale/tests.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:e80d27ece443f4c7ffe3df5bf9331b00b184493816c2f9b6fd5d861bc88f30e2"
+capabilities = ["tempfile::tempdir"]
+disposition = "fixture"
+rationale = "Native fixture setup, deliberate corruption or observation for: Read the presentation language a release's saved settings choose. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
+
+[[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/existing/tests.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:89ce3bbc2be5a157b2881733da78da56501c5e9befb22191eafba05fee8deeab"

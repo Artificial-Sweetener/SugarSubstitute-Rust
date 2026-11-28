@@ -42,6 +42,8 @@ pub use launch_pointer::{
 };
 mod running;
 mod runtime_record;
+mod saved_locale;
+pub use saved_locale::saved_locale;
 mod user_data;
 pub use running::{RunningApplication, retain_running_generation};
 pub use user_data::{

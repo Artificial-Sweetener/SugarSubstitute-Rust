@@ -95,6 +95,7 @@ impl ProfileComponent {
                     run.owner,
                     self.executable.clone(),
                     self.installation.clone(),
+                    value.locale,
                     LaunchEnvironment::from_snapshot_utf16(environment.as_utf16(), &[])?,
                     value.until,
                     &mut super::super::progress::backend_resources(resources, Some(capture)),

@@ -101,7 +101,7 @@ impl CoordinatorBackend {
         budget.probe_until(resources.client.now()?)?;
         if matches!(target, BackendTarget::Managed(_))
             && self.custody.is_none()
-            && let Some((executable, installation)) = &self.custody_options
+            && let Some((executable, installation, locale)) = &self.custody_options
         {
             let environment =
                 original.environment.as_ref().ok_or(LifecycleRejection::WrongPhase)?;
@@ -116,6 +116,7 @@ impl CoordinatorBackend {
                     self.owner,
                     executable.clone(),
                     installation.clone(),
+                    *locale,
                     captured,
                     budget.until(),
                     resources,
