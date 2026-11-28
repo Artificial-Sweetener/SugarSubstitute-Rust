@@ -148,6 +148,15 @@
     "name",
     "type"
   ],
+  "settings": [
+    "addSetting",
+    "getSettingValue",
+    "setSettingValue",
+    "settingsValues"
+  ],
+  "ui": [
+    "settings"
+  ],
   "widget": [
     "advanced",
     "callback",

@@ -1,4 +1,20 @@
-import { isRecord } from '../types/common.js';
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Follow the host's themed preference and theme without replacing live picker state. */
+import { comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { VISUAL_STYLE_SETTING, readVisualStylePreference, } from '../surface/appearance/VisualStylePreference.js';
 import { readOwnedDarkTheme } from '../surface/appearance/OwnedColorScheme.js';
 import { applyOwnedTheme, visualStyleTokens } from '../surface/appearance/ThemeService.js';
@@ -17,8 +33,7 @@ export class ModelPickerAppearance {
     constructor(documentRef, app) {
         this.app = app;
         this.#document = documentRef;
-        const ui = isRecord(app) && isRecord(app.ui) ? app.ui : {};
-        this.#settings = isRecord(ui.settings) ? ui.settings : {};
+        this.#settings = comfySettingsRecord(app);
         this.#style = documentRef.createElement('style');
         this.#style.id = 'sugarcubes-model-picker';
         this.#observer = new MutationObserver(this.#refresh);

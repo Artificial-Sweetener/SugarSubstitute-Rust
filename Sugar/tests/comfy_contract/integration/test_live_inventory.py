@@ -242,7 +242,19 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "read(root, 'target_id');\n"
         "interface WorkflowEndpoint { origin_id: string; target: string }\n"
         "declare const normalized: WorkflowEndpoint;\n"
-        "normalized.origin_id; normalized.target;\n",
+        "normalized.origin_id; normalized.target;\n"
+        "declare const app: { ui: Record<string, unknown> };\n"
+        "const { ui: nativeUi } = app;\n"
+        "const alias = nativeUi;\n"
+        "read(alias, 'settings');\n"
+        "const { settings: registry } = app.ui;\n"
+        "const other = { ui: { settings: {} } };\n"
+        "other.ui.settings;\n"
+        "read(root, 'getSettingValue');\n"
+        "const { setSettingValue: save } = root;\n"
+        "app.ui.settings['addSetting'];\n"
+        "root.settingsValues;\n"
+        "const local = { addSetting() {} }; local.addSetting();\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -296,6 +308,21 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         for item in json.loads(result)
         if item["kind"] == "host link endpoint"
     } == {(43, "target"), (44, "origin_id"), (45, "target_id")}
+    assert {
+        item["line"]
+        for item in json.loads(result)
+        if item["kind"] == "host UI registry"
+    } == {52, 53, 58}
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host settings operation"
+    } == {
+        (56, "getSettingValue"),
+        (57, "setSettingValue"),
+        (58, "addSetting"),
+        (59, "settingsValues"),
+    }
 
 
 def test_authored_styles_and_html_cannot_bypass_native_header_ownership(

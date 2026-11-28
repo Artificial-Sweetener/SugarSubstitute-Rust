@@ -53,9 +53,15 @@ def write_interface_report(
     for interaction in sorted(set(interactions.values()), key=lambda entry: entry.name):
         callers = sorted(consumers.get(interaction.owner, set()))
         downstream = reachable_modules(interaction.owner, consumers)
+        affected_sources = downstream | {interaction.owner}
+        live_sources = {
+            contract["id"]: sorted(matches)
+            for contract in contracts
+            if (matches := affected_sources.intersection(contract["owners"]))
+        }
         area_names = {
             area.name
-            for path in [interaction.owner, *downstream]
+            for path in affected_sources
             for area in policy.areas
             if area.owns(path)
         }
@@ -76,11 +82,8 @@ def write_interface_report(
                 "owner_proof_groups": sorted(
                     g.name for g in select_paths(policy, (interaction.owner,)).groups
                 ),
-                "live_contracts": sorted(
-                    c["id"]
-                    for c in contracts
-                    if set(c["owners"]).intersection([interaction.owner, *callers])
-                ),
+                "live_contracts": sorted(live_sources),
+                "live_contract_sources": live_sources,
             }
         )
     destination.write_text(json.dumps(interface_report, indent=2), encoding="utf-8")

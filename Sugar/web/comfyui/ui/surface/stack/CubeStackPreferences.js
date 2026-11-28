@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist stack presentation through Comfy settings, independently of workflow documents. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
 import { isRecord } from '../../types/common.js';
 /** Identify the persisted rail visibility affordance in Comfy settings. */
@@ -48,20 +49,17 @@ export class CubeStackPreferences {
         if (this.#started || this.#disposed)
             return;
         const app = isRecord(this.#app) ? this.#app : {};
-        const ui = isRecord(app.ui) ? app.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : {};
-        const { addSetting, getSettingValue, setSettingValue } = settings;
-        if (typeof addSetting !== 'function' ||
-            typeof getSettingValue !== 'function' ||
-            typeof setSettingValue !== 'function')
+        const methods = new ComfySettingMethods(comfySettingsRecord(app));
+        const { register: add, read, write } = methods;
+        if (!add || !read || !write)
             throw new Error('Comfy settings persistence is unavailable for the Cube stack.');
         this.#started = true;
         this.#setValue = async (id, value) => {
-            await setSettingValue.call(settings, id, value);
+            await write(id, value);
         };
         const catalog = settingsCatalogFor(this.#app);
         const register = (id, name, key, defaultValue, row) => {
-            addSetting.call(settings, {
+            add({
                 id,
                 name,
                 type: 'hidden',
@@ -71,7 +69,7 @@ export class CubeStackPreferences {
                         this.#accept(key, value);
                 },
             });
-            const value = getSettingValue.call(settings, id, defaultValue);
+            const value = read(id, defaultValue);
             this.#accept(key, typeof value === 'boolean' ? value : defaultValue);
             catalog.contribute(row, {
                 controls: [

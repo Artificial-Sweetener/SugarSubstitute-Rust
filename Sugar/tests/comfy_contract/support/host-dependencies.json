@@ -250,7 +250,6 @@
   ],
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
-    "host member appRecord.ui",
     "module, endpoint or setting Comfy.VueNodes.Enabled"
   ],
   "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": [
@@ -261,6 +260,14 @@
     "DOM lookup \"button[aria-label=\\\"Workflow actions\\\"]\"",
     "host selector or token .actionbar-container",
     "host selector or token .minimap-main-container"
+  ],
+  "frontend/comfyui/ui/core/ComfyUiSettings.ts": [
+    "host UI registry settings",
+    "host member app.ui",
+    "host settings operation addSetting",
+    "host settings operation getSettingValue",
+    "host settings operation setSettingValue",
+    "host settings operation settingsValues"
   ],
   "frontend/comfyui/ui/core/ComfyVueMount.ts": [
     "DOM lookup \"vue-app\"",
@@ -1542,12 +1549,8 @@
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer"
   ],
-  "frontend/comfyui/ui/model_library/ModelPickerAppearance.ts": [
-    "host member app.ui"
-  ],
   "frontend/comfyui/ui/model_library/ModelPickerHost.ts": [
-    "DOM lookup \".lg-node\"",
-    "host member app.ui"
+    "DOM lookup \".lg-node\""
   ],
   "frontend/comfyui/ui/model_library/ModelPickerStyles.ts": [
     "host selector or token --comfy-menu-bg",
@@ -2381,8 +2384,7 @@
     "module, endpoint or setting Comfy.ShowSettingsDialog"
   ],
   "frontend/comfyui/ui/settings/workspace/ComfySettingStore.ts": [
-    "host member this.app.extensionManager",
-    "host member this.app.ui"
+    "host member this.app.extensionManager"
   ],
   "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts": [
     "DOM lookup '[data-nav-id]'",
@@ -2633,7 +2635,6 @@
     "host private member subTree"
   ],
   "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
-    "host member app.ui",
     "host member this.canvas.content",
     "host member this.canvas.dispose",
     "host member this.canvas.reserveBottom",
@@ -3090,7 +3091,6 @@
   "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts": [
     "DOM lookup 'style'",
     "host member app.canvas",
-    "host member app.ui",
     "host member canvas.setDirty"
   ],
   "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
@@ -3167,7 +3167,6 @@
     "DOM lookup 'input'"
   ],
   "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
-    "host member app.ui",
     "module, endpoint or setting Comfy.ColorPalette"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeAdvancedDisclosureGeometry.ts": [
@@ -3421,7 +3420,6 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "host member app.extensionManager",
     "host member app.ui",
-    "host member app.ui.settings",
     "host member canvas.canvas",
     "host member canvas.graph",
     "host member canvas.setDirty",
@@ -3462,9 +3460,6 @@
   ],
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
     "host selector or token .graph-canvas"
-  ],
-  "frontend/comfyui/ui/surface/frame/PluginModePreference.ts": [
-    "host member app.ui"
   ],
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
     "DOM lookup \".side-bar-panel\"",
@@ -3669,9 +3664,6 @@
     "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
     "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
     "host selector or token [data-testid=\"node-inner-wrapper\"]"
-  ],
-  "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": [
-    "host member app.ui"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
     "DOM lookup 'sugarcubes-cube-stack-styles'",

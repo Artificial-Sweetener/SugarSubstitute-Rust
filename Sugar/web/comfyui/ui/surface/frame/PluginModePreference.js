@@ -14,16 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the opt-in Plugin Mode setting independently of workflow data and visual style. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
-import { isRecord } from '../../types/common.js';
 import { publishPluginMode } from '../../core/PluginMode.js';
 /** Persist the opt-in mode with Comfy's appearance preferences. */
 export const PLUGIN_MODE_SETTING = 'SugarCubes.Appearance.PluginMode';
 /** Restore the host preference and publish only validated presentation changes. */
 export function registerPluginModePreference(app, document, changed, report, embedded) {
-    const ui = isRecord(app) && isRecord(app.ui) ? app.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : {};
+    const methods = new ComfySettingMethods(comfySettingsRecord(app));
     let saved = false;
     let applied = null;
     const refresh = () => {
@@ -42,8 +41,8 @@ export function registerPluginModePreference(app, document, changed, report, emb
         saved = value;
         refresh();
     };
-    if (typeof settings.addSetting === 'function') {
-        settings.addSetting.call(settings, {
+    if (methods.register) {
+        methods.register({
             id: PLUGIN_MODE_SETTING,
             name: 'Plugin Mode',
             type: 'hidden',
@@ -70,8 +69,7 @@ export function registerPluginModePreference(app, document, changed, report, emb
     }
     else
         report(new Error('Comfy settings registration is unavailable for Plugin Mode.'));
-    accept(typeof settings.getSettingValue === 'function' &&
-        settings.getSettingValue.call(settings, PLUGIN_MODE_SETTING) === true);
+    accept(typeof methods.read === 'function' && methods.read(PLUGIN_MODE_SETTING) === true);
     const stop = embedded?.subscribe(refresh);
     return () => {
         stop?.();

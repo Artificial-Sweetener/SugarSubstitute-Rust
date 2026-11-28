@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reversible model-picker mounts independently of theme and layout preferences. */
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { ModelDetectorDialog } from './ModelDetectorDialog.js';
 import { ModelPickerSession } from './ModelPickerSession.js';
@@ -91,11 +92,10 @@ export class ModelPickerHost {
             return;
         this.#setup = true;
         const app = isRecord(this.#options.app) ? this.#options.app : {};
-        const ui = isRecord(app.ui) ? app.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : {};
-        if (typeof settings.addSetting !== 'function')
+        const methods = new ComfySettingMethods(comfySettingsRecord(app));
+        if (!methods.register)
             throw new Error('Comfy settings are unavailable for model pickers.');
-        settings.addSetting.call(settings, {
+        methods.register({
             id: MODEL_PICKER_SETTING,
             name: 'Enhanced model pickers',
             type: 'hidden',
@@ -137,9 +137,7 @@ export class ModelPickerHost {
         this.#options.document.addEventListener('focusout', this.#nativeFocusOut);
         this.#unsubscribe = createComfyRendererModeChangeSource(this.#options.app).subscribe(() => this.#reconcile());
         this.#page?.start();
-        const value = typeof settings.getSettingValue === 'function'
-            ? settings.getSettingValue.call(settings, MODEL_PICKER_SETTING)
-            : true;
+        const value = methods.read ? methods.read(MODEL_PICKER_SETTING) : true;
         this.setEnabled(value !== false);
     }
     /** Suspend enhancement without changing any workflow widget value. */

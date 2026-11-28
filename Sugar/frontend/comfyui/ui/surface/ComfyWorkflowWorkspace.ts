@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import {
   ComfyCanvasHost,
   type ComfyCanvasHostOptions,
@@ -65,13 +66,9 @@ export class ComfyWorkflowWorkspace {
       () => options.document.defaultView?.localStorage ?? null,
       () => {
         const app = isRecord(options.app) ? options.app : {};
-        const ui = isRecord(app.ui) ? app.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : {};
-        const read = settings.getSettingValue;
-        const value: unknown =
-          typeof read === 'function'
-            ? read.call(settings, OUTPUT_CANVAS_VISIBLE_SETTING, true)
-            : true;
+        const methods = new ComfySettingMethods(comfySettingsRecord(app));
+        const read = methods.read;
+        const value: unknown = read ? read(OUTPUT_CANVAS_VISIBLE_SETTING, true) : true;
         return typeof value === 'boolean' ? value : true;
       },
       {

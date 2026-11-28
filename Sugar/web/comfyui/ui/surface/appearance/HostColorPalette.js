@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Make Comfy's color palette follow the connected desktop host's theme for this document only. */
-import { isRecord } from '../../types/common.js';
+import { comfySettingsValues } from '../../core/ComfyUiSettings.js';
 /** Comfy's persisted palette setting; this owner changes only the page's in-memory value of it. */
 const PALETTE_SETTING = 'Comfy.ColorPalette';
 /** Comfy ships exactly one dark and one light palette under these identifiers. */
@@ -88,9 +88,6 @@ export class HostColorPalette {
     }
     /** Narrow Comfy's dynamic settings store to its in-memory value table. */
     #values() {
-        const app = isRecord(this.app) ? this.app : {};
-        const ui = isRecord(app.ui) ? app.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : {};
-        return isRecord(settings.settingsValues) ? settings.settingsValues : null;
+        return comfySettingsValues(this.app);
     }
 }

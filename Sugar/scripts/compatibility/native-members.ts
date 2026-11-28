@@ -17,7 +17,74 @@
 import ts from 'typescript';
 
 const linkEndpointFields = new Set(['origin_id', 'target_id', 'origin', 'target']);
+const settingOperations = new Set([
+  'getSettingValue',
+  'setSettingValue',
+  'addSetting',
+  'settingsValues',
+]);
 const nativeLinkTypes = new Set(['ComfyLink', 'ComfyLinkEndpointRecord']);
+
+/** Identify a native application receiver, including a local alias of the injected app. */
+function fromComfyApp(checker: ts.TypeChecker, node: ts.Node, seen: Set<ts.Node>): boolean {
+  if (seen.has(node)) return false;
+  seen.add(node);
+  if (
+    checker.getNonNullableType(checker.getTypeAtLocation(node)).getSymbol()?.name ===
+      'ComfyApplication' ||
+    /(?:^|\.#?)(?:app|appRecord|application|comfyApp|host)$/.test(node.getText())
+  )
+    return true;
+  if (ts.isIdentifier(node)) {
+    const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
+    if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+      return fromComfyApp(checker, declaration.initializer, seen);
+  }
+  return false;
+}
+
+/** Follow the native app's UI object through local aliases and common record guards. */
+function fromComfyUi(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.Node>()): boolean {
+  if (seen.has(node)) return false;
+  seen.add(node);
+  if (checker.getNonNullableType(checker.getTypeAtLocation(node)).getSymbol()?.name === 'ComfyUi')
+    return true;
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node))
+    return fromComfyUi(checker, node.expression, seen);
+  if (ts.isConditionalExpression(node))
+    return fromComfyUi(checker, node.whenTrue, seen) || fromComfyUi(checker, node.whenFalse, seen);
+  if (
+    ts.isObjectBindingPattern(node) &&
+    ts.isVariableDeclaration(node.parent) &&
+    node.parent.initializer
+  )
+    return fromComfyUi(checker, node.parent.initializer, seen);
+  if (ts.isIdentifier(node)) {
+    const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
+    if (
+      declaration &&
+      ts.isBindingElement(declaration) &&
+      (declaration.propertyName ?? declaration.name).getText() === 'ui'
+    ) {
+      const binding = declaration.parent.parent;
+      return (
+        ts.isVariableDeclaration(binding) &&
+        !!binding.initializer &&
+        fromComfyApp(checker, binding.initializer, seen)
+      );
+    }
+    return (
+      !!declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      !!declaration.initializer &&
+      fromComfyUi(checker, declaration.initializer, seen)
+    );
+  }
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
+  const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
+  if (!(ts.isIdentifier(key) || ts.isStringLiteralLike(key)) || key.text !== 'ui') return false;
+  return fromComfyApp(checker, node.expression, seen);
+}
 const nativeNodeIdentities = new Set(['ComfyNode', 'NativeGraphNode', 'NativeBoundaryNode']);
 const nativeSubgraphNodes = new Set([
   'ComfyNode',
@@ -34,6 +101,30 @@ export function nativeMemberKind(
   receiver: ts.Node,
   name: string,
 ): string | null {
+  if (name === 'settings') return fromComfyUi(checker, receiver) ? 'host UI registry' : null;
+  if (settingOperations.has(name)) {
+    const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+    const declared = type.getProperty(name);
+    if (
+      !declared &&
+      (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))
+    )
+      return 'host settings operation';
+    if (
+      declared?.declarations?.some(
+        (member) =>
+          ts.isInterfaceDeclaration(member.parent) &&
+          member.parent.name.text === 'ComfySettingsRegistry',
+      )
+    )
+      return 'host settings operation';
+    if (
+      ts.isPropertyAccessExpression(receiver) &&
+      receiver.name.text === 'settings' &&
+      fromComfyUi(checker, receiver.expression)
+    )
+      return 'host settings operation';
+  }
   if (!linkEndpointFields.has(name) && !['getLink', 'graph', 'subgraph', 'id'].includes(name))
     return null;
   const value = checker.getNonNullableType(checker.getTypeAtLocation(receiver));

@@ -50,6 +50,8 @@ def change_sites(
         rf"(?<![\w$])(?:{receivers})\??\.{re.escape(member)}(?![\w$])", re.IGNORECASE
     )
     classified = {
+        "ui": ("host UI registry",),
+        "settings": ("host settings operation",),
         "node": ("host node identity", "host node attachment"),
         "link": ("host link endpoint",),
         "canvas": ("host editor canvas",),

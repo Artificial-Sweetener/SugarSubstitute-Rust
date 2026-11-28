@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Follow the host's themed preference and theme without replacing live picker state. */
+import { comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import type { VisualStyle } from '../surface/appearance/VisualStyle.js';
-import { isRecord } from '../types/common.js';
 import {
   VISUAL_STYLE_SETTING,
   readVisualStylePreference,
@@ -40,8 +40,7 @@ export class ModelPickerAppearance {
     private readonly app: unknown,
   ) {
     this.#document = documentRef;
-    const ui = isRecord(app) && isRecord(app.ui) ? app.ui : {};
-    this.#settings = isRecord(ui.settings) ? ui.settings : {};
+    this.#settings = comfySettingsRecord(app);
     this.#style = documentRef.createElement('style');
     this.#style.id = 'sugarcubes-model-picker';
     this.#observer = new MutationObserver(this.#refresh);

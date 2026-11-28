@@ -32,3 +32,28 @@ test('native card identity distinguishes the Vue renderer during legacy and moun
   mounted?.remove();
   expect(resolveComfyRendererMode({}, {}, host)).toBe('litegraph');
 });
+
+test('renderer settings validate the host records and call the current registry with its receiver', () => {
+  const calls: string[] = [];
+  const current = {
+    getSettingValue(this: unknown, id: string) {
+      expect(this).toBe(current);
+      calls.push(id);
+      return false;
+    },
+  };
+  const ui = {
+    get settings() {
+      calls.push('settings');
+      return calls.filter((call) => call === 'settings').length === 1 ? {} : current;
+    },
+  };
+  const app = {
+    get ui() {
+      calls.push('ui');
+      return calls.length === 1 ? {} : ui;
+    },
+  };
+  expect(resolveComfyRendererMode(app, { vueNodesMode: true }, null)).toBe('litegraph');
+  expect(calls).toEqual(['ui', 'ui', 'settings', 'settings', 'Comfy.VueNodes.Enabled']);
+});

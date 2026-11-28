@@ -129,3 +129,30 @@ function setup() {
   });
   return { preferences, values, registered, write };
 }
+
+test('stack controls retain the original settings writer and pass explicit read defaults', async () => {
+  const calls: unknown[][] = [];
+  const settings = {
+    addSetting: jest.fn(),
+    getSettingValue(this: unknown, ...args: unknown[]) {
+      expect(this).toBe(settings);
+      calls.push(args);
+      return undefined;
+    },
+    setSettingValue(this: unknown, ...args: unknown[]) {
+      expect(this).toBe(settings);
+      calls.push(args);
+    },
+  };
+  const preferences = new CubeStackPreferences({ ui: { settings } });
+  preferences.setup();
+  settings.setSettingValue = () => {
+    throw new Error('Unexpected replacement writer');
+  };
+  await preferences.setCompact(true);
+  expect(calls).toEqual([
+    [CUBE_STACK_VISIBLE_SETTING, true],
+    [CUBE_STACK_COMPACT_SETTING, false],
+    [CUBE_STACK_COMPACT_SETTING, true],
+  ]);
+});

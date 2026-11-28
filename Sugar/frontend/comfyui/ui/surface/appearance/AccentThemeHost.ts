@@ -14,10 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own accent persistence, external CSS overrides, and palette-only invalidation. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
 import { fixed } from '../../settings/workspace/SettingsModel.js';
-import { isRecord, type UnknownRecord } from '../../types/common.js';
+import { isRecord } from '../../types/common.js';
 import { readOwnedDarkTheme } from './OwnedColorScheme.js';
 import { DEFAULT_ACCENT_COLOR, normalizeAccentColor } from './AccentPalette.js';
 import { createAccentColorControls, type AccentColorControls } from './AccentColorSetting.js';
@@ -103,17 +104,14 @@ export class AccentThemeHost {
   setup(): void {
     if (this.#setup || this.#disposed) return;
     this.#setup = true;
-    const settings = this.#settings();
+    const methods = new ComfySettingMethods(comfySettingsRecord(this.#app));
     // Before registration Comfy reports only a stored value; its default is not yet known.
-    if (typeof settings.getSettingValue === 'function')
-      this.#configured = normalizeAccentColor(
-        settings.getSettingValue.call(settings, ACCENT_COLOR_SETTING),
-      );
+    if (methods.read) this.#configured = normalizeAccentColor(methods.read(ACCENT_COLOR_SETTING));
     // Comfy announces the registered value synchronously; that announcement is not a user choice.
     this.#registering = true;
     try {
-      if (typeof settings.addSetting === 'function')
-        settings.addSetting.call(settings, {
+      if (methods.register)
+        methods.register({
           id: ACCENT_COLOR_SETTING,
           name: 'Accent color',
           type: 'hidden',
@@ -171,16 +169,13 @@ export class AccentThemeHost {
   #offerSystemAccent(): void {
     if (this.#sourceOffered || this.#disposed || !this.#systemAccentDeclared()) return;
     this.#sourceOffered = true;
-    const settings = this.#settings();
-    if (typeof settings.getSettingValue === 'function')
-      this.#source =
-        settings.getSettingValue.call(settings, ACCENT_SOURCE_SETTING) === 'custom'
-          ? 'custom'
-          : 'system';
+    const methods = new ComfySettingMethods(comfySettingsRecord(this.#app));
+    if (methods.read)
+      this.#source = methods.read(ACCENT_SOURCE_SETTING) === 'custom' ? 'custom' : 'system';
     this.#registering = true;
     try {
-      if (typeof settings.addSetting === 'function')
-        settings.addSetting.call(settings, {
+      if (methods.register)
+        methods.register({
           id: ACCENT_SOURCE_SETTING,
           name: 'Accent source',
           type: 'hidden',
@@ -207,16 +202,14 @@ export class AccentThemeHost {
    * a system accent, the choice between it and a custom colour.
    */
   #contributeAccentRow(): void {
-    const settings = this.#settings();
+    const methods = new ComfySettingMethods(comfySettingsRecord(this.#app));
     const save = (color: string): void => {
-      if (typeof settings.setSettingValue !== 'function') {
+      if (!methods.write) {
         this.#report(new Error('Comfy accent setting persistence is unavailable.'));
         return;
       }
       try {
-        void Promise.resolve(
-          settings.setSettingValue.call(settings, ACCENT_COLOR_SETTING, color),
-        ).catch(this.#report);
+        void Promise.resolve(methods.write(ACCENT_COLOR_SETTING, color)).catch(this.#report);
       } catch (error) {
         this.#report(error);
       }
@@ -377,11 +370,4 @@ export class AccentThemeHost {
     if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet')
       this.#schedule();
   };
-
-  /** Narrow dynamic Comfy settings before accepting host operations. */
-  #settings(): UnknownRecord {
-    const app = isRecord(this.#app) ? this.#app : {};
-    const ui = isRecord(app.ui) ? app.ui : {};
-    return isRecord(ui.settings) ? ui.settings : {};
-  }
 }

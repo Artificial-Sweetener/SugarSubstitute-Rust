@@ -1,9 +1,27 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Observe committed Comfy startup and explicit workflow-persistence choice without DOM or timing guesses. */
+import { ComfySettingMethods, comfySettingsInUi } from '../../core/ComfyUiSettings.js';
 import { isRecord } from '../../types/common.js';
 /** Extension setup registers observers and returns before Comfy's own workflow/tab restoration. */
 export class ComfyDesktopReadiness {
     sessions;
     #manager;
     #settings;
+    #methods;
     #listeners = new Set();
     #stops = [];
     #snapshot = Object.freeze({ committed: false, workflowPersistence: false });
@@ -12,17 +30,20 @@ export class ComfyDesktopReadiness {
         this.sessions = sessions;
         const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
         const ui = isRecord(app) && isRecord(app.ui) ? app.ui : null;
-        const settings = ui && isRecord(ui.settings) ? ui.settings : null;
+        const settings = ui ? comfySettingsInUi(ui, null) : null;
+        const methods = settings ? new ComfySettingMethods(settings) : null;
         if (!manager ||
             typeof manager.spinner !== 'boolean' ||
             typeof manager.$subscribe !== 'function' ||
             !settings ||
-            typeof settings.getSettingValue !== 'function' ||
+            !methods ||
+            !methods.read ||
             typeof settings.addEventListener !== 'function' ||
             typeof settings.removeEventListener !== 'function')
             throw new TypeError('Committed Comfy desktop startup observation is unavailable.');
         this.#manager = manager;
         this.#settings = settings;
+        this.#methods = methods;
     }
     /** Subscribe before inspecting state so delayed startup completion cannot be lost. */
     install() {
@@ -65,10 +86,10 @@ export class ComfyDesktopReadiness {
     }
     /** Combine built-in startup completion with the existing asynchronous graph commitment fence. */
     #refresh = () => {
-        const get = this.#settings.getSettingValue;
-        if (typeof get !== 'function')
+        const get = this.#methods.read;
+        if (!get)
             throw new TypeError('Comfy workflow persistence setting retired.');
-        const value = get.call(this.#settings, 'Comfy.Workflow.Persist', true);
+        const value = get('Comfy.Workflow.Persist', true);
         if (typeof value !== 'boolean')
             throw new TypeError('Comfy workflow persistence setting is invalid.');
         const snapshot = this.sessions.read();

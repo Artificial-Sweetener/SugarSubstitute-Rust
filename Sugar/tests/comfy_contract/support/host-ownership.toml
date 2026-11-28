@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -12,6 +12,20 @@ review_new_prefixes = [
 [prestartup_file_loads]
 "prestartup_script.py" = ["sugarcubes/backend/pack_install/__init__.py", "load_model_roots.py"]
 "load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
+
+[[interaction]]
+name = "Locate Comfy's UI settings registry"
+owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
+dependencies = ["host UI registry settings"]
+behavior = "Appearance, renderer selection, desktop startup, model pickers, workflow preferences and settings registration read the native UI registry at the caller's lifecycle point. Feature lookups retain their empty or null fallback. Record validation reads the live property again before invoking the returned host's methods. Single-read registration and event paths preserve the original target identity."
+fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer settings validate the host records and call the current registry with its receiver", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/workflow/contract/desktop_session_readiness.test.ts::extension setup returns while startup is loading, then commitment and explicit opt-out are observable", "tests/settings/integration/settings_workspace.test.ts::a ComfyUI release that changes the settings surface is named"]
+
+[[interaction]]
+name = "Read, register and persist settings in Comfy's native dialog"
+owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
+dependencies = ["host settings operation getSettingValue", "host settings operation setSettingValue", "host settings operation addSetting", "host settings operation settingsValues"]
+behavior = "Read, write and register with the exact native registry receiver. Captured writers survive later replacements. Live reads see replacements between keys. Preserve omitted defaults, explicit defaults, synchronous change callbacks and access to the host's current in-memory palette values."
+fixtures = ["tests/surface/integration/visual_style_preference.test.ts::visual style reads the current method for each key and preserves legacy Fluent precedence", "tests/surface/unit/cube_stack_preferences.test.ts::stack controls retain the original settings writer and pass explicit read defaults", "tests/surface/unit/host_color_palette.test.ts::release restores the palette the user chose while the host overrode it", "tests/surface/unit/host_color_palette.test.ts::reports an unavailable Comfy settings surface once instead of ignoring the host theme"]
 
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"

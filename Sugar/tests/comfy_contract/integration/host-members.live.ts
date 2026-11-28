@@ -29,6 +29,8 @@ interface MemberRequest {
 function requests(inventory: Record<string, string[]>): MemberRequest[] {
   const members = new Map<string, MemberRequest>();
   const classifiedOwners: Record<string, string> = {
+    'UI registry': 'ui',
+    'settings operation': 'settings',
     'link endpoint': 'link',
     'graph hook': 'graph',
     'node identity': 'node',
@@ -55,7 +57,7 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
   for (const entries of Object.values(inventory)) {
     for (const expression of entries) {
       const classified =
-        /^host (link endpoint|graph hook|node identity|node attachment|editor canvas) (\w+)$/.exec(
+        /^host (UI registry|settings operation|link endpoint|graph hook|node identity|node attachment|editor canvas) (\w+)$/.exec(
           expression,
         );
       if (classified) {
@@ -101,8 +103,11 @@ test('live host members consumed by SugarCubes remain reachable on the represent
       const link = host.graph.getLink?.(1);
       const manager: unknown = Reflect.get(app, 'extensionManager');
       const node = window.LiteGraph?.createNode('EmptyImage');
+      const ui: unknown = Reflect.get(app, 'ui');
       const objects: Record<string, unknown> = {
         app,
+        ui,
+        settings: ui && typeof ui === 'object' ? Reflect.get(ui, 'settings') : null,
         graph: app.graph,
         canvas: Reflect.get(app, 'canvas'),
         litegraph: window.LiteGraph,

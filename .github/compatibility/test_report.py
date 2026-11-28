@@ -166,6 +166,9 @@ class FailureEvidence(unittest.TestCase):
             "canvas.ts": ["host editor canvas subgraph"],
             "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
             "link.ts": ["host link endpoint target_id"],
+            "ui.ts": ["host UI registry settings"],
+            "registry.ts": ["host settings operation addSetting"],
+            "workflow.ts": ["typed host member WorkflowStore.settings"],
         }
         sites = {
             (path, entry): [17]
@@ -177,6 +180,9 @@ class FailureEvidence(unittest.TestCase):
             ("canvas", "subgraph", "canvas.ts"),
             ("graph", "getLink", "graph.ts"),
             ("link", "target_id", "link.ts"),
+            ("ui", "settings", "ui.ts"),
+            ("settings", "addSetting", "registry.ts"),
+            ("workflow", "settings", "workflow.ts"),
             ("node", "id", "node.ts"),
             ("graph", "id", "graph.ts"),
         ):

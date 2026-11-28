@@ -275,3 +275,40 @@ def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualificatio
     (tmp_path / helper).write_text("import './Orphan.js';", encoding="utf-8")
     scope.write_text(json.dumps([entry, helper, orphan]), encoding="utf-8")
     assert not assess((f"Sugar/{helper}",), tmp_path).representative
+
+
+def test_interface_report_connects_settings_to_the_native_dialog_through_its_consumers(
+    tmp_path: Path,
+) -> None:
+    """A workspace incident can reach its registry owner across intermediate feature modules."""
+    import tomllib
+
+    from tools.compatibility.impact import ROOT
+    from tools.compatibility.ownership import OwnedInteraction
+    from tools.compatibility.ownership_report import write_interface_report
+    from tools.testing.policy import load_test_policy
+
+    policy = load_test_policy(ROOT / "TEST_POLICY.toml")
+    contracts = tomllib.loads(
+        (ROOT / "tests/comfy_contract/support/host-contracts.toml").read_text(
+            encoding="utf8"
+        )
+    )["contract"]
+    owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
+    workspace = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+    report = tmp_path / "host-interfaces.json"
+    write_interface_report(
+        report,
+        policy,
+        {
+            "host UI registry settings": OwnedInteraction(
+                "Settings", owner, "Resolve the registry", ()
+            )
+        },
+        contracts,
+    )
+    [interface] = json.loads(report.read_bytes())
+    assert workspace not in interface["direct_module_consumers"]
+    assert workspace in interface["downstream_module_consumers"]
+    assert "native-settings-dialog" in interface["live_contracts"]
+    assert workspace in interface["live_contract_sources"]["native-settings-dialog"]

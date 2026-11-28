@@ -22,6 +22,7 @@ from pathlib import Path
 import json
 
 from tools.compatibility.upstream import (
+    FrontendDefinition,
     frontend_names,
     python_definitions,
     source_symbols,
@@ -69,6 +70,33 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
     assert "folder_paths.get_output_directory" not in new
     assert annotation not in new
     assert old[setting] != new[setting]
+
+
+def test_ui_registry_repair_points_at_the_native_constructor_call(
+    tmp_path: Path,
+) -> None:
+    """A changed registry constructor is visible even when the settings property remains present."""
+    names = frontend_names("host UI registry settings")
+    assert names == {"settings", "ComfySettingsDialog"}
+    assert frontend_names("host settings operation getSettingValue") == {
+        "getSettingValue"
+    }
+    mapping = tmp_path / "ui.js.map"
+
+    def index(arguments: str) -> FrontendDefinition:
+        source = (
+            f"class ComfyUI {{\n  settings = new ComfySettingsDialog({arguments})\n}}"
+        )
+        mapping.write_text(
+            json.dumps({"sources": ["src/scripts/ui.ts"], "sourcesContent": [source]}),
+            encoding="utf-8",
+        )
+        _, definitions = source_symbols(tmp_path, names, {"ComfySettingsDialog"})
+        return definitions["src/scripts/ui.ts"]
+
+    control, candidate = index("app"), index("")
+    assert control["lines"] == candidate["lines"] == {"ComfySettingsDialog": [2]}
+    assert control["sha256"] != candidate["sha256"]
 
 
 def test_folder_registry_definition_tracks_launch_branches_and_category_entries(

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's active node renderer from its authoritative host setting. */
 
+import { ComfySettingMethods, comfySettingsRecord } from './ComfyUiSettings.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from './ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 
@@ -34,12 +35,10 @@ export function resolveComfyRendererMode(
   liteGraph: unknown,
   documentRef: Document | null,
 ): ComfyRendererMode {
-  const appRecord = isRecord(app) ? app : {};
-  const ui = isRecord(appRecord.ui) ? appRecord.ui : {};
-  const settings = isRecord(ui.settings) ? ui.settings : {};
-  const getSettingValue = settings.getSettingValue;
-  if (typeof getSettingValue === 'function') {
-    const enabled: unknown = getSettingValue.call(settings, VUE_NODES_SETTING_ID);
+  const methods = new ComfySettingMethods(comfySettingsRecord(app));
+  const read = methods.read;
+  if (read) {
+    const enabled: unknown = read(VUE_NODES_SETTING_ID);
     if (typeof enabled === 'boolean') return enabled ? 'vue' : 'litegraph';
   }
   if (documentRef?.querySelector(COMFY_IDENTIFIED_NODE_CARD)) return 'vue';
@@ -49,9 +48,7 @@ export function resolveComfyRendererMode(
 
 /** Publish Comfy's renderer setting transition through its host event contract. */
 export function createComfyRendererModeChangeSource(app: unknown): ComfyRendererModeChangeSource {
-  const appRecord = isRecord(app) ? app : {};
-  const ui = isRecord(appRecord.ui) ? appRecord.ui : {};
-  const settings = isRecord(ui.settings) ? ui.settings : {};
+  const settings = comfySettingsRecord(app);
   const addEventListener = settings.addEventListener;
   const removeEventListener = settings.removeEventListener;
   return {

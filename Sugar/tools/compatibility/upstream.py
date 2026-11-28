@@ -33,6 +33,10 @@ from tools.compatibility.inventory import SUPPORT
 def frontend_names(entry: str) -> set[str]:
     """Resolve literal native selectors, component names, chunk capabilities and host identifiers."""
     category, _, value = entry.partition(" ")
+    if entry.startswith("host settings operation "):
+        return {entry.removeprefix("host settings operation ")}
+    if entry == "host UI registry settings":
+        return {"settings", "ComfySettingsDialog"}
     if entry.startswith("host selector or token "):
         value = entry.removeprefix("host selector or token ")
         if value.startswith("["):
@@ -453,21 +457,30 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
             for symbol in frontend_names(entry):
                 consumers[symbol].add(path)
                 if (
-                    entry.startswith(
-                        (
-                            "host private member ",
-                            "host Vue mount landmark ",
-                            "host node landmark ",
-                            "native component ",
-                            "bundle discovery ",
-                            "host selector or token ",
+                    (
+                        entry.startswith(
+                            (
+                                "host private member ",
+                                "host Vue mount landmark ",
+                                "host node landmark ",
+                                "native component ",
+                                "bundle discovery ",
+                                "host selector or token ",
+                            )
                         )
+                        and len(symbol) >= 6
                     )
-                    and len(symbol) >= 6
-                ) or entry in {
-                    "host link endpoint origin_id",
-                    "host link endpoint target_id",
-                }:
+                    or entry
+                    in {
+                        "host link endpoint origin_id",
+                        "host link endpoint target_id",
+                    }
+                    or entry.startswith("host settings operation ")
+                    or (
+                        entry == "host UI registry settings"
+                        and symbol == "ComfySettingsDialog"
+                    )
+                ):
                     anchors.add(symbol)
     symbols, definitions = source_symbols(Path(package) / "static", names, anchors)
     signatures, core_definitions = python_definitions(checkout, entries)

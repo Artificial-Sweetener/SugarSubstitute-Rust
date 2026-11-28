@@ -14,9 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible appearance setting and native presentation lifetime. */
+import { comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { vueMountById } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
-import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
 import { NativeThemeScopes } from './NativeThemeScopes.js';
@@ -112,7 +112,7 @@ export class AppearanceHost {
         this.#accent.setup();
         this.#tooltips = new PointerTooltipPlacement(this.#options.document);
         this.#orphanedTooltips = new OrphanedTooltipRetirement(this.#options.document);
-        const settings = readSettings(this.#options.app);
+        const settings = comfySettingsRecord(this.#options.app);
         this.#unsubscribe = createComfyRendererModeChangeSource(this.#options.app).subscribe(() => this.#reconcile());
         if (typeof settings.addEventListener === 'function' &&
             typeof settings.removeEventListener === 'function') {
@@ -351,10 +351,4 @@ export class AppearanceHost {
     };
     /** Dispose before the host Vue application is released. */
     #onPageHide = () => this.dispose();
-}
-/** Narrow the dynamic settings surface at the host boundary. */
-function readSettings(app) {
-    const application = isRecord(app) ? app : {};
-    const ui = isRecord(application.ui) ? application.ui : {};
-    return isRecord(ui.settings) ? ui.settings : {};
 }

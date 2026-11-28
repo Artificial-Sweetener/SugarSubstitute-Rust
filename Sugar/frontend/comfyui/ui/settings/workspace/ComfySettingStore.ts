@@ -18,6 +18,7 @@
  * `app.extensionManager.setting` (`get`, `set`, `settings`) and changes through the
  * `<id>.change` events ComfyUI dispatches on `app.ui.settings` for every setting.
  */
+import { ComfySettingMethods, currentComfyUiSettings } from '../../core/ComfyUiSettings.js';
 import { isRecord } from '../../types/common.js';
 import type { SettingsValue } from './SettingsModel.js';
 
@@ -72,11 +73,11 @@ export class ComfySettingStore {
    * ComfyUI keeps them, persists them and runs their handlers, and never draws them.
    */
   register(definition: Readonly<Record<string, unknown>> & { readonly id: string }): void {
-    const ui = isRecord(this.app) ? this.app.ui : null;
-    const settings = isRecord(ui) ? ui.settings : null;
-    if (!isRecord(settings) || typeof settings.addSetting !== 'function')
+    const settings = currentComfyUiSettings(this.app);
+    const methods = isRecord(settings) ? new ComfySettingMethods(settings) : null;
+    if (!methods?.register)
       throw new Error('ComfyUI settings changed: settings registration is unavailable.');
-    settings.addSetting.call(settings, definition);
+    methods.register(definition);
   }
 
   /** A live value bound to one setting. */
@@ -114,8 +115,7 @@ export class ComfySettingStore {
   }
 
   #events(): EventTarget {
-    const ui = isRecord(this.app) ? this.app.ui : null;
-    const settings = isRecord(ui) ? ui.settings : null;
+    const settings = currentComfyUiSettings(this.app);
     if (!(settings instanceof EventTarget))
       throw new Error('ComfyUI settings changed: setting change events are unavailable.');
     return settings;
