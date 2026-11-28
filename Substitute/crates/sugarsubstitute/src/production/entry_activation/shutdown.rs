@@ -222,6 +222,8 @@ impl ProductionActivation {
                     spec,
                     registry,
                 )?;
+                tracing::info!(operation = "desktop_profile_release_submitted", run = ?record.run,
+                    "The settled window's profile release was submitted");
             }
             return Ok(());
         }

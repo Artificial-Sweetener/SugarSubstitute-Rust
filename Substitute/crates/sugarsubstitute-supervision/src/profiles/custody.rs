@@ -121,6 +121,10 @@ impl WindowsProfileLease {
                     until,
                 )
                 .map_err(|cause| ClaimError::new("profile_release_deferred_admission", cause))?;
+            if release.nonce.is_some() {
+                tracing::info!(operation = "profile_release_sent", profile = ?release.key,
+                    "Profile release sent to the helper");
+            }
         }
         let Some(nonce) = release.nonce else { return Ok(()) };
         if let Some(ack) = release.parent.take_acknowledgement_for(nonce) {

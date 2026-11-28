@@ -605,7 +605,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/native_worker.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:ca13e2afb38dd28e012e690660d6ddbac6f0902b13e9f2d9afde59fbcff15040"
+source_sha256 = "sha256:81e600c695f30927c741103eadcdc2ebcf0e89a0b9f785a47a425f96c4d9ddf8"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Own one bounded process-registration retirement thread through its actual join. This receiver does not inspect filesystem state."
