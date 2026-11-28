@@ -107,6 +107,7 @@ def python_definitions(
     """Locate consumed Python callables, their signatures, implementations and SugarCubes owners."""
     requested: dict[str, set[str]] = defaultdict(set)
     consumers: dict[str, set[str]] = defaultdict(set)
+    cli_flags: set[str] = set()
     interfaces = {
         "PromptServerLike": "server",
         "PromptQueueLike": "execution",
@@ -119,7 +120,23 @@ def python_definitions(
         imports: set[str] = set()
         attributes: set[str] = set()
         for value in values:
-            if value.startswith("dynamic host import "):
+            if value.startswith("host directory getter "):
+                name = value.removeprefix("host directory getter ")
+                requested["folder_paths"].add(name)
+                consumers[f"folder_paths.{name}"].add(path)
+            elif value.startswith("host CLI setting "):
+                name = value.removeprefix("host CLI setting ")
+                cli_flags.add(name)
+                requested["comfy.cli_args"].add(name)
+                consumers[f"comfy.cli_args.{name}"].add(path)
+            elif value.startswith("host import target "):
+                target = value.removeprefix("host import target ")
+                module, _, imported_name = target.rpartition(".")
+                if module:
+                    requested[module].add(imported_name)
+                    consumers[target].add(path)
+                requested.setdefault(target, set())
+            elif value.startswith("dynamic host import "):
                 imports.add(value.removeprefix("dynamic host import "))
             elif value.startswith("host import "):
                 name = value.removeprefix("host import ")
@@ -173,6 +190,51 @@ def python_definitions(
                 "sha256": hashlib.sha256(ast.dump(node).encode()).hexdigest(),
                 "sugarSources": sorted(consumers[f"{module}.{node.name}"]),
             }
+
+        if module == "comfy.cli_args":
+            for cli_node in ast.walk(tree):
+                if (
+                    not isinstance(cli_node, ast.Call)
+                    or not isinstance(cli_node.func, ast.Attribute)
+                    or cli_node.func.attr != "add_argument"
+                ):
+                    continue
+                flags = [
+                    arg.value
+                    for arg in cli_node.args
+                    if isinstance(arg, ast.Constant)
+                    and isinstance(arg.value, str)
+                    and arg.value.startswith("--")
+                ]
+                settings = {
+                    kw.arg: ast.unparse(kw.value)
+                    for kw in cli_node.keywords
+                    if kw.arg and kw.arg != "help"
+                }
+                dest = next(
+                    (
+                        kw.value.value
+                        for kw in cli_node.keywords
+                        if kw.arg == "dest"
+                        and isinstance(kw.value, ast.Constant)
+                        and isinstance(kw.value.value, str)
+                    ),
+                    None,
+                )
+                name = dest or (flags[0][2:].replace("-", "_") if flags else "")
+                if name not in cli_flags:
+                    continue
+                qualified = f"{module}.{name}"
+                signature = json.dumps(
+                    {"options": flags, "settings": settings}, sort_keys=True
+                )
+                signatures[qualified] = signature
+                definitions[qualified] = {
+                    "file": source.relative_to(core).as_posix(),
+                    "line": cli_node.lineno,
+                    "sha256": hashlib.sha256(signature.encode()).hexdigest(),
+                    "sugarSources": sorted(consumers[qualified]),
+                }
 
         for function in tree.body:
             if isinstance(function, ast.ClassDef) and function.name in {

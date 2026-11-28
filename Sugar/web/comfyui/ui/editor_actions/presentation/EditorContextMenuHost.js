@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own editor menu entry-point lifetimes while delegating values, policies and persistence. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { plainTextField, textFieldEditEntries } from '../../menus/TextFieldEditMenu.js';
 import { SystemClipboard } from '../../core/SystemClipboard.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
@@ -49,7 +50,7 @@ export class EditorContextMenuHost {
         if (this.#active)
             return;
         this.#active = true;
-        this.#presence = new HostSurfaceObserver(this.#options.document.body, '.lg-node', (changes) => {
+        this.#presence = new HostSurfaceObserver(this.#options.document.body, COMFY_NODE_CARD, (changes) => {
             for (const { element } of changes)
                 this.#dirty.add(element);
             this.#schedule();
@@ -78,10 +79,10 @@ export class EditorContextMenuHost {
     }
     /** Collect only the nearest card and newly introduced native roots. */
     #queue(element) {
-        const own = element.closest('.lg-node');
+        const own = element.closest(COMFY_NODE_CARD);
         if (own)
             this.#dirty.add(own);
-        for (const root of element.querySelectorAll('.lg-node'))
+        for (const root of element.querySelectorAll(COMFY_NODE_CARD))
             this.#dirty.add(root);
     }
     /** Coalesce structural observation; menu contents are rebuilt only on an explicit open gesture. */
@@ -144,7 +145,7 @@ export class EditorContextMenuHost {
     #context = (event) => {
         if (!(event.target instanceof Element) || this.#options.enabled?.() === false)
             return;
-        const root = event.target.closest('.lg-node');
+        const root = event.target.closest(COMFY_NODE_CARD);
         if (!root)
             return;
         const card = this.#read(root);

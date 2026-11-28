@@ -127,6 +127,16 @@ def select_paths(
         if not path:
             continue
         groups = _groups_for_path(policy, path, removed=path in removed_paths)
+        for fixture in policy.host_fixtures:
+            if fixture.owner == authored_path(path):
+                selected.add(fixture.group)
+                reasons.append(
+                    SelectionReason(
+                        path,
+                        fixture.group,
+                        f"historical host fixture {fixture.reference}",
+                    )
+                )
         for group, reason in groups:
             selected.add(group)
             reasons.append(SelectionReason(path=path, group=group, reason=reason))
@@ -187,7 +197,7 @@ def _groups_for_path(
         raise TestSelectionError(
             f"changed test path is outside policy inventory: {path}"
         )
-    owned_path = _authored_path(path)
+    owned_path = authored_path(path)
     owners = tuple(area for area in policy.areas if area.owns(owned_path))
     if len(owners) > 1:
         raise TestSelectionError(
@@ -226,7 +236,7 @@ def _groups_for_path(
     return tuple(direct + subscribed)
 
 
-def _authored_path(path: str) -> str:
+def authored_path(path: str) -> str:
     """Map compiler-owned browser output back to its authored TypeScript path."""
 
     if path.startswith("web/") and path.endswith(".js"):
@@ -286,6 +296,7 @@ def _is_test_name(name: str) -> bool:
 
 __all__ = [
     "TestSelectionError",
+    "authored_path",
     "changed_paths",
     "select_paths",
     "validate_inventory",

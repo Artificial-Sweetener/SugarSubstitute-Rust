@@ -1,5 +1,6 @@
 schema = 1
 test_root = "tests"
+host_ownership = "tests/comfy_contract/support/host-ownership.toml"
 full_suite_sources = [
   "tests/frontend_core/support/BrowserFixtureLifetime.ts",
   "package.json", "package-lock.json", "TEST_POLICY.toml", "QUALITY_POLICY.toml",

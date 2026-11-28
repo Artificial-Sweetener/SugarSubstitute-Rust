@@ -14,18 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { readNativeSeedControl, resolveNativeSeedOwner, } from '../../surface/appearance/ComfyNativeSeedControl.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
 /** Resolve one owner's full instance path, refusing nodes removed or replaced by native history. */
 export function nativeSeedPath(graph, target, compiled = false, prefix = [], ancestors = new Set()) {
-    if (!isRecord(graph) ||
-        !Array.isArray(graph._nodes) ||
-        ancestors.has(graph) ||
-        prefix.length > 32)
+    if (!isRecord(graph) || !hasNativeGraphNodes(graph) || ancestors.has(graph) || prefix.length > 32)
         return null;
     const visited = new Set([...ancestors, graph]);
-    for (const node of graph._nodes) {
+    for (const node of nativeGraphNodes(graph)) {
         if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
             continue;
         const properties = isRecord(node.properties) ? node.properties : {};

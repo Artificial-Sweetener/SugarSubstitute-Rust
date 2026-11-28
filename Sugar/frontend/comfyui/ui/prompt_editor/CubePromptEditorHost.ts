@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import type { ModelCatalogClient } from '../model_library/ModelCatalogClient.js';
 import type { ModelCatalogSnapshot } from '../model_library/ModelCatalog.js';
@@ -546,7 +547,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
 function belongsToGraph(node: ComfyNode): boolean {
   const graph = node.graph;
   if (!graph) return false;
-  const nodes = graph._nodes ?? graph.nodes;
+  const nodes = preferredGraphNodes(graph);
   return !Array.isArray(nodes) || nodes.includes(node);
 }
 

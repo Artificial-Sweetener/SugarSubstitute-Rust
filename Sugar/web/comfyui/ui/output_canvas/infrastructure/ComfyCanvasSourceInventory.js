@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Discover workflow sources only at graph boundaries and refresh cached labels in scope. */
+import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { decodeComfyWorkflowSources } from '../../execution/infrastructure/ComfyWorkflowSourceDecoder.js';
 import { buildCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
@@ -127,11 +128,7 @@ export class ComfyCanvasSourceInventory {
                 if (prefix.length > 32 || ancestors.has(graph))
                     return;
                 graphs.add(graph);
-                const nodes = Array.isArray(graph._nodes)
-                    ? graph._nodes
-                    : Array.isArray(graph.nodes)
-                        ? graph.nodes
-                        : [];
+                const nodes = getGraphNodes(graph);
                 for (const node of nodes) {
                     if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
                         continue;

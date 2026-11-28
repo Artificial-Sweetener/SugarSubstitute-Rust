@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist shared card visibility and activation through native workflow history. */
+import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
 import {
   isCubeNode,
   requireCubeSurface,
@@ -130,6 +131,6 @@ export class CubeFaceCardStateService {
 /** Exclude Cube wrappers from the workflow's loose-card state. */
 function cardNodes(target: CubeFaceCardTarget): readonly ComfyNode[] {
   return isCubeNode(target)
-    ? target.subgraph._nodes
-    : (target._nodes ?? target.nodes ?? []).filter((node) => !isCubeNode(node));
+    ? nativeGraphNodes(target.subgraph)
+    : (preferredGraphNodes(target) ?? []).filter((node) => !isCubeNode(node));
 }

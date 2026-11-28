@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
 
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -29,7 +30,7 @@ import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 /** Describe internal node identity and the widget ownership that shapes its face card. */
 export function buildCubeSurfaceTopologySignature(node: CubeNode): string {
   return JSON.stringify(
-    node.subgraph._nodes.map((innerNode) => [
+    nativeGraphNodes(node.subgraph).map((innerNode) => [
       String(innerNode.id ?? ''),
       innerNode.type ?? '',
       cubeFaceVisibleWidgets(innerNode)
@@ -50,9 +51,9 @@ export function buildCubeSurfacePresentationSignature(node: CubeNode): string {
     identity.cube_version ?? '',
     identity.has_saveable_changes ?? false,
     identity.icon ?? null,
-    buildCubeCardVisibilitySignature(node.subgraph._nodes, requireCubeSurface(node)),
+    buildCubeCardVisibilitySignature(nativeGraphNodes(node.subgraph), requireCubeSurface(node)),
     projectNodeCards(
-      node.subgraph._nodes,
+      nativeGraphNodes(node.subgraph),
       parseCubeSurfaceState(requireCubeSurface(node)),
       node.subgraph,
       node,

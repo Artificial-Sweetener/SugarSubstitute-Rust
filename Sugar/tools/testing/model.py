@@ -85,6 +85,15 @@ class ContractSubscription:
 
 
 @dataclass(frozen=True, slots=True)
+class HostFixture:
+    """Require the named fixture's proof group whenever its native implementation changes."""
+
+    owner: str
+    reference: str
+    group: TestGroup
+
+
+@dataclass(frozen=True, slots=True)
 class TestPolicy:
     """Collect all behavioral source ownership and cross-boundary proof rules."""
 
@@ -94,6 +103,7 @@ class TestPolicy:
     boundaries: tuple[PublicBoundary, ...]
     subscriptions: tuple[ContractSubscription, ...]
     full_suite_sources: tuple[str, ...] = ()
+    host_fixtures: tuple[HostFixture, ...] = ()
 
     @property
     def groups(self) -> tuple[TestGroup, ...]:
@@ -129,6 +139,7 @@ class TestSelection:
 
 __all__ = [
     "ContractSubscription",
+    "HostFixture",
     "PublicBoundary",
     "SelectionReason",
     "TestArea",

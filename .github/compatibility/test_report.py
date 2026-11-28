@@ -178,6 +178,7 @@ class ReleaseDiscovery(unittest.TestCase):
             "releases.core_lane", side_effect=lane
         ):
             matrix = resolve()
+            self.assertEqual(resolve(representative=True), matrix[:2])
         self.assertEqual(
             [entry["name"] for entry in matrix],
             ["control", "v0.3.0", "v0.2.0", "v0.1.0", "standalone-frontend"],
@@ -304,7 +305,26 @@ class Qualification(unittest.TestCase):
             self.assertIn("Host runner did not complete successfully", body)
             stage_file.unlink()
             record("new", "failed")
+            interface_file = root / "control/host-interfaces.json"
+            interface_file.write_text(
+                json.dumps(
+                    [
+                        {
+                            "name": "Locate the native action bar",
+                            "owner": "toolbar.ts",
+                            "behavior": "Keep the native toolbar at its reviewed height.",
+                            "fixtures": [
+                                "tests/frame/contract/toolbar.test.ts::native toolbar height"
+                            ],
+                            "live_contracts": ["substitute-toolbar"],
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
             body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertIn("Historical behavior and repair fixtures", body)
+            self.assertIn("toolbar.test.ts::native toolbar height", body)
             self.assertTrue(failed and complete)
             self.assertIn("New divergence", body)
             self.assertIn("SubstituteToolbarLayout.ts", body)

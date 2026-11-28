@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents } from '../../surface/ComfyVueTree.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -45,7 +46,7 @@ export function readNativeEditorCard(root, graph = () => null) {
     const fields = [];
     const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
         .map(elementOf)
-        .filter((element) => element?.closest('.lg-node') === root);
+        .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
     for (const [component, kind] of components) {
         for (const child of findVueComponents(vnode, component)) {
             const field = readField(child, root, kind, widgetContainers, graph, metadata);
@@ -68,7 +69,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         ? declared.filter(isRecord).map((widget) => widget.name)
         : [];
     fields.sort((left, right) => names.indexOf(left.name) - names.indexOf(right.name));
-    const own = (selector) => [...root.querySelectorAll(selector)].find((element) => element.closest('.lg-node') === root) ?? null;
+    const own = (selector) => [...root.querySelectorAll(selector)].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
     const header = own('.lg-node-header');
     return {
         root,
@@ -114,7 +115,7 @@ function readField(vnode, root, kind, containers, graph, metadata) {
     const widget = isRecord(props.widget) ? props.widget : {};
     const element = elementOf(vnode), emit = instance.emit;
     if (!element ||
-        element.closest('.lg-node') !== root ||
+        element.closest(COMFY_NODE_CARD) !== root ||
         typeof widget.name !== 'string' ||
         widget.name === 'control_after_generate' ||
         typeof emit !== 'function')

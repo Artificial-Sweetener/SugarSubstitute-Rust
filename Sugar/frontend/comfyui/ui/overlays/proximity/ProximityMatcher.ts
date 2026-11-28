@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match compatible Cube boundary endpoints without owning host discovery. */
 
+import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import {
   CubeConnectionTypePolicy,
@@ -62,7 +63,7 @@ export class ProximityMatcher {
     graph: ComfyGraph | null | undefined,
     settings: ProximityMatchSettings,
   ): ProximityMatch[] {
-    if (!graph || !Array.isArray(graph._nodes)) return [];
+    if (!graph || !hasNativeGraphNodes(graph)) return [];
     const radius = Number(settings.radius) || 160;
     const strict = Boolean(settings.strict);
     const endpoints = this.#endpoints.discover(graph);

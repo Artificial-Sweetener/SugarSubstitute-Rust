@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 const COMPOSITION_KEY = 'sugarcubes_composition';
 /** Composition entries a script's workflow carries for its writer, which no page owner edits. */
@@ -87,7 +88,7 @@ export function markUnsavedOutputs(root, instanceIds) {
     if (!instanceIds.length)
         return;
     const wanted = new Set(instanceIds);
-    const held = Reflect.get(root, '_nodes') ?? Reflect.get(root, 'nodes');
+    const held = preferredGraphNodes(root);
     for (const node of Array.isArray(held) ? held : []) {
         const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
         const cube = properties && isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;

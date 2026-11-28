@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate legacy Cube marker layout into compact native subgraph boundaries. */
 
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord, Vec2 } from '../../types/common.js';
 import type { NativeCubeSubgraph, NativeGraphNode } from '../ComfyCubeGraphBuilder.js';
@@ -63,7 +64,7 @@ export function applyNativeCubeBoundaryLayout(subgraph: NativeCubeSubgraph): boo
     outputSymbols: [],
   };
   const nodesBySymbol = new Map<string, NativeGraphNode>();
-  for (const node of subgraph._nodes) {
+  for (const node of nativeGraphNodes(subgraph)) {
     const symbol = readNodeSymbol(node);
     if (symbol) nodesBySymbol.set(symbol, node);
   }

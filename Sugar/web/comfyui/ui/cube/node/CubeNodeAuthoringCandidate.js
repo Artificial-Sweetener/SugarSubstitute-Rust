@@ -14,10 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt one native Cube node into the graph summary consumed by Cube authoring. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { requireCubeIdentity } from './ComfyCubeNodeFactory.js';
 /** Describe executable nodes and native boundaries without leaking Comfy graph objects. */
 export function readCubeNodeAuthoringCandidate(node) {
-    const nodes = Array.isArray(node.subgraph._nodes) ? node.subgraph._nodes : [];
+    const nodes = hasNativeGraphNodes(node.subgraph) ? nativeGraphNodes(node.subgraph) : [];
     const inputs = Array.isArray(node.subgraph.inputs) ? node.subgraph.inputs : [];
     const outputs = Array.isArray(node.subgraph.outputs) ? node.subgraph.outputs : [];
     return {

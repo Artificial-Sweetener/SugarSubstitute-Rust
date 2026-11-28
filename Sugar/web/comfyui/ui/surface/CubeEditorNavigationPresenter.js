@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate Cube editor sessions around Comfy's native graph editor. */
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
 import { isRecord } from '../types/common.js';
 import { EMPTY_CUBE_BOUNDARY_VIEWPORT_BOUNDS } from '../cube/geometry/NativeCubeBoundaryLayout.js';
@@ -194,7 +195,7 @@ export class CubeEditorNavigationPresenter {
 }
 /** Limit automatic framing to Cubes with no authored internal content. */
 function shouldFrameEmptyCube(node) {
-    return node.subgraph._nodes.length === 0;
+    return nativeGraphNodes(node.subgraph).length === 0;
 }
 /** Defer visual work until the native graph transition has painted. */
 function scheduleBrowserFrame(callback) {

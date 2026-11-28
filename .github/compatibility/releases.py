@@ -57,7 +57,7 @@ def core_lane(ref: str, name: str) -> dict[str, str]:
     return {"name": name, "core": commit, "frontend": pin[1]}
 
 
-def resolve() -> list[dict[str, str]]:
+def resolve(*, representative: bool = False) -> list[dict[str, str]]:
     """Resolve the development control, three recent stable pairs and the latest standalone UI."""
     lanes = [{"name": "control", **json.loads(CONTROL.read_text(encoding="utf-8"))}]
     releases = fetch(CORE + "/releases?per_page=100")
@@ -66,13 +66,16 @@ def resolve() -> list[dict[str, str]]:
         key=lambda release: release["published_at"],
         reverse=True,
     )
-    for release in stable[:3]:
+    count = 1 if representative else 3
+    for release in stable[:count]:
         tag = release["tag_name"]
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError(f"Unrecognized ComfyUI release tag {tag!r}")
         lanes.append(core_lane(tag, tag))
-    if len(lanes) < 4:
-        raise ValueError("Could not resolve three recent ComfyUI releases")
+    if len(lanes) != count + 1:
+        raise ValueError(f"Could not resolve {count} recent ComfyUI releases")
+    if representative:
+        return lanes
     newest = fetch("https://pypi.org/pypi/comfyui-frontend-package/json")["info"][
         "version"
     ]
@@ -90,8 +93,16 @@ def main() -> None:
     """Publish one immutable matrix and its cache identity to GitHub Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github-output")
+    parser.add_argument(
+        "--representative",
+        action="store_true",
+        help="Run the pinned control and latest stable pair for an area-local PR",
+    )
     options = parser.parse_args()
-    matrix = json.dumps({"include": resolve()}, separators=(",", ":"))
+    matrix = json.dumps(
+        {"include": resolve(representative=options.representative)},
+        separators=(",", ":"),
+    )
     if options.github_output:
         trees = subprocess.check_output(
             [

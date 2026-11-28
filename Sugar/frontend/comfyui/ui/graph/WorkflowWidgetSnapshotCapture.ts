@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
 
+import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { cloneWidgetValue, isSerializedWidget } from './WidgetValueSerialization.js';
 import { isRecord } from '../types/common.js';
@@ -56,7 +57,7 @@ export function attachWorkflowWidgetSnapshots(
   attachNodeWidgetSnapshots(workflow, graph);
   const definitions = isRecord(workflow.definitions) ? workflow.definitions : {};
   const subgraphs = Array.isArray(definitions.subgraphs) ? definitions.subgraphs : [];
-  const liveSubgraphs = graph?._subgraphs instanceof Map ? graph._subgraphs : null;
+  const liveSubgraphs = nativeSubgraphDefinitions(graph);
   if (!liveSubgraphs) {
     return workflow;
   }
@@ -105,7 +106,7 @@ function attachNodeWidgetSnapshots(
 
 /** Resolve a live subgraph without assuming the host map's key representation. */
 function findLiveSubgraph(
-  subgraphs: Map<string | number, unknown>,
+  subgraphs: ReadonlyMap<unknown, unknown>,
   id: string | number,
 ): ComfyGraph | null {
   const direct = subgraphs.get(id);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { findVueComponents } from '../../surface/ComfyVueTree.js';
@@ -70,7 +71,7 @@ export function readNativeEditorCard(
   const fields: NativeEditorField[] = [];
   const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
     .map(elementOf)
-    .filter((element): element is HTMLElement => element?.closest('.lg-node') === root);
+    .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
   for (const [component, kind] of components) {
     for (const child of findVueComponents(vnode, component)) {
       const field = readField(child, root, kind, widgetContainers, graph, metadata);
@@ -92,7 +93,7 @@ export function readNativeEditorCard(
   fields.sort((left, right) => names.indexOf(left.name) - names.indexOf(right.name));
   const own = <T extends HTMLElement>(selector: string): T | null =>
     [...root.querySelectorAll<T>(selector)].find(
-      (element) => element.closest('.lg-node') === root,
+      (element) => element.closest(COMFY_NODE_CARD) === root,
     ) ?? null;
   const header = own('.lg-node-header');
   return {
@@ -160,7 +161,7 @@ function readField(
     emit = instance.emit;
   if (
     !element ||
-    element.closest('.lg-node') !== root ||
+    element.closest(COMFY_NODE_CARD) !== root ||
     typeof widget.name !== 'string' ||
     widget.name === 'control_after_generate' ||
     typeof emit !== 'function'

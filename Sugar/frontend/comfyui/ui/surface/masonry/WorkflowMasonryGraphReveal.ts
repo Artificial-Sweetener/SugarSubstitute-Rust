@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Fade graph-only surfaces alongside card travel and preserve their native resting presentation. */
+import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
 interface GraphSurfaceOpacity {
@@ -39,15 +41,13 @@ export class WorkflowMasonryGraphReveal {
     );
     const root = container.closest('#graph-canvas-container') ?? container;
     const nodes = new Set(
-      [...root.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')].filter(
+      [...root.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)].filter(
         (element) =>
-          !element.parentElement?.closest('.lg-node, .sugarcubes-workflow-masonry') &&
+          !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
           !participating.has(element.dataset.nodeId ?? ''),
       ),
     );
-    for (const control of root.querySelectorAll<HTMLElement>(
-      '[aria-label="Canvas Toolbar"], .minimap-main-container',
-    ))
+    for (const control of root.querySelectorAll<HTMLElement>(COMFY_CANVAS_NAVIGATION))
       nodes.add(control);
     for (const [element, saved] of this.#surfaces)
       if (!nodes.has(element)) {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
@@ -23,7 +24,9 @@ export function nativeNodeFieldRows(
   root: HTMLElement,
   nodes: ComfyNodeVNodeIndex = new ComfyNodeVNodeIndex(),
 ): ReadonlyMap<string, HTMLElement> {
-  const card = root.matches('.lg-node') ? root : root.querySelector<HTMLElement>('.lg-node');
+  const card = root.matches(COMFY_NODE_CARD)
+    ? root
+    : root.querySelector<HTMLElement>(COMFY_NODE_CARD);
   const rows = new Map<string, HTMLElement>();
   const vnodeRoot =
     root.querySelector<HTMLElement>('.sugarcubes-cube-face__native-card-mount') ?? card;
@@ -50,7 +53,7 @@ export function nativeNodeFieldRows(
     }
   if (card)
     for (const row of card.querySelectorAll<HTMLElement>('[data-sc-style-row]')) {
-      if (row.closest('.lg-node') !== card) continue;
+      if (row.closest(COMFY_NODE_CARD) !== card) continue;
       const label = row
         .querySelector<HTMLElement>('[data-testid="widget-layout-field-label"]')
         ?.textContent?.trim();

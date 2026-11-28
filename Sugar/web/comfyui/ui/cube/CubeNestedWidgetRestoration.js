@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore instance-specific promoted values after Comfy creates durable widget identities. */
+import { registeredSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../types/common.js';
 import { getGraphNodes } from '../graph/GraphQuery.js';
 import { cloneWidgetValue, isSerializedWidget } from '../graph/WidgetValueSerialization.js';
@@ -57,8 +58,8 @@ export class CubeNestedWidgetRestoration {
     }
     /** Apply saved instance values through native setters after host schema migration and identity setup. */
     restore(graph) {
-        const definitions = graph?.subgraphs ?? graph?._subgraphs;
-        if (!(definitions instanceof Map)) {
+        const definitions = registeredSubgraphDefinitions(graph);
+        if (!definitions) {
             this.reset();
             return;
         }

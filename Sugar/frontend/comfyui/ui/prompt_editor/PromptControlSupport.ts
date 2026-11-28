@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode } from '../types/graph.js';
 import type {
   LoraCatalogItem,
@@ -116,9 +116,7 @@ function textPath(node: ComfyNode): ReadonlySet<string> {
 /** Index the members of the node's own graph by identity. */
 function graphNodes(node: ComfyNode): ReadonlyMap<string, ComfyNode> {
   const graph = node.graph;
-  return new Map(
-    (graph?._nodes ?? graph?.nodes ?? []).map((member) => [String(member.id), member]),
-  );
+  return new Map((preferredGraphNodes(graph) ?? []).map((member) => [String(member.id), member]));
 }
 
 /** Match the encoder by its registered class, never by a title a person can rename. */

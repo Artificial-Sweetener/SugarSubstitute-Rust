@@ -15,13 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
 
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
 import { NODE_CHIN } from './NodeChinStyles.js';
 
 /** Keep interaction styling scoped to positively identified native presentation boundaries. */
 export function nativeInteractionCss(): string {
   return `
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > .lg-node[data-sc-style-node] {
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node] {
       height:100% !important; min-height:0 !important;
     }
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-testid="node-inner-wrapper"],

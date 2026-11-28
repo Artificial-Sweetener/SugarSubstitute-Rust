@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { NativeCubeSubgraph, NativeGraphNode } from './ComfyCubeGraphBuilder.js';
 import type { LiteGraphCubeNodeCanvas } from '../surface/ComfyLiteGraphCubeNodeHost.js';
@@ -49,7 +50,7 @@ export function isNativeCubeSubgraph(value: unknown): value is NativeCubeSubgrap
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
-    Array.isArray(value._nodes) &&
+    hasNativeGraphNodes(value) &&
     Array.isArray(value.inputs) &&
     Array.isArray(value.outputs) &&
     isRecord(value.inputNode) &&

@@ -29,6 +29,8 @@ from typing import Any, Iterator
 from tools.compatibility.inventory import ROOT, SUPPORT, Touch, backend
 from tools.compatibility.ownership import check_legacy_growth, verify_ownership
 
+_FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
+
 
 def _tests(suites: list[dict[str, Any]]) -> Iterator[str]:
     """Read the actual collected titles including parameterized state combinations."""
@@ -91,13 +93,14 @@ def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
     owner = "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
     policy.write_text(
         f'[[interaction]]\nname="detect models"\nowner="{owner}"\n'
-        'dependencies=["host import target comfy.model_detection"]\n',
+        'dependencies=["host import target comfy.model_detection"]\n' + _FIXTURE,
         encoding="utf-8",
     )
     uses = [Touch(owner, 3, "host import target", "comfy.model_detection")]
-    assert verify_ownership(policy, uses) == {
-        "host import target comfy.model_detection": owner
-    }
+    assert (
+        verify_ownership(policy, uses)["host import target comfy.model_detection"].owner
+        == owner
+    )
     for snippet in (
         "from comfy import model_detection as impl",
         "from comfy.model_detection import detect_unet_config",
@@ -111,7 +114,16 @@ def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
         assert f"use {owner}" in str(failure.value)
     with pytest.raises(ValueError, match="no longer implements"):
         verify_ownership(policy, [])
-    policy.write_text(policy.read_text(encoding="utf-8") * 2, encoding="utf-8")
+    original = policy.read_text(encoding="utf-8")
+    policy.write_text(
+        original.replace(
+            "test_cube_output_uses_comfy_execution_context", "test_deleted_fixture"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Missing executable compatibility fixtures"):
+        verify_ownership(policy, uses)
+    policy.write_text(original * 2, encoding="utf-8")
     with pytest.raises(ValueError, match="repeated host interaction"):
         verify_ownership(policy, uses)
 
@@ -125,7 +137,8 @@ def test_private_host_members_cannot_gain_a_new_or_grandfathered_caller(
         'protected_kinds=["host private member"]\n'
         '[[interaction]]\nname="links"\nowner="links.ts"\n'
         'dependencies=["host private member _links"]\n'
-        '[legacy]\n"host private member _nodes"=["cards.ts"]\n'
+        + _FIXTURE
+        + '[legacy]\n"host private member _nodes"=["cards.ts"]\n'
     )
     policy.write_text(base, encoding="utf-8")
     owner = Touch("links.ts", 2, "host private member", "_links")
@@ -137,10 +150,110 @@ def test_private_host_members_cannot_gain_a_new_or_grandfathered_caller(
         )
     with pytest.raises(ValueError, match="retired legacy"):
         verify_ownership(policy, [owner])
+    observed = frozenset({"host private member _links", "host private member _nodes"})
     with pytest.raises(ValueError, match="New legacy"):
-        check_legacy_growth(base.replace('["cards.ts"]', '["cards.ts","new.ts"]'), base)
-    check_legacy_growth(base.partition("[legacy]")[0], base)
+        check_legacy_growth(
+            base.replace('["cards.ts"]', '["cards.ts","new.ts"]'), base, observed
+        )
+    check_legacy_growth(base.partition("[legacy]")[0], base, observed)
     with pytest.raises(ValueError, match="Removed Comfy ownership"):
         check_legacy_growth(
-            base.replace('protected_kinds=["host private member"]', ""), base
+            base.replace('protected_kinds=["host private member"]', ""), base, observed
         )
+
+
+def test_native_private_keys_resolve_through_reflection_and_key_aliases(
+    tmp_path: Path,
+) -> None:
+    """Identify native access at the caller even when TypeScript aliases a reflection API."""
+    frontend = tmp_path / "frontend"
+    types = frontend / "comfyui/ui/types"
+    types.mkdir(parents=True)
+    (types / "graph.ts").write_text(
+        "export interface ComfyGraph { _nodes?: unknown[]; _links?: object }",
+        encoding="utf-8",
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"target":"ES2022","strict":true},"include":["frontend"]}',
+        encoding="utf-8",
+    )
+    (frontend / "consumer.ts").write_text(
+        "declare const root: Record<string, unknown>;\n"
+        "declare const key: '_nodes' | '_links';\n"
+        "const read = Reflect.get;\n"
+        "read(root, '_nodes');\n"
+        "Object.hasOwn(root, '_links');\n"
+        "key in root;\n"
+        "root[key];\n"
+        "const { [key]: value } = root;\n"
+        "const unrelated = { get(_: object, label: string) { return label; } };\n"
+        "unrelated.get(root, '_nodes');\n",
+        encoding="utf-8",
+    )
+    result = subprocess.check_output(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        input="[]",
+        cwd=tmp_path,
+        encoding="utf-8",
+    )
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host private member"
+    } == {
+        (4, "_nodes"),
+        (5, "_links"),
+        *((line, key) for line in (6, 7, 8) for key in ("_nodes", "_links")),
+    }
+
+
+def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:
+    """Keep explicitly registered selectors protected even outside a guarded source category."""
+    base = (
+        '[[interaction]]\nname="actions"\nowner="Toolbar.ts"\n'
+        'dependencies=["ARIA landmark Workflow actions","host selector or token .actionbar-container"]\n'
+    )
+    changed = base.replace('"ARIA landmark Workflow actions",', "")
+    landmark = "ARIA landmark Workflow actions"
+    with pytest.raises(ValueError, match="Removed owner of active"):
+        check_legacy_growth(changed, base, frozenset({landmark}))
+    check_legacy_growth(changed, base, frozenset())
+    check_legacy_growth(
+        base.replace("Toolbar.ts", "ComfyToolbar.ts"), base, frozenset({landmark})
+    )
+
+
+def test_host_module_prerequisite_is_scoped_to_the_owner_and_its_operation(
+    tmp_path: Path,
+) -> None:
+    """Sharing a module name cannot grant another caller its directory operation."""
+    policy = tmp_path / "ownership.toml"
+    policy.write_text(
+        'protected_kinds=["host import target","host directory getter"]\n'
+        '[[interaction]]\nname="media"\nowner="owner.py"\nhost_modules=["folder_paths"]\n'
+        'dependencies=["host directory getter get_temp_directory"]\n' + _FIXTURE,
+        encoding="utf-8",
+    )
+    module = Touch("owner.py", 1, "host import target", "folder_paths")
+    directory = Touch("owner.py", 2, "host directory getter", "get_temp_directory")
+    verify_ownership(policy, [module, directory])
+    for snippet in (
+        "import folder_paths as folders\nfolders.get_temp_directory()",
+        "from folder_paths import get_temp_directory as folder",
+        'getter = "get_temp_directory"\ngetattr(registry, getter)()',
+    ):
+        added = tmp_path / "feature.py"
+        added.write_text(snippet, encoding="utf-8")
+        with pytest.raises(ValueError, match="use owner.py"):
+            verify_ownership(policy, [module, directory, *backend(str(added))])
+    with pytest.raises(ValueError, match="requires a declared"):
+        verify_ownership(
+            policy,
+            [module, directory, Touch("new.py", 1, module.kind, module.assumption)],
+        )
+    with pytest.raises(ValueError, match="unused prerequisite"):
+        verify_ownership(policy, [directory])

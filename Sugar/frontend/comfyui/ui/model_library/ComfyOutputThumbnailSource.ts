@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt completed Comfy outputs to the shared model-thumbnail choice contract. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ModelOutputThumbnailChoice, ModelOutputThumbnails } from './ModelOutputThumbnails.js';
@@ -92,7 +93,9 @@ export class ComfyOutputThumbnailSource implements ModelOutputThumbnails {
       if (!next || !isRecord(next.graph) || next.ancestors.has(next.graph) || next.path.length > 32)
         continue;
       const ancestors = new Set([...next.ancestors, next.graph]);
-      const nodes = Array.isArray(next.graph._nodes) ? next.graph._nodes : next.graph.nodes;
+      const nodes = hasNativeGraphNodes(next.graph)
+        ? nativeGraphNodes(next.graph)
+        : next.graph.nodes;
       if (!Array.isArray(nodes)) continue;
       for (const node of nodes) {
         if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))

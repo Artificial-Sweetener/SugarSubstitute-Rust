@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own masonry layout rules and workspace stacking independently of renderer appearance. */
+import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
 import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { MASONRY_SURFACE_Z_INDEX } from '../../core/OverlayStacking.js';
@@ -36,8 +37,6 @@ export const MASONRY_HIDES_ATTRIBUTE = 'data-sc-masonry-hides';
 /** Marks one element whose whole subtree takes no pointer input while a masonry is mounted. */
 export const MASONRY_STILLS_ATTRIBUTE = 'data-sc-masonry-stills';
 const MOUNTED_HIDES = '[data-testid="selection-toolbox"]';
-/** The graph's own navigation chrome: stilled under a mounted masonry, hidden once it rests. */
-const MOUNTED_STILLS = '[aria-label="Canvas Toolbar"], .minimap-main-container';
 /** Set or clear `attribute` on `element` only when that changes it. */
 function mark(element, attribute, value) {
     if (element.getAttribute(attribute) === value)
@@ -58,7 +57,7 @@ function markChrome(scope, mounted) {
     }
     for (const element of scope.querySelectorAll(MOUNTED_HIDES))
         markHidden(element);
-    for (const element of scope.querySelectorAll(MOUNTED_STILLS))
+    for (const element of scope.querySelectorAll(COMFY_CANVAS_NAVIGATION))
         mark(element, MASONRY_STILLS_ATTRIBUTE, '');
 }
 /** Hide a selection toolbox and, where the container holds it in a wrapper, that wrapper. */
@@ -88,13 +87,13 @@ export function markMasonryMounted(surface) {
     }
     if (watching)
         return;
-    lateChrome.set(root, new HostSurfaceObserver(root, `${MOUNTED_HIDES}, ${MOUNTED_STILLS}`, (changes) => {
+    lateChrome.set(root, new HostSurfaceObserver(root, `${MOUNTED_HIDES}, ${COMFY_CANVAS_NAVIGATION}`, (changes) => {
         for (const change of changes) {
             if (change.kind !== 'mounted')
                 continue;
             if (change.element.matches(MOUNTED_HIDES))
                 markHidden(change.element);
-            if (change.element.matches(MOUNTED_STILLS))
+            if (change.element.matches(COMFY_CANVAS_NAVIGATION))
                 mark(change.element, MASONRY_STILLS_ATTRIBUTE, '');
         }
     }, { exclude: '.sugarcubes-workflow-masonry' }));
@@ -178,11 +177,11 @@ export function markMasonryGraphChromeHidden(root, hidden) {
             element.removeAttribute(MASONRY_HIDES_ATTRIBUTE);
         return;
     }
-    for (const element of root.querySelectorAll(MOUNTED_STILLS))
+    for (const element of root.querySelectorAll(COMFY_CANVAS_NAVIGATION))
         mark(element, MASONRY_HIDES_ATTRIBUTE, 'graph-chrome');
     if (watching)
         return;
-    lateHiddenChrome.set(root, new HostSurfaceObserver(root, MOUNTED_STILLS, (changes) => {
+    lateHiddenChrome.set(root, new HostSurfaceObserver(root, COMFY_CANVAS_NAVIGATION, (changes) => {
         for (const change of changes)
             if (change.kind === 'mounted')
                 mark(change.element, MASONRY_HIDES_ATTRIBUTE, 'graph-chrome');

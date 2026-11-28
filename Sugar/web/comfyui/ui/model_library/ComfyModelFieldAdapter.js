@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native Comfy dropdowns through their own reactive value and callback path. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents } from '../surface/ComfyVueTree.js';
 import { readNativeWidgetOrigins } from '../surface/NativeWidgetOrigins.js';
@@ -35,7 +36,7 @@ export function readComfyModelFields(root, snapshot, nodes = new ComfyNodeVNodeI
     const fields = [];
     const selects = new Set(findVueComponents(nodeVNode, 'WidgetSelectDefault'));
     for (const widgetRoot of root.querySelectorAll('.sugarcubes-native-widget')) {
-        if (widgetRoot.closest('.lg-node') !== root)
+        if (widgetRoot.closest(COMFY_NODE_CARD) !== root)
             continue;
         const mounted = readNativeWidgetMount(widgetRoot);
         if (mounted)
@@ -58,7 +59,7 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
     const native = elementOf(vnode);
     const trigger = native?.querySelector('[data-testid="widget-select-default-trigger"]');
     const anchor = trigger?.closest('[data-capture-wheel]');
-    if (!anchor || anchor.closest('.lg-node') !== root || typeof widget.name !== 'string')
+    if (!anchor || anchor.closest(COMFY_NODE_CARD) !== root || typeof widget.name !== 'string')
         return null;
     if (!Array.isArray(options.values) ||
         options.values.some((value) => typeof value !== 'string'))

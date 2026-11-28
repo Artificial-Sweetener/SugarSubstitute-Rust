@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect native graph membership/exposure changes without serializing scoped value updates. */
 
+import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 
 interface NodeFact {
@@ -33,7 +34,7 @@ export class CanvasGraphSourceTopology {
 
   /** Capture existing native handles at an explicit discovery boundary. */
   constructor(private readonly graph: UnknownRecord) {
-    this.#nodes = nodes(graph)
+    this.#nodes = getGraphNodes(graph)
       .filter(isRecord)
       .map((node) => ({
         handle: node,
@@ -48,7 +49,7 @@ export class CanvasGraphSourceTopology {
 
   /** Recognize undo, exposure and instance replacement through a generic graph completion callback. */
   changed(): boolean {
-    const current = nodes(this.graph).filter(isRecord);
+    const current = getGraphNodes(this.graph).filter(isRecord);
     const outputs: readonly unknown[] = Array.isArray(this.graph.outputs) ? this.graph.outputs : [];
     return (
       current.length !== this.#nodes.length ||
@@ -69,9 +70,4 @@ export class CanvasGraphSourceTopology {
       outputs.some((output, index) => output !== this.#outputs[index])
     );
   }
-}
-
-/** Read a native node list without traversing nested graphs or invoking serialization. */
-function nodes(graph: UnknownRecord): readonly unknown[] {
-  return Array.isArray(graph._nodes) ? graph._nodes : Array.isArray(graph.nodes) ? graph.nodes : [];
 }

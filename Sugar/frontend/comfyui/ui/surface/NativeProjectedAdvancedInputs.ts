@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind Comfy's advanced footer to the exact projected node and its native disclosure owner. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../types/graph.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import type { NativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
@@ -61,7 +62,7 @@ export class NativeProjectedAdvancedInputs {
     this.#node = node;
     this.#control = nativeAdvancedInputControl(node, () => {
       refresh();
-      const root = target.querySelector<HTMLElement>('.lg-node');
+      const root = target.querySelector<HTMLElement>(COMFY_NODE_CARD);
       if (root) prepareNativePresentation(root);
     });
     if (this.#control)

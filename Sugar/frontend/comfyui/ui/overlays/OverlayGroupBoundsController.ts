@@ -17,6 +17,7 @@
  * Own managed-group drag capture and canonical bounds commits.
  */
 
+import { graphGroupCollection } from '../graph/GraphQuery.js';
 import { readGroupBounds } from '../graph/Bounds.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 import { isRecord } from '../types/common.js';
@@ -95,7 +96,7 @@ export class OverlayGroupBoundsController {
   }
 
   readManagedGroupEntries(graph: ComfyGraph | null | undefined): ManagedGroupEntry[] {
-    const groups = Array.isArray(graph?._groups) ? graph._groups : graph?.groups || [];
+    const groups = graphGroupCollection(graph) || [];
     const entries: ManagedGroupEntry[] = [];
     for (const group of groups) {
       const metadata = readManagedMetadata(group);

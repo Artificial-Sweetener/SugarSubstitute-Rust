@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore renderer-safe internal layouts when a native Cube editor mounts. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { applyMeasuredNodeGeometry } from '../../geometry/ComfyInstanceGeometry.js';
 import { hasMountedNodePresentation } from '../../geometry/ComfyNodeGeometry.js';
 import { isRecord } from '../../types/common.js';
@@ -124,7 +125,7 @@ export class NativeCubeGeometryCoordinator {
         if (!cube || !readNativeCubeAuthoredLayout(cube.subgraph))
             return null;
         const nodes = new Map();
-        for (const node of cube.subgraph._nodes) {
+        for (const node of nativeGraphNodes(cube.subgraph)) {
             const symbol = isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
                 ? node.properties.sugarcubes_symbol.trim()
                 : '';

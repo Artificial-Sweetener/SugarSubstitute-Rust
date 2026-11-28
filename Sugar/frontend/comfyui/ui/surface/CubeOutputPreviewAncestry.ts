@@ -17,7 +17,7 @@
 /** Resolve upstream nodes that may publish a live preview for one Cube output. */
 
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 
@@ -33,7 +33,7 @@ export function upstreamPreviewLocatorLayers(
 ): readonly (readonly string[])[] {
   const graph = findContainingGraph(cube.subgraph, outputNode);
   if (!graph) return [];
-  const nodesById = new Map(graph._nodes.map((node) => [String(node.id), node]));
+  const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(node.id), node]));
   const links = buildLinkIndex(graph);
   const visited = new Set<string>([String(outputNode.id)]);
   let frontier = [String(outputNode.id)];
@@ -61,10 +61,10 @@ export function upstreamPreviewLocatorLayers(
 
 /** Find the nested graph that directly owns one output-boundary source node. */
 function findContainingGraph(graph: PreviewGraph, target: ComfyNode): PreviewGraph | null {
-  if (graph._nodes.includes(target)) return graph;
-  for (const node of graph._nodes) {
+  if (nativeGraphNodes(graph).includes(target)) return graph;
+  for (const node of nativeGraphNodes(graph)) {
     const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
-    if (!subgraph || !Array.isArray(subgraph._nodes)) continue;
+    if (!subgraph || !hasNativeGraphNodes(subgraph)) continue;
     const found = findContainingGraph(subgraph as unknown as PreviewGraph, target);
     if (found) return found;
   }

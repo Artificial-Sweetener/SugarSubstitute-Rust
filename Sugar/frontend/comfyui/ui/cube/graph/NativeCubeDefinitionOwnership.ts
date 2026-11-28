@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give each Cube exclusive native definitions so editable values have one instance owner. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
@@ -64,7 +65,7 @@ export class NativeCubeDefinitionOwnership {
         }
       }
       owners.set(definition, owner);
-      for (const child of definition._nodes) visit(child, owner);
+      for (const child of nativeGraphNodes(definition)) visit(child, owner);
     };
     try {
       for (const cube of cubes) visit(cube, cube);

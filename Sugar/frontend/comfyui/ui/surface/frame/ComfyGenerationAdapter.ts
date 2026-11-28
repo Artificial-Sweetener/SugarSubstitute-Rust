@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
-import { COMFY_ACTION_BAR, findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
+import {
+  COMFY_CANCEL_CURRENT_RUN,
+  COMFY_ACTION_BAR,
+  findComfyActionBar,
+} from '../../core/ComfyToolbarLandmarks.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 
@@ -63,9 +67,7 @@ export class ComfyGenerationAdapter {
     const native = findComfyActionBar(this.document);
     const group = native?.querySelector<HTMLElement>('.queue-button-group');
     const run = group?.querySelector<HTMLButtonElement>('button');
-    const cancel = native?.querySelector<HTMLButtonElement>(
-      'button[aria-label="Cancel current run"]',
-    );
+    const cancel = native?.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
     const batch = native?.querySelector<HTMLElement>('.batch-count');
     const settings = this.#settings();
     const ready = settings !== null && this.#commands() !== null;

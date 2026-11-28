@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore extracted legacy Cube records through Comfy's native subgraph loader. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { rebindSubgraphWidgetValues } from '../../graph/SubgraphWidgetValueRebinder.js';
 /** Own native graph creation for one already-extracted legacy Cube plan. */
@@ -31,12 +32,12 @@ export class LegacyCubeGraphBuilder {
         rebindSubgraphWidgetValues(definition, (type) => (type ? this.#host.createNode(type) : null));
         const subgraph = this.#host.rootGraph.createSubgraph(definition);
         subgraph.configure(definition);
-        if (subgraph._nodes.length !== plan.nodes.length) {
-            throw new Error(`Comfy restored ${subgraph._nodes.length} of ${plan.nodes.length} internal nodes.`);
+        if (nativeGraphNodes(subgraph).length !== plan.nodes.length) {
+            throw new Error(`Comfy restored ${nativeGraphNodes(subgraph).length} of ${plan.nodes.length} internal nodes.`);
         }
         const nodesBySymbol = new Map();
         const warnings = [];
-        for (const node of subgraph._nodes) {
+        for (const node of nativeGraphNodes(subgraph)) {
             const properties = isRecord(node.properties) ? node.properties : {};
             const symbol = readString(properties.sugarcubes_symbol);
             if (symbol)

@@ -17,6 +17,9 @@
 
 from __future__ import annotations
 
+from ..comfy.image_metadata import preview_metadata_reader
+from ..comfy.media_directories import ComfyMediaDirectories
+
 import logging
 import os
 import random
@@ -68,13 +71,12 @@ def _save_preview_images(
     """Save images through Comfy's output or temporary image conventions."""
 
     import folder_paths
-    from comfy.cli_args import args
+
+    metadata_enabled = preview_metadata_reader()
     from PIL.PngImagePlugin import PngInfo
 
-    output_dir = (
-        folder_paths.get_output_directory()
-        if save_outputs
-        else folder_paths.get_temp_directory()
+    output_dir = ComfyMediaDirectories(folder_paths).artifact_root(
+        persistent=save_outputs
     )
     output_type: Literal["temp", "output"] = "output" if save_outputs else "temp"
     filename_prefix = ("SugarCubes_" if save_outputs else "ComfyUI_temp_") + "".join(
@@ -91,7 +93,7 @@ def _save_preview_images(
     ui_images: list[dict[str, object]] = []
     artifacts: list[CubeOutputArtifact] = []
     for batch_number, pil_image in enumerate(iter_tensor_images(images)):
-        metadata = None if args.disable_metadata else PngInfo()
+        metadata = PngInfo() if metadata_enabled() else None
         filename_with_batch_num = filename.replace("%batch_num%", str(batch_number))
         file_name = f"{filename_with_batch_num}_{counter:05}_.png"
         pil_image.save(

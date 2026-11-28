@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's active node renderer from its authoritative host setting. */
+import { COMFY_IDENTIFIED_NODE_CARD } from './ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 /** Comfy's own setting selecting its Vue node renderer. */
 export const VUE_NODES_SETTING_ID = 'Comfy.VueNodes.Enabled';
@@ -29,7 +30,7 @@ export function resolveComfyRendererMode(app, liteGraph, documentRef) {
         if (typeof enabled === 'boolean')
             return enabled ? 'vue' : 'litegraph';
     }
-    if (documentRef?.querySelector('.lg-node[data-node-id]'))
+    if (documentRef?.querySelector(COMFY_IDENTIFIED_NODE_CARD))
         return 'vue';
     const liteGraphRecord = isRecord(liteGraph) ? liteGraph : {};
     return liteGraphRecord.vueNodesMode === true ? 'vue' : 'litegraph';

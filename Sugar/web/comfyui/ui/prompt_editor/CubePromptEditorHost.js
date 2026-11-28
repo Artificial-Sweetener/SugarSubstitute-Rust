@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { PromptWidgetBinding } from './PromptWidgetBinding.js';
 import { ComfyCanvasEditorKeyBoundary } from './ComfyCanvasEditorKeyBoundary.js';
 import { preparePromptLoraCatalog, promptLoraMediaRevision, promptLoraModel, promptLoraName, } from './PromptLoraCatalog.js';
@@ -413,7 +430,7 @@ function belongsToGraph(node) {
     const graph = node.graph;
     if (!graph)
         return false;
-    const nodes = graph._nodes ?? graph.nodes;
+    const nodes = preferredGraphNodes(graph);
     return !Array.isArray(nodes) || nodes.includes(node);
 }
 /** Keep late detached, inert or input-held preparations from taking a connected interactive editor. */

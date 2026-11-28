@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify retained presentation cards for the shared graph-to-masonry transition. */
 
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+
 /** Pair an owned card with its retained native graph source without copying either presentation. */
 export function identifyMasonrySupplement(
   card: HTMLElement,
@@ -45,7 +47,7 @@ export function masonrySupplementCards(
 export function masonrySupplementSources(root: HTMLElement): Map<string, HTMLElement> {
   const sources = new Map<string, HTMLElement>();
   for (const source of root.querySelectorAll<HTMLElement>('[data-sc-masonry-supplement-source]')) {
-    const node = source.closest<HTMLElement>('.lg-node');
+    const node = source.closest<HTMLElement>(COMFY_NODE_CARD);
     const id = source.dataset.scMasonrySupplementSource;
     if (node && id) sources.set(id, node);
   }

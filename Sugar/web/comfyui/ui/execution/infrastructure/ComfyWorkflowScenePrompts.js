@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue one Comfy prompt per authored prompt scene through the existing submission ownership. */
+import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { cubeFacePromptRole } from '../../surface/CubeFacePromptPolicy.js';
 import { planWorkflowScenes, } from '../application/WorkflowScenePlan.js';
@@ -98,7 +99,7 @@ export function queuedPromptFields(root, output) {
     const visit = (graph, prefix, seen) => {
         if (prefix.length > 32 || seen.has(graph))
             return;
-        for (const node of graph._nodes ?? graph.nodes ?? []) {
+        for (const node of preferredGraphNodes(graph) ?? []) {
             if (node.id === undefined || node.id === null)
                 continue;
             const segments = [...prefix, String(node.id)];

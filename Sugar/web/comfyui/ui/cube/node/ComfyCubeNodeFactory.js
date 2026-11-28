@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
+import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeKind } from '../CubeKind.js';
 import { isRecord } from '../../types/common.js';
 import { initializePromotedWidgetIdentity } from './PromotedWidgetIdentityInitializer.js';
@@ -147,7 +148,7 @@ function isNativeSubgraph(value) {
     return (isRecord(value) &&
         typeof value.id === 'string' &&
         typeof value.name === 'string' &&
-        Array.isArray(value._nodes) &&
+        hasNativeGraphNodes(value) &&
         Array.isArray(value.inputs) &&
         Array.isArray(value.outputs));
 }

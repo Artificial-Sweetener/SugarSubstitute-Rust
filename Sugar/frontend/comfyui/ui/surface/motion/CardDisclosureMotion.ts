@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Animate native card disclosure with clipped height, retaining content until closing completes. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { surfaceMotion } from '../appearance/SurfaceMotionTokens.js';
 import { publishDisclosureHeight } from './DisclosureLayout.js';
 
@@ -60,8 +61,8 @@ export class CardDisclosureMotion {
     const desired = !(sameOwner ? (this.#desired ?? collapsed) : collapsed);
     const from = geometry?.fromHeight ?? height(this.#target);
     const previousRoot =
-      this.#target.querySelector<HTMLElement>('.lg-node') ??
-      this.#target.closest<HTMLElement>('.lg-node');
+      this.#target.querySelector<HTMLElement>(COMFY_NODE_CARD) ??
+      this.#target.closest<HTMLElement>(COMFY_NODE_CARD);
     const canAnimate = previousRoot !== null && this.#canAnimate(previousRoot);
     if (!sameOwner && this.#desired !== null) this.#apply?.(this.#desired);
     this.#animation?.cancel();
@@ -70,8 +71,8 @@ export class CardDisclosureMotion {
     this.#apply = apply;
     this.#owner = owner;
     const root =
-      this.#target.querySelector<HTMLElement>('.lg-node') ??
-      this.#target.closest<HTMLElement>('.lg-node');
+      this.#target.querySelector<HTMLElement>(COMFY_NODE_CARD) ??
+      this.#target.closest<HTMLElement>(COMFY_NODE_CARD);
     if (!root || !canAnimate) {
       apply(desired);
       this.#release();
@@ -101,7 +102,7 @@ export class CardDisclosureMotion {
     const from = geometry?.fromHeight ?? height(this.#target);
     this.#animation?.cancel();
     this.#animation = null;
-    const root = this.#target.querySelector<HTMLElement>('.lg-node');
+    const root = this.#target.querySelector<HTMLElement>(COMFY_NODE_CARD);
     if (!root || !this.#canAnimate(root, true)) {
       try {
         apply();
@@ -122,7 +123,7 @@ export class CardDisclosureMotion {
       if (this.#revision !== revision) return;
       const to =
         geometry?.expandedHeight?.() ??
-        height(this.#target.querySelector<HTMLElement>('.lg-node') ?? root);
+        height(this.#target.querySelector<HTMLElement>(COMFY_NODE_CARD) ?? root);
       if (Math.abs(to - from) < 0.5) {
         this.#release();
         return;

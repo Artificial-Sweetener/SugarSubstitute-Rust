@@ -17,29 +17,40 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
 import { isRecord } from '../types/common.js';
+/** Return the backing value without copying it or invoking graph serialization. */
+export function nativeGraphNodes(graph) {
+    return graph?._nodes;
+}
+/** Check the private node array required by live native graph operations. */
+export function hasNativeGraphNodes(graph) {
+    return Array.isArray(nativeGraphNodes(graph));
+}
+/** Choose the private collection when supplied, including an explicitly empty array. */
+export function preferredGraphNodes(graph) {
+    return nativeGraphNodes(graph) ?? graph?.nodes;
+}
 /**
  * Get graph nodes.
  */
 export function getGraphNodes(graph) {
     if (!isRecord(graph))
         return [];
-    if (Array.isArray(graph._nodes))
-        return graph._nodes;
+    if (hasNativeGraphNodes(graph))
+        return nativeGraphNodes(graph);
     if (Array.isArray(graph.nodes))
         return graph.nodes;
     return [];
 }
-/**
- * Get graph groups.
- */
+/** Read Comfy's live group array first and otherwise return its public collection as supplied. */
+export function graphGroupCollection(graph) {
+    return Array.isArray(graph?._groups) ? graph._groups : graph?.groups;
+}
+/** Read the native or public group array from an untrusted host value. */
 export function getGraphGroups(graph) {
     if (!isRecord(graph))
         return [];
-    if (Array.isArray(graph._groups))
-        return graph._groups;
-    if (Array.isArray(graph.groups))
-        return graph.groups;
-    return [];
+    const groups = graphGroupCollection(graph);
+    return Array.isArray(groups) ? groups : [];
 }
 function normalizeLinkId(value) {
     if (typeof value === 'number' && Number.isFinite(value)) {

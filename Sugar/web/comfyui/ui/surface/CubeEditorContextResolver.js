@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 /** Own graph traversal and operand classification for Cube-aware host integration. */
@@ -56,9 +57,9 @@ function findGraphPath(graph, target, visited = new Set()) {
     if (visited.has(graph))
         return null;
     visited.add(graph);
-    if (!isRecord(graph) || !Array.isArray(graph._nodes))
+    if (!isRecord(graph) || !hasNativeGraphNodes(graph))
         return null;
-    for (const node of graph._nodes) {
+    for (const node of nativeGraphNodes(graph)) {
         if (!isNativeSubgraphNode(node) || !isRecord(node.subgraph))
             continue;
         const nestedPath = findGraphPath(node.subgraph, target, visited);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reversible model-picker mounts independently of theme and layout preferences. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { ModelDetectorDialog } from './ModelDetectorDialog.js';
 import { ModelPickerSession } from './ModelPickerSession.js';
 import { ModelMenu } from './ModelMenu.js';
@@ -109,7 +110,7 @@ export class ModelPickerHost {
                 },
             ],
         });
-        this.#observer = new HostSurfaceObserver(this.#options.document.body, '.lg-node,.sc-model-popup', (changes) => {
+        this.#observer = new HostSurfaceObserver(this.#options.document.body, `${COMFY_NODE_CARD},.sc-model-popup`, (changes) => {
             if (!this.#active)
                 return;
             for (const { element, kind } of changes) {
@@ -328,12 +329,12 @@ export class ModelPickerHost {
     }
     /** Discover only affected native cards and newly attached projected-card mounts. */
     #queue(element) {
-        const root = element.closest('.lg-node');
+        const root = element.closest(COMFY_NODE_CARD);
         if (root)
             this.#dirty.add(root);
-        for (const card of element.querySelectorAll('.lg-node'))
+        for (const card of element.querySelectorAll(COMFY_NODE_CARD))
             this.#dirty.add(card);
-        if (element.matches('.lg-node'))
+        if (element.matches(COMFY_NODE_CARD))
             this.#dirty.add(element);
     }
     /** Coalesce DOM discovery, preserving existing mounts and releasing removed controls. */

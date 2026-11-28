@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Cube affordance intents to existing application and domain owners. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isDraftCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readCubeNodeAuthoringCandidate } from '../cube/node/CubeNodeAuthoringCandidate.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
@@ -89,7 +90,7 @@ export class CubeHostAffordanceController {
             return true;
         this.#prepareGraphClear();
         const graph = requireMutableGraph(context.node.subgraph);
-        for (const node of [...graph._nodes])
+        for (const node of [...nativeGraphNodes(graph)])
             graph.remove(node);
         runtime.nodes.changed(context.node);
         this.#markGraphDirty();
@@ -124,7 +125,7 @@ function readIdentityString(node, key) {
 /** Validate native graph removal before a confirmed clear operation. */
 function requireMutableGraph(value) {
     const graph = value;
-    if (!Array.isArray(graph._nodes) || typeof graph.remove !== 'function') {
+    if (!hasNativeGraphNodes(graph) || typeof graph.remove !== 'function') {
         throw new TypeError('The active Cube implementation cannot be cleared safely.');
     }
     return graph;

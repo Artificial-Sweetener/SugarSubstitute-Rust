@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
 
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
 import { isRecord } from '../../types/common.js';
@@ -96,7 +97,7 @@ function transferSurfaceState(
 /** Index internal nodes by their durable Cube symbol. */
 function indexNodesBySymbol(node: CubeNode): Map<string, NativeGraphNode> {
   const indexed = new Map<string, NativeGraphNode>();
-  for (const internal of node.subgraph._nodes) {
+  for (const internal of nativeGraphNodes(node.subgraph)) {
     const symbol = isRecord(internal.properties)
       ? readString(internal.properties.sugarcubes_symbol)
       : '';

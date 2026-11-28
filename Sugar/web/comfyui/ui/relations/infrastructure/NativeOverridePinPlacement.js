@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the existing override menu with the native title bar in either graph renderer. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 /** Translate settled host title geometry into the DOM widget's local coordinates. */
 export function placeNativeOverridePin(root, node, app, runtime) {
@@ -24,7 +25,7 @@ export function placeNativeOverridePin(root, node, app, runtime) {
     if (!pin || root.offsetWidth <= 0 || bounds.width <= 0)
         return;
     const scale = bounds.width / root.offsetWidth;
-    const header = root.closest('.lg-node')?.querySelector('.lg-node-header');
+    const header = root.closest(COMFY_NODE_CARD)?.querySelector('.lg-node-header');
     let center;
     let right;
     if (header) {

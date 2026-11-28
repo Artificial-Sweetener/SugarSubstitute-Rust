@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { upstreamPreviewLocatorLayers } from './CubeOutputPreviewAncestry.js';
 import { canvasRevealTarget } from '../output_canvas/domain/CanvasReveal.js';
@@ -181,7 +181,7 @@ function resolveOutputNode(cube, slot) {
  * root-to-leaf SubgraphNode path.
  */
 function appendLocatedNodes(graph, executionPath, located) {
-    for (const node of graph._nodes) {
+    for (const node of nativeGraphNodes(graph)) {
         const localNodeId = String(node.id ?? '');
         if (!localNodeId)
             continue;
@@ -189,7 +189,7 @@ function appendLocatedNodes(graph, executionPath, located) {
         const locator = nodePath.map(String).join(':');
         located.push({ node, locator });
         const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
-        if (subgraph && Array.isArray(subgraph._nodes)) {
+        if (subgraph && hasNativeGraphNodes(subgraph)) {
             appendLocatedNodes(subgraph, nodePath, located);
         }
     }

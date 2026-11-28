@@ -19,6 +19,10 @@ import {
   collectGraphLinks,
   getGraphGroups,
   getGraphNodes,
+  graphGroupCollection,
+  hasNativeGraphNodes,
+  nativeGraphNodes,
+  preferredGraphNodes,
   resolveGraphLink,
 } from '../../../frontend/comfyui/ui/graph/GraphQuery.js';
 import {
@@ -26,7 +30,12 @@ import {
   isPointInBounds,
   readGroupBounds,
   readNodeBounds,
+  writeGroupBounds,
 } from '../../../frontend/comfyui/ui/graph/Bounds.js';
+import {
+  nativeSubgraphDefinitions,
+  registeredSubgraphDefinitions,
+} from '../../../frontend/comfyui/ui/graph/ComfySubgraphDefinitions.js';
 import { readWidgetValue, writeWidgetValue } from '../../../frontend/comfyui/ui/graph/Markers.js';
 import { coerceVec2, readVector2 } from '../../../frontend/comfyui/ui/graph/VectorUtils.js';
 import {
@@ -37,6 +46,62 @@ import {
 import { resolveInstanceDisplayName } from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
 
 describe('graph helpers', () => {
+  test('live subgraphs retain their own array identity and can require the native collection', () => {
+    const native = [{ id: 7 }];
+    const graph = { _nodes: native, nodes: [{ id: 8 }] };
+    expect(nativeGraphNodes(graph)).toBe(native);
+    expect(hasNativeGraphNodes(graph)).toBe(true);
+    expect(preferredGraphNodes(graph)).toBe(native);
+    expect(getGraphNodes(graph)).toBe(native);
+    const publicOnly = { nodes: graph.nodes };
+    expect(hasNativeGraphNodes({ ...publicOnly, _nodes: undefined })).toBe(false);
+    expect(preferredGraphNodes(publicOnly)).toBe(graph.nodes);
+    const empty = { ...graph, _nodes: [] };
+    expect(preferredGraphNodes(empty)).toBe(empty._nodes);
+    expect(getGraphNodes(empty)).toBe(empty._nodes);
+    const malformed = { ...graph, _nodes: false };
+    expect(preferredGraphNodes<unknown>(malformed)).toBe(false);
+    expect(getGraphNodes(malformed)).toBe(graph.nodes);
+    expect(nativeGraphNodes(null)).toBeUndefined();
+  });
+  test('widget restoration prefers the public registry while traversal sees the backing map', () => {
+    const backing = new Map([[1, 'saved instance']]);
+    const exposed = new Map();
+    const graph = { _subgraphs: backing, subgraphs: exposed };
+    expect(nativeSubgraphDefinitions(graph)).toBe(backing);
+    expect(registeredSubgraphDefinitions(graph)).toBe(exposed);
+    expect(registeredSubgraphDefinitions({ _subgraphs: backing, subgraphs: {} })).toBeNull();
+    expect(registeredSubgraphDefinitions({ _subgraphs: backing, subgraphs: null })).toBe(backing);
+    expect(nativeSubgraphDefinitions({ subgraphs: exposed })).toBeNull();
+  });
+
+  test('group overlays retain the selected host collection and its validation policy', () => {
+    const native: unknown[] = [];
+    const publicGroups = [{ id: 10 }];
+    expect(getGraphGroups({ _groups: native, groups: publicGroups })).toBe(native);
+    expect(getGraphGroups({ _groups: false, groups: publicGroups })).toBe(publicGroups);
+    expect(graphGroupCollection({ groups: 'invalid' })).toBe('invalid');
+    expect(getGraphGroups({ groups: 'invalid' })).toEqual([]);
+  });
+
+  test('group resizing preserves host buffer references and updates each coordinate', () => {
+    const pos = new Float32Array([1, 2]);
+    const size = [3, 4];
+    const bounding = new Float32Array([1, 2, 3, 4]);
+    const group = { pos, size, _bounding: bounding };
+    const rect = { x: 10, y: 20, w: 30, h: 40 };
+    writeGroupBounds(group, rect);
+    expect(group.pos).toBe(pos);
+    expect(group.size).toBe(size);
+    expect(group._bounding).toBe(bounding);
+    expect(Array.from(pos)).toEqual([10, 20]);
+    expect(size).toEqual([30, 40]);
+    expect(Array.from(bounding)).toEqual([10, 20, 30, 40]);
+    const missing = { pos: [], size: [] };
+    writeGroupBounds(missing, rect);
+    expect(missing).toEqual({ pos: [10, 20], size: [30, 40] });
+  });
+
   test('link lookup preserves method precedence, exact Map and array IDs, and record keys', () => {
     const link = { id: 0, origin_id: 1 };
     const other = { id: '0', origin_id: 2 };

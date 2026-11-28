@@ -13,14 +13,14 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Return upstream node locators in nearest-first graph-distance layers. */
 export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
     const graph = findContainingGraph(cube.subgraph, outputNode);
     if (!graph)
         return [];
-    const nodesById = new Map(graph._nodes.map((node) => [String(node.id), node]));
+    const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(node.id), node]));
     const links = buildLinkIndex(graph);
     const visited = new Set([String(outputNode.id)]);
     let frontier = [String(outputNode.id)];
@@ -49,11 +49,11 @@ export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
 }
 /** Find the nested graph that directly owns one output-boundary source node. */
 function findContainingGraph(graph, target) {
-    if (graph._nodes.includes(target))
+    if (nativeGraphNodes(graph).includes(target))
         return graph;
-    for (const node of graph._nodes) {
+    for (const node of nativeGraphNodes(graph)) {
         const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
-        if (!subgraph || !Array.isArray(subgraph._nodes))
+        if (!subgraph || !hasNativeGraphNodes(subgraph))
             continue;
         const found = findContainingGraph(subgraph, target);
         if (found)

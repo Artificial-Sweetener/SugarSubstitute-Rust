@@ -19,25 +19,43 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 from pathlib import Path
 
 
-def write_characterizations(
-    root: Path, destination: Path, imports: dict[str, list[str]]
-) -> None:
-    """Give maintainers exact test locations and source descriptions for the indexed assumptions."""
-    paths = sorted({path for files in imports.values() for path in files})
-    typescript = [path for path in paths if path.endswith(".ts")]
-    tests: dict[str, list[dict[str, object]]] = json.loads(
-        subprocess.check_output(
-            ["node", "--import", "tsx", "scripts/compatibility/characterizations.ts"],
-            input=json.dumps(typescript),
-            cwd=root,
-            encoding="utf-8",
+def test_declarations(
+    root: Path, paths: set[str]
+) -> dict[str, list[dict[str, object]]]:
+    """Read actual test declarations and line numbers for compatibility fixture references."""
+    typescript = sorted(path for path in paths if path.endswith(".ts"))
+    tests: dict[str, list[dict[str, object]]] = (
+        json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    "--import",
+                    "tsx",
+                    "scripts/compatibility/characterizations.ts",
+                ],
+                input=json.dumps(typescript),
+                cwd=root,
+                encoding="utf-8",
+            )
         )
+        if typescript
+        else {}
     )
-    for path in paths:
+    for path in sorted(paths):
+        if path.endswith(".rs"):
+            source = (root / path).read_text(encoding="utf-8-sig")
+            tests[path] = [
+                {"title": match[1], "line": 1 + source.count("\n", 0, match.start(1))}
+                for match in re.finditer(
+                    r"(?m)^\s*#\[test\]\s*(?:///[^\n]*\n\s*)*(?:async\s+)?fn\s+(\w+)\s*\(",
+                    source,
+                )
+            ]
         if not path.endswith(".py"):
             continue
         tree = ast.parse((root / path).read_text(encoding="utf-8-sig"))
@@ -51,6 +69,16 @@ def write_characterizations(
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name.startswith("test_")
         ]
+    return tests
+
+
+def write_characterizations(
+    root: Path, destination: Path, imports: dict[str, list[str]]
+) -> None:
+    """Give maintainers exact test locations and source descriptions for the indexed assumptions."""
+    tests = test_declarations(
+        root, {path for files in imports.values() for path in files}
+    )
     destination.write_text(
         json.dumps({"imports": imports, "declarations": tests}, indent=2),
         encoding="utf-8",

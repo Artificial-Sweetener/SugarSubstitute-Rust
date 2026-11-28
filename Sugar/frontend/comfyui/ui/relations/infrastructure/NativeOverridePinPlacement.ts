@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the existing override menu with the native title bar in either graph renderer. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyApplication, ComfyNode } from '../../types/graph.js';
 
@@ -29,7 +30,7 @@ export function placeNativeOverridePin(
   const bounds = root.getBoundingClientRect();
   if (!pin || root.offsetWidth <= 0 || bounds.width <= 0) return;
   const scale = bounds.width / root.offsetWidth;
-  const header = root.closest('.lg-node')?.querySelector<HTMLElement>('.lg-node-header');
+  const header = root.closest(COMFY_NODE_CARD)?.querySelector<HTMLElement>('.lg-node-header');
   let center: number;
   let right: number;
   if (header) {

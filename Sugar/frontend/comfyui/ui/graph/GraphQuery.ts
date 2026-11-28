@@ -26,24 +26,55 @@ export interface LinkIndex {
   links: ComfyLink[];
 }
 
+/** Read Comfy's live node array, preserving the collection identity and missing-value result. */
+export function nativeGraphNodes<T>(graph: { readonly _nodes: T }): T;
+/** Preserve the missing-array result when a graph has only a public collection. */
+export function nativeGraphNodes<T>(
+  graph: { readonly _nodes?: T } | null | undefined,
+): T | undefined;
+/** Return the backing value without copying it or invoking graph serialization. */
+export function nativeGraphNodes<T>(
+  graph: { readonly _nodes?: T } | null | undefined,
+): T | undefined {
+  return graph?._nodes;
+}
+
+/** Check the private node array required by live native graph operations. */
+export function hasNativeGraphNodes<G extends { readonly _nodes?: unknown }>(
+  graph: G | null | undefined,
+): graph is G & { _nodes: unknown[] } {
+  return Array.isArray(nativeGraphNodes(graph));
+}
+
+/** Choose the private collection when supplied, including an explicitly empty array. */
+export function preferredGraphNodes<T>(
+  graph: { _nodes?: T; nodes?: T } | null | undefined,
+): T | undefined {
+  return nativeGraphNodes(graph) ?? graph?.nodes;
+}
+
 /**
  * Get graph nodes.
  */
 export function getGraphNodes(graph: unknown): ComfyNode[] {
   if (!isRecord(graph)) return [];
-  if (Array.isArray(graph._nodes)) return graph._nodes as ComfyNode[];
+  if (hasNativeGraphNodes(graph)) return nativeGraphNodes(graph) as ComfyNode[];
   if (Array.isArray(graph.nodes)) return graph.nodes as ComfyNode[];
   return [];
 }
 
-/**
- * Get graph groups.
- */
+/** Read Comfy's live group array first and otherwise return its public collection as supplied. */
+export function graphGroupCollection<T>(
+  graph: { _groups?: T; groups?: T } | null | undefined,
+): T | undefined {
+  return Array.isArray(graph?._groups) ? graph._groups : graph?.groups;
+}
+
+/** Read the native or public group array from an untrusted host value. */
 export function getGraphGroups(graph: unknown): ComfyGroup[] {
   if (!isRecord(graph)) return [];
-  if (Array.isArray(graph._groups)) return graph._groups as ComfyGroup[];
-  if (Array.isArray(graph.groups)) return graph.groups as ComfyGroup[];
-  return [];
+  const groups = graphGroupCollection<unknown>(graph);
+  return Array.isArray(groups) ? groups : [];
 }
 
 function normalizeLinkId(value: unknown): string {

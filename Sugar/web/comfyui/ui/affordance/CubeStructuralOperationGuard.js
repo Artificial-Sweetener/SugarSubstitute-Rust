@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Guard native structural mutations at graph-instance boundaries. */
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 /** Prevent Comfy convert/unpack implementations from ever receiving a Cube operand. */
@@ -56,9 +57,9 @@ export class CubeStructuralOperationGuard {
         const graph = value;
         if (!this.#originals.has(graph))
             this.#guardGraph(graph);
-        if (!Array.isArray(graph._nodes))
+        if (!hasNativeGraphNodes(graph))
             return;
-        for (const node of graph._nodes) {
+        for (const node of nativeGraphNodes(graph)) {
             if (!isRecord(node) || !isRecord(node.subgraph))
                 continue;
             this.#guardGraphTree(node.subgraph, visited);

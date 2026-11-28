@@ -23,6 +23,8 @@
  * everything beneath a card, lower values let it through in proportion, as in Comfy, which also
  * fades the card itself by the same setting.
  */
+import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { addGraphForegroundPainter } from '../../overlays/GraphForegroundPainters.js';
 import { applyStacking, clearStacking } from './DesktopNodeStacking.js';
@@ -67,7 +69,7 @@ export class DesktopGraphNodeOcclusion {
         let stacked = [];
         const removePainter = addGraphForegroundPainter(canvas, (context) => {
             const graph = isRecord(canvas.graph) ? canvas.graph : null;
-            const nodes = graph && Array.isArray(graph._nodes) ? graph._nodes : [];
+            const nodes = graph && hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : [];
             const strength = occlusionStrength(readSetting(app));
             eraseUnderNodes(context, nodes, readBounds(canvas.visible_area), strength);
             const cards = stackedCards(canvas, nodes);
@@ -104,7 +106,7 @@ function stackedCards(canvas, nodes) {
     if (!document)
         return [];
     const byId = new Map();
-    for (const card of document.querySelectorAll('.lg-node[data-node-id]'))
+    for (const card of document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD))
         if (!card.closest('.sugarcubes-native-node-card'))
             byId.set(card.dataset.nodeId ?? '', card);
     const cards = [];

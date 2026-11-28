@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build save-ready ComfyUI workflow payloads from live graph state. */
 
+import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { normalizeSubgraphPayload } from './SubgraphSerialization.js';
 import { attachWorkflowWidgetSnapshots } from './WorkflowWidgetSnapshotCapture.js';
 import { isRecord } from '../types/common.js';
@@ -67,7 +68,7 @@ export function collectWorkflowSubgraphs(
       }
     }
   }
-  const liveSubgraphs = graph?._subgraphs instanceof Map ? graph._subgraphs : null;
+  const liveSubgraphs = nativeSubgraphDefinitions(graph);
   if (liveSubgraphs) {
     for (const [subgraphId, subgraph] of liveSubgraphs.entries()) {
       const normalized = normalizeSubgraphEntry(subgraph, subgraphId);

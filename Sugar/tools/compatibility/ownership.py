@@ -17,12 +17,27 @@
 
 from __future__ import annotations
 
+import json
 import tomllib
 import subprocess
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, Sequence
+
+
+from .characterization import test_declarations
+
+
+@dataclass(frozen=True)
+class OwnedInteraction:
+    """Bind the sole implementation to its historical outcomes and executable examples."""
+
+    name: str
+    owner: str
+    behavior: str
+    fixtures: tuple[str, ...]
 
 
 class HostObservation(Protocol):
@@ -60,7 +75,7 @@ def legacy_sites(document: dict[str, object]) -> set[tuple[str, str]]:
     return sites
 
 
-def check_legacy_growth(current: str, previous: str) -> None:
+def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -> None:
     """Prevent a PR from legitimizing a new bypass by adding it to historical exceptions."""
     before, after = tomllib.loads(previous), tomllib.loads(current)
     removed = set(before.get("protected_kinds", [])) - set(
@@ -68,6 +83,15 @@ def check_legacy_growth(current: str, previous: str) -> None:
     )
     if removed:
         raise ValueError(f"Removed Comfy ownership checks for {sorted(removed)}")
+    prior_claims = {
+        dep for rule in before["interaction"] for dep in rule["dependencies"]
+    }
+    claims = {dep for rule in after["interaction"] for dep in rule["dependencies"]}
+    abandoned = (prior_claims - claims) & observed
+    if abandoned:
+        raise ValueError(
+            f"Removed owner of active Comfy dependencies: {sorted(abandoned)}"
+        )
     added = legacy_sites(after) - legacy_sites(before)
     if added:
         raise ValueError(
@@ -81,13 +105,14 @@ def check_legacy_growth(current: str, previous: str) -> None:
 
 def verify_ownership(
     policy: Path, entries: Sequence[HostObservation]
-) -> dict[str, str]:
+) -> dict[str, OwnedInteraction]:
     """Return reviewed dependency owners or reject bypasses, overlapping claims and stale rules."""
     document = tomllib.loads(policy.read_text(encoding="utf-8"))
     rules = document["interaction"]
     if not rules:
         raise ValueError("Missing Comfy host ownership rules")
-    claims: dict[str, str] = {}
+    claims: dict[str, OwnedInteraction] = {}
+    prerequisites: set[tuple[str, str]] = set()
     names: set[str] = set()
     observed: dict[str, list[HostObservation]] = defaultdict(list)
     for entry in entries:
@@ -104,10 +129,34 @@ def verify_ownership(
         ):
             raise ValueError(f"Invalid or repeated host interaction: {name!r}")
         names.add(name)
+        fixtures = rule.get("fixtures")
+        behavior = rule.get("behavior")
+        if (
+            not isinstance(behavior, str)
+            or not behavior.strip()
+            or not isinstance(fixtures, list)
+            or not fixtures
+            or not all(isinstance(f, str) for f in fixtures)
+        ):
+            raise ValueError(
+                f"{name}: specify intended behavior and historical fixture references"
+            )
+        interaction = OwnedInteraction(name, owner, behavior, tuple(fixtures))
+        for module in rule.get("host_modules", []):
+            if not isinstance(module, str) or not all(
+                p.isidentifier() for p in module.split(".")
+            ):
+                raise ValueError(f"{name}: invalid prerequisite host module {module!r}")
+            dependency = f"host import target {module}"
+            if not any(use.path == owner for use in observed.get(dependency, [])):
+                problems.append(
+                    f"{name}: remove unused prerequisite {module!r} from {owner}"
+                )
+            prerequisites.add((dependency, owner))
         for dependency in dependencies:
             if dependency in claims:
                 raise ValueError(f"Multiple ownership claims for {dependency!r}")
-            claims[dependency] = owner
+            claims[dependency] = interaction
             uses = observed.get(dependency, [])
             if not any(use.path == owner for use in uses):
                 problems.append(f"{name}: {owner} no longer implements {dependency!r}")
@@ -124,6 +173,8 @@ def verify_ownership(
         if entry.kind not in guarded or dependency in claims:
             continue
         site = (dependency, entry.path)
+        if site in prerequisites:
+            continue
         observed_legacy.add(site)
         if site not in remaining:
             problems.append(
@@ -133,6 +184,27 @@ def verify_ownership(
         problems.append(f"Remove retired legacy access {dependency!r} from {path}")
     if problems:
         raise ValueError("Comfy host ownership violations:\n" + "\n".join(problems))
+    root = Path(__file__).resolve().parents[2]
+    references = {
+        fixture for interaction in claims.values() for fixture in interaction.fixtures
+    }
+    files = {fixture.partition("::")[0] for fixture in references}
+    for file in files:
+        if (
+            not (root / file).resolve().is_relative_to(root / "tests")
+            or not (root / file).is_file()
+        ):
+            raise ValueError(f"Missing compatibility fixture file: {file}")
+    declarations = test_declarations(root, files)
+    available = {
+        f"{file}::{test['title']}"
+        for file, tests in declarations.items()
+        for test in tests
+    }
+    if missing := references - available:
+        raise ValueError(
+            f"Missing executable compatibility fixtures: {sorted(missing)}"
+        )
     return claims
 
 
@@ -149,7 +221,10 @@ def main() -> None:
         previous = subprocess.check_output(
             ["git", "show", f"{options.base}:{file}"], cwd=root
         )
-        check_legacy_growth(current, previous.decode("utf-8"))
+        index_file = (root / file).with_name("host-dependencies.json")
+        index: dict[str, list[str]] = json.loads(index_file.read_text(encoding="utf-8"))
+        observed = frozenset(dep for deps in index.values() for dep in deps)
+        check_legacy_growth(current, previous.decode("utf-8"), observed)
 
 
 if __name__ == "__main__":

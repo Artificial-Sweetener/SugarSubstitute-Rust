@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate Cube editor sessions around Comfy's native graph editor. */
 
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
@@ -234,7 +235,7 @@ export class CubeEditorNavigationPresenter {
 
 /** Limit automatic framing to Cubes with no authored internal content. */
 function shouldFrameEmptyCube(node: CubeNode): boolean {
-  return node.subgraph._nodes.length === 0;
+  return nativeGraphNodes(node.subgraph).length === 0;
 }
 
 /** Defer visual work until the native graph transition has painted. */

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -143,7 +144,9 @@ export class ComfyVueNodeCardRenderer {
                 pending = null;
                 observer.disconnect();
                 releaseNativeRefresh();
-                target.querySelector('.lg-node')?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));
+                target
+                    .querySelector(COMFY_NODE_CARD)
+                    ?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));
                 promptTextareaScope.dispose();
                 collapseHost.dispose();
                 disclosureMotion.dispose();
@@ -165,7 +168,7 @@ export class ComfyVueNodeCardRenderer {
     }
     /** Apply the narrow Cube-face mode to Comfy-owned component roots. */
     #applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options) {
-        const nativeRoot = target.querySelector('.lg-node');
+        const nativeRoot = target.querySelector(COMFY_NODE_CARD);
         const forwardedPresented = options.widgetSources?.some((source) => source.node.widgets?.some((widget) => widget.name === source.name && isNativeWidgetPresented(widget))) ?? false;
         const hasPresented = cubeFaceNodeHasPresentedWidgets(node) || forwardedPresented;
         if (nativeRoot) {
@@ -249,7 +252,7 @@ function annotateNativeBypassBadge(vnode, nativeRoot) {
         const component = isRecord(badge.component) ? badge.component : {};
         const props = isRecord(component.props) ? component.props : {};
         const element = resolveComponentElement(badge);
-        if (!element || element.closest('.lg-node') !== nativeRoot)
+        if (!element || element.closest(COMFY_NODE_CARD) !== nativeRoot)
             continue;
         if (props.cssIcon === 'icon-[lucide--redo-dot]') {
             if (!element.hasAttribute('data-masonry-bypass-badge'))

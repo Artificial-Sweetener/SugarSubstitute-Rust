@@ -16,7 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeBounds.js`.
  */
-import { readGroupBounds, readNodeBounds } from './Bounds.js';
+import { readGroupBounds, readNodeBounds, writeGroupBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
 /**
  * Expose the cube instance padding constant.
@@ -42,14 +42,6 @@ export const CUBE_INSTANCE_AUTO_MIN_MARGINS = Object.freeze({
 const LEGACY_CUBE_INSTANCE_PADDING = Object.freeze({ x: 12, y: 12, top_extra: 12 });
 function isFiniteNumber(value) {
     return Number.isFinite(Number(value));
-}
-function hasWritableVec2(value) {
-    return ((Array.isArray(value) || ArrayBuffer.isView(value)) &&
-        Number(value.length) >= 2);
-}
-function hasWritableBounds(value) {
-    return ((Array.isArray(value) || ArrayBuffer.isView(value)) &&
-        Number(value.length) >= 4);
 }
 function isCollapsedNode(node) {
     return isRecord(node?.flags) && node.flags.collapsed === true;
@@ -471,26 +463,7 @@ export function writeCanonicalBounds({ group, metadata, bounds, } = {}) {
             targetMetadata.bounds = payload;
             group.properties.sugarcubes = targetMetadata;
         }
-        if (hasWritableVec2(group.pos)) {
-            group.pos[0] = payload.x;
-            group.pos[1] = payload.y;
-        }
-        else {
-            group.pos = [payload.x, payload.y];
-        }
-        if (hasWritableVec2(group.size)) {
-            group.size[0] = payload.w;
-            group.size[1] = payload.h;
-        }
-        else {
-            group.size = [payload.w, payload.h];
-        }
-        if (hasWritableBounds(group._bounding)) {
-            group._bounding[0] = payload.x;
-            group._bounding[1] = payload.y;
-            group._bounding[2] = payload.w;
-            group._bounding[3] = payload.h;
-        }
+        writeGroupBounds(group, payload);
     }
     return payload;
 }

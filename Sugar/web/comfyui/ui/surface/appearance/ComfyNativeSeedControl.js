@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { isSeedMode, isComfySeedModeControl } from '../../graph/ComfySeedMode.js';
 const seedNames = new Set(['seed', 'noise_seed', 'variation_seed']);
@@ -38,8 +40,8 @@ export class ComfyNativeSeedControlAdapter {
             if (!isRecord(value) || seen.has(value))
                 return;
             seen.add(value);
-            if (Array.isArray(value._nodes)) {
-                for (const node of value._nodes) {
+            if (hasNativeGraphNodes(value)) {
+                for (const node of nativeGraphNodes(value)) {
                     if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
                         continue;
                     this.#nodes.set(`${String(value.id)}:${String(node.id)}`, node);
@@ -48,8 +50,9 @@ export class ComfyNativeSeedControlAdapter {
                     visit(node.subgraph);
                 }
             }
-            if (value._subgraphs instanceof Map)
-                for (const graph of value._subgraphs.values())
+            const definitions = nativeSubgraphDefinitions(value);
+            if (definitions)
+                for (const graph of definitions.values())
                     visit(graph);
             if (isRecord(value.rootGraph))
                 visit(value.rootGraph);
@@ -141,9 +144,9 @@ export function resolveNativeSeedOwner(node, name, seen = new Set()) {
     if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
         for (const id of slot.linkIds) {
             const link = graph.getLink.call(graph, id);
-            if (!isRecord(link) || !Array.isArray(graph._nodes))
+            if (!isRecord(link) || !hasNativeGraphNodes(graph))
                 continue;
-            const target = graph._nodes.find((value) => isRecord(value) && String(value.id) === String(link.target_id));
+            const target = nativeGraphNodes(graph).find((value) => isRecord(value) && String(value.id) === String(link.target_id));
             if (!isRecord(target) ||
                 !Array.isArray(target.inputs) ||
                 typeof link.target_slot !== 'number')

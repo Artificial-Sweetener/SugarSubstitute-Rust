@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
 
+import { COMFY_IDENTIFIED_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -288,7 +289,7 @@ function requiresNativeHostReconcile(record: MutationRecord, mount: MountedCubeN
 /** Locate the exact Nodes 2.0 root by native graph-node identity. */
 function findNativeNodeRoot(documentRef: Document, node: CubeNode): HTMLElement | null {
   const identity = String(node.id);
-  for (const element of documentRef.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')) {
+  for (const element of documentRef.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)) {
     if (element.dataset.nodeId === identity) return element;
   }
   return null;

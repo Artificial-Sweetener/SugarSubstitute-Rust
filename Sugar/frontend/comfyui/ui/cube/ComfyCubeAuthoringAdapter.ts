@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeKind } from './CubeKind.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -334,7 +335,7 @@ function isNativeSubgraph(value: unknown): value is NativeCubeSubgraph {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
-    Array.isArray(value._nodes) &&
+    hasNativeGraphNodes(value) &&
     isRecord(value.inputNode) &&
     isRecord(value.outputNode)
   );

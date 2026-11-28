@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position graph-owned Nodes 2.0 slots on animated Cube boundary gutters. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { resolveCubeExternalInterface, } from '../cube/graph/CubeExternalInterface.js';
 import { measureCubeBoundary, measureSocketRadius, readLocalOffset, readVueNodeGraphY, } from './CubeDomBoundaryGeometry.js';
 import { CubeDomPortLeaderHost } from './CubeDomPortLeaderHost.js';
@@ -41,7 +42,7 @@ export class ComfyVueCubeBoundaryHost {
         this.#titleHeight = Math.max(0, Number(options.titleHeight) || 30);
         this.#portPresentation = options.portPresentation ?? null;
         this.#requestSlotLayoutSync = options.requestSlotLayoutSync ?? (() => undefined);
-        const nodeRoot = this.#body.closest('.lg-node') ?? this.#body;
+        const nodeRoot = this.#body.closest(COMFY_NODE_CARD) ?? this.#body;
         this.#resolveOriginY = () => readVueNodeGraphY(nodeRoot, this.#titleHeight, Number(this.#node.pos?.[1]) || 0);
         this.#portPresentation?.registerOrigin(this.#node, this.#resolveOriginY);
         this.#leaders = new CubeDomPortLeaderHost(options.body);
@@ -62,7 +63,7 @@ export class ComfyVueCubeBoundaryHost {
         const inputs = this.#applySlotVisibility(inputSlots, externalInterface?.inputSlots ?? inputSlots.map((_, index) => index));
         const outputs = this.#applySlotVisibility(outputSlots, externalInterface?.outputSlots ?? outputSlots.map((_, index) => index));
         const outputTitles = measureOutputTitles(this.#body, row, outputs.length);
-        const nodeRoot = this.#body.closest('.lg-node') ?? this.#body;
+        const nodeRoot = this.#body.closest(COMFY_NODE_CARD) ?? this.#body;
         const priorInputMeasurement = this.#measurements.input;
         const stableInputRowPositions = priorInputMeasurement?.anchors.length === inputs.length
             ? priorInputMeasurement.anchors.map((anchor) => anchor.defaultY +

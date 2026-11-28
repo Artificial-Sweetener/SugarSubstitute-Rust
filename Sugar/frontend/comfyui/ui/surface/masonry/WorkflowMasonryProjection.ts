@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project graph membership and reading order without changing workflow state. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import type { CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
@@ -60,7 +61,7 @@ export function projectWorkflowMasonry(
         cube,
         target: cube,
         cards: orderedCards(
-          cube.subgraph._nodes,
+          nativeGraphNodes(cube.subgraph),
           cube.subgraph,
           `cube:${String(cube.id)}`,
           cube,

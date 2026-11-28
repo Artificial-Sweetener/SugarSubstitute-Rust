@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native Nodes 2.0 subgraph footer into a Cube editor action. */
 
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 
 const EDIT_LABEL = 'Edit Cube';
@@ -171,7 +172,7 @@ function findOwningFooterButtonFromTarget(
 ): HTMLButtonElement | null {
   if (!(target instanceof Element)) return null;
   const button = target.closest<HTMLButtonElement>('[data-testid="subgraph-enter-button"]');
-  return button && button.closest('.lg-node') === root ? button : null;
+  return button && button.closest(COMFY_NODE_CARD) === root ? button : null;
 }
 
 /** Locate the footer owned by the parent Cube rather than a nested native face card. */
@@ -179,7 +180,7 @@ function findOwningFooterButton(root: HTMLElement): HTMLButtonElement | null {
   for (const button of root.querySelectorAll<HTMLButtonElement>(
     '[data-testid="subgraph-enter-button"]',
   )) {
-    if (button.closest('.lg-node') === root) return button;
+    if (button.closest(COMFY_NODE_CARD) === root) return button;
   }
   return null;
 }

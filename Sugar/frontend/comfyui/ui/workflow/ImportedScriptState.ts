@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 
 /** One value a script gives to the same field of every Cube. */
@@ -116,7 +117,7 @@ export function readUnsavedOutputInstances(workflow: Record<string, unknown>): r
 export function markUnsavedOutputs(root: object, instanceIds: readonly string[]): void {
   if (!instanceIds.length) return;
   const wanted = new Set(instanceIds);
-  const held: unknown = Reflect.get(root, '_nodes') ?? Reflect.get(root, 'nodes');
+  const held = preferredGraphNodes<unknown>(root);
   for (const node of Array.isArray(held) ? (held as unknown[]) : []) {
     const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
     const cube =

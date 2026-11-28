@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
-import { resolveGraphLink } from '../graph/GraphQuery.js';
+import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget } from '../types/graph.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 
@@ -120,7 +120,7 @@ function resolveDownstreamPromptRole(node: ComfyNode): PromptRole | null {
 
 /** Build a stable id lookup for the active Cube subgraph. */
 function graphNodes(graph: ComfyGraph): Map<string, ComfyNode> {
-  return new Map((graph._nodes ?? graph.nodes ?? []).map((node) => [String(node.id ?? ''), node]));
+  return new Map((preferredGraphNodes(graph) ?? []).map((node) => [String(node.id ?? ''), node]));
 }
 
 /** Yield graph links originating at one node regardless of Comfy's link collection shape. */

@@ -14,9 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the actual Comfy queue trigger with the generation cluster while retaining its native menu and DOM ownership. */
+import { COMFY_CANCEL_CURRENT_RUN } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-/** Comfy's control that stops the running job; it is enabled exactly while one runs. */
-const CANCEL_RUN = 'button[aria-label="Cancel current run"]';
 /**
  * Set on the page root while ComfyUI's queue is collapsed, for the frame's styles to read.
  *
@@ -56,7 +55,7 @@ export class ComfyGenerationQueueSurface {
             attributes: ['disabled', 'aria-pressed'],
             exclude: '.sc-generation-queue-glyph,.sc-generation-queue-badge',
         });
-        this.#running = new HostSurfaceObserver(document.body, CANCEL_RUN, () => this.#reconcile(), {
+        this.#running = new HostSurfaceObserver(document.body, COMFY_CANCEL_CURRENT_RUN, () => this.#reconcile(), {
             attributes: ['disabled'],
         });
         const Observer = document.defaultView?.ResizeObserver;
@@ -118,7 +117,7 @@ export class ComfyGenerationQueueSurface {
             .join(' ');
         // Comfy counts the running job with the waiting ones; the badge says how many still wait.
         const active = Number(/^\s*(\d+)/.exec(text)?.[1] ?? '0');
-        const cancel = this.document.querySelector(CANCEL_RUN);
+        const cancel = this.document.querySelector(COMFY_CANCEL_CURRENT_RUN);
         const count = String(this.#pending ?? Math.max(0, active - (cancel && !cancel.disabled ? 1 : 0)));
         if (this.#badge.textContent !== count)
             this.#badge.textContent = count;

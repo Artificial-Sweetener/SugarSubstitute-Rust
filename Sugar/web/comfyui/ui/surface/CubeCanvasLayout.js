@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeAwaitingFirstSave } from '../cube/CubeIdentityPresentation.js';
 import { CUBE_CANVAS_ACTIVATION_SIZE } from './CubeCanvasActivationControl.js';
@@ -63,7 +64,7 @@ export function computeCubeCanvasLayout(node, state, titleHeight, titlebarAction
     const previewDivider = preview
         ? rect(preview.x - CUBE_SURFACE_SECTION_GAP / 2 - PREVIEW_DIVIDER_HIT_WIDTH / 2, preview.y, PREVIEW_DIVIDER_HIT_WIDTH, preview.height)
         : null;
-    const projected = projectNodeCards(node.subgraph._nodes, state, node.subgraph, node);
+    const projected = projectNodeCards(nativeGraphNodes(node.subgraph), state, node.subgraph, node);
     const chrome = layoutCubeCanvasChrome(header, {
         showUnsavedIndicator: isCubeAwaitingFirstSave(requireCubeIdentity(node)),
         titlebarActionKeys,

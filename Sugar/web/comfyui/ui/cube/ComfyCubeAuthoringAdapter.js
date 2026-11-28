@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeKind } from './CubeKind.js';
 import { isRecord } from '../types/common.js';
 import { isDraftCubeNode, requireCubeIdentity, } from './node/ComfyCubeNodeFactory.js';
@@ -234,7 +235,7 @@ function isNativeSubgraph(value) {
     return (isRecord(value) &&
         typeof value.id === 'string' &&
         typeof value.name === 'string' &&
-        Array.isArray(value._nodes) &&
+        hasNativeGraphNodes(value) &&
         isRecord(value.inputNode) &&
         isRecord(value.outputNode));
 }

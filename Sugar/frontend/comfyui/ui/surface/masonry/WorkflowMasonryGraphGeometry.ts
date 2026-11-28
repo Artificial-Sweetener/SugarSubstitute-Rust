@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
+import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
@@ -68,7 +69,7 @@ export function workflowMasonryGraphCards(
   const roots = new Map(
     [
       ...root.querySelectorAll<HTMLElement>(
-        '.lg-node[data-node-id], .lg-node[data-sc-masonry-graph-node]',
+        `${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`,
       ),
     ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]),
   );

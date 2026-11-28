@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Guard native structural mutations at graph-instance boundaries. */
 
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import { isRecord } from '../types/common.js';
@@ -77,8 +78,8 @@ export class CubeStructuralOperationGuard {
     visited.add(value);
     const graph = value as GuardedGraph;
     if (!this.#originals.has(graph)) this.#guardGraph(graph);
-    if (!Array.isArray(graph._nodes)) return;
-    for (const node of graph._nodes) {
+    if (!hasNativeGraphNodes(graph)) return;
+    for (const node of nativeGraphNodes(graph)) {
       if (!isRecord(node) || !isRecord(node.subgraph)) continue;
       this.#guardGraphTree(node.subgraph, visited);
     }

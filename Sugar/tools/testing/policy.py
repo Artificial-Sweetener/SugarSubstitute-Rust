@@ -24,6 +24,7 @@ from typing import cast
 
 from .model import (
     ContractSubscription,
+    HostFixture,
     PublicBoundary,
     TestArea,
     TestGroup,
@@ -99,7 +100,7 @@ def load_test_policy(path: Path) -> TestPolicy:
         root,
         context=str(path),
         required=frozenset({"schema", "test_root", "area", "boundary", "subscription"}),
-        optional=frozenset({"full_suite_sources"}),
+        optional=frozenset({"full_suite_sources", "host_ownership"}),
     )
     schema = root["schema"]
     if not isinstance(schema, int) or isinstance(schema, bool) or schema != 1:
@@ -174,7 +175,24 @@ def load_test_policy(path: Path) -> TestPolicy:
         subscriptions.append(
             ContractSubscription(boundary=boundary_name, groups=groups)
         )
+    fixtures: list[HostFixture] = []
+    if "host_ownership" in root:
+        fixture_file = path.parent / _string(root["host_ownership"], "host_ownership")
+        with fixture_file.open("rb") as stream:
+            interactions = tomllib.load(stream)["interaction"]
+        for rule in _tables(interactions, "host interactions"):
+            owner = _string(rule["owner"], "host interaction owner")
+            for ref in _strings(rule["fixtures"], "host interaction fixtures"):
+                relative, _, title = ref.partition("::")
+                parts = relative.split("/")
+                if len(parts) < 4 or parts[0] != root["test_root"] or not title:
+                    raise TestPolicyError(f"Invalid historical host fixture: {ref}")
+                group = TestGroup(parts[1], parts[2])
+                if group.name not in declared_groups:
+                    raise TestPolicyError(f"Undeclared proof group for {ref}")
+                fixtures.append(HostFixture(owner, ref, group))
     return TestPolicy(
+        host_fixtures=tuple(fixtures),
         schema=schema,
         test_root=_string(root["test_root"], "test_root"),
         areas=tuple(areas),

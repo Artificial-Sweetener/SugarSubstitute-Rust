@@ -1,7 +1,7 @@
 [[contract]]
 id = "authoring-replay"
 test = "two authored Cubes retain distinct aliases"
-owners = ["frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]
+owners = ["frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]
 assumption = "Two instances of the same catalog Cube receive distinct aliases and edited widths. Native graph serialization preserves the embedded documents and authoring recovers both assignments."
 repair = "Compare the imported graph's definitions and instance properties with the compile plan. Check the host subgraph registration and graphToPrompt serialization before modifying the writer."
 

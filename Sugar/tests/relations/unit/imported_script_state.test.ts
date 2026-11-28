@@ -115,3 +115,30 @@ test('Cubes a script says are not saved are marked so on the workflow', () => {
   expect(first.properties.sugarcubes_save_outputs).toBeUndefined();
   expect(second.properties.sugarcubes_save_outputs).toBe(false);
 });
+
+test('script output flags consult public nodes only when the native collection is nullish', () => {
+  for (const [native, usesPublic] of [
+    [undefined, true],
+    [null, true],
+    [[], false],
+    [false, false],
+  ] as const) {
+    const properties = {
+      sugarcubes_cube: { instance_id: 'second' },
+      sugarcubes_save_outputs: true,
+    };
+    let reads = 0;
+    const graph = {
+      _nodes: native,
+      get nodes() {
+        reads++;
+        return [{ properties }];
+      },
+    };
+    markUnsavedOutputs(graph, []);
+    expect(reads).toBe(0);
+    markUnsavedOutputs(graph, ['second']);
+    expect(reads).toBe(usesPublic ? 1 : 0);
+    expect(properties.sugarcubes_save_outputs).toBe(!usesPublic);
+  }
+});

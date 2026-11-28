@@ -18,11 +18,13 @@
 
 from __future__ import annotations
 
+from ..comfy.media_directories import ComfyMediaDirectories
+
 import io
 import shutil
 import uuid
 from pathlib import Path
-from typing import Protocol, cast, runtime_checkable
+from typing import Protocol, runtime_checkable
 
 from .cube_output_events import CubeOutputArtifact
 
@@ -55,19 +57,6 @@ class _VideoValue(Protocol):
 
     def save_to(self, path: str) -> object:
         """Encode the active video value to one file."""
-
-
-class _FolderPaths(Protocol):
-    """Describe the Comfy storage roots needed for artifact addressing."""
-
-    def get_input_directory(self) -> str:
-        """Return the configured Comfy input directory."""
-
-    def get_output_directory(self) -> str:
-        """Return the configured Comfy output directory."""
-
-    def get_temp_directory(self) -> str:
-        """Return the configured Comfy temporary directory."""
 
 
 def build_video_output_preview(
@@ -112,19 +101,12 @@ def build_video_output_preview(
 def _comfy_locator(path: Path) -> tuple[str, str, str] | None:
     """Map one existing file to a safe Comfy ``/view`` locator."""
 
-    import folder_paths
-
-    storage = cast(_FolderPaths, folder_paths)
+    storage = ComfyMediaDirectories.from_host()
     try:
         source = path.resolve(strict=True)
     except OSError:
         return None
-    roots = (
-        ("input", Path(storage.get_input_directory())),
-        ("output", Path(storage.get_output_directory())),
-        ("temp", Path(storage.get_temp_directory())),
-    )
-    for artifact_type, root in roots:
+    for artifact_type, root in storage.view_roots():
         try:
             relative = source.relative_to(root.resolve(strict=True))
         except (OSError, ValueError):
@@ -142,10 +124,8 @@ def _materialize_video(
 ) -> tuple[str, str, str]:
     """Persist non-addressable or trimmed video data under Comfy's temp root."""
 
-    import folder_paths
-
-    storage = cast(_FolderPaths, folder_paths)
-    temp_root = Path(storage.get_temp_directory())
+    storage = ComfyMediaDirectories.from_host()
+    temp_root = Path(storage.artifact_root(persistent=False))
     temp_root.mkdir(parents=True, exist_ok=True)
     suffix = _video_suffix(source)
     filename = f"SugarCubes_video_{uuid.uuid4().hex}{suffix}"

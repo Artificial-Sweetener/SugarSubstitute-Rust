@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate legacy Cube marker layout into compact native subgraph boundaries. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 const BOUNDARY_GAP = 40;
 const DEFAULT_BOUNDARY_WIDTH = 120;
@@ -46,7 +47,7 @@ export function applyNativeCubeBoundaryLayout(subgraph) {
         outputSymbols: [],
     };
     const nodesBySymbol = new Map();
-    for (const node of subgraph._nodes) {
+    for (const node of nativeGraphNodes(subgraph)) {
         const symbol = readNodeSymbol(node);
         if (symbol)
             nodesBySymbol.set(symbol, node);

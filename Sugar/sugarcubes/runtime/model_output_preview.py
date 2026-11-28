@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..comfy.media_directories import ComfyMediaDirectories
+
 import importlib
 from pathlib import Path
 from typing import Protocol, cast, runtime_checkable
@@ -66,16 +68,6 @@ class _ModelFile(Protocol):
         """Persist the model using its host-owned encoding."""
 
 
-class _Storage(Protocol):
-    """Provide only Comfy's configured artifact roots."""
-
-    def get_output_directory(self) -> str:
-        """Return persistent output storage."""
-
-    def get_temp_directory(self) -> str:
-        """Return ephemeral output storage."""
-
-
 class _MeshWriter(Protocol):
     """Isolate the dynamic core mesh writer behind a narrow typed contract."""
 
@@ -115,10 +107,8 @@ def build_model_output_preview(
     )
     if not encoded and not mesh:
         return {}, ()
-    storage = cast(_Storage, importlib.import_module("folder_paths"))
-    root = Path(
-        storage.get_output_directory() if save_outputs else storage.get_temp_directory()
-    )
+    storage = ComfyMediaDirectories.from_host()
+    root = Path(storage.artifact_root(persistent=save_outputs))
     root.mkdir(parents=True, exist_ok=True)
     artifact_type = "output" if save_outputs else "temp"
     artifacts: list[CubeOutputArtifact] = []

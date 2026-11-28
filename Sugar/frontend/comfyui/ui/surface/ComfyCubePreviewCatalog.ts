@@ -17,7 +17,7 @@
 
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import type {
@@ -234,14 +234,14 @@ function appendLocatedNodes(
   executionPath: readonly (string | number)[],
   located: LocatedPreviewNode[],
 ): void {
-  for (const node of graph._nodes) {
+  for (const node of nativeGraphNodes(graph)) {
     const localNodeId = String(node.id ?? '');
     if (!localNodeId) continue;
     const nodePath = [...executionPath, localNodeId];
     const locator = nodePath.map(String).join(':');
     located.push({ node, locator });
     const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
-    if (subgraph && Array.isArray(subgraph._nodes)) {
+    if (subgraph && hasNativeGraphNodes(subgraph)) {
       appendLocatedNodes(subgraph as unknown as PreviewGraph, nodePath, located);
     }
   }

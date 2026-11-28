@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Validate the node surface required by native Cube graph construction. */
 export function isNativeGraphNode(value) {
@@ -31,7 +32,7 @@ export function isNativeCubeSubgraph(value) {
     return (isRecord(value) &&
         typeof value.id === 'string' &&
         typeof value.name === 'string' &&
-        Array.isArray(value._nodes) &&
+        hasNativeGraphNodes(value) &&
         Array.isArray(value.inputs) &&
         Array.isArray(value.outputs) &&
         isRecord(value.inputNode) &&

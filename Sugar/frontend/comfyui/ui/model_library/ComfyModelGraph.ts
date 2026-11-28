@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve exact graph-node ownership independently of a node's temporary presentation. */
+import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ModelPickerBinding } from './ModelPickerBinding.js';
@@ -54,13 +56,12 @@ function graphScopes(
 ): GraphScope[] {
   if (!isRecord(value) || seen.has(value) || seen.size > 2048) return [];
   seen.add(value);
-  const nodes = Array.isArray(value._nodes) ? value._nodes.filter(isRecord) : [];
+  const nodes = hasNativeGraphNodes(value) ? nativeGraphNodes(value).filter(isRecord) : [];
+  const definitions = nativeSubgraphDefinitions(value);
   return [
     { graph: value, nodes, owner },
     ...nodes.flatMap((node) => graphScopes(node.subgraph, seen, node)),
-    ...(value._subgraphs instanceof Map
-      ? [...value._subgraphs.values()].flatMap((graph) => graphScopes(graph, seen))
-      : []),
+    ...(definitions ? [...definitions.values()].flatMap((graph) => graphScopes(graph, seen)) : []),
   ];
 }
 

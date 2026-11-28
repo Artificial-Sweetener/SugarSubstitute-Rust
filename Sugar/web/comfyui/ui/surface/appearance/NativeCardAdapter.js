@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, findMountedNodeVNode, findNativeNodeVNode, resolveVueElement, } from '../ComfyVueTree.js';
 import { classifyNativeField, planNativeFields, NATIVE_FIELD_COMPONENTS, } from './NativeFieldPresentation.js';
@@ -103,7 +104,7 @@ export class NativeCardAdapter {
         const labelElements = [];
         for (const widgets of findVueComponents(vnode, 'NodeWidgets')) {
             const container = resolveVueElement(widgets);
-            if (!container || container.closest('.lg-node') !== root)
+            if (!container || container.closest(COMFY_NODE_CARD) !== root)
                 continue;
             mark(container, 'fields', annotated);
             const containerFields = [];
@@ -159,13 +160,13 @@ export class NativeCardAdapter {
         const footer = findVueComponents(vnode, 'NodeFooter')[0];
         const footerComponent = isRecord(footer?.component) ? footer.component : {};
         const footerProps = isRecord(footerComponent.props) ? footerComponent.props : {};
-        const button = [...root.querySelectorAll('[data-testid="advanced-inputs-button"]')].find((element) => element.closest('.lg-node') === root) ?? null;
-        const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest('.lg-node') === root) ?? null;
+        const button = [...root.querySelectorAll('[data-testid="advanced-inputs-button"]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
+        const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const visibleFields = Array.from(fields?.children ?? []).some((child) => child instanceof HTMLElement && !child.hidden && child.style.display !== 'none');
         if (visibleFields && !root.closest('.sugarcubes-cube-face__node-card')) {
             for (const slots of findVueComponents(vnode, 'NodeSlots')) {
                 const container = resolveVueElement(slots);
-                if (container?.closest('.lg-node') === root && container.querySelector('.lg-slot'))
+                if (container?.closest(COMFY_NODE_CARD) === root && container.querySelector('.lg-slot'))
                     mark(container, 'ports', annotated);
             }
         }

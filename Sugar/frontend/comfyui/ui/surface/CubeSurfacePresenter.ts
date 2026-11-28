@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube faces inside their real native graph nodes. */
 
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
@@ -385,7 +386,7 @@ export class CubeSurfacePresenter {
         }),
         metadata: buildCubeFaceChromeMetadata(node),
         chromeActions: this.#chromeActions,
-        nodes: node.subgraph._nodes,
+        nodes: nativeGraphNodes(node.subgraph),
         graph: node.subgraph,
         cube: node,
         state,
@@ -415,7 +416,7 @@ export class CubeSurfacePresenter {
       pendingDropTargets = this.#setDropTarget
         ? new ComfyVueCubeDropTargetBridge({
             face: pendingView.element,
-            nodes: node.subgraph._nodes,
+            nodes: nativeGraphNodes(node.subgraph),
             setDropTarget: this.#setDropTarget,
           })
         : null;
@@ -502,7 +503,7 @@ export class CubeSurfacePresenter {
 
   /** Re-run Comfy's graph-configured lifecycle before remounting internal Nodes 2 cards. */
   #rehydrateInternalNodes(node: CubeNode): void {
-    for (const internalNode of node.subgraph._nodes) {
+    for (const internalNode of nativeGraphNodes(node.subgraph)) {
       const onGraphConfigured = internalNode.onGraphConfigured;
       if (typeof onGraphConfigured !== 'function') continue;
       try {

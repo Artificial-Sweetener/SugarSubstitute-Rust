@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Discover workflow sources only at graph boundaries and refresh cached labels in scope. */
 
+import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
 import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
@@ -157,11 +158,7 @@ export class ComfyCanvasSourceInventory {
       ): void => {
         if (prefix.length > 32 || ancestors.has(graph)) return;
         graphs.add(graph);
-        const nodes = Array.isArray(graph._nodes)
-          ? graph._nodes
-          : Array.isArray(graph.nodes)
-            ? graph.nodes
-            : [];
+        const nodes = getGraphNodes(graph);
         for (const node of nodes) {
           if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
             continue;

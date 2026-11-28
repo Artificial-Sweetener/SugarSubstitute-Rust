@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { ensureNodeCardAppearanceStyles } from './appearance/NodeCardAppearanceStyles.js';
 
 const STYLE_ID = 'sugarcubes-cube-surface-styles';
@@ -25,13 +26,13 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
   const style = documentRef.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .lg-node[data-sugarcube-node="true"] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] {
       overflow: visible;
     }
-    .lg-node[data-sugarcube-node="true"] [data-sugarcube-native-hidden] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] [data-sugarcube-native-hidden] {
       display: none !important;
     }
-    .lg-node[data-sugarcube-node="true"] > [aria-label^="Resize from "] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] > [aria-label^="Resize from "] {
       z-index: 1002;
     }
     .sugarcubes-cube-node-edge-resize {
@@ -80,7 +81,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     /* Comfy's select uses an in-tree fixed Reka popper. Let that active popup
        leave the Cube's normal paint-containment boundary without making every
        Cube face an uncontained paint surface. */
-    .lg-node[data-sugarcube-node="true"]:has([data-reka-popper-content-wrapper]) {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]:has([data-reka-popper-content-wrapper]) {
       z-index: 10000 !important;
     }
     .sugarcubes-cube-node-face-host:has([data-reka-popper-content-wrapper]) {
@@ -97,7 +98,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
         var(--component-node-background)
       ) !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-row] {
       position: absolute;
       z-index: 1001;
@@ -105,15 +106,15 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       display: block;
       pointer-events: none;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-row] > * {
       display: contents;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-row] .lg-node-widget > :not(.lg-slot):not(:has(.lg-slot)) {
       display: none !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction] {
       position: absolute;
       top: var(--sugarcube-boundary-position);
@@ -125,7 +126,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       pointer-events: auto;
       transform: translateY(-50%);
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="input"] {
       left: 0;
       box-sizing: border-box;
@@ -134,7 +135,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       padding-right: 0.5rem;
       overflow: visible;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="input"]
       > :not([data-testid="slot-connection-dot"]) {
       min-width: 0;
@@ -143,14 +144,14 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="output"] {
       right: 0;
       width: 2.5rem;
       min-width: 2.5rem;
       padding-left: 0 !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="output"]
       > :not([data-testid="slot-connection-dot"]) {
       display: none !important;
@@ -194,7 +195,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
       user-select: none;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-testid^="node-header-"]
       > .sugarcubes-cube-face__header {
       box-sizing: border-box;
@@ -390,7 +391,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       box-sizing: border-box;
       min-width: 0;
     }
-    .sugarcubes-native-node-card .lg-node[data-cube-face-presentation="true"] {
+    .sugarcubes-native-node-card ${COMFY_NODE_CARD}[data-cube-face-presentation="true"] {
       position: relative !important;
       transform: none !important;
       inset: auto !important;
@@ -401,7 +402,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       --node-height: auto !important;
       --min-node-width: 0px !important;
     }
-    .sugarcubes-native-node-card .lg-node,
+    .sugarcubes-native-node-card ${COMFY_NODE_CARD},
     .sugarcubes-native-node-card [data-testid^="node-inner-wrapper"] {
       min-width: 0 !important;
       max-width: 100%;

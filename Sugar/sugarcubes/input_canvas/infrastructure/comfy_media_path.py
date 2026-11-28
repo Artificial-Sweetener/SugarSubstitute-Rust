@@ -16,6 +16,8 @@
 """Validate annotated source files against Comfy's declared media directories."""
 
 from __future__ import annotations
+
+from ...comfy.media_directories import ComfyMediaDirectories
 from importlib import import_module
 from pathlib import Path
 
@@ -26,7 +28,7 @@ def validate_input_file(file: str) -> Path:
         raise ValueError("Invalid input source file.")
     folders = import_module("folder_paths")
     annotate = getattr(folders, "annotated_filepath", None)
-    directory = getattr(folders, "get_input_directory", None)
+    directory = ComfyMediaDirectories(folders).input_getter()
     if not callable(annotate) or not callable(directory):
         raise RuntimeError("Comfy's input file resolver is unavailable.")
     annotated: object = annotate(file)

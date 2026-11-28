@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe host renderer presence changes relevant to Cube presentation. */
 
+import { COMFY_IDENTIFIED_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 export interface ComfyRendererPresenceObserverOptions {
   document: Document;
   ownsNodeId(nodeId: string): boolean;
@@ -74,7 +75,7 @@ function recordChangesOwnedRoot(
 function containsOwnedRoot(node: Node, ownsNodeId: (nodeId: string) => boolean): boolean {
   if (!(node instanceof Element)) return false;
   if (isOwnedRoot(node, ownsNodeId)) return true;
-  for (const root of node.querySelectorAll('.lg-node[data-node-id]')) {
+  for (const root of node.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)) {
     if (isOwnedRoot(root, ownsNodeId)) return true;
   }
   return false;
@@ -82,7 +83,7 @@ function containsOwnedRoot(node: Node, ownsNodeId: (nodeId: string) => boolean):
 
 /** Match one real native root against the current Cube catalog. */
 function isOwnedRoot(element: Element, ownsNodeId: (nodeId: string) => boolean): boolean {
-  if (!element.matches('.lg-node[data-node-id]')) return false;
+  if (!element.matches(COMFY_IDENTIFIED_NODE_CARD)) return false;
   const nodeId = element.getAttribute('data-node-id')?.trim() ?? '';
   return nodeId !== '' && ownsNodeId(nodeId);
 }

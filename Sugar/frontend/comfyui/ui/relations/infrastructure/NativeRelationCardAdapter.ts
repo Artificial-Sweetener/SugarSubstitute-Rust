@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native field rows without using mounted DOM as the candidate inventory. */
+import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
@@ -42,7 +43,7 @@ export function nativeRelationCards(
       ? cells
       : [
           ...cells,
-          ...[...document.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')].filter(
+          ...[...document.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)].filter(
             (root) => root.dataset.nodeId === String(node.id),
           ),
         ];
@@ -75,7 +76,9 @@ export function nativeRelationCards(
     ];
   }
   return roots.map((root) => {
-    const card = root.matches('.lg-node') ? root : root.querySelector<HTMLElement>('.lg-node');
+    const card = root.matches(COMFY_NODE_CARD)
+      ? root
+      : root.querySelector<HTMLElement>(COMFY_NODE_CARD);
     const canvas = root.querySelector<HTMLCanvasElement>('canvas[data-cube-face-native="nodes-1"]');
     const header = card?.querySelector<HTMLElement>('.lg-node-header') ?? null;
     const rows = nativeNodeFieldRows(root);

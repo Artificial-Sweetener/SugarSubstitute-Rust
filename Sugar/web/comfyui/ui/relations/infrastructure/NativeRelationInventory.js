@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeNode, requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
 import { cubeFaceRevealableWidgets } from '../../surface/CubeFaceWidgetPolicy.js';
@@ -38,7 +55,7 @@ export class NativeRelationInventory {
                     continue;
                 cubeIds.add(cubeId);
                 const surface = parseCubeSurfaceState(root.properties.sugarcubes_surface);
-                const cards = projectNodeCards(root.subgraph._nodes ?? [], surface, root.subgraph, root);
+                const cards = projectNodeCards(nativeGraphNodes(root.subgraph) ?? [], surface, root.subgraph, root);
                 for (const card of cards) {
                     const face = card.node;
                     const symbol = typeof face.properties?.sugarcubes_symbol === 'string'

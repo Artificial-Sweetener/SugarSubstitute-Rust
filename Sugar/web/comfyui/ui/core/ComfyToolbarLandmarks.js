@@ -17,6 +17,12 @@
 export const COMFY_ACTION_BAR = '.actionbar-container';
 /** The workflow action button observed when Comfy mounts or replaces its toolbar. */
 export const COMFY_WORKFLOW_ACTIONS = 'button[aria-label="Workflow actions"]';
+/** Native running-job button used by generation controls and disabled-state observation. */
+export const COMFY_CANCEL_CURRENT_RUN = 'button[aria-label="Cancel current run"]';
+/** Comfy's native minimap container in the active graph panel. */
+export const COMFY_MINIMAP = '.minimap-main-container';
+/** Native navigation surfaces suppressed while masonry covers the canvas. */
+export const COMFY_CANVAS_NAVIGATION = `[aria-label="Canvas Toolbar"], ${COMFY_MINIMAP}`;
 /** Locate the first native action bar inside the active search surface. */
 export function findComfyActionBar(root) {
     return root?.querySelector(COMFY_ACTION_BAR) ?? null;

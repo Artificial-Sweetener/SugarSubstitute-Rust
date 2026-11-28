@@ -17,7 +17,8 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Bounds.js`.
  */
 
-import type { Bounds, Vec2 } from '../types/common.js';
+import type { Bounds, RectBounds, Vec2 } from '../types/common.js';
+import type { ComfyGroup } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
 
 function isNumericSequence(value: unknown, minimumLength: number): value is ArrayLike<number> {
@@ -72,6 +73,37 @@ export function readGroupBounds(group: unknown): Bounds | null {
     return [bounding[0] ?? 0, bounding[1] ?? 0, bounding[2] ?? 0, bounding[3] ?? 0];
   }
   return null;
+}
+
+/** A mounted group may retain ordinary or typed coordinate buffers across redraws. */
+function hasWritableCoordinates(value: unknown, length: number): value is Record<number, number> {
+  return (
+    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
+    'length' in value &&
+    Number(value.length) >= length
+  );
+}
+
+/** Apply canonical geometry while retaining Comfy's writable native coordinate buffers. */
+export function writeGroupBounds(group: ComfyGroup, payload: RectBounds): void {
+  if (hasWritableCoordinates(group.pos, 2)) {
+    group.pos[0] = payload.x;
+    group.pos[1] = payload.y;
+  } else {
+    group.pos = [payload.x, payload.y];
+  }
+  if (hasWritableCoordinates(group.size, 2)) {
+    group.size[0] = payload.w;
+    group.size[1] = payload.h;
+  } else {
+    group.size = [payload.w, payload.h];
+  }
+  if (hasWritableCoordinates(group._bounding, 4)) {
+    group._bounding[0] = payload.x;
+    group._bounding[1] = payload.y;
+    group._bounding[2] = payload.w;
+    group._bounding[3] = payload.h;
+  }
 }
 
 /**

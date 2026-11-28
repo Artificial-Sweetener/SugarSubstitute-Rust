@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve explicit cube-family ownership for native model fields without filename heuristics. */
+import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { readCubeTargetModel } from '../cube/node/CubeNodeInstanceCatalog.js';
 import { isScopedModelKind } from './ModelPickerCompatibilityScope.js';
@@ -33,8 +35,8 @@ function containsLocator(value, locator, seen) {
     if (!isRecord(value) || seen.has(value))
         return false;
     seen.add(value);
-    if (Array.isArray(value._nodes)) {
-        for (const node of value._nodes) {
+    if (hasNativeGraphNodes(value)) {
+        for (const node of nativeGraphNodes(value)) {
             if (!isRecord(node))
                 continue;
             if (`${String(value.id)}:${String(node.id)}` === locator)
@@ -43,8 +45,9 @@ function containsLocator(value, locator, seen) {
                 return true;
         }
     }
-    if (value._subgraphs instanceof Map)
-        for (const graph of value._subgraphs.values())
+    const definitions = nativeSubgraphDefinitions(value);
+    if (definitions)
+        for (const graph of definitions.values())
             if (containsLocator(graph, locator, seen))
                 return true;
     return false;

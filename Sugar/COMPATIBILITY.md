@@ -61,3 +61,10 @@ python -m unittest discover -s .github/compatibility -p 'test_*.py'
 ```
 
 The drill serves the original frontend and a disposable copy with a 52-pixel toolbar constraint. It requires the original 44-pixel check to pass, the altered check to fail, and the normal incident report to contain both measurements. The issue lifecycle test verifies creation, deduplication, change notification and closure. Reference updates require the recorded control and review of the intended behavior change.
+
+
+On a pull request the discovery job reads the changed files, their proof groups and subscriptions in `TEST_POLICY.toml`, and imports from the production source inventory. A change confined to a known area with a reviewed installed-host outcome runs the pinned control and the latest stable release. Both lanes run the full browser suite. Shared dependencies, deleted or unclassified files, and changes to qualification infrastructure run the full release matrix. The discovery summary records the reason, implicated local proof groups, and installed-host contracts. Scheduled upstream checks and manual qualification run the full matrix.
+
+Each reviewed interaction records its expected behavior and the exact named test cases for its host forms. The inventory verifies that those cases still exist. The line-level report includes these references in `historical_fixtures` and the expected result in `reviewed_behavior`. A rule can name a host module required by its implementation. Other owners using that module still require their own reviewed operations.
+
+The control artifact includes `host-interfaces.json`. Each entry lists its implementation, direct module importers, affected areas, local proof groups, fixture cases, and associated real-host outcomes. Changes to a registered owner select its named fixtures through `TEST_POLICY.toml`, including fixtures in another component area.

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
@@ -185,7 +187,7 @@ export class RelationHostLifecycle {
     };
     this.#presence = new HostSurfaceObserver(
       this.options.document.body,
-      '.sugarcubes-cube-face__node-card,.lg-node[data-node-id],[data-sugarcubes-cube-face-projection]',
+      `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`,
       changed,
       { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' },
     );
@@ -305,7 +307,11 @@ export class RelationHostLifecycle {
   readonly #nativeEdit = (event: Event): void => {
     if (!this.#active || this.#configuring) return;
     if (!(event.target instanceof Element)) return;
-    if (!event.target.closest('.lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card]'))
+    if (
+      !event.target.closest(
+        `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card]`,
+      )
+    )
       return;
     if (event.target.closest('[role="listbox"],.sc-field-relation,.sc-model-popup')) return;
     this.#scheduleValues();
@@ -343,7 +349,7 @@ export class RelationHostLifecycle {
     const visit = (graph: ComfyGraph | null | undefined): void => {
       if (!graph || active.has(graph)) return;
       active.add(graph);
-      for (const node of graph._nodes ?? graph.nodes ?? [])
+      for (const node of preferredGraphNodes(graph) ?? [])
         if (isRecord(node.subgraph)) visit(node.subgraph);
       if (
         !this.#graphs.has(graph) &&

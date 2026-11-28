@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
 
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeAwaitingFirstSave } from '../cube/CubeIdentityPresentation.js';
 import type { CubeExternalInterface } from '../cube/graph/CubeExternalInterface.js';
@@ -157,7 +158,7 @@ export function computeCubeCanvasLayout(
         preview.height,
       )
     : null;
-  const projected = projectNodeCards(node.subgraph._nodes, state, node.subgraph, node);
+  const projected = projectNodeCards(nativeGraphNodes(node.subgraph), state, node.subgraph, node);
   const chrome = layoutCubeCanvasChrome(header, {
     showUnsavedIndicator: isCubeAwaitingFirstSave(requireCubeIdentity(node)),
     titlebarActionKeys,

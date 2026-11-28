@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
 import { isCubeNode, requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
@@ -85,7 +86,12 @@ export class NativeRelationInventory {
         if (cubeIds.has(cubeId)) continue;
         cubeIds.add(cubeId);
         const surface = parseCubeSurfaceState(root.properties.sugarcubes_surface);
-        const cards = projectNodeCards(root.subgraph._nodes ?? [], surface, root.subgraph, root);
+        const cards = projectNodeCards(
+          nativeGraphNodes(root.subgraph) ?? [],
+          surface,
+          root.subgraph,
+          root,
+        );
         for (const card of cards) {
           const face = card.node;
           const symbol =

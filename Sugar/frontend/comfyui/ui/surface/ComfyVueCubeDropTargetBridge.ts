@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve projected Nodes 2 cards as Comfy's selected native drop targets. */
 
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../types/graph.js';
 
 /** Supply one projected face and Comfy's authoritative selected-target setter. */
@@ -34,7 +35,7 @@ export class ComfyVueCubeDropTargetBridge {
   /** Bind only the propagation seam created by nesting native LGraphNode components. */
   constructor(options: ComfyVueCubeDropTargetBridgeOptions) {
     this.#face = options.face;
-    this.#outerNode = options.face.closest<HTMLElement>('.lg-node');
+    this.#outerNode = options.face.closest<HTMLElement>(COMFY_NODE_CARD);
     this.#setDropTarget = options.setDropTarget;
     for (const node of options.nodes) this.#nodes.set(String(node.id ?? ''), node);
     this.#face.addEventListener('dragover', this.#handleDragOver);

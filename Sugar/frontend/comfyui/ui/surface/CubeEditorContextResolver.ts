@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
 
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
@@ -87,8 +88,8 @@ function findGraphPath(
   if (sameGraph(graph, target)) return [graph];
   if (visited.has(graph)) return null;
   visited.add(graph);
-  if (!isRecord(graph) || !Array.isArray(graph._nodes)) return null;
-  for (const node of graph._nodes) {
+  if (!isRecord(graph) || !hasNativeGraphNodes(graph)) return null;
+  for (const node of nativeGraphNodes(graph)) {
     if (!isNativeSubgraphNode(node) || !isRecord(node.subgraph)) continue;
     const nestedPath = findGraphPath(node.subgraph, target, visited);
     if (nestedPath) return [graph, ...nestedPath];

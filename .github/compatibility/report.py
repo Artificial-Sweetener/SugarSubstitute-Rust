@@ -250,6 +250,7 @@ def summarize(
     baseline: dict[tuple[str, str], Check] = {}
     overview = ["| Host | Passed | Failed |", "| --- | ---: | ---: |"]
     regressions: dict[str, tuple[set[str], str, str]] = {}
+    failed_contracts: set[str] = set()
     backend_errors: dict[tuple[str, tuple[str, ...]], list[str]] = {}
     failed = False
     complete = True
@@ -707,6 +708,8 @@ def summarize(
                 if previous_failure != observed_difference(check.error):
                     classification = "Different failure on the candidate and control"
             contract = next((c for c in contracts if c["test"] in check.name), None)
+            if contract and classification != "Browser or host setup incomplete":
+                failed_contracts.add(contract["id"])
             if classification == "New divergence":
                 hosts, _, _ = regressions.setdefault(
                     check.name,
@@ -791,6 +794,43 @@ def summarize(
                     "",
                 ]
             )
+    interface_file = evidence / "control/host-interfaces.json"
+    if interface_file.exists() or require_ci_stages:
+        try:
+            interfaces = json.loads(interface_file.read_text(encoding="utf-8"))
+            if not isinstance(interfaces, list) or not interfaces:
+                raise ValueError("Missing reviewed Comfy interface records")
+            related = [
+                row
+                for row in interfaces
+                if failed_contracts.intersection(row["live_contracts"])
+            ]
+            if related:
+                highlights.extend(["### Historical behavior and repair fixtures", ""])
+                for row in related:
+                    scenarios = sorted(
+                        failed_contracts.intersection(row["live_contracts"])
+                    )
+                    highlights.extend(
+                        [
+                            f"- **{row['name']}** · `{row['owner']}` · {', '.join(scenarios)}",
+                            f"  {row['behavior']}",
+                            "  "
+                            + ", ".join(f"`{fixture}`" for fixture in row["fixtures"]),
+                            "",
+                        ]
+                    )
+                highlights.extend(
+                    [
+                        "The control artifact's `host-interfaces.json` lists direct module consumers and proof groups for each interface.",
+                        "",
+                    ]
+                )
+        except (OSError, TypeError, ValueError, KeyError) as error:
+            highlights.extend(
+                [f"**Interface repair evidence unavailable.** {error}", ""]
+            )
+            failed, complete = True, False
     lines[5:5] = [*overview, "", *highlights]
     return "\n".join(lines), failed, complete
 

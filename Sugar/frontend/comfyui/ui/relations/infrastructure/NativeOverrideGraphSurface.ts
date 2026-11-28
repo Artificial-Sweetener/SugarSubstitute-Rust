@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
 import {
@@ -59,7 +60,7 @@ export class NativeOverrideGraphSurface {
       this.detach();
       return false;
     }
-    if (graph === this.#graph && this.#node && graph._nodes?.includes(this.#node)) {
+    if (graph === this.#graph && this.#node && nativeGraphNodes(graph)?.includes(this.#node)) {
       if (this.#content && root.parentElement !== this.#content)
         relocateControl(root, this.#content);
       this.#borrowed = false;
@@ -99,7 +100,7 @@ export class NativeOverrideGraphSurface {
   /** Lend the existing controls while retaining the native frame as the shared animation endpoint. */
   showInMasonry(root: HTMLElement, slot: HTMLElement): boolean {
     const graph = this.application()?.graph;
-    if (graph !== this.#graph || !this.#node || !graph?._nodes?.includes(this.#node))
+    if (graph !== this.#graph || !this.#node || !nativeGraphNodes(graph)?.includes(this.#node))
       if (!this.attach(root)) return false;
     this.#borrowed = true;
     root.removeAttribute('data-sc-overrides-graph');
@@ -120,7 +121,7 @@ export class NativeOverrideGraphSurface {
       graph.extra = writeOverrideGraphLayout(graph.extra, captureOverrideGraphLayout(node));
       this.#root?.removeAttribute('data-sc-overrides-graph');
       if (this.#root?.parentElement === this.#content) this.#root.remove();
-      if (graph._nodes?.includes(node)) graph.remove?.(node);
+      if (nativeGraphNodes(graph)?.includes(node)) graph.remove?.(node);
       this.#removeStaleNodes(graph, null);
       if (graph.onSerialize === this.#serialize) graph.onSerialize = this.#previousSerialize;
     }
@@ -158,7 +159,7 @@ export class NativeOverrideGraphSurface {
 
   /** Repair restored or pasted presentation copies while preserving the authoritative live card. */
   #removeStaleNodes(graph: ComfyGraph, live: OverrideGraphNode | null): void {
-    for (const node of [...(graph._nodes ?? [])])
+    for (const node of [...(nativeGraphNodes(graph) ?? [])])
       if (node !== live && isNativeOverrideGraphNode(node)) graph.remove?.(node);
   }
 

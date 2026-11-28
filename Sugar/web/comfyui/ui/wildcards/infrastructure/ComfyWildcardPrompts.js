@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the wildcards of a run Comfy is about to queue. */
+import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
 import { queuedPromptFields, } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { isRecord } from '../../types/common.js';
@@ -86,7 +87,7 @@ export function queuedPromptSeed(root, output) {
     const visit = (graph, prefix, seen) => {
         if (prefix.length > 32 || seen.has(graph))
             return null;
-        for (const node of graph._nodes ?? graph.nodes ?? []) {
+        for (const node of preferredGraphNodes(graph) ?? []) {
             if (node.id === undefined || node.id === null)
                 continue;
             const segments = [...prefix, String(node.id)];

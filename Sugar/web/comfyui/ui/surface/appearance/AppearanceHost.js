@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible appearance setting and native presentation lifetime. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
@@ -119,7 +120,7 @@ export class AppearanceHost {
             settings.addEventListener.call(settings, 'Comfy.ColorPalette.change', refresh);
             this.#unsubscribePalette = () => removePaletteListener.call(settings, 'Comfy.ColorPalette.change', refresh);
         }
-        this.#presence = new HostSurfaceObserver(this.#options.document.body, `.lg-node, ${surfaceSelector}`, (changes) => {
+        this.#presence = new HostSurfaceObserver(this.#options.document.body, `${COMFY_NODE_CARD}, ${surfaceSelector}`, (changes) => {
             if (!this.#active)
                 return;
             for (const { element, kind, relocated } of changes)
@@ -253,12 +254,12 @@ export class AppearanceHost {
     }
     /** Discover changed subtrees and their nearest card rather than scanning all cards per keystroke. */
     #queue(element) {
-        const root = element.closest('.lg-node, .sugarcubes-native-widget');
+        const root = element.closest(`${COMFY_NODE_CARD}, .sugarcubes-native-widget`);
         if (root)
             this.#dirty.add(root);
-        if (element.matches('.lg-node') || element.matches(surfaceSelector))
+        if (element.matches(COMFY_NODE_CARD) || element.matches(surfaceSelector))
             this.#dirty.add(element);
-        for (const node of element.querySelectorAll(`.lg-node, ${surfaceSelector}`))
+        for (const node of element.querySelectorAll(`${COMFY_NODE_CARD}, ${surfaceSelector}`))
             if (!this.#retainedCard(node))
                 this.#dirty.add(node);
     }
@@ -292,14 +293,14 @@ export class AppearanceHost {
                     this.#surfaces.delete(surface);
             this.#themes.prune();
             const themed = this.#selectedStyle !== 'comfy';
-            if (this.#nativeCards && [...this.#dirty].some((element) => element.matches('.lg-node')))
-                this.#nodes.beginBatch([...this.#dirty].filter((element) => element.matches('.lg-node')));
+            if (this.#nativeCards && [...this.#dirty].some((element) => element.matches(COMFY_NODE_CARD)))
+                this.#nodes.beginBatch([...this.#dirty].filter((element) => element.matches(COMFY_NODE_CARD)));
             for (const element of this.#dirty) {
                 if (!element.isConnected)
                     continue;
                 if (themed)
                     this.#themes.retain(element);
-                if (element.matches('.lg-node, .sugarcubes-native-widget')) {
+                if (element.matches(`${COMFY_NODE_CARD}, .sugarcubes-native-widget`)) {
                     const standalone = element.matches('.sugarcubes-native-widget');
                     if (!standalone && !this.#nativeCards && element.dataset.cubeFacePresentation !== 'true')
                         continue;
@@ -333,7 +334,7 @@ export class AppearanceHost {
         const target = event.target;
         if (!this.#active ||
             !(target instanceof HTMLElement) ||
-            !target.matches(`.lg-node, ${surfaceSelector}`))
+            !target.matches(`${COMFY_NODE_CARD}, ${surfaceSelector}`))
             return;
         if (target.matches('.sugarcubes-native-widget')) {
             this.#dirty.add(target);

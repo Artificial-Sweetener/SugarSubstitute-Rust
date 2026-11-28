@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The order a workflow's Cubes run in: the one stack order every surface reads. */
+import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import { linkedOriginNodeIds } from '../../surface/CubeFaceCardPolicy.js';
 import type { ProximityMatch } from '../../overlays/proximity/ProximityModel.js';
@@ -80,7 +81,7 @@ export function readLiveChain<Node extends Pick<ComfyNode, 'id' | 'pos'>>(
     position: [finite(node.pos?.[0]), finite(node.pos?.[1])] as const,
   }));
   const edges: ChainEdge[] = [];
-  for (const node of graph._nodes ?? graph.nodes ?? []) {
+  for (const node of preferredGraphNodes(graph) ?? []) {
     for (const origin of linkedOriginNodeIds(node, graph))
       edges.push({ source: String(origin), target: String(node.id) });
   }

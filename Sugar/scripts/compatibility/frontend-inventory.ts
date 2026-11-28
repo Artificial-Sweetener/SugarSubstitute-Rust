@@ -52,7 +52,7 @@ const hostMember =
 const hostTypes =
   /^(?:Comfy(?:App(?:lication)?|Graph|Group|Node(?:Definition|Constructor)?|Widget|Input|Output|Link|Canvas|HostApi)|LiteGraphHost|LGraph(?:Canvas|Node)?)$/;
 const cssAtom =
-  /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
+  /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|minimap-main-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
 const hostLiteral =
   /^(?:\/scripts\/|\/api\/(?!sugarcubes)|\/(?:prompt|queue|object_info|history|view|upload|api|userdata|settings|embeddings)(?:[/?]|$)|Comfy\.|LiteGraph\.)/;
 
@@ -78,9 +78,19 @@ for (const source of program.getSourceFiles()) {
     const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     results.push({ path, line, kind, assumption, intent: intent(node) });
   };
+  const recordPrivateKey = (key: ts.Expression): void => {
+    const type = checker.getTypeAtLocation(key);
+    for (const candidate of type.isUnion() ? type.types : [type]) {
+      if (candidate.isStringLiteral() && hostPrivateMembers.has(candidate.value))
+        record(key, 'host private member', candidate.value);
+    }
+  };
   const visit = (node: ts.Node): void => {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword)
+      recordPrivateKey(node.left);
     if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
       const member = node.propertyName ?? node.name;
+      if (ts.isComputedPropertyName(member)) recordPrivateKey(member.expression);
       if (
         (ts.isIdentifier(member) || ts.isStringLiteral(member)) &&
         hostPrivateMembers.has(member.text)
@@ -88,16 +98,9 @@ for (const source of program.getSourceFiles()) {
         record(node, 'host private member', member.text);
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      const argumentType = ts.isElementAccessExpression(node)
-        ? checker.getTypeAtLocation(node.argumentExpression)
-        : undefined;
-      const property = ts.isPropertyAccessExpression(node)
-        ? node.name.text
-        : argumentType?.isStringLiteral()
-          ? argumentType.value
-          : undefined;
-      if (property && hostPrivateMembers.has(property))
-        record(node, 'host private member', property);
+      if (ts.isElementAccessExpression(node)) recordPrivateKey(node.argumentExpression);
+      else if (hostPrivateMembers.has(node.name.text))
+        record(node, 'host private member', node.name.text);
       const receiver = node.expression;
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
@@ -142,6 +145,32 @@ for (const source of program.getSourceFiles()) {
         if (match[1]) record(node, 'ARIA landmark', match[1]);
       for (const atom of new Set(node.text.match(cssAtom)))
         record(node, 'host selector or token', atom);
+    }
+    if (ts.isCallExpression(node) && node.arguments[1]) {
+      const declaration = checker.getResolvedSignature(node)?.declaration;
+      if (declaration && program.isSourceFileDefaultLibrary(declaration.getSourceFile())) {
+        const owner = ts.isModuleBlock(declaration.parent)
+          ? declaration.parent.parent
+          : declaration.parent;
+        const name = 'name' in declaration ? declaration.name?.getText() : undefined;
+        if (
+          name &&
+          ((ts.isModuleDeclaration(owner) &&
+            owner.name.text === 'Reflect' &&
+            [
+              'get',
+              'set',
+              'has',
+              'deleteProperty',
+              'defineProperty',
+              'getOwnPropertyDescriptor',
+            ].includes(name)) ||
+            (ts.isInterfaceDeclaration(owner) &&
+              owner.name.text === 'ObjectConstructor' &&
+              ['hasOwn', 'defineProperty', 'getOwnPropertyDescriptor'].includes(name)))
+        )
+          recordPrivateKey(node.arguments[1]);
+      }
     }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const method = node.expression.name.text;

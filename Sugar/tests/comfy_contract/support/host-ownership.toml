@@ -1,52 +1,136 @@
-protected_kinds = ["host private member", "host import target", "native wire route"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting"]
 
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
 dependencies = ["host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
+behavior = "Keep the first native action bar inside the caller's search root. A native Workflow actions button or its replacement anchors the toolbar without moving unrelated controls."
+fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
 
 [[interaction]]
 name = "Read the native graph's private link collection"
 owner = "frontend/comfyui/ui/graph/GraphQuery.ts"
 dependencies = ["host private member _links"]
+behavior = "Resolve links with the caller's method and collection priority. Keep exact Map and array ID types, object keys and slot reconstruction for graphs without populated tables."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::link lookup preserves method precedence, exact Map and array IDs, and record keys", "tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable"]
 
 [[interaction]]
 name = "Detect checkpoint architectures using Comfy model detection"
 owner = "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
-dependencies = ["host import target comfy.model_detection", "host import target comfy.supported_models", "host import target comfy.supported_models_base"]
+dependencies = ["host import target comfy.model_detection", "host import target comfy.supported_models", "host import target comfy.supported_models_base", "host import target comfy", "host import target comfy.utils"]
+behavior = "Comfy selects the checkpoint architecture from native or converted tensors. Unknown architectures and the diffusers UNet fallback keep their distinct results."
+fixtures = ["tests/model_library/unit/test_comfy_architecture_adapter.py::test_host_detector_owns_architecture_decision", "tests/model_library/unit/test_comfy_architecture_adapter.py::test_diffusers_unet_fallback_and_unknown_models"]
 
 [[interaction]]
 name = "Probe ComfyUI readiness from the native editor companion"
 owner = "integrations/gimp/companion/src/infrastructure/probe.rs"
 dependencies = ["native wire route /system_stats"]
+behavior = "The editor accepts the native loopback readiness response with a system object and a devices array, within its bounded response size."
+fixtures = ["tests/gimp/contract/companion_connection_test.rs::probes_the_existing_comfy_readiness_route", "tests/gimp/contract/companion_connection_test.rs::rejects_other_servers_and_oversized_native_responses"]
+
+[[interaction]]
+name = "Read live Comfy graph nodes with the caller's historical collection policy"
+owner = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependencies = ["host private member _nodes"]
+behavior = "Backing-array consumers retain native identity and absence. Nullish-fallback consumers preserve a supplied private value. Validated traversal falls back to a public array when the private value is malformed."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::live subgraphs retain their own array identity and can require the native collection", "tests/relations/unit/imported_script_state.test.ts::script output flags consult public nodes only when the native collection is nullish"]
+
+[[interaction]]
+name = "Read Comfy graph groups"
+owner = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependencies = ["host private member _groups"]
+behavior = "A valid private group array takes precedence even when empty. Overlay lookup preserves the public value, while graph enumeration requires an array."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::group overlays retain the selected host collection and its validation policy"]
+
+[[interaction]]
+name = "Read and update native group bounds in place"
+owner = "frontend/comfyui/ui/graph/Bounds.ts"
+dependencies = ["host private member _bounding"]
+behavior = "Read live position and size before the native bounding buffer. A write updates existing writable coordinate buffers in place and replaces unavailable public coordinates."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::group resizing preserves host buffer references and updates each coordinate", "tests/graph/unit/graph_helpers.test.ts::readGroupBounds prefers pos/size over stale _bounding"]
+
+[[interaction]]
+name = "Read live native subgraph registries"
+owner = "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts"
+dependencies = ["host private member _subgraphs"]
+behavior = "Widget restoration uses the first supplied registry, public then private. Traversal and widget snapshot capture use the native backing Map. Empty and malformed public values retain their precedence."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::widget restoration prefers the public registry while traversal sees the backing map"]
+
+[[interaction]]
+name = "Read native media directories"
+host_modules = ["folder_paths"]
+owner = "sugarcubes/comfy/media_directories.py"
+dependencies = ["host directory getter get_input_directory", "host directory getter get_output_directory", "host directory getter get_temp_directory", "host directory getter get_user_directory"]
+behavior = "Artifact writes read only their selected output or temporary root. Video references use input, output, then temporary precedence. Managed writes require absolute roots and annotated input captures the callable before resolving a filename."
+fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory", "tests/runtime/unit/test_video_output_preview.py::test_overlapping_view_roots_preserve_native_input_precedence"]
+
+[[interaction]]
+name = "Resolve the private system-user directory for model credentials"
+host_modules = ["folder_paths"]
+owner = "sugarcubes/model_library/infrastructure/comfy_credentials.py"
+dependencies = ["host directory getter get_system_user_directory"]
+behavior = "Resolve credential storage in the private system-user directory for sugarcubes. Fail before persisting credentials if the host cannot supply a valid absolute directory."
+fixtures = ["tests/model_library/integration/test_secure_civitai_credentials.py::test_host_credentials_use_private_system_directory"]
+
+[[interaction]]
+name = "Read the optional execution context for Cube output events"
+owner = "sugarcubes/nodes.py"
+dependencies = ["host import target comfy_execution.utils", "host import target comfy_execution.utils.get_executing_context"]
+behavior = "Cube outputs use the executing prompt and node identity available from Comfy and retain optional context when the utility or the current execution is absent."
+fixtures = ["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]
+
+[[interaction]]
+name = "Discover Comfy's internal node definition type during export"
+owner = "sugarcubes/exporter/definition_snapshot.py"
+dependencies = ["host import target comfy_api.internal"]
+behavior = "Definition export consults native node metadata when available and degrades to an unresolved definition when Comfy's runtime is missing."
+fixtures = ["tests/export/unit/test_serializer.py::test_resolve_definition_via_nodes_degrades_when_runtime_is_missing"]
+
+[[interaction]]
+name = "Encode batched mesh previews with Comfy's mesh writer"
+owner = "sugarcubes/runtime/model_output_preview.py"
+dependencies = ["host import target comfy_extras.nodes_save_3d"]
+behavior = "Mesh previews retain native per-item geometry and material encoding for a batch. Values without a supported mesh or encoded model produce no artifact."
+fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_mesh_batches_delegate_geometry_and_material_export_to_comfy", "tests/runtime/unit/test_model_output_preview.py::test_unqualified_model_values_produce_no_artifacts"]
+
+[[interaction]]
+name = "Allocate preview image filenames and batch counters"
+host_modules = ["folder_paths"]
+owner = "sugarcubes/runtime/cube_output_images.py"
+dependencies = ["host import target folder_paths.get_save_image_path"]
+behavior = "Images use the candidate prefix, selected directory, source dimensions, native filename and counter returned by Comfy. Preview references retain the matching output or temporary storage type."
+fixtures = ["tests/runtime/unit/test_cube_output_persistence.py::test_output_policy_writes_to_output_or_temp_and_retains_preview"]
+
+[[interaction]]
+name = "Read native image metadata privacy policy"
+owner = "sugarcubes/comfy/image_metadata.py"
+dependencies = ["host import target comfy.cli_args", "host import target comfy.cli_args.args", "host CLI setting disable_metadata"]
+behavior = "Preview encoding binds the current CLI arguments once and checks the flag for each image. Managed saves re-read the installed host arguments and disable metadata only for literal True."
+fixtures = ["tests/comfy_contract/contract/test_image_metadata_setting.py::test_preview_retains_its_arguments_and_managed_saves_read_current_host_state"]
+
+[[interaction]]
+name = "Identify the native Vue node card"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host selector or token .lg-node"]
+behavior = "Card styles and interaction scopes address the native node root. Renderer detection via DOM requires a mounted card with a node identity. The explicit renderer setting retains precedence."
+fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/surface/unit/workflow_masonry_graph_reveal.test.ts::hides newly mounted graph-only nodes and releases removed nodes during topology reconciliation"]
+
+[[interaction]]
+name = "Locate the native running-job control"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["ARIA landmark Cancel current run"]
+behavior = "The generation adapter searches the native action bar. Queue observation watches the body and reads the mounted document button's disabled state without taking ownership of the control."
+fixtures = ["tests/surface/integration/generation_strip_lifecycle.test.ts::replacement native actionbar restores retired surfaces and binds the new execution state"]
+
+[[interaction]]
+name = "Locate native canvas navigation surfaces"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["ARIA landmark Canvas Toolbar", "host selector or token .minimap-main-container"]
+behavior = "Masonry suppresses both the native canvas toolbar and minimap in its graph scope, including late mounts, and restores their native opacity and interaction when it closes."
+fixtures = ["tests/surface/unit/workflow_masonry_graph_reveal.test.ts::suppresses late navigation mounts and restores host opacity priority and inert state"]
 
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]
-"host import target comfy" = [
-  "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py",
-]
-"host import target comfy.cli_args" = [
-  "sugarcubes/output_saving/infrastructure/runtime.py",
-  "sugarcubes/runtime/cube_output_images.py",
-]
-"host import target comfy.cli_args.args" = [
-  "sugarcubes/runtime/cube_output_images.py",
-]
-"host import target comfy.utils" = [
-  "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py",
-]
-"host import target comfy_api.internal" = [
-  "sugarcubes/exporter/definition_snapshot.py",
-]
-"host import target comfy_execution.utils" = [
-  "sugarcubes/nodes.py",
-]
-"host import target comfy_execution.utils.get_executing_context" = [
-  "sugarcubes/nodes.py",
-]
-"host import target comfy_extras.nodes_save_3d" = [
-  "sugarcubes/runtime/model_output_preview.py",
-]
 "host import target execution" = [
   "__init__.py",
   "sugarcubes/execution/spatial_probe_http.py",
@@ -54,22 +138,9 @@ dependencies = ["native wire route /system_stats"]
 "host import target folder_paths" = [
   "prestartup_script.py",
   "sugarcubes/input_canvas/infrastructure/comfy_media_path.py",
-  "sugarcubes/model_library/infrastructure/comfy_credentials.py",
   "sugarcubes/model_library/infrastructure/comfy_roots.py",
   "sugarcubes/output_saving/infrastructure/runtime.py",
-  "sugarcubes/runtime/cube_output_images.py",
-  "sugarcubes/runtime/model_output_preview.py",
-  "sugarcubes/runtime/video_output_preview.py",
   "sugarcubes_model_roots/__init__.py",
-]
-"host import target folder_paths.get_output_directory" = [
-  "sugarcubes/runtime/cube_output_images.py",
-]
-"host import target folder_paths.get_save_image_path" = [
-  "sugarcubes/runtime/cube_output_images.py",
-]
-"host import target folder_paths.get_temp_directory" = [
-  "sugarcubes/runtime/cube_output_images.py",
 ]
 "host import target nodes" = [
   "sugarcubes/backend/comfy_node_registry.py",
@@ -83,71 +154,4 @@ dependencies = ["native wire route /system_stats"]
 "host import target server" = [
   "__init__.py",
   "sugarcubes/backend/queue_order_routes.py",
-]
-"host private member _bounding" = [
-  "frontend/comfyui/ui/graph/Bounds.ts",
-  "frontend/comfyui/ui/graph/CubeBounds.ts",
-]
-"host private member _groups" = [
-  "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
-  "frontend/comfyui/ui/graph/GraphQuery.ts",
-  "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts",
-]
-"host private member _nodes" = [
-  "frontend/comfyui/ui/affordance/CubeBlueprintMigrationDetector.ts",
-  "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts",
-  "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts",
-  "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
-  "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts",
-  "frontend/comfyui/ui/cube/chain/CubeChainOrder.ts",
-  "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
-  "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
-  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
-  "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
-  "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
-  "frontend/comfyui/ui/cube/node/CubeGraphInventory.ts",
-  "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts",
-  "frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.ts",
-  "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts",
-  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
-  "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
-  "frontend/comfyui/ui/graph/GraphQuery.ts",
-  "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
-  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
-  "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.ts",
-  "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts",
-  "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
-  "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
-  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
-  "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
-  "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
-  "frontend/comfyui/ui/relations/infrastructure/NativeSeedReuseBinding.ts",
-  "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts",
-  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
-  "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts",
-  "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
-  "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
-  "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts",
-  "frontend/comfyui/ui/surface/CubeFaceCardStateService.ts",
-  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
-  "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
-  "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
-  "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
-  "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
-  "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
-  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
-  "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
-  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
-  "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts",
-]
-"host private member _subgraphs" = [
-  "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
-  "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts",
-  "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts",
-  "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
-  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
-  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
 ]

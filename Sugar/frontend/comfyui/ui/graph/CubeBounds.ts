@@ -17,7 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeBounds.js`.
  */
 
-import { readGroupBounds, readNodeBounds } from './Bounds.js';
+import { readGroupBounds, readNodeBounds, writeGroupBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
 import type { Bounds, RectBounds, UnknownRecord } from '../types/common.js';
 import type { ComfyGroup, ComfyNode } from '../types/graph.js';
@@ -56,11 +56,6 @@ export interface AutoMargins {
   right: number;
   bottom: number;
   innerTop: number;
-}
-
-interface MutableNumericArray {
-  readonly length: number;
-  [index: number]: number;
 }
 
 interface ChromeBoundsOptions {
@@ -109,20 +104,6 @@ const LEGACY_CUBE_INSTANCE_PADDING = Object.freeze({ x: 12, y: 12, top_extra: 12
 
 function isFiniteNumber(value: unknown): boolean {
   return Number.isFinite(Number(value));
-}
-
-function hasWritableVec2(value: unknown): value is MutableNumericArray {
-  return (
-    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
-    Number((value as { length?: unknown }).length) >= 2
-  );
-}
-
-function hasWritableBounds(value: unknown): value is MutableNumericArray {
-  return (
-    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
-    Number((value as { length?: unknown }).length) >= 4
-  );
 }
 
 function isCollapsedNode(node: ComfyNode | null | undefined): boolean {
@@ -647,24 +628,7 @@ export function writeCanonicalBounds({
       targetMetadata.bounds = payload;
       group.properties.sugarcubes = targetMetadata;
     }
-    if (hasWritableVec2(group.pos)) {
-      group.pos[0] = payload.x;
-      group.pos[1] = payload.y;
-    } else {
-      group.pos = [payload.x, payload.y];
-    }
-    if (hasWritableVec2(group.size)) {
-      group.size[0] = payload.w;
-      group.size[1] = payload.h;
-    } else {
-      group.size = [payload.w, payload.h];
-    }
-    if (hasWritableBounds(group._bounding)) {
-      group._bounding[0] = payload.x;
-      group._bounding[1] = payload.y;
-      group._bounding[2] = payload.w;
-      group._bounding[3] = payload.h;
-    }
+    writeGroupBounds(group, payload);
   }
   return payload;
 }

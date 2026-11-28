@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { promptLoraItem } from './PromptLoraCatalog.js';
 /** Prompt Control encoders read `<lora:…>` from their text and load those models themselves. */
 const ENCODER_CLASS_PREFIXES = ['PCLazyTextEncode', 'PCTextEncode'];
@@ -112,7 +112,7 @@ function textPath(node) {
 /** Index the members of the node's own graph by identity. */
 function graphNodes(node) {
     const graph = node.graph;
-    return new Map((graph?._nodes ?? graph?.nodes ?? []).map((member) => [String(member.id), member]));
+    return new Map((preferredGraphNodes(graph) ?? []).map((member) => [String(member.id), member]));
 }
 /** Match the encoder by its registered class, never by a title a person can rename. */
 function isPromptControlEncoder(node) {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
+import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 /** Own the DOM movement signal that LiteGraph canvas callbacks do not receive. */
 export class ProximityPointerMoveTracker {
@@ -96,7 +97,7 @@ function resolveMovedNodes(event, surface) {
         return [surface.node_dragged];
     const target = event.target;
     if (target instanceof Element) {
-        const nodeRoot = target.closest('.lg-node[data-node-id]');
+        const nodeRoot = target.closest(COMFY_IDENTIFIED_NODE_CARD);
         const nodeId = nodeRoot?.dataset.nodeId;
         const node = nodeId ? findNode(surface.graph, nodeId) : null;
         if (node)

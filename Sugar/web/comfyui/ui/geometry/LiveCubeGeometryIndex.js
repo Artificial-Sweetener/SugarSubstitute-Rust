@@ -14,20 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live managed cube geometry without interpreting renderer policy. */
+import { getGraphGroups, getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { AUTHORED_LAYOUT_KEY, readAuthoredLayoutBaseline, } from './AuthoredLayoutBaseline.js';
 /** Resolve managed groups, authored baselines, and their live nodes from one graph. */
 export function collectLiveGeometryInstances(graph) {
-    const graphNodes = Array.isArray(graph._nodes)
-        ? graph._nodes
-        : Array.isArray(graph.nodes)
-            ? graph.nodes
-            : [];
-    const groups = Array.isArray(graph._groups)
-        ? graph._groups
-        : Array.isArray(graph.groups)
-            ? graph.groups
-            : [];
+    const graphNodes = getGraphNodes(graph);
+    const groups = getGraphGroups(graph);
     const result = [];
     for (const group of groups) {
         const metadata = isRecord(group.properties) && isRecord(group.properties.sugarcubes)

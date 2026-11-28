@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
 
+import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, GraphId } from '../../types/graph.js';
 
@@ -128,7 +129,7 @@ function resolveMovedNodes(event: Event, surface: GraphSurface): ComfyNode[] {
   if (surface.node_dragged) return [surface.node_dragged];
   const target = event.target;
   if (target instanceof Element) {
-    const nodeRoot = target.closest<HTMLElement>('.lg-node[data-node-id]');
+    const nodeRoot = target.closest<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD);
     const nodeId = nodeRoot?.dataset.nodeId;
     const node = nodeId ? findNode(surface.graph, nodeId) : null;
     if (node) return [node];

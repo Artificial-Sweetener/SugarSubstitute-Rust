@@ -21,6 +21,8 @@
  * toolbar is left exactly as ComfyUI draws it.
  */
 
+import { COMFY_MINIMAP } from '../../core/ComfyToolbarLandmarks.js';
+
 /** The tab bar's geometry the graph toolbar mirrors; a contract test pins it to the tab bar. */
 export const GRAPH_TOOLBAR_MIRROR = { inset: 8, padding: 4, control: 30, radius: 8 } as const;
 
@@ -33,7 +35,7 @@ export const GRAPH_MINIMAP_WIDTH = 253;
 /** The gap between the toolbar's top and the minimap's bottom. */
 export const GRAPH_MINIMAP_GAP = 6;
 
-const MINIMAP = ':root[data-sc-substitute-frame] .graph-canvas-panel > .minimap-main-container';
+const MINIMAP = `:root[data-sc-substitute-frame] .graph-canvas-panel > ${COMFY_MINIMAP}`;
 
 const TOOLBAR =
   ':root[data-sc-substitute-frame] .graph-canvas-panel > .pointer-events-auto > [role="toolbar"][data-pc-name="buttongroup"]';

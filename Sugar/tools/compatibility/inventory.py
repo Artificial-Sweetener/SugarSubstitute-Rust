@@ -29,6 +29,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
+from tools.compatibility.ownership_report import write_interface_report
 from tools.compatibility.ownership import verify_ownership
 from tools.testing.policy import load_test_policy
 
@@ -74,6 +75,23 @@ class Touch:
     intent: str = ""
 
 
+def named_host_setting(path: str, node: ast.AST) -> Touch | None:
+    """Recognize directory and metadata capabilities through imports, member reads and literals."""
+    if isinstance(node, ast.Attribute):
+        name = node.attr
+    elif isinstance(node, ast.alias):
+        name = node.name
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        name = node.value
+    else:
+        return None
+    if re.fullmatch(r"get_(?:input|output|temp|user|system_user)_directory", name):
+        return Touch(path, node.lineno, "host directory getter", name)
+    if name == "disable_metadata":
+        return Touch(path, node.lineno, "host CLI setting", name)
+    return None
+
+
 def backend(path: str) -> list[Touch]:
     """Follow imported host names and record dynamic module discovery and native adapter protocols."""
     source = (ROOT / path).read_text(encoding="utf-8-sig")
@@ -82,6 +100,8 @@ def backend(path: str) -> list[Touch]:
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     for node in ast.walk(tree):
+        if reference := named_host_setting(path, node):
+            result.append(reference)
         if (
             isinstance(node, ast.ImportFrom)
             and not node.level
@@ -424,7 +444,7 @@ def main() -> None:
     parser.add_argument("--write-index", action="store_true")
     args = parser.parse_args()
     entries = discover()
-    owners_by_dependency = verify_ownership(SUPPORT / "host-ownership.toml", entries)
+    interactions = verify_ownership(SUPPORT / "host-ownership.toml", entries)
     assumptions: dict[str, list[str]] = defaultdict(list)
     for entry in entries:
         assumptions[entry.path].append(f"{entry.kind} {entry.assumption}")
@@ -454,14 +474,22 @@ def main() -> None:
         write_characterizations(
             ROOT, args.output.with_name("local-characterizations.json"), local_tests
         )
+        write_interface_report(
+            ROOT,
+            args.output.with_name("host-interfaces.json"),
+            scope,
+            policy,
+            interactions,
+            contracts,
+        )
         args.output.write_text(
             json.dumps(
                 [
                     {
                         **asdict(e),
-                        "exclusive_owner": owners_by_dependency.get(
-                            f"{e.kind} {e.assumption}"
-                        ),
+                        "exclusive_owner": owned.owner if owned else None,
+                        "reviewed_behavior": owned.behavior if owned else None,
+                        "historical_fixtures": owned.fixtures if owned else (),
                         "area": owners[e.path],
                         "api_status": api_status(e),
                         "direct_local_test_imports": local_tests.get(e.path, []),
@@ -470,6 +498,7 @@ def main() -> None:
                         ],
                     }
                     for e in entries
+                    for owned in (interactions.get(f"{e.kind} {e.assumption}"),)
                 ],
                 indent=2,
             ),

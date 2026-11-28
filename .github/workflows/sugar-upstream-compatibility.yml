@@ -29,10 +29,21 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: impact
+        if: github.event_name == 'pull_request'
+        working-directory: Sugar
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python -m tools.compatibility.impact --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT"
+          REPRESENTATIVE: ${{ steps.impact.outputs.representative }}
+        run: |
+          args=()
+          if [[ "$REPRESENTATIVE" == "true" ]]; then args+=(--representative); fi
+          python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
       - id: window
         if: github.event_name == 'schedule'
         run: echo "key=$(( $(date -u +%s) / 21600 ))" >> "$GITHUB_OUTPUT"
@@ -149,6 +160,7 @@ jobs:
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
             evidence/*/native-member-changes.json
+            evidence/control/host-interfaces.json
       - if: steps.result.outputs.failed == 'true'
         run: exit 1
 
@@ -188,6 +200,7 @@ jobs:
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
             evidence/*/native-member-changes.json
+            evidence/control/host-interfaces.json
       - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
         run: touch .compatibility-complete
       - uses: actions/cache/save@v4

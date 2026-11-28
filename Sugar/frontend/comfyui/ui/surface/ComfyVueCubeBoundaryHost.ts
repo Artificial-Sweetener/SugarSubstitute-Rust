@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position graph-owned Nodes 2.0 slots on animated Cube boundary gutters. */
 
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { CubePortPresentationController } from '../cube/connection/CubePortPresentationController.js';
 import {
   resolveCubeExternalInterface,
@@ -76,7 +77,7 @@ export class ComfyVueCubeBoundaryHost {
     this.#titleHeight = Math.max(0, Number(options.titleHeight) || 30);
     this.#portPresentation = options.portPresentation ?? null;
     this.#requestSlotLayoutSync = options.requestSlotLayoutSync ?? (() => undefined);
-    const nodeRoot = this.#body.closest<HTMLElement>('.lg-node') ?? this.#body;
+    const nodeRoot = this.#body.closest<HTMLElement>(COMFY_NODE_CARD) ?? this.#body;
     this.#resolveOriginY = () =>
       readVueNodeGraphY(nodeRoot, this.#titleHeight, Number(this.#node.pos?.[1]) || 0);
     this.#portPresentation?.registerOrigin(this.#node, this.#resolveOriginY);
@@ -107,7 +108,7 @@ export class ComfyVueCubeBoundaryHost {
       externalInterface?.outputSlots ?? outputSlots.map((_, index) => index),
     );
     const outputTitles = measureOutputTitles(this.#body, row, outputs.length);
-    const nodeRoot = this.#body.closest<HTMLElement>('.lg-node') ?? this.#body;
+    const nodeRoot = this.#body.closest<HTMLElement>(COMFY_NODE_CARD) ?? this.#body;
     const priorInputMeasurement = this.#measurements.input;
     const stableInputRowPositions =
       priorInputMeasurement?.anchors.length === inputs.length

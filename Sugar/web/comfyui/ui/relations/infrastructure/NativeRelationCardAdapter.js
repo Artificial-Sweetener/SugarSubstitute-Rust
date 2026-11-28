@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Identify native field rows without using mounted DOM as the candidate inventory. */
+import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
 import { readNativeNodeCard } from '../../surface/NativeNodeCardBoundary.js';
@@ -15,7 +32,7 @@ export function nativeRelationCards(document, node, cubeId) {
         ? cells
         : [
             ...cells,
-            ...[...document.querySelectorAll('.lg-node[data-node-id]')].filter((root) => root.dataset.nodeId === String(node.id)),
+            ...[...document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((root) => root.dataset.nodeId === String(node.id)),
         ];
     const projection = Reflect.get(node, CUBE_FACE_PROJECTION_SYMBOL);
     if (isRecord(projection) &&
@@ -44,7 +61,9 @@ export function nativeRelationCards(document, node, cubeId) {
         ];
     }
     return roots.map((root) => {
-        const card = root.matches('.lg-node') ? root : root.querySelector('.lg-node');
+        const card = root.matches(COMFY_NODE_CARD)
+            ? root
+            : root.querySelector(COMFY_NODE_CARD);
         const canvas = root.querySelector('canvas[data-cube-face-native="nodes-1"]');
         const header = card?.querySelector('.lg-node-header') ?? null;
         const rows = nativeNodeFieldRows(root);

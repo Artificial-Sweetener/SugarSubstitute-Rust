@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Animate native card disclosure with clipped height, retaining content until closing completes. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { surfaceMotion } from '../appearance/SurfaceMotionTokens.js';
 import { publishDisclosureHeight } from './DisclosureLayout.js';
 /** Own interruptible disclosure presentation without replacing native controls or persisted flags. */
@@ -40,8 +41,8 @@ export class CardDisclosureMotion {
         const sameOwner = this.#owner === owner;
         const desired = !(sameOwner ? (this.#desired ?? collapsed) : collapsed);
         const from = geometry?.fromHeight ?? height(this.#target);
-        const previousRoot = this.#target.querySelector('.lg-node') ??
-            this.#target.closest('.lg-node');
+        const previousRoot = this.#target.querySelector(COMFY_NODE_CARD) ??
+            this.#target.closest(COMFY_NODE_CARD);
         const canAnimate = previousRoot !== null && this.#canAnimate(previousRoot);
         if (!sameOwner && this.#desired !== null)
             this.#apply?.(this.#desired);
@@ -50,8 +51,8 @@ export class CardDisclosureMotion {
         this.#desired = desired;
         this.#apply = apply;
         this.#owner = owner;
-        const root = this.#target.querySelector('.lg-node') ??
-            this.#target.closest('.lg-node');
+        const root = this.#target.querySelector(COMFY_NODE_CARD) ??
+            this.#target.closest(COMFY_NODE_CARD);
         if (!root || !canAnimate) {
             apply(desired);
             this.#release();
@@ -83,7 +84,7 @@ export class CardDisclosureMotion {
         const from = geometry?.fromHeight ?? height(this.#target);
         this.#animation?.cancel();
         this.#animation = null;
-        const root = this.#target.querySelector('.lg-node');
+        const root = this.#target.querySelector(COMFY_NODE_CARD);
         if (!root || !this.#canAnimate(root, true)) {
             try {
                 apply();
@@ -106,7 +107,7 @@ export class CardDisclosureMotion {
             if (this.#revision !== revision)
                 return;
             const to = geometry?.expandedHeight?.() ??
-                height(this.#target.querySelector('.lg-node') ?? root);
+                height(this.#target.querySelector(COMFY_NODE_CARD) ?? root);
             if (Math.abs(to - from) < 0.5) {
                 this.#release();
                 return;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extend exact native seed popovers while Comfy retains ownership of its generation mode controls. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { findNativeNodeVNode, findVueComponents, resolveVueElement } from '../ComfyVueTree.js';
@@ -86,7 +87,7 @@ export class NativeSeedMenuHost {
             if (control)
                 this.#pending = {
                     button,
-                    root: button.closest('.sugarcubes-native-widget,.lg-node'),
+                    root: button.closest(`.sugarcubes-native-widget,${COMFY_NODE_CARD}`),
                     control,
                 };
         }
@@ -144,7 +145,7 @@ export class NativeSeedMenuHost {
         const standalone = button.closest('.sugarcubes-native-widget');
         if (standalone)
             return readNativeWidgetMount(standalone)?.seed ?? null;
-        const card = button.closest('.lg-node');
+        const card = button.closest(COMFY_NODE_CARD);
         if (!card)
             return null;
         const vnode = findNativeNodeVNode(card);
