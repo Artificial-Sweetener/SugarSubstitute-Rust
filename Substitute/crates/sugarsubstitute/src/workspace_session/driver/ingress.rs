@@ -221,6 +221,14 @@ impl WorkspaceDriver {
             return Ok(());
         }
         self.policy.reconciled(&current).map_err(application)?;
+        if self.restored.as_ref().and_then(|value| value.checkpoint.as_ref()).is_some_and(
+            |(_, checkpoint)| {
+                checkpoint.producer.starts_with("SugarSubstitute/Python ")
+                    && checkpoint.entries.len() == bindings.len()
+            },
+        ) {
+            self.python_restored = Some(restore.checkpoint.clone());
+        }
         self.media_bindings = bindings.clone();
         let restore = self.restore.take().ok_or(SessionError::Stale)?;
         self.queue(

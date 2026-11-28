@@ -69,6 +69,26 @@ impl WorkspaceWork {
                 }
             }
         }
+        if let Some(job) = &mut self.python_receipt
+            && let Some(result) = job.try_take_completion()
+        {
+            self.python_receipt = None;
+            if !matches!(result.outcome, JobOutcome::Success(())) {
+                tracing::warn!(
+                    operation = "python_handoff",
+                    "Could not confirm restored Python workspace"
+                );
+            }
+        }
+        if let Some(id) = self.driver.as_mut().and_then(WorkspaceDriver::take_python_restored) {
+            let path = self.user.join("python-handoff.restored.json");
+            let spec = self.job(65536, None)?;
+            let client = self.client.as_ref().ok_or("Workspace execution absent")?;
+            let scope = self.scope.as_ref().ok_or("Workspace scope absent")?;
+            self.python_receipt = Some(client.submit_blocking(scope, spec, move |context| {
+                workspace_session::python::confirm(&path, &id, &context)
+            })?);
+        }
         self.observe_active(now)?;
         if self.closing.is_some_and(|cutoff| now >= cutoff)
             && let Some(context) = &self.context

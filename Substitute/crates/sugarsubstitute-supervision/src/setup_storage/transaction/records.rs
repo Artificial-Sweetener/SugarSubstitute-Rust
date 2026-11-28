@@ -9,8 +9,8 @@ pub(super) fn write(
     cube: &Path,
 ) -> io::Result<()> {
     let configuration = root.join("startup.local.toml");
-    let startup = match selection.mode.as_str() {
-        "managed" => sugarsubstitute_configuration::initial::installation_owned(
+    let startup = match (selection.mode.as_str(), &selection.python_preferences) {
+        ("managed", None) => sugarsubstitute_configuration::initial::installation_owned(
             &runtime.directory,
             &runtime.python,
             &sugarsubstitute_configuration::layout::InstallationLayout::new(
@@ -20,7 +20,10 @@ pub(super) fn write(
             &selection.outputs,
             &selection.locale,
         ),
-        "attached" => sugarsubstitute_configuration::initial::external(
+        ("attached", Some(preferences)) => {
+            preferences.startup(&runtime.directory, &runtime.python, &selection.outputs)
+        }
+        ("attached", None) => sugarsubstitute_configuration::initial::external(
             &runtime.directory,
             &runtime.python,
             &selection.outputs,

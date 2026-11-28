@@ -26,6 +26,7 @@ test('local update qualification explicitly enables loopback with native qualifi
     'sugarsubstitute-supervision/local-k1-symbol-trust', 'k1-native-qualification',
     'sugarsubstitute-supervision/local-update-qualification'
   ])
+  assert.deepEqual(qualificationFeatures('--local-signed-updates'), ['k1-native-qualification', 'sugarsubstitute-supervision/local-update-qualification'])
   for (const value of ['', '--features', '--local-update', null, true, {}]) {
     assert.throws(() => qualificationFeatures(value), /Unknown native qualification/)
   }

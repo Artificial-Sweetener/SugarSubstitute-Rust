@@ -59,6 +59,7 @@ impl Fixture {
             python: String::new(),
             models: root.path().join("models"),
             outputs: root.path().join("outputs"),
+            python_preferences: None,
             selection_token: (mode == "managed").then(|| "selected-plan".into()),
         };
         let runtime = RuntimePaths {

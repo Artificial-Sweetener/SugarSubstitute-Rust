@@ -19,6 +19,7 @@ fn choices(root: &Path) -> Selection {
         python: String::new(),
         models: root.join("models"),
         outputs: root.join("outputs"),
+        python_preferences: None,
         selection_token: None,
     }
 }

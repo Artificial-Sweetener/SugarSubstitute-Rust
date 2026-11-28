@@ -17,6 +17,7 @@ fn choices(path: &Path) -> Selection {
         python: String::new(),
         models: path.join("models"),
         outputs: path.join("outputs"),
+        python_preferences: None,
         selection_token: None,
     }
 }

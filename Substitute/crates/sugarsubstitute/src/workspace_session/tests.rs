@@ -4,6 +4,8 @@
 mod baseline;
 mod close_records;
 mod profiles;
+#[cfg(feature = "native-composition")]
+mod python_handoff;
 mod storage;
 mod transfers;
 use super::*;
