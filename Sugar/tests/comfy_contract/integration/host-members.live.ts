@@ -121,12 +121,26 @@ test('live host members consumed by SugarCubes remain reachable on the represent
         widget: node?.widgets?.[0],
         output: node?.outputs?.[0],
       };
-      const result: Record<string, string[]> = {};
+      const result: Record<string, Record<string, string>> = {};
+      function valueKind(host: object, key: string): string {
+        try {
+          const value: unknown = Reflect.get(host, key);
+          if (value === null) return 'null';
+          if (typeof value === 'function') return 'callable';
+          if (Array.isArray(value)) return 'array';
+          if (ArrayBuffer.isView(value)) return 'buffer view';
+          if (value instanceof Map) return 'map';
+          if (value instanceof Set) return 'set';
+          return typeof value;
+        } catch (error) {
+          return error instanceof Error ? 'throws ' + error.name : 'throws';
+        }
+      }
       for (const { owner, key } of targets) {
         const host = objects[owner];
         if (!host || (typeof host !== 'object' && typeof host !== 'function') || !(key in host))
           continue;
-        (result[owner] ??= []).push(key);
+        (result[owner] ??= {})[key] = valueKind(host, key);
       }
       return result;
     },

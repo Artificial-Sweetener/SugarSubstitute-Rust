@@ -126,6 +126,52 @@ class FailureEvidence(unittest.TestCase):
             trace = f"NativeRendererCompatibilityError@http://127.0.0.1:{port}/ComfyRuntimeModuleLoader.js:47:9"
             self.assertEqual(observed_difference(f"{heading}\n{trace}"), heading)
 
+    def test_member_shape_change_identifies_a_present_but_uncallable_method(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after = root / "before.json", root / "after.json"
+            for backend, receiver, method, dependency in (
+                (
+                    False,
+                    "settings",
+                    "getSettingValue",
+                    "host settings operation getSettingValue",
+                ),
+                (
+                    True,
+                    "folder_paths",
+                    "get_input_directory",
+                    "host directory getter get_input_directory",
+                ),
+            ):
+                with self.subTest(receiver=receiver):
+                    for path, kind in ((before, "callable"), (after, "object")):
+                        observed = {receiver: {method: kind, "stable": "string"}}
+                        path.write_text(
+                            json.dumps({"members": observed} if backend else observed)
+                        )
+                    [change] = changed_members(
+                        before,
+                        after,
+                        {"owner": [dependency]},
+                        {("owner", dependency): [42]},
+                        backend=backend,
+                    )
+                    self.assertEqual(change["member"], f"{receiver}.{method}")
+                    self.assertTrue(change["control"] and change["candidate"])
+                    self.assertEqual(
+                        (change["controlKind"], change["candidateKind"]),
+                        ("callable", "object"),
+                    )
+                    self.assertEqual(change["consumers"][0]["lines"], [42])
+                    old = {receiver: [method, "stable"]}
+                    before.write_text(json.dumps({"members": old} if backend else old))
+                    self.assertEqual(
+                        changed_members(before, after, {}, {}, backend=backend), []
+                    )
+
     def test_missing_graph_member_locates_its_consumers(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -327,6 +373,68 @@ class ReleaseDiscovery(unittest.TestCase):
 
 class Qualification(unittest.TestCase):
     """Exercise green, broken and incomplete comparisons using actual reporter-format files."""
+
+    def test_callable_regression_names_the_registry_owner_location_and_historical_cases(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            matrix = {"include": []}
+            owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
+            title = "live host members consumed by SugarCubes remain reachable on the representative graph"
+            for lane, kind in (("control", "callable"), ("new", "object")):
+                directory = root / lane
+                artifacts = directory / "artifacts"
+                artifacts.mkdir(parents=True)
+                versions = {"name": lane, "core": lane, "frontend": "test"}
+                matrix["include"].append(versions)
+                (directory / "versions.json").write_text(json.dumps(versions))
+                (directory / "comfy.log").touch()
+                (directory / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                snapshot = artifacts / "native-members-actual.json"
+                snapshot.write_text(json.dumps({"settings": {"getSettingValue": kind}}))
+                test = {
+                    "projectName": "chromium",
+                    "results": [
+                        {
+                            "status": "failed",
+                            "errors": [{"message": "Snapshot differs"}],
+                            "attachments": [{"path": str(snapshot)}],
+                        }
+                    ],
+                }
+                spec = {
+                    "title": title,
+                    "file": "host-members.live.ts",
+                    "line": 91,
+                    "tests": [test],
+                }
+                (directory / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+            (root / "control/touch-points.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "path": owner,
+                            "kind": "host settings operation",
+                            "assumption": "getSettingValue",
+                            "line": 82,
+                        }
+                    ]
+                )
+            )
+            body, failed, _ = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertIn("callable → object", body)
+            self.assertIn(owner + ":82", body)
+            self.assertIn("Captured writers survive later replacements", body)
+            changes = json.loads((root / "new/native-member-changes.json").read_bytes())
+            [repair] = changes["chromium"][0]["repairs"]
+            self.assertEqual(repair["owner"], owner)
+            self.assertTrue(
+                any("cube_stack_preferences" in case for case in repair["fixtures"])
+            )
 
     def test_scene_differences_require_matching_control_engines_and_passing_replay(
         self,

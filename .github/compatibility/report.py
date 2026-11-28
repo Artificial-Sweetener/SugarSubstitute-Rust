@@ -329,6 +329,15 @@ def summarize(
     inventory = json.loads(
         (contracts_file.parent / "host-dependencies.json").read_text(encoding="utf-8")
     )
+    rules = tomllib.loads(
+        (contracts_file.parent / "host-ownership.toml").read_text(encoding="utf-8")
+    )["interaction"]
+    repair_by_expression = {
+        (rule["owner"], dependency): rule
+        for rule in rules
+        for dependency in rule["dependencies"]
+    }
+    changed_interfaces: dict[str, set[str]] = {}
     sites: dict[tuple[str, str], list[int]] = {}
     ledger = evidence / "control/touch-points.json"
     if ledger.is_file():
@@ -733,11 +742,38 @@ def summarize(
             if differences:
                 member_report.setdefault(check.browser, []).extend(differences)
                 for entry in differences:
+                    locations: dict[str, set[int]] = {}
+                    repairs = {}
+                    for site in entry["consumers"]:
+                        source = site["source"]
+                        locations.setdefault(source, set()).update(site["lines"])
+                        rule = repair_by_expression.get((source, site["expression"]))
+                        if rule:
+                            repairs[rule["name"]] = rule
+                            changed_interfaces.setdefault(rule["name"], set()).add(
+                                entry["member"]
+                            )
+                    if repairs:
+                        entry["repairs"] = [
+                            {
+                                key: rule[key]
+                                for key in ("name", "owner", "behavior", "fixtures")
+                            }
+                            for rule in repairs.values()
+                        ]
+                    owners = {rule["owner"] for rule in repairs.values()}
                     origin = ", ".join(
-                        sorted({item["source"] for item in entry["consumers"]})[:3]
+                        path + (f":{min(locations[path])}" if locations[path] else "")
+                        for path in sorted(
+                            locations, key=lambda path: (path not in owners, path)
+                        )[:3]
                     )
-                    old = "present" if entry["control"] else "absent"
-                    new = "present" if entry["candidate"] else "absent"
+                    old = entry.get(
+                        "controlKind", "present" if entry["control"] else "absent"
+                    )
+                    new = entry.get(
+                        "candidateKind", "present" if entry["candidate"] else "absent"
+                    )
                     lines.append(
                         f"- Native member `{entry['member']}` ({check.browser}): {old} → {new}. Consumers: {origin or 'see host-dependencies.json'}."
                     )
@@ -867,6 +903,20 @@ def summarize(
                 ]
             )
     highlights = []
+    if changed_interfaces:
+        highlights.extend(["### Repair evidence for changed native members", ""])
+        for rule in rules:
+            members = changed_interfaces.get(rule["name"])
+            if members:
+                highlights.extend(
+                    [
+                        f"- **{rule['name']}** · `{rule['owner']}` · "
+                        + ", ".join(f"`{key}`" for key in sorted(members)),
+                        f"  {rule['behavior']}",
+                        "  " + ", ".join(f"`{case}`" for case in rule["fixtures"]),
+                        "",
+                    ]
+                )
     if backend_errors:
         highlights.extend(["### Server exceptions involving SugarCubes", ""])
         for (exception, frames), hosts in backend_errors.items():
@@ -895,7 +945,8 @@ def summarize(
             related = [
                 row
                 for row in interfaces
-                if failed_contracts.intersection(row["live_contracts"])
+                if row["name"] not in changed_interfaces
+                and failed_contracts.intersection(row["live_contracts"])
             ]
             if related:
                 highlights.extend(["### Historical behavior and repair fixtures", ""])

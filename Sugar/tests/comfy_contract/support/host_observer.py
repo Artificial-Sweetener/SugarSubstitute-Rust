@@ -73,6 +73,30 @@ class PackExecution:
         return {path: sorted(lines) for path, lines in sorted(recorded.items())}
 
 
+def member_kind(value: object) -> str:
+    """Describe the stored member without running a property or invoking a host operation."""
+    if isinstance(value, (classmethod, staticmethod)):
+        value = value.__func__
+    if callable(value):
+        return "callable"
+    if value is None:
+        return "null"
+    if isinstance(value, property):
+        return "property"
+    for kind, label in (
+        (bool, "boolean"),
+        (str, "string"),
+        ((int, float), "number"),
+        (dict, "mapping"),
+        (list, "list"),
+        (tuple, "tuple"),
+        ((set, frozenset), "set"),
+    ):
+        if isinstance(value, kind):
+            return label
+    return "object"
+
+
 def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
     """Snapshot actual registrations, native node contracts and queue collaborators."""
     routes = sorted(
@@ -102,16 +126,18 @@ def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
         "replacements": getattr(instance, "node_replace_manager", None),
         "folder_paths": sys.modules["folder_paths"],
     }
+    missing = object()
     return {
         "routes": routes,
         "nodeDefinitions": definitions,
         "members": {
-            label: sorted(
-                key
-                for key in dir(value)
+            label: {
+                key: member_kind(member)
+                for key in sorted(dir(value))
                 if not key.startswith("__")
-                and inspect.getattr_static(value, key, None) is not None
-            )
+                and (member := inspect.getattr_static(value, key, missing))
+                is not missing
+            }
             for label, value in targets.items()
         },
     }

@@ -87,3 +87,7 @@ On the pinned host, Chromium and Firefox both observed the original SugarCubes b
 ## Live widget lists
 
 The original build at `c09cbf339` passed both widget lifecycle suites, including duplicate names in projected controls and a failed extraction on an inherited, reactive widget array. The same 13 checks passed after moving node widget access into its owner. The frontend source maps place `addCustomWidget` in `src/lib/litegraph/src/LGraphNode.ts` on lines 2057 and 2062 in the control, 2324 and 2329 in v0.44.0, 2339 and 2344 in v0.45.0, and 2419 and 2424 in v0.46.0. [Widget owner](../../Sugar/frontend/comfyui/ui/graph/ComfyNodeWidgets.ts) · [Projection fixtures](../../Sugar/tests/surface/unit/native_projected_widget_history.test.ts) · [Extraction fixtures](../../Sugar/tests/surface/unit/native_presentation_fields.test.ts)
+
+## Native member shapes
+
+Chromium and Firefox independently measured 156 frontend members and 33 backend members with the original SugarCubes build at `c09cbf339` on the pinned host. Both browsers returned the same kinds. Every previously recorded member, backend route and wire schema survived the comparison. Older presence-only artifacts can still establish additions and removals. The reporter compares kinds when both measurements supply them. [Browser probe](../../Sugar/tests/comfy_contract/integration/host-members.live.ts) · [Backend observer](../../Sugar/tests/comfy_contract/support/host_observer.py) · [Reporter fixtures](test_report.py)

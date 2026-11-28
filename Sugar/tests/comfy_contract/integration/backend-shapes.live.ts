@@ -95,11 +95,18 @@ test('all contributed routes, node schemas and consumed backend members survive 
       'models_dir',
     ].sort(),
   };
-  const members: Record<string, string[]> = {};
+  const members: Record<string, Record<string, string>> = {};
   for (const [target, required] of Object.entries(consumed)) {
-    const keys = facts.members[target];
-    if (!Array.isArray(keys)) throw new Error('Invalid host member list for ' + target);
-    members[target] = required.filter((member) => keys.includes(member));
+    const measured = facts.members[target];
+    if (!isRecord(measured)) throw new Error('Invalid host member table for ' + target);
+    const kinds: Record<string, string> = {};
+    for (const member of required) {
+      if (!Object.hasOwn(measured, member)) continue;
+      const kind = measured[member];
+      if (typeof kind !== 'string') throw new Error('Invalid kind for ' + target + '.' + member);
+      kinds[member] = kind;
+    }
+    members[target] = kinds;
   }
   const snapshot = {
     routes: facts.routes,

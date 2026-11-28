@@ -103,28 +103,50 @@ def changed_members(
 ) -> list[dict[str, object]]:
     """Compare captured native object shapes and keep additions as well as removals."""
 
-    def read_shape(path: Path) -> dict[str, list[str]]:
+    def read_shape(path: Path) -> dict[str, dict[str, str | None]]:
         value = json.loads(path.read_text(encoding="utf-8"))
         shape = value.get("members") if backend and isinstance(value, dict) else value
-        if not isinstance(shape, dict) or any(
-            not isinstance(values, list)
-            or not all(isinstance(value, str) for value in values)
-            for values in shape.values()
-        ):
+        if not isinstance(shape, dict):
             raise ValueError(f"Malformed native member snapshot in {path.name}")
-        return shape
+        result: dict[str, dict[str, str | None]] = {}
+        for owner, fields in shape.items():
+            if isinstance(fields, dict) and all(
+                isinstance(kind, str) for kind in fields.values()
+            ):
+                result[owner] = fields
+            elif isinstance(fields, list) and all(
+                isinstance(key, str) for key in fields
+            ):
+                result[owner] = dict.fromkeys(fields)
+            else:
+                raise ValueError(f"Malformed native member snapshot in {path.name}")
+        return result
 
     control, candidate = (read_shape(path) for path in (before, after))
     changes = []
-    for owner in sorted(set(control) | set(candidate)):
-        previous, current = set(control.get(owner, [])), set(candidate.get(owner, []))
-        for member in sorted(previous ^ current):
-            changes.append(
-                {
-                    "member": f"{owner}.{member}",
-                    "control": member in previous,
-                    "candidate": member in current,
-                    "consumers": change_sites(owner, member, inventory, sites),
-                }
-            )
+    for owner in sorted(control.keys() | candidate.keys()):
+        previous, current = control.get(owner, {}), candidate.get(owner, {})
+        for member in sorted(previous.keys() | current.keys()):
+            before_kind, after_kind = previous.get(member), current.get(member)
+            if (
+                member in previous
+                and member in current
+                and (
+                    before_kind is None
+                    or after_kind is None
+                    or before_kind == after_kind
+                )
+            ):
+                continue
+            change = {
+                "member": f"{owner}.{member}",
+                "control": member in previous,
+                "candidate": member in current,
+                "consumers": change_sites(owner, member, inventory, sites),
+            }
+            if before_kind is not None:
+                change["controlKind"] = before_kind
+            if after_kind is not None:
+                change["candidateKind"] = after_kind
+            changes.append(change)
     return changes

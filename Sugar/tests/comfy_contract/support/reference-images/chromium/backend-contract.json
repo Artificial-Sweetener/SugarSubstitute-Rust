@@ -424,48 +424,48 @@
     }
   },
   "members": {
-    "execution": [
-      "SENSITIVE_EXTRA_DATA_KEYS",
-      "validate_prompt"
-    ],
-    "server": [
-      "add_on_prompt_handler",
-      "instance",
-      "node_replace_manager",
-      "number",
-      "prompt_queue",
-      "queue_updated",
-      "routes",
-      "start_multi_address"
-    ],
-    "queue": [
-      "delete_history_item",
-      "delete_queue_item",
-      "get_current_queue",
-      "get_history",
-      "mutex",
-      "put",
-      "queue",
-      "server"
-    ],
-    "replacements": [
-      "apply_replacements"
-    ],
-    "folder_paths": [
-      "annotated_filepath",
-      "base_path",
-      "filename_list_cache",
-      "folder_names_and_paths",
-      "get_filename_list",
-      "get_folder_paths",
-      "get_full_path",
-      "get_input_directory",
-      "get_output_directory",
-      "get_save_image_path",
-      "get_system_user_directory",
-      "get_temp_directory",
-      "get_user_directory",
-      "models_dir"
-    ]
+    "execution": {
+      "SENSITIVE_EXTRA_DATA_KEYS": "tuple",
+      "validate_prompt": "callable"
+    },
+    "server": {
+      "add_on_prompt_handler": "callable",
+      "instance": "object",
+      "node_replace_manager": "object",
+      "number": "number",
+      "prompt_queue": "object",
+      "queue_updated": "callable",
+      "routes": "object",
+      "start_multi_address": "callable"
+    },
+    "queue": {
+      "delete_history_item": "callable",
+      "delete_queue_item": "callable",
+      "get_current_queue": "callable",
+      "get_history": "callable",
+      "mutex": "object",
+      "put": "callable",
+      "queue": "list",
+      "server": "object"
+    },
+    "replacements": {
+      "apply_replacements": "callable"
+    },
+    "folder_paths": {
+      "annotated_filepath": "callable",
+      "base_path": "string",
+      "filename_list_cache": "mapping",
+      "folder_names_and_paths": "mapping",
+      "get_filename_list": "callable",
+      "get_folder_paths": "callable",
+      "get_full_path": "callable",
+      "get_input_directory": "callable",
+      "get_output_directory": "callable",
+      "get_save_image_path": "callable",
+      "get_system_user_directory": "callable",
+      "get_temp_directory": "callable",
+      "get_user_directory": "callable",
+      "models_dir": "string"
+    }
   }
 }
