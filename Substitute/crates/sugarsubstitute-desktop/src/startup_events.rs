@@ -57,10 +57,15 @@ pub(super) fn dispatch(
     if matches!(event, Event::UserEvent(NativeAction::Activity)) {
         session.observers.consumed_wake();
     }
-    if matches!(event, Event::MainEventsCleared) {
+    let cleared = matches!(event, Event::MainEventsCleared);
+    if cleared {
         session.storm.cleared();
     } else if session.splash.retiring && !session.splash.retired {
         session.storm.observe(|| super::event_storm::kind(&event));
+    }
+    if session.splash.retiring && !session.splash.retired {
+        let splash = &session.splash;
+        session.storm.retiring(cleared, || splash.retirement_phase());
     }
     session.activity.bind(content.run_key())?;
     if context.limit.is_some_and(|deadline| Instant::now() >= deadline) {
@@ -267,6 +272,9 @@ pub(super) fn dispatch(
             #[cfg(all(windows, feature = "native-composition"))]
             if composition_registered && let Some(main) = &mut session.main {
                 main.progress_composition_wait(content)?;
+            }
+            if session.splash.retiring && !session.splash.retired {
+                session.storm.stepped();
             }
             if session.splash.retiring && !session.splash.retired && session.splash.retire_step()? {
                 session.splash_retirement_reported = true;

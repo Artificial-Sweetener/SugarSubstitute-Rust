@@ -192,7 +192,7 @@ rationale = "Native boundary: Present bounded final Root failure details after i
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_surface.rs"
-source_sha256 = "sha256:17caaa4cc3d93b0b5949bff1f0c2a62457925a92f0bda55642da3c1cd9c5a8b7"
+source_sha256 = "sha256:a7668005739c2caf0652b2226f5baf4c118c70e73d83cfb33eff0b43b3d52949"
 kind = "native"
 rationale = "Native boundary: Own accepted splash presentation independently of backend and main lifetimes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -240,7 +240,7 @@ rationale = "Native boundary: Own hidden RichEdit resources and the outer qualif
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_controls.rs"
-source_sha256 = "sha256:973ad86d94077d677af338601c7d1455d6692da4c58a07d333bf32155f4412a0"
+source_sha256 = "sha256:7dbf0b49c3c83a2d4442b42eca29cb86f11ef2443f07e4d848af342672ac7c00"
 kind = "native"
 rationale = "Native boundary: Own native accessible buttons and the bounded read-only console through checked retirement.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 

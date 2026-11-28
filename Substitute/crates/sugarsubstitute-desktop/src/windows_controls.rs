@@ -388,6 +388,28 @@ impl Controls {
             && self.console.as_ref().is_none_or(console::Console::retired)
             && self.creation.retired(Rc::strong_count(&self.callback) == 1)
     }
+
+    /// The first part of these controls that has not retired, named for a retirement that never
+    /// finishes.
+    pub(crate) fn unretired(&self) -> &'static str {
+        if self.console.as_ref().is_some_and(|console| !console.retired()) {
+            "controls: console"
+        } else if self.pending_clip.is_some() {
+            "controls: clip region"
+        } else if !self.creation.peers.is_empty() {
+            "controls: peers"
+        } else if self.creation.parent.is_some() {
+            "controls: parent subclass"
+        } else if Rc::strong_count(&self.callback) != 1 {
+            "controls: callback references"
+        } else if self.text_library.module().is_some() {
+            "controls: text library"
+        } else if !self.fonts.retired() {
+            "controls: fonts"
+        } else {
+            "controls: none"
+        }
+    }
 }
 
 impl Drop for Controls {
