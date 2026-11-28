@@ -91,7 +91,7 @@ fn the_release_build_distribution_feeds_from_github() -> Result {
     let timestamp = policy.asset("timestamp.json")?;
     assert_eq!(
         timestamp.request_target(),
-        "/Artificial-Sweetener/SugarSubstitute-Rust/releases/download/substitute-updates/timestamp.json"
+        "/Artificial-Sweetener/SugarSubstitute/releases/download/substitute-updates/timestamp.json"
     );
     for host in ["objects.githubusercontent.com", "release-assets.githubusercontent.com"] {
         let asset = policy.redirect(&timestamp, &format!("https://{host}/asset?sig=1"))?;

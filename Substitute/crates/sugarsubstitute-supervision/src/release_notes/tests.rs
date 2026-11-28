@@ -113,7 +113,7 @@ fn contents(changelog: &str) -> Vec<u8> {
         .into_bytes()
 }
 
-const PATH: &str = "repos/Artificial-Sweetener/SugarSubstitute-Rust/contents/Substitute/CHANGELOG.md?ref=substitute-v0.3.1";
+const PATH: &str = "repos/Artificial-Sweetener/SugarSubstitute/contents/Substitute/CHANGELOG.md?ref=substitute-v0.3.1";
 
 #[test]
 fn a_fetch_reads_the_changelog_at_the_running_release_tag() -> TestResult {
@@ -200,7 +200,7 @@ fn the_published_source_is_the_release_repositorys_changelog_over_https() -> Tes
     let source = ChangelogSource::published()?;
     assert_eq!(
         source.address("1.2.3"),
-        "https://api.github.com/repos/Artificial-Sweetener/SugarSubstitute-Rust/contents/Substitute/CHANGELOG.md?ref=substitute-v1.2.3"
+        "https://api.github.com/repos/Artificial-Sweetener/SugarSubstitute/contents/Substitute/CHANGELOG.md?ref=substitute-v1.2.3"
     );
     assert!(source.policy.endpoint(&source.address("1.2.3")).is_ok());
     assert!(source.policy.endpoint("https://example.test/elsewhere").is_err());
@@ -214,7 +214,7 @@ fn the_qualification_source_is_the_same_changelog_on_loopback() -> TestResult {
     let source = ChangelogSource::loopback(8472)?;
     assert_eq!(
         source.address("1.2.3"),
-        "http://127.0.0.1:8472/repos/Artificial-Sweetener/SugarSubstitute-Rust/contents/Substitute/CHANGELOG.md?ref=substitute-v1.2.3"
+        "http://127.0.0.1:8472/repos/Artificial-Sweetener/SugarSubstitute/contents/Substitute/CHANGELOG.md?ref=substitute-v1.2.3"
     );
     assert!(source.policy.endpoint(&source.address("1.2.3")).is_ok());
     assert!(source.policy.endpoint("https://api.github.com/repos").is_err());
