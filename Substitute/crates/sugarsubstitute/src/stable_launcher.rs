@@ -188,6 +188,7 @@ fn launch_report(
         failure: chain.lines().last().unwrap_or_default(),
         cause: chain,
         with_log: true,
+        sections: Vec::new(),
     }
     .markdown(words)
 }

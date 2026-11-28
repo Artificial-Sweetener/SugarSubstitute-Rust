@@ -55,6 +55,9 @@ impl ProcessWatchPermit {
 #[allow(unsafe_code)]
 #[path = "windows_process.rs"]
 pub(crate) mod process;
+#[allow(unsafe_code)]
+#[path = "windows_process_stacks.rs"]
+pub(crate) mod process_stacks;
 
 #[cfg(test)]
 #[allow(unsafe_code)]

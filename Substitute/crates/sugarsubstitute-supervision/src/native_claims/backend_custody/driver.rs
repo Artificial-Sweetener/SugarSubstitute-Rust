@@ -359,7 +359,13 @@ impl BackendCustodyDriver for Driver {
                     NativeObservationError::new("custody_watchdog_owner", cause)
                 })?;
                 match state.parent.as_mut() {
-                    Some(parent) => parent.poll_parent_progress()?,
+                    Some(parent) => {
+                        let next = parent.poll_parent_progress()?;
+                        if state.parent_stacks.is_none() {
+                            state.parent_stacks = parent.final_stacks().map(str::to_owned);
+                        }
+                        next
+                    }
                     None => None,
                 }
             };

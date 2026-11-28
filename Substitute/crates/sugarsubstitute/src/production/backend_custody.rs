@@ -24,7 +24,11 @@ use std::{error::Error, ffi::OsString};
 pub(super) fn run(arguments: impl IntoIterator<Item = OsString>) -> Result<(), Box<dyn Error>> {
     let mut lifetime = lifetime::Lifetime::new(role::Role::parse(arguments)?);
     let pumped = sugarsubstitute_desktop::run_headless(&mut lifetime);
-    witness_report::present(lifetime.host_exit(), sugarsubstitute_desktop::show_running_failure);
+    witness_report::present(
+        lifetime.host_exit(),
+        lifetime.parent_stacks(),
+        sugarsubstitute_desktop::show_running_failure,
+    );
     pumped?;
     Ok(())
 }

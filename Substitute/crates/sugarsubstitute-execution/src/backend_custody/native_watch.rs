@@ -17,6 +17,8 @@ pub struct BackendCustodyProcessWatch {
     metadata: Option<BackendCustodyMemory>,
     watchdog: Option<super::parent_watchdog::ParentWatchdog>,
     termination_issued: bool,
+    /// Every thread's call stack, read just before the watchdog ended an unresponsive parent.
+    final_stacks: Option<String>,
 }
 impl BackendCustodyProcessWatch {
     /// Include the complete actual lease/wait/control peak before native allocation.
@@ -35,6 +37,7 @@ impl BackendCustodyProcessWatch {
             metadata: Some(metadata.clone()),
             watchdog: Some(super::parent_watchdog::ParentWatchdog::default()),
             termination_issued: false,
+            final_stacks: None,
         }
     }
     /// Adopt one actual membership-verified native source duplicate before effects.
@@ -50,6 +53,7 @@ impl BackendCustodyProcessWatch {
             metadata: Some(slot.metadata().clone()),
             watchdog: None,
             termination_issued: false,
+            final_stacks: None,
         }
     }
     /// Start one same-worker wait after original ledger/scope validation.
@@ -121,17 +125,20 @@ impl BackendCustodyProcessWatch {
             return Ok(None);
         }
         let lease = self.lease.as_ref();
+        let mut stacks = None;
         let remaining = self
             .watchdog
             .as_mut()
             .ok_or_else(|| failure("parent_watchdog_member"))?
             .enforce(crate::windows::process::Lease::active_time, || {
-                lease
-                    .ok_or_else(|| failure("parent_watchdog_owner"))?
-                    .terminate_unresponsive_parent()
+                let lease = lease.ok_or_else(|| failure("parent_watchdog_owner"))?;
+                // What the parent was doing is lost with it: read its threads first.
+                stacks = lease.thread_stacks();
+                lease.terminate_unresponsive_parent()
             })?;
         if remaining == Some(std::time::Duration::ZERO) {
             self.termination_issued = true;
+            self.final_stacks = stacks;
             tracing::error!(
                 operation = "coordinator_watchdog_expired",
                 "Independent custodian terminated its unresponsive coordinator; actual exit and owned cleanup remain pending"
@@ -139,6 +146,11 @@ impl BackendCustodyProcessWatch {
             return Ok(None);
         }
         Ok(remaining)
+    }
+    /// Every thread's call stack of the parent, read just before the watchdog ended it; absent
+    /// unless the watchdog ended it.
+    pub fn final_stacks(&self) -> Option<&str> {
+        self.final_stacks.as_deref()
     }
     /// Borrow cached identity after actual kernel validation, without another query.
     pub fn identity(&self) -> Option<(u32, u64)> {

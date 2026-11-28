@@ -330,7 +330,7 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a18301aeeb5183c06887a7bdcc79469b9b04de5e9e1890c12b6c06dde0355f44"
+source_sha256 = "sha256:10f94ad3fb1ac62937048f6a603491f1f18a8f8d45a688a2ab245ba381435ac6"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

@@ -59,7 +59,7 @@ owner = "sugarsubstitute-execution"
 identity = "tokio"
 binding = "tokio"
 kind = "normal"
-source_sha256 = "sha256:3755c6de3fc12f068406f66e23030aff62056320912bc2e2eaa4299df5a18642"
+source_sha256 = "sha256:7dff2eb3efb24d458d5cd47ab5e32ea0849e978e7222778d14fcaea7fcf4a38f"
 rationale = "Execution-owned async runtime and network integration; filesystem APIs remain restricted by authored source reviews."
 
 [[dependencies]]
@@ -67,7 +67,7 @@ owner = "sugarsubstitute-execution"
 identity = "windows"
 binding = "windows"
 kind = "normal"
-source_sha256 = "sha256:3755c6de3fc12f068406f66e23030aff62056320912bc2e2eaa4299df5a18642"
+source_sha256 = "sha256:7dff2eb3efb24d458d5cd47ab5e32ea0849e978e7222778d14fcaea7fcf4a38f"
 rationale = "Native OS adapter bindings for sugarsubstitute-execution; the dependency grants no independent source exemption for file entry points."
 
 [[dependencies]]
@@ -91,7 +91,7 @@ owner = "sugarsubstitute-execution"
 identity = "libc"
 binding = "libc"
 kind = "normal"
-source_sha256 = "sha256:3755c6de3fc12f068406f66e23030aff62056320912bc2e2eaa4299df5a18642"
+source_sha256 = "sha256:7dff2eb3efb24d458d5cd47ab5e32ea0849e978e7222778d14fcaea7fcf4a38f"
 rationale = "Unix CLOCK_MONOTONIC sampling for the shared system counter; no filesystem access."
 
 [[dependencies]]
@@ -283,7 +283,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/backend_custody/native_watch.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:f150a4432f9d65d7d4188cf8e18cc41792a83639b09ddf5142d26fb7881cb5be"
+source_sha256 = "sha256:ea2b83c6f53a2046ad78bea39205d5908dcfd5a10fc35128d18ec7bb07b88c21"
 capabilities = ["export public restricted capability std::os::windows::io::OwnedHandle", "method metadata"]
 disposition = "boundary"
 rationale = "Execution-owned native pipe, shared section, process or handle lifetime: Reuse the original process wait owner under actual custody metadata/slot credit. Native object custody and original queue, memory and shutdown limits remain with the execution owner."
@@ -784,7 +784,7 @@ rationale = "Unix test builds read CLOCK_MONOTONIC as the shared system counter 
 [[records]]
 path = "crates/sugarsubstitute-execution/src/windows.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:b2efa9b94bb4356cbf879057047b917eb08a576036ff37e58a3fccc1534beb7d"
+source_sha256 = "sha256:b6c6ac6257124ebd2dec6c53099a3d234583cf7b957699f47ef209cef52b83a0"
 capabilities = ["export public restricted capability std::os::windows::io::OwnedHandle"]
 disposition = "boundary"
 rationale = "Execution-owned native pipe, shared section, process or handle lifetime: Observe owned Windows processes through admitted, cancellable execution lifetimes. Native object custody and original queue, memory and shutdown limits remain with the execution owner."
@@ -3118,7 +3118,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Qua
 [[records]]
 path = "crates/sugarsubstitute/src/production/backend_custody/lifetime.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:0efed9b308a393ccab71332e641c5c3484c8464c8bcfc8e6432e609c48fc9898"
+source_sha256 = "sha256:fd3449f3e90d1a6ed4144fd96a8d0c1f8cfeb9ff61b6f26982bb53872d6e8155"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Retain the one real execution and custody source through authenticated pumping. This receiver does not inspect filesystem state."

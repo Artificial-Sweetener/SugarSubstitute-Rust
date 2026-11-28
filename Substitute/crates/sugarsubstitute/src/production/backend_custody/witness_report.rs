@@ -21,6 +21,7 @@ const PANIC_STATUS: u32 = 101;
 /// ended. A failure to show it is logged: nothing is left to report it to.
 pub(super) fn present<E: fmt::Display>(
     exit: Option<HostExit>,
+    stacks: Option<String>,
     show: impl FnOnce(&'static Messages, &str, &str, fmt::Arguments<'_>) -> Result<(), E>,
 ) {
     let Some(exit @ HostExit::Ended(status)) = exit else { return };
@@ -28,7 +29,7 @@ pub(super) fn present<E: fmt::Display>(
     // The helper carries no language selection; it uses the canonical copy, as the launcher's
     // own failure report does.
     let copy = messages("en");
-    let report = death_report(ending, status, copy.report);
+    let report = death_report(ending, status, stacks, copy.report);
     tracing::error!(
         operation = "coordinator_died",
         status = %format_args!("0x{status:08X}"),
@@ -46,7 +47,12 @@ pub(super) fn present<E: fmt::Display>(
 }
 
 /// The report of the coordinator's death: what it died of, read from its exit status.
-fn death_report(ending: BadTrial, status: u32, words: &ReportMessages) -> String {
+fn death_report(
+    ending: BadTrial,
+    status: u32,
+    stacks: Option<String>,
+    words: &ReportMessages,
+) -> String {
     let cause = match ending {
         BadTrial::Unresponsive => FailureCause::StoppedResponding,
         _ if status == PANIC_STATUS => FailureCause::InternalError,
@@ -55,6 +61,9 @@ fn death_report(ending: BadTrial, status: u32, words: &ReportMessages) -> String
     // What the helper knows beyond the status: the background process has no crash capture of
     // its own, so a native exception leaves neither a dump nor a call stack.
     let failure = match cause {
+        FailureCause::StoppedResponding if stacks.is_some() => {
+            "stopped answering its watchdog for 20 seconds of activity and was ended; its call stacks were read first"
+        }
         FailureCause::StoppedResponding => {
             "stopped answering its watchdog for 20 seconds of activity and was ended"
         }
@@ -72,6 +81,9 @@ fn death_report(ending: BadTrial, status: u32, words: &ReportMessages) -> String
         cause: "",
         // This helper's own log tells nothing of the coordinator.
         with_log: false,
+        sections: stacks
+            .map(|stacks| vec![("Call stacks when it was ended".to_owned(), stacks)])
+            .unwrap_or_default(),
     }
     .markdown(words)
 }
@@ -82,8 +94,12 @@ mod tests {
     use sugarsubstitute_contracts::installation::UNRESPONSIVE_EXIT_STATUS;
 
     fn shown(exit: Option<HostExit>) -> Option<(String, String)> {
+        shown_with(exit, None)
+    }
+
+    fn shown_with(exit: Option<HostExit>, stacks: Option<String>) -> Option<(String, String)> {
         let mut seen = None;
-        present(exit, |_, _, summary, details| {
+        present(exit, stacks, |_, _, summary, details| {
             seen = Some((summary.to_owned(), details.to_string()));
             Ok::<(), fmt::Error>(())
         });
@@ -114,6 +130,24 @@ mod tests {
             );
             assert!(details.contains(&format!("| Exit status | {exit}")), "{details}");
         }
+    }
+
+    /// A coordinator the watchdog ended carries the call stacks read just before, collapsed in
+    /// their own section, and says they were read.
+    #[test]
+    fn a_coordinator_ended_by_the_watchdog_carries_its_call_stacks() {
+        let stacks =
+            "thread 7\n  sugarsubstitute!sugarsubstitute::production::entry_runner::drive\n";
+        let (_, details) =
+            shown_with(Some(HostExit::Ended(UNRESPONSIVE_EXIT_STATUS)), Some(stacks.to_owned()))
+                .unwrap_or_default();
+        assert!(
+            details.contains(
+                "<details><summary>Call stacks when it was ended</summary>\n\n```text\nthread 7\n"
+            ),
+            "{details}"
+        );
+        assert!(details.contains("its call stacks were read first"), "{details}");
     }
 
     /// A coordinator that finished, or that was ended from outside, did not die: nothing is shown.

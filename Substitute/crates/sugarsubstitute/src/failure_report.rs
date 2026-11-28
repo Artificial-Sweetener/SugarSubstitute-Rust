@@ -20,6 +20,8 @@ pub(crate) struct SelfReport<'a> {
     pub(crate) cause: &'a str,
     /// Whether this process's own recent log lines explain the failure.
     pub(crate) with_log: bool,
+    /// Further long parts, each collapsed under its title, after the cause and before the log.
+    pub(crate) sections: Vec<(String, String)>,
 }
 impl SelfReport<'_> {
     /// The report as GitHub-flavored Markdown in the reader's language.
@@ -29,6 +31,7 @@ impl SelfReport<'_> {
         if !self.cause.trim().is_empty() {
             sections.push(("Cause".to_owned(), scrubber.scrub(self.cause)));
         }
+        sections.extend(self.sections.iter().cloned());
         if self.with_log {
             let (log, dropped) = crate::diagnostics::tail::recent();
             sections.extend(log_section(&log, dropped));
@@ -77,6 +80,12 @@ mod tests {
             failure: "The backend did not start",
             cause: "The backend did not start\npassword=hunter2",
             with_log: true,
+            sections: vec![(
+                "Call stacks".to_owned(),
+                "thread 1
+  main"
+                    .to_owned(),
+            )],
         }
         .markdown(words);
         assert!(report.starts_with(&format!(
@@ -87,6 +96,11 @@ mod tests {
         assert!(report.contains("| What failed | The background process (coordinator) |"));
         assert!(report.contains("| Failure | The backend did not start |"));
         assert!(report.contains("<details><summary>Cause</summary>"));
+        assert!(
+            report.contains(
+                "<details><summary>Call stacks</summary>\n\n```text\nthread 1\n  main\n```"
+            )
+        );
         assert!(report.contains("password=<redacted>") && !report.contains("hunter2"));
         assert!(!report.contains("| Memory dump |"));
     }

@@ -41,6 +41,8 @@ pub(super) struct State {
     pub(super) settled: bool,
     /// How the parent ended, once settlement read it: its authenticated finish or its exit code.
     pub(super) host_exit: Option<sugarsubstitute_contracts::installation::HostExit>,
+    /// Every thread's call stack of the parent, read just before the watchdog ended it.
+    pub(super) parent_stacks: Option<String>,
     pub(super) failed: bool,
     pub(super) first: Option<ClaimError>,
     pub(super) secondary: [Option<ClaimError>; 8],
@@ -103,6 +105,7 @@ impl BackendCustodySource {
                     stop_until: None,
                     settled: false,
                     host_exit: None,
+                    parent_stacks: None,
                     failed: false,
                     first: None,
                     secondary: std::array::from_fn(|_| None),
@@ -183,6 +186,12 @@ impl BackendCustodySource {
     pub fn host_exit(&self) -> Option<sugarsubstitute_contracts::installation::HostExit> {
         let owner = self.owner.as_ref()?;
         super::super::lock(owner).as_ref()?.host_exit
+    }
+    /// Every thread's call stack of the parent coordinator, read just before the watchdog ended
+    /// it for not responding; absent otherwise, or while a native callback holds the state.
+    pub fn parent_stacks(&self) -> Option<String> {
+        let owner = self.owner.as_ref()?;
+        super::super::lock(owner).as_ref()?.parent_stacks.clone()
     }
     /// Observe only actual cached unresolved custody; it grants no Released authority.
     pub fn unresolved(&self) -> bool {

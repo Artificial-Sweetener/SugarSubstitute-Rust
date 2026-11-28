@@ -80,6 +80,10 @@ impl Lifetime {
     pub(super) fn host_exit(&self) -> Option<sugarsubstitute_contracts::installation::HostExit> {
         self.source.as_ref()?.host_exit()
     }
+    /// Every thread's call stack of the coordinator, read just before the watchdog ended it.
+    pub(super) fn parent_stacks(&self) -> Option<String> {
+        self.source.as_ref()?.parent_stacks()
+    }
     /// Drain original completion diagnostics before acknowledging the bounded owner facts.
     fn drain(&mut self, max: NonZeroUsize) -> Result<(), Box<dyn Error>> {
         let batch =

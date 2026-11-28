@@ -45,12 +45,13 @@ const BOOKKEEPING: [&str; 14] = [
 /// The coordinator's relays of the window's own handshake, probe and close steps.
 const RELAYED_BOOKKEEPING: [&str; 4] = ["close", "connection", "frontend_probe", "preparation"];
 /// Fields whose value is a run's internal identity, long and the same on every line.
-const IDENTITY_FIELDS: [&str; 5] = [
+const IDENTITY_FIELDS: [&str; 6] = [
     " identity=MainIdentity {",
     " run=RunKey {",
     " owner=CoordinatorKey {",
     " resource=ResourceKey {",
     " key=BackendCustodyKey {",
+    " profile=ProfileCustodyKey {",
 ];
 /// Modules whose records only relay what the window process already logged itself.
 const RELAY_MODULES: [&str; 1] =

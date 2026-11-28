@@ -100,6 +100,7 @@ fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMe
         failure: root_cause(&chain),
         cause: &chain,
         with_log: true,
+        sections: Vec::new(),
     }
     .markdown(words)
 }

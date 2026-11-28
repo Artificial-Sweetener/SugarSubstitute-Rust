@@ -69,6 +69,16 @@ impl Lease {
         }
         result.map_err(|cause| NativeObservationError::new("parent_watchdog_terminate", cause))
     }
+    /// Every thread's call stack of this validated process, named from the symbols beside this
+    /// executable (the application's own release), for the report of a coordinator the watchdog
+    /// ends. `None` when it is gone or no longer the validated process.
+    pub(crate) fn thread_stacks(&self) -> Option<String> {
+        if self.pid == 0 || self.creation == 0 {
+            return None;
+        }
+        let symbols = std::env::current_exe().ok()?.parent()?.to_path_buf();
+        super::process_stacks::thread_stacks(self.pid, self.creation, &symbols)
+    }
     /// Complete custody observation peak including callback and distinct signal allocation.
     pub(crate) fn storage_bytes() -> usize {
         size_of::<Self>()
