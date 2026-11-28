@@ -130,6 +130,22 @@ def named_host_setting(path: str, node: ast.AST, exports: set[ast.AST]) -> Touch
         return None
     if re.fullmatch(r"get_(?:input|output|temp|user|system_user)_directory", name):
         return Touch(path, node.lineno, "host directory getter", name)
+    if name in {
+        "annotated_filepath",
+        "get_save_image_path",
+        "get_filename_list",
+        "get_folder_paths",
+        "get_full_path",
+    }:
+        return Touch(path, node.lineno, "host import target", f"folder_paths.{name}")
+    if path.startswith("sugarcubes_model_roots/") and name in {
+        "base_path",
+        "models_dir",
+        "folder_names_and_paths",
+        "filename_list_cache",
+        "cache_helper",
+    }:
+        return Touch(path, node.lineno, "host model-root registry", name)
     if (
         name in {"NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"}
         and not isinstance(node, ast.alias)
@@ -216,6 +232,16 @@ def python_observations(path: str, source: str) -> list[Touch]:
         for element in assignment.value.elts
     }
     for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "apply_configured_model_root"
+            and len(node.args) == 1
+            and dynamic_host_module(node.args[0], loaders, caches) == "folder_paths"
+        ):
+            result.append(
+                Touch(path, node.lineno, "host startup handoff", "folder_paths")
+            )
         if isinstance(node, ast.expr) and (attribute := server_attribute(node)):
             receiver, key = attribute
             if key == "PromptServer" or (
@@ -326,6 +352,19 @@ def python_observations(path: str, source: str) -> list[Touch]:
                             ast.unparse(node)[:260],
                         )
                     )
+    # The installed node pack and the standalone versioned prestartup API load independently.
+    if path.startswith("sugarcubes/"):
+        result.extend(
+            Touch(path, line, "host runtime module", "folder_paths")
+            for line in sorted(
+                {
+                    item.line
+                    for item in result
+                    if item.kind == "host import target"
+                    and item.assumption == "folder_paths"
+                }
+            )
+        )
     documentation: dict[int, str] = {}
     for owner in ast.walk(tree):
         if isinstance(

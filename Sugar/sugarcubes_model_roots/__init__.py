@@ -18,9 +18,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-import importlib
 from pathlib import Path
 
+from .host_registry import configuration_paths
 from .service import ModelRootConfigurationService
 from .domain import ModelRootConfigurationStatus
 from .store import (
@@ -72,23 +72,8 @@ class ModelRootConfiguration:
     @classmethod
     def from_host(cls) -> ModelRootConfiguration:
         """Validate Comfy's installation path and active model root at the public host boundary."""
-        module = importlib.import_module("folder_paths")
-        base: object = getattr(module, "base_path", None)
-        if not isinstance(base, str) or not isinstance(
-            getattr(module, "models_dir", None), str
-        ):
-            raise RuntimeError(
-                "Comfy's model-root configuration surface is unavailable."
-            )
-
-        def active_root() -> Path:
-            """Narrow active runtime state each time status is requested."""
-            value: object = getattr(module, "models_dir", None)
-            if not isinstance(value, str):
-                raise RuntimeError("Comfy's active model root is unavailable.")
-            return Path(value)
-
-        return cls(ModelRootStore(Path(base)), active_root)
+        installation, active_root = configuration_paths()
+        return cls(ModelRootStore(installation), active_root)
 
     def get_status(self) -> ModelRootConfigurationStatus:
         """Return shared next-launch and active-root state."""

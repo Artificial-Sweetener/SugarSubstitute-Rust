@@ -50,6 +50,32 @@ class Check:
     assertions: tuple[tuple[str, str], ...]
 
 
+def member_measurements(
+    previous: Check,
+    current: Check,
+    control_dir: Path,
+    candidate_dir: Path,
+    references: Path,
+) -> Iterator[tuple[Path, Path, bool]]:
+    """Compare actual member snapshots, using the reviewed fixture when the check passed."""
+    for snapshot in ("native-members", "backend-contract"):
+        suffix = f"/{snapshot}-actual.json"
+        before = next((p for p in previous.attachments if p.endswith(suffix)), None)
+        after = next((p for p in current.attachments if p.endswith(suffix)), None)
+        if (
+            not (before or after)
+            or (previous.error and not before)
+            or (current.error and not after)
+        ):
+            continue
+        reference = references / current.browser / f"{snapshot}.json"
+        yield (
+            control_dir / before if before else reference,
+            candidate_dir / after if after else reference,
+            snapshot == "backend-contract",
+        )
+
+
 def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
     """Include nested renderer, feature and state groups from Playwright."""
     for suite in suites:
@@ -681,36 +707,31 @@ def summarize(
             [f"{len(outcomes) - len(failures)} of {len(outcomes)} checks passed.", ""]
         )
         member_report = {}
-        for check in failures:
+        for check in outcomes.values():
             previous = baseline.get((check.name, check.browser))
-            if name == "control" or not previous or previous.error:
+            if name == "control" or not previous:
                 continue
-            observed = next(
-                (
-                    f
-                    for f in check.attachments
-                    if f.endswith("/native-members-actual.json")
-                ),
-                None,
-            )
-            if not observed:
-                continue
-            reference = (
-                contracts_file.parent
-                / "reference-images"
-                / check.browser
-                / "native-members.json"
+            measurements = member_measurements(
+                previous,
+                check,
+                evidence / "control",
+                location,
+                contracts_file.parent / "reference-images",
             )
             try:
-                differences = changed_members(
-                    reference, location / observed, inventory, sites
-                )
+                differences = [
+                    entry
+                    for before, after, backend in measurements
+                    for entry in changed_members(
+                        before, after, inventory, sites, backend=backend
+                    )
+                ]
             except (OSError, ValueError) as error:
                 lines.extend([f"**Native member evidence unavailable.** {error}", ""])
                 complete, failed = False, True
                 continue
             if differences:
-                member_report[check.browser] = differences
+                member_report.setdefault(check.browser, []).extend(differences)
                 for entry in differences:
                     origin = ", ".join(
                         sorted({item["source"] for item in entry["consumers"]})[:3]

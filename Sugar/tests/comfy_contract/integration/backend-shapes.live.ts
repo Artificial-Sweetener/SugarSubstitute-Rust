@@ -16,6 +16,7 @@
 /** Inventory every route and node the installed pack actually registered in Comfy's server. */
 import { test, expect } from '../support/LiveComfy.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
+import { readFile } from 'node:fs/promises';
 
 test('all contributed routes, node schemas and consumed backend members survive host startup', async ({
   request,
@@ -30,8 +31,8 @@ test('all contributed routes, node schemas and consumed backend members survive 
     !isRecord(facts.members)
   )
     throw new Error('Test host did not report its running registration tables');
-  expect(facts.routes).toContain('POST /sugarcubes/v2/executions/queue');
-  expect(facts.nodeDefinitions).toHaveProperty(['SugarCubes.CubeOutput']);
+  expect.soft(facts.routes).toContain('POST /sugarcubes/v2/executions/queue');
+  expect.soft(facts.nodeDefinitions).toHaveProperty(['SugarCubes.CubeOutput']);
   const wireSchemas: Record<string, unknown> = {};
   for (const name of Object.keys(facts.nodeDefinitions).sort()) {
     const response = await request.get('/object_info/' + encodeURIComponent(name));
@@ -51,6 +52,13 @@ test('all contributed routes, node schemas and consumed backend members survive 
     };
   }
   // Bind each member to the object its SugarCubes consumer actually calls.
+  const inventory = JSON.parse(
+    await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
+  ) as Record<string, string[]>;
+  const directoryGetters = Object.values(inventory)
+    .flat()
+    .filter((entry) => entry.startsWith('host directory getter '))
+    .map((entry) => entry.slice('host directory getter '.length));
   const consumed: Record<string, string[]> = {
     execution: ['SENSITIVE_EXTRA_DATA_KEYS', 'validate_prompt'],
     server: [
@@ -82,20 +90,16 @@ test('all contributed routes, node schemas and consumed backend members survive 
       'get_filename_list',
       'get_folder_paths',
       'get_full_path',
-      'get_input_directory',
-      'get_output_directory',
       'get_save_image_path',
-      'get_system_user_directory',
-      'get_temp_directory',
+      ...new Set(directoryGetters),
       'models_dir',
-    ],
+    ].sort(),
   };
   const members: Record<string, string[]> = {};
   for (const [target, required] of Object.entries(consumed)) {
     const keys = facts.members[target];
     if (!Array.isArray(keys)) throw new Error('Invalid host member list for ' + target);
-    for (const member of required) expect(keys, target + '.' + member).toContain(member);
-    members[target] = required;
+    members[target] = required.filter((member) => keys.includes(member));
   }
   const snapshot = {
     routes: facts.routes,

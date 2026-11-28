@@ -33,7 +33,11 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
 ) -> None:
     """Changing the flag behavior or removing a getter remains visible to upstream discovery."""
     folders = tmp_path / "folder_paths.py"
-    folders.write_text("def get_output_directory(): return 'out'\n", encoding="utf-8")
+    folders.write_text(
+        "def get_output_directory(): return 'out'\n"
+        "def annotated_filepath(name): return name, None\n",
+        encoding="utf-8",
+    )
     cli = tmp_path / "comfy" / "cli_args.py"
     cli.parent.mkdir()
     cli.write_text(
@@ -43,11 +47,17 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
     owner = "sugarcubes/comfy/media_directories.py"
     flag_owner = "sugarcubes/comfy/image_metadata.py"
     entries = {
-        owner: ["host directory getter get_output_directory"],
+        owner: [
+            "host directory getter get_output_directory",
+            "host import target folder_paths.annotated_filepath",
+        ],
         flag_owner: ["host CLI setting disable_metadata"],
     }
     old, locations = python_definitions(tmp_path, entries)
     assert locations["folder_paths.get_output_directory"]["sugarSources"] == [owner]
+    annotation = "folder_paths.annotated_filepath"
+    assert locations[annotation]["sugarSources"] == [owner]
+    assert locations[annotation]["line"] == 2
     setting = "comfy.cli_args.disable_metadata"
     assert locations[setting]["sugarSources"] == [flag_owner]
     folders.write_text("", encoding="utf-8")
@@ -57,7 +67,45 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
     )
     new, _ = python_definitions(tmp_path, entries)
     assert "folder_paths.get_output_directory" not in new
+    assert annotation not in new
     assert old[setting] != new[setting]
+
+
+def test_folder_registry_definition_tracks_launch_branches_and_category_entries(
+    tmp_path: Path,
+) -> None:
+    """Changes to native root selection and category defaults point to their separate SugarCubes owners."""
+    source = tmp_path / "folder_paths.py"
+    content = (
+        "if use_custom:\n    models_dir = custom\nelse:\n    models_dir = 'models'\n"
+        "folder_names_and_paths = {}\nfolder_names_and_paths['checkpoints'] = ([], set())\n"
+        "def utility():\n    models_dir = 1\n"
+    )
+    source.write_text(content, encoding="utf-8")
+    owner = "sugarcubes_model_roots/host_registry.py"
+    entries = {
+        owner: [
+            "host model-root registry models_dir",
+            "host model-root registry folder_names_and_paths",
+        ]
+    }
+    _, previous = python_definitions(tmp_path, entries)
+    model = "folder_paths.models_dir"
+    folders = "folder_paths.folder_names_and_paths"
+    assert previous[model]["lines"] == [2, 4]
+    assert previous[folders]["lines"] == [5, 6]
+    assert previous[model]["sugarSources"] == [owner]
+    source.write_text(
+        content.replace("use_custom:", "not use_custom:").replace("= 1", "= 2"),
+        encoding="utf-8",
+    )
+    _, changed = python_definitions(tmp_path, entries)
+    assert previous[model]["sha256"] != changed[model]["sha256"]
+    assert previous[folders] == changed[folders]
+    source.write_text(content.replace("'checkpoints'", "'diffusers'"), encoding="utf-8")
+    _, changed = python_definitions(tmp_path, entries)
+    assert previous[model] == changed[model]
+    assert previous[folders]["sha256"] != changed[folders]["sha256"]
 
 
 def test_upstream_node_registry_change_names_the_owner_and_definition(

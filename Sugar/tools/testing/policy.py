@@ -183,7 +183,8 @@ def load_test_policy(path: Path) -> TestPolicy:
     if "host_ownership" in root:
         fixture_file = path.parent / _string(root["host_ownership"], "host_ownership")
         with fixture_file.open("rb") as stream:
-            interactions = tomllib.load(stream)["interaction"]
+            ownership = tomllib.load(stream)
+            interactions = ownership["interaction"]
         for rule in _tables(interactions, "host interactions"):
             owner = _string(rule["owner"], "host interaction owner")
             for ref in _strings(rule["fixtures"], "host interaction fixtures"):
@@ -198,7 +199,16 @@ def load_test_policy(path: Path) -> TestPolicy:
         scope_file = fixture_file.with_name("source-scope.json")
         scope = _strings(json.loads(scope_file.read_bytes()), "host source scope")
         dependencies = HostDependencies(
-            path.parent, frozenset(scope), frozenset(f.owner for f in fixtures)
+            path.parent,
+            frozenset(scope),
+            frozenset(f.owner for f in fixtures),
+            tuple(
+                (caller, target)
+                for caller, targets in _mapping(
+                    ownership.get("prestartup_file_loads", {}), "prestartup file loads"
+                ).items()
+                for target in _strings(targets, "file load targets")
+            ),
         )
     return TestPolicy(
         host_dependencies=dependencies,

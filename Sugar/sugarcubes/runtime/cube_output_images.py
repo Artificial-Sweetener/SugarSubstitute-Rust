@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from ..comfy.image_metadata import preview_metadata_reader
+from ..comfy.folder_registry import preview_image_registry
 from ..comfy.media_directories import ComfyMediaDirectories
 
 import logging
@@ -70,20 +71,18 @@ def _save_preview_images(
 ) -> tuple[dict[str, object], tuple[CubeOutputArtifact, ...]]:
     """Save images through Comfy's output or temporary image conventions."""
 
-    import folder_paths
+    registry = preview_image_registry()
 
     metadata_enabled = preview_metadata_reader()
     from PIL.PngImagePlugin import PngInfo
 
-    output_dir = ComfyMediaDirectories(folder_paths).artifact_root(
-        persistent=save_outputs
-    )
+    output_dir = ComfyMediaDirectories(registry).artifact_root(persistent=save_outputs)
     output_type: Literal["temp", "output"] = "output" if save_outputs else "temp"
     filename_prefix = ("SugarCubes_" if save_outputs else "ComfyUI_temp_") + "".join(
         random.choice("abcdefghijklmnopqrstupvxyz") for _ in range(5)
     )
     full_output_folder, filename, counter, subfolder, _ = (
-        folder_paths.get_save_image_path(
+        registry.get_save_image_path(
             filename_prefix,
             output_dir,
             images[0].shape[1],

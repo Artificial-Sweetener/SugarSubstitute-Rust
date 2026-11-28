@@ -24,7 +24,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from report import (
+    Check,
     MARKER,
+    member_measurements,
     observed_difference,
     presentation_differences,
     publish,
@@ -36,6 +38,85 @@ from members import change_sites, changed_members
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_backend_member_diff_uses_measured_control_even_when_both_checks_fail(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for lane, keys in (
+                ("control", ["annotated_filepath", "get_user_directory"]),
+                ("candidate", []),
+            ):
+                target = root / lane / "artifacts/backend-contract-actual.json"
+                target.parent.mkdir(parents=True)
+                target.write_text(
+                    json.dumps({"routes": [], "members": {"folder_paths": keys}})
+                )
+            check = Check(
+                "backend",
+                "chromium",
+                "backend-shapes.live.ts",
+                22,
+                "snapshot mismatch",
+                ("artifacts/backend-contract-actual.json",),
+                (),
+            )
+            before, after, backend = next(
+                member_measurements(
+                    check,
+                    check,
+                    root / "control",
+                    root / "candidate",
+                    root / "references",
+                )
+            )
+            inventory = {
+                "directories.py": [
+                    "host import target folder_paths.annotated_filepath",
+                    "host directory getter get_user_directory",
+                ],
+                "unrelated.ts": ["typed host member ComfyNode.annotated_filepath"],
+            }
+            sites = {
+                ("directories.py", dep): [i]
+                for i, dep in enumerate(inventory["directories.py"], 20)
+            }
+            changes = changed_members(before, after, inventory, sites, backend=backend)
+            self.assertEqual(
+                [
+                    (
+                        entry["member"],
+                        entry["control"],
+                        entry["candidate"],
+                        [c["lines"] for c in entry["consumers"]],
+                    )
+                    for entry in changes
+                ],
+                [
+                    ("folder_paths.annotated_filepath", True, False, [[20]]),
+                    ("folder_paths.get_user_directory", True, False, [[21]]),
+                ],
+            )
+            missing = Check(
+                "backend",
+                "chromium",
+                "backend-shapes.live.ts",
+                22,
+                "host did not start",
+                (),
+                (),
+            )
+            self.assertEqual(
+                list(member_measurements(missing, check, root, root, root)), []
+            )
+            passed = Check(
+                "backend", "chromium", "backend-shapes.live.ts", 22, "", (), ()
+            )
+            self.assertEqual(
+                next(member_measurements(check, passed, root, root, root))[1],
+                root / "chromium/backend-contract.json",
+            )
 
     def test_firefox_native_renderer_reports_reason_independently_of_probe_port(
         self,

@@ -39,6 +39,11 @@ def change_sites(
         "output": {"output", "comfyoutput"},
         "litegraph": {"litegraph", "litegraphhost"},
         "workflow": {"workflow", "workflowstore"},
+        "folder_paths": {"folder_paths", "FolderPaths", "StartupFolderRegistry"},
+        "execution": {"execution", "_execution", "ComfyExecutionModuleLike"},
+        "server": {"server", "prompt_server", "_prompt_server", "PromptServerLike"},
+        "queue": {"prompt_queue", "PromptQueueLike"},
+        "replacements": {"node_replace_manager", "NodeReplacementManagerLike"},
     }.get(owner, {owner})
     receivers = "|".join(re.escape(value) for value in sorted(aliases))
     pattern = re.compile(
@@ -51,12 +56,27 @@ def change_sites(
         "graph": ("host graph hook",),
     }
     exact = {f"{kind} {member}" for kind in classified.get(owner, ())}
+    if owner == "folder_paths":
+        exact.add(f"host model-root registry {member}")
+        exact.update(
+            (
+                f"host directory getter {member}",
+                f"host import target folder_paths.{member}",
+            )
+        )
+    if owner == "server":
+        exact.add(f"host server binding {member}")
     consumers = []
     for path, entries in inventory.items():
         for entry in entries:
             if entry in exact or (
                 entry.startswith(
-                    ("host member ", "typed host member ", "host adapter member ")
+                    (
+                        "host member ",
+                        "typed host member ",
+                        "host adapter member ",
+                        "host protocol ",
+                    )
                 )
                 and pattern.search(entry)
             ):
@@ -75,21 +95,23 @@ def changed_members(
     after: Path,
     inventory: dict[str, list[str]],
     sites: dict[tuple[str, str], list[int]],
+    *,
+    backend: bool = False,
 ) -> list[dict[str, object]]:
     """Compare captured native object shapes and keep additions as well as removals."""
-    control, candidate = (
-        json.loads(p.read_text(encoding="utf-8")) for p in (before, after)
-    )
-    if any(
-        not isinstance(shape, dict)
-        or any(
+
+    def read_shape(path: Path) -> dict[str, list[str]]:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        shape = value.get("members") if backend and isinstance(value, dict) else value
+        if not isinstance(shape, dict) or any(
             not isinstance(values, list)
             or not all(isinstance(value, str) for value in values)
             for values in shape.values()
-        )
-        for shape in (control, candidate)
-    ):
-        raise ValueError("Malformed native member snapshot")
+        ):
+            raise ValueError(f"Malformed native member snapshot in {path.name}")
+        return shape
+
+    control, candidate = (read_shape(path) for path in (before, after))
     changes = []
     for owner in sorted(set(control) | set(candidate)):
         previous, current = set(control.get(owner, [])), set(candidate.get(owner, []))

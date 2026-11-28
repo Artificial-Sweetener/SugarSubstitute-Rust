@@ -21,7 +21,6 @@ from ...comfy.image_metadata import managed_metadata_enabled
 from ...comfy.media_directories import ComfyMediaDirectories
 
 from pathlib import Path
-import sys
 
 from ..application.settings_service import OutputSavingSettingsService
 from ..application.transfer_service import OutputTransferService
@@ -110,12 +109,11 @@ class OutputSavingRuntime:
     @classmethod
     def from_host(cls) -> OutputSavingRuntime:
         """Validate the running Comfy directory API before granting any path authority."""
-        folders = sys.modules.get("folder_paths")
-        if folders is None:
+        directories = ComfyMediaDirectories.from_loaded_host()
+        if directories is None:
             raise RuntimeError(
                 "Comfy's folder registry is unavailable for output saving."
             )
-        directories = ComfyMediaDirectories(folders)
         return cls(
             state_root=directories.absolute("user") / "__sugarcubes" / "output_saving",
             output_root=directories.absolute("output"),

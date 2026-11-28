@@ -448,3 +448,29 @@ def test_server_binding_aliases_do_not_claim_an_unrelated_instance() -> None:
         if touch.kind == "host server binding"
     }
     assert bindings == {(3, "PromptServer"), (4, "instance"), (5, "instance")}
+
+
+@pytest.mark.parametrize(
+    "source",
+    (
+        "import folder_paths as registry",
+        "from folder_paths import get_full_path",
+        'from importlib import import_module as load\nload("folder_paths")',
+        'from sys import modules as loaded\nloaded.get("folder_paths")',
+        'import sys\nsys.modules["folder_paths"]',
+    ),
+)
+def test_node_pack_folder_registry_acquisition_requires_the_same_owner(
+    source: str,
+) -> None:
+    """Every runtime import or cache lookup identifies the registry regardless of the local alias."""
+    entries = python_observations("sugarcubes/feature.py", source)
+    assert {e.assumption for e in entries if e.kind == "host runtime module"} == {
+        "folder_paths"
+    }
+    startup = python_observations("prestartup_script.py", source)
+    assert any(
+        e.kind == "host import target" and e.assumption == "folder_paths"
+        for e in startup
+    )
+    assert not any(e.kind == "host runtime module" for e in startup)

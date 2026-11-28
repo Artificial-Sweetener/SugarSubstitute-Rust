@@ -17,15 +17,15 @@
 
 from __future__ import annotations
 
-import importlib
 from pathlib import Path
 
+from ...comfy.folder_registry import load_folder_registry
 from .civitai_credential_store import WindowsCivitaiCredentialStore
 
 
 def host_civitai_credential_store() -> WindowsCivitaiCredentialStore:
     """Use the host directory excluded from its public user-file routes."""
-    module = importlib.import_module("folder_paths")
+    module = load_folder_registry()
     getter: object = getattr(module, "get_system_user_directory", None)
     if not callable(getter):
         raise RuntimeError("Comfy's private system-user directory is unavailable.")

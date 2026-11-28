@@ -174,6 +174,36 @@ def prompt_server_bindings(tree: ast.Module) -> dict[str, tuple[int, str]]:
     return bindings
 
 
+def folder_registry_bindings(
+    tree: ast.Module, names: set[str]
+) -> dict[str, list[tuple[int, str]]]:
+    """Locate module-level registry assignments and retain the branches that choose their values."""
+    bindings: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for statement in tree.body:
+        pending: list[ast.AST] = [statement]
+        written: dict[str, set[int]] = defaultdict(set)
+        while pending:
+            node = pending.pop()
+            if isinstance(
+                node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
+            ):
+                continue
+            if isinstance(node, (ast.Name, ast.Subscript)) and isinstance(
+                node.ctx, ast.Store
+            ):
+                target: ast.AST = node
+                while isinstance(target, ast.Subscript):
+                    target = target.value
+                if isinstance(target, ast.Name) and target.id in names:
+                    written[target.id].add(node.lineno)
+            pending.extend(ast.iter_child_nodes(node))
+        if written:
+            shape = ast.dump(statement)
+            for name, lines in written.items():
+                bindings[name].extend((line, shape) for line in sorted(lines))
+    return bindings
+
+
 def python_definitions(
     core: Path, entries: dict[str, list[str]]
 ) -> tuple[dict[str, str], dict[str, dict[str, object]]]:
@@ -186,6 +216,8 @@ def python_definitions(
         "PromptQueueLike": "execution",
         "ComfyExecutionModuleLike": "execution",
         "StartupFolderRegistry": "folder_paths",
+        "FolderPaths": "folder_paths",
+        "PreviewImageRegistry": "folder_paths",
     }
     for path, values in entries.items():
         if not path.endswith(".py"):
@@ -193,8 +225,10 @@ def python_definitions(
         imports: set[str] = set()
         attributes: set[str] = set()
         for value in values:
-            if value.startswith("host directory getter "):
-                name = value.removeprefix("host directory getter ")
+            if value.startswith(
+                ("host directory getter ", "host model-root registry ")
+            ):
+                name = value.rsplit(" ", 1)[-1]
                 requested["folder_paths"].add(name)
                 consumers[f"folder_paths.{name}"].add(path)
             elif value.startswith("host server binding "):
@@ -273,6 +307,19 @@ def python_definitions(
                 "sugarSources": sorted(consumers[f"{module}.{node.name}"]),
             }
 
+        if module == "folder_paths":
+            for name, writes in folder_registry_bindings(tree, attributes).items():
+                qualified = f"{module}.{name}"
+                signatures[qualified] = "module state"
+                definitions[qualified] = {
+                    "file": source.relative_to(core).as_posix(),
+                    "line": writes[0][0],
+                    "lines": [line for line, _ in writes],
+                    "sha256": hashlib.sha256(
+                        "\n".join(shape for _, shape in writes).encode()
+                    ).hexdigest(),
+                    "sugarSources": sorted(consumers[qualified]),
+                }
         if module == "server":
             for name, (line, shape) in prompt_server_bindings(tree).items():
                 if name in attributes:

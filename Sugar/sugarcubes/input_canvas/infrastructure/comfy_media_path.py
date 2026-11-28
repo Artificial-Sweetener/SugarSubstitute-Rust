@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 from ...comfy.media_directories import ComfyMediaDirectories
-from importlib import import_module
 from pathlib import Path
 
 
@@ -26,18 +25,7 @@ def validate_input_file(file: str) -> Path:
     """Constrain annotated Comfy filenames to their declared input, output or temporary directory."""
     if not file or len(file) > 4096 or "\x00" in file:
         raise ValueError("Invalid input source file.")
-    folders = import_module("folder_paths")
-    annotate = getattr(folders, "annotated_filepath", None)
-    directory = ComfyMediaDirectories(folders).input_getter()
-    if not callable(annotate) or not callable(directory):
-        raise RuntimeError("Comfy's input file resolver is unavailable.")
-    annotated: object = annotate(file)
-    if not isinstance(annotated, tuple) or len(annotated) != 2:
-        raise RuntimeError("Comfy returned an invalid input file reference.")
-    filename: object = annotated[0]
-    root_value: object = annotated[1] if annotated[1] is not None else directory()
-    if not isinstance(filename, str) or not isinstance(root_value, str):
-        raise RuntimeError("Comfy returned an invalid input directory.")
+    filename, root_value = ComfyMediaDirectories.from_host().annotated_reference(file)
     root = Path(root_value).resolve()
     candidate = (root / filename).resolve()
     if not candidate.is_relative_to(root):

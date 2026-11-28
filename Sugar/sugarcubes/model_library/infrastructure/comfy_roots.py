@@ -19,12 +19,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import hashlib
-import importlib
 import logging
 import os
 from pathlib import Path
 from typing import Protocol, cast
 
+from ...comfy.folder_registry import load_folder_registry
 from ..domain.models import ModelEvidence
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ class ComfyModelRoots:
     @classmethod
     def from_host(cls) -> ComfyModelRoots:
         """Load Comfy's dynamic module only at the integration boundary."""
-        module = importlib.import_module("folder_paths")
+        module = load_folder_registry()
         required = ("get_filename_list", "get_full_path", "get_folder_paths")
         if (
             not isinstance(getattr(module, "models_dir", None), str)

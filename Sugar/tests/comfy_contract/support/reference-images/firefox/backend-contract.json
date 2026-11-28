@@ -464,6 +464,7 @@
       "get_save_image_path",
       "get_system_user_directory",
       "get_temp_directory",
+      "get_user_directory",
       "models_dir"
     ]
   }

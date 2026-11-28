@@ -142,11 +142,16 @@ class HostDependencies:
     root: Path
     scope: frozenset[str]
     owners: frozenset[str]
+    file_loads: tuple[tuple[str, str], ...] = ()
 
     @cached_property
     def callers(self) -> dict[str, set[str]]:
         """Scan imports once for this snapshot's policy selection and release matrix."""
-        return direct_consumers(self.root, self.scope)
+        graph = direct_consumers(self.root, self.scope)
+        for caller, target in self.file_loads:
+            if caller in self.scope and target in self.scope:
+                graph.setdefault(target, set()).add(caller)
+        return graph
 
     @cached_property
     def fixture_owners(self) -> dict[str, set[str]]:

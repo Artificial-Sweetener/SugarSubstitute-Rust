@@ -94,7 +94,7 @@ repair = "Compare object_info with the installed output capability adapter, incl
 [[contract]]
 id = "model-root-startup"
 test = "saved model root redirects the native loader catalog"
-owners = ["prestartup_script.py", "load_model_roots.py", "sugarcubes_model_roots/startup.py", "sugarcubes/model_library/infrastructure/comfy_roots.py"]
+owners = ["prestartup_script.py", "load_model_roots.py", "sugarcubes_model_roots/host_registry.py", "sugarcubes_model_roots/startup.py", "sugarcubes/model_library/infrastructure/comfy_roots.py"]
 assumption = "The installation's persisted model directory replaces native category defaults before Comfy builds its loader menus. The status and active loader both point at the selected directory."
 repair = "Inspect the prestartup log, folder_paths.base_path, models_dir and folder_names_and_paths. Compare the reported active path with the CheckpointLoaderSimple file list."
 
@@ -150,7 +150,7 @@ repair = "Compare all four labels before and after remount with the graphToPromp
 [[contract]]
 id = "native-image-inputs"
 test = "preview preserves the selected channel and dimensions after upload"
-owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
+owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
 assumption = "Comfy resolves annotated input filenames and LoadImage or LoadImageMask returns native tensors with the expected axes and alpha convention."
 repair = "Compare /upload/image with the decoded preview. Inspect the object-info schema, the host loader method, channel mapping, and the resulting PNG pixel values."
 
@@ -206,7 +206,7 @@ repair = "Use the missing member in host-dependencies.json to locate each source
 [[contract]]
 id = "host-backend-members"
 test = "all contributed routes, node schemas and consumed backend members survive host startup"
-owners = ["__init__.py", "sugarcubes/nodes.py", "sugarcubes/backend/routes.py", "sugarcubes/execution/comfy_execution_port.py"]
+owners = ["__init__.py", "sugarcubes/nodes.py", "sugarcubes/backend/routes.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "Every recorded SugarCubes route and node schema is present after Comfy loads all node packs. The host provides the consumed queue, replacement, execution and storage members."
 repair = "Inspect the exact missing registration or native member in the snapshot diff. Find the matching consumer in host-dependencies.json and the registration exception in comfy.log."
 [[contract]]

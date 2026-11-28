@@ -17,10 +17,11 @@
 
 from __future__ import annotations
 
-from importlib import import_module
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, cast
+
+from .folder_registry import load_folder_registry, loaded_folder_registry
 
 Directory = Literal["input", "output", "temp", "user"]
 _GETTERS: dict[Directory, str] = {
@@ -41,11 +42,28 @@ class ComfyMediaDirectories:
     @classmethod
     def from_host(cls) -> ComfyMediaDirectories:
         """Bind the current host registry only when native storage is requested."""
-        return cls(import_module("folder_paths"))
+        return cls(load_folder_registry())
 
-    def input_getter(self) -> object:
-        """Capture the input resolver before validating and decoding an annotated filename."""
-        return getattr(self._registry, _GETTERS["input"], None)
+    @classmethod
+    def from_loaded_host(cls) -> ComfyMediaDirectories | None:
+        """Bind the running host's directory service without initializing the module."""
+        registry = loaded_folder_registry()
+        return cls(registry) if registry is not None else None
+
+    def annotated_reference(self, file: str) -> tuple[str, str]:
+        """Resolve the native filename and root with the input getter captured before annotation."""
+        annotate = getattr(self._registry, "annotated_filepath", None)
+        directory = getattr(self._registry, _GETTERS["input"], None)
+        if not callable(annotate) or not callable(directory):
+            raise RuntimeError("Comfy's input file resolver is unavailable.")
+        annotated: object = annotate(file)
+        if not isinstance(annotated, tuple) or len(annotated) != 2:
+            raise RuntimeError("Comfy returned an invalid input file reference.")
+        filename: object = annotated[0]
+        root: object = annotated[1] if annotated[1] is not None else directory()
+        if not isinstance(filename, str) or not isinstance(root, str):
+            raise RuntimeError("Comfy returned an invalid input directory.")
+        return filename, root
 
     def artifact_root(self, *, persistent: bool) -> str:
         """Consult only the selected native output or temporary directory."""

@@ -180,6 +180,35 @@ def test_native_probe_reaches_the_companion_and_uses_its_connection_contract() -
     ]
 
 
+def test_file_loaded_startup_dependencies_select_the_cached_api_and_folder_fixtures() -> (
+    None
+):
+    """A change to a prestartup provider exercises the installed pack and its versioned root API."""
+    from tools.compatibility.impact import ROOT
+    from tools.testing.policy import load_test_policy
+    from tools.testing.selection import select_paths
+
+    policy = load_test_policy(ROOT / "TEST_POLICY.toml")
+    for source in (
+        "load_model_roots.py",
+        "sugarcubes/backend/pack_install/__init__.py",
+        "sugarcubes_model_roots/__init__.py",
+        "sugarcubes_model_roots/host_registry.py",
+    ):
+        result = select_paths(policy, (source,))
+        assert any(
+            reason.fixture
+            and "test_prestartup_uses_the_cached_v1_api" in reason.fixture.reference
+            for reason in result.reasons
+        ), source
+    installed = select_paths(policy, ("prestartup_script.py",))
+    assert any(
+        reason.fixture
+        and "redirects_only_comfy_default_entries" in reason.fixture.reference
+        for reason in installed.reasons
+    )
+
+
 def test_reexports_select_the_historical_owner_without_treating_sibling_features_as_callers(
     tmp_path: Path,
 ) -> None:

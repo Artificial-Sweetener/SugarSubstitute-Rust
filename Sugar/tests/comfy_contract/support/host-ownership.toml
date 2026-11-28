@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -9,6 +9,9 @@ review_new_prefixes = [
   "module, endpoint or setting LiteGraph.",
 ]
 
+[prestartup_file_loads]
+"prestartup_script.py" = ["sugarcubes/backend/pack_install/__init__.py", "load_model_roots.py"]
+"load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
 
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
@@ -67,16 +70,29 @@ behavior = "Widget restoration uses the first supplied registry, public then pri
 fixtures = ["tests/graph/unit/graph_helpers.test.ts::widget restoration prefers the public registry while traversal sees the backing map"]
 
 [[interaction]]
-name = "Read native media directories"
+name = "Acquire the native folder registry for the running node pack"
 host_modules = ["folder_paths"]
+owner = "sugarcubes/comfy/folder_registry.py"
+dependencies = ["host runtime module folder_paths"]
+behavior = "Bind the current module on each service construction. Managed saving only observes the installed module. Image batches acquire their native import before reading CLI flags, and keep that registry for both the directory and filename allocation. Prestartup and the independently loaded model-root API have their own host lifecycle."
+fixtures = ["tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_managed_saving_observes_only_an_already_loaded_registry", "tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_input_resolution_captures_the_default_getter_before_native_annotation", "tests/runtime/unit/test_cube_output_persistence.py::test_output_policy_writes_to_output_or_temp_and_retains_preview", "tests/model_library/integration/test_secure_civitai_credentials.py::test_host_credentials_use_private_system_directory"]
+
+[[interaction]]
+name = "Read native media directories"
 owner = "sugarcubes/comfy/media_directories.py"
 dependencies = ["host directory getter get_input_directory", "host directory getter get_output_directory", "host directory getter get_temp_directory", "host directory getter get_user_directory"]
 behavior = "Artifact writes read only their selected output or temporary root. Video references use input, output, then temporary precedence. Managed writes require absolute roots and annotated input captures the callable before resolving a filename."
-fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory", "tests/runtime/unit/test_video_output_preview.py::test_overlapping_view_roots_preserve_native_input_precedence"]
+fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory", "tests/runtime/unit/test_video_output_preview.py::test_overlapping_view_roots_preserve_native_input_precedence", "tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_managed_saving_observes_only_an_already_loaded_registry"]
+
+[[interaction]]
+name = "Resolve an annotated input filename through the native folder registry"
+owner = "sugarcubes/comfy/media_directories.py"
+dependencies = ["host import target folder_paths.annotated_filepath"]
+behavior = "Image, mask and prepared input requests capture both native callables before annotation. A native root takes precedence and only a null annotation calls the captured input getter. Malformed responses fail before filesystem access. The input validator requires the resolved file to exist inside the selected root."
+fixtures = ["tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_input_resolution_captures_the_default_getter_before_native_annotation", "tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_malformed_native_annotation_fails_before_file_access", "tests/input_canvas/unit/test_effective_file_image.py::test_file_images_use_native_codec_and_retain_source_frame_and_alpha"]
 
 [[interaction]]
 name = "Resolve the private system-user directory for model credentials"
-host_modules = ["folder_paths"]
 owner = "sugarcubes/model_library/infrastructure/comfy_credentials.py"
 dependencies = ["host directory getter get_system_user_directory"]
 behavior = "Resolve credential storage in the private system-user directory for sugarcubes. Fail before persisting credentials if the host cannot supply a valid absolute directory."
@@ -105,7 +121,6 @@ fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_mesh_batches_
 
 [[interaction]]
 name = "Allocate preview image filenames and batch counters"
-host_modules = ["folder_paths"]
 owner = "sugarcubes/runtime/cube_output_images.py"
 dependencies = ["host import target folder_paths.get_save_image_path"]
 behavior = "Images use the candidate prefix, selected directory, source dimensions, native filename and counter returned by Comfy. Preview references retain the matching output or temporary storage type."
@@ -251,12 +266,25 @@ dependencies = ["host link endpoint origin_id", "host link endpoint target_id", 
 behavior = "Graph indexing, traversal, rewiring and preview queries keep origin and target reads independent. A present canonical ID wins, including zero and empty string. A nullish ID falls back to the older alias without coercion. Native model, seed and boundary-widget lookup and canonical workflow records read the named field alone. Slot reconstruction and clone remapping write canonical IDs while preserving the other properties."
 fixtures = ["tests/graph/unit/graph_helpers.test.ts::indexes canonical and historical endpoints independently without reading unused aliases", "tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable", "tests/surface/unit/native_seed_control.test.ts::promoted seed lookup retains the live receiver and stops at the first usable link"]
 
-# Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
-[legacy]
-"host import target folder_paths" = [
-  "prestartup_script.py",
-  "sugarcubes/input_canvas/infrastructure/comfy_media_path.py",
-  "sugarcubes/model_library/infrastructure/comfy_roots.py",
-  "sugarcubes/output_saving/infrastructure/runtime.py",
-  "sugarcubes_model_roots/__init__.py",
-]
+[[interaction]]
+name = "Deliver the live registry to the versioned prestartup API"
+host_modules = ["folder_paths"]
+owner = "prestartup_script.py"
+dependencies = ["host startup handoff folder_paths"]
+behavior = "First run the private pack installer and forget its code. Load the model-root API from the installed files, retaining an already loaded v1 module, then supply the current folder registry to its public entry point."
+fixtures = ["tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_uses_the_cached_v1_api_after_installing_the_update", "tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_leaves_a_linked_pack_folder_alone"]
+
+[[interaction]]
+name = "Bind the model-root installation and redirect native defaults at startup"
+host_modules = ["folder_paths"]
+owner = "sugarcubes_model_roots/host_registry.py"
+dependencies = ["host model-root registry base_path", "host model-root registry models_dir", "host model-root registry folder_names_and_paths", "host model-root registry filename_list_cache", "host model-root registry cache_helper"]
+behavior = "Configuration binds the installation and reads the active models directory from the same running module on each status request. Startup validates the entire mutable registry before touching persisted state. A custom selection redirects literal default roots, preserves extra paths, extensions and order, then clears each available cache. Linked spellings of the active directory leave the registry untouched."
+fixtures = ["tests/model_library/unit/test_root_configuration.py::test_host_configuration_binds_the_installation_and_reads_the_live_active_root", "tests/model_library/unit/test_model_root_startup.py::test_custom_selection_redirects_only_comfy_default_entries", "tests/model_library/unit/test_model_root_startup.py::test_custom_selection_of_the_linked_active_directory_changes_nothing", "tests/model_library/unit/test_model_root_startup.py::test_malformed_registry_is_rejected_before_any_write"]
+
+[[interaction]]
+name = "Enumerate and resolve model files through Comfy's catalog"
+owner = "sugarcubes/model_library/infrastructure/comfy_roots.py"
+dependencies = ["host import target folder_paths.get_filename_list", "host import target folder_paths.get_folder_paths", "host import target folder_paths.get_full_path"]
+behavior = "Catalog discovery preserves Comfy's selectable filename, configured roots and lookup precedence. Explicit refresh invalidates only requested cache entries. Resolution requires the resulting file to belong to an approved root."
+fixtures = ["tests/model_library/unit/test_comfy_model_roots.py::test_active_root_and_extra_root_keep_literal_selection", "tests/model_library/unit/test_comfy_model_roots.py::test_explicit_discovery_invalidates_only_requested_host_filename_lists", "tests/model_library/unit/test_comfy_model_roots.py::test_external_paths_and_traversal_are_not_cataloged"]
