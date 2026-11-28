@@ -118,8 +118,12 @@ pub const BODY_BYTES: usize = 60_000;
 /// Room each collapsed section's wrapping takes beyond its title and text.
 const SECTION_WRAPPING: usize = 64;
 
-/// The sections cut to fit `room` bytes: the longest gives up its oldest lines first, and says
-/// how many it left out.
+/// Title of the section holding every thread's call stack. It lists the crashing thread first,
+/// so when it must give up lines it gives up its last ones.
+pub(super) const STACKS_SECTION: &str = "Call stacks of every thread";
+
+/// The sections cut to fit `room` bytes: the longest gives up its oldest lines first (the call
+/// stacks their last), and says how many it left out.
 fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
     let mut fitted = sections.to_vec();
     let size = |sections: &[(String, String)]| {
@@ -130,8 +134,14 @@ fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
     };
     while size(&fitted) > room {
         let over = size(&fitted) - room;
-        let Some((_, text)) = fitted.iter_mut().max_by_key(|(_, text)| text.len()) else { break };
-        let lines: Vec<&str> = text.lines().collect();
+        let Some((title, text)) = fitted.iter_mut().max_by_key(|(_, text)| text.len()) else {
+            break;
+        };
+        let from_end = title.as_str() == STACKS_SECTION;
+        let mut lines: Vec<&str> = text.lines().collect();
+        if from_end {
+            lines.reverse();
+        }
         let mut cut = 0;
         let mut dropped = 0;
         while dropped < lines.len() && cut < over + 80 {
@@ -141,9 +151,20 @@ fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
         if dropped == 0 {
             break;
         }
-        let kept = lines[dropped..].join("\n");
-        *text =
-            format!("[{dropped} earlier lines left out so the report fits a GitHub issue]\n{kept}");
+        let mut kept = lines[dropped..].to_vec();
+        let shortened = if from_end {
+            kept.reverse();
+            format!(
+                "{}\n[{dropped} later lines left out so the report fits a GitHub issue]",
+                kept.join("\n")
+            )
+        } else {
+            format!(
+                "[{dropped} earlier lines left out so the report fits a GitHub issue]\n{}",
+                kept.join("\n")
+            )
+        };
+        *text = shortened;
     }
     fitted
 }

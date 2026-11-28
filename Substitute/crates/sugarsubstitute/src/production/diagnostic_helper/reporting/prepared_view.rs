@@ -94,9 +94,16 @@ impl ReportingOperation {
         let stored =
             StoredIncidentSummary::new(current.summary().clone(), current.payload_revision())?;
         let evictions = current.evictions();
+        let stacks = match self.input.as_ref().map(|input| &input.work) {
+            Some(ReportingWork::View { binding: original, stacks, .. }) if *original == binding => {
+                stacks.as_deref()
+            }
+            _ => None,
+        };
         let evidence = sugarsubstitute_crash::report_view::ReportEvidence {
             host_failure: self.host_failure.as_ref(),
             log: self.failure_log.as_ref(),
+            stacks,
         };
         let view = ReportView::format(
             stored.summary(),

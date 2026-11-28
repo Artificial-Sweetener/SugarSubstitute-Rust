@@ -4,7 +4,18 @@
 #[cfg(windows)]
 pub(crate) mod committed_dump;
 #[cfg(windows)]
+pub(crate) mod stack_text;
+#[cfg(windows)]
+pub(crate) mod stack_walk;
+#[cfg(windows)]
 mod symbol_frame;
+/// Most bytes of the call stacks text a symbol job derives from a dump.
+#[cfg(windows)]
+pub use stack_text::MAX_BYTES as STACKS_TEXT_BYTES;
+#[cfg(all(windows, test))]
+pub(crate) use symbol_frame::WalkedThread;
+#[cfg(windows)]
+pub(crate) use symbol_frame::WalkedThreads;
 #[cfg(windows)]
 mod symbol_report;
 #[cfg(windows)]

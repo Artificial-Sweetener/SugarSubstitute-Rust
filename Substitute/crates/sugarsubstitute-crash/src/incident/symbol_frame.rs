@@ -213,5 +213,9 @@ fn extract(
     Ok(CapturedExceptionFrame { code, captured_at, address, base, size, pdb })
 }
 mod finished;
+mod threads;
+#[cfg(test)]
+pub(crate) use threads::WalkedThread;
+pub(crate) use threads::WalkedThreads;
 #[cfg(test)]
 mod tests;

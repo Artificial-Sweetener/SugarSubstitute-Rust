@@ -389,6 +389,11 @@ impl IncidentReporting {
             binding,
             locale: self.locale.ok_or("Registered report locale missing")?.as_str(),
             root_capture_degraded: self.fresh_supervisor,
+            stacks: self
+                .thread_stacks
+                .as_ref()
+                .filter(|(incident, _)| *incident == binding.incident())
+                .map(|(_, text)| text.clone()),
         })
     }
 }

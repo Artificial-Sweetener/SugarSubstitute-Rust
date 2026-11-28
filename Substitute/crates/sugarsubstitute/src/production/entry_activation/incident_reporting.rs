@@ -196,9 +196,15 @@ pub(super) struct IncidentReporting {
     close_request: Option<DiagnosticRequestId>,
     reporter_failure: Option<OwnedReporterFailure>,
     symbols: Option<SymbolReceiving>,
+    /// Every thread's call stack the symbol job derived from this session's incident dump, for
+    /// each view of that incident; never stored.
+    thread_stacks: Option<(IncidentKey, std::sync::Arc<str>)>,
 }
 const _: () = assert!(
-    size_of::<IncidentReporting>() + ReporterSource::storage_bytes()
+    size_of::<IncidentReporting>()
+        + ReporterSource::storage_bytes()
+        + sugarsubstitute_crash::incident::STACKS_TEXT_BYTES
+        + 64
         < crate::production::reporter_role::parent::REPORTER_METADATA_BYTES as usize
 );
 impl IncidentReporting {
@@ -249,6 +255,7 @@ impl IncidentReporting {
             close_request: None,
             reporter_failure: None,
             symbols: None,
+            thread_stacks: None,
         }
     }
     /// Feed the same immutable global batch to every actual finite owner exactly once.

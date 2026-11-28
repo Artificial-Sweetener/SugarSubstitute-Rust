@@ -347,7 +347,9 @@ pub(in crate::production) struct ReporterFunding {
     original: MemoryLease,
     owner: ExecutionId,
 }
-pub(in crate::production) const REPORTER_METADATA_BYTES: u64 = 16384;
+/// The Reporter session's metadata, including the call stacks text it keeps for its views.
+pub(in crate::production) const REPORTER_METADATA_BYTES: u64 =
+    16384 + sugarsubstitute_crash::incident::STACKS_TEXT_BYTES as u64 + 1024;
 impl ReporterFunding {
     /// Retain the same original controller lease outside any relay Arc header/loan.
     pub(in crate::production) fn original_memory(&self) -> &MemoryLease {

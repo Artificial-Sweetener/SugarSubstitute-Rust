@@ -54,7 +54,14 @@ pub(in crate::production) struct ReportingAuthentication {
 /// Report use cases; authenticated dismissal retains the original received and issued loans.
 pub(in crate::production) enum ReportingWork {
     /// Load the same current committed summary for a separately admitted presentation worker.
-    View { binding: ReportBinding, locale: &'static str, root_capture_degraded: bool },
+    /// `stacks` is every thread's call stack the symbol job derived from the incident's dump in
+    /// this session; it is evidence for the text only and is never stored.
+    View {
+        binding: ReportBinding,
+        locale: &'static str,
+        root_capture_degraded: bool,
+        stacks: Option<std::sync::Arc<str>>,
+    },
     /// Persist actual presentation from an original authenticated Presented frame, or failure.
     /// Host-observed native terminal failures need no incoming frame; the host supplies that fact.
     Attempt { binding: ReportBinding, attempt: ReportAttempt },
@@ -224,7 +231,7 @@ impl ReportingOperation {
     fn run(&mut self, context: &JobContext) -> Result<(), ReportingCause> {
         let input = self.input.as_ref().ok_or(ReportingCause::Identity)?;
         match &input.work {
-            ReportingWork::View { binding, locale, root_capture_degraded } => {
+            ReportingWork::View { binding, locale, root_capture_degraded, .. } => {
                 self.load_current(*binding, locale, *root_capture_degraded, context)?;
             }
             ReportingWork::Attempt { binding, attempt } => {

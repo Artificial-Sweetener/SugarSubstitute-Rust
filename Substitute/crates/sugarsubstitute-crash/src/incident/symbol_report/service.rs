@@ -63,6 +63,10 @@ impl SymbolReportObservation {
     pub fn frame(&self) -> &sugarsubstitute_contracts::incident::FailingFrame {
         self.frame.frame()
     }
+    /// Move out every thread's call stack text, when the dump's threads could be walked.
+    pub fn take_stacks(&mut self) -> Option<String> {
+        self.frame.take_stacks()
+    }
 }
 /// Retain the two actual admitted jobs and one original closed metadata source.
 /// The host supplies real independent scopes and globally allocated job identities.

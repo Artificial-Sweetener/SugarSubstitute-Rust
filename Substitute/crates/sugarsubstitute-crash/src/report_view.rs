@@ -28,6 +28,8 @@ pub struct ReportEvidence<'a> {
     pub host_failure: Option<&'a HostFailureFact>,
     /// The failing process's recent log and what the run was.
     pub log: Option<&'a FailureLog>,
+    /// Every thread's call stack from the dump, crashing thread first, when it was walked.
+    pub stacks: Option<&'a str>,
 }
 
 /// Owned immutable report text with its actual allocation charge.

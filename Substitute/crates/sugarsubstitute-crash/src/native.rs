@@ -20,6 +20,7 @@ pub(crate) mod desktop_driver;
 pub(crate) mod finished_report;
 pub(crate) mod incident_utc;
 mod module_pin;
+pub(crate) mod own_images;
 mod pins;
 pub(crate) mod symbol_provider;
 pub(crate) mod windows_version;

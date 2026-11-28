@@ -32,6 +32,20 @@ pub struct FailureLog {
 impl FailureLog {
     /// Most encoded bytes, inside one storage chunk.
     pub const MAX_BYTES: usize = 64 * 1024 - 64;
+    /// The name the window's lines carry in the text: `<time> [window] <record>`.
+    pub const WINDOW: &'static str = "window";
+    /// The name the coordinator's lines carry in the text: `<time> [coordinator] <record>`.
+    pub const COORDINATOR: &'static str = "coordinator";
+
+    /// Whether `line` of the text was written by the process named `name`. A line that names no
+    /// process belongs to every process.
+    pub fn written_by(line: &str, name: &str) -> bool {
+        let tag = |rest: &str| {
+            rest.strip_prefix('[').and_then(|rest| rest.split_once(']')).map(|(tag, _)| tag == name)
+        };
+        let named = tag(line).or_else(|| line.split_once(' ').and_then(|(_, rest)| tag(rest)));
+        named.unwrap_or(true)
+    }
 
     /// Keep `text` (complete lines, oldest first) scrubbed by `scrubber`; `dropped` older lines
     /// were already let go. The oldest lines go first when it does not fit.

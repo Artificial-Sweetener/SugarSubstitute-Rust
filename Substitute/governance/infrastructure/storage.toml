@@ -190,7 +190,7 @@ boundary = "external_runtime"
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/symbol_provider/lookup.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:44ad03482d76b0e93f970b30d32ae70355574b6c9ba321d9dc4961ae063da228"
+source_sha256 = "sha256:6d6370fab0f1005c9fa69b20b32e8c8a2e063c039425f65a5ea66b02e8836fe9"
 capabilities = ["LoadLibraryExW", "windows::Win32::System::LibraryLoader::LoadLibraryExW"]
 disposition = "boundary"
 rationale = "Load and retire the selected native crash/symbol or desktop text component through its original OS lifecycle: Resolve only the actual captured address against the pinned authenticated local PE/PDB."
