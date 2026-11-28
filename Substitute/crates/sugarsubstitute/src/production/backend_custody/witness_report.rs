@@ -83,8 +83,8 @@ fn death_report(
         _ if status == PANIC_STATUS => FailureCause::InternalError,
         _ => FailureCause::from_exception(status).unwrap_or(FailureCause::NoReason),
     };
-    // What the helper knows beyond the status: the background process has no crash capture of
-    // its own, so a native exception leaves neither a dump nor a call stack.
+    // What the helper knows beyond the status. A native exception's dump is in the background
+    // process's own crash database, which this helper does not read.
     let failure = match cause {
         FailureCause::StoppedResponding if stacks.is_some() => {
             "stopped answering its watchdog for 20 seconds of activity and was ended; its call stacks were read first"
@@ -94,9 +94,7 @@ fn death_report(
         }
         FailureCause::InternalError => "Rust panic",
         FailureCause::NoReason => "ended abnormally without a recorded cause",
-        _ => {
-            "native exception (the background process takes no crash capture: no dump or call stack)"
-        }
+        _ => "native exception",
     };
     let exit = exit_status_text(status);
     crate::failure_report::SelfReport {

@@ -222,6 +222,51 @@ impl DiagnosticStorage {
         }
         Ok(DiagnosticDeletion { object: plan.victim, facts: actual })
     }
+    /// Retire a seed retirement's journal once the seed's deletion is proven: the seed's
+    /// absence is its completion, so no other activation is required.
+    /// # Errors
+    /// Rejects any other intent, an unsettled victim or a foreign permit; failed journal
+    /// close retains custody.
+    pub fn retire_seed_disposition(
+        &mut self,
+        permit: &mut DurableDeletionPermit,
+        operation: &DiagnosticStorageOperation,
+        context: &JobContext,
+    ) -> Result<DiagnosticDeletion, DiagnosticStorageError> {
+        let mut state = self.check(operation, context)?;
+        permit_check(&mut state, &self.shared, permit, operation.key)?;
+        stage::mutation(&mut state, operation.key)?;
+        if !state.data_mut()?.writer {
+            return Err(error(operation.key, Code::InvalidIdentity));
+        }
+        let retained = state
+            .data_mut()?
+            .deletion
+            .as_ref()
+            .ok_or_else(|| error(operation.key, Code::Closed))?;
+        let plan = retained.plan;
+        if plan.intent != DispositionIntent::SeedRetirement || !retained.victim_settled {
+            return Err(error(operation.key, Code::InvalidIdentity));
+        }
+        let (id, facts) = retained.journal.ok_or_else(|| error(operation.key, Code::Closed))?;
+        let object = DiagnosticObject::Journal(plan.operation);
+        state
+            .call_native(|port| port.delete(id, object, facts, context))?
+            .map_err(|cause| native(operation.key, Code::DeleteUncertain, cause))?;
+        state
+            .call_native(|port| port.close(id, context))?
+            .map_err(|cause| native(operation.key, Code::DeleteUncertain, cause))?;
+        if !state
+            .call_native(|port| port.absent(object, context))?
+            .map_err(|cause| native(operation.key, Code::DeleteUncertain, cause))?
+        {
+            return Err(error(operation.key, Code::DeleteUncertain));
+        }
+        check(&mut state, operation.key, context, false)?;
+        state.data_mut()?.deletion = None;
+        state.data_mut()?.inventory_complete = false;
+        Ok(DiagnosticDeletion { object, facts })
+    }
     /// Retire the exact journal only after victim settlement and actual matching completion.
     /// # Errors
     /// A public summary, exit code or foreign/changed activation cannot substitute

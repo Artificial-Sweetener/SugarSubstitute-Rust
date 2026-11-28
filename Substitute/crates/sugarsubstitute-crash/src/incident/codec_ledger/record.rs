@@ -14,6 +14,7 @@ pub(super) enum StoreRecord {
     SummaryMigration(Box<MigrationRecord>),
     SummaryMigrationArchive(Box<MigrationArchiveRecord>),
     PayloadDiscard { journal: Box<PayloadDiscardRecord> },
+    SeedRetirement { journal: Box<SeedRetirementRecord> },
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
@@ -27,6 +28,7 @@ enum Kind {
     SummaryMigration,
     SummaryMigrationArchive,
     PayloadDiscard,
+    SeedRetirement,
 }
 #[derive(Clone, Copy, Deserialize)]
 #[serde(field_identifier, rename_all = "snake_case")]
@@ -72,7 +74,8 @@ impl Kind {
             | Self::CapturePromotion
             | Self::RecoveryCaptureOrigin
             | Self::RecoveryCapturePromotion
-            | Self::PayloadDiscard => &["record", "journal"],
+            | Self::PayloadDiscard
+            | Self::SeedRetirement => &["record", "journal"],
             Self::SummaryMigration => &[
                 "record",
                 "operation",
@@ -227,6 +230,10 @@ impl<'de> DeserializeSeed<'de> for ContentSeed {
             }),
             Kind::PayloadDiscard => Ok(StoreRecord::PayloadDiscard {
                 journal: typed::<_, JournalMember<PayloadDiscardRecord>>(deserializer, self.0)?
+                    .journal,
+            }),
+            Kind::SeedRetirement => Ok(StoreRecord::SeedRetirement {
+                journal: typed::<_, JournalMember<SeedRetirementRecord>>(deserializer, self.0)?
                     .journal,
             }),
             Kind::SummaryMigration => {

@@ -38,7 +38,8 @@ impl RecoveryOperation {
             if matches!(phase, RecoveryPhase::Producer { .. }) {
                 return Err(IncidentStoreError::RecoveryConflict);
             }
-            self.next = Some(RecoveryPhase::Scan);
+            // Every earlier crash is published: seeds left with nothing to report go next.
+            self.next = Some(RecoveryPhase::StaleSeeds);
             return Ok(());
         };
         let digest = candidate.name_digest();

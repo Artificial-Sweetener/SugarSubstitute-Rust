@@ -14,6 +14,9 @@ pub enum DispositionIntent {
     QuarantineRetirement,
     /// Promote exact source bytes into a committed summary before source retirement.
     CapturePromotion,
+    /// Remove one exact seed whose run or coordinator ended without anything to report; its
+    /// proven absence completes the disposition.
+    SeedRetirement,
 }
 
 /// Validate bounded recorded expectations; construction grants no native observation.
@@ -126,7 +129,15 @@ impl DiagnosticDispositionPlan {
         };
         let matches_completion = match completion {
             DiagnosticObject::StoreState => intent == DispositionIntent::SummaryEviction,
-            DiagnosticObject::Summary(key) => key == incident,
+            DiagnosticObject::Summary(key) => {
+                key == incident && intent != DispositionIntent::SeedRetirement
+            }
+            // A retired seed is complete once it is gone: victim and completion are the seed.
+            DiagnosticObject::Seed(key) => {
+                intent == DispositionIntent::SeedRetirement
+                    && key == incident
+                    && victim == completion
+            }
             _ => false,
         };
         if !matches_victim

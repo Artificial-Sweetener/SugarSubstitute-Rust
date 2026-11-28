@@ -155,6 +155,42 @@ impl SummaryEvictionJournal {
         self.candidate_sha256
     }
 }
+/// One seed retirement awaiting actual settlement: the exact seed of a run or coordinator that
+/// ended with nothing to report. The seed's proven absence completes it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SeedRetirementJournal {
+    operation: LogicalStoreOperationKey,
+    incident: IncidentKey,
+    revision: IncidentRevision,
+    victim: IncidentFileFacts,
+}
+impl SeedRetirementJournal {
+    /// Record the exact seed to remove under `operation`.
+    pub const fn new(
+        operation: LogicalStoreOperationKey,
+        incident: IncidentKey,
+        revision: IncidentRevision,
+        victim: IncidentFileFacts,
+    ) -> Self {
+        Self { operation, incident, revision, victim }
+    }
+    /// The operation that owns this retirement.
+    pub const fn operation(&self) -> LogicalStoreOperationKey {
+        self.operation
+    }
+    /// The seed's incident.
+    pub const fn incident(&self) -> IncidentKey {
+        self.incident
+    }
+    /// The seed's revision.
+    pub const fn revision(&self) -> IncidentRevision {
+        self.revision
+    }
+    /// The seed file's recorded facts.
+    pub const fn victim(&self) -> IncidentFileFacts {
+        self.victim
+    }
+}
 /// Closed persisted store records; recovery origins and capture journals use schema two.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum IncidentStoreState {
@@ -172,6 +208,16 @@ pub enum IncidentStoreState {
     SummaryMigrationArchive(Box<SummaryMigrationArchive>),
     /// Exact summary replacement and immutable payload-generation reclamation intent.
     PayloadDiscard(Box<PayloadDiscardJournal>),
+    /// One seed's removal, completed by its proven absence.
+    SeedRetirement(Box<SeedRetirementJournal>),
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeedRetirementRecord {
+    operation: OperationRecord,
+    incident: SubjectRecord,
+    revision: u64,
+    victim: FileRecord,
 }
 mod record;
 use record::StoreRecord;
@@ -318,6 +364,14 @@ impl From<&IncidentStoreState> for StoreRecord {
             IncidentStoreState::PayloadDiscard(journal) => {
                 StoreRecord::PayloadDiscard { journal: Box::new(journal.as_ref().into()) }
             }
+            IncidentStoreState::SeedRetirement(journal) => StoreRecord::SeedRetirement {
+                journal: Box::new(SeedRetirementRecord {
+                    operation: journal.operation.into(),
+                    incident: journal.incident.into(),
+                    revision: journal.revision.get(),
+                    victim: journal.victim.into(),
+                }),
+            },
         }
     }
 }
@@ -351,6 +405,14 @@ pub fn decode_store_state(bytes: &[u8]) -> Result<IncidentStoreState, IncidentSt
         }
         StoreRecord::PayloadDiscard { journal } => {
             IncidentStoreState::PayloadDiscard(Box::new(journal.into_journal()?))
+        }
+        StoreRecord::SeedRetirement { journal } => {
+            IncidentStoreState::SeedRetirement(Box::new(SeedRetirementJournal::new(
+                journal.operation.into_operation()?,
+                journal.incident.into_key()?,
+                IncidentRevision::new(journal.revision)?,
+                journal.victim.into_facts()?,
+            )))
         }
         StoreRecord::SummaryEviction { journal } => {
             let expected_original = journal.original_sha256;

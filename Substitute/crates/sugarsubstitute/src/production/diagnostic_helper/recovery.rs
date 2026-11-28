@@ -19,8 +19,14 @@ pub(in crate::production) const RECOVERY_SOURCE_BYTES: u64 = 16 * 1024;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::production) enum RecoveryPhase {
     Migrate,
-    Capture { after: Option<[u8; 32]> },
-    Producer { journal: [u8; 32] },
+    Capture {
+        after: Option<[u8; 32]>,
+    },
+    Producer {
+        journal: [u8; 32],
+    },
+    /// Retire, one per step, the window seeds earlier coordinators left with nothing to report.
+    StaleSeeds,
     Scan,
 }
 pub(in crate::production) struct RecoveryInput {
@@ -168,6 +174,11 @@ impl RecoveryOperation {
                         self.next = Some(RecoveryPhase::Migrate);
                         return Ok(());
                     }
+                    // A seed removal an earlier process left half done is finished first.
+                    if repository.recover_one_seed_retirement(context)? {
+                        self.next = Some(RecoveryPhase::Migrate);
+                        return Ok(());
+                    }
                     let changed =
                         repository.migrate_one_pending_summary(&mut self.migration, context)?;
                     self.next = Some(if changed {
@@ -176,6 +187,13 @@ impl RecoveryOperation {
                         RecoveryPhase::Capture { after: None }
                     } else {
                         self.native_source_unavailable = true;
+                        RecoveryPhase::StaleSeeds
+                    });
+                }
+                RecoveryPhase::StaleSeeds => {
+                    self.next = Some(if repository.retire_one_stale_seed(context)? {
+                        RecoveryPhase::StaleSeeds
+                    } else {
                         RecoveryPhase::Scan
                     });
                 }
