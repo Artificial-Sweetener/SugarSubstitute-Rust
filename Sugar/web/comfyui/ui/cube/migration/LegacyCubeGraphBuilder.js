@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore extracted legacy Cube records through Comfy's native subgraph loader. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { rebindSubgraphWidgetValues } from '../../graph/SubgraphWidgetValueRebinder.js';
@@ -43,7 +44,7 @@ export class LegacyCubeGraphBuilder {
             if (symbol)
                 nodesBySymbol.set(symbol, node);
             else
-                warnings.push(`Migrated Cube '${plan.title}' contains node '${String(node.id)}' without a stable symbol.`);
+                warnings.push(`Migrated Cube '${plan.title}' contains node '${String(comfyNodeId(node))}' without a stable symbol.`);
         }
         return { subgraph, nodesBySymbol, warnings };
     }

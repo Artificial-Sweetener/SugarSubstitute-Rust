@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
 
+import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeKind } from '../CubeKind.js';
 import { isRecord } from '../../types/common.js';
@@ -64,7 +66,7 @@ export class ComfyCubeNodeFactory {
   create(configuration: CubeNodeConfiguration): CubeNode {
     const candidate = this.#createNode(configuration.subgraph.id);
     const node = requireSubgraphNode(candidate, configuration.subgraph);
-    node.id = requireIdentifier(configuration.instanceId);
+    setComfyNodeId(node, requireIdentifier(configuration.instanceId));
     initializePromotedWidgetIdentity(node);
     this.#configure(node, configuration);
     return node;
@@ -106,7 +108,7 @@ export function isCubeNode(value: unknown): value is CubeNode {
     isCubeKind(value.properties.sugarcubes_kind) &&
     typeof value.isSubgraphNode === 'function' &&
     value.isSubgraphNode.call(value) === true &&
-    isNativeSubgraph(value.subgraph) &&
+    isNativeSubgraph(nativeNodeSubgraph(value)) &&
     isNumericVector(value.pos) &&
     isNumericVector(value.size) &&
     Array.isArray(value.inputs) &&
@@ -123,10 +125,17 @@ export function isCubePlacementCandidate(value: unknown): boolean {
   if (typeof isSubgraphNode !== 'function' || isSubgraphNode.call(value) !== true) return false;
   if (isRecord(value.properties) && isCubeKind(value.properties.sugarcubes_kind)) return true;
   return (
-    isRecord(value.subgraph) &&
-    isRecord(value.subgraph.extra) &&
-    isCubeKind(value.subgraph.extra.sugarcubes_kind)
+    hasNativeNodeSubgraph(value) &&
+    hasDefinitionMetadata(value) &&
+    isCubeKind(nativeNodeSubgraph(value).extra.sugarcubes_kind)
   );
+}
+
+/** Check metadata on the live graph before the placement candidate reads its Cube kind. */
+function hasDefinitionMetadata(node: {
+  subgraph: UnknownRecord;
+}): node is { subgraph: { extra: UnknownRecord } } {
+  return isRecord(nativeNodeSubgraph(node).extra);
 }
 
 /** Detect a legacy Blueprint wrapper that retained Sugar markers after native publish. */
@@ -162,7 +171,9 @@ export function requireCubeSurface(node: CubeNode): UnknownRecord {
 export function requireCubeIdentity(node: CubeNode): UnknownRecord {
   const identity = node.properties.sugarcubes_cube;
   if (!isRecord(identity)) {
-    throw new TypeError(`Cube node '${String(node.id)}' is missing its instance identity.`);
+    throw new TypeError(
+      `Cube node '${String(comfyNodeId(node))}' is missing its instance identity.`,
+    );
   }
   return identity;
 }
@@ -173,7 +184,7 @@ function requireSubgraphNode(value: unknown, expectedSubgraph: NativeCubeSubgrap
     !isRecord(value) ||
     typeof value.isSubgraphNode !== 'function' ||
     value.isSubgraphNode.call(value) !== true ||
-    value.subgraph !== expectedSubgraph ||
+    nativeNodeSubgraph(value) !== expectedSubgraph ||
     !isNumericVector(value.pos) ||
     !isNumericVector(value.size) ||
     !Array.isArray(value.inputs) ||

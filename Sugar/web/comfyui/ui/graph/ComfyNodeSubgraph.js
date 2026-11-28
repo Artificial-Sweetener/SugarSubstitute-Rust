@@ -1,0 +1,37 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Read or rebind the nested graph currently attached to a mounted Comfy node. */
+import { isRecord } from '../types/common.js';
+/** Re-read the node property and retain the precise definition type of a known wrapper. */
+export function nativeNodeSubgraph(node) {
+    return node.subgraph;
+}
+/** Narrow the mounted node while leaving the next read live for proxies and replaced definitions. */
+export function hasNativeNodeSubgraph(node) {
+    return isRecord(nativeNodeSubgraph(node));
+}
+/** Inspect the current boundary outputs, retaining the live graph for the caller's next read. */
+export function hasNativeSubgraphOutputs(node) {
+    return Array.isArray(nativeNodeSubgraph(node).outputs);
+}
+/** Legacy card measurement also recognizes an inherited or explicitly empty graph property. */
+export function hasNativeSubgraphProperty(node) {
+    return 'subgraph' in node;
+}
+/** Trigger the native definition setter before the wrapper rebinds its promoted slots. */
+export function setNativeNodeSubgraph(node, definition) {
+    node.subgraph = definition;
+}

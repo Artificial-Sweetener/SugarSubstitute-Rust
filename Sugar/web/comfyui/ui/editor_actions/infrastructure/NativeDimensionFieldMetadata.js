@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
@@ -43,12 +45,12 @@ export function nativeDimensionTargets(widget, graph) {
             return null;
         visited.add(current);
         for (const node of getGraphNodes(current)) {
-            if (node.id == null)
+            if (comfyNodeId(node) == null)
                 continue;
             if (node === source.node)
                 return { node, prefix };
-            if (node.subgraph) {
-                const result = find(node.subgraph, [...prefix, String(node.id)]);
+            if (nativeNodeSubgraph(node)) {
+                const result = find(nativeNodeSubgraph(node), [...prefix, String(comfyNodeId(node))]);
                 if (result)
                     return result;
             }
@@ -65,5 +67,10 @@ export function nativeDimensionTargets(widget, graph) {
             inputName: target.inputName,
         }));
     }
-    return [{ nodeId: [...found.prefix, String(found.node.id)].join(':'), inputName: source.name }];
+    return [
+        {
+            nodeId: [...found.prefix, String(comfyNodeId(found.node))].join(':'),
+            inputName: source.name,
+        },
+    ];
 }

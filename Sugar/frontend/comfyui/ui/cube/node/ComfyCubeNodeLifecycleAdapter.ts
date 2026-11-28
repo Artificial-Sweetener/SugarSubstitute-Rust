@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep root Cube identity and presentation aligned with Comfy's workflow graph. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import {
   NativeSubgraphChangeObserver,
   type ObservableNativeSubgraph,
@@ -135,7 +137,7 @@ export class ComfyCubeNodeLifecycleAdapter {
     for (const value of values) {
       if (!isCubeNode(value)) continue;
       this.#nodePackMetadata.apply(value);
-      if (isDraftCubeNode(value)) labelEmptyCubeBoundaryAffordances(value.subgraph);
+      if (isDraftCubeNode(value)) labelEmptyCubeBoundaryAffordances(nativeNodeSubgraph(value));
       let instanceId = readInstanceId(value);
       const existing = seen.get(instanceId);
       if (existing && existing !== value) {
@@ -157,12 +159,14 @@ export class ComfyCubeNodeLifecycleAdapter {
       const prior = readInstanceId(node);
       requireCubeIdentity(node).instance_id = candidate;
       this.#logger.debug('SugarCubes assigned a fresh identity to a copied Cube node.', {
-        node_id: String(node.id),
+        node_id: String(comfyNodeId(node)),
         prior_instance_id: prior,
         instance_id: candidate,
       });
       return candidate;
     }
-    throw new Error(`Could not allocate a unique identity for copied Cube '${String(node.id)}'.`);
+    throw new Error(
+      `Could not allocate a unique identity for copied Cube '${String(comfyNodeId(node))}'.`,
+    );
   }
 }

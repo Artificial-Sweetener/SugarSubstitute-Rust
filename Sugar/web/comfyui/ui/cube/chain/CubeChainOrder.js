@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The order a workflow's Cubes run in: the one stack order every surface reads. */
+import { comfyNodeId, optionalComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { linkedOriginNodeIds } from '../../surface/CubeFaceCardPolicy.js';
 /**
@@ -52,17 +53,17 @@ export function cubeChainOrder(cubes, edges) {
 export function readLiveChain(graph, cubeNodes, instanceIdOf, matches) {
     const cubes = cubeNodes.map((node) => ({
         instanceId: instanceIdOf(node),
-        nodeId: String(node.id),
+        nodeId: String(comfyNodeId(node)),
         position: [finite(node.pos?.[0]), finite(node.pos?.[1])],
     }));
     const edges = [];
     for (const node of preferredGraphNodes(graph) ?? []) {
         for (const origin of linkedOriginNodeIds(node, graph))
-            edges.push({ source: String(origin), target: String(node.id) });
+            edges.push({ source: String(origin), target: String(comfyNodeId(node)) });
     }
     for (const match of matches) {
-        const source = match.outputNode?.id ?? match.outputId;
-        const target = match.inputNode?.id ?? match.inputId;
+        const source = optionalComfyNodeId(match.outputNode) ?? match.outputId;
+        const target = optionalComfyNodeId(match.inputNode) ?? match.inputId;
         if (source !== undefined && target !== undefined)
             edges.push({ source: String(source), target: String(target) });
     }

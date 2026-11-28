@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeInstanceIndex.js`.
  */
+import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveInstanceBounds } from '../graph/CubeBounds.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { InstanceBuilder } from '../graph/InstanceBuilder.js';
@@ -101,7 +102,7 @@ function buildIndex({ graph, instanceBuilder, groups, }) {
             instanceByCubeId.set(entry.cubeId, entry);
         }
         for (const node of entry.nodes || []) {
-            const nodeId = node?.id != null ? String(node.id) : '';
+            const nodeId = liveNodeIdText(node);
             if (nodeId && !instanceByNodeId.has(nodeId)) {
                 instanceByNodeId.set(nodeId, entry);
             }

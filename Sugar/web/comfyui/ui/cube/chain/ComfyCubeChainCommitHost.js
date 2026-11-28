@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Apply one Cube chain change to the Comfy graph in a single undoable step, or not at all. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { readNativeCubePosition, writeNativeCubePosition, restoreNativeCubePosition, } from '../graph/NativeCubePositions.js';
 import { captureNativeCubeConnections, readNativeCubeConnection, restoreNativeCubeConnections, } from '../graph/NativeCubeConnections.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
@@ -52,7 +69,7 @@ export class ComfyCubeChainCommitHost {
                             throw error;
                         }
                         staged.push({ definitions: owned, constructed });
-                        if (graph.getNodeById(constructed.node.id))
+                        if (graph.getNodeById(comfyNodeId(constructed.node)))
                             throw new Error('A new Cube’s native node id is already in use.');
                         byInstance.set(creation.instanceId, constructed.node);
                     }
@@ -103,12 +120,12 @@ export class ComfyCubeChainCommitHost {
                         ...linked.map((connection) => () => connection.target.disconnectInput(connection.targetSlot)),
                         () => restoreNativeCubeConnections(graph, unlinked),
                         ...[...inserted].reverse().map((node) => () => {
-                            if (graph.getNodeById(node.id) === node)
+                            if (graph.getNodeById(comfyNodeId(node)) === node)
                                 graph.remove(node);
                             nodes.remove(readInstanceId(node));
                         }),
                         ...removed.map((node) => () => {
-                            if (graph.getNodeById(node.id) !== node)
+                            if (graph.getNodeById(comfyNodeId(node)) !== node)
                                 graph.add(node);
                             nodes.add(node);
                         }),

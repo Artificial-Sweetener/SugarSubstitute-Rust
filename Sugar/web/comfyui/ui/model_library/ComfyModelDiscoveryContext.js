@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve explicit cube-family ownership for native model fields without filename heuristics. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -27,7 +29,7 @@ export function comfyModelTarget(binding, cubes) {
         binding.anchor.closest('[data-cube-node-locator]')?.dataset.cubeNodeLocator;
     if (!locator)
         return '';
-    const owners = cubes.filter((cube) => containsLocator(cube.subgraph, locator, new Set()));
+    const owners = cubes.filter((cube) => containsLocator(nativeNodeSubgraph(cube), locator, new Set()));
     return owners.length === 1 && owners[0] ? readCubeTargetModel(owners[0]) : '';
 }
 /** Follow nested graph scopes while rejecting cycles and unscoped numeric node identities. */
@@ -39,9 +41,9 @@ function containsLocator(value, locator, seen) {
         for (const node of nativeGraphNodes(value)) {
             if (!isRecord(node))
                 continue;
-            if (`${String(value.id)}:${String(node.id)}` === locator)
+            if (`${String(value.id)}:${String(comfyNodeId(node))}` === locator)
                 return true;
-            if (containsLocator(node.subgraph, locator, seen))
+            if (containsLocator(nativeNodeSubgraph(node), locator, seen))
                 return true;
         }
     }

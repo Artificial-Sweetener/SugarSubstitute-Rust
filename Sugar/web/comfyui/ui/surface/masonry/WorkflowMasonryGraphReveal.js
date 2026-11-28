@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Fade graph-only surfaces alongside card travel and preserve their native resting presentation. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 /** Own suppression for unprojected native nodes and graph navigation on the masonry timeline. */
@@ -23,8 +24,10 @@ export class WorkflowMasonryGraphReveal {
     /** Reconcile known graph presentation membership at topology lifecycles, never popup activity. */
     reconcile(container, sections) {
         const participating = new Set(sections.flatMap((section) => section.cube
-            ? [String(section.cube.id)]
-            : section.cards.filter((card) => card.visible).map((card) => String(card.node.id))));
+            ? [String(comfyNodeId(section.cube))]
+            : section.cards
+                .filter((card) => card.visible)
+                .map((card) => String(comfyNodeId(card.node)))));
         const root = container.closest('#graph-canvas-container') ?? container;
         const nodes = new Set([...root.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((element) => !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
             !participating.has(element.dataset.nodeId ?? '')));

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build deterministic invalidation keys for persisted Cube card visibility. */
 
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveCubeFaceRevealDecision } from './CubeFaceRevealPolicy.js';
 import type { ComfyNode } from '../types/graph.js';
 import { parseCubeSurfaceState } from './CubeSurfaceState.js';
@@ -32,7 +33,7 @@ export function buildCubeCardVisibilitySignature(
   return JSON.stringify(
     nodes
       .map((node) => {
-        const id = String(node.id ?? '');
+        const id = comfyNodeIdText(node);
         const decision = resolveCubeFaceRevealDecision(node, cards[id]);
         return [id, decision.authoredBypass, decision.revealed] as const;
       })

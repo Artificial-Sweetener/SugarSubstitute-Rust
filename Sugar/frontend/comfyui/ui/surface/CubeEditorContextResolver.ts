@@ -15,11 +15,24 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
 
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import { isRecord } from '../types/common.js';
+
+/** Native editor canvas used by commands, chrome and workflow menus in either renderer. */
+export interface ComfyEditorCanvas {
+  graph?: object;
+  subgraph?: object;
+  selectedItems: Set<unknown>;
+}
+
+/** Use the displayed nested graph before the root and read each host getter only as needed. */
+export function displayedEditorGraph(canvas: ComfyEditorCanvas): object | null {
+  return canvas.subgraph ?? canvas.graph ?? null;
+}
 
 /** Describe the active graph's position within one Cube definition hierarchy. */
 export interface CubeEditorContext {
@@ -55,7 +68,7 @@ export class CubeEditorContextResolver {
   resolveEditor(currentGraph: object | null): CubeEditorContext | null {
     if (!currentGraph) return null;
     for (const node of this.#nodes.list()) {
-      const path = findGraphPath(node.subgraph, currentGraph);
+      const path = findGraphPath(nativeNodeSubgraph(node), currentGraph);
       if (path) return { node, path, isCubeRoot: path.length === 1 };
     }
     return null;
@@ -90,8 +103,8 @@ function findGraphPath(
   visited.add(graph);
   if (!isRecord(graph) || !hasNativeGraphNodes(graph)) return null;
   for (const node of nativeGraphNodes(graph)) {
-    if (!isNativeSubgraphNode(node) || !isRecord(node.subgraph)) continue;
-    const nestedPath = findGraphPath(node.subgraph, target, visited);
+    if (!isNativeSubgraphNode(node) || !hasNativeNodeSubgraph(node)) continue;
+    const nestedPath = findGraphPath(nativeNodeSubgraph(node), target, visited);
     if (nestedPath) return [graph, ...nestedPath];
   }
   return null;
@@ -112,5 +125,5 @@ function readGraphId(graph: object): string {
 /** Recognize structural SubgraphNodes without depending on a private constructor export. */
 function isNativeSubgraphNode(value: unknown): value is NativeSubgraphNode {
   if (!isRecord(value) || typeof value.isSubgraphNode !== 'function') return false;
-  return value.isSubgraphNode.call(value) === true && isRecord(value.subgraph);
+  return value.isSubgraphNode.call(value) === true && hasNativeNodeSubgraph(value);
 }

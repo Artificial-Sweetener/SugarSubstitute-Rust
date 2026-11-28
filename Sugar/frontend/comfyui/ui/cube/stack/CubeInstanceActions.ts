@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own graph-local Cube instance changes through the native history and catalog boundaries. */
+import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isCubeNode, requireCubeIdentity, type CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../node/CubeNodeCatalog.js';
 import type { ComfyCubeRootMutationAdapter } from '../ComfyCubeRootMutationAdapter.js';
@@ -46,7 +48,7 @@ export class CubeInstanceActions {
   require(instanceId: string): CubeNode {
     this.#options.scope.assertCurrentRoot('edited');
     const node = this.#options.nodes.get(instanceId);
-    if (!node || this.#options.graph.getNodeById(node.id) !== node)
+    if (!node || this.#options.graph.getNodeById(comfyNodeId(node)) !== node)
       throw new Error('The Cube is no longer in the current workflow.');
     return node;
   }
@@ -129,9 +131,9 @@ export class CubeInstanceActions {
     const id = this.#options.createId().trim();
     if (!id || this.#options.nodes.get(id) || this.#options.graph.getNodeById(id))
       throw new Error('Could not allocate a fresh Cube instance identity.');
-    clone.id = id;
+    setComfyNodeId(clone, id);
     requireCubeIdentity(clone).instance_id = id;
-    const title = this.#duplicateTitle(source.title ?? source.subgraph.name);
+    const title = this.#duplicateTitle(source.title ?? nativeNodeSubgraph(source).name);
     clone.title = title;
     requireCubeIdentity(clone).instance_alias = title;
     this.#options.chain.append(clone);
@@ -149,7 +151,8 @@ export class CubeInstanceActions {
         this.#options.nodes.remove(instanceId);
       },
       () => {
-        if (this.#options.graph.getNodeById(node.id) !== node) this.#options.graph.add(node);
+        if (this.#options.graph.getNodeById(comfyNodeId(node)) !== node)
+          this.#options.graph.add(node);
         this.#options.nodes.add(node);
         restoreNativeCubeConnections(this.#options.graph, connections);
       },

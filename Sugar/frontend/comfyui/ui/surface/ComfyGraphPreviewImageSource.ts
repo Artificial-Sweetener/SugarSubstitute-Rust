@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy-owned decoded preview images across renderer modes. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeNodePreviewImages } from '../graph/ComfyNodePreviewMedia.js';
 import { getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -89,14 +91,14 @@ export class ComfyGraphPreviewImageSource {
       const nodes = getGraphNodes(graph);
       for (const value of nodes) {
         if (!isRecord(value)) continue;
-        const nodeId = readNonEmptyString(value.id);
+        const nodeId = readNonEmptyString(comfyNodeId(value));
         const nodePath = nodeId ? [...executionPath, nodeId] : executionPath;
         const locator = nodePath.length > 0 ? nodePath.join(':') : null;
         for (const image of nativeNodePreviewImages(value)) {
           if (image instanceof imageConstructor) images.push({ image, locator });
         }
-        if (isRecord(value.subgraph)) {
-          pending.push({ graph: value.subgraph, executionPath: nodePath });
+        if (hasNativeNodeSubgraph(value)) {
+          pending.push({ graph: nativeNodeSubgraph(value), executionPath: nodePath });
         }
       }
     }

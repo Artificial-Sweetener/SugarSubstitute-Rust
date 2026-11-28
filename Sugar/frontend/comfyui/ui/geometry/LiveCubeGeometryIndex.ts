@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live managed cube geometry without interpreting renderer policy. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { getGraphGroups, getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyGraph, ComfyGroup, ComfyNode } from '../types/graph.js';
@@ -46,7 +47,7 @@ export function collectLiveGeometryInstances(graph: ComfyGraph): LiveGeometryIns
     const memberIds = readMemberIds(metadata);
     const nodes = new Map<string, ComfyNode>();
     for (const node of graphNodes) {
-      if (memberIds.size && !memberIds.has(String(node.id))) continue;
+      if (memberIds.size && !memberIds.has(String(comfyNodeId(node)))) continue;
       const identity =
         isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
           ? node.properties.sugarcubes_symbol.trim()

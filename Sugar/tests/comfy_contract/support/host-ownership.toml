@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -215,6 +215,27 @@ owner = "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
 dependencies = ["host private member imgs", "host private member animatedImages", "typed host member ComfyNode.imgs"]
 behavior = "Menus, hit testing and decoded output lookup use the mounted image array. Card measurement reads both native media fields. Projection temporarily hides them and restores the exact inherited or owned values, including after a failed draw. Output lookup checks image identity in the active document, decoded dimensions and the nested execution path."
 fixtures = ["tests/graph/unit/comfy_graph_preview_image_source.test.ts::locator fallback skips undecoded and non-image entries and survives a graph cycle", "tests/surface/unit/native_media_replacement.test.ts::suppresses only the leased card and restores exact native media properties after drawing or failure", "tests/output_canvas/integration/canvas_legacy_thumbnail_actions.test.ts::routes the hovered batch exactly and restores native drawing without retaining a focused overlay", "tests/cube/unit/cube_face_node_measurement.test.ts::retains native preview height for an ordered mask loader in Nodes 1.0"]
+
+[[interaction]]
+name = "Read and rebind the subgraph attached to a native node"
+owner = "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
+dependencies = ["host node attachment subgraph", "typed host member ComfyNode.subgraph"]
+behavior = "Native wrappers expose their current attached definition by identity. Validated traversal re-reads the property after checking its shape. Legacy card drawing can test for an inherited or empty property. Rebinding invokes the native setter before slot repair; a failed copy restores earlier assignments."
+fixtures = ["tests/graph/unit/comfy_graph_preview_image_source.test.ts::reads the live graph again after validating an attached subgraph", "tests/cube/unit/native_cube_definition_ownership.test.ts::restores earlier assignments when a later copied definition fails"]
+
+[[interaction]]
+name = "Read the graph displayed by the native editor canvas"
+owner = "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts"
+dependencies = ["host editor canvas graph", "host editor canvas subgraph"]
+behavior = "Commands, editor chrome and workflow menus use the live nested graph if present, then the root graph. A nested graph short-circuits root lookup and an empty canvas yields null."
+fixtures = ["tests/surface/unit/cube_editor_context_resolver.test.ts::native editor navigation reads the displayed nested graph before the root on every action", "tests/cube/integration/comfy_cube_workflow_actions_menu_adapter.test.ts::relabels only primary save and clear at the Cube root and restores nested context"]
+
+[[interaction]]
+name = "Read and assign native graph-local node IDs"
+owner = "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts"
+dependencies = ["host node identity id", "typed host member ComfyNode.id"]
+behavior = "Raw node and serialized-node lookups retain the original numeric or string ID. Optional traversal preserves absence. Mounted card text uses one native read and the empty string for absence. Layout metadata checks for a present ID and reads it again before stringifying. Creation and cloning assign through the native setter. Preview paths retain their own trimming and finite-number policy."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::raw node identity, card keys and live layout keys retain their distinct native reads", "tests/graph/unit/comfy_graph_preview_image_source.test.ts::preview locators trim string node IDs and retain the enclosing path for non-finite IDs", "tests/cube/unit/comfy_cube_node_factory.test.ts::creates one detached real subgraph node for an insertion owner"]
 
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]

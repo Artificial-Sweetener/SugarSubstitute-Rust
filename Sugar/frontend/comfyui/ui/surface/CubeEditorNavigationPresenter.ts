@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate Cube editor sessions around Comfy's native graph editor. */
 
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
@@ -108,9 +109,9 @@ export class CubeEditorNavigationPresenter {
   open(node: CubeNode): void {
     this.prepare(node);
     if (this.#canvas.openSubgraph) {
-      this.#canvas.openSubgraph(node.subgraph, node);
+      this.#canvas.openSubgraph(nativeNodeSubgraph(node), node);
     } else {
-      this.#canvas.setGraph(node.subgraph);
+      this.#canvas.setGraph(nativeNodeSubgraph(node));
     }
     this.#sync();
   }
@@ -120,8 +121,8 @@ export class CubeEditorNavigationPresenter {
     this.#rootView = this.#canvas.captureView();
     this.#rootSelection = this.#canvas.captureSelection();
     this.#activeCubeInstanceId = readInstanceId(node);
-    this.#sessionPath = [node.subgraph];
-    this.#lastGraph = node.subgraph;
+    this.#sessionPath = [nativeNodeSubgraph(node)];
+    this.#lastGraph = nativeNodeSubgraph(node);
     this.#draftAwaitingFrame = shouldFrameEmptyCube(node) ? node : null;
     this.#draftFrameAttempts = 0;
     this.#framedEmptyCubeGraph = null;
@@ -137,7 +138,7 @@ export class CubeEditorNavigationPresenter {
       const node = this.#draftAwaitingFrame;
       const currentGraph = this.#getCurrentGraph();
       if (!node) return;
-      if (!currentGraph || !sameGraph(currentGraph, node.subgraph)) {
+      if (!currentGraph || !sameGraph(currentGraph, nativeNodeSubgraph(node))) {
         if (this.#draftFrameAttempts < DRAFT_FRAME_ATTEMPTS) {
           this.#draftFrameAttempts += 1;
           this.#scheduleDraftFrame();
@@ -178,7 +179,7 @@ export class CubeEditorNavigationPresenter {
         ? {
             node: activeNode,
             path: this.#reconcileSessionPath(activeNode, currentGraph),
-            isCubeRoot: sameGraph(activeNode.subgraph, currentGraph),
+            isCubeRoot: sameGraph(nativeNodeSubgraph(activeNode), currentGraph),
           }
         : this.#contexts.resolveEditor(currentGraph)
       : null;
@@ -203,7 +204,7 @@ export class CubeEditorNavigationPresenter {
     }
     if (
       !this.#draftAwaitingFrame ||
-      !sameGraph(this.#draftAwaitingFrame.subgraph, context.node.subgraph)
+      !sameGraph(nativeNodeSubgraph(this.#draftAwaitingFrame), nativeNodeSubgraph(context.node))
     ) {
       this.#draftAwaitingFrame = context.node;
       this.#draftFrameAttempts = 0;
@@ -229,13 +230,13 @@ export class CubeEditorNavigationPresenter {
       return [...this.#sessionPath, currentGraph];
     }
 
-    return [node.subgraph, currentGraph];
+    return [nativeNodeSubgraph(node), currentGraph];
   }
 }
 
 /** Limit automatic framing to Cubes with no authored internal content. */
 function shouldFrameEmptyCube(node: CubeNode): boolean {
-  return nativeGraphNodes(node.subgraph).length === 0;
+  return nativeGraphNodes(nativeNodeSubgraph(node)).length === 0;
 }
 
 /** Defer visual work until the native graph transition has painted. */

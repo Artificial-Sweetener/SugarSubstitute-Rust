@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reveal and activation transitions for optional Cube-face cards. */
 
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 import { resolveCubeFaceRevealDecision } from './CubeFaceRevealPolicy.js';
 import type { CubeSurfaceState } from './CubeSurfaceState.js';
@@ -27,7 +28,7 @@ export function setCubeFaceCardRevealed(
   node: ComfyNode,
   revealed: boolean,
 ): void {
-  const nodeId = String(node.id ?? '');
+  const nodeId = comfyNodeIdText(node);
   const current = state.cards[nodeId];
   const decision = resolveCubeFaceRevealDecision(node, current);
   if (!decision.revealable) return;
@@ -47,7 +48,7 @@ export function setCubeFaceNodeEnabled(
   node: ComfyNode,
   enabled: boolean,
 ): void {
-  const nodeId = String(node.id ?? '');
+  const nodeId = comfyNodeIdText(node);
   const current = state.cards[nodeId];
   const decision = resolveCubeFaceRevealDecision(node, current);
   const activeMode = resolveActiveMode(node, current?.activeMode);
@@ -68,7 +69,7 @@ export function setCubeFaceNodeExecutionMode(
 ): void {
   if (!Number.isInteger(mode) || mode < 0)
     throw new RangeError('Invalid native node execution mode.');
-  const nodeId = String(node.id ?? '');
+  const nodeId = comfyNodeIdText(node);
   const current = state.cards[nodeId];
   const decision = resolveCubeFaceRevealDecision(node, current);
   const activeMode = mode === BYPASS_MODE ? resolveActiveMode(node, current?.activeMode) : mode;

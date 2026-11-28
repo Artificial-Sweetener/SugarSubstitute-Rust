@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write finalized portable documents to graph-owned Cube definitions. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { writeCubeDefinitionDocument } from '../../workflow/CubeDefinitionDocumentWriter.js';
 /** Update exactly the native Cube definitions addressed by stable instance id. */
 export function writeCubeNodeDocumentsForIds(catalog, instanceIds, document, identity) {
@@ -23,7 +24,7 @@ export function writeCubeNodeDocumentsForIds(catalog, instanceIds, document, ide
         const node = catalog.get(instanceId);
         if (!node)
             continue;
-        writeCubeDefinitionDocument(node.subgraph, document, identity);
+        writeCubeDefinitionDocument(nativeNodeSubgraph(node), document, identity);
         catalog.changed(node);
         updated += 1;
     }

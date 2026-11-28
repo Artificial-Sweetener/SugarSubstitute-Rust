@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube faces inside their real native graph nodes. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeIdentityPresentation, } from '../cube/CubeIdentityPresentation.js';
@@ -153,7 +155,7 @@ export class CubeSurfacePresenter {
                 (() => undefined);
         this.#nodePresenceObserver = new ComfyRendererPresenceObserver({
             document: options.document,
-            ownsNodeId: (nodeId) => this.#nodes.list().some((node) => String(node.id) === nodeId),
+            ownsNodeId: (nodeId) => this.#nodes.list().some((node) => String(comfyNodeId(node)) === nodeId),
             onPresenceChange: () => this.#stabilizeSync(),
         });
         this.#previews = new CubeSurfacePreviewCoordinator({
@@ -302,14 +304,14 @@ export class CubeSurfacePresenter {
                 renderer,
                 identity: resolveCubeIdentityPresentation({
                     metadata: requireCubeIdentity(node),
-                    instanceTitle: node.title?.trim() || node.subgraph.name,
-                    fallbackDefinitionTitle: node.subgraph.name,
+                    instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+                    fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
                     fallbackSource: this.#resolveIdentitySource(requireCubeIdentity(node)),
                 }),
                 metadata: buildCubeFaceChromeMetadata(node),
                 chromeActions: this.#chromeActions,
-                nodes: nativeGraphNodes(node.subgraph),
-                graph: node.subgraph,
+                nodes: nativeGraphNodes(nativeNodeSubgraph(node)),
+                graph: nativeNodeSubgraph(node),
                 cube: node,
                 state,
                 ...(this.#previewActions ? { previewActions: this.#previewActions } : {}),
@@ -339,7 +341,7 @@ export class CubeSurfacePresenter {
             pendingDropTargets = this.#setDropTarget
                 ? new ComfyVueCubeDropTargetBridge({
                     face: pendingView.element,
-                    nodes: nativeGraphNodes(node.subgraph),
+                    nodes: nativeGraphNodes(nativeNodeSubgraph(node)),
                     setDropTarget: this.#setDropTarget,
                 })
                 : null;
@@ -383,7 +385,7 @@ export class CubeSurfacePresenter {
                 this.#mountFailureSignatures.set(node, failureSignature);
                 const reason = error instanceof Error ? error.message : String(error);
                 this.#logger.error(`SugarCubes failed to mount a Cube node surface: ${reason}`, {
-                    nodeId: node.id,
+                    nodeId: comfyNodeId(node),
                     reason,
                     error,
                 });
@@ -415,7 +417,7 @@ export class CubeSurfacePresenter {
     }
     /** Re-run Comfy's graph-configured lifecycle before remounting internal Nodes 2 cards. */
     #rehydrateInternalNodes(node) {
-        for (const internalNode of nativeGraphNodes(node.subgraph)) {
+        for (const internalNode of nativeGraphNodes(nativeNodeSubgraph(node))) {
             const onGraphConfigured = internalNode.onGraphConfigured;
             if (typeof onGraphConfigured !== 'function')
                 continue;
@@ -425,8 +427,8 @@ export class CubeSurfacePresenter {
             catch (error) {
                 const reason = error instanceof Error ? error.message : String(error);
                 this.#logger.warn(`SugarCubes could not rehydrate an internal node after a renderer change: ${reason}`, {
-                    cubeNodeId: node.id,
-                    internalNodeId: internalNode.id,
+                    cubeNodeId: comfyNodeId(node),
+                    internalNodeId: comfyNodeId(internalNode),
                     reason,
                     error,
                 });

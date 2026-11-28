@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
+import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
 import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -30,9 +32,9 @@ export class ComfyCubePreviewCatalog {
     snapshot(cube) {
         const locatedNodes = locateInternalNodes(cube);
         const locatorByNode = new Map(locatedNodes.map(({ node, locator }) => [node, locator]));
-        const outputs = cube.subgraph.outputs.map((output, index) => {
+        const outputs = nativeNodeSubgraph(cube).outputs.map((output, index) => {
             const id = readString(output.name) || String(index);
-            const executionId = buildCubeOutputExecutionId(cube.id, index);
+            const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), index);
             const markerItems = this.#readNodeItems(executionId, id);
             const source = resolveOutputNode(cube, index);
             const locator = source ? (locatorByNode.get(source) ?? '') : '';
@@ -59,14 +61,14 @@ export class ComfyCubePreviewCatalog {
         const links = buildLinkIndex(graph);
         const effectiveLinks = indexEffectiveLinks(this.#host.getEffectiveLinks?.() ?? []);
         let frontier = [
-            ...(links.outgoing.get(String(cube.id)) ?? [])
+            ...(links.outgoing.get(String(comfyNodeId(cube))) ?? [])
                 .filter((link) => readSlot(link.origin_slot) === outputSlot)
                 .map((link) => readNodeId(link.target_id ?? link.target)),
-            ...(effectiveLinks.get(String(cube.id)) ?? [])
+            ...(effectiveLinks.get(String(comfyNodeId(cube))) ?? [])
                 .filter((link) => link.originSlot === outputSlot)
                 .map((link) => readNodeId(link.targetId)),
         ].filter((id) => id !== null);
-        const visited = new Set([String(cube.id)]);
+        const visited = new Set([String(comfyNodeId(cube))]);
         while (frontier.length > 0) {
             const nextFrontier = [];
             const media = [];
@@ -154,12 +156,14 @@ export class ComfyCubePreviewCatalog {
 /** Locate internal nodes by the frontend identities used by Comfy's output store. */
 function locateInternalNodes(cube) {
     const located = [];
-    appendLocatedNodes(cube.subgraph, [cube.id], located);
+    appendLocatedNodes(nativeNodeSubgraph(cube), [comfyNodeId(cube)], located);
     return located;
 }
 /** Resolve one Cube output through Comfy's native subgraph boundary objects. */
 function resolveOutputNode(cube, slot) {
-    const outputNode = isRecord(cube.subgraph.outputNode) ? cube.subgraph.outputNode : null;
+    const outputNode = isRecord(nativeNodeSubgraph(cube).outputNode)
+        ? nativeNodeSubgraph(cube).outputNode
+        : null;
     const slots = Array.isArray(outputNode?.slots) ? outputNode.slots : [];
     const outputSlot = isRecord(slots[slot]) ? slots[slot] : null;
     const getLinks = outputSlot?.getLinks;
@@ -169,7 +173,7 @@ function resolveOutputNode(cube, slot) {
     const link = Array.isArray(links) ? links[0] : undefined;
     if (!isRecord(link) || typeof link.resolve !== 'function')
         return undefined;
-    const resolved = link.resolve(cube.subgraph);
+    const resolved = link.resolve(nativeNodeSubgraph(cube));
     return isRecord(resolved) && isRecord(resolved.outputNode)
         ? resolved.outputNode
         : undefined;
@@ -182,13 +186,13 @@ function resolveOutputNode(cube, slot) {
  */
 function appendLocatedNodes(graph, executionPath, located) {
     for (const node of nativeGraphNodes(graph)) {
-        const localNodeId = String(node.id ?? '');
+        const localNodeId = comfyNodeIdText(node);
         if (!localNodeId)
             continue;
         const nodePath = [...executionPath, localNodeId];
         const locator = nodePath.map(String).join(':');
         located.push({ node, locator });
-        const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
+        const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
         if (subgraph && hasNativeGraphNodes(subgraph)) {
             appendLocatedNodes(subgraph, nodePath, located);
         }

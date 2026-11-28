@@ -13,17 +13,19 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Resolve upstream nodes that may publish a live preview for one Cube output. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
-import { isRecord } from '../types/common.js';
 /** Return upstream node locators in nearest-first graph-distance layers. */
 export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
-    const graph = findContainingGraph(cube.subgraph, outputNode);
+    const graph = findContainingGraph(nativeNodeSubgraph(cube), outputNode);
     if (!graph)
         return [];
-    const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(node.id), node]));
+    const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(comfyNodeId(node)), node]));
     const links = buildLinkIndex(graph);
-    const visited = new Set([String(outputNode.id)]);
-    let frontier = [String(outputNode.id)];
+    const visited = new Set([String(comfyNodeId(outputNode))]);
+    let frontier = [String(comfyNodeId(outputNode))];
     const layers = [];
     while (frontier.length > 0) {
         const next = [];
@@ -52,7 +54,7 @@ function findContainingGraph(graph, target) {
     if (nativeGraphNodes(graph).includes(target))
         return graph;
     for (const node of nativeGraphNodes(graph)) {
-        const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
+        const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
         if (!subgraph || !hasNativeGraphNodes(subgraph))
             continue;
         const found = findContainingGraph(subgraph, target);

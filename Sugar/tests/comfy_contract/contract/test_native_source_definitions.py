@@ -19,7 +19,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tools.compatibility.upstream import python_definitions
+import json
+
+from tools.compatibility.upstream import (
+    frontend_names,
+    python_definitions,
+    source_symbols,
+)
 
 
 def test_named_host_capabilities_retain_their_native_repair_locations(
@@ -79,3 +85,63 @@ def test_upstream_node_registry_change_names_the_owner_and_definition(
     after, _ = python_definitions(tmp_path, entries)
     assert after[target] != before[target]
     assert "nodes.NODE_DISPLAY_NAME_MAPPINGS" in before.keys() - after.keys()
+
+
+def test_prompt_server_singleton_changes_are_attributed_to_the_installation_owner(
+    tmp_path: Path,
+) -> None:
+    """Changing the singleton binding shows the actual upstream line independently of route edits."""
+    source = tmp_path / "server.py"
+    owner = "sugarcubes/comfy/installed_runtime.py"
+    entries = {
+        owner: ["host server binding PromptServer", "host server binding instance"]
+    }
+    code = "class PromptServer:\n    def __init__(self):\n        PromptServer.instance = self\n"
+    source.write_text(code, encoding="utf-8")
+    before, sites = python_definitions(tmp_path, entries)
+    member = "server.PromptServer.instance"
+    assert sites[member]["sugarSources"] == [owner]
+    assert sites[member]["line"] == 3
+    source.write_text(code + "    def route(self): return 2\n", encoding="utf-8")
+    assert python_definitions(tmp_path, entries)[0] == before
+    source.write_text("class PromptServer:\n    instance = None\n", encoding="utf-8")
+    after, _ = python_definitions(tmp_path, entries)
+    assert before[member] != after[member]
+    source.write_text("class PromptServer: pass\n", encoding="utf-8")
+    remaining, _ = python_definitions(tmp_path, entries)
+    assert member not in remaining
+    assert before["server.PromptServer"] == remaining["server.PromptServer"]
+
+
+def test_native_vue_and_pinia_fields_trace_back_to_the_shipped_frontend_package(
+    tmp_path: Path,
+) -> None:
+    """An owned field accessed through reflection still maps to its installed framework sources."""
+    entries = [
+        "host private member $pinia",
+        "host Vue mount landmark [data-v-app]",
+        "host node identity id",
+        "host graph hook getLink",
+        "host editor canvas subgraph",
+    ]
+    names = {name for entry in entries for name in frontend_names(entry)}
+    assert names == {"$pinia", "data-v-app", "id", "getLink", "subgraph"}
+    (tmp_path / "chunk.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [
+                    "../../../node_modules/pinia/dist/pinia.mjs",
+                    "../../src/main.ts",
+                ],
+                "sourcesContent": [
+                    "app.$pinia = pinia",
+                    "element.setAttribute('data-v-app', '')",
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    symbols, definitions = source_symbols(tmp_path, names, {"data-v-app"})
+    assert symbols["$pinia"] == ["node_modules/pinia/dist/pinia.mjs"]
+    assert symbols["data-v-app"] == ["../../src/main.ts"]
+    assert definitions["../../src/main.ts"]["anchors"] == "data-v-app"

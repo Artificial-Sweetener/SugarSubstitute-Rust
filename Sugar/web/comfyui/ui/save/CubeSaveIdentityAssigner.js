@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Assign durable personal identities before Cube saves. */
+import { comfyNodeId, hasComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import { ANY_TARGET_MODEL, deriveTargetModelFromCubeId, normalizeTargetModel, } from '../core/ModelTargets.js';
@@ -76,8 +77,8 @@ export class CubeSaveIdentityAssigner {
             };
             if (cubeId && !entry.cubeId)
                 entry.cubeId = cubeId;
-            if (!cubeId && node.id != null)
-                entry.markerIds.push(node.id);
+            if (!cubeId && hasComfyNodeId(node))
+                entry.markerIds.push(comfyNodeId(node));
             fallbackByName.set(defaultAlias, entry);
         }
         for (const entry of fallbackByName.values()) {

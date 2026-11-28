@@ -43,12 +43,21 @@ def change_sites(
     pattern = re.compile(
         rf"(?<![\w$])(?:{receivers})\??\.{re.escape(member)}(?![\w$])", re.IGNORECASE
     )
+    classified = {
+        "node": ("host node identity", "host node attachment"),
+        "canvas": ("host editor canvas",),
+        "graph": ("host graph hook",),
+    }
+    exact = {f"{kind} {member}" for kind in classified.get(owner, ())}
     consumers = []
     for path, entries in inventory.items():
         for entry in entries:
-            if entry.startswith(
-                ("host member ", "typed host member ", "host adapter member ")
-            ) and pattern.search(entry):
+            if entry in exact or (
+                entry.startswith(
+                    ("host member ", "typed host member ", "host adapter member ")
+                )
+                and pattern.search(entry)
+            ):
                 consumers.append(
                     {
                         "source": path,

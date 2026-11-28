@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
@@ -45,8 +47,8 @@ function transferNodeFields(source, target) {
 function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
     const sourceState = parseCubeSurfaceState(requireCubeSurface(source));
     const targetState = parseCubeSurfaceState(requireCubeSurface(target));
-    const sourceSymbolById = new Map([...sourceBySymbol].map(([symbol, node]) => [String(node.id), symbol]));
-    const targetIdBySymbol = new Map([...targetBySymbol].map(([symbol, node]) => [symbol, String(node.id)]));
+    const sourceSymbolById = new Map([...sourceBySymbol].map(([symbol, node]) => [String(comfyNodeId(node)), symbol]));
+    const targetIdBySymbol = new Map([...targetBySymbol].map(([symbol, node]) => [symbol, String(comfyNodeId(node))]));
     const cards = { ...targetState.cards };
     for (const [sourceId, card] of Object.entries(sourceState.cards)) {
         const targetId = targetIdBySymbol.get(sourceSymbolById.get(sourceId) ?? '');
@@ -80,7 +82,7 @@ function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
 /** Index internal nodes by their durable Cube symbol. */
 function indexNodesBySymbol(node) {
     const indexed = new Map();
-    for (const internal of nativeGraphNodes(node.subgraph)) {
+    for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
         const symbol = isRecord(internal.properties)
             ? readString(internal.properties.sugarcubes_symbol)
             : '';

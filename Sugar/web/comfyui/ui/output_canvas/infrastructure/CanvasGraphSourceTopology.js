@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect native graph membership/exposure changes without serializing scoped value updates. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 /** Snapshot only facts that can alter declared source identity or authored source ordering. */
@@ -28,10 +30,10 @@ export class CanvasGraphSourceTopology {
             .filter(isRecord)
             .map((node) => ({
             handle: node,
-            id: node.id,
+            id: comfyNodeId(node),
             type: node.type,
             order: node.order,
-            subgraph: node.subgraph,
+            subgraph: nativeNodeSubgraph(node),
             cube: isRecord(node.properties) ? node.properties.sugarcubes_kind : undefined,
         }));
         this.#outputs = Array.isArray(graph.outputs) ? [...graph.outputs] : [];
@@ -45,10 +47,10 @@ export class CanvasGraphSourceTopology {
                 const previous = this.#nodes[index];
                 return (!previous ||
                     node !== previous.handle ||
-                    node.id !== previous.id ||
+                    comfyNodeId(node) !== previous.id ||
                     node.type !== previous.type ||
                     node.order !== previous.order ||
-                    node.subgraph !== previous.subgraph ||
+                    nativeNodeSubgraph(node) !== previous.subgraph ||
                     (isRecord(node.properties) ? node.properties.sugarcubes_kind : undefined) !==
                         previous.cube);
             }) ||

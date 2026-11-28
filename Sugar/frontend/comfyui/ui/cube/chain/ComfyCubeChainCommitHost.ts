@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply one Cube chain change to the Comfy graph in a single undoable step, or not at all. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
 import type { CubeConstructionService, ConstructedCube } from '../CubeConstructionService.js';
 import type { ComfyCubeHistory } from '../ComfyCubeHistoryAdapter.js';
@@ -128,7 +129,7 @@ export class ComfyCubeChainCommitHost {
               throw error;
             }
             staged.push({ definitions: owned, constructed });
-            if (graph.getNodeById(constructed.node.id))
+            if (graph.getNodeById(comfyNodeId(constructed.node)))
               throw new Error('A new Cube’s native node id is already in use.');
             byInstance.set(creation.instanceId, constructed.node);
           }
@@ -180,11 +181,11 @@ export class ComfyCubeChainCommitHost {
             ),
             () => restoreNativeCubeConnections(graph, unlinked),
             ...[...inserted].reverse().map((node) => () => {
-              if (graph.getNodeById(node.id) === node) graph.remove(node);
+              if (graph.getNodeById(comfyNodeId(node)) === node) graph.remove(node);
               nodes.remove(readInstanceId(node));
             }),
             ...removed.map((node) => () => {
-              if (graph.getNodeById(node.id) !== node) graph.add(node);
+              if (graph.getNodeById(comfyNodeId(node)) !== node) graph.add(node);
               nodes.add(node);
             }),
             ...[...positions].map(

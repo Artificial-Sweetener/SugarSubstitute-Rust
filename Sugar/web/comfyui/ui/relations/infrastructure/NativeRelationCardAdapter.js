@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native field rows without using mounted DOM as the candidate inventory. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
@@ -32,7 +33,7 @@ export function nativeRelationCards(document, node, cubeId) {
         ? cells
         : [
             ...cells,
-            ...[...document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((root) => root.dataset.nodeId === String(node.id)),
+            ...[...document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((root) => root.dataset.nodeId === String(comfyNodeId(node))),
         ];
     const projection = Reflect.get(node, CUBE_FACE_PROJECTION_SYMBOL);
     if (isRecord(projection) &&

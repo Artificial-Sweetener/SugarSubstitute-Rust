@@ -69,6 +69,7 @@ export interface ComfyNode {
   collapse?(force?: boolean): void;
   widgets_values?: unknown[];
   graph?: ComfyGraph | null;
+  subgraph?: unknown;
   isSubgraphNode?(): boolean;
   getBounding?(): number[];
   computeSize?(minimum?: number[]): number[];

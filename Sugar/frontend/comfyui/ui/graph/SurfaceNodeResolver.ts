@@ -17,6 +17,7 @@
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
 
+import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import type {
   ComfyGraph,
@@ -25,13 +26,6 @@ import type {
   GraphId,
   SurfaceControl,
 } from '../types/graph.js';
-
-/**
- * Return a live node id as the string form used by instance metadata.
- */
-function readNodeId(node: ComfyNode | null | undefined): string {
-  return node?.id != null ? String(node.id) : '';
-}
 
 /**
  * Return the persisted SugarCubes symbol assigned to a live node.
@@ -158,7 +152,7 @@ export function buildSurfaceNodesBySymbol(
 ): Map<string, ComfyNode> {
   const nodeIdSet = new Set((Array.isArray(nodeIds) ? nodeIds : []).map((value) => String(value)));
   const nodes: ComfyNode[] = getGraphNodes(graph).filter((node: ComfyNode) => {
-    const nodeId = readNodeId(node);
+    const nodeId = liveNodeIdText(node);
     return nodeId && nodeIdSet.has(nodeId);
   });
   const nodesBySymbol = new Map<string, ComfyNode>();

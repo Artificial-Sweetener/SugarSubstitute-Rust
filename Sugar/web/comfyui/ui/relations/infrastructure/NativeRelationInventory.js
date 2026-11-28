@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeNode, requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
@@ -48,19 +50,21 @@ export class NativeRelationInventory {
         for (const root of graph ? orderWorkflowNodes(graph, connections) : []) {
             if (isCubeNode(root)) {
                 const identity = requireCubeIdentity(root);
-                const cubeId = typeof identity.instance_id === 'string' ? identity.instance_id : String(root.id);
+                const cubeId = typeof identity.instance_id === 'string'
+                    ? identity.instance_id
+                    : String(comfyNodeId(root));
                 // A pasted Cube carries the identity it was copied with until the node lifecycle gives
                 // it its own; until then it has no relations to read.
                 if (cubeIds.has(cubeId))
                     continue;
                 cubeIds.add(cubeId);
                 const surface = parseCubeSurfaceState(root.properties.sugarcubes_surface);
-                const cards = projectNodeCards(nativeGraphNodes(root.subgraph) ?? [], surface, root.subgraph, root);
+                const cards = projectNodeCards(nativeGraphNodes(nativeNodeSubgraph(root)) ?? [], surface, nativeNodeSubgraph(root), root);
                 for (const card of cards) {
                     const face = card.node;
                     const symbol = typeof face.properties?.sugarcubes_symbol === 'string'
                         ? face.properties.sugarcubes_symbol
-                        : String(face.id);
+                        : String(comfyNodeId(face));
                     const nodeId = JSON.stringify(['cube', cubeId, symbol]);
                     const label = `${root.title ?? 'Cube'} · ${card.label}`;
                     const owned = cubeFaceRevealableWidgets(face).map((widget) => ({
@@ -73,9 +77,9 @@ export class NativeRelationInventory {
                         if (widget)
                             owned.push({ node: source.node, widget, name: source.targetName });
                     }
-                    const candidates = owned.flatMap(({ node, widget, name }) => this.#field(nodeId, cubeId, label, face, node, widget, name, `${String(root.id)}:${String(face.id)}`));
+                    const candidates = owned.flatMap(({ node, widget, name }) => this.#field(nodeId, cubeId, label, face, node, widget, name, `${String(comfyNodeId(root))}:${String(comfyNodeId(face))}`));
                     fields.push(...candidates);
-                    const cardState = surface.cards[String(face.id)];
+                    const cardState = surface.cards[String(comfyNodeId(face))];
                     const promptWidget = findCubeFacePromptWidget(face);
                     const promptRole = cubeFacePromptRole(face);
                     const activation = resolveCubeFaceRevealDecision(face, cardState);
@@ -103,15 +107,15 @@ export class NativeRelationInventory {
                             const owner = this.getCardState();
                             if (!owner)
                                 throw new Error('Cube card activation owner is unavailable.');
-                            owner.setExecutionMode(root, String(face.id), mode);
+                            owner.setExecutionMode(root, String(comfyNodeId(face)), mode);
                         },
                     });
                 }
             }
             else {
-                const nodeId = JSON.stringify(['node', String(root.id)]);
+                const nodeId = JSON.stringify(['node', String(comfyNodeId(root))]);
                 for (const widget of cubeFaceRevealableWidgets(root))
-                    fields.push(...this.#field(nodeId, null, root.title ?? root.type ?? 'Node', root, root, widget, widget.name, String(root.id)));
+                    fields.push(...this.#field(nodeId, null, root.title ?? root.type ?? 'Node', root, root, widget, widget.name, String(comfyNodeId(root))));
             }
         }
         return { fields, nodes, editableNodes };

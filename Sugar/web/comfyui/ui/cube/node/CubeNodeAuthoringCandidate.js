@@ -14,15 +14,25 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt one native Cube node into the graph summary consumed by Cube authoring. */
+import { comfyNodeId, hasComfyNodeIdProperty } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { requireCubeIdentity } from './ComfyCubeNodeFactory.js';
 /** Describe executable nodes and native boundaries without leaking Comfy graph objects. */
 export function readCubeNodeAuthoringCandidate(node) {
-    const nodes = hasNativeGraphNodes(node.subgraph) ? nativeGraphNodes(node.subgraph) : [];
-    const inputs = Array.isArray(node.subgraph.inputs) ? node.subgraph.inputs : [];
-    const outputs = Array.isArray(node.subgraph.outputs) ? node.subgraph.outputs : [];
+    const nodes = hasNativeGraphNodes(nativeNodeSubgraph(node))
+        ? nativeGraphNodes(nativeNodeSubgraph(node))
+        : [];
+    const inputs = Array.isArray(nativeNodeSubgraph(node).inputs)
+        ? nativeNodeSubgraph(node).inputs
+        : [];
+    const outputs = Array.isArray(nativeNodeSubgraph(node).outputs)
+        ? nativeNodeSubgraph(node).outputs
+        : [];
     return {
-        nodeIds: nodes.map((entry, index) => entry && typeof entry === 'object' && 'id' in entry ? entry.id : index),
+        nodeIds: nodes.map((entry, index) => entry && typeof entry === 'object' && hasComfyNodeIdProperty(entry)
+            ? comfyNodeId(entry)
+            : index),
         markerIds: [...inputs, ...outputs],
         inputCount: inputs.length,
         outputCount: outputs.length,

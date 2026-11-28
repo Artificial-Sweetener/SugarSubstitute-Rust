@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Nodes 1.0 Cube header chrome with Comfy-owned icon primitives. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { resolveCubeIdentityPresentation, } from '../cube/CubeIdentityPresentation.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { drawFallbackInitialsCanvas } from '../core/CubeFallbackIconRenderer.js';
@@ -41,8 +42,8 @@ export class CubeCanvasChromeRenderer {
         const metadata = requireCubeIdentity(node);
         const identity = resolveCubeIdentityPresentation({
             metadata,
-            instanceTitle: node.title?.trim() || node.subgraph.name,
-            fallbackDefinitionTitle: node.subgraph.name,
+            instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+            fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
             fallbackSource: this.#resolveIdentitySource(metadata),
         });
         context.fillStyle = item.headerColor;

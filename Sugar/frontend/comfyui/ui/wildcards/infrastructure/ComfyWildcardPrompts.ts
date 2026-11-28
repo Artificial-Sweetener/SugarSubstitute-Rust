@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the wildcards of a run Comfy is about to queue. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
 import {
@@ -21,7 +23,7 @@ import {
   type ComfySceneApp,
 } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { isRecord } from '../../types/common.js';
-import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
+import type { ComfyGraph } from '../../types/graph.js';
 import {
   resolveWildcardTexts,
   type WildcardCandidates,
@@ -108,15 +110,15 @@ export function queuedPromptSeed(
   ): string | null => {
     if (prefix.length > 32 || seen.has(graph)) return null;
     for (const node of preferredGraphNodes(graph) ?? []) {
-      if (node.id === undefined || node.id === null) continue;
-      const segments = [...prefix, String(node.id)];
+      if (comfyNodeId(node) === undefined || comfyNodeId(node) === null) continue;
+      const segments = [...prefix, String(comfyNodeId(node))];
       const queued = output[segments.join(':')];
       const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
       for (const name of inputs ? SEED_INPUTS : []) {
         const value = inputs?.[name];
         if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value).toString();
       }
-      const subgraph = (node as ComfyNode & { subgraph?: unknown }).subgraph;
+      const subgraph = nativeNodeSubgraph(node);
       const nested = isRecord(subgraph)
         ? visit(subgraph as ComfyGraph, segments, new Set([...seen, graph]))
         : null;

@@ -14,10 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
+import { displayedEditorGraph, } from '../surface/CubeEditorContextResolver.js';
 /** Own DOM presentation and event interception for Cube editor workspace chrome. */
 export class ComfyCubeEditorChromeAdapter {
     #document;
@@ -67,9 +70,9 @@ export class ComfyCubeEditorChromeAdapter {
         this.#scheduled = false;
         this.#forgetDetachedMutations();
         this.#titles.prune();
-        const context = this.#contexts.resolveEditor(this.#currentGraph());
+        const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
         const contextKey = context
-            ? `${String(context.node.id)}:${context.isCubeRoot ? 'root' : 'nested'}`
+            ? `${String(comfyNodeId(context.node))}:${context.isCubeRoot ? 'root' : 'nested'}`
             : null;
         if (contextKey !== this.#contextKey) {
             this.#restoreMutations();
@@ -77,7 +80,7 @@ export class ComfyCubeEditorChromeAdapter {
         }
         if (!context)
             return;
-        const graphId = readGraphId(context.node.subgraph);
+        const graphId = readGraphId(nativeNodeSubgraph(context.node));
         const breadcrumb = this.#document.querySelector(`[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(graphId)}"]`);
         const label = breadcrumb?.querySelector('.p-breadcrumb-item-label');
         const title = resolveCubeModelTitle({
@@ -114,13 +117,13 @@ export class ComfyCubeEditorChromeAdapter {
     }
     /** Route active breadcrumb metadata and clear items before native handlers run. */
     #onClick(event) {
-        const context = this.#contexts.resolveEditor(this.#currentGraph());
+        const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
         if (!context?.isCubeRoot)
             return;
         const target = event.target instanceof Element ? event.target : null;
         if (!target)
             return;
-        const menu = target.closest(`[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`);
+        const menu = target.closest(`[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`);
         if (!menu)
             return;
         const item = target.closest('li');
@@ -130,7 +133,7 @@ export class ComfyCubeEditorChromeAdapter {
         }
         else if (item?.querySelector('.pi-trash')) {
             stop(event);
-            void this.#controller.clearActiveCube(this.#currentGraph());
+            void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas));
         }
         else if (item?.querySelector('.pi-search')) {
             stop(event);
@@ -139,11 +142,11 @@ export class ComfyCubeEditorChromeAdapter {
     }
     /** Replace native definition rename on Cube breadcrumb double-click. */
     #onDoubleClick(event) {
-        const context = this.#contexts.resolveEditor(this.#currentGraph());
+        const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
         if (!context?.isCubeRoot)
             return;
         const target = event.target instanceof Element ? event.target : null;
-        const breadcrumb = target?.closest(`[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`);
+        const breadcrumb = target?.closest(`[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`);
         if (!breadcrumb)
             return;
         stop(event);
@@ -157,12 +160,12 @@ export class ComfyCubeEditorChromeAdapter {
             event.altKey) {
             return;
         }
-        const context = this.#contexts.resolveEditor(this.#currentGraph());
+        const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
         if (!context?.isCubeRoot)
             return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        this.#controller.saveActiveEditor(this.#currentGraph());
+        this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas));
     }
     /** Coalesce Vue and PrimeVue mutation bursts. */
     #schedule() {
@@ -170,10 +173,6 @@ export class ComfyCubeEditorChromeAdapter {
             return;
         this.#scheduled = true;
         queueMicrotask(() => this.refresh());
-    }
-    /** Read the graph currently visible in either renderer. */
-    #currentGraph() {
-        return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
     }
     /** Find only the active definition's stable PrimeVue breadcrumb menu. */
     #activeMenu(graphId) {
@@ -246,7 +245,7 @@ export class ComfyCubeEditorChromeAdapter {
     }
     /** Resolve one product decision from the shared renderer-independent policy. */
     #decision(actionId) {
-        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas.selectedItems), this.#contexts.resolveEditor(this.#currentGraph()));
+        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas.selectedItems), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)));
     }
     /** Restore host chrome exactly when leaving Cube-owned context. */
     #restoreMutations() {

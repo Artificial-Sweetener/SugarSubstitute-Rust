@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
@@ -176,7 +177,7 @@ export class ComfyVueNodeCardRenderer {
             if (options.presentationGeometry) {
                 // Comfy's shared ResizeObserver keys canonical geometry by these attributes.
                 // Presentation cards retain their native callbacks but must never write graph bounds.
-                const identity = String(node.id ?? '');
+                const identity = comfyNodeIdText(node);
                 if (nativeRoot.dataset.presentationNodeId !== identity)
                     nativeRoot.dataset.presentationNodeId = identity;
                 nativeRoot.removeAttribute('data-node-id');

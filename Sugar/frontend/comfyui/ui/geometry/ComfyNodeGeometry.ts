@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -139,8 +140,8 @@ function writeNodeSize(node: ComfyNode, target: Vec2): void {
 
 /** Read the mounted Vue card's layout size before canvas zoom is applied. */
 function readMountedNodeSize(node: ComfyNode, documentRef: Document | null): Vec2 | null {
-  if (!documentRef || node.id == null) return null;
-  const identity = String(node.id);
+  if (!documentRef || comfyNodeId(node) == null) return null;
+  const identity = String(comfyNodeId(node));
   const elements = documentRef.querySelectorAll<HTMLElement>('[data-node-id]');
   for (const element of elements) {
     if (element.getAttribute('data-node-id') !== identity) continue;

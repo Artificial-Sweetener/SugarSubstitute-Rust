@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeDefinitionDescription } from '../cube/node/CubeDefinitionIdentityWriter.js';
@@ -59,7 +60,7 @@ export class CubeNodeTooltipAdapter {
     }
     /** Follow the header-to-tooltip accessibility relationship without reading translated text. */
     #adaptNode(node) {
-        const header = this.#document.querySelector(`[data-testid="node-header-${cssEscape(String(node.id))}"]`);
+        const header = this.#document.querySelector(`[data-testid="node-header-${cssEscape(String(comfyNodeId(node)))}"]`);
         const title = header?.querySelector('[data-testid="node-title"]');
         const tooltipId = title?.getAttribute('aria-describedby');
         const text = tooltipId

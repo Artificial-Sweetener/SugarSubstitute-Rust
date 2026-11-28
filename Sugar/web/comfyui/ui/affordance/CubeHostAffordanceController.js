@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Cube affordance intents to existing application and domain owners. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isDraftCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readCubeNodeAuthoringCandidate } from '../cube/node/CubeNodeAuthoringCandidate.js';
@@ -89,7 +90,7 @@ export class CubeHostAffordanceController {
         if (!confirmed)
             return true;
         this.#prepareGraphClear();
-        const graph = requireMutableGraph(context.node.subgraph);
+        const graph = requireMutableGraph(nativeNodeSubgraph(context.node));
         for (const node of [...nativeGraphNodes(graph)])
             graph.remove(node);
         runtime.nodes.changed(context.node);

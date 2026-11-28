@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Own decorative node-title icons within one projected native card header. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { resolveNodeCardIcon } from './NodeCardIconPolicy.js';
 const iconFiles = {
     application: 'app-generic.svg',
@@ -36,7 +53,7 @@ export class NodeCardIconHost {
             : null;
         const title = [...this.#cell.querySelectorAll('[data-testid="node-title"]')].find((candidate) => candidate.closest('[data-cube-node-id], [data-masonry-card]') === this.#cell &&
             candidate.closest('[data-testid^="node-header-"]')?.getAttribute('data-testid') ===
-                `node-header-${String(this.#node.id ?? '')}`) ?? null;
+                `node-header-${String(comfyNodeId(this.#node) ?? '')}`) ?? null;
         if (this.#title !== title || !icon)
             this.#releaseTitle();
         if (!title || !icon)

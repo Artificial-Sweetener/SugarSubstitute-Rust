@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import ts from 'typescript';
+import { nativeMemberKind } from './native-members.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -63,21 +64,6 @@ const hostMember =
   /^(?:app(?:Ref|Record)?|comfyApp|litegraph|lgraphcanvas|lgraphnode|comfyAPI|graph|canvas|nodeType|nodeDef|nodeData|workflowStore|extensionManager|graphCanvas|promptQueue)$/i;
 const hostTypes =
   /^(?:Comfy(?:App(?:lication)?|Graph|Group|Node(?:Definition|Constructor)?|Widget|Input|Output|Link|Canvas|HostApi)|LiteGraphHost|LGraph(?:Canvas|Node)?)$/;
-/** A graph hook can come from Comfy's declared interface or a dynamic host record. */
-function nativeGraphReceiver(receiver: ts.Node): boolean {
-  const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
-  const property = type.getProperty('getLink');
-  if (
-    property?.declarations?.some(
-      (item) => ts.isInterfaceDeclaration(item.parent) && item.parent.name.text === 'ComfyGraph',
-    )
-  )
-    return true;
-  return (
-    !property &&
-    Boolean(type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))
-  );
-}
 const cssAtom =
   /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|minimap-main-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
 const hostLiteral =
@@ -105,18 +91,15 @@ for (const source of program.getSourceFiles()) {
     const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
     results.push({ path, line, kind, assumption, intent: intent(node) });
   };
+  const recordMember = (node: ts.Node, key: string, receiver?: ts.Node): void => {
+    if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
+    const kind = receiver && nativeMemberKind(checker, receiver, key);
+    if (kind) record(node, kind, key);
+  };
   const recordPrivateKey = (key: ts.Expression, receiver?: ts.Node): void => {
     const type = checker.getTypeAtLocation(key);
     for (const candidate of type.isUnion() ? type.types : [type]) {
-      if (
-        candidate.isStringLiteral() &&
-        candidate.value === 'getLink' &&
-        receiver &&
-        nativeGraphReceiver(receiver)
-      )
-        record(key, 'host graph hook', 'getLink');
-      if (candidate.isStringLiteral() && hostPrivateMembers.has(candidate.value))
-        record(key, 'host private member', candidate.value);
+      if (candidate.isStringLiteral()) recordMember(key, candidate.value, receiver);
     }
   };
   const visit = (node: ts.Node): void => {
@@ -124,31 +107,14 @@ for (const source of program.getSourceFiles()) {
       recordPrivateKey(node.left, node.right);
     if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
       const member = node.propertyName ?? node.name;
-      if (
-        (ts.isIdentifier(member) || ts.isStringLiteralLike(member)) &&
-        member.text === 'getLink' &&
-        nativeGraphReceiver(node.parent)
-      )
-        record(node, 'host graph hook', 'getLink');
       if (ts.isComputedPropertyName(member)) recordPrivateKey(member.expression, node.parent);
-      if (
-        (ts.isIdentifier(member) || ts.isStringLiteral(member)) &&
-        hostPrivateMembers.has(member.text)
-      )
-        record(node, 'host private member', member.text);
+      else if (ts.isIdentifier(member) || ts.isStringLiteralLike(member))
+        recordMember(node, member.text, node.parent);
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      if (ts.isElementAccessExpression(node))
-        recordPrivateKey(node.argumentExpression, node.expression);
-      else if (hostPrivateMembers.has(node.name.text))
-        record(node, 'host private member', node.name.text);
       const receiver = node.expression;
-      if (
-        ts.isPropertyAccessExpression(node) &&
-        node.name.text === 'getLink' &&
-        nativeGraphReceiver(receiver)
-      )
-        record(node, 'host graph hook', 'getLink');
+      if (ts.isElementAccessExpression(node)) recordPrivateKey(node.argumentExpression, receiver);
+      else recordMember(node, node.name.text, receiver);
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
       const receiverName = ts.isIdentifier(receiver)

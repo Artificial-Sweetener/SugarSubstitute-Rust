@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
 import { isRecord } from '../types/common.js';
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
@@ -110,7 +111,7 @@ function refuseUnavailableNodes(cubes) {
         const missing = cube.placed.unavailableNodeTypes ?? [];
         if (missing.length === 0)
             continue;
-        const title = String(cube.placed.node.title ?? cube.placed.node.id);
+        const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
         const more = missing.length > SHOWN ? ` and ${missing.length - SHOWN} more` : '';
         const packs = readNodePackRequirements(cube.payload);
         problems.push(`Cube '${title}' uses nodes that are not installed: ` +
@@ -149,7 +150,7 @@ function connectCubes(connection, placed) {
 }
 /** Resolve canonical Sugar identities to the native slot order created from that contract. */
 function canonicalBoundarySlot(cube, direction, name) {
-    const title = String(cube.placed.node.title ?? cube.placed.node.id);
+    const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
     const nativeBoundaries = direction === 'input' ? cube.placed.subgraph.inputs : cube.placed.subgraph.outputs;
     const contract = readCubeBoundaryDefinitions(cube.payload.boundaries);
     if (!contract) {

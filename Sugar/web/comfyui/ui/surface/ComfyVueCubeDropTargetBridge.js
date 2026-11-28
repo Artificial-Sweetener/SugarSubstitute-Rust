@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve projected Nodes 2 cards as Comfy's selected native drop targets. */
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 /** Prevent the enclosing Cube component from replacing one nested native drop target. */
 export class ComfyVueCubeDropTargetBridge {
@@ -27,7 +28,7 @@ export class ComfyVueCubeDropTargetBridge {
         this.#outerNode = options.face.closest(COMFY_NODE_CARD);
         this.#setDropTarget = options.setDropTarget;
         for (const node of options.nodes)
-            this.#nodes.set(String(node.id ?? ''), node);
+            this.#nodes.set(comfyNodeIdText(node), node);
         this.#face.addEventListener('dragover', this.#handleDragOver);
         this.#outerNode?.addEventListener('drop', this.#handleOuterDrop);
     }

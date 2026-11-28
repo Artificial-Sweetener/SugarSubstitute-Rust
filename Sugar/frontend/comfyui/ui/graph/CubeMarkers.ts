@@ -17,6 +17,7 @@
  * Own SugarCubes marker widget reads and writes.
  */
 
+import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { readWidgetValue, writeWidgetValue } from './Markers.js';
 import type { ComfyGraph, ComfyNode, GraphId } from '../types/graph.js';
@@ -212,7 +213,7 @@ export function updateMarkersForIds(
     if (!isCubeMarkerType(node)) {
       continue;
     }
-    const nodeId = node?.id != null ? String(node.id) : '';
+    const nodeId = liveNodeIdText(node);
     if (!nodeId || !ids.has(nodeId)) {
       continue;
     }

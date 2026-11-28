@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode } from '../types/graph.js';
 import type {
@@ -50,7 +51,7 @@ export function promptUpstreamValues(node: ComfyNode): readonly string[] {
   const nodes = graphNodes(node);
   const { incoming } = buildLinkIndex(graph);
   const between = textPath(node);
-  const pending = encoders.map((encoder) => String(encoder.id));
+  const pending = encoders.map((encoder) => String(comfyNodeId(encoder)));
   const visited = new Set(pending);
   const values: string[] = [];
   for (let current = pending.pop(); current !== undefined; current = pending.pop())
@@ -94,12 +95,12 @@ function promptControlEncoders(node: ComfyNode): readonly ComfyNode[] {
 
 /** The prompt's node and every node its text passes through, stopping at encoders. */
 function textPath(node: ComfyNode): ReadonlySet<string> {
-  const visited = new Set([String(node.id)]);
+  const visited = new Set([String(comfyNodeId(node))]);
   const graph = node.graph;
   if (!graph) return visited;
   const nodes = graphNodes(node);
   const { outgoing } = buildLinkIndex(graph);
-  const pending = [String(node.id)];
+  const pending = [String(comfyNodeId(node))];
   for (let current = pending.pop(); current !== undefined; current = pending.pop())
     for (const link of outgoing.get(current) ?? []) {
       const targetId = link.target_id ?? link.target;
@@ -116,7 +117,9 @@ function textPath(node: ComfyNode): ReadonlySet<string> {
 /** Index the members of the node's own graph by identity. */
 function graphNodes(node: ComfyNode): ReadonlyMap<string, ComfyNode> {
   const graph = node.graph;
-  return new Map((preferredGraphNodes(graph) ?? []).map((member) => [String(member.id), member]));
+  return new Map(
+    (preferredGraphNodes(graph) ?? []).map((member) => [String(comfyNodeId(member)), member]),
+  );
 }
 
 /** Match the encoder by its registered class, never by a title a person can rename. */

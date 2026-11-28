@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
 
+import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { cloneWidgetValue, isSerializedWidget } from './WidgetValueSerialization.js';
@@ -39,7 +40,9 @@ export function captureNodeWidgetValues(node: ComfyNode | null | undefined): Unk
     }
     const name = widget.name.trim();
     if (Object.prototype.hasOwnProperty.call(values, name)) {
-      throw new Error(`Node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+      throw new Error(
+        `Node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`,
+      );
     }
     const value = cloneWidgetValue(widget.value ?? widget.last_value ?? widget.options?.value);
     if (value !== undefined) {
@@ -86,14 +89,14 @@ function attachNodeWidgetSnapshots(
   }
   const nodesById = new Map(
     getGraphNodes(graph)
-      .filter((node) => node?.id != null)
-      .map((node) => [String(node.id), node]),
+      .filter((node) => optionalComfyNodeId(node) != null)
+      .map((node) => [String(comfyNodeId(node)), node]),
   );
   for (const workflowNode of workflow.nodes) {
-    if (!workflowNode || workflowNode.id == null) {
+    if (!workflowNode || comfyNodeId(workflowNode) == null) {
       continue;
     }
-    const liveNode = nodesById.get(String(workflowNode.id));
+    const liveNode = nodesById.get(String(comfyNodeId(workflowNode)));
     if (!liveNode) {
       continue;
     }

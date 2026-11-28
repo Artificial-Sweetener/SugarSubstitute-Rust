@@ -18,6 +18,7 @@
  * the page's matcher shows. The backend uses both as given, so a queued run, its saved images and
  * a saved project read the stack exactly as the page shows it.
  */
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { requireCubeIdentity, type CubeNode } from '../node/ComfyCubeNodeFactory.js';
 
@@ -54,8 +55,8 @@ function proximityConnection(value: unknown): ProximityConnectionRecord[] {
   if (!isCubeLike(outputCube) || !isCubeLike(inputCube)) return [];
   const sourceInstanceId = readString(requireCubeIdentity(outputCube).instance_id);
   const targetInstanceId = readString(requireCubeIdentity(inputCube).instance_id);
-  const sourceBinding = readBoundaryName(outputCube.subgraph.outputs, match.outputSlot);
-  const targetBinding = readBoundaryName(inputCube.subgraph.inputs, match.inputSlot);
+  const sourceBinding = readBoundaryName(nativeNodeSubgraph(outputCube).outputs, match.outputSlot);
+  const targetBinding = readBoundaryName(nativeNodeSubgraph(inputCube).inputs, match.inputSlot);
   if (!sourceInstanceId || !targetInstanceId || !sourceBinding || !targetBinding) return [];
   return [
     {
@@ -90,9 +91,9 @@ function isCubeLike(value: unknown): value is CubeNode {
   return (
     isRecord(value) &&
     isRecord(value.properties) &&
-    isRecord(value.subgraph) &&
-    Array.isArray(value.subgraph.inputs) &&
-    Array.isArray(value.subgraph.outputs)
+    hasNativeNodeSubgraph(value) &&
+    Array.isArray(nativeNodeSubgraph(value).inputs) &&
+    Array.isArray(nativeNodeSubgraph(value).outputs)
   );
 }
 

@@ -16,6 +16,7 @@
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
+import { displayedEditorGraph, } from '../surface/CubeEditorContextResolver.js';
 import { isRecord } from '../types/common.js';
 /** Own command and keybinding routing at Comfy's stable command-object boundary. */
 export class ComfyCubeCommandAdapter {
@@ -96,7 +97,7 @@ export class ComfyCubeCommandAdapter {
                 commandId: 'Comfy.SaveWorkflow',
                 actionId: 'save-workflow',
                 execute: (native, metadata) => this.#isCubeRoot()
-                    ? void this.#controller.saveActiveEditor(this.#currentGraph())
+                    ? void this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas))
                     : native(metadata),
             },
             {
@@ -127,7 +128,7 @@ export class ComfyCubeCommandAdapter {
                 commandId: 'Comfy.ClearWorkflow',
                 actionId: 'clear-container',
                 execute: (native, metadata) => this.#isCubeRoot()
-                    ? void this.#controller.clearActiveCube(this.#currentGraph())
+                    ? void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas))
                     : native(metadata),
             },
         ];
@@ -146,19 +147,15 @@ export class ComfyCubeCommandAdapter {
     }
     /** Resolve one dynamic policy decision for command labels and execution. */
     #decision(actionId) {
-        return this.#policy.decide(actionId, this.#selection(), this.#contexts.resolveEditor(this.#currentGraph()));
+        return this.#policy.decide(actionId, this.#selection(), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)));
     }
     /** Read the current renderer-independent selection classification. */
     #selection() {
         return this.#contexts.resolveSelection(this.#canvas.selectedItems);
     }
-    /** Read the graph currently displayed by either Comfy renderer. */
-    #currentGraph() {
-        return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
-    }
     /** Limit editor-command overrides to the root of a Cube definition. */
     #isCubeRoot() {
-        return this.#contexts.resolveEditor(this.#currentGraph())?.isCubeRoot === true;
+        return this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))?.isCubeRoot === true;
     }
 }
 /** Resolve the mounted Pinia store by its stable store id and Vue application root. */

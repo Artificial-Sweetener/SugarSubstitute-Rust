@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
@@ -62,7 +63,7 @@ export function resolveCubeFaceCardPresentation(
 
   nodes.forEach((node, index) => {
     if (isHardHiddenCubeFaceNode(node)) return;
-    const id = String(node.id ?? index);
+    const id = String(comfyNodeId(node) ?? index);
     const persisted = state.cards[id];
     const reveal = resolveCubeFaceRevealDecision(node, persisted);
     const showActivationControl =
@@ -164,7 +165,7 @@ export function orderNodesUpstreamFirst(
 
 /** Return a stable string identifier even when a host node has not received an id yet. */
 function nodeId(node: ComfyNode, index: number): string {
-  return String(node.id ?? index);
+  return String(comfyNodeId(node) ?? index);
 }
 
 /** Return source node identifiers for every resolvable incoming connection on one node. */

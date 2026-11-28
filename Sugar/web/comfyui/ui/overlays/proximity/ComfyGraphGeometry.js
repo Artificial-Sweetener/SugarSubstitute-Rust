@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 /** Own link resolution and surface-slot positions at the Comfy adapter boundary. */
 export class ComfyGraphGeometry {
@@ -52,7 +53,7 @@ export class ComfyGraphGeometry {
         }
         catch (error) {
             this.#logger.warn('SugarCubes failed to read a Cube boundary position.', {
-                nodeId: node.id,
+                nodeId: comfyNodeId(node),
                 slot,
                 direction: isOutput ? 'output' : 'input',
                 error,

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { cubeFaceNodeWidgetStartY } from './CubeFaceNodePresentationPolicy.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
@@ -106,7 +107,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
         }
         catch (error) {
             this.#logger?.warn('SugarCubes could not evaluate a native DOM widget.', {
-                nodeId: node.id,
+                nodeId: comfyNodeId(node),
                 widgetName: widget.name,
                 error,
             });

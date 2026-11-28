@@ -16,6 +16,7 @@
 /**
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
+import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 /** Coordinate moved-node containment and post-layout reconciliation. */
 export class OverlayNodeMovementCoordinator {
@@ -53,7 +54,7 @@ export class OverlayNodeMovementCoordinator {
         if (!graph) {
             return;
         }
-        const nodeId = node?.id != null ? String(node.id) : '';
+        const nodeId = liveNodeIdText(node);
         if (!nodeId) {
             return;
         }
@@ -75,7 +76,7 @@ export class OverlayNodeMovementCoordinator {
         }, 2);
     }
     isMovableNodeCandidate(node) {
-        if (!isRecord(node) || node.id == null) {
+        if (!isRecord(node) || comfyNodeId(node) == null) {
             return false;
         }
         const pos = node.pos;
@@ -92,7 +93,7 @@ export class OverlayNodeMovementCoordinator {
             if (!this.isMovableNodeCandidate(candidate)) {
                 return;
             }
-            const candidateId = String(candidate.id);
+            const candidateId = String(comfyNodeId(candidate));
             if (!movedById.has(candidateId)) {
                 movedById.set(candidateId, candidate);
             }
@@ -126,7 +127,7 @@ export class OverlayNodeMovementCoordinator {
             return;
         }
         for (const movedNode of movedNodes) {
-            const nodeId = String(movedNode.id);
+            const nodeId = String(comfyNodeId(movedNode));
             const entry = this.nodeMoveQueue.get(nodeId) || [];
             entry.push(movedNode);
             this.nodeMoveQueue.set(nodeId, entry);

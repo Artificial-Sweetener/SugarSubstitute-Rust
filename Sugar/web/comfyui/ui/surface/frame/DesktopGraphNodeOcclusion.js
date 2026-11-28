@@ -23,6 +23,7 @@
  * everything beneath a card, lower values let it through in proportion, as in Comfy, which also
  * fades the card itself by the same setting.
  */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
@@ -113,7 +114,7 @@ function stackedCards(canvas, nodes) {
     nodes.forEach((node, index) => {
         if (!isRecord(node))
             return;
-        const card = byId.get(String(node.id));
+        const card = byId.get(String(comfyNodeId(node)));
         const bounds = readBounds(node.boundingRect);
         if (!card || !bounds)
             return;

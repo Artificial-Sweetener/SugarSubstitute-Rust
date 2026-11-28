@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
@@ -248,7 +249,7 @@ function requiresNativeHostReconcile(record, mount) {
 }
 /** Locate the exact Nodes 2.0 root by native graph-node identity. */
 function findNativeNodeRoot(documentRef, node) {
-    const identity = String(node.id);
+    const identity = String(comfyNodeId(node));
     for (const element of documentRef.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)) {
         if (element.dataset.nodeId === identity)
             return element;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project embedded Nodes 1.0 node-local DOM affordances onto Cube-face cards. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountLiteGraphCanvasOverlay } from './ComfyLiteGraphCanvasOverlay.js';
 /** Identify the host projection contract exposed on embedded LiteGraph nodes. */
 export const CUBE_FACE_PROJECTION_SYMBOL = Symbol.for('sugarcubes.cube-face-projection.v1');
@@ -108,7 +109,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
         }
         catch (error) {
             this.#logger?.warn('SugarCubes could not expose Cube-face projection geometry.', {
-                nodeId: node.id,
+                nodeId: comfyNodeId(node),
                 error,
             });
             return null;

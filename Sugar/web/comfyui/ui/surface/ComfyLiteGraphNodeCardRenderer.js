@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
+import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import { measureCubeFaceNodeBodyHeight } from './CubeFaceNodeMeasurement.js';
 import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.js';
 import { withNativeNodeMediaPresentation } from './NativeNodeMediaPresentation.js';
@@ -198,7 +199,7 @@ function readTitleBoxHeight(options) {
 function hasSubgraphTitleBox(node) {
     if (node.isSubgraphNode?.())
         return true;
-    if ('subgraph' in node)
+    if (hasNativeSubgraphProperty(node))
         return true;
     if (node.title_buttons?.some((button) => typeof button === 'object' &&
         button !== null &&

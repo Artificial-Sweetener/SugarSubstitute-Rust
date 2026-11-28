@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes, collectGraphLinks, readNativeGraphLink, } from '../../graph/GraphQuery.js';
 /** Cache connection inventories for one topology discovery operation. */
 export class NativeRelationIdentity {
@@ -37,12 +38,12 @@ export class NativeRelationIdentity {
             const link = readNativeGraphLink(graph, input.link) ??
                 links.find((link) => String(link.id) === String(input.link));
             const sourceId = link?.origin_id ?? link?.origin;
-            const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(candidate.id) === String(sourceId));
+            const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(comfyNodeId(candidate)) === String(sourceId));
             if (!source || typeof link?.origin_slot !== 'number' || !Number.isInteger(link.origin_slot))
                 return null;
             const sourceSymbol = typeof source.properties?.sugarcubes_symbol === 'string'
                 ? source.properties.sugarcubes_symbol
-                : String(source.id);
+                : String(comfyNodeId(source));
             signature.push([input.name ?? '', sourceSymbol, link.origin_slot]);
         }
         signature.sort((left, right) => left[0].localeCompare(right[0]));

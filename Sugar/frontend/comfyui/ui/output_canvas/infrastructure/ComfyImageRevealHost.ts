@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose scoped native thumbnail actions around cached workflow output membership. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import {
   createComfyRendererModeChangeSource,
@@ -143,7 +145,7 @@ export class ComfyImageRevealHost {
 
   /** Refresh cached preview roots only when their owning result session or native renderer changes. */
   #refresh(): void {
-    const sources = this.options.sources().filter(({ node }) => !isRecord(node.subgraph));
+    const sources = this.options.sources().filter(({ node }) => !hasNativeNodeSubgraph(node));
     this.#menus.reconcile(sources);
     this.#legacy.reconcile(
       resolveComfyRendererMode(this.options.app, null, this.options.document) === 'litegraph'
@@ -178,7 +180,7 @@ export class ComfyImageRevealHost {
     if (!id) return null;
     const matches = this.options
       .sources()
-      .filter(({ node, path }) => String(node.id) === id || path === id);
+      .filter(({ node, path }) => String(comfyNodeId(node)) === id || path === id);
     return matches.length === 1 ? (matches[0]?.path ?? null) : null;
   }
 

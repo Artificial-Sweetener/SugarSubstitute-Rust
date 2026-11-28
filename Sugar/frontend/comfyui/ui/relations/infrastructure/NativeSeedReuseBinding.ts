@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyGraph } from '../../types/graph.js';
@@ -35,15 +37,21 @@ export function nativeSeedPath(
     return null;
   const visited = new Set([...ancestors, graph]);
   for (const node of nativeGraphNodes(graph)) {
-    if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number')) continue;
+    if (
+      !isRecord(node) ||
+      (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
+    )
+      continue;
     const properties = isRecord(node.properties) ? node.properties : {};
     const identity = isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : {};
     const symbol = prefix.length ? properties.sugarcubes_symbol : identity.instance_id;
     const segment =
-      compiled && typeof symbol === 'string' && symbol.trim() ? symbol.trim() : String(node.id);
+      compiled && typeof symbol === 'string' && symbol.trim()
+        ? symbol.trim()
+        : String(comfyNodeId(node));
     const path = [...prefix, segment];
     if (node === target) return path.join(':');
-    const nested = nativeSeedPath(node.subgraph, target, compiled, path, visited);
+    const nested = nativeSeedPath(nativeNodeSubgraph(node), target, compiled, path, visited);
     if (nested) return nested;
   }
   return null;

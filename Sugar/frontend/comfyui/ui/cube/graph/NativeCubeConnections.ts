@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyLink, ComfyNode, GraphId } from '../../types/graph.js';
 import type { NativeGraphNode } from '../ComfyCubeGraphBuilder.js';
@@ -81,7 +82,7 @@ export function restoreNativeCubeConnections(
     const current = id === null || id === undefined ? null : graph.getLink(id);
     if (
       current &&
-      (current.origin_id ?? current.origin) === connection.source.id &&
+      (current.origin_id ?? current.origin) === comfyNodeId(connection.source) &&
       current.origin_slot === connection.sourceSlot
     )
       continue;
@@ -91,9 +92,9 @@ export function restoreNativeCubeConnections(
       restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
     if (
       !restored ||
-      (restored.origin_id ?? restored.origin) !== connection.source.id ||
+      (restored.origin_id ?? restored.origin) !== comfyNodeId(connection.source) ||
       restored.origin_slot !== connection.sourceSlot ||
-      (restored.target_id ?? restored.target) !== connection.target.id ||
+      (restored.target_id ?? restored.target) !== comfyNodeId(connection.target) ||
       restored.target_slot !== connection.targetSlot
     )
       throw new Error('Native Cube connection could not be restored.');
@@ -104,7 +105,7 @@ export function restoreNativeCubeConnections(
 function requireEndpoint(value: unknown): ConnectionEndpoint {
   if (
     !isRecord(value) ||
-    (typeof value.id !== 'string' && typeof value.id !== 'number') ||
+    (typeof comfyNodeId(value) !== 'string' && typeof comfyNodeId(value) !== 'number') ||
     !isNativeGraphNode(value)
   )
     throw new Error('Cube connection endpoint is unavailable.');

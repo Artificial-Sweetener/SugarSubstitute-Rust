@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Cube-owned native output labels concise as their interface changes. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { deriveCubeOutputSurfaceNames } from './CubeOutputSurfaceNames.js';
 /** Synchronize Cube output labels after host graph changes and node registration. */
 export class CubeOutputSurfaceSynchronizer {
@@ -58,17 +59,17 @@ export class CubeOutputSurfaceSynchronizer {
 }
 /** Apply the authoritative surface names to both native sides of one Cube boundary. */
 export function synchronizeCubeOutputSurfaceNames(node) {
-    const count = Math.max(node.subgraph.outputs.length, node.outputs.length);
+    const count = Math.max(nativeNodeSubgraph(node).outputs.length, node.outputs.length);
     if (count === 0)
         return false;
     const descriptors = Array.from({ length: count }, (_, index) => ({
-        name: node.subgraph.outputs[index]?.name ?? node.outputs[index]?.name,
-        type: node.subgraph.outputs[index]?.type ?? node.outputs[index]?.type,
+        name: nativeNodeSubgraph(node).outputs[index]?.name ?? node.outputs[index]?.name,
+        type: nativeNodeSubgraph(node).outputs[index]?.type ?? node.outputs[index]?.type,
     }));
     const names = deriveCubeOutputSurfaceNames(descriptors);
     let changed = false;
     for (const [index, name] of names.entries()) {
-        const subgraphOutput = node.subgraph.outputs[index];
+        const subgraphOutput = nativeNodeSubgraph(node).outputs[index];
         const nodeOutput = node.outputs[index];
         if (subgraphOutput && subgraphOutput.name !== name) {
             subgraphOutput.name = name;

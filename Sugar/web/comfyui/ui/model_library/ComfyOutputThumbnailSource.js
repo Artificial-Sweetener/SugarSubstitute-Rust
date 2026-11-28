@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt completed Comfy outputs to the shared model-thumbnail choice contract. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { readComfyOutputImage } from './ComfyOutputImageDownload.js';
@@ -69,9 +71,10 @@ export class ComfyOutputThumbnailSource {
             if (!Array.isArray(nodes))
                 continue;
             for (const node of nodes) {
-                if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+                if (!isRecord(node) ||
+                    (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number'))
                     continue;
-                const path = [...next.path, String(node.id)];
+                const path = [...next.path, String(comfyNodeId(node))];
                 const locator = path.join(':');
                 const title = typeof node.title === 'string' && node.title.trim()
                     ? node.title
@@ -79,10 +82,10 @@ export class ComfyOutputThumbnailSource {
                         ? node.type
                         : 'Output';
                 const sourceLabel = next.title ? `${next.title} / ${title}` : title;
-                if (isRecord(node.subgraph))
-                    pending.push({ graph: node.subgraph, path, title: sourceLabel, ancestors });
-                const boundaryOutputs = isRecord(node.subgraph) && Array.isArray(node.subgraph.outputs)
-                    ? node.subgraph.outputs
+                if (hasNativeNodeSubgraph(node))
+                    pending.push({ graph: nativeNodeSubgraph(node), path, title: sourceLabel, ancestors });
+                const boundaryOutputs = hasNativeNodeSubgraph(node) && hasNativeSubgraphOutputs(node)
+                    ? nativeNodeSubgraph(node).outputs
                     : [];
                 const candidates = boundaryOutputs.map((boundary, slot) => ({
                     locator: buildCubeOutputExecutionId(locator, slot),

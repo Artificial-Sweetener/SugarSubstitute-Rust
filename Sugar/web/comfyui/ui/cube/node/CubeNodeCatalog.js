@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live native Cube nodes without owning their graph lifecycle. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeNode, requireCubeIdentity } from './ComfyCubeNodeFactory.js';
 /** Provide stable instance lookup while Comfy's graph registry remains authoritative. */
@@ -122,7 +123,7 @@ export function readInstanceId(node) {
     const value = requireCubeIdentity(node).instance_id;
     const instanceId = typeof value === 'string' ? value.trim() : '';
     if (!instanceId) {
-        throw new TypeError(`Cube node '${String(node.id)}' has no stable instance identity.`);
+        throw new TypeError(`Cube node '${String(comfyNodeId(node))}' has no stable instance identity.`);
     }
     return instanceId;
 }

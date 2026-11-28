@@ -14,29 +14,29 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
-import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
+import {
+  displayedEditorGraph,
+  type CubeEditorContextResolver,
+  type ComfyEditorCanvas,
+} from '../surface/CubeEditorContextResolver.js';
 import type {
   CubeAffordanceDecision,
   CubeAffordancePolicy,
   CubeHostActionId,
 } from './CubeAffordancePolicy.js';
 
-interface EditorCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
-}
-
 /** Own DOM presentation and event interception for Cube editor workspace chrome. */
 export class ComfyCubeEditorChromeAdapter {
   readonly #document: Document;
-  readonly #canvas: EditorCanvas;
+  readonly #canvas: ComfyEditorCanvas;
   readonly #contexts: CubeEditorContextResolver;
   readonly #policy: CubeAffordancePolicy;
   readonly #controller: CubeHostAffordanceController;
@@ -54,7 +54,7 @@ export class ComfyCubeEditorChromeAdapter {
   /** Bind the stable Comfy chrome anchors and Cube intent controller. */
   constructor(options: {
     document: Document;
-    canvas: EditorCanvas;
+    canvas: ComfyEditorCanvas;
     contexts: CubeEditorContextResolver;
     policy: CubeAffordancePolicy;
     controller: CubeHostAffordanceController;
@@ -97,16 +97,16 @@ export class ComfyCubeEditorChromeAdapter {
     this.#scheduled = false;
     this.#forgetDetachedMutations();
     this.#titles.prune();
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     const contextKey = context
-      ? `${String(context.node.id)}:${context.isCubeRoot ? 'root' : 'nested'}`
+      ? `${String(comfyNodeId(context.node))}:${context.isCubeRoot ? 'root' : 'nested'}`
       : null;
     if (contextKey !== this.#contextKey) {
       this.#restoreMutations();
       this.#contextKey = contextKey;
     }
     if (!context) return;
-    const graphId = readGraphId(context.node.subgraph);
+    const graphId = readGraphId(nativeNodeSubgraph(context.node));
     const breadcrumb = this.#document.querySelector<HTMLElement>(
       `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(graphId)}"]`,
     );
@@ -144,12 +144,12 @@ export class ComfyCubeEditorChromeAdapter {
 
   /** Route active breadcrumb metadata and clear items before native handlers run. */
   #onClick(event: MouseEvent): void {
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     const menu = target.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`,
+      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`,
     );
     if (!menu) return;
     const item = target.closest<HTMLElement>('li');
@@ -158,7 +158,7 @@ export class ComfyCubeEditorChromeAdapter {
       this.#controller.focusMetadata();
     } else if (item?.querySelector('.pi-trash')) {
       stop(event);
-      void this.#controller.clearActiveCube(this.#currentGraph());
+      void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas));
     } else if (item?.querySelector('.pi-search')) {
       stop(event);
       this.#controller.blocked('search-aliases');
@@ -167,11 +167,11 @@ export class ComfyCubeEditorChromeAdapter {
 
   /** Replace native definition rename on Cube breadcrumb double-click. */
   #onDoubleClick(event: MouseEvent): void {
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     const breadcrumb = target?.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`,
+      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(nativeNodeSubgraph(context.node)))}"]`,
     );
     if (!breadcrumb) return;
     stop(event);
@@ -188,11 +188,11 @@ export class ComfyCubeEditorChromeAdapter {
     ) {
       return;
     }
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.#controller.saveActiveEditor(this.#currentGraph());
+    this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas));
   }
 
   /** Coalesce Vue and PrimeVue mutation bursts. */
@@ -200,11 +200,6 @@ export class ComfyCubeEditorChromeAdapter {
     if (this.#scheduled) return;
     this.#scheduled = true;
     queueMicrotask(() => this.refresh());
-  }
-
-  /** Read the graph currently visible in either renderer. */
-  #currentGraph(): object | null {
-    return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
   }
 
   /** Find only the active definition's stable PrimeVue breadcrumb menu. */
@@ -283,7 +278,7 @@ export class ComfyCubeEditorChromeAdapter {
     return this.#policy.decide(
       actionId,
       this.#contexts.resolveSelection(this.#canvas.selectedItems),
-      this.#contexts.resolveEditor(this.#currentGraph()),
+      this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     );
   }
 

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build a Cube's real internal Comfy subgraph without root-graph projections. */
 
+import { setComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import {
   applyExecutionMode,
   applyNodeProperties,
@@ -175,7 +176,7 @@ export class ComfyCubeGraphBuilder {
           unavailable.add(classType);
           continue;
         }
-        node.id = this.#host.createUuid();
+        setComfyNodeId(node, this.#host.createUuid());
         initializePromotedWidgetIdentity(node);
         applyAuthoredGeometry(node, entry.layout, origin);
         node.properties.sugarcubes_symbol = symbol;

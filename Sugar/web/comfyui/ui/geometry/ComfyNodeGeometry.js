@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
 const DEFAULT_TITLE_HEIGHT = 30;
@@ -101,9 +102,9 @@ function writeNodeSize(node, target) {
 }
 /** Read the mounted Vue card's layout size before canvas zoom is applied. */
 function readMountedNodeSize(node, documentRef) {
-    if (!documentRef || node.id == null)
+    if (!documentRef || comfyNodeId(node) == null)
         return null;
-    const identity = String(node.id);
+    const identity = String(comfyNodeId(node));
     const elements = documentRef.querySelectorAll('[data-node-id]');
     for (const element of elements) {
         if (element.getAttribute('data-node-id') !== identity)

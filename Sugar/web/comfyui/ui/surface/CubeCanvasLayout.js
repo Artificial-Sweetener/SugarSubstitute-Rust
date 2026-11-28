@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeAwaitingFirstSave } from '../cube/CubeIdentityPresentation.js';
@@ -64,7 +65,7 @@ export function computeCubeCanvasLayout(node, state, titleHeight, titlebarAction
     const previewDivider = preview
         ? rect(preview.x - CUBE_SURFACE_SECTION_GAP / 2 - PREVIEW_DIVIDER_HIT_WIDTH / 2, preview.y, PREVIEW_DIVIDER_HIT_WIDTH, preview.height)
         : null;
-    const projected = projectNodeCards(nativeGraphNodes(node.subgraph), state, node.subgraph, node);
+    const projected = projectNodeCards(nativeGraphNodes(nativeNodeSubgraph(node)), state, nativeNodeSubgraph(node), node);
     const chrome = layoutCubeCanvasChrome(header, {
         showUnsavedIndicator: isCubeAwaitingFirstSave(requireCubeIdentity(node)),
         titlebarActionKeys,
@@ -125,7 +126,7 @@ export function computeCubeCanvasLayout(node, state, titleHeight, titlebarAction
         chromeActions: chrome.chromeActions,
         resizeHandles: layoutResizeHandles(frame),
         cards,
-        inputs: layoutCubeInputPorts(externalInterface.inputSlots.map((index) => node.subgraph.inputs[index]), frame, HEADER_HEIGHT, externalInterface.inputSlots),
+        inputs: layoutCubeInputPorts(externalInterface.inputSlots.map((index) => nativeNodeSubgraph(node).inputs[index]), frame, HEADER_HEIGHT, externalInterface.inputSlots),
         outputs: layoutCubeOutputPorts(externalInterface.outputSlots.map((index) => node.outputs[index]), frame, preview, HEADER_HEIGHT, externalInterface.outputSlots),
         minimumSize,
     };

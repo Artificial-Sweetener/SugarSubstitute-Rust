@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve exact graph-node ownership independently of a node's temporary presentation. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -41,8 +43,8 @@ export function locateModelGraph(
     for (const node of scope.nodes)
       if (
         locator
-          ? `${String(scope.graph.id)}:${String(node.id)}` === locator
-          : scope.graph === app.graph && nodeId === String(node.id)
+          ? `${String(scope.graph.id)}:${String(comfyNodeId(node))}` === locator
+          : scope.graph === app.graph && nodeId === String(comfyNodeId(node))
       )
         matches.push({ scope, node });
   return matches.length === 1 ? (matches[0] ?? null) : null;
@@ -60,7 +62,7 @@ function graphScopes(
   const definitions = nativeSubgraphDefinitions(value);
   return [
     { graph: value, nodes, owner },
-    ...nodes.flatMap((node) => graphScopes(node.subgraph, seen, node)),
+    ...nodes.flatMap((node) => graphScopes(nativeNodeSubgraph(node), seen, node)),
     ...(definitions ? [...definitions.values()].flatMap((graph) => graphScopes(graph, seen)) : []),
   ];
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
 import { isNativeGraphNode } from '../ComfyCubeRuntimeGraphBoundary.js';
 /** Validate one native link before exposing its endpoint and slot semantics. */
@@ -51,16 +52,16 @@ export function restoreNativeCubeConnections(graph, connections) {
         const id = connection.target.inputs?.[connection.targetSlot]?.link;
         const current = id === null || id === undefined ? null : graph.getLink(id);
         if (current &&
-            (current.origin_id ?? current.origin) === connection.source.id &&
+            (current.origin_id ?? current.origin) === comfyNodeId(connection.source) &&
             current.origin_slot === connection.sourceSlot)
             continue;
         connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
         const restoredId = connection.target.inputs?.[connection.targetSlot]?.link;
         const restored = restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
         if (!restored ||
-            (restored.origin_id ?? restored.origin) !== connection.source.id ||
+            (restored.origin_id ?? restored.origin) !== comfyNodeId(connection.source) ||
             restored.origin_slot !== connection.sourceSlot ||
-            (restored.target_id ?? restored.target) !== connection.target.id ||
+            (restored.target_id ?? restored.target) !== comfyNodeId(connection.target) ||
             restored.target_slot !== connection.targetSlot)
             throw new Error('Native Cube connection could not be restored.');
     }
@@ -68,7 +69,7 @@ export function restoreNativeCubeConnections(graph, connections) {
 /** Narrow dynamic native endpoints before their callable crosses the adapter boundary. */
 function requireEndpoint(value) {
     if (!isRecord(value) ||
-        (typeof value.id !== 'string' && typeof value.id !== 'number') ||
+        (typeof comfyNodeId(value) !== 'string' && typeof comfyNodeId(value) !== 'number') ||
         !isNativeGraphNode(value))
         throw new Error('Cube connection endpoint is unavailable.');
     return value;

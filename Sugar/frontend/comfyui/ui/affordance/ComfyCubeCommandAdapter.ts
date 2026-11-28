@@ -19,7 +19,11 @@ import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
-import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
+import {
+  displayedEditorGraph,
+  type CubeEditorContextResolver,
+  type ComfyEditorCanvas,
+} from '../surface/CubeEditorContextResolver.js';
 import { isRecord } from '../types/common.js';
 
 type DynamicText = string | (() => string) | undefined;
@@ -32,12 +36,6 @@ interface HostCommand {
 
 interface HostCommandStore {
   getCommand(id: string): HostCommand | undefined;
-}
-
-interface CommandCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
 }
 
 interface CommandBinding {
@@ -59,7 +57,7 @@ interface OriginalCommandState {
 /** Own command and keybinding routing at Comfy's stable command-object boundary. */
 export class ComfyCubeCommandAdapter {
   readonly #document: Document;
-  readonly #canvas: CommandCanvas;
+  readonly #canvas: ComfyEditorCanvas;
   readonly #contexts: CubeEditorContextResolver;
   readonly #policy: CubeAffordancePolicy;
   readonly #controller: CubeHostAffordanceController;
@@ -68,7 +66,7 @@ export class ComfyCubeCommandAdapter {
   /** Bind semantic collaborators without importing Comfy's hashed frontend modules. */
   constructor(options: {
     document: Document;
-    canvas: CommandCanvas;
+    canvas: ComfyEditorCanvas;
     contexts: CubeEditorContextResolver;
     policy: CubeAffordancePolicy;
     controller: CubeHostAffordanceController;
@@ -145,7 +143,7 @@ export class ComfyCubeCommandAdapter {
         actionId: 'save-workflow',
         execute: (native, metadata) =>
           this.#isCubeRoot()
-            ? void this.#controller.saveActiveEditor(this.#currentGraph())
+            ? void this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas))
             : native(metadata),
       },
       {
@@ -175,7 +173,7 @@ export class ComfyCubeCommandAdapter {
         actionId: 'clear-container',
         execute: (native, metadata) =>
           this.#isCubeRoot()
-            ? void this.#controller.clearActiveCube(this.#currentGraph())
+            ? void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas))
             : native(metadata),
       },
     ];
@@ -198,7 +196,7 @@ export class ComfyCubeCommandAdapter {
     return this.#policy.decide(
       actionId,
       this.#selection(),
-      this.#contexts.resolveEditor(this.#currentGraph()),
+      this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     );
   }
 
@@ -207,14 +205,9 @@ export class ComfyCubeCommandAdapter {
     return this.#contexts.resolveSelection(this.#canvas.selectedItems);
   }
 
-  /** Read the graph currently displayed by either Comfy renderer. */
-  #currentGraph(): object | null {
-    return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
-  }
-
   /** Limit editor-command overrides to the root of a Cube definition. */
   #isCubeRoot(): boolean {
-    return this.#contexts.resolveEditor(this.#currentGraph())?.isCubeRoot === true;
+    return this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))?.isCubeRoot === true;
   }
 }
 

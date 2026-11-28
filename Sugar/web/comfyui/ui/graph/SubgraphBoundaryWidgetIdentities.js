@@ -14,13 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
+import { comfyNodeId } from './ComfyNodeIdentity.js';
 const SUBGRAPH_INPUT_NODE_ID = '-10';
 /** Index boundary-supplied widget names by their target node identity. */
 export function indexSubgraphBoundaryWidgetNames(subgraph) {
     const boundaryTargets = boundaryLinkTargets(subgraph.links);
     const indexed = new Map();
     for (const node of subgraph.nodes ?? []) {
-        const nodeId = graphIdKey(node.id);
+        const nodeId = graphIdKey(comfyNodeId(node));
         if (!nodeId)
             continue;
         const names = new Set();

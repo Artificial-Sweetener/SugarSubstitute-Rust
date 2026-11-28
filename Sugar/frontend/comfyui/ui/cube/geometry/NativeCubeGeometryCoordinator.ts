@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore renderer-safe internal layouts when a native Cube editor mounts. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../node/CubeNodeCatalog.js';
@@ -112,7 +114,7 @@ export class NativeCubeGeometryCoordinator {
     }
     if (!mounted) {
       this.#logger?.warn('SugarCubes native Cube geometry mount did not settle', {
-        cubeId: context.cube.id,
+        cubeId: comfyNodeId(context.cube),
         internalNodeCount: context.nodes.size,
       });
     }
@@ -155,7 +157,7 @@ export class NativeCubeGeometryCoordinator {
     if (!nodesChanged && !boundariesChanged) return;
     context.graph.setDirtyCanvas?.(true, true);
     this.#logger?.debug('SugarCubes native Cube geometry stabilized', {
-      cubeId: context.cube.id,
+      cubeId: comfyNodeId(context.cube),
       internalNodeCount: context.nodes.size,
     });
   }
@@ -163,17 +165,17 @@ export class NativeCubeGeometryCoordinator {
   /** Resolve the active Cube and its stable internal symbols. */
   #readCurrentContext(): NativeCubeGeometryContext | null {
     const current = this.#getCurrentGraph();
-    const cube = this.#nodes.list().find((candidate) => candidate.subgraph === current);
-    if (!cube || !readNativeCubeAuthoredLayout(cube.subgraph)) return null;
+    const cube = this.#nodes.list().find((candidate) => nativeNodeSubgraph(candidate) === current);
+    if (!cube || !readNativeCubeAuthoredLayout(nativeNodeSubgraph(cube))) return null;
     const nodes = new Map<string, ComfyNode>();
-    for (const node of nativeGraphNodes(cube.subgraph)) {
+    for (const node of nativeGraphNodes(nativeNodeSubgraph(cube))) {
       const symbol =
         isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
           ? node.properties.sugarcubes_symbol.trim()
           : '';
       if (symbol) nodes.set(symbol, node);
     }
-    return nodes.size ? { cube, graph: cube.subgraph, nodes } : null;
+    return nodes.size ? { cube, graph: nativeNodeSubgraph(cube), nodes } : null;
   }
 
   /** Reject callbacks that outlive navigation or a newer catalog generation. */

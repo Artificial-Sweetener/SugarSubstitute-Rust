@@ -23,6 +23,7 @@ import json
 import re
 import subprocess
 from collections import defaultdict
+from copy import copy
 from pathlib import Path
 
 from tools.compatibility.inventory import SUPPORT
@@ -40,7 +41,19 @@ def frontend_names(entry: str) -> set[str]:
     if entry.startswith(("host member ", "host adapter member ", "typed host member ")):
         match = re.search(r"(?:\.|\?\.)([A-Za-z_$][\w$]*)$", entry)
         return {match[1]} if match else set()
-    if entry.startswith(("dynamic member ", "native component ")):
+    if entry.startswith("host Vue mount landmark "):
+        return {entry.removeprefix("host Vue mount landmark ").strip("[]")}
+    if entry.startswith(
+        (
+            "dynamic member ",
+            "native component ",
+            "host private member ",
+            "host node attachment ",
+            "host node identity ",
+            "host graph hook ",
+            "host editor canvas ",
+        )
+    ):
         return {entry.rsplit(" ", 1)[-1]}
     if entry.startswith("bundle discovery "):
         name = entry.removeprefix("bundle discovery ").strip("'\u0022")
@@ -77,6 +90,7 @@ def source_symbols(
                         "@comfyorg/",
                         "@vue/",
                         "vue/",
+                        "pinia/",
                         "primevue/",
                         "@primevue/",
                         "reka-ui/",
@@ -99,6 +113,47 @@ def source_symbols(
                     "anchors": ", ".join(matched),
                 }
     return {key: sorted(paths) for key, paths in sorted(found.items())}, definitions
+
+
+def prompt_server_bindings(tree: ast.Module) -> dict[str, tuple[int, str]]:
+    """Identify the exported class and the live singleton writes independently of other methods."""
+    server = next(
+        (
+            node
+            for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "PromptServer"
+        ),
+        None,
+    )
+    if server is None:
+        return {}
+    declaration = copy(server)
+    declaration.body = [ast.Pass()]
+    header = ast.unparse(declaration).removesuffix("\n    pass")
+    bindings = {"PromptServer": (server.lineno, header)}
+    writes = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        if any(
+            isinstance(target, ast.Attribute)
+            and isinstance(target.value, ast.Name)
+            and target.value.id == "PromptServer"
+            and target.attr == "instance"
+            or isinstance(target, ast.Name)
+            and target.id == "instance"
+            and node in server.body
+            for target in targets
+        ):
+            writes.append((node.lineno, ast.unparse(node)))
+    if writes:
+        writes.sort()
+        bindings["PromptServer.instance"] = (
+            writes[0][0],
+            "\n".join(shape for _, shape in writes),
+        )
+    return bindings
 
 
 def python_definitions(
@@ -124,6 +179,11 @@ def python_definitions(
                 name = value.removeprefix("host directory getter ")
                 requested["folder_paths"].add(name)
                 consumers[f"folder_paths.{name}"].add(path)
+            elif value.startswith("host server binding "):
+                name = value.removeprefix("host server binding ")
+                qualified = "PromptServer.instance" if name == "instance" else name
+                requested["server"].add(qualified)
+                consumers[f"server.{qualified}"].add(path)
             elif value.startswith("host node registry "):
                 name = value.removeprefix("host node registry ")
                 requested["nodes"].add(name)
@@ -195,6 +255,17 @@ def python_definitions(
                 "sugarSources": sorted(consumers[f"{module}.{node.name}"]),
             }
 
+        if module == "server":
+            for name, (line, shape) in prompt_server_bindings(tree).items():
+                if name in attributes:
+                    qualified = f"server.{name}"
+                    signatures[qualified] = shape
+                    definitions[qualified] = {
+                        "file": source.relative_to(core).as_posix(),
+                        "line": line,
+                        "sha256": hashlib.sha256(shape.encode()).hexdigest(),
+                        "sugarSources": sorted(consumers[qualified]),
+                    }
         if module == "comfy.cli_args":
             for cli_node in ast.walk(tree):
                 if (
@@ -319,6 +390,8 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
                 if (
                     entry.startswith(
                         (
+                            "host private member ",
+                            "host Vue mount landmark ",
                             "native component ",
                             "bundle discovery ",
                             "host selector or token ",

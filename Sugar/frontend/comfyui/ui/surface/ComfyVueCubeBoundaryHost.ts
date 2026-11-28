@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position graph-owned Nodes 2.0 slots on animated Cube boundary gutters. */
 
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { CubePortPresentationController } from '../cube/connection/CubePortPresentationController.js';
 import {
@@ -327,7 +328,7 @@ export class ComfyVueCubeBoundaryHost {
 
 /** Degrade safely when a host replaces a Cube node during native reconciliation. */
 function resolveNativeCubeExternalInterface(node: ComfyNode) {
-  const subgraph = node.subgraph;
+  const subgraph = nativeNodeSubgraph(node);
   if (!isCubeExternalInterfaceNode(subgraph)) return null;
   return resolveCubeExternalInterface({
     ...(node.inputs ? { inputs: node.inputs } : {}),

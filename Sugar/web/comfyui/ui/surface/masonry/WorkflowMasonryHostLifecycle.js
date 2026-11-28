@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
@@ -238,7 +255,10 @@ export class WorkflowMasonryHostLifecycle {
         this.#unsubscribeCards ??=
             this.#options.getCardState()?.subscribe(this.#onCardsChanged) ?? null;
         const graph = this.#options.app?.graph;
-        const candidates = [graph, ...this.#options.getCubes().map((cube) => cube.subgraph)];
+        const candidates = [
+            graph,
+            ...this.#options.getCubes().map((cube) => nativeNodeSubgraph(cube)),
+        ];
         const graphs = new Set(candidates.filter(isObservableGraph));
         for (const [observed, observer] of this.#graphs) {
             if (graphs.has(observed))
@@ -302,7 +322,7 @@ export class WorkflowMasonryHostLifecycle {
             this.#options.reportError(new Error('Comfy Cube editor navigation is unavailable.'));
             return;
         }
-        openSubgraph.call(canvas, cube.subgraph, cube);
+        openSubgraph.call(canvas, nativeNodeSubgraph(cube), cube);
     }
 }
 /** Narrow dynamic host graph methods before passing them to the native observer adapter. */

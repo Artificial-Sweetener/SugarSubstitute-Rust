@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project embedded Nodes 1.0 node-local DOM affordances onto Cube-face cards. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { CubeCanvasCard, CubeCanvasLayout } from './CubeCanvasLayout.js';
 import { mountLiteGraphCanvasOverlay } from './ComfyLiteGraphCanvasOverlay.js';
@@ -149,7 +150,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
       });
     } catch (error: unknown) {
       this.#logger?.warn('SugarCubes could not expose Cube-face projection geometry.', {
-        nodeId: node.id,
+        nodeId: comfyNodeId(node),
         error,
       });
       return null;

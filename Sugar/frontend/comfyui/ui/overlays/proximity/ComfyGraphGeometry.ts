@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 import type { Vec2 } from '../../types/common.js';
 import type {
@@ -67,7 +68,7 @@ export class ComfyGraphGeometry {
       }
     } catch (error: unknown) {
       this.#logger.warn('SugarCubes failed to read a Cube boundary position.', {
-        nodeId: node.id,
+        nodeId: comfyNodeId(node),
         slot,
         direction: isOutput ? 'output' : 'input',
         error,

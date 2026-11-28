@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtyTracker.js`.
  */
+import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphGroups, getGraphNodes } from './GraphQuery.js';
 import { buildIdLookup, resolveInstanceAnchorFromNodes } from './DirtySnapshotter.js';
 import { computeCosmeticHash, computeImplementationHash, computeSurfaceHash, computeSurfaceValuesHash, } from './DirtyHasher.js';
@@ -114,8 +115,8 @@ export class DirtyTracker {
             const definitionKey = resolveDefinitionKey(metadata);
             const localGroup = this.resolveGroupSnapshotForLocalHash(group, definitionKey);
             const nodeById = new Map(getGraphNodes(graph)
-                .filter((node) => node?.id != null)
-                .map((node) => [String(node.id), node]));
+                .filter((node) => optionalComfyNodeId(node) != null)
+                .map((node) => [String(comfyNodeId(node)), node]));
             const ids = new Set([...nodeIds.map(String), ...markerIds.map(String)]);
             const anchor = resolveInstanceAnchorFromNodes(nodeById, ids);
             const { lookup: idLookup, missing: missingSymbols } = buildIdLookup(nodeById, ids);
@@ -233,8 +234,8 @@ export class DirtyTracker {
             const markerIds = readMarkerIds(metadata.markers);
             const ids = new Set([...nodeIds.map(String), ...markerIds.map(String)]);
             const nodeById = new Map(getGraphNodes(graph)
-                .filter((node) => node?.id != null)
-                .map((node) => [String(node.id), node]));
+                .filter((node) => optionalComfyNodeId(node) != null)
+                .map((node) => [String(comfyNodeId(node)), node]));
             const anchor = resolveInstanceAnchorFromNodes(nodeById, ids);
             const implementationCurrentHash = computeImplementationHash(graph, nodeIds, markerIds, anchor, readSurface(metadata.surface), {
                 useSymbols: false,
@@ -286,8 +287,8 @@ export class DirtyTracker {
             const markerIds = readMarkerIds(metadata.markers);
             const ids = new Set([...nodeIds.map(String), ...markerIds.map(String)]);
             const nodeById = new Map(getGraphNodes(graph)
-                .filter((node) => node?.id != null)
-                .map((node) => [String(node.id), node]));
+                .filter((node) => optionalComfyNodeId(node) != null)
+                .map((node) => [String(comfyNodeId(node)), node]));
             const anchor = resolveInstanceAnchorFromNodes(nodeById, ids);
             const implementationCurrentHash = computeImplementationHash(graph, nodeIds, markerIds, anchor, readSurface(metadata.surface), {
                 useSymbols: false,

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import {
   nativePromotedInputLinks,
   hasNativeGraphNodes,
@@ -69,11 +71,14 @@ export class ComfyNativeSeedControlAdapter {
       seen.add(value);
       if (hasNativeGraphNodes(value)) {
         for (const node of nativeGraphNodes(value)) {
-          if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+          if (
+            !isRecord(node) ||
+            (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
+          )
             continue;
-          this.#nodes.set(`${String(value.id)}:${String(node.id)}`, node);
-          if (value === app.graph) this.#nodes.set(String(node.id), node);
-          visit(node.subgraph);
+          this.#nodes.set(`${String(value.id)}:${String(comfyNodeId(node))}`, node);
+          if (value === app.graph) this.#nodes.set(String(comfyNodeId(node)), node);
+          visit(nativeNodeSubgraph(node));
         }
       }
       const definitions = nativeSubgraphDefinitions(value);
@@ -166,7 +171,7 @@ export function resolveNativeSeedOwner(
   if (!isRecord(widget)) return null;
   if (Array.isArray(widget.linkedWidgets) && widget.linkedWidgets.some(isComfySeedModeControl))
     return { node, widget };
-  const graph = isRecord(node.subgraph) ? node.subgraph : {};
+  const graph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : {};
   const inputNode = isRecord(graph.inputNode) ? graph.inputNode : {};
   const slot = Array.isArray(inputNode.slots)
     ? inputNode.slots.find((value: unknown) => isRecord(value) && value.name === name)
@@ -174,7 +179,7 @@ export function resolveNativeSeedOwner(
   for (const link of nativePromotedInputLinks(graph, slot)) {
     if (!isRecord(link) || !hasNativeGraphNodes(graph)) continue;
     const target = nativeGraphNodes(graph).find(
-      (value: unknown) => isRecord(value) && String(value.id) === String(link.target_id),
+      (value: unknown) => isRecord(value) && String(comfyNodeId(value)) === String(link.target_id),
     );
     if (!isRecord(target) || !Array.isArray(target.inputs) || typeof link.target_slot !== 'number')
       continue;

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native Cube output boundaries into Comfy's prompt-only history sink. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import { buildCubeOutputExecutionId } from './CubeOutputExecutionIdentity.js';
@@ -32,19 +34,19 @@ export class CubeOutputPromptAdapter {
             return payloadValue;
         const additions = new Map();
         for (const cube of this.#getCubes()) {
-            if (cube.id == null || cube.mode === 2 || cube.mode === 4)
+            if (comfyNodeId(cube) == null || cube.mode === 2 || cube.mode === 4)
                 continue;
             const identity = readExecutionIdentity(cube);
-            for (let slot = 0; slot < cube.subgraph.outputs.length; slot += 1) {
+            for (let slot = 0; slot < nativeNodeSubgraph(cube).outputs.length; slot += 1) {
                 const source = this.#boundaryResolver.resolveOutput(cube, slot);
                 if (!source) {
-                    throw new Error(`Cube '${String(cube.id)}' output ${String(slot)} has no executable source.`);
+                    throw new Error(`Cube '${String(comfyNodeId(cube))}' output ${String(slot)} has no executable source.`);
                 }
-                const executionId = buildCubeOutputExecutionId(cube.id, slot);
+                const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), slot);
                 if (executionId in payloadValue.output || additions.has(executionId)) {
                     throw new Error(`Cube output execution id '${executionId}' collides with a prompt node.`);
                 }
-                const output = cube.subgraph.outputs[slot];
+                const output = nativeNodeSubgraph(cube).outputs[slot];
                 additions.set(executionId, {
                     inputs: {
                         value: [String(source.nodeId), source.slot],
@@ -83,7 +85,7 @@ function readExecutionIdentity(cube) {
 function requireString(value, field, cube) {
     const result = readString(value);
     if (!result) {
-        throw new TypeError(`Cube '${String(cube.id)}' is missing required '${field}' metadata.`);
+        throw new TypeError(`Cube '${String(comfyNodeId(cube))}' is missing required '${field}' metadata.`);
     }
     return result;
 }

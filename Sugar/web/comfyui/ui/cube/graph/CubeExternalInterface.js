@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Determine which authored native-subgraph boundaries are public Cube ports. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 /**
  * Surface only boundaries that are connected to authored content.
  *
@@ -22,7 +23,7 @@
  * them. Older host shapes without inspectable boundary slots retain all ports.
  */
 export function resolveCubeExternalInterface(node) {
-    const graph = node.subgraph;
+    const graph = nativeNodeSubgraph(node);
     const draft = node.properties?.sugarcubes_kind === 'cube_draft' ||
         node.properties?.sugarcubes_cube?.kind === 'draft' ||
         graph.extra?.sugarcubes_kind === 'cube_draft' ||

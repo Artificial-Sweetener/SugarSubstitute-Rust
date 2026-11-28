@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Guard native structural mutations at graph-instance boundaries. */
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
@@ -36,7 +37,7 @@ export class CubeStructuralOperationGuard {
     refresh() {
         this.#guardGraphTree(this.#rootGraph);
         for (const node of this.#nodes.list())
-            this.#guardGraphTree(node.subgraph);
+            this.#guardGraphTree(nativeNodeSubgraph(node));
     }
     /** Restore host methods when the graph-bound Cube runtime is replaced. */
     dispose() {
@@ -60,9 +61,9 @@ export class CubeStructuralOperationGuard {
         if (!hasNativeGraphNodes(graph))
             return;
         for (const node of nativeGraphNodes(graph)) {
-            if (!isRecord(node) || !isRecord(node.subgraph))
+            if (!isRecord(node) || !hasNativeNodeSubgraph(node))
                 continue;
-            this.#guardGraphTree(node.subgraph, visited);
+            this.#guardGraphTree(nativeNodeSubgraph(node), visited);
         }
     }
     /** Wrap semantic graph operations while preserving ordinary Subgraph behavior verbatim. */

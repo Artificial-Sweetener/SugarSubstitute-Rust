@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
@@ -254,7 +255,7 @@ export class ComfyLiteGraphCubeNodeHost {
         this.#logger.debug(
           'SugarCubes remounted a Nodes 1 Cube face after host hook replacement.',
           {
-            nodeId: node.id,
+            nodeId: comfyNodeId(node),
           },
         );
         this.#abandonLostHooks(node);
@@ -324,7 +325,7 @@ export class ComfyLiteGraphCubeNodeHost {
     drawNode.drawSlots = installedDrawSlots;
     drawNode.title_buttons = installedTitleButtons;
     this.#hooks.set(node, hooks);
-    this.#logger.debug('SugarCubes mounted a Nodes 1 Cube face.', { nodeId: node.id });
+    this.#logger.debug('SugarCubes mounted a Nodes 1 Cube face.', { nodeId: comfyNodeId(node) });
   }
 
   /** Restore one node's original generic subgraph presentation hooks. */

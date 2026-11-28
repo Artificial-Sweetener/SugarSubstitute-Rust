@@ -215,7 +215,21 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "connection.getLink(0);\n"
         "read(root, 'imgs');\n"
         "const { getLink: graphLookup } = root;\n"
-        "const { getLink: sugarLookup } = connection;\n",
+        "const { getLink: sugarLookup } = connection;\n"
+        "interface ComfyNode { id?: string | number; subgraph?: unknown }\n"
+        "interface Wrapper extends ComfyNode { title: string }\n"
+        "declare const wrapper: Wrapper;\n"
+        "read(wrapper, 'subgraph');\n"
+        "const { subgraph } = wrapper;\n"
+        "declare const internal: {subgraph: string};\n"
+        "internal.subgraph;\n"
+        "interface ComfyEditorCanvas { subgraph?: object; graph?: object }\n"
+        "declare const canvas: ComfyEditorCanvas;\n"
+        "canvas['subgraph'] ?? canvas.graph;\n"
+        "read(wrapper, 'id');\n"
+        "const { id: nodeId } = wrapper;\n"
+        "declare const note: {id: string};\n"
+        "note.id;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -244,6 +258,21 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
     assert {
         item["line"] for item in json.loads(result) if item["kind"] == "host graph hook"
     } == {14, 15, 16, 21}
+    assert {
+        item["line"]
+        for item in json.loads(result)
+        if item["kind"] == "host node attachment"
+    } == {26, 27}
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host editor canvas"
+    } == {(32, "subgraph"), (32, "graph")}
+    assert {
+        item["line"]
+        for item in json.loads(result)
+        if item["kind"] == "host node identity"
+    } == {33, 34}
 
 
 def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:

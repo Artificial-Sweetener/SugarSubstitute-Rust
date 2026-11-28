@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink } from '../graph/GraphQuery.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
 import { cubeFaceNodeAllowsActivationControl, inferCubeFaceTransformSignals, isHardHiddenCubeFaceNode, } from './CubeFaceNodeSemantics.js';
@@ -28,7 +29,7 @@ export function resolveCubeFaceCardPresentation(nodes, state, graph, additionalC
     nodes.forEach((node, index) => {
         if (isHardHiddenCubeFaceNode(node))
             return;
-        const id = String(node.id ?? index);
+        const id = String(comfyNodeId(node) ?? index);
         const persisted = state.cards[id];
         const reveal = resolveCubeFaceRevealDecision(node, persisted);
         const showActivationControl = cubeFaceNodeAllowsActivationControl(node) &&
@@ -114,7 +115,7 @@ export function orderNodesUpstreamFirst(nodes, graph, additionalEdges = []) {
 }
 /** Return a stable string identifier even when a host node has not received an id yet. */
 function nodeId(node, index) {
-    return String(node.id ?? index);
+    return String(comfyNodeId(node) ?? index);
 }
 /** Return source node identifiers for every resolvable incoming connection on one node. */
 export function linkedOriginNodeIds(node, graph) {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 /** Own the DOM movement signal that LiteGraph canvas callbacks do not receive. */
@@ -118,7 +119,7 @@ function findNode(graph, nodeId) {
         if (node && typeof node === 'object')
             return node;
     }
-    return getGraphNodes(graph).find((node) => String(node.id) === String(nodeId)) ?? null;
+    return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(nodeId)) ?? null;
 }
 /** Normalize external vector values into a stable comparison record. */
 function readGeometry(node) {

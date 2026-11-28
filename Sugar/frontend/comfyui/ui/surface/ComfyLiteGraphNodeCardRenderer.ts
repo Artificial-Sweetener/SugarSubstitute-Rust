@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 
+import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeCardMount, NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
 import type {
@@ -292,7 +293,7 @@ function readTitleBoxHeight(options: unknown): number {
 /** Identify Comfy subgraph nodes across host versions before suppressing their workflow glyph. */
 function hasSubgraphTitleBox(node: LegacyPresentationNode): boolean {
   if (node.isSubgraphNode?.()) return true;
-  if ('subgraph' in node) return true;
+  if (hasNativeSubgraphProperty(node)) return true;
   if (
     node.title_buttons?.some(
       (button) =>

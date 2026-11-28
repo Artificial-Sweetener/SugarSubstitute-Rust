@@ -16,13 +16,8 @@
 /**
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
+import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
-/**
- * Return a live node id as the string form used by instance metadata.
- */
-function readNodeId(node) {
-    return node?.id != null ? String(node.id) : '';
-}
 /**
  * Return the persisted SugarCubes symbol assigned to a live node.
  */
@@ -120,7 +115,7 @@ function inferMissingSymbolNode(nodes, symbol, controls) {
 export function buildSurfaceNodesBySymbol(graph, nodeIds, surface) {
     const nodeIdSet = new Set((Array.isArray(nodeIds) ? nodeIds : []).map((value) => String(value)));
     const nodes = getGraphNodes(graph).filter((node) => {
-        const nodeId = readNodeId(node);
+        const nodeId = liveNodeIdText(node);
         return nodeId && nodeIdSet.has(nodeId);
     });
     const nodesBySymbol = new Map();

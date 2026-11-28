@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
+import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
 /** Return the backing value without copying it or invoking graph serialization. */
@@ -141,7 +142,7 @@ function collectLinksFromSlots(graph) {
     }
     const inputsByLinkId = new Map();
     for (const node of nodes) {
-        if (node?.id == null || !Array.isArray(node.inputs)) {
+        if (node == null || !hasComfyNodeId(node) || !Array.isArray(node.inputs)) {
             continue;
         }
         for (let slotIndex = 0; slotIndex < node.inputs.length; slotIndex += 1) {
@@ -154,7 +155,7 @@ function collectLinksFromSlots(graph) {
                 inputsByLinkId.set(key, []);
             }
             inputsByLinkId.get(key)?.push({
-                target_id: node.id,
+                target_id: comfyNodeId(node),
                 target_slot: slotIndex,
                 type: input?.type ?? null,
             });
@@ -162,7 +163,7 @@ function collectLinksFromSlots(graph) {
     }
     const linksById = new Map();
     for (const node of nodes) {
-        if (node?.id == null || !Array.isArray(node.outputs)) {
+        if (node == null || !hasComfyNodeId(node) || !Array.isArray(node.outputs)) {
             continue;
         }
         for (let slotIndex = 0; slotIndex < node.outputs.length; slotIndex += 1) {
@@ -179,14 +180,14 @@ function collectLinksFromSlots(graph) {
                 }
                 const existing = linksById.get(key) ?? {
                     id: coerceLinkId(linkId),
-                    origin_id: node.id,
+                    origin_id: comfyNodeId(node),
                     origin_slot: slotIndex,
                     target_id: null,
                     target_slot: null,
                     type: output?.type ?? null,
                 };
                 if (existing.origin_id == null) {
-                    existing.origin_id = node.id;
+                    existing.origin_id = comfyNodeId(node);
                 }
                 if (existing.origin_slot == null) {
                     existing.origin_slot = slotIndex;

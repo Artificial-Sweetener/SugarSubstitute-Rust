@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { CubePlacementService, PlacedCube } from '../cube/CubePlacementService.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
 import type { ImportPayload } from '../import/PlacementPayload.js';
@@ -158,7 +159,7 @@ function refuseUnavailableNodes(cubes: Iterable<MaterializedCube>): void {
   for (const cube of cubes) {
     const missing = cube.placed.unavailableNodeTypes ?? [];
     if (missing.length === 0) continue;
-    const title = String(cube.placed.node.title ?? cube.placed.node.id);
+    const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
     const more = missing.length > SHOWN ? ` and ${missing.length - SHOWN} more` : '';
     const packs = readNodePackRequirements(cube.payload);
     problems.push(
@@ -205,7 +206,7 @@ function canonicalBoundarySlot(
   direction: 'input' | 'output',
   name: string,
 ): number {
-  const title = String(cube.placed.node.title ?? cube.placed.node.id);
+  const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
   const nativeBoundaries =
     direction === 'input' ? cube.placed.subgraph.inputs : cube.placed.subgraph.outputs;
   const contract = readCubeBoundaryDefinitions(cube.payload.boundaries);

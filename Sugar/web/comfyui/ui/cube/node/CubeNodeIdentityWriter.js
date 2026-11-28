@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write save identity changes to graph-owned Cube nodes. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { requireCubeIdentity } from './ComfyCubeNodeFactory.js';
 import { writeCubeDefinitionIdentity } from './CubeDefinitionIdentityWriter.js';
 /** Update exactly the native Cube nodes identified by instance id. */
@@ -27,7 +28,7 @@ export function updateCubeNodeIdentityForIds(catalog, instanceIds, updates) {
         const identity = requireCubeIdentity(node);
         const metadata = applyUpdates(identity, updates);
         replaceRecord(identity, metadata);
-        writeCubeDefinitionIdentity(node.subgraph, 'cube', metadata);
+        writeCubeDefinitionIdentity(nativeNodeSubgraph(node), 'cube', metadata);
         if (updates.defaultAlias)
             node.title = updates.defaultAlias;
         catalog.changed(node);

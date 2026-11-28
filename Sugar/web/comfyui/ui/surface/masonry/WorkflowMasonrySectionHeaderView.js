@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose Cube identity and shared section actions on the masonry surface. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeIdentityPresentation } from '../../cube/CubeIdentityPresentation.js';
 import { ComfyCubeCardVisibilityToolboxPresenter } from '../../affordance/ComfyCubeCardVisibilityToolboxPresenter.js';
@@ -97,7 +98,7 @@ export class WorkflowMasonrySectionHeaderView {
             ? resolveCubeIdentityPresentation({
                 metadata: requireCubeIdentity(cube),
                 instanceTitle: section.label,
-                fallbackDefinitionTitle: cube.subgraph.name,
+                fallbackDefinitionTitle: nativeNodeSubgraph(cube).name,
             })
             : null;
         const signature = JSON.stringify([section.label, identity?.instanceModelTitle]);

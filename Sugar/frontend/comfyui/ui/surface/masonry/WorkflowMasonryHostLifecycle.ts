@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
@@ -312,7 +313,10 @@ export class WorkflowMasonryHostLifecycle {
     this.#unsubscribeCards ??=
       this.#options.getCardState()?.subscribe(this.#onCardsChanged) ?? null;
     const graph = this.#options.app?.graph;
-    const candidates: unknown[] = [graph, ...this.#options.getCubes().map((cube) => cube.subgraph)];
+    const candidates: unknown[] = [
+      graph,
+      ...this.#options.getCubes().map((cube) => nativeNodeSubgraph(cube)),
+    ];
     const graphs = new Set(candidates.filter(isObservableGraph));
     for (const [observed, observer] of this.#graphs) {
       if (graphs.has(observed)) continue;
@@ -379,7 +383,7 @@ export class WorkflowMasonryHostLifecycle {
       this.#options.reportError(new Error('Comfy Cube editor navigation is unavailable.'));
       return;
     }
-    openSubgraph.call(canvas, cube.subgraph, cube);
+    openSubgraph.call(canvas, nativeNodeSubgraph(cube), cube);
   }
 }
 

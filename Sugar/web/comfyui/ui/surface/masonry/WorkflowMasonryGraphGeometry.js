@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 /** Read actual loose-node and exposed Cube-face bounds in one shared screen coordinate space. */
@@ -47,7 +48,7 @@ export function workflowMasonryGraphCards(container, sections) {
     ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]));
     const cards = new Map();
     for (const section of sections) {
-        const cubeRoot = section.cube ? roots.get(String(section.cube.id)) : undefined;
+        const cubeRoot = section.cube ? roots.get(String(comfyNodeId(section.cube))) : undefined;
         const faceCards = new Map([...(cubeRoot?.querySelectorAll('[data-cube-node-id]') ?? [])].map((element) => [
             element.dataset.cubeNodeId,
             element,
@@ -56,8 +57,8 @@ export function workflowMasonryGraphCards(container, sections) {
             if (!card.visible)
                 continue;
             const element = section.cube
-                ? faceCards.get(String(card.node.id))
-                : roots.get(String(card.node.id));
+                ? faceCards.get(String(comfyNodeId(card.node)))
+                : roots.get(String(comfyNodeId(card.node)));
             if (!element)
                 continue;
             cards.set(card.id, element);

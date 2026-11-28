@@ -1,3 +1,28 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/**
+ * The root workflow's Cube chain, read from and written to the Comfy graph itself.
+ *
+ * Every surface that shows or changes the stack goes through here: masonry and the stack rail,
+ * the Cube arrows, dragging, the add button, the Add cubes dialog and duplicating. The order is
+ * read from the graph each time it is asked for, so wiring a Cube differently on the graph
+ * changes the stack, and a stack change edits the graph at once.
+ */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { resolveGraphLink } from '../../graph/GraphQuery.js';
 import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
@@ -157,10 +182,10 @@ export class CubeChainService {
     /** Plan the wiring a new order needs among the Cubes already in the workflow. */
     #rewire(current, requested) {
         const nodes = this.#options.nodes.list();
-        const byNodeId = new Map(nodes.map((node) => [String(node.id), node]));
+        const byNodeId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
         const cubes = nodes.map((node) => ({
             instanceId: readInstanceId(node),
-            title: node.title?.trim() || node.subgraph?.name || 'A Cube',
+            title: node.title?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
             inputs: (node.inputs ?? []).map((input, slot) => ({
                 slot,
                 name: String(input.name ?? ''),

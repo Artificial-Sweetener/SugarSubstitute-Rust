@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
 
+import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
 import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
@@ -377,7 +378,7 @@ function snapshotNode(
     ? stripSugarcubesProperties(node.properties)
     : node.properties;
   return {
-    id: String(snapshotId || node.id),
+    id: String(snapshotId || comfyNodeId(node)),
     type: node.type || '',
     title: typeof node.title === 'string' ? node.title : '',
     mode: normalizeExecutionMode(node.mode),
@@ -520,8 +521,8 @@ export function snapshotInstance(
   }
   const nodeById = new Map(
     getGraphNodes(graph)
-      .filter((node) => node?.id != null)
-      .map((node) => [String(node.id), node]),
+      .filter((node) => optionalComfyNodeId(node) != null)
+      .map((node) => [String(comfyNodeId(node)), node]),
   );
   const nodes: NodeSnapshot[] = [];
   const idLookup = options.idLookup instanceof Map ? options.idLookup : null;

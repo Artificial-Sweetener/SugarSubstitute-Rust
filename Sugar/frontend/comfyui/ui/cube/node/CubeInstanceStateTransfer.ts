@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
@@ -59,10 +61,10 @@ function transferSurfaceState(
   const sourceState = parseCubeSurfaceState(requireCubeSurface(source));
   const targetState = parseCubeSurfaceState(requireCubeSurface(target));
   const sourceSymbolById = new Map(
-    [...sourceBySymbol].map(([symbol, node]) => [String(node.id), symbol]),
+    [...sourceBySymbol].map(([symbol, node]) => [String(comfyNodeId(node)), symbol]),
   );
   const targetIdBySymbol = new Map(
-    [...targetBySymbol].map(([symbol, node]) => [symbol, String(node.id)]),
+    [...targetBySymbol].map(([symbol, node]) => [symbol, String(comfyNodeId(node))]),
   );
   const cards = { ...targetState.cards };
   for (const [sourceId, card] of Object.entries(sourceState.cards)) {
@@ -97,7 +99,7 @@ function transferSurfaceState(
 /** Index internal nodes by their durable Cube symbol. */
 function indexNodesBySymbol(node: CubeNode): Map<string, NativeGraphNode> {
   const indexed = new Map<string, NativeGraphNode>();
-  for (const internal of nativeGraphNodes(node.subgraph)) {
+  for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
     const symbol = isRecord(internal.properties)
       ? readString(internal.properties.sugarcubes_symbol)
       : '';

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 /** Reserve two masonry columns for the one semantic prompt card in a responsive row. */
@@ -107,7 +108,7 @@ function resolveDownstreamPromptRole(node) {
 }
 /** Build a stable id lookup for the active Cube subgraph. */
 function graphNodes(graph) {
-    return new Map((preferredGraphNodes(graph) ?? []).map((node) => [String(node.id ?? ''), node]));
+    return new Map((preferredGraphNodes(graph) ?? []).map((node) => [comfyNodeIdText(node), node]));
 }
 /** Yield graph links originating at one node regardless of Comfy's link collection shape. */
 function outgoingLinks(graph, node) {

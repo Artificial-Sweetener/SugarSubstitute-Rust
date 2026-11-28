@@ -31,7 +31,7 @@ from report import (
     summarize,
 )
 from releases import CORE, resolve
-from members import changed_members
+from members import change_sites, changed_members
 
 
 class FailureEvidence(unittest.TestCase):
@@ -78,6 +78,31 @@ class FailureEvidence(unittest.TestCase):
                     }
                 ],
             )
+
+    def test_native_members_report_the_owner_specific_to_each_receiver(self) -> None:
+        inventory = {
+            "node.ts": ["host node attachment subgraph", "host node identity id"],
+            "canvas.ts": ["host editor canvas subgraph"],
+            "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
+        }
+        sites = {
+            (path, entry): [17]
+            for path, entries in inventory.items()
+            for entry in entries
+        }
+        for receiver, member, expected in (
+            ("node", "subgraph", "node.ts"),
+            ("canvas", "subgraph", "canvas.ts"),
+            ("graph", "getLink", "graph.ts"),
+            ("node", "id", "node.ts"),
+            ("graph", "id", "graph.ts"),
+        ):
+            with self.subTest(receiver=receiver, member=member):
+                evidence = change_sites(receiver, member, inventory, sites)
+                self.assertEqual(
+                    [(item["source"], item["lines"]) for item in evidence],
+                    [(expected, [17])],
+                )
 
     def test_missing_element_names_both_expectation_and_selector(self) -> None:
         message = (

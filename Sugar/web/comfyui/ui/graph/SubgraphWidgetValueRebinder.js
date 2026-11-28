@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
+import { comfyNodeIdText, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { cloneWidgetValue, isSerializedWidget, readCurrentWidgetValue, } from './WidgetValueSerialization.js';
 import { indexSubgraphBoundaryWidgetNames } from './SubgraphBoundaryWidgetIdentities.js';
 import { isComfySeedModeControl, isSeedMode } from './ComfySeedMode.js';
@@ -37,7 +38,7 @@ export function rebindSubgraphWidgetValues(subgraph, createNode, options = { una
             throw new Error(`Node type '${node.type || node.class_type}' is unavailable.`);
         }
         const liveWidgets = Array.isArray(liveNode.widgets) ? liveNode.widgets : [];
-        const boundaryNames = boundaryNamesByNode.get(String(node.id ?? '')) ?? new Set();
+        const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set();
         const persistedByName = decodeSerializedWidgetValues(node, liveWidgets, boundaryNames, options.historicalWidgetNames?.(node) ?? null, options.unidentifiedValues ?? 'error');
         node.widgets_values = rebuildWidgetValues(liveWidgets, persistedByName, (name) => options.ownedValue?.(node, name) ?? false);
     }
@@ -65,7 +66,8 @@ function decodeSerializedWidgetValues(node, liveWidgets, includedLinkedNames, hi
     if (unidentifiedValues === 'discard' && candidates[0]) {
         return decodeNamedWidgetValues(node, liveWidgets, candidates[0], persisted, 'discard');
     }
-    throw firstError ?? new Error(`Serialized node '${node?.id ?? ''}' has no widget identities.`);
+    throw (firstError ??
+        new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has no widget identities.`));
 }
 /** Decode one candidate widget order and require complete positional consumption. */
 function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifiedValues) {
@@ -74,7 +76,7 @@ function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifi
     let companionValuesRemaining = Math.max(0, persisted.length - names.length);
     for (const name of names) {
         if (valueIndex >= persisted.length) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' is missing widget value '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' is missing widget value '${name}'.`);
         }
         values.set(name, persisted[valueIndex]);
         valueIndex += 1;
@@ -92,7 +94,7 @@ function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifi
         }
     }
     if (valueIndex !== persisted.length && unidentifiedValues === 'error') {
-        throw new Error(`Serialized node '${node?.id ?? ''}' has positional widget values without stable names.`);
+        throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has positional widget values without stable names.`);
     }
     return values;
 }
@@ -141,7 +143,7 @@ function readSerializedInputWidgetNames(node) {
             continue;
         }
         if (names.includes(name)) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
         names.push(name);
     }
@@ -164,7 +166,7 @@ function uniqueWidgetNames(node, rawNames) {
         if (!name)
             continue;
         if (names.includes(name)) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
         names.push(name);
     }

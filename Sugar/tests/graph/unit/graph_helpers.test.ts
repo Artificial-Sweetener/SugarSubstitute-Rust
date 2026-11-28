@@ -13,6 +13,15 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import {
+  comfyNodeId,
+  comfyNodeIdText,
+  hasComfyNodeIdProperty,
+  liveNodeIdText,
+  optionalComfyNodeId,
+  setComfyNodeId,
+} from '../../../frontend/comfyui/ui/graph/ComfyNodeIdentity.js';
+import { buildSurfaceNodesBySymbol } from '../../../frontend/comfyui/ui/graph/SurfaceNodeResolver.js';
 import { describe, expect, test } from '@jest/globals';
 import {
   getGraphGroups,
@@ -103,6 +112,38 @@ describe('graph helpers', () => {
     expect(reads).toEqual([]);
     expect(snapshotGroup(group, true)).toMatchObject({ pos: [12, -4], size: [60, 38] });
     expect(reads).toEqual(['pos', 'size']);
+  });
+
+  test('raw node identity, card keys and live layout keys retain their distinct native reads', () => {
+    let reads = 0;
+    const node = {
+      get id() {
+        return reads++ === 0 ? 0 : 'mounted';
+      },
+      properties: { sugarcubes_symbol: 'surface' },
+    };
+    expect(comfyNodeId(node)).toBe(0);
+    reads = 0;
+    expect(comfyNodeIdText(node)).toBe('0');
+    expect(reads).toBe(1);
+    reads = 0;
+    expect(buildSurfaceNodesBySymbol({ nodes: [node] }, ['mounted'], null).get('surface')).toBe(
+      node,
+    );
+    expect(reads).toBe(2);
+    expect(liveNodeIdText(null)).toBe('');
+    expect(optionalComfyNodeId(undefined)).toBeUndefined();
+    expect(hasComfyNodeIdProperty({})).toBe(false);
+    expect(hasComfyNodeIdProperty(Object.create({ id: undefined }) as object)).toBe(true);
+    const assignments: Array<string | number> = [];
+    const attached = {
+      set id(value: string | number) {
+        assignments.push(value);
+      },
+    };
+    setComfyNodeId(attached, '00');
+    setComfyNodeId(attached, 0);
+    expect(assignments).toEqual(['00', 0]);
   });
 
   test('group resizing preserves host buffer references and updates each coordinate', () => {

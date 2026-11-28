@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give each Cube exclusive native definitions so editable values have one instance owner. */
+import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import { isRecord } from '../../types/common.js';
@@ -37,7 +38,7 @@ export class NativeCubeDefinitionOwnership {
         const assignments = [];
         const created = [];
         const visit = (node, owner) => {
-            const original = node.subgraph;
+            const original = nativeNodeSubgraph(node);
             if (!isNativeCubeSubgraph(original))
                 return;
             const previous = owners.get(original);
@@ -118,7 +119,7 @@ export class NativeCubeDefinitionOwnership {
     }
     /** Rebind native promoted slots after changing the definition while preserving external links. */
     #assign(node, definition) {
-        node.subgraph = definition;
+        setNativeNodeSubgraph(node, definition);
         node.type = definition.id;
         // Comfy publishes promoted binding refresh on SubgraphNode, but keeps slot rebinding internal.
         const rebind = Reflect.get(node, '_internalConfigureAfterSlots');

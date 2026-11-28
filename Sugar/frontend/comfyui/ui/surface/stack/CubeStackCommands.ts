@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose rail intent from the existing cart, canonical reorder and transient menu owners. */
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntime.js';
 import type { CubeIdentitySource } from '../../cube/CubeIdentityPresentation.js';
@@ -126,7 +127,7 @@ export function createCubeStackCommands(options: {
                 const name = await options.dialogs.promptText({
                   title: 'Rename Cube',
                   label: 'Name',
-                  initialValue: node.title ?? node.subgraph.name,
+                  initialValue: node.title ?? nativeNodeSubgraph(node).name,
                   confirmLabel: 'Rename',
                   normalizeValue: (value) => value.trim(),
                 });

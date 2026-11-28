@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { collectGraphLinks, getGraphNodes } from '../../graph/GraphQuery.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
-import { isRecord } from '../../types/common.js';
 import { isContextImageInput } from '../domain/InputContextSemantics.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import { inferDimensionFieldPair, } from '../domain/CanvasDimensionAuthority.js';
@@ -78,11 +79,13 @@ export class ComfyInputAssociationGraph {
         if (!scope || this.#invalid.has(graph))
             return { nodes: [], edges: [] };
         const nodes = getGraphNodes(graph);
-        const byId = new Map(nodes.filter((node) => validNodeId(node.id)).map((node) => [String(node.id), node]));
+        const byId = new Map(nodes
+            .filter((node) => validNodeId(comfyNodeId(node)))
+            .map((node) => [String(comfyNodeId(node)), node]));
         const spatialNodes = nodes.flatMap((node) => {
-            if (!validNodeId(node.id) || isRecord(node.subgraph))
+            if (!validNodeId(comfyNodeId(node)) || hasNativeNodeSubgraph(node))
                 return [];
-            const key = scope.prefix + String(node.id);
+            const key = scope.prefix + String(comfyNodeId(node));
             if (this.#paths.get(key) !== node)
                 return [];
             const linked = new Set((node.inputs ?? []).flatMap((input) => input.link !== null && input.link !== undefined ? [input.widget?.name ?? input.name] : []));
@@ -144,12 +147,12 @@ export class ComfyInputAssociationGraph {
             }
             this.#scopes.set(graph, { graph, parent, prefix });
             for (const node of getGraphNodes(graph)) {
-                if (!validNodeId(node.id))
+                if (!validNodeId(comfyNodeId(node)))
                     continue;
-                const path = prefix + String(node.id);
+                const path = prefix + String(comfyNodeId(node));
                 this.#paths.set(path, this.#paths.has(path) ? null : node);
-                if (isRecord(node.subgraph))
-                    visit(node.subgraph, graph, path + ':', new Set([...ancestors, graph]));
+                if (hasNativeNodeSubgraph(node))
+                    visit(nativeNodeSubgraph(node), graph, path + ':', new Set([...ancestors, graph]));
             }
         };
         if (root)
@@ -158,7 +161,8 @@ export class ComfyInputAssociationGraph {
             if (this.#invalid.has(scope.graph))
                 continue;
             for (const node of getGraphNodes(scope.graph)) {
-                if (!validNodeId(node.id) || this.#paths.get(scope.prefix + String(node.id)) !== node)
+                if (!validNodeId(comfyNodeId(node)) ||
+                    this.#paths.get(scope.prefix + String(comfyNodeId(node))) !== node)
                     continue;
                 for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
                     const key = this.key(node, loader.field);
@@ -173,7 +177,9 @@ export class ComfyInputAssociationGraph {
         const scope = this.#scopes.get(graph);
         if (!scope || this.#invalid.has(graph))
             return { endpoints: [], inputs: [] };
-        const nodes = getGraphNodes(graph), byId = new Map(nodes.filter((node) => validNodeId(node.id)).map((node) => [String(node.id), node]));
+        const nodes = getGraphNodes(graph), byId = new Map(nodes
+            .filter((node) => validNodeId(comfyNodeId(node)))
+            .map((node) => [String(comfyNodeId(node)), node]));
         const inputs = [];
         for (const link of collectGraphLinks(graph)) {
             const provider = byId.get(String(link.origin_id ?? link.origin)), consumer = byId.get(String(link.target_id ?? link.target));

@@ -14,9 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
+/** Use the displayed nested graph before the root and read each host getter only as needed. */
+export function displayedEditorGraph(canvas) {
+    return canvas.subgraph ?? canvas.graph ?? null;
+}
 /** Own graph traversal and operand classification for Cube-aware host integration. */
 export class CubeEditorContextResolver {
     #nodes;
@@ -29,7 +34,7 @@ export class CubeEditorContextResolver {
         if (!currentGraph)
             return null;
         for (const node of this.#nodes.list()) {
-            const path = findGraphPath(node.subgraph, currentGraph);
+            const path = findGraphPath(nativeNodeSubgraph(node), currentGraph);
             if (path)
                 return { node, path, isCubeRoot: path.length === 1 };
         }
@@ -60,9 +65,9 @@ function findGraphPath(graph, target, visited = new Set()) {
     if (!isRecord(graph) || !hasNativeGraphNodes(graph))
         return null;
     for (const node of nativeGraphNodes(graph)) {
-        if (!isNativeSubgraphNode(node) || !isRecord(node.subgraph))
+        if (!isNativeSubgraphNode(node) || !hasNativeNodeSubgraph(node))
             continue;
-        const nestedPath = findGraphPath(node.subgraph, target, visited);
+        const nestedPath = findGraphPath(nativeNodeSubgraph(node), target, visited);
         if (nestedPath)
             return [graph, ...nestedPath];
     }
@@ -83,5 +88,5 @@ function readGraphId(graph) {
 function isNativeSubgraphNode(value) {
     if (!isRecord(value) || typeof value.isSubgraphNode !== 'function')
         return false;
-    return value.isSubgraphNode.call(value) === true && isRecord(value.subgraph);
+    return value.isSubgraphNode.call(value) === true && hasNativeNodeSubgraph(value);
 }

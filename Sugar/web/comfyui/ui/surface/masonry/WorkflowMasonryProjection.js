@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project graph membership and reading order without changing workflow state. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { orderWorkflowNodes } from '../WorkflowNodeOrder.js';
@@ -28,17 +30,17 @@ export function projectWorkflowMasonry(graph, cubes, connections = [], cubeOrder
     for (const node of orderWorkflowNodes(graph, connections, cubeOrder)) {
         if (node.sugarcubesPresentationOnly === true)
             continue;
-        const id = String(node.id);
+        const id = String(comfyNodeId(node));
         const cube = cubeSet.has(node) ? cubes.find((candidate) => candidate === node) : undefined;
         if (cube) {
             loose = null;
             const identity = requireCubeIdentity(cube);
             sections.push({
-                id: `cube:${String(identity.instance_id ?? cube.id)}`,
+                id: `cube:${String(identity.instance_id ?? comfyNodeId(cube))}`,
                 label: cube.title?.trim() || 'SugarCube',
                 cube,
                 target: cube,
-                cards: orderedCards(nativeGraphNodes(cube.subgraph), cube.subgraph, `cube:${String(cube.id)}`, cube, cube),
+                cards: orderedCards(nativeGraphNodes(nativeNodeSubgraph(cube)), nativeNodeSubgraph(cube), `cube:${String(comfyNodeId(cube))}`, cube, cube),
             });
             continue;
         }

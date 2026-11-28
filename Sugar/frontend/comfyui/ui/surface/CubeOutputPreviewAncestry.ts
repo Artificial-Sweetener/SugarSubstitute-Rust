@@ -16,9 +16,10 @@
 
 /** Resolve upstream nodes that may publish a live preview for one Cube output. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
-import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 
 interface PreviewGraph {
@@ -31,12 +32,14 @@ export function upstreamPreviewLocatorLayers(
   outputNode: ComfyNode,
   locatorByNode: ReadonlyMap<ComfyNode, string>,
 ): readonly (readonly string[])[] {
-  const graph = findContainingGraph(cube.subgraph, outputNode);
+  const graph = findContainingGraph(nativeNodeSubgraph(cube), outputNode);
   if (!graph) return [];
-  const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(node.id), node]));
+  const nodesById = new Map(
+    nativeGraphNodes(graph).map((node) => [String(comfyNodeId(node)), node]),
+  );
   const links = buildLinkIndex(graph);
-  const visited = new Set<string>([String(outputNode.id)]);
-  let frontier = [String(outputNode.id)];
+  const visited = new Set<string>([String(comfyNodeId(outputNode))]);
+  let frontier = [String(comfyNodeId(outputNode))];
   const layers: string[][] = [];
 
   while (frontier.length > 0) {
@@ -63,7 +66,7 @@ export function upstreamPreviewLocatorLayers(
 function findContainingGraph(graph: PreviewGraph, target: ComfyNode): PreviewGraph | null {
   if (nativeGraphNodes(graph).includes(target)) return graph;
   for (const node of nativeGraphNodes(graph)) {
-    const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
+    const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
     if (!subgraph || !hasNativeGraphNodes(subgraph)) continue;
     const found = findContainingGraph(subgraph as unknown as PreviewGraph, target);
     if (found) return found;

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native graph and subgraph slots into transient proximity endpoints. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { ComfyGraphGeometry } from '../../overlays/proximity/ComfyGraphGeometry.js';
 import { isRecord } from '../../types/common.js';
@@ -40,7 +42,7 @@ export class NativeCubeProximityEndpointSource {
         const outputs = [];
         const inputs = [];
         for (const node of getGraphNodes(graph)) {
-            if (node.id == null || !isCubeNode(node))
+            if (comfyNodeId(node) == null || !isCubeNode(node))
                 continue;
             const identity = readEndpointIdentity(node);
             for (let slot = 0; slot < (node.outputs?.length ?? 0); slot += 1) {
@@ -52,8 +54,8 @@ export class NativeCubeProximityEndpointSource {
                     continue;
                 const slotName = readSlotName(output, slot, 'output');
                 outputs.push({
-                    key: `${String(node.id)}:output:${slot}`,
-                    endpointId: node.id,
+                    key: `${String(comfyNodeId(node))}:output:${slot}`,
+                    endpointId: comfyNodeId(node),
                     node,
                     slot,
                     cube: identity.cube,
@@ -75,8 +77,8 @@ export class NativeCubeProximityEndpointSource {
                     continue;
                 const slotName = readSlotName(input, slot, 'input');
                 inputs.push({
-                    key: `${String(node.id)}:input:${slot}`,
-                    endpointId: node.id,
+                    key: `${String(comfyNodeId(node))}:input:${slot}`,
+                    endpointId: comfyNodeId(node),
                     node,
                     slot,
                     cube: identity.cube,
@@ -123,8 +125,8 @@ function readEndpointIdentity(node) {
     const identity = requireCubeIdentity(node);
     const cube = readString(identity.cube_id) ??
         readString(identity.definition_id) ??
-        readString(node.subgraph.id);
-    const instanceId = readString(identity.instance_id) ?? String(node.id);
+        readString(nativeNodeSubgraph(node).id);
+    const instanceId = readString(identity.instance_id) ?? String(comfyNodeId(node));
     return { cube, instanceId };
 }
 /** Exclude slots already owned by ordinary persisted Comfy links. */

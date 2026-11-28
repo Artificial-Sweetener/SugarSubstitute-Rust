@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Initialize promoted widget stores after a native node receives its durable id. */
 
+import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { ComfyNode } from '../../types/graph.js';
 
@@ -25,7 +26,7 @@ export function initializePromotedWidgetIdentity(node: ComfyNode): void {
   }
   const configure = Reflect.get(node, 'configure');
   if (typeof configure !== 'function') {
-    throw new TypeError(`Subgraph node '${String(node.id ?? '')}' cannot initialize its widgets.`);
+    throw new TypeError(`Subgraph node '${comfyNodeIdText(node)}' cannot initialize its widgets.`);
   }
   configure.call(node, {} satisfies UnknownRecord);
 }

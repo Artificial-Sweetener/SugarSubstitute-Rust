@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Authorize and coordinate entry from a Cube surface into its definition editor. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 
 interface CubeEditorEntryControllerOptions {
@@ -52,7 +53,7 @@ export class CubeEditorEntryController {
     } catch (error: unknown) {
       this.#options.recoverSurface();
       this.#options.logger.error('SugarCubes could not open the Cube editor.', {
-        cubeNodeId: node.id,
+        cubeNodeId: comfyNodeId(node),
         error,
       });
     }

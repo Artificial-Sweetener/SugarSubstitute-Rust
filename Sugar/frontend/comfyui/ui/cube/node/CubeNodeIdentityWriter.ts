@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write save identity changes to graph-owned Cube nodes. */
 
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { requireCubeIdentity } from './ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from './CubeNodeCatalog.js';
@@ -45,7 +46,7 @@ export function updateCubeNodeIdentityForIds(
     const identity = requireCubeIdentity(node);
     const metadata = applyUpdates(identity, updates);
     replaceRecord(identity, metadata);
-    writeCubeDefinitionIdentity(node.subgraph, 'cube', metadata);
+    writeCubeDefinitionIdentity(nativeNodeSubgraph(node), 'cube', metadata);
     if (updates.defaultAlias) node.title = updates.defaultAlias;
     catalog.changed(node);
     updated += 1;

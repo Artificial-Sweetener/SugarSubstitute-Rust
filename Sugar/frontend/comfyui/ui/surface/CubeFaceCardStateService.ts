@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist shared card visibility and activation through native workflow history. */
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
 import {
   isCubeNode,
@@ -82,7 +84,7 @@ export class CubeFaceCardStateService {
 
   /** Return optional-card choices from the authoritative renderer-neutral policy. */
   list(target: CubeFaceCardTarget): CubeFaceCardMenuEntry[] {
-    const graph = isCubeNode(target) ? target.subgraph : target;
+    const graph = isCubeNode(target) ? nativeNodeSubgraph(target) : target;
     return resolveCubeFaceCardPresentation(cardNodes(target), readCubeFaceCardState(target), graph)
       .menuEntries;
   }
@@ -108,7 +110,7 @@ export class CubeFaceCardStateService {
     nodeId: string,
     change: (state: CubeSurfaceState, node: ComfyNode) => void,
   ): void {
-    const node = cardNodes(target).find((candidate) => String(candidate.id ?? '') === nodeId);
+    const node = cardNodes(target).find((candidate) => comfyNodeIdText(candidate) === nodeId);
     if (!node) return;
     const state = readCubeFaceCardState(target);
     this.#history.beforeChange?.();
@@ -131,6 +133,6 @@ export class CubeFaceCardStateService {
 /** Exclude Cube wrappers from the workflow's loose-card state. */
 function cardNodes(target: CubeFaceCardTarget): readonly ComfyNode[] {
   return isCubeNode(target)
-    ? nativeGraphNodes(target.subgraph)
+    ? nativeGraphNodes(nativeNodeSubgraph(target))
     : (preferredGraphNodes(target) ?? []).filter((node) => !isCubeNode(node));
 }

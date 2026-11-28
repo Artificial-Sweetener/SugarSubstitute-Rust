@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt missing-node container hints before Comfy surfaces them. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import { isRecord } from '../types/common.js';
@@ -30,7 +31,7 @@ export class CubeMissingNodeLabelAdapter {
 
   /** Replace only hints whose execution path begins at a known Cube instance. */
   adapt(missingNodes: readonly unknown[]): number {
-    const byNodeId = new Map(this.#nodes.list().map((node) => [String(node.id), node]));
+    const byNodeId = new Map(this.#nodes.list().map((node) => [String(comfyNodeId(node)), node]));
     let changed = 0;
     for (const entry of missingNodes) {
       if (!isRecord(entry)) continue;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live managed cube geometry without interpreting renderer policy. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { getGraphGroups, getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { AUTHORED_LAYOUT_KEY, readAuthoredLayoutBaseline, } from './AuthoredLayoutBaseline.js';
@@ -32,7 +33,7 @@ export function collectLiveGeometryInstances(graph) {
         const memberIds = readMemberIds(metadata);
         const nodes = new Map();
         for (const node of graphNodes) {
-            if (memberIds.size && !memberIds.has(String(node.id)))
+            if (memberIds.size && !memberIds.has(String(comfyNodeId(node))))
                 continue;
             const identity = isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
                 ? node.properties.sugarcubes_symbol.trim()

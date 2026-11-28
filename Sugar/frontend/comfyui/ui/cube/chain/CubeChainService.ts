@@ -21,6 +21,8 @@
  * read from the graph each time it is asked for, so wiring a Cube differently on the graph
  * changes the stack, and a stack change edits the graph at once.
  */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import type { ProximityMatch } from '../../overlays/proximity/ProximityModel.js';
 import { resolveGraphLink } from '../../graph/GraphQuery.js';
@@ -225,10 +227,10 @@ export class CubeChainService {
   /** Plan the wiring a new order needs among the Cubes already in the workflow. */
   #rewire(current: readonly string[], requested: readonly string[]): RewirePlan {
     const nodes = this.#options.nodes.list();
-    const byNodeId = new Map(nodes.map((node) => [String(node.id), node]));
+    const byNodeId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
     const cubes: RewireCube[] = nodes.map((node) => ({
       instanceId: readInstanceId(node),
-      title: node.title?.trim() || node.subgraph?.name || 'A Cube',
+      title: node.title?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
       inputs: (node.inputs ?? []).map((input, slot) => ({
         slot,
         name: String(input.name ?? ''),

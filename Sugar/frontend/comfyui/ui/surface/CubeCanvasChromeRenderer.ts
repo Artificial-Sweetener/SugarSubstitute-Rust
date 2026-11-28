@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Nodes 1.0 Cube header chrome with Comfy-owned icon primitives. */
 
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import {
   resolveCubeIdentityPresentation,
   type CubeIdentitySource,
@@ -78,8 +79,8 @@ export class CubeCanvasChromeRenderer {
     const metadata = requireCubeIdentity(node);
     const identity = resolveCubeIdentityPresentation({
       metadata,
-      instanceTitle: node.title?.trim() || node.subgraph.name,
-      fallbackDefinitionTitle: node.subgraph.name,
+      instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+      fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
       fallbackSource: this.#resolveIdentitySource(metadata),
     });
     context.fillStyle = item.headerColor;

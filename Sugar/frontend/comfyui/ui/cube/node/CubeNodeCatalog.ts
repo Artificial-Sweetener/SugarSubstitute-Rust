@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live native Cube nodes without owning their graph lifecycle. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeNode, requireCubeIdentity, type CubeNode } from './ComfyCubeNodeFactory.js';
 
@@ -130,7 +131,9 @@ export function readInstanceId(node: CubeNode): string {
   const value = requireCubeIdentity(node).instance_id;
   const instanceId = typeof value === 'string' ? value.trim() : '';
   if (!instanceId) {
-    throw new TypeError(`Cube node '${String(node.id)}' has no stable instance identity.`);
+    throw new TypeError(
+      `Cube node '${String(comfyNodeId(node))}' has no stable instance identity.`,
+    );
   }
   return instanceId;
 }

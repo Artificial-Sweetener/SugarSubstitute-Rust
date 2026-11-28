@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own decorative node-title icons within one projected native card header. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 import { resolveNodeCardIcon, type NodeCardIcon } from './NodeCardIconPolicy.js';
 
@@ -60,7 +61,7 @@ export class NodeCardIconHost {
         (candidate) =>
           candidate.closest('[data-cube-node-id], [data-masonry-card]') === this.#cell &&
           candidate.closest('[data-testid^="node-header-"]')?.getAttribute('data-testid') ===
-            `node-header-${String(this.#node.id ?? '')}`,
+            `node-header-${String(comfyNodeId(this.#node) ?? '')}`,
       ) ?? null;
     if (this.#title !== title || !icon) this.#releaseTitle();
     if (!title || !icon) return;

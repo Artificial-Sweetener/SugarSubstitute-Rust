@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adopt Cube-owned controls into the exact native Nodes 2 card header row. */
 
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 
 /** Own one accessory's relationship with Comfy's replaceable Vue header DOM. */
@@ -52,7 +53,7 @@ export class ComfyVueNodeHeaderAccessoryHost {
 
 /** Locate one exact card header without matching projected descendant cards. */
 function findNativeNodeHeader(nativeRoot: HTMLElement, node: ComfyNode): HTMLElement | null {
-  const expectedTestId = `node-header-${String(node.id ?? '')}`;
+  const expectedTestId = `node-header-${comfyNodeIdText(node)}`;
   for (const candidate of nativeRoot.querySelectorAll<HTMLElement>(
     '[data-testid^="node-header-"]',
   )) {

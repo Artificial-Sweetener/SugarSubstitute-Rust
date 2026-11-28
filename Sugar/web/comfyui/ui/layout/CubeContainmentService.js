@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeContainmentService.js`.
  */
+import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { readNodeBounds } from '../graph/Bounds.js';
 import { computeInnerBounds, expandBoundsToIncludeRect, writeCanonicalBounds, } from '../graph/CubeBounds.js';
 import { isCubeMarkerType } from '../graph/CubeMarkers.js';
@@ -149,7 +150,7 @@ export class CubeContainmentService {
         const indexRef = index || this.buildIndex(graph);
         const instanceGroups = new Map();
         for (const node of movedNodes) {
-            const nodeId = node?.id != null ? String(node.id) : '';
+            const nodeId = liveNodeIdText(node);
             if (!nodeId) {
                 continue;
             }
