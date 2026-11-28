@@ -24,11 +24,15 @@ use std::{error::Error, ffi::OsString};
 pub(super) fn run(arguments: impl IntoIterator<Item = OsString>) -> Result<(), Box<dyn Error>> {
     let role = role::Role::parse(arguments)?;
     let locale = role.locale;
+    let owner = role.key.owner();
+    let installation = role.installation.clone();
     let mut lifetime = lifetime::Lifetime::new(role);
     let pumped = sugarsubstitute_desktop::run_headless(&mut lifetime);
+    let exit = lifetime.host_exit();
     witness_report::present(
-        lifetime.host_exit(),
+        exit,
         lifetime.parent_stacks(),
+        witness_report::left_report(exit, installation.as_deref(), &owner),
         locale.as_str(),
         sugarsubstitute_desktop::show_running_failure,
     );

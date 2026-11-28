@@ -1092,7 +1092,7 @@ rationale = "Durable filesystem owner: Retain Windows artifact ancestry and obse
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:bac37f20301963ceb06fa7be1b953fe62d68a02bc73015eb12b4c358e83b31c3"
+source_sha256 = "sha256:0d440843468d15c69c5019f51c5b36aaaf8aaaa9b981b906c4056da0b3628a38"
 capabilities = ["assert! restricted capability fragments", "method metadata", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::read", "std::fs::remove_file", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Pin each resolved directory against replacement and reject reparse-point traversal. Native access and its adversarial qualification remain within this owner."
@@ -5024,6 +5024,22 @@ source_sha256 = "sha256:f6b84a69ab71d6cf42d6b37f508db56f3c03879f7d6c2afcd1572346
 capabilities = ["std::fs::File::open", "std::fs::remove_file", "std::fs::rename", "std::fs::write"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Disk use stays flat across many updates while rejected, superseded, scanner-held and power-cut retirements and update receipts are cleaned up. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/coordinator_report/tests.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:e0e6fc25f4e96c09f0cd58897c44ba6fee8fcd2f8f02cde417684617a077ed63"
+capabilities = ["tempfile::tempdir"]
+disposition = "fixture"
+rationale = "Native fixture setup, deliberate corruption or observation for: Hand a coordinator's own report of its death to the custody helper that outlives it. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
+
+[[records]]
+path = "crates/sugarsubstitute/src/production/entry_runner/panicked_tests.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:d6dc56529100a364db9082a718a0235f92d63980a2d88d06d5433ca18fad255b"
+capabilities = ["tempfile::tempdir"]
+disposition = "fixture"
+rationale = "Native fixture setup, deliberate corruption or observation for: Turn a panic of the coordinator into a reported failure of the application. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/pack_tree.rs"

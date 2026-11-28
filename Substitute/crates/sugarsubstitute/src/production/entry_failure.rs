@@ -26,10 +26,22 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
         std::fmt::Arguments<'_>,
     ) -> Result<(), E>,
 ) -> Box<dyn Error> {
-    if super::entry_runner::find_panic(cause.as_ref()).is_some_and(|panic| panic.witnessed()) {
-        tracing::error!(operation="application_panic_witnessed",
-            cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),
-            "The coordinator panicked; its custody witness reports it once this process ends");
+    if let Some((installation, owner)) =
+        super::entry_runner::find_panic(cause.as_ref()).and_then(|panic| panic.witness())
+    {
+        // The witness shows this report once this process ends: it knows only the exit status.
+        let copy = super::entry_runner::presentation::locale::<C>(cause.as_ref());
+        let running = super::entry_runner::presentation::window_opened::<C>(cause.as_ref());
+        let report = failure_report(cause.as_ref(), running, copy.report);
+        match sugarsubstitute_supervision::coordinator_report::leave(installation, owner, &report) {
+            Ok(()) => tracing::error!(operation="application_panic_witnessed",
+                cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),
+                "The coordinator panicked; its custody witness shows its report once this process ends"),
+            Err(unwritten) => tracing::error!(operation="application_panic_report_unwritten",
+                cause=%unwritten,
+                cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),
+                "The coordinator panicked; its report could not be left for its custody witness"),
+        }
         return cause;
     }
     if super::entry_runner::is_normal_shutdown_failure::<C>(cause.as_ref()) {
@@ -91,6 +103,8 @@ fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMe
         FailureCause::FailedStart
     };
     let chain = format!("{:#?}", super::entry_runner::FailureDisplay(cause));
+    // A panic names where it happened and the call stack that led there.
+    let panic = super::entry_runner::find_panic(cause).and_then(|_| crate::panic_record::last());
     crate::failure_report::SelfReport {
         plain: PlainFailure {
             part: FailedPart::Background,
@@ -98,11 +112,15 @@ fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMe
             activity: (!running).then_some(FailureActivity::Starting),
         },
         exit: None,
-        // The root cause: the deepest link of the chain.
-        failure: root_cause(&chain),
+        // The root cause: where a panic happened, otherwise the deepest link of the chain.
+        failure: panic.as_ref().map_or_else(|| root_cause(&chain), |panic| panic.failure.as_str()),
         cause: &chain,
         with_log: true,
-        sections: Vec::new(),
+        sections: panic
+            .as_ref()
+            .filter(|panic| !panic.frames.is_empty())
+            .map(|panic| vec![("Panic call stack".to_owned(), panic.frames.join("\n"))])
+            .unwrap_or_default(),
     }
     .markdown(words)
 }

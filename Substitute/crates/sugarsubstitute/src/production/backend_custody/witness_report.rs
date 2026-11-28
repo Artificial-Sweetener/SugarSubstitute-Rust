@@ -22,13 +22,16 @@ const PANIC_STATUS: u32 = 101;
 pub(super) fn present<E: fmt::Display>(
     exit: Option<HostExit>,
     stacks: Option<String>,
+    left: Option<String>,
     locale: &str,
     show: impl FnOnce(&'static Messages, &str, &str, fmt::Arguments<'_>) -> Result<(), E>,
 ) {
     let Some(exit @ HostExit::Ended(status)) = exit else { return };
     let Some(ending) = exit.abnormal_end() else { return };
     let copy = messages(locale);
-    let report = death_report(ending, status, stacks, copy.report);
+    // A coordinator that caught its own panic left its whole report: what panicked, where, the
+    // call stack and its log. Only its exit status reaches this helper otherwise.
+    let report = left.unwrap_or_else(|| death_report(ending, status, stacks, copy.report));
     tracing::error!(
         operation = "coordinator_died",
         status = %format_args!("0x{status:08X}"),
@@ -42,6 +45,29 @@ pub(super) fn present<E: fmt::Display>(
             cause = %cause,
             "The report of the coordinator's death could not be shown"
         );
+    }
+}
+
+/// The report a coordinator that panicked left for this helper, taken when it exited as a
+/// panic. A report that cannot be taken is logged; the helper then reports from the exit status.
+pub(super) fn left_report(
+    exit: Option<HostExit>,
+    installation: Option<&std::path::Path>,
+    owner: &sugarsubstitute_contracts::lifecycle::CoordinatorKey,
+) -> Option<String> {
+    if exit != Some(HostExit::Ended(PANIC_STATUS)) {
+        return None;
+    }
+    match sugarsubstitute_supervision::coordinator_report::take(installation?, owner) {
+        Ok(left) => left,
+        Err(cause) => {
+            tracing::error!(
+                operation = "coordinator_report_untaken",
+                cause = %cause,
+                "The report the coordinator left could not be taken; its exit status is reported"
+            );
+            None
+        }
     }
 }
 
@@ -106,7 +132,7 @@ mod tests {
         locale: &str,
     ) -> Option<(String, String)> {
         let mut seen = None;
-        present(exit, stacks, locale, |_, _, summary, details| {
+        present(exit, stacks, None, locale, |_, _, summary, details| {
             seen = Some((summary.to_owned(), details.to_string()));
             Ok::<(), fmt::Error>(())
         });
@@ -175,6 +201,24 @@ mod tests {
             details.starts_with(&format!("## {}\n\n**{}**\n", copy.title, plain.sentence(copy))),
             "{details}"
         );
+    }
+
+    /// A coordinator that panicked and left its own report has that report shown as it left it.
+    #[test]
+    fn a_report_the_coordinator_left_is_shown_as_it_left_it() {
+        let left = "## SugarSubstitute closed unexpectedly\n\n**…hit an internal error.**\n";
+        let mut seen = None;
+        present(
+            Some(HostExit::Ended(PANIC_STATUS)),
+            None,
+            Some(left.to_owned()),
+            "en",
+            |_, _, _, details| {
+                seen = Some(details.to_string());
+                Ok::<(), fmt::Error>(())
+            },
+        );
+        assert_eq!(seen.as_deref(), Some(left));
     }
 
     /// A coordinator that finished, or that was ended from outside, did not die: nothing is shown.

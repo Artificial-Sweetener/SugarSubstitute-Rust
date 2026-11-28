@@ -71,10 +71,14 @@ pub(crate) struct EntryResources<'a> {
 pub(crate) trait EntryActivation {
     /// Borrow the already authenticated locale; absence uses canonical fallback without reading settings.
     fn presentation_locale(&self) -> Option<sugarsubstitute_contracts::configuration::LocaleId>;
-    /// Whether an independent custody witness watches this coordinator. It outlives the
-    /// coordinator, reads how it ended and reports its death to the user.
-    fn custody_witnessed(&self) -> bool {
-        false
+    /// Where the independent custody witness watching this coordinator takes a report the
+    /// coordinator leaves for it: the installation root and the coordinator's identity. The
+    /// witness outlives the coordinator, reads how it ended and reports its death to the user.
+    /// `None` while no witness watches.
+    fn custody_witness(
+        &self,
+    ) -> Option<(std::path::PathBuf, sugarsubstitute_contracts::lifecycle::CoordinatorKey)> {
+        None
     }
     /// Consume a genuinely authenticated source into the existing child admission.
     /// On failure retain partial admitted custody and its original cause in this owner.
