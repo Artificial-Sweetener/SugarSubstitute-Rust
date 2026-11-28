@@ -174,16 +174,16 @@ pub struct ReportMessages {
     /// from [`Self::parts`], [`Self::whys`] and [`Self::doings`]; `{doing}` may be empty.
     pub sentence: &'static str,
     /// Which part of SugarSubstitute failed, in [`FailedPart`](crate::incident::FailedPart) order.
-    pub parts: [&'static str; 2],
+    pub parts: [&'static str; 3],
     /// What went wrong, in [`FailureCause`](crate::incident::FailureCause) order.
-    pub whys: [&'static str; 10],
+    pub whys: [&'static str; 11],
     /// What it was doing, in [`FailureActivity`](crate::incident::FailureActivity) order.
     pub doings: [&'static str; 7],
 }
 
 impl ReportMessages {
     /// Borrow every owned label for complete-coverage validation.
-    pub fn labels(&self) -> [&'static str; 99] {
+    pub fn labels(&self) -> [&'static str; 101] {
         [
             self.title,
             self.explanation,
@@ -267,6 +267,7 @@ impl ReportMessages {
             self.sentence,
             self.parts[0],
             self.parts[1],
+            self.parts[2],
             self.whys[0],
             self.whys[1],
             self.whys[2],
@@ -277,6 +278,7 @@ impl ReportMessages {
             self.whys[7],
             self.whys[8],
             self.whys[9],
+            self.whys[10],
             self.doings[0],
             self.doings[1],
             self.doings[2],

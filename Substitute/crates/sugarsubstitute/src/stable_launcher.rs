@@ -186,7 +186,7 @@ fn launch_report(
     };
     crate::failure_report::SelfReport {
         plain: PlainFailure {
-            part: FailedPart::Background,
+            part: FailedPart::Launcher,
             cause: FailureCause::FailedStart,
             activity: Some(FailureActivity::Starting),
         },
@@ -255,6 +255,20 @@ mod tests {
         ] {
             assert!(!needs_reinstall(cause.as_ref()), "{cause}");
         }
+    }
+    /// The launcher's own failure names the launcher, in the reader's language, with its cause.
+    #[test]
+    fn a_launch_failure_names_the_launcher() {
+        let words = sugarsubstitute_contracts::localization::messages("en").report;
+        let report = launch_report("Installation selection storage failed\nrecord denied", words);
+        assert!(
+            report.contains("**SugarSubstitute's launcher could not finish starting.**"),
+            "{report}"
+        );
+        assert!(report.contains("| What failed | The launcher |"), "{report}");
+        assert!(report.contains("| Failure | record denied |"), "{report}");
+        let ja = launch_report("x", sugarsubstitute_contracts::localization::messages("ja").report);
+        assert!(ja.contains("SugarSubstitute のランチャー"), "{ja}");
     }
     #[test]
     fn entry_cannot_redirect_to_a_foreign_installation_or_use_a_drive_root() {

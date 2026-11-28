@@ -90,7 +90,7 @@ pub static KO: ReportMessages = ReportMessages {
         "기호 해석 보조 프로세스 실패",
     ],
     sentence: "{doing}{part}에서 {why}.",
-    parts: ["SugarSubstitute 창", "SugarSubstitute 백그라운드 프로세스"],
+    parts: ["SugarSubstitute 창", "SugarSubstitute 백그라운드 프로세스", "SugarSubstitute 실행기"],
     whys: [
         "소유하지 않은 메모리를 읽거나 써서 충돌했습니다",
         "스택 공간이 부족해졌습니다",
@@ -101,6 +101,7 @@ pub static KO: ReportMessages = ReportMessages {
         "복구할 수 없는 오류가 발생했습니다",
         "시작을 완료하지 못했습니다",
         "응답하지 않아 종료되었습니다",
+        "감시 도우미가 예기치 않게 종료되어 종료되었습니다",
         "이유를 남기지 않고 중지되었습니다",
     ],
     doings: [

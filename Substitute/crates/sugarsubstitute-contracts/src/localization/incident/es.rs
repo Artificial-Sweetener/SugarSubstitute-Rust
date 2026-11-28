@@ -90,7 +90,11 @@ pub static ES: ReportMessages = ReportMessages {
         "Proceso auxiliar de simbolización falló",
     ],
     sentence: "{part} {why}{doing}.",
-    parts: ["La ventana de SugarSubstitute", "El proceso en segundo plano de SugarSubstitute"],
+    parts: [
+        "La ventana de SugarSubstitute",
+        "El proceso en segundo plano de SugarSubstitute",
+        "El iniciador de SugarSubstitute",
+    ],
     whys: [
         "se bloqueó al leer o escribir memoria que no le pertenece",
         "se quedó sin espacio de pila",
@@ -101,6 +105,7 @@ pub static ES: ReportMessages = ReportMessages {
         "encontró un error del que no pudo recuperarse",
         "no pudo terminar de iniciarse",
         "dejó de responder y se cerró",
+        "se cerró porque su proceso de vigilancia terminó de forma inesperada",
         "se detuvo sin dejar un motivo",
     ],
     doings: [

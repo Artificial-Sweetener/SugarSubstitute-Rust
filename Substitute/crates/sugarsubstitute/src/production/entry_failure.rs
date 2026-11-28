@@ -83,6 +83,8 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
 fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMessages) -> String {
     let why = if super::entry_runner::find_panic(cause).is_some() {
         FailureCause::InternalError
+    } else if watchdog_lost(cause) {
+        FailureCause::WatchdogLost
     } else if running {
         FailureCause::ReportedError
     } else {
@@ -103,6 +105,22 @@ fn failure_report(cause: &(dyn Error + 'static), running: bool, words: &ReportMe
         sections: Vec::new(),
     }
     .markdown(words)
+}
+
+/// Whether the coordinator ended because its custody helper, the watchdog that outlives it,
+/// exited: the coordinator cannot keep running unwatched, so it closes.
+fn watchdog_lost(cause: &(dyn Error + 'static)) -> bool {
+    let mut next = Some(cause);
+    while let Some(current) = next {
+        if current
+            .downcast_ref::<sugarsubstitute_supervision::RegistryError>()
+            .is_some_and(sugarsubstitute_supervision::RegistryError::custody_helper_exited)
+        {
+            return true;
+        }
+        next = current.source();
+    }
+    false
 }
 
 /// The deepest link of a cause chain written one link per line.

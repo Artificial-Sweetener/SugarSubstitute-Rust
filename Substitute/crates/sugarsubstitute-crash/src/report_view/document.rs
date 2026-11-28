@@ -86,6 +86,7 @@ impl FailureDocument {
         let part = match self.plain.part {
             FailedPart::Window => "The window process",
             FailedPart::Background => "The background process (coordinator)",
+            FailedPart::Launcher => "The launcher",
         };
         line(&row("What failed", part));
         if let Some(seconds) = self.occurred_unix {
@@ -164,7 +165,7 @@ pub fn log_section(text: &str, dropped: u64) -> Option<(String, String)> {
 /// An exit status as a developer reads it: an exception or the watchdog's status in hex with
 /// its name, anything else in decimal.
 pub fn exit_status_text(code: u32) -> String {
-    let shown = if is_fault_status(code) || code == UNRESPONSIVE_EXIT_STATUS {
+    let shown = if is_fault_status(code) || code == UNRESPONSIVE_EXIT_STATUS || code == u32::MAX {
         format!("0x{code:08X}")
     } else {
         code.to_string()

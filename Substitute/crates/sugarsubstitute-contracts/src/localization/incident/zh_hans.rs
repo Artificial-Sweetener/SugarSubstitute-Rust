@@ -90,7 +90,7 @@ pub static ZH_HANS: ReportMessages = ReportMessages {
         "符号解析辅助进程失败",
     ],
     sentence: "{doing}{part}{why}。",
-    parts: ["SugarSubstitute 窗口", "SugarSubstitute 后台进程"],
+    parts: ["SugarSubstitute 窗口", "SugarSubstitute 后台进程", "SugarSubstitute 启动器"],
     whys: [
         "因读写不属于它的内存而崩溃",
         "栈空间耗尽",
@@ -101,6 +101,7 @@ pub static ZH_HANS: ReportMessages = ReportMessages {
         "遇到无法恢复的错误",
         "未能完成启动",
         "停止响应，已被关闭",
+        "因其监视辅助进程意外结束而关闭",
         "在未留下原因的情况下停止",
     ],
     doings: [

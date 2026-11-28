@@ -90,7 +90,11 @@ pub static JA: ReportMessages = ReportMessages {
         "シンボル解決ヘルパー失敗",
     ],
     sentence: "{doing}{part}で{why}。",
-    parts: ["SugarSubstitute のウィンドウ", "SugarSubstitute のバックグラウンド処理"],
+    parts: [
+        "SugarSubstitute のウィンドウ",
+        "SugarSubstitute のバックグラウンド処理",
+        "SugarSubstitute のランチャー",
+    ],
     whys: [
         "所有していないメモリを読み書きしてクラッシュしました",
         "スタック領域を使い果たしました",
@@ -101,6 +105,7 @@ pub static JA: ReportMessages = ReportMessages {
         "回復できないエラーが発生しました",
         "起動を完了できませんでした",
         "応答しなくなったため終了しました",
+        "監視用のヘルパーが予期せず終了したため終了しました",
         "理由を残さずに停止しました",
     ],
     doings: [

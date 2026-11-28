@@ -60,9 +60,9 @@ impl WindowsProcessRegistry {
 pub(super) fn helper_root_alive(exit: Option<ProcessExit>) -> Result<(), RegistryError> {
     if let Some(exit) = exit {
         return Err(RegistryError::new(
-            "custody_helper_exited",
+            crate::registry_error::CUSTODY_HELPER_EXITED,
             std::io::Error::other(format!(
-                "Actual owned custody helper exited with code {}",
+                "The custody helper exited with status 0x{:08X}",
                 exit.exit_code
             )),
         ));

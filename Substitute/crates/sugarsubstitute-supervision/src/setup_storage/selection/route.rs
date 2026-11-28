@@ -65,7 +65,16 @@ impl fmt::Display for RouteFailure {
         }
     }
 }
-impl std::error::Error for RouteFailure {}
+impl std::error::Error for RouteFailure {
+    /// A selection failure is written as this failure's own text, so the chain continues with
+    /// what that selection failure was caused by.
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Selection(cause) => std::error::Error::source(cause),
+            Self::NeedsInstallation | Self::Foreign => None,
+        }
+    }
+}
 impl From<SelectionFailure> for RouteFailure {
     fn from(cause: SelectionFailure) -> Self {
         Self::Selection(cause)

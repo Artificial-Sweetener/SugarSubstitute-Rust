@@ -90,7 +90,11 @@ pub static EN: ReportMessages = ReportMessages {
         "Symbolization helper failed",
     ],
     sentence: "{part} {why}{doing}.",
-    parts: ["The SugarSubstitute window", "SugarSubstitute's background process"],
+    parts: [
+        "The SugarSubstitute window",
+        "SugarSubstitute's background process",
+        "SugarSubstitute's launcher",
+    ],
     whys: [
         "crashed reading or writing memory it does not own",
         "ran out of stack space",
@@ -101,6 +105,7 @@ pub static EN: ReportMessages = ReportMessages {
         "ran into an error it could not recover from",
         "could not finish starting",
         "stopped responding and was closed",
+        "closed because its watchdog helper ended unexpectedly",
         "stopped without leaving a reason",
     ],
     doings: [

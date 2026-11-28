@@ -139,9 +139,10 @@ fn original_helper_exit_rejects_pending_establishment_without_clock_or_retiremen
     .err()
     .ok_or("Exited helper remained healthy pending")?;
     assert_eq!(failure.stage(), "custody_helper_exited");
+    assert!(failure.custody_helper_exited());
     assert_eq!(
         failure.source().ok_or("Original exit fact absent")?.to_string(),
-        "Actual owned custody helper exited with code 41"
+        "The custody helper exited with status 0x00000029"
     );
     assert_eq!(h.registry.snapshot(ticket.process())?, before);
     assert_eq!(h.clock.now(), Moment::from_nanos(0));
