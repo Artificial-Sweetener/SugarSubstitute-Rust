@@ -49,13 +49,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check historical Comfy interface exceptions against the PR base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        shell: pwsh
-        run: python -m tools.compatibility.ownership --base $env:BASE_SHA
-
       - name: Setup pinned Rust checks
         run: rustup toolchain install 1.93.1 --profile minimal --component clippy,rustfmt
 
@@ -64,6 +57,13 @@ jobs:
 
       - name: Install Python dependencies
         run: pip install -e ".[dev]"
+
+      - name: Check new Comfy access and historical exceptions against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: pwsh
+        run: python -m tools.compatibility.ownership --base $env:BASE_SHA
 
       - name: Install headless browser runtimes
         run: npx playwright install --with-deps chromium firefox

@@ -16,7 +16,7 @@
 /** Adapt native Comfy dropdowns through their own reactive value and callback path. */
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
-import { ComfyNodeVNodeIndex, findVueComponents } from '../surface/ComfyVueTree.js';
+import { ComfyNodeVNodeIndex, findVueComponents, resolveVueComponentElement, } from '../surface/ComfyVueTree.js';
 import { readNativeWidgetOrigins } from '../surface/NativeWidgetOrigins.js';
 import { recognizeModelField } from './ModelFieldRecognition.js';
 import { readNativeWidgetMount } from '../surface/NativeWidgetMountBoundary.js';
@@ -27,7 +27,7 @@ import { readNativeWidgetMount } from '../surface/NativeWidgetMountBoundary.js';
  */
 export function readComfyModelFields(root, snapshot, nodes = new ComfyNodeVNodeIndex()) {
     const nodeVNode = nodes.resolve(root);
-    if (!nodeVNode || elementOf(nodeVNode) !== root)
+    if (!nodeVNode || resolveVueComponentElement(nodeVNode) !== root)
         return [];
     const component = isRecord(nodeVNode.component) ? nodeVNode.component : {};
     const nodeProps = isRecord(component.props) ? component.props : {};
@@ -56,7 +56,7 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
     const props = isRecord(component.props) ? component.props : {};
     const widget = isRecord(props.widget) ? props.widget : {};
     const options = isRecord(widget.options) ? widget.options : {};
-    const native = elementOf(vnode);
+    const native = resolveVueComponentElement(vnode);
     const trigger = native?.querySelector('[data-testid="widget-select-default-trigger"]');
     const anchor = trigger?.closest('[data-capture-wheel]');
     if (!anchor || anchor.closest(COMFY_NODE_CARD) !== root || typeof widget.name !== 'string')
@@ -123,10 +123,4 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
             return () => stop();
         },
     };
-}
-/** Narrow mounted Vue roots at the dynamic host boundary. */
-function elementOf(vnode) {
-    const component = isRecord(vnode.component) ? vnode.component : {};
-    const tree = isRecord(component.subTree) ? component.subTree : {};
-    return tree.el instanceof HTMLElement ? tree.el : null;
 }

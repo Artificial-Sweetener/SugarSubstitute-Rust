@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project Comfy's lazy tab action model into the shared Fluent menu without copying host policy. */
+import { mountedVueTree, vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
 import { findVueComponent, findVueComponents, resolveVueElement } from '../ComfyVueTree.js';
@@ -49,8 +50,8 @@ export class ComfyWorkflowTabMenuAdapter {
     if (!tab.isConnected) throw new Error('Comfy workflow tab was replaced; reopen its menu.');
     if (typeof path !== 'string' || !path)
       throw new Error('Comfy workflow tab identity is unavailable.');
-    const app = this.document.getElementById('vue-app');
-    const root: unknown = app ? Reflect.get(app, '_vnode') : null;
+    const app = vueMountById(this.document);
+    const root: unknown = app ? mountedVueTree(app) : null;
     const workflow = findVueComponents(root, 'WorkflowTab').find((node) => {
       const component = isRecord(node.component) ? node.component : {};
       const props = isRecord(component.props) ? component.props : {};

@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
+import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
-import { ComfyNodeVNodeIndex, findVueComponents } from './ComfyVueTree.js';
+import { ComfyNodeVNodeIndex, findVueComponents, mountedComponentSubtree, vueTreeElement, } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
 /** Share identified row lookup between native appearance consumers without graph candidate discovery. */
 export function nativeNodeFieldRows(root, nodes = new ComfyNodeVNodeIndex()) {
@@ -25,24 +26,24 @@ export function nativeNodeFieldRows(root, nodes = new ComfyNodeVNodeIndex()) {
         : root.querySelector(COMFY_NODE_CARD);
     const rows = new Map();
     const vnodeRoot = root.querySelector('.sugarcubes-cube-face__native-card-mount') ?? card;
-    const localVNode = vnodeRoot ? Reflect.get(vnodeRoot, '_vnode') : null;
+    const localVNode = vnodeRoot ? mountedVueTree(vnodeRoot) : null;
     const vnode = localVNode ?? (card ? nodes.resolve(card) : null);
     if (vnode)
         for (const container of findVueComponents(vnode, 'NodeWidgets')) {
-            const component = isRecord(container.component) ? container.component : {}, tree = isRecord(component.subTree) ? component.subTree : {};
-            if (!(tree.el instanceof HTMLElement))
+            const component = isRecord(container.component) ? container.component : {}, tree = mountedComponentSubtree(component);
+            if (!(vueTreeElement(tree) instanceof HTMLElement))
                 continue;
             for (const child of findVueComponents(container, [
                 ...NATIVE_FIELD_COMPONENTS,
                 'WidgetToggle',
             ])) {
-                const instance = isRecord(child.component) ? child.component : {}, props = isRecord(instance.props) ? instance.props : {}, widget = isRecord(props.widget) ? props.widget : {}, subtree = isRecord(instance.subTree) ? instance.subTree : {};
-                if (!(subtree.el instanceof HTMLElement) || typeof widget.name !== 'string')
+                const instance = isRecord(child.component) ? child.component : {}, props = isRecord(instance.props) ? instance.props : {}, widget = isRecord(props.widget) ? props.widget : {}, subtree = mountedComponentSubtree(instance);
+                if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
                     continue;
-                let row = subtree.el;
-                while (row.parentElement && row.parentElement !== tree.el)
+                let row = vueTreeElement(subtree);
+                while (row.parentElement && row.parentElement !== vueTreeElement(tree))
                     row = row.parentElement;
-                if (row.parentElement === tree.el)
+                if (row.parentElement === vueTreeElement(tree))
                     rows.set(widget.name, row);
             }
         }

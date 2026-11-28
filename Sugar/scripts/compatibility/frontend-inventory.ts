@@ -34,7 +34,17 @@ const program = ts.createProgram(
   config.options,
 );
 const checker = program.getTypeChecker();
-const hostPrivateMembers = new Set<string>();
+// Vue's mount, store and component internals live outside the declared Comfy graph types.
+const hostPrivateMembers = new Set([
+  '_vnode',
+  '__vueParentComponent',
+  '__vue_app__',
+  '$pinia',
+  '_s',
+  'subTree',
+  'ssContent',
+  'ssFallback',
+]);
 for (const source of program.getSourceFiles()) {
   if (!source.fileName.replaceAll('\\', '/').endsWith('frontend/comfyui/ui/types/graph.ts'))
     continue;
@@ -141,6 +151,10 @@ for (const source of program.getSourceFiles()) {
       ts.isTemplateTail(node)
     ) {
       if (hostLiteral.test(node.text)) record(node, 'module, endpoint or setting', node.text);
+      if (node.text === 'vue-app' || node.text.includes('#vue-app'))
+        record(node, 'host Vue mount landmark', 'vue-app');
+      if (node.text.includes('[data-v-app]'))
+        record(node, 'host Vue mount landmark', '[data-v-app]');
       for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
         if (match[1]) record(node, 'ARIA landmark', match[1]);
       for (const atom of new Set(node.text.match(cssAtom)))

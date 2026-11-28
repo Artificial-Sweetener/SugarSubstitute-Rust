@@ -17,7 +17,11 @@
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
-import { ComfyNodeVNodeIndex, findVueComponents } from '../surface/ComfyVueTree.js';
+import {
+  ComfyNodeVNodeIndex,
+  findVueComponents,
+  resolveVueComponentElement,
+} from '../surface/ComfyVueTree.js';
 import { readNativeWidgetOrigins } from '../surface/NativeWidgetOrigins.js';
 import { recognizeModelField } from './ModelFieldRecognition.js';
 import type { ModelCatalogSnapshot } from './ModelCatalog.js';
@@ -40,7 +44,7 @@ export function readComfyModelFields(
   nodes: ComfyNodeVNodeIndex = new ComfyNodeVNodeIndex(),
 ): readonly ComfyModelFieldBinding[] {
   const nodeVNode = nodes.resolve(root);
-  if (!nodeVNode || elementOf(nodeVNode) !== root) return [];
+  if (!nodeVNode || resolveVueComponentElement(nodeVNode) !== root) return [];
   const component = isRecord(nodeVNode.component) ? nodeVNode.component : {};
   const nodeProps = isRecord(component.props) ? component.props : {};
   const nodeData = isRecord(nodeProps.nodeData) ? nodeProps.nodeData : {};
@@ -73,7 +77,7 @@ function readField(
   const props = isRecord(component.props) ? component.props : {};
   const widget = isRecord(props.widget) ? props.widget : {};
   const options = isRecord(widget.options) ? widget.options : {};
-  const native = elementOf(vnode);
+  const native = resolveVueComponentElement(vnode);
   const trigger = native?.querySelector<HTMLElement>(
     '[data-testid="widget-select-default-trigger"]',
   );
@@ -159,11 +163,4 @@ function readField(
       return () => stop();
     },
   };
-}
-
-/** Narrow mounted Vue roots at the dynamic host boundary. */
-function elementOf(vnode: UnknownRecord): HTMLElement | null {
-  const component = isRecord(vnode.component) ? vnode.component : {};
-  const tree = isRecord(component.subTree) ? component.subTree : {};
-  return tree.el instanceof HTMLElement ? tree.el : null;
 }

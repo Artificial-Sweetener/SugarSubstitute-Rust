@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount shared values and link selectors through Comfy's exact widget component family. */
+import { vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
 import { NativeSeedWidgetMode } from './NativeSeedWidgetMode.js';
@@ -195,7 +196,7 @@ export class NativeRelationWidgetRenderer {
             .then((runtime) => {
             if (disposed)
                 return;
-            const appRoot = root.ownerDocument.getElementById('vue-app');
+            const appRoot = vueMountById(root.ownerDocument);
             const context = appRoot ? findComfyVueAppContext(appRoot) : null;
             if (!context)
                 throw new Error('Comfy widget application context is unavailable.');

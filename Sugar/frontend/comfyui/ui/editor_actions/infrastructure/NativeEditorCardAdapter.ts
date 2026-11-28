@@ -14,10 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
-import { findVueComponents } from '../../surface/ComfyVueTree.js';
+import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
 import type { EditorField } from '../application/EditorField.js';
 import type { PresetValue } from '../domain/UserPreset.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -58,8 +59,8 @@ export function readNativeEditorCard(
   const mount = projectedEditorCardMount(root);
   if (!mount) return null;
   const record: UnknownRecord = isRecord(mount) ? mount : {};
-  const vnode = findVueComponents(record._vnode, 'LGraphNode').find(
-    (vnode) => elementOf(vnode) === root,
+  const vnode = findVueComponents(mountedVueTree(record), 'LGraphNode').find(
+    (vnode) => resolveVueElement(vnode) === root,
   );
   const instance = isRecord(vnode?.component) ? vnode.component : {};
   const props = isRecord(instance.props) ? instance.props : {};
@@ -70,7 +71,7 @@ export function readNativeEditorCard(
   );
   const fields: NativeEditorField[] = [];
   const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
-    .map(elementOf)
+    .map(resolveVueElement)
     .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
   for (const [component, kind] of components) {
     for (const child of findVueComponents(vnode, component)) {
@@ -157,7 +158,7 @@ function readField(
   const instance = isRecord(vnode.component) ? vnode.component : {};
   const props = isRecord(instance.props) ? instance.props : {};
   const widget = isRecord(props.widget) ? props.widget : {};
-  const element = elementOf(vnode),
+  const element = resolveVueElement(vnode),
     emit = instance.emit;
   if (
     !element ||
@@ -291,14 +292,4 @@ function fieldRow(element: HTMLElement, containers: readonly HTMLElement[]): HTM
     for (const row of container.children)
       if (row instanceof HTMLElement && row !== element && row.contains(element)) return row;
   return null;
-}
-/** Narrow Vue's external DOM root before associating any menu action with it. */
-function elementOf(vnode: UnknownRecord): HTMLElement | null {
-  const instance = isRecord(vnode.component) ? vnode.component : {};
-  const tree = isRecord(instance.subTree) ? instance.subTree : {};
-  return tree.el instanceof HTMLElement
-    ? tree.el
-    : vnode.el instanceof HTMLElement
-      ? vnode.el
-      : null;
 }

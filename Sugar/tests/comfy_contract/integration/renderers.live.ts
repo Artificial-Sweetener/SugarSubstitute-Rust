@@ -16,6 +16,26 @@
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
 import { test, expect } from '../support/LiveComfy.js';
 import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
+import type { Locator } from '@playwright/test';
+
+/** Wait for the visible authored fields before measuring the card or testing the remounted graph. */
+async function expectAuthoredFields(card: Locator, style: string, phase: string): Promise<void> {
+  const fields =
+    style === 'gimp'
+      ? ['width', 'height', 'Batch Size', 'Color']
+      : ['width', 'height', 'batch_size', 'color'];
+  await expect.soft
+    .poll(
+      async () => {
+        const visible = await Promise.all(
+          fields.map((field) => card.getByText(field, { exact: true }).first().isVisible()),
+        );
+        return fields.filter((_, index) => visible[index]);
+      },
+      { message: `EmptyImage must show all four authored fields ${phase}` },
+    )
+    .toEqual(fields);
+}
 
 for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
   test(`${style} native node survives Nodes 2.0 to 1.0 and back with authored values`, async ({
@@ -34,6 +54,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    await expectAuthoredFields(card, style, 'before the native-card screenshot');
     await expect.soft(card).toHaveScreenshot(style + '-native-card.png', {
       animations: 'disabled',
       maxDiffPixelRatio: 0.003,
@@ -66,6 +87,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
     await setting(page, 'Comfy.VueNodes.Enabled', true);
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-sc-style-node', '');
+    await expectAuthoredFields(card, style, 'after returning from the canvas renderer');
     const values = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
       const host = app as typeof app & {

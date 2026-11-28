@@ -16,14 +16,95 @@
 /** Characterize native component discovery from Comfy's mounted Vue tree. */
 
 import { describe, expect, test } from '@jest/globals';
+import { queryVueMount, vueMountById } from '../../../frontend/comfyui/ui/core/ComfyVueMount.js';
+import { mountedComfyStore } from '../../../frontend/comfyui/ui/core/ComfyPiniaStores.js';
 
 import {
   findVueComponent,
   findComfyVueAppContext,
+  findMountedNodeVNode,
   findVueComponents,
+  resolveVueElement,
+  resolveVueComponentElement,
 } from '../../../frontend/comfyui/ui/surface/ComfyVueTree.js';
 
 describe('Comfy Vue tree boundaries', () => {
+  test('command discovery alone accepts the alternative mount and a present ID takes precedence', () => {
+    const page = document.implementation.createHTMLDocument('');
+    const alternative = page.createElement('main');
+    alternative.setAttribute('data-v-app', '');
+    page.body.append(alternative);
+    expect(queryVueMount(page, true)).toBe(alternative);
+    expect(queryVueMount(page)).toBeNull();
+    expect(vueMountById(page)).toBeNull();
+    const primary = page.createElement('main');
+    primary.id = 'vue-app';
+    page.body.append(primary);
+    expect(queryVueMount(page, true)).toBe(primary);
+    expect(vueMountById(page)).toBe(primary);
+    expect(queryVueMount(page)).toBe(primary);
+  });
+  test('queue and command stores preserve reactive reads and observe replacement without caching', () => {
+    const root = document.createElement('div');
+    const stores = new Map<string, object>();
+    const reads: string[] = [];
+    const globals = {
+      get $pinia() {
+        reads.push('pinia');
+        return { _s: stores };
+      },
+    };
+    const config = {
+      get globalProperties() {
+        reads.push('globals');
+        return globals;
+      },
+    };
+    Object.assign(root, {
+      __vue_app__: {
+        get config() {
+          reads.push('config');
+          return config;
+        },
+      },
+    });
+    expect(mountedComfyStore(root, 'command')).toBeUndefined();
+    expect(reads.splice(0)).toEqual(['config', 'config', 'globals', 'globals', 'pinia', 'pinia']);
+    const queue = {};
+    stores.set('queue', queue);
+    expect(mountedComfyStore(root, 'queue')).toBe(queue);
+    expect(reads).toEqual(['config', 'globals', 'pinia']);
+    Object.assign(root, { __vue_app__: {} });
+    expect(mountedComfyStore(root, 'queue')).toBeNull();
+  });
+  test('widget targeting prefers the mounted subtree and falls back to the native VNode element', () => {
+    const mounted = document.createElement('input');
+    const direct = document.createElement('textarea');
+    expect(resolveVueElement({ component: { subTree: { el: mounted } }, el: direct })).toBe(
+      mounted,
+    );
+    expect(
+      resolveVueElement({
+        component: { subTree: { el: document.createTextNode('') } },
+        el: direct,
+      }),
+    ).toBe(direct);
+    expect(resolveVueElement({ component: {}, el: {} })).toBeNull();
+    expect(resolveVueComponentElement({ component: {}, el: direct })).toBeNull();
+    expect(
+      resolveVueComponentElement({ component: { subTree: { el: mounted } }, el: direct }),
+    ).toBe(mounted);
+  });
+  test('development ancestry selects the nearest native node and terminates on a component cycle', () => {
+    const root = document.createElement('div');
+    const vnode = { type: { name: 'LGraphNode' } };
+    const nested = { vnode: { type: { name: 'WidgetInput' } }, parent: { vnode } };
+    Object.assign(root, { __vueParentComponent: nested });
+    expect(findMountedNodeVNode(root)).toBe(vnode);
+    Object.assign(nested, { parent: nested });
+    expect(findMountedNodeVNode(root)).toBeNull();
+    expect(findMountedNodeVNode(document.createElement('div'))).toBeNull();
+  });
   test('stops singular discovery at the first match and batches component types in one walk', () => {
     let visits = 0;
     const tail = {

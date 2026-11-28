@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Offer the generation queue's own row menu on the rows of Comfy's job list. */
+import { mountedComfyStore } from '../../core/ComfyPiniaStores.js';
+import { queryVueMount } from '../../core/ComfyVueMount.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import { isRecord } from '../../types/common.js';
 
@@ -162,13 +164,8 @@ export class GenerationQueueRowMenu {
 
   /** Narrow Comfy's job store on each use; it is created as Comfy starts. */
   #queue(): Record<string, unknown> | null {
-    const root: unknown = this.options.document.querySelector('#vue-app');
-    const vue: unknown = root ? Reflect.get(root, '__vue_app__') : null;
-    const config = isRecord(vue) ? vue.config : null;
-    const globals = isRecord(config) ? config.globalProperties : null;
-    const pinia = isRecord(globals) ? globals.$pinia : null;
-    const stores: unknown = isRecord(pinia) ? pinia._s : null;
-    const queue: unknown = stores instanceof Map ? stores.get('queue') : null;
+    const root = queryVueMount(this.options.document);
+    const queue = mountedComfyStore(root, 'queue');
     return isRecord(queue) ? queue : null;
   }
 }

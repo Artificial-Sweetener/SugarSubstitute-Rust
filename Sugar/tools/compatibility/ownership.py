@@ -66,6 +66,10 @@ def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -
     removed = set(before.get("protected_kinds", [])) - set(
         after.get("protected_kinds", [])
     )
+    removed.update(
+        set(before.get("review_new_prefixes", []))
+        - set(after.get("review_new_prefixes", []))
+    )
     if removed:
         raise ValueError(f"Removed Comfy ownership checks for {sorted(removed)}")
     prior_claims = {
@@ -86,6 +90,25 @@ def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -
                 for dependency, path in sorted(added)
             )
         )
+
+
+def new_unowned_contacts(
+    policy: str, previous: dict[str, list[str]], current: dict[str, list[str]]
+) -> set[tuple[str, str]]:
+    """A refreshed ledger cannot authorize a new native dependency in a production file."""
+    document = tomllib.loads(policy)
+    prefixes = tuple(document.get("review_new_prefixes", []))
+    owners = {
+        dep: rule["owner"]
+        for rule in document["interaction"]
+        for dep in rule["dependencies"]
+    }
+    return {
+        (path, dependency)
+        for path, values in current.items()
+        for dependency in set(values) - set(previous.get(path, ()))
+        if dependency.startswith(prefixes) and owners.get(dependency) != path
+    }
 
 
 def verify_ownership(
@@ -201,15 +224,46 @@ def main() -> None:
     root = Path(__file__).resolve().parents[3]
     file = "Sugar/tests/comfy_contract/support/host-ownership.toml"
     current = (root / file).read_text(encoding="utf-8")
-    # ls-tree distinguishes a base predating this policy from an unavailable base commit.
-    if subprocess.check_output(["git", "ls-tree", options.base, "--", file], cwd=root):
+    # The release monitor may predate the exclusive-owner policy on the base branch.
+    ledger = "Sugar/tests/comfy_contract/support/host-dependencies.json"
+    base_files = (
+        subprocess.check_output(
+            ["git", "ls-tree", "--name-only", options.base, "--", file, ledger],
+            cwd=root,
+        )
+        .decode()
+        .splitlines()
+    )
+    index: dict[str, list[str]] = json.loads(
+        (root / ledger).read_text(encoding="utf-8")
+    )
+    if file in base_files:
         previous = subprocess.check_output(
             ["git", "show", f"{options.base}:{file}"], cwd=root
         )
-        index_file = (root / file).with_name("host-dependencies.json")
-        index: dict[str, list[str]] = json.loads(index_file.read_text(encoding="utf-8"))
         observed = frozenset(dep for deps in index.values() for dep in deps)
         check_legacy_growth(current, previous.decode("utf-8"), observed)
+    if ledger in base_files:
+        previous_index = json.loads(
+            subprocess.check_output(
+                ["git", "show", f"{options.base}:{ledger}"], cwd=root
+            )
+        )
+        missing = new_unowned_contacts(current, previous_index, index)
+        if missing:
+            from .inventory import discover
+
+            lines = {
+                (item.path, f"{item.kind} {item.assumption}"): item.line
+                for item in reversed(discover())
+            }
+            raise SystemExit(
+                "New Comfy access needs an exclusive owner and behavior fixture:\n"
+                + "\n".join(
+                    f"{path}:{lines.get((path, dep), '?')}: {dep}"
+                    for path, dep in sorted(missing)
+                )
+            )
 
 
 if __name__ == "__main__":

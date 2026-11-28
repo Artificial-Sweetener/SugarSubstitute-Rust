@@ -145,7 +145,7 @@ id = "renderer-styles"
 test = "native node survives Nodes 2.0 to 1.0 and back with authored values"
 owners = ["frontend/comfyui/ui/core/ComfyRendererMode.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts"]
 assumption = "Comfy's active renderer preference and mounted native card stay synchronized. Returning to Nodes 2.0 restores the selected style on the actual card and preserves all four authored values."
-repair = "Check setting delivery, inspect the live native node DOM on both transitions and compare graph widget values with the saved workflow."
+repair = "Compare the visible width, height, batch_size and color fields before and after remount with the same four graphToPrompt inputs. A missing row shortens the card even when the graph retains its value. Compare the scoped native-card and legacy-canvas images for dimensions, controls and styling."
 
 [[contract]]
 id = "native-image-inputs"

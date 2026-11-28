@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible appearance setting and native presentation lifetime. */
+import { vueMountById } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -190,7 +191,7 @@ export class AppearanceHost {
     for (const element of [
       this.#options.document.documentElement,
       this.#options.document.body,
-      this.#options.document.getElementById('vue-app'),
+      vueMountById(this.#options.document),
     ]) {
       if (element)
         this.#palette.observe(element, {

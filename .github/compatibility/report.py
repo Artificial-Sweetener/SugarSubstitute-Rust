@@ -47,6 +47,7 @@ class Check:
     line: int
     error: str
     attachments: tuple[str, ...]
+    assertions: tuple[tuple[str, str], ...]
 
 
 def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
@@ -72,8 +73,40 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
             }:
                 raise ValueError(f"Incomplete check: {spec['title']}")
             error = ""
+            assertions: list[tuple[str, str]] = []
             if results[-1]["status"] != "passed":
                 errors = results[-1].get("errors") or [{}]
+                for item in errors:
+                    message = re.sub(
+                        r"\x1b\[[0-9;]*m",
+                        "",
+                        str(item.get("message") or results[-1]["status"]),
+                    )
+                    location = item.get("location") or {}
+                    file = str(location.get("file") or "").replace("\\", "/")
+                    suite = "tests/comfy_contract/"
+                    source = (
+                        suite + file.split(suite, 1)[1]
+                        if suite in file
+                        else "tests/comfy_contract/integration/"
+                        + spec["file"].replace("\\", "/")
+                    )
+                    snapshot = re.search(r"(?m)^\s*Snapshot:\s*([^\n]+)", message)
+                    observation = observed_difference(message)
+                    if snapshot:
+                        observation = f"{snapshot[1].strip()} — {observation}"
+                    elif message.startswith("Error: ") and not message.startswith(
+                        "Error: expect("
+                    ):
+                        heading = message.splitlines()[0].removeprefix("Error: ")
+                        if heading and heading not in observation:
+                            observation = f"{heading} — {observation}"
+                    assertions.append(
+                        (
+                            f"Sugar/{source}:{location.get('line') or spec['line']}",
+                            observation,
+                        )
+                    )
                 error = "\n\n".join(
                     str(item.get("message") or results[-1]["status"]) for item in errors
                 )
@@ -132,6 +165,7 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
                 spec["line"],
                 error,
                 tuple(files),
+                tuple(assertions),
             )
     if not outcomes:
         raise ValueError("No compatibility outcomes were recorded")
@@ -708,8 +742,12 @@ def summarize(
                 complete = False
             previous_failure = ""
             if classification == "Also fails on the control" and control:
-                previous_failure = observed_difference(control.error)
-                if previous_failure != observed_difference(check.error):
+                previous_failure = "\n".join(value for _, value in control.assertions)
+                if previous_failure != "\n".join(
+                    value for _, value in check.assertions
+                ) or observed_difference(control.error) != observed_difference(
+                    check.error
+                ):
                     classification = "Different failure on the candidate and control"
             contract = next((c for c in contracts if c["test"] in check.name), None)
             if contract and classification != "Browser or host setup incomplete":
@@ -744,6 +782,21 @@ def summarize(
                     "",
                     *repair,
                     f"Reproduction and assertions: `{check.source}:{check.line}`",
+                    "",
+                    *[
+                        f"- `{where}` · {observation}"
+                        for where, observation in check.assertions
+                    ],
+                    observation_marker(
+                        [
+                            re.sub(
+                                r"\d+ pixels \(ratio ",
+                                "pixels (ratio ",
+                                re.sub(r"(https?://127\.0\.0\.1):\d+", r"\1", value),
+                            )
+                            for _, value in check.assertions
+                        ]
+                    ),
                     "",
                     f"Single-check replay from Sugar with PowerShell: `python -m tools.compatibility.host --comfy $comfy --python $python --output $output -- --project {check.browser} --grep '{filter_expression}'`",
                     "",

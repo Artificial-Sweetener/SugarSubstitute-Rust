@@ -37,7 +37,9 @@ from members import changed_members
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
 
-    def test_firefox_native_renderer_reports_reason_independently_of_probe_port(self) -> None:
+    def test_firefox_native_renderer_reports_reason_independently_of_probe_port(
+        self,
+    ) -> None:
         heading = "Error: page.evaluate: Comfy frontend module discovery exceeded its bounded fetch count."
         for port in (62109, 62798):
             trace = f"NativeRendererCompatibilityError@http://127.0.0.1:{port}/ComfyRuntimeModuleLoader.js:47:9"
@@ -346,6 +348,29 @@ class Qualification(unittest.TestCase):
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)
             self.assertIn("Also fails on the control", body)
+            for lane, actual in (("control", 297), ("new", 289)):
+                result_file = root / lane / "checks.json"
+                result = json.loads(result_file.read_text())
+                failed_result = result["suites"][0]["specs"][0]["tests"][0]["results"][
+                    0
+                ]
+                failed_result["errors"].append(
+                    {
+                        "message": f"Expected an image 270px by 299px, received 270px by {actual}px.\nSnapshot: fluent-native-card.png",
+                        "location": {
+                            "file": "Sugar/tests/comfy_contract/integration/renderers.live.ts",
+                            "line": 37,
+                        },
+                    }
+                )
+                result_file.write_text(json.dumps(result))
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertIn("Different failure on the candidate and control", body)
+            self.assertIn(
+                "fluent-native-card.png — Expected an image 270px by 299px, received 270px by 289px",
+                body,
+            )
+            self.assertIn("renderers.live.ts:37", body)
             (root / "control/checks.json").unlink()
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)

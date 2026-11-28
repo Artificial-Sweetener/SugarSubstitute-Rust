@@ -1,4 +1,14 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark"]
+# The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
+# pair matching these signatures requires an exclusive owner, including previously unseen names.
+review_new_prefixes = [
+  "typed host member ", "native component ", "bundle discovery ", "readiness member ",
+  "host selector or token --comfy", "host selector or token --p-", "host selector or token --litegraph",
+  "host selector or token .lg-", "host selector or token .comfy", "host selector or token #graph-canvas",
+  "module, endpoint or setting /scripts/", "module, endpoint or setting Comfy.",
+  "module, endpoint or setting LiteGraph.",
+]
+
 
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
@@ -142,6 +152,48 @@ fixtures = [
   "tests/backend_api/unit/test_init_helpers.py::test_resolve_active_comfy_node_class_mappings_ignores_local_shadowing",
   "tests/output_saving/unit/test_comfy_saver_qualification.py::test_explicit_custom_author_contract_qualifies_an_alternate_image_input",
 ]
+
+[[interaction]]
+name = "Read Vue's native render tree from the selected Comfy mount"
+owner = "frontend/comfyui/ui/core/ComfyVueMount.ts"
+dependencies = ["host private member _vnode"]
+behavior = "Re-read the current tree from the caller's exact application or projected-card element. Graph lookup indexes the app once per batch. Projected cards and workflow tabs retain their own mount and element identity."
+fixtures = ["tests/editor_actions/integration/native_editor_fields.test.ts::reads advanced state from its owner even when the footer has been removed", "tests/surface/unit/comfy_workflow_tab_menu.test.ts::every published host command retains order, labels and conditional visibility"]
+
+[[interaction]]
+name = "Read Vue component ancestry when Comfy exposes it"
+owner = "frontend/comfyui/ui/core/ComfyVueMount.ts"
+dependencies = ["host private member __vueParentComponent"]
+behavior = "The graph resolves the nearest native node component by identity and terminates on cycles. Production mounts without ancestry use the render tree in their own container."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::development ancestry selects the nearest native node and terminates on a component cycle"]
+
+[[interaction]]
+name = "Read the mounted Comfy Vue application"
+owner = "frontend/comfyui/ui/core/ComfyVueMount.ts"
+dependencies = ["host private member __vue_app__"]
+behavior = "Read the live application from the caller's chosen mount. Projected cards use its application context. Cube commands and the queue locate their stores through the mounted app, retaining their individual missing-store outcomes."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::discovers native VNodes for annotations independently of the application context", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue"]
+
+[[interaction]]
+name = "Locate Comfy's Vue mount within the caller's document"
+owner = "frontend/comfyui/ui/core/ComfyVueMount.ts"
+dependencies = ["host Vue mount landmark vue-app", "host Vue mount landmark [data-v-app]"]
+behavior = "Keep ID lookup and scoped selector lookup at their original call sites. Command discovery accepts a marked Vue mount only if the ID is absent. Queue and surface layout require the ID."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::command discovery alone accepts the alternative mount and a present ID takes precedence"]
+
+[[interaction]]
+name = "Read Comfy's native command and queue stores"
+owner = "frontend/comfyui/ui/core/ComfyPiniaStores.ts"
+dependencies = ["host private member $pinia", "host private member _s"]
+behavior = "Read the live map on every lookup. Command discovery validates and re-reads each reactive object. A queue lookup reads each once. An absent map yields null, an absent key in a valid map yields the native missing result, and caller-specific failure handling stays with the feature."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::queue and command stores preserve reactive reads and observe replacement without caching", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue"]
+
+[[interaction]]
+name = "Resolve mounted Comfy Vue components and their rendered elements"
+owner = "frontend/comfyui/ui/surface/ComfyVueTree.ts"
+dependencies = ["host private member subTree", "host private member ssContent", "host private member ssFallback"]
+behavior = "Walk native component and suspense edges once per node, stopping at the first requested match for singular lookups. Card presentation and model fields require the rendered component subtree. Widget targeting can also use a direct VNode element. Only HTML elements qualify."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element", "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk"]
 
 # Existing direct contacts pending consolidation. Remove a site as its callers move to an owner.
 [legacy]

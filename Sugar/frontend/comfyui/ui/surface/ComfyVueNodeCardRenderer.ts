@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
 
+import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
@@ -23,7 +24,7 @@ import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { ComfyVueNodeRenderRuntime } from './ComfyRuntimeModuleLoader.js';
-import { findVueComponent, findVueComponents } from './ComfyVueTree.js';
+import { findVueComponent, findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import {
   createCubeFaceNodeData,
   cubeFaceNodeHasPresentedWidgets,
@@ -300,14 +301,14 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     }
 
     const targetRecord: UnknownRecord = isRecord(target) ? target : {};
-    annotateNativeBypassBadge(targetRecord._vnode, nativeRoot);
+    annotateNativeBypassBadge(mountedVueTree(targetRecord), nativeRoot);
     for (const componentName of ['NodeSlots', 'NodeBadges']) {
-      const vnode = findVueComponent(targetRecord._vnode, componentName);
-      const element = resolveComponentElement(vnode);
+      const vnode = findVueComponent(mountedVueTree(targetRecord), componentName);
+      const element = resolveVueComponentElement(vnode);
       if (element) hideComponentRoot(element);
     }
-    const footerVNode = findVueComponent(targetRecord._vnode, 'NodeFooter');
-    const footerRoot = resolveComponentElement(footerVNode);
+    const footerVNode = findVueComponent(mountedVueTree(targetRecord), 'NodeFooter');
+    const footerRoot = resolveVueComponentElement(footerVNode);
     if (footerRoot) {
       advancedInputsHost.reconcile(footerRoot);
       if (!footerRoot.hidden) this.#isolateInteractiveRoot(footerRoot);
@@ -322,8 +323,8 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       reconcileNativeBody(nativeRoot, hasPresented);
     promptTextareaScope.reconcile(node, options.widgetSources);
 
-    const widgetsVNode = findVueComponent(targetRecord._vnode, 'NodeWidgets');
-    const widgetsRoot = resolveComponentElement(widgetsVNode);
+    const widgetsVNode = findVueComponent(mountedVueTree(targetRecord), 'NodeWidgets');
+    const widgetsRoot = resolveVueComponentElement(widgetsVNode);
     if (widgetsRoot) this.#isolateInteractiveRoot(widgetsRoot);
     scrollBoundary.reconcile(
       nativeRoot,
@@ -361,7 +362,7 @@ function annotateNativeBypassBadge(vnode: unknown, nativeRoot: HTMLElement | nul
   for (const badge of findVueComponents(header, 'NodeBadge')) {
     const component = isRecord(badge.component) ? badge.component : {};
     const props = isRecord(component.props) ? component.props : {};
-    const element = resolveComponentElement(badge);
+    const element = resolveVueComponentElement(badge);
     if (!element || element.closest(COMFY_NODE_CARD) !== nativeRoot) continue;
     if (props.cssIcon === 'icon-[lucide--redo-dot]') {
       if (!element.hasAttribute('data-masonry-bypass-badge'))
@@ -413,11 +414,4 @@ function hideComponentRoot(element: HTMLElement): void {
     element.style.getPropertyPriority('display') !== 'important'
   )
     element.style.setProperty('display', 'none', 'important');
-}
-
-/** Resolve the rendered root element for one mounted component VNode. */
-function resolveComponentElement(vnode: UnknownRecord | null): HTMLElement | null {
-  const component = isRecord(vnode?.component) ? vnode.component : null;
-  const subTree = isRecord(component?.subTree) ? component.subTree : null;
-  return subTree?.el instanceof HTMLElement ? subTree.el : null;
 }

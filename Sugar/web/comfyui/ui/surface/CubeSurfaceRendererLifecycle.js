@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own lazy Comfy renderer/runtime acquisition and release. */
+import { queryVueMount } from '../core/ComfyVueMount.js';
 import { comfyNativeNodeAssets } from './ComfyNativeNodeAssets.js';
 import { ComfyVueNodeCardRenderer } from './ComfyVueNodeCardRenderer.js';
 import { findComfyVueAppContext } from './ComfyVueTree.js';
@@ -75,7 +76,7 @@ export class CubeSurfaceRendererLifecycle {
         this.release();
     }
     async load() {
-        const vueRoot = this.options.document.querySelector('#vue-app');
+        const vueRoot = queryVueMount(this.options.document);
         if (!vueRoot)
             throw new Error('Comfy Vue application root is not mounted.');
         const appContext = findComfyVueAppContext(vueRoot);

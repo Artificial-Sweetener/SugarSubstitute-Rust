@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
 
+import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
+import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
 import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
@@ -218,14 +220,8 @@ export class ComfyCubeCommandAdapter {
 
 /** Resolve the mounted Pinia store by its stable store id and Vue application root. */
 function requireCommandStore(documentRef: Document): HostCommandStore {
-  const appRoot =
-    documentRef.querySelector('#vue-app') ?? documentRef.querySelector('[data-v-app]');
-  const vueApp = appRoot ? Reflect.get(appRoot, '__vue_app__') : null;
-  const config = isRecord(vueApp) && isRecord(vueApp.config) ? vueApp.config : null;
-  const globals = config && isRecord(config.globalProperties) ? config.globalProperties : null;
-  const pinia = globals && isRecord(globals.$pinia) ? globals.$pinia : null;
-  const stores = pinia ? pinia._s : null;
-  const commandStore = stores instanceof Map ? stores.get('command') : null;
+  const appRoot = queryVueMount(documentRef, true);
+  const commandStore = mountedComfyStore(appRoot, 'command');
   if (!isRecord(commandStore) || typeof commandStore.getCommand !== 'function') {
     throw new Error('Comfy command store compatibility contract is unavailable.');
   }

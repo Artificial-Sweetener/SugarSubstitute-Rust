@@ -29,7 +29,11 @@ from typing import Any, Iterator
 from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
-from tools.compatibility.ownership import check_legacy_growth, verify_ownership
+from tools.compatibility.ownership import (
+    check_legacy_growth,
+    new_unowned_contacts,
+    verify_ownership,
+)
 
 _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
 
@@ -199,7 +203,10 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "root[key];\n"
         "const { [key]: value } = root;\n"
         "const unrelated = { get(_: object, label: string) { return label; } };\n"
-        "unrelated.get(root, '_nodes');\n",
+        "unrelated.get(root, '_nodes');\n"
+        "read(root, '_vnode');\n"
+        "const { $pinia: store } = root;\n"
+        "Object.hasOwn(root, 'subTree');\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -219,6 +226,9 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
     } == {
         (4, "_nodes"),
         (5, "_links"),
+        (11, "_vnode"),
+        (12, "$pinia"),
+        (13, "subTree"),
         *((line, key) for line in (6, 7, 8) for key in ("_nodes", "_links")),
     }
 
@@ -298,3 +308,30 @@ def test_host_module_prerequisite_is_scoped_to_the_owner_and_its_operation(
         )
     with pytest.raises(ValueError, match="unused prerequisite"):
         verify_ownership(policy, [directory])
+
+
+def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh() -> (
+    None
+):
+    """A native dependency may be retired or moved to its owner but cannot spread to a feature."""
+    existing = "typed host member ComfyNode.widgets"
+    new = "typed host member ComfyGraph.replacement"
+    policy = (
+        'review_new_prefixes=["typed host member "]\n'
+        '[[interaction]]\nname="graph"\nowner="adapter.ts"\n'
+        f'dependencies=["{new}"]\n'
+    )
+    baseline = {"old.ts": [existing], "retired.ts": [existing]}
+    current = {
+        "old.ts": [existing],
+        "feature.ts": [existing, new, "DOM lookup ownControl"],
+        "adapter.ts": [new],
+    }
+    assert new_unowned_contacts(policy, baseline, current) == {
+        ("feature.ts", existing),
+        ("feature.ts", new),
+    }
+    with pytest.raises(ValueError, match="Removed Comfy ownership checks"):
+        check_legacy_growth(
+            policy.replace('["typed host member "]', "[]"), policy, frozenset()
+        )

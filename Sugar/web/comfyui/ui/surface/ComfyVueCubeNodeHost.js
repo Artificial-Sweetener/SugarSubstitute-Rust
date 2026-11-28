@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
+import { mountedVueParent } from '../core/ComfyVueMount.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
-import { findVueComponents } from './ComfyVueTree.js';
+import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
 import { ComfyVueCubeNodeResizeHost, } from './ComfyVueCubeNodeResizeHost.js';
 import { ComfyVueCubeBoundaryHost } from './ComfyVueCubeBoundaryHost.js';
@@ -263,10 +264,10 @@ function hideNativeCubeContent(nodeRoot, body) {
     const hidden = new Map();
     const nativeHeader = findNativeNodeHeader(nodeRoot);
     const rootRecord = isRecord(nodeRoot) ? nodeRoot : {};
-    const componentTree = rootRecord.__vueParentComponent;
+    const componentTree = mountedVueParent(rootRecord);
     for (const componentName of ['NodeWidgets', 'NodeContent', 'LivePreview', 'NodeBadges']) {
         for (const vnode of findVueComponents(componentTree, componentName)) {
-            const element = resolveComponentElement(vnode);
+            const element = resolveVueComponentElement(vnode);
             if (element && !ownsNativeHeader(element, nativeHeader))
                 hideElement(element, hidden);
         }
@@ -346,10 +347,4 @@ function restoreElement(element, hidden) {
     element.hidden = wasHidden;
     element.removeAttribute('data-sugarcube-native-hidden');
     hidden.delete(element);
-}
-/** Resolve the rendered root element for one mounted Vue component VNode. */
-function resolveComponentElement(vnode) {
-    const component = isRecord(vnode.component) ? vnode.component : null;
-    const subTree = isRecord(component?.subTree) ? component.subTree : null;
-    return subTree?.el instanceof HTMLElement ? subTree.el : null;
 }

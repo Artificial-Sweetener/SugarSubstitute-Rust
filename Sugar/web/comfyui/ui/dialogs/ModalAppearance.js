@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the shared modal's themed palette lifecycle without changing form state. */
+import { vueMountById } from '../core/ComfyVueMount.js';
 import { readOwnedVisualStyle } from '../surface/appearance/VisualStyleBoundary.js';
 import { subscribeVisualStyle } from '../surface/appearance/VisualStyleBoundary.js';
 import { applyOwnedTheme } from '../surface/appearance/ThemeService.js';
@@ -47,11 +48,7 @@ export class ModalAppearance {
         if (!Observer)
             return;
         this.#observer = new Observer(() => this.#refresh());
-        for (const target of [
-            document.documentElement,
-            document.body,
-            document.getElementById('vue-app'),
-        ]) {
+        for (const target of [document.documentElement, document.body, vueMountById(document)]) {
             if (target)
                 this.#observer.observe(target, { attributes: true, attributeFilter: ['class', 'style'] });
         }

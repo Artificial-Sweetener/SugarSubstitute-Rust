@@ -62,9 +62,6 @@
     "DOM lookup 'button'"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": [
-    "DOM lookup '#vue-app'",
-    "DOM lookup '[data-v-app]'",
-    "dynamic member __vue_app__",
     "host adapter member canvas.graph",
     "host adapter member canvas.selectedItems",
     "host adapter member canvas.subgraph",
@@ -229,9 +226,6 @@
     "host member app.extensionManager",
     "host member this.#options.app.api"
   ],
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts": [
-    "DOM lookup 'vue-app'"
-  ],
   "frontend/comfyui/ui/controls/ModelAutocompleteControl.ts": [
     "DOM lookup \"sugarcubes-model-autocomplete-styles\"",
     "host selector or token --comfy-menu-bg",
@@ -264,6 +258,11 @@
     "host selector or token .lg-node",
     "host selector or token [data-node-id]"
   ],
+  "frontend/comfyui/ui/core/ComfyPiniaStores.ts": [
+    "host member app.config",
+    "host private member $pinia",
+    "host private member _s"
+  ],
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
     "host member appRecord.ui",
@@ -277,6 +276,19 @@
     "DOM lookup \"button[aria-label=\\\"Workflow actions\\\"]\"",
     "host selector or token .actionbar-container",
     "host selector or token .minimap-main-container"
+  ],
+  "frontend/comfyui/ui/core/ComfyVueMount.ts": [
+    "DOM lookup \"vue-app\"",
+    "DOM lookup '[data-v-app]'",
+    "DOM lookup `#${MOUNT_ID}`",
+    "dynamic member __vueParentComponent",
+    "dynamic member __vue_app__",
+    "dynamic member _vnode",
+    "host Vue mount landmark [data-v-app]",
+    "host Vue mount landmark vue-app",
+    "host private member __vueParentComponent",
+    "host private member __vue_app__",
+    "host private member _vnode"
   ],
   "frontend/comfyui/ui/core/ControlPlacement.ts": [
     "DOM lookup ':focus-within'",
@@ -704,9 +716,6 @@
     "host selector or token .p-component",
     "host selector or token .p-inputtext",
     "module, endpoint or setting /scripts/ui.js"
-  ],
-  "frontend/comfyui/ui/dialogs/ModalAppearance.ts": [
-    "DOM lookup 'vue-app'"
   ],
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": [
     "DOM lookup \"sugarcubes-modal-appearance\"",
@@ -2455,7 +2464,6 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts": [
     "DOM lookup '[data-testid=\"value-control\"]'",
     "DOM lookup 'input[role=\"spinbutton\"]'",
-    "DOM lookup 'vue-app'",
     "host selector or token [data-testid=\"value-control\"]"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": [
@@ -2866,11 +2874,11 @@
     "typed host member ComfyNode.id"
   ],
   "frontend/comfyui/ui/surface/ComfyVueTree.ts": [
-    "DOM lookup 'vue-app'",
-    "dynamic member __vueParentComponent",
-    "dynamic member _vnode",
     "host member app._context",
-    "host member app?._context"
+    "host member app?._context",
+    "host private member ssContent",
+    "host private member ssFallback",
+    "host private member subTree"
   ],
   "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
     "host member app.ui",
@@ -3122,9 +3130,6 @@
     "host member card.node.size",
     "typed host member ComfyNode.size"
   ],
-  "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts": [
-    "DOM lookup '#vue-app'"
-  ],
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
     "host member widget.name",
     "typed host member ComfyWidget.name"
@@ -3218,7 +3223,6 @@
     "DOM lookup \".lg-node\"",
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[role=\"combobox\"][aria-label], [aria-label]'",
-    "dynamic member _vnode",
     "host selector or token [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
@@ -3412,7 +3416,6 @@
   ],
   "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup 'vue-app'",
     "DOM lookup `${COMFY_NODE_CARD}, ${surfaceSelector}`",
     "DOM lookup `${COMFY_NODE_CARD}, .sugarcubes-native-widget`",
     "module, endpoint or setting Comfy.ColorPalette.change"
@@ -3705,9 +3708,7 @@
     "host member this.app.extensionManager"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts": [
-    "DOM lookup '[role=\"menu\"]'",
-    "DOM lookup 'vue-app'",
-    "dynamic member _vnode"
+    "DOM lookup '[role=\"menu\"]'"
   ],
   "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts": [
     "host selector or token #graph-canvas",
@@ -3746,10 +3747,8 @@
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": [
     "DOM lookup \"[data-testid=\\\"job-assets-list\\\"] .h-12 > div\"",
-    "DOM lookup '#vue-app'",
     "DOM lookup '.flex-col > div'",
     "DOM lookup '[data-job-id]'",
-    "dynamic member __vue_app__",
     "host member this.options.app.api",
     "host selector or token [data-testid=\"job-assets-list\"]",
     "module, endpoint or setting /history/",

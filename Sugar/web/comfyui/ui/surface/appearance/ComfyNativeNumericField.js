@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy numeric components to their native reactive value owner. */
 import { isRecord } from '../../types/common.js';
-import { findVueComponents } from '../ComfyVueTree.js';
+import { findVueComponents, mountedComponentSubtree, resolveVueComponentElement, vueTreeElement, } from '../ComfyVueTree.js';
 /** Accept only known native numeric widgets and their own input component within this row. */
 export function readNativeNumericField(row, widgetVNode) {
     const component = isRecord(widgetVNode.component) ? widgetVNode.component : {};
@@ -27,17 +27,16 @@ export function readNativeNumericField(row, widgetVNode) {
         ...findVueComponents(widgetVNode, 'ScrubableNumberInput'),
         ...findVueComponents(widgetVNode, 'InputNumber'),
     ].find((vnode) => {
-        const instance = isRecord(vnode.component) ? vnode.component : {};
-        const tree = isRecord(instance.subTree) ? instance.subTree : {};
-        return tree.el instanceof HTMLElement && row.contains(tree.el);
+        const element = resolveVueComponentElement(vnode);
+        return element !== null && row.contains(element);
     });
     const numeric = isRecord(numericVNode?.component) ? numericVNode.component : {};
     const numericProps = isRecord(numeric.props) ? numeric.props : {};
-    const tree = isRecord(numeric.subTree) ? numeric.subTree : {};
+    const tree = mountedComponentSubtree(numeric);
     const proxy = isRecord(numeric.proxy) ? numeric.proxy : {};
     const emit = numeric.emit;
     const watch = proxy.$watch;
-    const spinner = tree.el;
+    const spinner = vueTreeElement(tree);
     if (!(spinner instanceof HTMLElement) ||
         typeof emit !== 'function' ||
         typeof watch !== 'function')
