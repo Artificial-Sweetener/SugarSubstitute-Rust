@@ -125,7 +125,10 @@ export function nativeMemberKind(
     )
       return 'host settings operation';
   }
-  if (!linkEndpointFields.has(name) && !['getLink', 'graph', 'subgraph', 'id'].includes(name))
+  if (
+    !linkEndpointFields.has(name) &&
+    !['getLink', 'graph', 'subgraph', 'id', 'widgets', 'name'].includes(name)
+  )
     return null;
   const value = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
   const types = value.isUnionOrIntersection() ? value.types : [value];
@@ -147,6 +150,24 @@ export function nativeMemberKind(
         owners.some((owner) => nativeLinkTypes.has(owner))
       )
         return 'host link endpoint';
+      continue;
+    }
+    if (name === 'name') {
+      if (
+        symbol === 'ComfyWidget' ||
+        owners.includes('ComfyWidget') ||
+        owners.includes('ComfyNamedWidget')
+      )
+        return 'host widget identity';
+      continue;
+    }
+    if (name === 'widgets') {
+      if (
+        symbol === 'ComfyNode' ||
+        owners.includes('ComfyNode') ||
+        owners.includes('ComfyNodeWidgetOwner')
+      )
+        return 'host node widget list';
       continue;
     }
     if (name === 'id') {

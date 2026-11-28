@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
@@ -171,7 +172,7 @@ export class ComfyVueNodeCardRenderer {
     /** Apply the narrow Cube-face mode to Comfy-owned component roots. */
     #applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options) {
         const nativeRoot = target.querySelector(COMFY_NODE_CARD);
-        const forwardedPresented = options.widgetSources?.some((source) => source.node.widgets?.some((widget) => widget.name === source.name && isNativeWidgetPresented(widget))) ?? false;
+        const forwardedPresented = options.widgetSources?.some((source) => comfyNodeWidgets(source.node)?.some((widget) => comfyWidgetName(widget) === source.name && isNativeWidgetPresented(widget))) ?? false;
         const hasPresented = cubeFaceNodeHasPresentedWidgets(node) || forwardedPresented;
         if (nativeRoot) {
             if (options.presentationGeometry) {

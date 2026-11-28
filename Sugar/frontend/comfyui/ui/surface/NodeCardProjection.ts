@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project one authoritative set of native cards for Cube faces and workflow masonry. */
+import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -50,7 +51,7 @@ export function projectNodeCards(
           [
             node,
             (sources.get(node) ?? []).flatMap((source) => {
-              const widget = source.node.widgets?.find((widget) => widget.name === source.name);
+              const widget = findComfyNodeWidget(source.node, () => source.name);
               return widget ? [widget] : [];
             }),
           ] as const,

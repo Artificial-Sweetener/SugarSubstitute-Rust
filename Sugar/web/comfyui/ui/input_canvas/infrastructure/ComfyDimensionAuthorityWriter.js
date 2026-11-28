@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Write a mask-only canvas's new size into the live width and height fields that size it. */
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 /**
  * Commit every authority's fields as one native history step, through each widget's own
  * callback and the node's change notification, as a user edit would.
@@ -14,8 +31,8 @@ export class ComfyDimensionAuthorityWriter {
     write(nodes, width, height) {
         const fields = nodes.flatMap((item) => {
             const node = this.node(item.node);
-            const widthField = node?.widgets?.find((widget) => widget.name === item.width);
-            const heightField = node?.widgets?.find((widget) => widget.name === item.height);
+            const widthField = node == null ? undefined : findComfyNodeWidget(node, () => item.width);
+            const heightField = node == null ? undefined : findComfyNodeWidget(node, () => item.height);
             if (!node || !widthField || !heightField)
                 throw new Error('A node that sizes this canvas is no longer in the workflow.');
             return [
@@ -42,5 +59,5 @@ function commit(node, widget, value) {
     widget.value = value;
     widget.callback?.(value);
     if (typeof node.onWidgetChanged === 'function')
-        node.onWidgetChanged.call(node, widget.name, value, previous, widget);
+        node.onWidgetChanged.call(node, comfyWidgetName(widget), value, previous, widget);
 }

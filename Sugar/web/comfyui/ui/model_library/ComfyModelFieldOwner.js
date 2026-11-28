@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
+import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { findModelGraphNode, locateModelGraph } from './ComfyModelGraph.js';
 /** Resolve native graph identity once, then validate it against the current workflow on every use. */
@@ -24,9 +25,7 @@ export function comfyModelFieldOwner(app, root, binding) {
     const node = located.node;
     const name = binding.inputName ?? binding.label;
     /** Read the refreshed native widget rather than retaining stale choices after installation. */
-    const widget = () => Array.isArray(node.widgets)
-        ? (node.widgets.find((value) => isRecord(value) && value.name === name) ?? null)
-        : null;
+    const widget = () => findComfyWidgetRecord(node, name) ?? null;
     return {
         identity: node,
         exists: () => findModelGraphNode(app, node) !== null,

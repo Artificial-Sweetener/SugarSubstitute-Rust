@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 const HARD_HIDDEN_CLASSES = new Set(['SimpleSyrup.ScheduleAndEncodePromptsWithPromptControl']);
 const HOST_OWNED_ACTIVATION_CLASSES = new Set(['VectorscopeCC']);
 const NON_RESOURCE_SIGNALS = new Set([
@@ -44,7 +45,7 @@ export function cubeFaceNodeAllowsActivationControl(node) {
 export function isCubeFaceSamplerWorker(node) {
     if (nodeClass(node) === 'KSampler')
         return true;
-    const widgetNames = new Set((node.widgets ?? []).map((widget) => widget.name?.trim().toLowerCase() ?? ''));
+    const widgetNames = new Set((comfyNodeWidgets(node) ?? []).map((widget) => comfyWidgetName(widget)?.trim().toLowerCase() ?? ''));
     return widgetNames.has('steps') && widgetNames.has('denoise');
 }
 /** Infer resource/config types that pass through one ordinary graph node. */

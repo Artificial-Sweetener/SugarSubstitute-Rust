@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  restoreComfyNodeWidgets,
+} from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
 import { nativeNodeFieldRows } from './NativeNodeFieldRows.js';
@@ -78,7 +83,7 @@ export class NativeNodeFields {
     const release = this.#retain(owner, (value) => {
       if (typeof value === 'string') change(value);
     });
-    const name = owner.widget.name;
+    const name = comfyWidgetName(owner.widget);
     let constraints: NativeChoiceRestrictions | null = null,
       preparation: NativeChoicePreparation | null = null,
       anchor: HTMLElement | null = null,
@@ -179,7 +184,7 @@ export class NativeNodeFields {
           hidden: !visible,
           disabled,
         });
-        command.update(owner.widget.name, disabled || !visible);
+        command.update(comfyWidgetName(owner.widget), disabled || !visible);
       },
       dispose: () => {
         if (disposed) return;
@@ -198,7 +203,7 @@ export class NativeNodeFields {
       const callbacks = new Set<(value: unknown) => void>();
       const add = this.node.addCustomWidget;
       if (typeof add !== 'function') throw new Error('Comfy native node fields are unavailable.');
-      const original = this.node.widgets,
+      const original = comfyNodeWidgets(this.node),
         items = [...(original ?? [])];
       let widget: unknown;
       try {
@@ -214,9 +219,7 @@ export class NativeNodeFields {
           },
         });
       } finally {
-        if (original) original.splice(0, original.length, ...items);
-        if (original) this.node.widgets = original;
-        else delete this.node.widgets;
+        restoreComfyNodeWidgets(this.node, original, items);
       }
       if (!isNativeWidget(widget)) throw new Error('Comfy returned an invalid native field.');
       widget.serialize = false;

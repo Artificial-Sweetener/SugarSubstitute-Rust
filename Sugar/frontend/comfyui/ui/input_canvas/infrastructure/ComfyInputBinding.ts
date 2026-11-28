@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native node persistence and widget commits to the shared mask binding use case. */
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  findComfyNodeWidget,
+} from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import type { ComfyNode } from '../../types/graph.js';
 import { inputLabel, type InputLoader } from '../domain/InputLoader.js';
@@ -75,7 +80,7 @@ export function createComfyInputBinding(
   const state: InputBinding = { ...initial, selected: initial.entries[0]?.id ?? null };
   /** Persist a binding on the node and mirror its files into the native field. */
   const write = (value: InputBinding): void => {
-    const widget = node.widgets?.find((widget) => widget.name === loader.field);
+    const widget = findComfyNodeWidget(node, () => loader.field);
     const canvas = value.entries.some((entry) => entry.source.kind === 'canvas');
     const files = canvas
       ? []
@@ -163,16 +168,16 @@ export function createComfyInputBinding(
         inputLoaderSettings(
           loader,
           Object.fromEntries(
-            (node.widgets ?? []).flatMap((widget) =>
-              widget.name &&
+            (comfyNodeWidgets(node) ?? []).flatMap((widget) =>
+              comfyWidgetName(widget) &&
               isSerializedWidget(widget) &&
               !node.inputs?.some(
                 (input) =>
                   input.link !== null &&
                   input.link !== undefined &&
-                  (input.widget?.name ?? input.name) === widget.name,
+                  (input.widget?.name ?? input.name) === comfyWidgetName(widget),
               )
-                ? [[widget.name, widget.value]]
+                ? [[comfyWidgetName(widget), widget.value]]
                 : [],
             ),
           ),
@@ -191,7 +196,7 @@ export function createComfyInputBinding(
 }
 /** Validate dynamic native file values before they enter binding policy. */
 function sourceFiles(node: ComfyNode, field: string): readonly string[] {
-  const value = node.widgets?.find((widget) => widget.name === field)?.value;
+  const value = findComfyNodeWidget(node, field)?.value;
   if (value === undefined || value === null || value === '') return [];
   if (typeof value === 'string') return [value];
   if (!Array.isArray(value) || value.some((file: unknown) => typeof file !== 'string'))

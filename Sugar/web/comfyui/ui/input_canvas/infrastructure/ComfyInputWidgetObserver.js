@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 const owners = new WeakMap();
 /** Retain one native callback lease and one SimpleSyrup file-picker intent owner per node. */
@@ -27,7 +28,7 @@ export function observeInputLoaderWidgets(node, loader, changed, report) {
                 ['simple_syrup_add_media', 'append'],
                 ['simple_syrup_replace_media', 'replace'],
             ]) {
-                const widget = node.widgets?.find((widget) => widget.name === name), callback = widget?.callback;
+                const widget = findComfyNodeWidget(node, name), callback = widget?.callback;
                 if (!widget || !callback)
                     continue;
                 const wrapped = function (...args) {
@@ -43,7 +44,7 @@ export function observeInputLoaderWidgets(node, loader, changed, report) {
         const listener = (...args) => {
             const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;
             if (typeof args[0] === 'string' &&
-                node.widgets?.some((widget) => widget.name === args[0] && isSerializedWidget(widget))) {
+                comfyNodeWidgets(node)?.some((widget) => comfyWidgetName(widget) === args[0] && isSerializedWidget(widget))) {
                 const edit = intent;
                 intent = null;
                 for (const subscription of subscriptions) {

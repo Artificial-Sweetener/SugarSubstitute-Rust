@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { resolveDimensionAuthority } from '../domain/CanvasDimensionAuthority.js';
 import { comfyFileReference, } from '../domain/WorkflowSurfacePlan.js';
@@ -244,5 +245,5 @@ function opacityOf(node) {
 }
 /** Read a widget's current value from a live node. */
 function widgetValue(node, name) {
-    return node?.widgets?.find((widget) => widget.name === name)?.value;
+    return (node == null ? undefined : findComfyNodeWidget(node, name))?.value;
 }

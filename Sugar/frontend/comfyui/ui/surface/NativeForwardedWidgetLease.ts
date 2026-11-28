@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge native DOM widget copies whose event closures still target their internal originals. */
+import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeWidgetSource } from './NativeNodeCardRenderer.js';
 
@@ -24,8 +25,8 @@ export class NativeForwardedWidgetLease {
   /** Observe native edits after their own handler, without replacing or cloning controls. */
   constructor(target: HTMLElement, node: ComfyNode, sources: readonly NativeNodeWidgetSource[]) {
     for (const source of sources) {
-      const internal = node.widgets?.find((widget) => widget.name === source.targetName);
-      const owner = source.node.widgets?.find((widget) => widget.name === source.name);
+      const internal = findComfyNodeWidget(node, () => source.targetName);
+      const owner = findComfyNodeWidget(source.node, () => source.name);
       if (!internal || !owner) continue;
       let lastValue = internal.value;
       let active = true;

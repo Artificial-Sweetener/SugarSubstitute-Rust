@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project shared-field presentation into both native renderers without changing eligibility. */
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
 import { NativeWidgetPresentation } from '../../surface/NativeWidgetPresentation.js';
@@ -45,7 +46,7 @@ export class NativeRelationVisibility {
       const hidden = item.override ? overridden : linked;
       fields.set(item.field.id, item.field.nodeId);
       hidden.add(owner.widget);
-      const faceWidget = owner.face.widgets?.find((widget) => widget.name === item.field.name);
+      const faceWidget = findComfyNodeWidget(owner.face, () => item.field.name);
       if (faceWidget) hidden.add(faceWidget);
       if (Array.isArray(owner.widget.linkedWidgets))
         for (const widget of owner.widget.linkedWidgets) if (isWidget(widget)) hidden.add(widget);

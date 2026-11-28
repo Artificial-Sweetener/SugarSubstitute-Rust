@@ -1,10 +1,28 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Validate Comfy widget contracts before editable values enter relation policy. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 /** Admit serialized configurable values while excluding execution accessories and buttons. */
-export function nativeFieldDomain(node, widget, inputName = widget.name) {
-    if (/^unknown(?:_\d+)?$/.test(widget.name) || widget.name === 'control_after_generate')
+export function nativeFieldDomain(node, widget, inputName = comfyWidgetName(widget)) {
+    if (/^unknown(?:_\d+)?$/.test(comfyWidgetName(widget)) ||
+        comfyWidgetName(widget) === 'control_after_generate')
         return null;
     if (widget.serialize === false ||
-        widget.name === 'control_after_generate' ||
+        comfyWidgetName(widget) === 'control_after_generate' ||
         !isFieldValue(widget.value))
         return null;
     const constructor = Reflect.get(node, 'constructor');

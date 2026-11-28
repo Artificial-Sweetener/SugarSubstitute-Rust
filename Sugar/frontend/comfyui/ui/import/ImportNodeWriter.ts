@@ -17,6 +17,11 @@
  * Own low-level writes from prepared import entries into live ComfyUI nodes.
  */
 
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  hasComfyNodeWidgets,
+} from '../graph/ComfyNodeWidgets.js';
 import { writeWidgetValue } from '../graph/Markers.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -84,8 +89,8 @@ export function resolveInputSlotIndex(node: WritableImportNode, inputName: strin
 /** Ensure a prepared connection can target a named node input. */
 export function ensureInputSlot(node: WritableImportNode, inputName: string): boolean {
   if (resolveInputSlotIndex(node, inputName) !== -1) return true;
-  const widget = Array.isArray(node.widgets)
-    ? node.widgets.find((entry) => entry && entry.name === inputName)
+  const widget = hasComfyNodeWidgets(node)
+    ? comfyNodeWidgets(node).find((entry) => entry && comfyWidgetName(entry) === inputName)
     : null;
   if (widget && typeof node.convertWidgetToInput === 'function') {
     try {

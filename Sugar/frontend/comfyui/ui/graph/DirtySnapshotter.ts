@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
 
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
@@ -359,17 +360,17 @@ function snapshotNode(
   if (pos && anchor) {
     pos = [pos[0] - anchor[0], pos[1] - anchor[1]];
   }
-  const widgets: WidgetSnapshot[] = Array.isArray(node.widgets)
-    ? node.widgets
+  const widgets: WidgetSnapshot[] = hasComfyNodeWidgets(node)
+    ? comfyNodeWidgets(node)
         .map((widget) => {
-          if (!widget || typeof widget.name !== 'string') {
+          if (!widget || typeof comfyWidgetName(widget) !== 'string') {
             return null;
           }
-          if (SUGARCUBES_WIDGET_IGNORES.has(widget.name)) {
+          if (SUGARCUBES_WIDGET_IGNORES.has(comfyWidgetName(widget))) {
             return null;
           }
           return {
-            name: widget.name,
+            name: comfyWidgetName(widget),
             value: sanitizeValue(widget.value, new WeakSet(), 0),
           };
         })

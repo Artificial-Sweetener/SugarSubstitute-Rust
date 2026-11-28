@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place an accessible hover action above Nodes 1 image widgets without changing their drawing or pointer behavior. */
+import { checkedComfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { nativeNodePreviewImages } from '../../graph/ComfyNodePreviewMedia.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { CanvasRevealTarget } from '../domain/CanvasReveal.js';
@@ -86,7 +87,7 @@ export class ComfyLegacyImageReveal {
       pos = vector(node.pos),
       offset = vector(ds.offset),
       size = vector(node.size);
-    const widgets = Array.isArray(node.widgets) ? node.widgets : [];
+    const widgets = checkedComfyNodeWidgets(node);
     const widget = widgets.find((w: unknown) => isRecord(w) && w.name === '$$canvas-image-preview');
     if (!mouse || !pos || !offset || !size || !isRecord(widget)) {
       this.#clear(node);

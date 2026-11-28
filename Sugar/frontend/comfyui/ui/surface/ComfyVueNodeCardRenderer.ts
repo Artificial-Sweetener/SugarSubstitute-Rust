@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
 
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
@@ -268,8 +269,8 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     const nativeRoot = target.querySelector<HTMLElement>(COMFY_NODE_CARD);
     const forwardedPresented =
       options.widgetSources?.some((source) =>
-        source.node.widgets?.some(
-          (widget) => widget.name === source.name && isNativeWidgetPresented(widget),
+        comfyNodeWidgets(source.node)?.some(
+          (widget) => comfyWidgetName(widget) === source.name && isNativeWidgetPresented(widget),
         ),
       ) ?? false;
     const hasPresented = cubeFaceNodeHasPresentedWidgets(node) || forwardedPresented;

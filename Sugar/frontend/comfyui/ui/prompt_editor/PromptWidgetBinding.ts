@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
 
@@ -84,7 +85,7 @@ export class PromptWidgetBinding {
         widget.value = source;
         widget.callback?.call(widget, source, node, node.graph?.canvas);
         if (typeof node.onWidgetChanged === 'function')
-          node.onWidgetChanged.call(node, widget.name, source, previous, widget);
+          node.onWidgetChanged.call(node, comfyWidgetName(widget), source, previous, widget);
         if (nodeSize(node) !== size) node.graph?.setDirtyCanvas?.(true, true);
       } finally {
         if (transactional) after.call(root);

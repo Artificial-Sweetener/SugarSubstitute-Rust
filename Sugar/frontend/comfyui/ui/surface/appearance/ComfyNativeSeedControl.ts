@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -123,7 +124,7 @@ export function readNativeSeedControl(
   const candidates = Array.isArray(linked) ? linked : [];
   let control = candidates.find(isComfySeedModeControl);
   if (!control && (seedNames.has(name) || allowFallback)) {
-    const widgets = owner.node.widgets;
+    const widgets = comfyNodeWidgets(owner.node);
     if (Array.isArray(widgets)) {
       const index = widgets.indexOf(owner.widget);
       const next = widgets[index + 1];
@@ -166,9 +167,7 @@ export function resolveNativeSeedOwner(
 ): { node: UnknownRecord; widget: UnknownRecord } | null {
   if (seen.has(node)) return null;
   seen.add(node);
-  const widget = Array.isArray(node.widgets)
-    ? node.widgets.find((value: unknown) => isRecord(value) && value.name === name)
-    : undefined;
+  const widget = findComfyWidgetRecord(node, name);
   if (!isRecord(widget)) return null;
   if (Array.isArray(widget.linkedWidgets) && widget.linkedWidgets.some(isComfySeedModeControl))
     return { node, widget };

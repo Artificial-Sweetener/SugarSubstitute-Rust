@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { comfyNodeWidgets, hasComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphLinks } from '../graph/GraphQuery.js';
@@ -76,8 +77,8 @@ function upstreamModel(scope, node, snapshot, seen) {
     if (seen.has(node) || seen.size > 2048)
         return null;
     seen.add(node);
-    if (Array.isArray(node.widgets))
-        for (const widget of node.widgets) {
+    if (hasComfyNodeWidgets(node))
+        for (const widget of comfyNodeWidgets(node)) {
             if (!isRecord(widget) || typeof widget.name !== 'string' || typeof widget.value !== 'string')
                 continue;
             const value = widget.value;

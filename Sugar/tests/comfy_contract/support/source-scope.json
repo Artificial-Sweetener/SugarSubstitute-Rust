@@ -394,6 +394,7 @@
   "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+  "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
   "frontend/comfyui/ui/graph/ComfySeedMode.ts",
   "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts",
   "frontend/comfyui/ui/graph/CosmeticSnapshotter.ts",

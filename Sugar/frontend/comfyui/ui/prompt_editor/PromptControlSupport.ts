@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
+import { comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -64,7 +65,7 @@ export function promptUpstreamValues(node: ComfyNode): readonly string[] {
       visited.add(key);
       const origin = nodes.get(key);
       if (!origin) continue;
-      for (const widget of origin.widgets ?? [])
+      for (const widget of comfyNodeWidgets(origin) ?? [])
         if (typeof widget.value === 'string' && widget.value) values.push(widget.value);
       pending.push(key);
     }

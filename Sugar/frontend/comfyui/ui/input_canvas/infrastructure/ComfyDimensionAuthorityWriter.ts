@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
 import type { DimensionAuthorityNode } from '../domain/CanvasDimensionAuthority.js';
 import type { DimensionAuthorityWriter } from '../application/WorkflowCanvasResolution.js';
@@ -33,8 +34,8 @@ export class ComfyDimensionAuthorityWriter implements DimensionAuthorityWriter {
   write(nodes: readonly DimensionAuthorityNode[], width: number, height: number): void {
     const fields = nodes.flatMap((item) => {
       const node = this.node(item.node);
-      const widthField = node?.widgets?.find((widget) => widget.name === item.width);
-      const heightField = node?.widgets?.find((widget) => widget.name === item.height);
+      const widthField = node == null ? undefined : findComfyNodeWidget(node, () => item.width);
+      const heightField = node == null ? undefined : findComfyNodeWidget(node, () => item.height);
       if (!node || !widthField || !heightField)
         throw new Error('A node that sizes this canvas is no longer in the workflow.');
       return [
@@ -59,5 +60,5 @@ function commit(node: ComfyNode, widget: ComfyWidget, value: number): void {
   widget.value = value;
   widget.callback?.(value);
   if (typeof node.onWidgetChanged === 'function')
-    node.onWidgetChanged.call(node, widget.name, value, previous, widget);
+    node.onWidgetChanged.call(node, comfyWidgetName(widget), value, previous, widget);
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -51,12 +52,12 @@ function hasPromptEvidence(node, widget) {
 }
 /** Resolve a semantic prompt role from authored labels before following graph conditioning flow. */
 function promptRoleFor(node, widget) {
-    const evidence = tokens(`${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${widget.name}`);
+    const evidence = tokens(`${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${comfyWidgetName(widget)}`);
     return roleFromTokens(evidence) ?? resolveDownstreamPromptRole(node);
 }
 /** Return whether a card's authored labels identify it as a generic prompt editor. */
 function hasPromptToken(node, widget) {
-    return tokens(`${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${widget.name}`).has('prompt');
+    return tokens(`${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${comfyWidgetName(widget)}`).has('prompt');
 }
 /** Recognize the two multiline widget forms Comfy exposes at this renderer boundary. */
 function isEditableMultilineWidget(widget) {

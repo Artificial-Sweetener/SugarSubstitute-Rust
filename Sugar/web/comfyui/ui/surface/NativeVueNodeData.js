@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Bound host extraction's widget accessor installation while preserving native render data and dynamic widget ownership. */
+import { comfyNodeWidgets, comfyNodeWidgetDescriptor, restoreComfyNodeWidgetDescriptor, } from '../graph/ComfyNodeWidgets.js';
 const widgetDescriptors = new WeakMap();
 /** Restore only a descriptor installed by this boundary; external replacements become the next authoritative base. */
 function sameDescriptor(left, right) {
@@ -14,18 +31,12 @@ function sameDescriptor(left, right) {
 /** Invoke native extraction through the sole widget descriptor adaptation boundary. */
 export function extractNativeVueNodeData(node, extract) {
     const previous = widgetDescriptors.get(node);
-    let base = Object.getOwnPropertyDescriptor(node, 'widgets');
+    let base = comfyNodeWidgetDescriptor(node);
     if (previous && sameDescriptor(base, previous.installed)) {
         base = previous.base;
-        if (base) {
-            if ('value' in base) {
-                const widgets = Reflect.get(node, 'widgets');
-                base = { ...base, value: widgets };
-            }
-            Object.defineProperty(node, 'widgets', base);
-        }
-        else if (!Reflect.deleteProperty(node, 'widgets'))
-            throw new TypeError('Cannot restore native widget ownership before extraction.');
+        if (base && 'value' in base)
+            base = { ...base, value: comfyNodeWidgets(node) };
+        restoreComfyNodeWidgetDescriptor(node, base);
     }
     try {
         return extract(node);
@@ -33,7 +44,7 @@ export function extractNativeVueNodeData(node, extract) {
     finally {
         widgetDescriptors.set(node, {
             base,
-            installed: Object.getOwnPropertyDescriptor(node, 'widgets'),
+            installed: comfyNodeWidgetDescriptor(node),
         });
     }
 }

@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  findComfyNodeWidget,
+} from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import type { ComfyNode } from '../../types/graph.js';
 import type { InputLoader } from '../domain/InputLoader.js';
@@ -49,7 +54,7 @@ export function observeInputLoaderWidgets(
         ['simple_syrup_add_media', 'append'],
         ['simple_syrup_replace_media', 'replace'],
       ] as const) {
-        const widget = node.widgets?.find((widget) => widget.name === name),
+        const widget = findComfyNodeWidget(node, name),
           callback = widget?.callback;
         if (!widget || !callback) continue;
         const wrapped = function (this: unknown, ...args: unknown[]): unknown {
@@ -65,7 +70,9 @@ export function observeInputLoaderWidgets(
       const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;
       if (
         typeof args[0] === 'string' &&
-        node.widgets?.some((widget) => widget.name === args[0] && isSerializedWidget(widget))
+        comfyNodeWidgets(node)?.some(
+          (widget) => comfyWidgetName(widget) === args[0] && isSerializedWidget(widget),
+        )
       ) {
         const edit = intent;
         intent = null;

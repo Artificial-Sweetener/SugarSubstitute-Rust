@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Find the multiline prompts that condition a regional mask loader's consumers. */
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { parsePrompt } from '../../../../sugarprompt/core/src/index.js';
 import type { ComfyNode, ComfyWidget } from '../../types/graph.js';
 import type { SpatialTopology } from '../domain/CanvasDimensionAuthority.js';
@@ -77,7 +78,7 @@ export function promptField(
   node: ComfyNode,
 ): { readonly widget: ComfyWidget; readonly value: string } | null {
   for (const name of ['value', 'text']) {
-    const widget = node.widgets?.find((candidate) => candidate.name === name);
+    const widget = findComfyNodeWidget(node, name);
     if (widget && typeof widget.value === 'string') return { widget, value: widget.value };
   }
   return null;

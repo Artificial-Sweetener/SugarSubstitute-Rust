@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
@@ -30,7 +31,7 @@ export function buildCubeSurfaceTopologySignature(node) {
         innerNode.type ?? '',
         cubeFaceVisibleWidgets(innerNode)
             .filter((widget) => nativeGraphWidgets(innerNode).includes(widget))
-            .map((widget) => widget.name),
+            .map((widget) => comfyWidgetName(widget)),
     ]));
 }
 /** Detect identity and actual card visibility changes while retaining semantic field discovery. */

@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
+import {
+  comfyWidgetName,
+  optionalComfyWidgetName,
+  checkedComfyNodeWidgets,
+} from './ComfyNodeWidgets.js';
 import { comfyNodeIdText, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import {
   cloneWidgetValue,
@@ -66,7 +71,7 @@ export function rebindSubgraphWidgetValues(
       if (options.unavailableNode === 'preserve') continue;
       throw new Error(`Node type '${node.type || node.class_type}' is unavailable.`);
     }
-    const liveWidgets = Array.isArray(liveNode.widgets) ? liveNode.widgets : [];
+    const liveWidgets = checkedComfyNodeWidgets(liveNode);
     const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set<string>();
     const persistedByName = decodeSerializedWidgetValues(
       node,
@@ -146,7 +151,7 @@ function decodeNamedWidgetValues(
     values.set(name, persisted[valueIndex]);
     valueIndex += 1;
 
-    const liveIndex = liveWidgets.findIndex((widget) => widget?.name === name);
+    const liveIndex = liveWidgets.findIndex((widget) => optionalComfyWidgetName(widget) === name);
     const companion = liveIndex >= 0 ? liveWidgets[liveIndex + 1] : null;
     if (
       companion &&
@@ -155,7 +160,8 @@ function decodeNamedWidgetValues(
       valueIndex < persisted.length
     ) {
       const mode = persisted[valueIndex];
-      if (isComfySeedModeControl(companion) && isSeedMode(mode)) values.set(companion.name, mode);
+      if (isComfySeedModeControl(companion) && isSeedMode(mode))
+        values.set(comfyWidgetName(companion), mode);
       valueIndex += 1;
       companionValuesRemaining -= 1;
     }
@@ -181,14 +187,14 @@ function serializedWidgetNameCandidates(
   const currentNames = filterLinkedWidgetNames(node, includedLinkedNames, sameSnapshotNames);
   const historicalNames = uniqueWidgetNames(node, historicalWidgetNames ?? []);
   const historicalLocalNames = filterLinkedWidgetNames(node, includedLinkedNames, historicalNames);
-  const liveNames = liveWidgets.filter(isSerializedWidget).map((widget) => widget.name);
+  const liveNames = liveWidgets.filter(isSerializedWidget).map((widget) => comfyWidgetName(widget));
   const liveLocalNames = filterLinkedWidgetNames(node, includedLinkedNames, liveNames);
   const evidencedLiveNames = hasCurrentLayoutEvidence(liveWidgets, historicalNames, persisted)
     ? [liveLocalNames, liveNames]
     : [];
   const currentIdentitiesAreComplete = liveWidgets
     .filter(isSerializedWidget)
-    .every((widget) => sameSnapshotNames.includes(widget.name));
+    .every((widget) => sameSnapshotNames.includes(comfyWidgetName(widget)));
   const ordered = currentIdentitiesAreComplete
     ? [...evidencedLiveNames, currentNames, historicalLocalNames, historicalNames]
     : [historicalLocalNames, historicalNames, ...evidencedLiveNames, currentNames];
@@ -207,7 +213,7 @@ function hasCurrentLayoutEvidence(
   const currentWidgets = liveWidgets.length === persisted.length ? liveWidgets : serializedWidgets;
   if (historicalNames.length === 0 || currentWidgets.length !== persisted.length) return false;
   return currentWidgets.some((widget, index) => {
-    if (historicalNames.includes(widget.name)) return false;
+    if (historicalNames.includes(comfyWidgetName(widget))) return false;
     const value = persisted[index];
     const pickerValues = widget.options?.values;
     return (
@@ -283,10 +289,10 @@ function rebuildWidgetValues(
     if (!widget) {
       return null;
     }
-    const persisted = persistedByName.get(widget.name);
+    const persisted = persistedByName.get(comfyWidgetName(widget));
     const kept =
       isValidPersistedWidgetValue(widget, persisted) ||
-      (persisted !== undefined && persisted !== null && ownedValue(widget.name));
+      (persisted !== undefined && persisted !== null && ownedValue(comfyWidgetName(widget)));
     return (isSerializedWidget(widget) || isComfySeedModeControl(widget)) && kept
       ? cloneWidgetValue(persisted)
       : readCurrentWidgetValue(widget);

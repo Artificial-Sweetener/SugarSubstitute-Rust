@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
+import { comfyWidgetName } from './ComfyNodeWidgets.js';
 /** Return whether Comfy persists a widget value in workflow data. */
 export function isSerializedWidget(widget) {
-    if (!widget || typeof widget.name !== 'string' || !widget.name.trim()) {
+    if (!widget || typeof comfyWidgetName(widget) !== 'string' || !comfyWidgetName(widget).trim()) {
         return false;
     }
     if (widget.serialize === false || widget.options?.serialize === false) {

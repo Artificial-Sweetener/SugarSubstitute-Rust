@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import { comfyWidgetName, comfyNodeWidgets, restoreComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { nativeNodeFieldRows } from './NativeNodeFieldRows.js';
 import { NativeChoiceRestrictions, } from './NativeChoiceRestrictions.js';
@@ -27,7 +44,7 @@ export class NativeNodeFields {
             if (typeof value === 'string')
                 change(value);
         });
-        const name = owner.widget.name;
+        const name = comfyWidgetName(owner.widget);
         let constraints = null, preparation = null, anchor = null, disposed = false;
         return {
             update: (value, choices, disabled = false, visible = true) => {
@@ -109,7 +126,7 @@ export class NativeNodeFields {
                     hidden: !visible,
                     disabled,
                 });
-                command.update(owner.widget.name, disabled || !visible);
+                command.update(comfyWidgetName(owner.widget), disabled || !visible);
             },
             dispose: () => {
                 if (disposed)
@@ -129,7 +146,7 @@ export class NativeNodeFields {
             const add = this.node.addCustomWidget;
             if (typeof add !== 'function')
                 throw new Error('Comfy native node fields are unavailable.');
-            const original = this.node.widgets, items = [...(original ?? [])];
+            const original = comfyNodeWidgets(this.node), items = [...(original ?? [])];
             let widget;
             try {
                 widget = add.call(this.node, {
@@ -145,12 +162,7 @@ export class NativeNodeFields {
                 });
             }
             finally {
-                if (original)
-                    original.splice(0, original.length, ...items);
-                if (original)
-                    this.node.widgets = original;
-                else
-                    delete this.node.widgets;
+                restoreComfyNodeWidgets(this.node, original, items);
             }
             if (!isNativeWidget(widget))
                 throw new Error('Comfy returned an invalid native field.');

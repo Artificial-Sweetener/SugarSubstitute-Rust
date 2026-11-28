@@ -407,12 +407,7 @@
     "typed host member ComfyCanvas.graph"
   ],
   "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts": [
-    "host member createNode(node.type)?.widgets",
-    "host member node?.widgets",
-    "host member widget.name",
     "host member widget.value",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": [
@@ -764,13 +759,8 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
     "host member app.queuePrompt",
     "host member app?.queuePrompt",
-    "host member candidate.name",
     "host member candidate.options",
     "host member candidate.type",
-    "host member node.widgets",
-    "host member widget.name",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.type"
   ],
@@ -901,6 +891,13 @@
     "host node attachment subgraph",
     "typed host member ComfyNode.subgraph"
   ],
+  "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts": [
+    "dynamic member widgets",
+    "host member node.widgets",
+    "host node widget list widgets",
+    "host widget identity name",
+    "typed host member ComfyNode.widgets"
+  ],
   "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts": [
     "host member graph?._subgraphs",
     "host member graph?.subgraphs",
@@ -946,10 +943,8 @@
     "host member node.properties",
     "host member node.title",
     "host member node.type",
-    "host member node.widgets",
     "host member node?.inputs",
     "host member node?.properties",
-    "host member widget.name",
     "host member widget.value",
     "typed host member ComfyGroup.bgcolor",
     "typed host member ComfyGroup.color",
@@ -966,8 +961,6 @@
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/graph/GraphQuery.ts": [
@@ -1038,16 +1031,12 @@
     "typed host member ComfyGraph.remove"
   ],
   "frontend/comfyui/ui/graph/Markers.ts": [
-    "host member entry.name",
-    "host member node.widgets",
     "host member widget.callback",
     "host member widget.last_value",
     "host member widget.options",
     "host member widget.value",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.last_value",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
@@ -1064,30 +1053,24 @@
     "typed host member ComfyNode.inputs"
   ],
   "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": [
-    "host member companion.name",
     "host member input.widget",
     "host member input?.link",
     "host member input?.widget",
     "host member linkedInput?.link",
-    "host member liveNode.widgets",
     "host member node.class_type",
     "host member node.inputs",
     "host member node.type",
     "host member node.widgets_values",
     "host member node?.inputs",
     "host member node?.widgets_values",
-    "host member widget.name",
     "host member widget.options",
     "host member widget.value",
-    "host member widget?.name",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.widget",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyNode.widgets_values",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
@@ -1098,26 +1081,21 @@
     "host member node.inputs",
     "host member node.properties",
     "host member node.type",
-    "host member node.widgets",
     "host member node?.class_type",
     "host member node?.properties",
     "host member node?.type",
-    "host member widget?.name",
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.widget",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.properties",
-    "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyNode.type"
   ],
   "frontend/comfyui/ui/graph/SurfaceSnapshotter.ts": [
     "host member node.properties",
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": [
-    "host member widget.name",
     "host member widget.options",
     "host member widget.serialize",
     "host member widget.type",
@@ -1125,7 +1103,6 @@
     "host member widget?.options",
     "host member widget?.value",
     "typed host member ComfyWidget.last_value",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.type",
@@ -1136,16 +1113,11 @@
     "host member rawEntry.graph.serialize"
   ],
   "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": [
-    "host member node.widgets",
-    "host member node?.widgets",
     "host member widget.last_value",
-    "host member widget.name",
     "host member widget.options",
     "host member widget.value",
     "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.last_value",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
@@ -1163,12 +1135,10 @@
     "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/import/ImportNodeWriter.ts": [
-    "host member entry.name",
     "host member input.name",
     "host member output.name",
     "typed host member ComfyInput.name",
-    "typed host member ComfyOutput.name",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyOutput.name"
   ],
   "frontend/comfyui/ui/input_canvas/application/InputAssetAssociations.ts": [
     "host member graph.endpoints"
@@ -1226,16 +1196,12 @@
     "host member graph?.afterChange",
     "host member graph?.beforeChange",
     "host member node.onWidgetChanged",
-    "host member node?.widgets",
     "host member widget.callback",
-    "host member widget.name",
     "host member widget.value",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyNode.onWidgetChanged",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": [
@@ -1253,14 +1219,12 @@
     "host member node.inputs?.[target.inputSlot]?.type",
     "host member node.outputs",
     "host member node.type",
-    "host member node.widgets",
     "host member output.links",
     "host member output.type",
     "host member source.class_type",
     "host member source.outputs",
     "host member source.outputs?.[origin.slot]?.type",
     "host member source.type",
-    "host member widget.name",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.type",
@@ -1272,10 +1236,8 @@
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.outputs",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyOutput.links",
-    "typed host member ComfyOutput.type",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyOutput.type"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
     "host member graph.add",
@@ -1299,6 +1261,7 @@
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": [
+    "host member findComfyNodeWidget(node, field)?.value",
     "host member graph?.afterChange",
     "host member graph?.beforeChange",
     "host member input.link",
@@ -1307,9 +1270,6 @@
     "host member node.graph",
     "host member node.inputs",
     "host member node.properties",
-    "host member node.widgets",
-    "host member node.widgets?.find((widget) => widget.name === field)?.value",
-    "host member widget.name",
     "host member widget.value",
     "host member widget?.options",
     "host member widget?.value",
@@ -1321,8 +1281,6 @@
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.properties",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
@@ -1342,16 +1300,12 @@
     "host member node.class_type",
     "host member node.onWidgetChanged",
     "host member node.type",
-    "host member node.widgets",
     "host member widget.callback",
-    "host member widget.name",
     "host member widget?.callback",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyWidget.callback"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts": [
     "host member graph?.afterChange",
@@ -1359,26 +1313,20 @@
     "host member graph?.setDirtyCanvas",
     "host member node.onWidgetChanged",
     "host member widget.callback",
-    "host member widget.name",
     "host member widget.value",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyGraph.setDirtyCanvas",
     "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts": [
-    "host member candidate.name",
     "host member live?.class_type",
     "host member live?.type",
-    "host member node.widgets",
     "host member widget.value",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowInputState.ts": [
@@ -1386,6 +1334,7 @@
     "typed host member ComfyGraph.extra"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": [
+    "host member (node == null ? undefined : findComfyNodeWidget(node, name))?.value",
     "host member field.node.class_type",
     "host member field.node.properties",
     "host member field.node.type",
@@ -1394,16 +1343,11 @@
     "host member node.properties",
     "host member node.title",
     "host member node.type",
-    "host member node?.widgets",
-    "host member node?.widgets?.find((widget) => widget.name === name)?.value",
-    "host member widget.name",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/GeneratedMaskSources.ts": [
@@ -1412,13 +1356,9 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": [
     "host member this.node.class_type",
     "host member this.node.type",
-    "host member this.node.widgets",
-    "host member widget.name",
     "host member widget.type",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.type"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": [
@@ -2021,12 +1961,10 @@
     "host member node.class_type",
     "host member node.graph",
     "host member node.type",
-    "host member origin.widgets",
     "host member widget.value",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
@@ -2039,7 +1977,6 @@
     "host member node.size",
     "host member this.#widget.value",
     "host member widget.callback",
-    "host member widget.name",
     "host member widget.value",
     "typed host member ComfyGraph.canvas",
     "typed host member ComfyGraph.setDirtyCanvas",
@@ -2048,7 +1985,6 @@
     "typed host member ComfyNode.rootGraph",
     "typed host member ComfyNode.size",
     "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": [
@@ -2084,20 +2020,14 @@
   "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts": [
     "host member host.comfyAPI.valueControl"
   ],
-  "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts": [
-    "host member owner.widget.name",
-    "typed host member ComfyWidget.name"
-  ],
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
     "dynamic member constructor",
     "dynamic member nodeData",
-    "host member widget.name",
     "host member widget.options",
     "host member widget.serialize",
     "host member widget.spec",
     "host member widget.type",
     "host member widget.value",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.spec",
@@ -2164,11 +2094,9 @@
     "host member canvas.getBoundingClientRect",
     "host member canvas?.style",
     "host member widget.last_y",
-    "host member widget.name",
     "host member widget.y",
     "host selector or token .lg-node-header",
     "typed host member ComfyWidget.last_y",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.y"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts": [
@@ -2199,7 +2127,6 @@
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": [
-    "host member candidate.name",
     "host member face.class_type",
     "host member face.isSubgraphNode",
     "host member face.mode",
@@ -2214,15 +2141,11 @@
     "host member node.outputs",
     "host member output.type",
     "host member owner.node.isSubgraphNode",
-    "host member owner.widget.name",
     "host member root.title",
     "host member root.type",
-    "host member source.node.widgets",
     "host member target.node.inputs",
     "host member target.node.inputs?.[target.inputSlot]?.widget",
-    "host member target.node.widgets",
     "host member widget.callback",
-    "host member widget.name",
     "host member widget.value",
     "typed host member ComfyGraph.canvas",
     "typed host member ComfyGraph.setDirtyCanvas",
@@ -2238,19 +2161,13 @@
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyOutput.type",
     "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts": [
-    "host member owner.face.widgets",
     "host member owner.widget.linkedWidgets",
-    "host member widget.name",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.linkedWidgets",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyWidget.linkedWidgets"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts": [
     "DOM lookup '[data-testid=\"value-control\"]'",
@@ -2281,15 +2198,9 @@
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyGraph.setDirtyCanvas"
   ],
-  "frontend/comfyui/ui/relations/infrastructure/NativeSharedSeedModes.ts": [
-    "host member owner.widget.name",
-    "typed host member ComfyWidget.name"
-  ],
   "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts": [
-    "host member owner.widget.name",
     "host member this.app?.graph",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts": [
     "host member node.pos",
@@ -2341,20 +2252,15 @@
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup 'input:not([role=\"combobox\"])'",
     "DOM lookup 'textarea'",
-    "host member candidate.name",
     "host member card.node.class_type",
     "host member card.node.title",
     "host member card.node.type",
     "host member field.widget.value",
-    "host member source.node.widgets",
-    "host member widget.name",
     "host member widget.options",
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.title",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
@@ -2453,16 +2359,11 @@
     "host adapter member canvas.canvas",
     "host adapter member canvas.ds",
     "host adapter member canvas.read_only",
-    "host member candidate.name",
     "host member node.isWidgetVisible",
-    "host member owner.widgets",
     "host member this.#canvas.canvas.getBoundingClientRect",
     "host member widget.element",
-    "host member widget.name",
     "typed host member ComfyNode.isWidgetVisible",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.element",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyWidget.element"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": [
     "host member node.onDragDrop",
@@ -2615,14 +2516,10 @@
     "host member node.showAdvanced",
     "host member nodeData.sugarcubesEditorWidgets",
     "host member nodeData.widgets",
-    "host member source.node.widgets",
-    "host member widget.name",
     "host selector or token [data-testid=\"subgraph-enter-button\"]",
     "host selector or token [data-testid^=\"node-body-\"]",
     "typed host member ComfyNode.isSubgraphNode",
-    "typed host member ComfyNode.showAdvanced",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyNode.showAdvanced"
   ],
   "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts": [
     "DOM lookup \"[data-testid=\\\"node-title\\\"]\""
@@ -2719,30 +2616,21 @@
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts": [
     "dynamic member constructor",
-    "host member candidate.name",
     "host member node.size",
-    "host member owner.widgets",
-    "host member widget.name",
-    "typed host member ComfyNode.size",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyNode.size"
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": [
     "dynamic member label",
     "dynamic member widgets_start_y",
     "dynamic member widgets_up",
     "host member node.flags",
-    "host member node.widgets",
     "host member nodeData.flags",
     "host member nodeData.widgets",
     "host member node[key]",
     "host member widget.label",
-    "host member widget.name",
     "host member widget.options",
     "typed host member ComfyNode.flags",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.label",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options"
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts": [
@@ -2751,15 +2639,11 @@
     "host member node.isSubgraphNode",
     "host member node.outputs",
     "host member node.type",
-    "host member node.widgets",
-    "host member widget.name",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.outputs",
-    "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyNode.type"
   ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
     "host member input.label",
@@ -2775,7 +2659,6 @@
     "host member output.type",
     "host member target.inputs",
     "host member widget.element",
-    "host member widget.name",
     "host member widget.options",
     "host member widget.type",
     "typed host member ComfyInput.label",
@@ -2791,7 +2674,6 @@
     "typed host member ComfyOutput.links",
     "typed host member ComfyOutput.type",
     "typed host member ComfyWidget.element",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.type"
   ],
@@ -2807,15 +2689,13 @@
     "host member node.inputs",
     "host member node.isWidgetVisible",
     "host member node.showAdvanced",
-    "host member widget.name",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.links",
     "typed host member ComfyInput.widget",
     "typed host member ComfyNode.flags",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.isWidgetVisible",
-    "typed host member ComfyNode.showAdvanced",
-    "typed host member ComfyWidget.name"
+    "typed host member ComfyNode.showAdvanced"
   ],
   "frontend/comfyui/ui/surface/CubeModelPillAppearance.ts": [
     "host selector or token --comfy-menu-bg",
@@ -2841,20 +2721,11 @@
     "dynamic member value"
   ],
   "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts": [
-    "DOM lookup 'textarea:not([data-sp-owned])'",
-    "host member candidate.name",
-    "host member owner.widgets",
-    "host member presented?.name",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
+    "DOM lookup 'textarea:not([data-sp-owned])'"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceDomLayout.ts": [
     "host member card.node.size",
     "typed host member ComfyNode.size"
-  ],
-  "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
-    "host member widget.name",
-    "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
     "DOM lookup \"sugarcubes-cube-surface-styles\"",
@@ -2913,17 +2784,12 @@
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": [
     "host member internal.element",
     "host member internal.value",
-    "host member node.widgets",
     "host member owner.callback",
     "host member owner.value",
     "host member source.node.onWidgetChanged",
-    "host member source.node.widgets",
-    "host member widget.name",
     "typed host member ComfyNode.onWidgetChanged",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.element",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts": [
@@ -2948,20 +2814,16 @@
     "host member field.widget.type",
     "host member owner.widget.disabled",
     "host member owner.widget.hidden",
-    "host member owner.widget.name",
     "host member owner.widget.options",
     "host member owner.widget.type",
     "host member owner.widget.value",
     "host member this.node.addCustomWidget",
-    "host member this.node.widgets",
     "host member widget.label",
     "host member widget.serialize",
     "typed host member ComfyNode.addCustomWidget",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.disabled",
     "typed host member ComfyWidget.hidden",
     "typed host member ComfyWidget.label",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.type",
@@ -2971,12 +2833,6 @@
     "DOM lookup 'sc-native-media-presentation'",
     "DOM lookup `[${attribute}=\"replaced\"]`",
     "host selector or token .lg-node-content"
-  ],
-  "frontend/comfyui/ui/surface/NativePresentationWidgets.ts": [
-    "host member item.name",
-    "host member node.widgets",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts": [
     "DOM lookup \".lg-node\"",
@@ -3008,27 +2864,17 @@
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": [
     "host member node.graph",
     "host member node.rootGraph",
-    "host member node.widgets",
-    "host member owner.name",
     "host member owner.value",
-    "host member widget.name",
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.rootGraph",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [
     "host member graph.onAfterChange",
     "host member graph[method]"
   ],
-  "frontend/comfyui/ui/surface/NativeVueNodeData.ts": [
-    "dynamic member widgets"
-  ],
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": [
-    "host member node.widgets",
     "host member widget.element",
-    "typed host member ComfyNode.widgets",
     "typed host member ComfyWidget.element"
   ],
   "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts": [
@@ -3043,22 +2889,12 @@
   "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": [
     "host member node.class_type",
     "host member node.type",
-    "host member node.widgets",
-    "host member widget.name",
     "host member widget.options",
     "host member widget.type",
     "typed host member ComfyNode.class_type",
     "typed host member ComfyNode.type",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.type"
-  ],
-  "frontend/comfyui/ui/surface/NodeCardProjection.ts": [
-    "host member source.node.widgets",
-    "host member widget.name",
-    "typed host member ComfyNode.widgets",
-    "typed host member ComfyWidget.name"
   ],
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": [
     "ARIA landmark Set Global Override",

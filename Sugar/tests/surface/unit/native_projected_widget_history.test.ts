@@ -77,3 +77,23 @@ test('leaves unknown host-only projections intact', () => {
   expect(projectNativeWidgetEdits({}, [widget])).toEqual([widget]);
   expect(projectNativeWidgetEdits({}, null)).toBeNull();
 });
+
+test('projected edits retain the first matching live field and consult its requested name during lookup', () => {
+  const one = { name: 'skip', value: 0 };
+  const two = { name: 'steps', value: 1 };
+  const three = { name: 'steps', value: 2 };
+  const node: ComfyNode = { widgets: [one, two, three] };
+  let reads = 0;
+  const copy = {
+    get name() {
+      reads++;
+      return reads === 2 ? 'missing' : 'steps';
+    },
+  };
+  const result = projectNativeWidgetEdits(node, [copy]);
+  if (!Array.isArray(result) || !isRecord(result[0]) || typeof result[0].callback !== 'function')
+    throw new Error('A matching native field must own the projected edit');
+  expect(reads).toBe(4);
+  result[0].callback(17);
+  expect([one.value, two.value, three.value]).toEqual([0, 17, 2]);
+});

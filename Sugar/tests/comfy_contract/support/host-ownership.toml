@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -12,6 +12,20 @@ review_new_prefixes = [
 [prestartup_file_loads]
 "prestartup_script.py" = ["sugarcubes/backend/pack_install/__init__.py", "load_model_roots.py"]
 "load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
+
+[[interaction]]
+name = "Read the exact identity of a native widget"
+owner = "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
+dependencies = ["host widget identity name"]
+behavior = "Return the native field's name on each read. Exact name comparisons keep the first duplicate, while workflow serialization trims valid names and rejects ambiguous identities according to the caller's schema."
+fixtures = ["tests/surface/unit/native_projected_widget_history.test.ts::projected edits retain the first matching live field and consult its requested name during lookup", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::rejects duplicate widget identities instead of shifting values", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::persists trimmed field names, skips blank names and rejects collisions after trimming"]
+
+[[interaction]]
+name = "Read, project and restore live native node widget lists"
+owner = "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
+dependencies = ["host node widget list widgets", "typed host member ComfyNode.widgets"]
+behavior = "Named lookups return the first exact match in native widget order and re-read projected names during the search. Preserve the live array, its widget identities, reactive setter, inherited property and native Vue extraction descriptor. On extraction failure restore the original fields before propagating the error."
+fixtures = ["tests/surface/unit/native_projected_widget_history.test.ts::projected edits retain the first matching live field and consult its requested name during lookup", "tests/surface/unit/native_presentation_fields.test.ts::failed native extraction restores inherited reactive widgets and their original array identity", "tests/surface/unit/native_presentation_fields.test.ts::renders native fields through the card widget scope while live graph values and identity stay unchanged"]
 
 [[interaction]]
 name = "Locate Comfy's UI settings registry"

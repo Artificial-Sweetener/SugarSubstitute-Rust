@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Propagate separator-name edits between the live prompts related to one regional mask loader. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
 import type { WorkflowRegionalPrompts } from '../application/WorkflowRegionalPrompts.js';
 import { synchronizeRegionalPromptNames } from '../domain/RegionalPromptNames.js';
@@ -95,7 +96,7 @@ export class ComfyRegionalPromptNames {
         widget.value = text;
         widget.callback?.(text);
         if (typeof node.onWidgetChanged === 'function')
-          node.onWidgetChanged.call(node, widget.name, text, previous, widget);
+          node.onWidgetChanged.call(node, comfyWidgetName(widget), text, previous, widget);
       }
       graph?.setDirtyCanvas?.(true, true);
     } finally {

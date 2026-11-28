@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { checkedComfyNodeWidgets } from '../../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../../types/common.js';
 import type { ComfyQueueApi } from './ComfyQueueJobSource.js';
 
@@ -178,7 +179,7 @@ export class ComfyQueueActions {
     const type = kind === 'image' ? 'LoadImage' : kind === 'video' ? 'LoadVideo' : 'LoadAudio';
     const node: unknown = Reflect.apply(create, litegraph, [type]);
     if (!isRecord(node)) return false;
-    const widgets = Array.isArray(node.widgets) ? (node.widgets as unknown[]) : [];
+    const widgets = checkedComfyNodeWidgets(node);
     const widget = widgets.find(
       (candidate) => isRecord(candidate) && typeof candidate.value === 'string',
     );

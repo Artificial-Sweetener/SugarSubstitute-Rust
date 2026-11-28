@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore instance-specific promoted values after Comfy creates durable widget identities. */
+import { comfyWidgetName, optionalComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { registeredSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../types/common.js';
@@ -42,12 +43,12 @@ export class CubeNestedWidgetRestoration {
                     values.set(name, cloneWidgetValue(node.widgets_values[index]));
             }
             else {
-                const widgets = createNode(node.type)?.widgets;
+                const widgets = optionalComfyNodeWidgets(createNode(node.type));
                 if (!widgets || widgets.length !== node.widgets_values.length)
                     continue;
                 for (const [index, widget] of widgets.entries()) {
                     if (isSerializedWidget(widget))
-                        values.set(widget.name, cloneWidgetValue(node.widgets_values[index]));
+                        values.set(comfyWidgetName(widget), cloneWidgetValue(node.widgets_values[index]));
                 }
             }
             this.#snapshots.push({
@@ -71,9 +72,9 @@ export class CubeNestedWidgetRestoration {
         }
         for (const snapshot of this.#snapshots) {
             const node = getGraphNodes(graphs.get(snapshot.graphId)).find((candidate) => String(comfyNodeId(candidate)) === snapshot.nodeId);
-            for (const widget of node?.widgets ?? []) {
-                if (snapshot.values.has(widget.name))
-                    widget.value = cloneWidgetValue(snapshot.values.get(widget.name));
+            for (const widget of optionalComfyNodeWidgets(node) ?? []) {
+                if (snapshot.values.has(comfyWidgetName(widget)))
+                    widget.value = cloneWidgetValue(snapshot.values.get(comfyWidgetName(widget)));
             }
         }
         this.reset();

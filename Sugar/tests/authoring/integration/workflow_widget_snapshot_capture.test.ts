@@ -128,6 +128,18 @@ describe('workflow widget snapshot capture', () => {
     });
   });
 
+  test('persists trimmed field names, skips blank names and rejects collisions after trimming', () => {
+    const node = {
+      widgets: [
+        { name: '  cfg ', value: 7 },
+        { name: '  ', value: false },
+      ],
+    };
+    expect(captureNodeWidgetValues(node)).toEqual({ cfg: 7 });
+    node.widgets.push({ name: 'cfg', value: 8 });
+    expect(() => captureNodeWidgetValues(node)).toThrow("duplicate widget name 'cfg'");
+  });
+
   test('rejects duplicate widget identities instead of shifting values', () => {
     const node = {
       id: 42,

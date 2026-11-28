@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native field rows without using mounted DOM as the candidate inventory. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../../types/graph.js';
@@ -116,7 +117,7 @@ function canvasFields(
   for (const widget of cubeFacePresentedWidgets(node)) {
     const y = typeof widget.y === 'number' ? widget.y : widget.last_y;
     if (typeof y !== 'number' || !Number.isFinite(y)) continue;
-    fields.set(widget.name, {
+    fields.set(comfyWidgetName(widget), {
       top: top(y),
       left: 12 * scale,
       width: Math.max(1, width - 24) * scale,

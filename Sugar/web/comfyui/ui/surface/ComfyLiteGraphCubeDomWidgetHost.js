@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
+import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { cubeFaceNodeWidgetStartY } from './CubeFaceNodePresentationPolicy.js';
@@ -73,11 +74,9 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     #collectCardWidgets(card, desired) {
         const presented = presentCubeCardNode(card.node, card.widgetSources ?? []);
         for (const widget of cubeFaceUnconsumedWidgets(presented).filter(isNativeWidgetPresented)) {
-            const source = card.widgetSources?.find((candidate) => candidate.targetName === widget.name);
+            const source = card.widgetSources?.find((candidate) => candidate.targetName === comfyWidgetName(widget));
             const owner = source?.node ?? card.node;
-            const owned = source
-                ? owner.widgets?.find((candidate) => candidate.name === source.name)
-                : widget;
+            const owned = source ? findComfyNodeWidget(owner, () => source.name) : widget;
             const nativeWidget = owned ? this.#asNativeDomWidget(owned) : null;
             if (!nativeWidget || !this.#isVisible(owner, nativeWidget))
                 continue;
@@ -108,7 +107,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
         catch (error) {
             this.#logger?.warn('SugarCubes could not evaluate a native DOM widget.', {
                 nodeId: comfyNodeId(node),
-                widgetName: widget.name,
+                widgetName: comfyWidgetName(widget),
                 error,
             });
             return false;

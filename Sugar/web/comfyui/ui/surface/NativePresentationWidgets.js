@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Scope native presentation widgets to projected cards without adding graph fields. */
+import { comfyWidgetName, ownsComfyNodeWidgets, restoreComfyNodeWidgets, comfyNodeWidgets, setComfyNodeWidgets, deleteComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 const additions = new WeakMap();
 /** Retain a presentation widget with optional placement before an existing graph field. */
 export function registerNativePresentationWidget(node, widget, beforeField = null) {
@@ -16,13 +33,15 @@ export function registerNativePresentationWidget(node, widget, beforeField = nul
 /** Read actual graph fields even while a synchronous renderer temporarily borrows presentation additions. */
 export function nativeGraphWidgets(node) {
     const presentation = additions.get(node);
-    return (node.widgets ?? []).filter((widget) => !presentation?.has(widget));
+    return (comfyNodeWidgets(node) ?? []).filter((widget) => !presentation?.has(widget));
 }
 /** Resolve presentation additions before their optional native field anchor without changing graph order. */
 export function nativePresentationWidgets(node) {
     const widgets = [...new Set(nativeGraphWidgets(node))];
     for (const [widget, beforeField] of additions.get(node) ?? []) {
-        const index = beforeField ? widgets.findIndex((item) => item.name === beforeField) : -1;
+        const index = beforeField
+            ? widgets.findIndex((item) => comfyWidgetName(item) === beforeField)
+            : -1;
         if (index < 0)
             widgets.push(widget);
         else
@@ -34,20 +53,14 @@ export function nativePresentationWidgets(node) {
 export function withNativePresentationWidgets(node, operation) {
     if (!additions.get(node)?.size)
         return operation();
-    const owned = Object.hasOwn(node, 'widgets'), previous = node.widgets, items = previous ? [...previous] : null;
-    node.widgets = nativePresentationWidgets(node);
+    const owned = ownsComfyNodeWidgets(node), previous = comfyNodeWidgets(node), items = previous ? [...previous] : null;
+    setComfyNodeWidgets(node, nativePresentationWidgets(node));
     try {
         return operation();
     }
     finally {
-        // Comfy's reactive widget setter may splice the original array instead of replacing it.
-        if (previous && items)
-            previous.splice(0, previous.length, ...items);
-        if (previous)
-            node.widgets = previous;
-        else
-            delete node.widgets;
+        restoreComfyNodeWidgets(node, previous, items);
         if (!owned)
-            delete node.widgets;
+            deleteComfyNodeWidgets(node);
     }
 }

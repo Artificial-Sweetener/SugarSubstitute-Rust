@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -90,8 +91,10 @@ export class ComfyInputAssociationGraph {
             if (this.#paths.get(key) !== node)
                 return [];
             const linked = new Set((node.inputs ?? []).flatMap((input) => input.link !== null && input.link !== undefined ? [input.widget?.name ?? input.name] : []));
-            const pair = inferDimensionFieldPair((node.widgets ?? []).flatMap((widget) => widget.name && isSerializedWidget(widget) && !linked.has(widget.name)
-                ? [widget.name]
+            const pair = inferDimensionFieldPair((comfyNodeWidgets(node) ?? []).flatMap((widget) => comfyWidgetName(widget) &&
+                isSerializedWidget(widget) &&
+                !linked.has(comfyWidgetName(widget))
+                ? [comfyWidgetName(widget)]
                 : []));
             return [
                 {

@@ -2,6 +2,19 @@ import {
   parsePrompt
 } from "../chunk-6OBOTKVC.js";
 
+// frontend/comfyui/ui/graph/ComfyNodeWidgets.ts
+function comfyWidgetName(widget) {
+  return widget.name;
+}
+function comfyNodeWidgets(node) {
+  return node.widgets;
+}
+function findComfyNodeWidget(node, name) {
+  return comfyNodeWidgets(node)?.find(
+    (widget) => comfyWidgetName(widget) === (typeof name === "function" ? name() : name)
+  );
+}
+
 // frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts
 import { regionalPromptDemand } from "../domain/RegionalPromptDemand.js";
 var PROMPT_HOPS = 3;
@@ -43,7 +56,7 @@ function readRegionalPrompts(topology, mask, node) {
 }
 function promptField(node) {
   for (const name of ["value", "text"]) {
-    const widget = node.widgets?.find((candidate) => candidate.name === name);
+    const widget = findComfyNodeWidget(node, name);
     if (widget && typeof widget.value === "string") return { widget, value: widget.value };
   }
   return null;

@@ -17,6 +17,11 @@
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
 
+import {
+  optionalComfyWidgetName,
+  comfyNodeWidgets,
+  hasComfyNodeWidgets,
+} from './ComfyNodeWidgets.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import type {
@@ -84,7 +89,10 @@ function nodeHasInputName(node: ComfyNode | null | undefined, inputName: string)
   if (!node || !inputName) {
     return false;
   }
-  if (Array.isArray(node.widgets) && node.widgets.some((widget) => widget?.name === inputName)) {
+  if (
+    hasComfyNodeWidgets(node) &&
+    comfyNodeWidgets(node).some((widget) => optionalComfyWidgetName(widget) === inputName)
+  ) {
     return true;
   }
   if (

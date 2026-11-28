@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own effective widget visibility for projected Cube-face node cards. */
 
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyInput, ComfyNode, ComfyWidget } from '../types/graph.js';
 import { nativePresentationWidgets } from './NativePresentationWidgets.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -68,7 +69,7 @@ export function cubeFaceUnconsumedWidgets(node: ComfyNode): ComfyWidget[] {
 
 /** Return whether an incoming graph connection owns one widget's effective value. */
 export function isCubeFaceWidgetConsumed(node: ComfyNode, widget: ComfyWidget): boolean {
-  const widgetName = widget.name.trim();
+  const widgetName = comfyWidgetName(widget).trim();
   if (!widgetName) return false;
   return (node.inputs ?? []).some(
     (input) => inputWidgetName(input) === widgetName && inputHasConnection(input),

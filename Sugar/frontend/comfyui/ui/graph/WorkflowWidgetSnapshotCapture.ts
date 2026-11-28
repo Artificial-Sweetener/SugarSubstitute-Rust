@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
 
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { getGraphNodes } from './GraphQuery.js';
@@ -34,11 +35,11 @@ export const WORKFLOW_WIDGET_VALUES_KEY = 'sugarcubes_widget_values';
 /** Return one live node's serializable widget values keyed by widget name. */
 export function captureNodeWidgetValues(node: ComfyNode | null | undefined): UnknownRecord {
   const values: UnknownRecord = {};
-  for (const widget of Array.isArray(node?.widgets) ? node.widgets : []) {
+  for (const widget of node != null && hasComfyNodeWidgets(node) ? comfyNodeWidgets(node) : []) {
     if (!isSerializedWidget(widget)) {
       continue;
     }
-    const name = widget.name.trim();
+    const name = comfyWidgetName(widget).trim();
     if (Object.prototype.hasOwnProperty.call(values, name)) {
       throw new Error(
         `Node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`,

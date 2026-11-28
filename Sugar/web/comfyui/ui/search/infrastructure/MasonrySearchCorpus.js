@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { cubeFacePresentedWidgets } from '../../surface/CubeFaceWidgetPolicy.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
 import { ComfyNodeVNodeIndex } from '../../surface/ComfyVueTree.js';
@@ -36,9 +53,9 @@ export class MasonrySearchCorpus {
                 this.fields.delete(field.description.id);
             const { card, cell } = mounted;
             const rows = nativeNodeFieldRows(cell, nodes);
-            const widgets = new Map(cubeFacePresentedWidgets(card.node).map((widget) => [widget.name, widget]));
+            const widgets = new Map(cubeFacePresentedWidgets(card.node).map((widget) => [comfyWidgetName(widget), widget]));
             for (const source of card.widgetSources ?? []) {
-                const widget = source.node.widgets?.find((candidate) => candidate.name === source.name);
+                const widget = findComfyNodeWidget(source.node, () => source.name);
                 if (widget)
                     widgets.set(source.targetName, widget);
             }

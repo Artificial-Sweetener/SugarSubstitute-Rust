@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bound host extraction's widget accessor installation while preserving native render data and dynamic widget ownership. */
+import {
+  comfyNodeWidgets,
+  comfyNodeWidgetDescriptor,
+  restoreComfyNodeWidgetDescriptor,
+} from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 
 interface NativeWidgetDescriptor {
@@ -46,24 +51,18 @@ export function extractNativeVueNodeData(
   extract: (node: ComfyNode) => unknown,
 ): unknown {
   const previous = widgetDescriptors.get(node);
-  let base = Object.getOwnPropertyDescriptor(node, 'widgets');
+  let base = comfyNodeWidgetDescriptor(node);
   if (previous && sameDescriptor(base, previous.installed)) {
     base = previous.base;
-    if (base) {
-      if ('value' in base) {
-        const widgets: unknown = Reflect.get(node, 'widgets');
-        base = { ...base, value: widgets };
-      }
-      Object.defineProperty(node, 'widgets', base);
-    } else if (!Reflect.deleteProperty(node, 'widgets'))
-      throw new TypeError('Cannot restore native widget ownership before extraction.');
+    if (base && 'value' in base) base = { ...base, value: comfyNodeWidgets(node) };
+    restoreComfyNodeWidgetDescriptor(node, base);
   }
   try {
     return extract(node);
   } finally {
     widgetDescriptors.set(node, {
       base,
-      installed: Object.getOwnPropertyDescriptor(node, 'widgets'),
+      installed: comfyNodeWidgetDescriptor(node),
     });
   }
 }

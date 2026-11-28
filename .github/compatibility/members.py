@@ -52,7 +52,8 @@ def change_sites(
     classified = {
         "ui": ("host UI registry",),
         "settings": ("host settings operation",),
-        "node": ("host node identity", "host node attachment"),
+        "widget": ("host widget identity",),
+        "node": ("host node identity", "host node attachment", "host node widget list"),
         "link": ("host link endpoint",),
         "canvas": ("host editor canvas",),
         "graph": ("host graph hook",),

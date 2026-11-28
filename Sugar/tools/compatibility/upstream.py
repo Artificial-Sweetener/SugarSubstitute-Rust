@@ -35,6 +35,10 @@ def frontend_names(entry: str) -> set[str]:
     category, _, value = entry.partition(" ")
     if entry.startswith("host settings operation "):
         return {entry.removeprefix("host settings operation ")}
+    if entry == "host widget identity name":
+        return {"name", "addCustomWidget"}
+    if entry == "host node widget list widgets":
+        return {"widgets", "addCustomWidget"}
     if entry == "host UI registry settings":
         return {"settings", "ComfySettingsDialog"}
     if entry.startswith("host selector or token "):
@@ -475,6 +479,14 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
                         "host link endpoint origin_id",
                         "host link endpoint target_id",
                     }
+                    or (
+                        entry
+                        in {
+                            "host node widget list widgets",
+                            "host widget identity name",
+                        }
+                        and symbol == "addCustomWidget"
+                    )
                     or entry.startswith("host settings operation ")
                     or (
                         entry == "host UI registry settings"

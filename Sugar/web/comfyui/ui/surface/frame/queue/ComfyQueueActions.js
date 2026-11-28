@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { checkedComfyNodeWidgets } from '../../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../../types/common.js';
 /** ComfyUI's setting that chooses the docked job panel over the floating one. */
 export const QUEUE_DOCKED_SETTING = 'Comfy.Queue.QPOV2';
@@ -164,7 +165,7 @@ export class ComfyQueueActions {
         const node = Reflect.apply(create, litegraph, [type]);
         if (!isRecord(node))
             return false;
-        const widgets = Array.isArray(node.widgets) ? node.widgets : [];
+        const widgets = checkedComfyNodeWidgets(node);
         const widget = widgets.find((candidate) => isRecord(candidate) && typeof candidate.value === 'string');
         // ComfyUI addresses a file in its output folder by name and the folder's tag.
         if (isRecord(widget))

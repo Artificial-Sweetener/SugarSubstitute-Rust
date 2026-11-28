@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep native per-widget generation from splitting one shared seed into independent values. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { readNativeSeedControl } from '../../surface/appearance/ComfyNativeSeedControl.js';
 import { linkedFieldMembers } from '../domain/RelationResolver.js';
 /** Lease native generation controls so disconnection, deletion, and workflow switching restore them. */
@@ -27,7 +28,7 @@ export class NativeSharedSeedModes {
             const owner = inventory.owners.get(field.id);
             if (!owner)
                 continue;
-            const control = readNativeSeedControl(owner.node, owner.widget.name);
+            const control = readNativeSeedControl(owner.node, comfyWidgetName(owner.widget));
             if (!control)
                 continue;
             const resolved = snapshot.resolved.find((item) => item.field.id === field.id);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the exact digits of the seeds a workflow shows, where its runs read them. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { readExactDigits, recordExactIntegers, } from '../../workflow/ExactIntegerRelations.js';
 import { resolveNativeSeedOwner } from '../../surface/appearance/ComfyNativeSeedControl.js';
@@ -39,9 +40,11 @@ export class NativeExactSeeds {
         return this.#text(() => {
             const native = resolveNativeSeedOwner(node, name);
             for (const [id, owner] of this.inventory.owners) {
-                if (owner.node === node && owner.widget.name === name)
+                if (owner.node === node && comfyWidgetName(owner.widget) === name)
                     return [id];
-                const candidate = native ? resolveNativeSeedOwner(owner.node, owner.widget.name) : null;
+                const candidate = native
+                    ? resolveNativeSeedOwner(owner.node, comfyWidgetName(owner.widget))
+                    : null;
                 if (candidate && candidate.node === native?.node && candidate.widget === native.widget)
                     return [id];
             }

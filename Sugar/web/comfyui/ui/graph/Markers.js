@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Markers.js`.
  */
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 const WIDGET_NAME_ALIASES = Object.freeze({
     default_alias: ['default_alias', 'cube_name'],
 });
@@ -23,11 +24,11 @@ function resolveWidgetNames(name) {
     return WIDGET_NAME_ALIASES[name] || [name];
 }
 function findWidget(node, name) {
-    if (!node || !Array.isArray(node.widgets)) {
+    if (!node || !hasComfyNodeWidgets(node)) {
         return null;
     }
     const names = resolveWidgetNames(name);
-    return node.widgets.find((entry) => entry && names.includes(entry.name)) || null;
+    return (comfyNodeWidgets(node).find((entry) => entry && names.includes(comfyWidgetName(entry))) || null);
 }
 /**
  * Read widget value.

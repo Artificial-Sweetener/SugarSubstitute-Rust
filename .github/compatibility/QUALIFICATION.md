@@ -76,8 +76,14 @@ On all four core checkouts, the source index located the two initialization bran
 
 The Substitute installer's offline configuration worker ran against the original and refactored v1 APIs in separate profiles. Both wrote byte-identical `.substitute/model_root.json` records for the same selected directory, preserved the bytes on repeat, and returned the same `unsupported_schema` error while preserving a future-version record. [Installer consumer](../../Substitute/installer/worker/model-root.mjs) · [Public API](../../Sugar/sugarcubes_model_roots/__init__.py)
 
+The folder-registry refactor passed seven installed-host checks in each browser on each of the four hosts (56 of 56). These checks exercised native backend registrations, saved model-root redirection, image and mask upload, output discovery, queue execution and connected output ownership.
+
 ## Native UI settings registry
 
 The frontend source maps locate the assignment to `ui.settings` in `src/scripts/ui.ts`. The control (line 385) and v0.44.0 (line 327) construct `ComfySettingsDialog(app)`. Releases v0.45.0 (line 351) and v0.46.0 (line 347) construct it without an argument. The browser probe separately checks the installed application's registry. [Registry owner](../../Sugar/frontend/comfyui/ui/core/ComfyUiSettings.ts) · [Browser probe](../../Sugar/tests/comfy_contract/integration/host-members.live.ts)
 
 On the pinned host, Chromium and Firefox both observed the original SugarCubes build’s registry, its three methods (`addSetting`, `getSettingValue`, `setSettingValue`), and its in-memory `settingsValues` table. All previously recorded member lists matched the checked-in control. The executable historical cases also check the native receiver, omitted read defaults, legacy Fluent selection, and the Cube stack’s captured writer. [Visual style fixture](../../Sugar/tests/surface/integration/visual_style_preference.test.ts) · [Stack fixture](../../Sugar/tests/surface/unit/cube_stack_preferences.test.ts)
+
+## Live widget lists
+
+The original build at `c09cbf339` passed both widget lifecycle suites, including duplicate names in projected controls and a failed extraction on an inherited, reactive widget array. The same 13 checks passed after moving node widget access into its owner. The frontend source maps place `addCustomWidget` in `src/lib/litegraph/src/LGraphNode.ts` on lines 2057 and 2062 in the control, 2324 and 2329 in v0.44.0, 2339 and 2344 in v0.45.0, and 2419 and 2424 in v0.46.0. [Widget owner](../../Sugar/frontend/comfyui/ui/graph/ComfyNodeWidgets.ts) · [Projection fixtures](../../Sugar/tests/surface/unit/native_projected_widget_history.test.ts) · [Extraction fixtures](../../Sugar/tests/surface/unit/native_presentation_fields.test.ts)

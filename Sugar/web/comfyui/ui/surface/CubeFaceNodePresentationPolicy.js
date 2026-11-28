@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own transient native-node state used only while presenting Cube-face cards. */
+import { comfyWidgetName, comfyNodeWidgets, rememberComfyNodeWidgetProperty, setComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { cubeFaceUnconsumedWidgets, cubeFacePresentedWidgets, cubeFaceVisibleWidgets, } from './CubeFaceWidgetPolicy.js';
@@ -36,7 +37,7 @@ function createCubeFaceFlags(flags) {
 }
 /** Create safe Comfy Vue render data with only controls still owned by the node. */
 export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined, allowCollapse = true) {
-    const visibleNames = new Set(cubeFacePresentedWidgets(node).map((widget) => widget.name));
+    const visibleNames = new Set(cubeFacePresentedWidgets(node).map((widget) => comfyWidgetName(widget)));
     const widgets = Array.isArray(nodeData.widgets)
         ? nodeData.widgets.filter((widget) => isRecord(widget) && visibleNames.has(String(widget.name)))
         : cubeFacePresentedWidgets(node);
@@ -55,13 +56,13 @@ export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined
 }
 /** Expose expanded slotless state during one native operation, then restore exact ownership. */
 export function withCubeFaceNodePresentation(node, operation) {
-    const remembered = rememberNodeProperties(node, [
-        'flags',
-        'widgets',
-        'widgets_start_y',
-        'widgets_up',
-    ]);
-    node.widgets = cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented);
+    const restoreProperties = [
+        rememberNodeProperty(node, 'flags'),
+        rememberComfyNodeWidgetProperty(node),
+        rememberNodeProperty(node, 'widgets_start_y'),
+        rememberNodeProperty(node, 'widgets_up'),
+    ];
+    setComfyNodeWidgets(node, cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented));
     const widgetLabels = applyDurableWidgetLabels(node);
     node.flags = createCubeFaceFlags(node.flags);
     Reflect.set(node, 'widgets_up', true);
@@ -71,17 +72,18 @@ export function withCubeFaceNodePresentation(node, operation) {
     }
     finally {
         restoreWidgetLabels(widgetLabels);
-        restoreNodeProperties(node, remembered);
+        for (const restore of restoreProperties)
+            restore();
     }
 }
 /** Prefer a durable user-facing tooltip when a transient canvas label was lost. */
 function applyDurableWidgetLabels(node) {
     const remembered = [];
-    for (const widget of node.widgets ?? []) {
+    for (const widget of comfyNodeWidgets(node) ?? []) {
         const tooltip = widget.options?.tooltip;
         if (typeof tooltip !== 'string' || tooltip.trim() === '')
             continue;
-        if (typeof widget.label === 'string' && widget.label !== widget.name)
+        if (typeof widget.label === 'string' && widget.label !== comfyWidgetName(widget))
             continue;
         remembered.push({
             widget,
@@ -100,25 +102,15 @@ function restoreWidgetLabels(remembered) {
             Reflect.deleteProperty(entry.widget, 'label');
     }
 }
-/** Capture exact own-property semantics for every temporary face override. */
-function rememberNodeProperties(node, keys) {
-    return keys.map((key) => ({
-        key,
-        owned: Object.prototype.hasOwnProperty.call(node, key),
-        value: node[key],
-        ...(key === 'widgets' && Array.isArray(node.widgets) ? { widgetItems: [...node.widgets] } : {}),
-    }));
-}
-/** Restore temporary face properties without manufacturing inherited state. */
-function restoreNodeProperties(node, remembered) {
-    for (const property of remembered) {
-        // Comfy's widgets setter splices the original array instead of replacing it.
-        if (property.widgetItems && Array.isArray(property.value))
-            property.value.splice(0, property.value.length, ...property.widgetItems);
-        Reflect.set(node, property.key, property.value);
-        if (!property.owned)
-            Reflect.deleteProperty(node, property.key);
-    }
+/** Restore each native layout flag to its original value and ownership after rendering. */
+function rememberNodeProperty(node, key) {
+    const owned = Object.hasOwn(node, key);
+    const value = node[key];
+    return () => {
+        Reflect.set(node, key, value);
+        if (!owned)
+            Reflect.deleteProperty(node, key);
+    };
 }
 /** Return whether Comfy will present at least one real widget control. */
 export function cubeFaceNodeHasVisibleWidgets(node) {

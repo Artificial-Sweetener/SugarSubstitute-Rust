@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
 
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyInput, ComfyOutput } from '../types/graph.js';
 
 const HARD_HIDDEN_CLASSES = new Set(['SimpleSyrup.ScheduleAndEncodePromptsWithPromptControl']);
@@ -49,7 +50,9 @@ export function cubeFaceNodeAllowsActivationControl(node: ComfyNode): boolean {
 export function isCubeFaceSamplerWorker(node: ComfyNode): boolean {
   if (nodeClass(node) === 'KSampler') return true;
   const widgetNames = new Set(
-    (node.widgets ?? []).map((widget) => widget.name?.trim().toLowerCase() ?? ''),
+    (comfyNodeWidgets(node) ?? []).map(
+      (widget) => comfyWidgetName(widget)?.trim().toLowerCase() ?? '',
+    ),
   );
   return widgetNames.has('steps') && widgetNames.has('denoise');
 }

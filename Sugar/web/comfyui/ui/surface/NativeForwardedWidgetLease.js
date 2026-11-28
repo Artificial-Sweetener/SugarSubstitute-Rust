@@ -1,11 +1,28 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Bridge native DOM widget copies whose event closures still target their internal originals. */
+import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 /** Preserve Cube boundary ownership when Comfy reuses an internal DOM element for a promoted widget. */
 export class NativeForwardedWidgetLease {
     #release = [];
     /** Observe native edits after their own handler, without replacing or cloning controls. */
     constructor(target, node, sources) {
         for (const source of sources) {
-            const internal = node.widgets?.find((widget) => widget.name === source.targetName);
-            const owner = source.node.widgets?.find((widget) => widget.name === source.name);
+            const internal = findComfyNodeWidget(node, () => source.targetName);
+            const owner = findComfyNodeWidget(source.node, () => source.name);
             if (!internal || !owner)
                 continue;
             let lastValue = internal.value;

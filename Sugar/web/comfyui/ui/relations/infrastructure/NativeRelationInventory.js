@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -70,10 +71,10 @@ export class NativeRelationInventory {
                     const owned = cubeFaceRevealableWidgets(face).map((widget) => ({
                         node: face,
                         widget,
-                        name: widget.name,
+                        name: comfyWidgetName(widget),
                     }));
                     for (const source of card.widgetSources ?? []) {
-                        const widget = source.node.widgets?.find((candidate) => candidate.name === source.name);
+                        const widget = findComfyNodeWidget(source.node, () => source.name);
                         if (widget)
                             owned.push({ node: source.node, widget, name: source.targetName });
                     }
@@ -115,7 +116,7 @@ export class NativeRelationInventory {
             else {
                 const nodeId = JSON.stringify(['node', String(comfyNodeId(root))]);
                 for (const widget of cubeFaceRevealableWidgets(root))
-                    fields.push(...this.#field(nodeId, null, root.title ?? root.type ?? 'Node', root, root, widget, widget.name, String(comfyNodeId(root))));
+                    fields.push(...this.#field(nodeId, null, root.title ?? root.type ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root))));
             }
         }
         return { fields, nodes, editableNodes };
@@ -125,9 +126,9 @@ export class NativeRelationInventory {
         const owner = this.owners.get(id);
         if (!owner || owner.node.isSubgraphNode?.() !== true)
             return;
-        for (const target of this.#boundary.resolveWidgetTargets(owner.node, owner.widget.name)) {
+        for (const target of this.#boundary.resolveWidgetTargets(owner.node, comfyWidgetName(owner.widget))) {
             const name = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
-            const widget = target.node.widgets?.find((candidate) => candidate.name === name);
+            const widget = findComfyNodeWidget(target.node, name);
             if (widget)
                 writeNativeField(target.node, widget, value);
         }
@@ -145,7 +146,7 @@ export class NativeRelationInventory {
         const targets = face.isSubgraphNode?.() === true ? this.#boundary.resolveWidgetTargets(face, name) : [];
         const domains = targets.map((target) => {
             const inputName = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
-            const leafWidget = target.node.widgets?.find((candidate) => candidate.name === inputName);
+            const leafWidget = findComfyNodeWidget(target.node, inputName);
             return leafWidget ? nativeFieldDomain(target.node, leafWidget, inputName) : null;
         });
         if (domains.some((domain) => domain === null))
@@ -161,7 +162,9 @@ export class NativeRelationInventory {
             return [];
         const inputName = origins[0]?.inputName ?? name;
         this.owners.set(id, { node, widget, face, cubeId, executionId, nodeId, inputName });
-        const seedMode = semantic === 'seed' ? readNativeSeedControl(node, widget.name)?.readMode() : undefined;
+        const seedMode = semantic === 'seed'
+            ? readNativeSeedControl(node, comfyWidgetName(widget))?.readMode()
+            : undefined;
         return [
             {
                 contract: {
@@ -180,7 +183,7 @@ export class NativeRelationInventory {
                 write: (value) => writeNativeField(node, widget, value),
                 ...(seedMode
                     ? {
-                        writeSeedMode: (mode) => readNativeSeedControl(node, widget.name)?.writeMode(mode, false),
+                        writeSeedMode: (mode) => readNativeSeedControl(node, comfyWidgetName(widget))?.writeMode(mode, false),
                     }
                     : {}),
             },
@@ -206,6 +209,6 @@ function writeNativeField(node, widget, value) {
     widget.value = value;
     widget.callback?.call(widget, value, node, node.graph?.canvas);
     if (typeof node.onWidgetChanged === 'function')
-        node.onWidgetChanged.call(node, widget.name, value, previous, widget);
+        node.onWidgetChanged.call(node, comfyWidgetName(widget), value, previous, widget);
     node.graph?.setDirtyCanvas?.(true, true);
 }

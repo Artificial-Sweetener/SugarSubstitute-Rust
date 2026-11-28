@@ -16,6 +16,7 @@
 /**
  * Own low-level writes from prepared import entries into live ComfyUI nodes.
  */
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { writeWidgetValue } from '../graph/Markers.js';
 import { isRecord } from '../types/common.js';
 /** Place fallback nodes on a stable three-column grid. */
@@ -65,8 +66,8 @@ export function resolveInputSlotIndex(node, inputName) {
 export function ensureInputSlot(node, inputName) {
     if (resolveInputSlotIndex(node, inputName) !== -1)
         return true;
-    const widget = Array.isArray(node.widgets)
-        ? node.widgets.find((entry) => entry && entry.name === inputName)
+    const widget = hasComfyNodeWidgets(node)
+        ? comfyNodeWidgets(node).find((entry) => entry && comfyWidgetName(entry) === inputName)
         : null;
     if (widget && typeof node.convertWidgetToInput === 'function') {
         try {

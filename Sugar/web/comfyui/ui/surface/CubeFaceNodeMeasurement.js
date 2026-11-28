@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure Nodes 1.0 face bodies without mutating graph-owned slot collections. */
+import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { hasNativePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../types/common.js';
 import { cubeFaceNodeHasPresentedWidgets, cubeFaceNodeWidgetStartY, } from './CubeFaceNodePresentationPolicy.js';
@@ -33,11 +34,9 @@ export function measureCubeFaceNodeBodyHeight(node, sources = []) {
     const width = positiveNumber(node.size?.[0]) ?? 200;
     let widgetsHeight = cubeFaceNodeWidgetStartY(node);
     for (const widget of cubeFacePresentedWidgets(node)) {
-        const source = sources.find((candidate) => candidate.targetName === widget.name);
+        const source = sources.find((candidate) => candidate.targetName === comfyWidgetName(widget));
         const owner = source?.node ?? node;
-        const owned = source
-            ? owner.widgets?.find((candidate) => candidate.name === source.name)
-            : widget;
+        const owned = source ? findComfyNodeWidget(owner, () => source.name) : widget;
         widgetsHeight += measureWidgetAllocation(owned ?? widget, owner, width);
     }
     const constructorState = Reflect.get(node, 'constructor');

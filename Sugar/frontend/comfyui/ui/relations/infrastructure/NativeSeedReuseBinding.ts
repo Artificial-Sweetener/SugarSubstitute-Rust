@@ -18,6 +18,7 @@ import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
+import { findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import {
   readNativeSeedControl,
@@ -70,9 +71,7 @@ export function restoreNativeSeed(
   graph?.beforeChange?.();
   try {
     writeSeedValue(owner.node, owner.widget, value);
-    const facade = Array.isArray(node.widgets)
-      ? node.widgets.find((widget: unknown) => isRecord(widget) && widget.name === name)
-      : null;
+    const facade = findComfyWidgetRecord(node, name);
     if (isRecord(facade) && facade !== owner.widget) writeSeedValue(node, facade, value);
     readNativeSeedControl(node, name, true)?.writeMode('fixed', false);
   } finally {

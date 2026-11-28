@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../../types/graph.js';
 import type {
   WorkflowMasonrySection,
@@ -76,10 +77,10 @@ export class MasonrySearchCorpus implements SearchSurface {
       const { card, cell } = mounted;
       const rows = nativeNodeFieldRows(cell, nodes);
       const widgets = new Map(
-        cubeFacePresentedWidgets(card.node).map((widget) => [widget.name, widget]),
+        cubeFacePresentedWidgets(card.node).map((widget) => [comfyWidgetName(widget), widget]),
       );
       for (const source of card.widgetSources ?? []) {
-        const widget = source.node.widgets?.find((candidate) => candidate.name === source.name);
+        const widget = findComfyNodeWidget(source.node, () => source.name);
         if (widget) widgets.set(source.targetName, widget);
       }
       const fields: SourceField[] = [];

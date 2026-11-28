@@ -254,7 +254,15 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "const { setSettingValue: save } = root;\n"
         "app.ui.settings['addSetting'];\n"
         "root.settingsValues;\n"
-        "const local = { addSetting() {} }; local.addSetting();\n",
+        "const local = { addSetting() {} }; local.addSetting();\n"
+        "interface ComfyNode { widgets?: object[] }\n"
+        "read(wrapper, 'widgets');\n"
+        "const { widgets: controls } = wrapper;\n"
+        "Object.getOwnPropertyDescriptor(wrapper, 'widgets');\n"
+        "const view = { widgets: [] }; view.widgets;\n"
+        "interface ComfyWidget { name: string }; declare const field: ComfyWidget;\n"
+        "read(field, 'name'); const { name: label } = field;\n"
+        "const same = {name: 'domain label'}; read(same, 'name');\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -313,6 +321,16 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         for item in json.loads(result)
         if item["kind"] == "host UI registry"
     } == {52, 53, 58}
+    assert {
+        item["line"]
+        for item in json.loads(result)
+        if item["kind"] == "host node widget list"
+    } == {62, 63, 64}
+    assert {
+        item["line"]
+        for item in json.loads(result)
+        if item["kind"] == "host widget identity"
+    } == {67}
     assert {
         (item["line"], item["assumption"])
         for item in json.loads(result)

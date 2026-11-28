@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease standard Save Image filename controls while their file naming is managed by SugarCubes. */
+import { checkedComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
@@ -58,7 +59,7 @@ export class NativeSavePrefixFields {
       for (const source of sources)
         if (source.node.type === 'SaveImage') {
           this.#ids.add(String(comfyNodeId(source.node)));
-          const widgets = Array.isArray(source.node.widgets) ? source.node.widgets : [];
+          const widgets = checkedComfyNodeWidgets(source.node);
           for (const widget of widgets)
             if (isRecord(widget) && widget.name === 'filename_prefix') {
               active.add(widget);
