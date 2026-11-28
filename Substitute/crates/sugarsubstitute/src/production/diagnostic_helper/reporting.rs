@@ -55,12 +55,14 @@ pub(in crate::production) struct ReportingAuthentication {
 pub(in crate::production) enum ReportingWork {
     /// Load the same current committed summary for a separately admitted presentation worker.
     /// `stacks` is every thread's call stack the symbol job derived from the incident's dump in
-    /// this session; it is evidence for the text only and is never stored.
+    /// this session; it is evidence for the text only and is never stored. A report on an earlier
+    /// run's failure says when it happened.
     View {
         binding: ReportBinding,
         locale: &'static str,
         root_capture_degraded: bool,
         stacks: Option<std::sync::Arc<str>>,
+        occasion: ReportOccasion,
     },
     /// Persist actual presentation from an original authenticated Presented frame, or failure.
     /// Host-observed native terminal failures need no incoming frame; the host supplies that fact.

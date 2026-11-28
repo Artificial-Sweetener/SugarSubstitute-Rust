@@ -31,6 +31,8 @@ pub(super) struct IncidentFlow {
     pub(super) transactions: transactions::DiagnosticTransactions,
     pub(super) collection_run: Option<RunKey>,
     recovery: recovery::RecoveryFlow,
+    /// Reports of earlier runs' failures may be shown: a window is up, or failed before it was.
+    recovered_reports_released: bool,
 }
 impl IncidentFlow {
     /// Close original jobs before releasing the namespace or capture registration.
@@ -92,7 +94,40 @@ impl IncidentFlow {
             transactions: transactions::DiagnosticTransactions::new(),
             collection_run: None,
             recovery: recovery::RecoveryFlow::new(),
+            recovered_reports_released: false,
         }
+    }
+    /// Let reports of earlier runs' failures show once `record`'s window is revealed, over that
+    /// window, or once it failed before revealing, on their own. Before that they wait, so the
+    /// application opens first. A release refused while other incident work is queued is tried
+    /// again on a later turn.
+    pub(super) fn release_recovered_reports(&mut self, record: &Record) -> Result<()> {
+        if self.recovered_reports_released || self.host.closing() || !self.host.prepared() {
+            return Ok(());
+        }
+        let revealed = record.parent.as_ref().and_then(|parent| parent.revealed_main_peer());
+        let failed = record.failed.is_some()
+            || record.pending_desktop_failure.is_some()
+            || record.failed_cause.is_some();
+        if revealed.is_none() && !failed {
+            return Ok(());
+        }
+        match self.host.release_recovered_reports() {
+            Ok(()) => {}
+            Err(HostIssue::Pending) => return Ok(()),
+            Err(cause) => return Err(cause.into()),
+        }
+        self.recovered_reports_released = true;
+        let owner = revealed
+            .filter(|_| !failed)
+            .map(|peer| (peer.process_id(), peer.creation_time_100ns()));
+        self.reporting.show_recovered_over(owner);
+        tracing::info!(
+            operation = "recovered_reports_released",
+            over_window = owner.is_some(),
+            "Reports of earlier runs' failures may now be shown"
+        );
+        Ok(())
     }
     /// Transfer the native entry namespace once before actual capture or child effects.
     pub(super) fn prepare(&mut self, resources: &mut EntryResources<'_>) -> Result<()> {
@@ -155,8 +190,9 @@ impl IncidentFlow {
     }
     /// Seed only the same already held profile and enrolled run before native child creation.
     /// Every denial preserves original data and source custody; retries reuse one cutoff.
-    /// Ordinary startup waits pending historical reports. A genuine same-run recovery grant
-    /// admits its pre-ACK seed because that report's ACK depends on this checked fresh preparation.
+    /// Ordinary startup waits for recovery's store scan, not for earlier runs' reports: those
+    /// are shown over the window once it is up. A genuine same-run recovery grant admits its
+    /// pre-ACK seed because that report's ACK depends on this checked fresh preparation.
     pub(super) fn seed_ready(
         &mut self,
         record: &mut Record,
@@ -175,7 +211,7 @@ impl IncidentFlow {
             }
         }
         if !self.seed_busy()
-            && (recovery.is_none() && self.recovery.pending()
+            && (recovery.is_none() && self.recovery.scanning()
                 || !self.transactions.available()
                 || self.host.next_effect()?.is_some())
         {

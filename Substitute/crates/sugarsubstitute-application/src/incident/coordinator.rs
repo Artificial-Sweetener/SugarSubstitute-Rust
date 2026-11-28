@@ -14,6 +14,8 @@ pub struct IncidentCoordinator {
     pub(super) recovery: Option<IncidentRecoveryScope>,
     pub(super) recovery_closed: bool,
     pub(super) recovery_failure: Option<IncidentServiceFailure>,
+    /// Reports of earlier runs' failures wait until the application's window is up.
+    pub(super) recovered_reports_released: bool,
 }
 impl IncidentCoordinator {
     /// Bound the coordinator's retained domain allocations and one transition peak.
@@ -53,6 +55,7 @@ impl IncidentCoordinator {
             recovery: None,
             recovery_closed: false,
             recovery_failure: None,
+            recovered_reports_released: false,
         }
     }
     /// Inspect matching state without manufacturing native proof.
@@ -206,6 +209,10 @@ impl IncidentCoordinator {
             }
             RecoveryFinished { scope } => self.recovery_finished(scope),
             RecoveryFailed { scope } => self.recovery_failed(scope),
+            RecoveredReportsReleased => {
+                self.recovered_reports_released = true;
+                Ok(IncidentEffects::default())
+            }
         }?;
         self.append_ready_reporter(&mut effects);
         Ok(effects)

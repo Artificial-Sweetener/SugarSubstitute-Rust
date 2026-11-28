@@ -27,6 +27,7 @@ pub(super) struct LaunchDraft {
     pub(super) working: PathBuf,
     pub(super) startup: sugarsubstitute_execution::RegisteredStartupSource,
     locale: sugarsubstitute_contracts::configuration::LocaleId,
+    owner: Option<sugarsubstitute_desktop::report::ReportOwnerProcess>,
     input: Option<NativeLaunchInput>,
 }
 impl LaunchDraft {
@@ -36,8 +37,9 @@ impl LaunchDraft {
         working: PathBuf,
         startup: sugarsubstitute_execution::RegisteredStartupSource,
         locale: sugarsubstitute_contracts::configuration::LocaleId,
+        owner: Option<sugarsubstitute_desktop::report::ReportOwnerProcess>,
     ) -> Self {
-        Self { source, executable, working, startup, locale, input: None }
+        Self { source, executable, working, startup, locale, owner, input: None }
     }
 }
 pub(super) struct WireCounter {
@@ -201,7 +203,7 @@ pub(super) fn prepare_launch(
             *native.input_mut() = Some(
                 source
                     .prepare(|bootstrap| -> std::result::Result<_, Box<dyn Error + Send + Sync>> {
-                        let arguments = options::arguments(bootstrap, input.locale)?;
+                        let arguments = options::arguments(bootstrap, input.locale, input.owner)?;
                         let command = WindowsLaunchCommand::from_utf16(
                             &input.executable.as_os_str().encode_wide().collect::<Vec<_>>(),
                             &input.working.as_os_str().encode_wide().collect::<Vec<_>>(),

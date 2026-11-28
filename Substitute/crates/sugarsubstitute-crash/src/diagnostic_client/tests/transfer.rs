@@ -35,6 +35,7 @@ fn changed_binding_offset_kind_total_digest_preserve_original_progress() -> Test
     let mut changed_frame = reporter(
         1,
         DiagnosticCommand::BeginView {
+            occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
             restart: sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
             session: ReportSessionId::new(8)?,
             total: 2,
@@ -138,6 +139,7 @@ fn view_binding() -> Result<DiagnosticTransferBinding, Box<dyn std::error::Error
     Ok(DiagnosticTransferBinding::from_frame(&reporter(
         1,
         DiagnosticCommand::BeginView {
+            occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
             restart: sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
             session: ReportSessionId::new(8)?,
             total: 2,
@@ -215,6 +217,7 @@ fn reporter_stream_rejects_changed_current_session_and_reporter_binding() -> Tes
     let original = reporter(
         1,
         DiagnosticCommand::BeginView {
+            occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
             restart: sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
             session: ReportSessionId::new(8)?,
             total: 2,
@@ -237,6 +240,7 @@ fn reporter_stream_rejects_changed_current_session_and_reporter_binding() -> Tes
             }
             1 => {
                 wrong.command = DiagnosticCommand::BeginView {
+                    occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
                     restart:
                         sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
                     session: ReportSessionId::new(9)?,

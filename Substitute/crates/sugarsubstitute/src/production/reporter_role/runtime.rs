@@ -24,6 +24,8 @@ struct Funding {
 pub(super) struct ReporterSession {
     channel: ReporterClient,
     locale: sugarsubstitute_contracts::configuration::LocaleId,
+    /// The desktop window an earlier run's report opens over.
+    owner: Option<sugarsubstitute_desktop::report::ReportOwnerProcess>,
     execution: Option<ExecutionOwner>,
     client: Option<ExecutionClient>,
     native: Option<Scope>,
@@ -78,6 +80,7 @@ impl ReporterSession {
         Self {
             channel: ReporterClient::new(role.bootstrap, role.original),
             locale: role.locale,
+            owner: role.owner,
             execution: None,
             client: None,
             native: None,

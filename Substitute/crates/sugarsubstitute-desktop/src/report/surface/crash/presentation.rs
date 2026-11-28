@@ -28,6 +28,32 @@ impl ReportPresentation {
             copy,
         )
     }
+
+    /// A failure an earlier run left behind, shown over the window when the application next
+    /// starts: it says the application closed the last time it ran, what happened and when, and
+    /// asks for the report to be sent.
+    pub(in crate::report) fn previous_run(copy: &'static Messages, details: String) -> Self {
+        let words = copy.report;
+        let message = match plain_sentence(&details) {
+            Some(sentence) => format!("{sentence} {}", words.previous_explanation),
+            None => words.previous_explanation.to_owned(),
+        };
+        let mut presentation = Self::new(
+            ReportContent {
+                kind: ReportKind::Crash,
+                severity: ReportSeverity::Error,
+                window_title: words.previous_title.to_owned(),
+                title: words.previous_title.to_owned(),
+                message,
+                summary: Vec::new(),
+                has_details: true,
+            },
+            Some(details),
+            copy,
+        );
+        presentation.copied = words.previous_copied;
+        presentation
+    }
 }
 
 /// The report's plain sentence: its first line written wholly in bold.
@@ -117,6 +143,41 @@ mod tests {
         assert!(dump_captured("| | |\n|---|---|\n| Memory dump | captured |\n"));
         assert!(!dump_captured(REPORT));
         assert!(!dump_captured("| Memory dump | not captured: no crash was captured |\n"));
+    }
+
+    /// An earlier run's report says the application closed the last time it ran, tells what
+    /// happened and when, asks for the report to be sent and says where to paste it once copied,
+    /// in every language.
+    #[test]
+    fn an_earlier_runs_report_asks_for_it_to_be_sent() {
+        for copy in sugarsubstitute_contracts::localization::LOCALES {
+            let words = copy.report;
+            let report = format!(
+                "## {}\n\n**The window crashed today at 3:12 PM.**\n\n| | |\n|---|---|\n| Failure | x |\n",
+                words.previous_title
+            );
+            let presentation = ReportPresentation::previous_run(copy, report.clone());
+            assert_eq!(presentation.content.title, words.previous_title);
+            assert_eq!(presentation.content.window_title, words.previous_title);
+            assert_eq!(
+                presentation.content.message,
+                format!("The window crashed today at 3:12 PM. {}", words.previous_explanation)
+            );
+            assert_eq!(presentation.copied, words.previous_copied);
+            assert_eq!(presentation.details(), Some(report.as_str()));
+            let current = ReportPresentation::crash(copy, report);
+            assert_eq!(current.copied, words.copied);
+            assert_eq!(current.content.title, words.title);
+        }
+        let english = ReportPresentation::previous_run(
+            sugarsubstitute_contracts::localization::messages("en"),
+            "**X.**\n".to_owned(),
+        );
+        assert_eq!(
+            english.content.message,
+            "X. Please send us the report so we can fix it: choose Copy report, then paste it into a new issue on GitHub."
+        );
+        assert_eq!(english.copied, "Copied. Paste it into a new issue on GitHub.");
     }
 
     /// The message beneath the heading is the report's plain sentence.

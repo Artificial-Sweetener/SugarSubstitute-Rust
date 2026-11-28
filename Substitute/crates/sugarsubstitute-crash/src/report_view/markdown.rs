@@ -6,7 +6,7 @@
 //! the log below them are for whoever fixes the failure: English labels, exact values, and every
 //! long part collapsed behind its own `<details>` so an issue stays short until opened.
 use super::{
-    ReportEvidence, Writer,
+    PreviousRunTime, ReportEvidence, Writer,
     document::{FailureDocument, exit_status_text, log_section},
 };
 use crate::incident::HostFailureCategory;
@@ -14,7 +14,7 @@ use sugarsubstitute_contracts::{
     incident::*,
     installation::{UNRESPONSIVE_EXIT_STATUS, is_fault_status},
     lifecycle::DesktopExitKind,
-    localization::incident::ReportMessages,
+    localization::incident::{ReportMessages, occurred_phrase},
     startup::StartupFailureCode,
 };
 
@@ -29,8 +29,13 @@ pub(super) fn write(
     evidence: ReportEvidence<'_>,
     labels: &ReportMessages,
     root_capture_degraded: bool,
+    previous_run: Option<PreviousRunTime>,
 ) {
-    w.bytes(document(summary, evidence, labels, root_capture_degraded).markdown(labels).as_bytes());
+    let document = FailureDocument {
+        previous_run: previous_run.map(|time| occurred_phrase(labels, time.occurred, time.now)),
+        ..document(summary, evidence, labels, root_capture_degraded)
+    };
+    w.bytes(document.markdown(labels).as_bytes());
 }
 
 /// The report of one committed incident, from its summary and the evidence kept with it.
@@ -53,6 +58,7 @@ fn document(
     sections.extend(evidence.log.and_then(|log| log_section(log.text(), log.dropped())));
     FailureDocument {
         plain: plain(summary, evidence),
+        previous_run: None,
         note: root_capture_degraded.then(|| labels.recovery_capture_degraded.to_owned()),
         occurred_unix: Some(facts.retention().occurred().unix_seconds()),
         version: runtime.map_or_else(|| "unknown".to_owned(), |runtime| runtime.version.clone()),

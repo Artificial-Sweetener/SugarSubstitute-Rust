@@ -36,6 +36,7 @@ fn reporting_uninstalled_view_survives_failure_and_real_never_launched_parent_re
         request: namespace.diagnostic_write_request(operation)?,
         operation,
         work: ReportingWork::View {
+            occasion: ReportOccasion::Current,
             binding,
             locale: "en",
             root_capture_degraded: false,

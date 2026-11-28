@@ -84,6 +84,7 @@ fn view(
         locale,
         &lease,
         false,
+        None,
     )?)
 }
 fn log(text: &str) -> FailureLog {
@@ -127,6 +128,59 @@ fn the_report_opens_with_a_plain_sentence_then_the_facts() -> Result<(), Box<dyn
         assert!(!report.text().contains(['\0', '\r']));
         assert!(report.text().ends_with('\n'));
     }
+    Ok(())
+}
+
+/// A failure an earlier run left behind is headed as having happened the last time the
+/// application ran, and its sentence says when, in every language; the facts are unchanged.
+#[test]
+fn an_earlier_runs_report_says_it_happened_the_last_time_it_ran() -> Result<(), Box<dyn Error>> {
+    use sugarsubstitute_contracts::localization::incident::{LocalDateTime, occurred_phrase};
+    let time = PreviousRunTime {
+        occurred: LocalDateTime { year: 2026, month: 11, day: 28, hour: 15, minute: 12 },
+        now: LocalDateTime { year: 2026, month: 11, day: 28, hour: 16, minute: 0 },
+    };
+    let summary = summary()?;
+    for locale in LOCALES {
+        let words = locale.report;
+        let (lease, _) = lease(1_000_000);
+        let report = ReportView::format(
+            &summary,
+            binding(&summary)?,
+            ledger(&summary)?,
+            ReportEvidence::default(),
+            locale.id,
+            &lease,
+            false,
+            Some(time),
+        )?;
+        let current = view(&summary, ReportEvidence::default(), locale.id)?;
+        let lines: Vec<&str> = report.text().lines().collect();
+        assert_eq!(lines[0], format!("## {}", words.previous_title));
+        let when = occurred_phrase(words, time.occurred, time.now);
+        let plain = PlainFailure {
+            part: FailedPart::Window,
+            cause: FailureCause::NoReason,
+            activity: None,
+        };
+        assert_eq!(lines[2], format!("**{}**", plain.past_sentence(words, &when)));
+        let facts = |text: &str| text.lines().skip(3).collect::<Vec<_>>().join("\n");
+        assert_eq!(facts(report.text()), facts(current.text()), "{}", locale.id);
+    }
+    let (english_lease, _) = lease(1_000_000);
+    let english = ReportView::format(
+        &summary,
+        binding(&summary)?,
+        ledger(&summary)?,
+        ReportEvidence::default(),
+        "en",
+        &english_lease,
+        false,
+        Some(time),
+    )?;
+    assert!(english.text().starts_with(
+        "## SugarSubstitute closed unexpectedly the last time it ran\n\n**The SugarSubstitute window stopped without leaving a reason today at 3:12 PM.**\n"
+    ));
     Ok(())
 }
 
@@ -395,7 +449,16 @@ fn exact_namespace_and_revision_reject_before_credit() -> Result<(), Box<dyn Err
     let wrong =
         ReportBinding::new(s.seed().key(), IncidentRevision::new(3)?, ReportSessionId::new(1)?);
     assert!(matches!(
-        ReportView::format(&s, wrong, ledger(&s)?, ReportEvidence::default(), "en", &lease, false),
+        ReportView::format(
+            &s,
+            wrong,
+            ledger(&s)?,
+            ReportEvidence::default(),
+            "en",
+            &lease,
+            false,
+            None
+        ),
         Err(ReportViewError::Identity)
     ));
     let wrong_ledger = SummaryEvictions::new(NamespaceId::new([2; 32]), 0, 0, 0, None)?;
@@ -407,7 +470,8 @@ fn exact_namespace_and_revision_reject_before_credit() -> Result<(), Box<dyn Err
             ReportEvidence::default(),
             "en",
             &lease,
-            false
+            false,
+            None
         ),
         Err(ReportViewError::Identity)
     ));
@@ -428,6 +492,7 @@ fn transferred_text_keeps_one_credit_until_actual_allocation_drop() -> Result<()
         "en",
         &lease,
         false,
+        None,
     )?;
     assert!(lease.claim(1).is_err());
     let (_, text, claim) = view.into_parts();

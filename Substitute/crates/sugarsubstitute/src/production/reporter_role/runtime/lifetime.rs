@@ -276,7 +276,8 @@ impl ReportSessionPreparation for ReporterSession {
                 .ok_or_else(|| Self::rejected("reporter_ui_funding"))?
                 .ui
                 .clone();
-            let options = ReportSurfaceOptions::new(view, self.locale.as_str(), lease)?;
+            let options =
+                ReportSurfaceOptions::new(view, self.locale.as_str(), lease)?.over(self.owner);
             self.awaiting_surface = true;
             self.deadline = None;
             Ok(Some(options))

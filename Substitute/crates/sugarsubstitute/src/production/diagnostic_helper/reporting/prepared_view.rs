@@ -94,12 +94,19 @@ impl ReportingOperation {
         let stored =
             StoredIncidentSummary::new(current.summary().clone(), current.payload_revision())?;
         let evictions = current.evictions();
-        let stacks = match self.input.as_ref().map(|input| &input.work) {
-            Some(ReportingWork::View { binding: original, stacks, .. }) if *original == binding => {
-                stacks.as_deref()
+        let (stacks, occasion) = match self.input.as_ref().map(|input| &input.work) {
+            Some(ReportingWork::View { binding: original, stacks, occasion, .. })
+                if *original == binding =>
+            {
+                (stacks.as_deref(), *occasion)
             }
-            _ => None,
+            _ => (None, ReportOccasion::Current),
         };
+        let previous_run = (occasion == ReportOccasion::PreviousRun).then(|| {
+            sugarsubstitute_crash::previous_run_time(
+                stored.summary().facts().retention().occurred(),
+            )
+        });
         let evidence = sugarsubstitute_crash::report_view::ReportEvidence {
             host_failure: self.host_failure.as_ref(),
             log: self.failure_log.as_ref(),
@@ -113,6 +120,7 @@ impl ReportingOperation {
             locale,
             context.memory(),
             root_capture_degraded,
+            previous_run,
         )
         .map_err(ReportingCause::View)?;
         self.view =

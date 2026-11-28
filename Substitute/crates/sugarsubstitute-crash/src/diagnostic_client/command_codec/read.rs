@@ -54,21 +54,23 @@ pub(in crate::diagnostic_client) fn read<'a>(
         },
         15 => C::DiscardCapture(DumpId::new(r.array()?).map_err(|_| E::Identity)?),
         16 => C::Retire,
-        17 => C::BeginView {
-            session: session(r)?,
-            restart: restart(r)?,
-            total: r.u64()?,
-            sha256: r.array()?,
-        },
+        17 => {
+            let (session, (restart, occasion)) = (session(r)?, presentation(r)?);
+            C::BeginView { session, restart, occasion, total: r.u64()?, sha256: r.array()? }
+        }
         18 => C::ViewChunk { session: session(r)?, chunk: read_chunk(r, payload)? },
         19 => C::EndView { session: session(r)?, sha256: r.array()? },
-        20 => C::ReplaceView {
-            session: session(r)?,
-            restart: restart(r)?,
-            old: revision(r)?,
-            total: r.u64()?,
-            sha256: r.array()?,
-        },
+        20 => {
+            let (session, (restart, occasion)) = (session(r)?, presentation(r)?);
+            C::ReplaceView {
+                session,
+                restart,
+                occasion,
+                old: revision(r)?,
+                total: r.u64()?,
+                sha256: r.array()?,
+            }
+        }
         21 => C::Presented(session(r)?),
         22 => C::ViewReplaced(session(r)?),
         23 => C::Action { session: session(r)?, action: action(r.u8()?)? },
@@ -96,11 +98,17 @@ pub(in crate::diagnostic_client) fn read<'a>(
     Ok(c)
 }
 
-/// Accept only the two closed presentation values; no readiness privilege is decoded.
-fn restart(r: &mut Reader<'_>) -> Result<ReportRestartAvailability, E> {
-    Ok(if r.boolean()? {
+/// Accept only the closed restart and occasion values, and never a restart for an earlier run's
+/// failure; no readiness privilege is decoded.
+fn presentation(r: &mut Reader<'_>) -> Result<(ReportRestartAvailability, ReportOccasion), E> {
+    let restart = if r.boolean()? {
         ReportRestartAvailability::Available
     } else {
         ReportRestartAvailability::Unavailable
-    })
+    };
+    let occasion = if r.boolean()? { ReportOccasion::PreviousRun } else { ReportOccasion::Current };
+    if occasion == ReportOccasion::PreviousRun && restart.allows_restart() {
+        return Err(E::Shape);
+    }
+    Ok((restart, occasion))
 }

@@ -36,6 +36,11 @@ impl RecoveryFlow {
     pub(super) fn pending(&self) -> bool {
         self.scope.is_some() && !self.done
     }
+    /// Recovery is still reading or repairing the store. Once its final scan is ready only
+    /// earlier runs' reports remain, and those are shown over the new window.
+    pub(super) fn scanning(&self) -> bool {
+        self.pending() && !self.scan_ready
+    }
 }
 impl IncidentFlow {
     /// The incoming authenticated projection supplies current environment/locale/run, never old ownership.

@@ -15,7 +15,8 @@ fn recovered_pending_uses_current_recovery_and_inert_original_source() -> TestRe
         summary: summary.clone(),
     };
     let effects = coord.observe(observation.clone())?;
-    assert_eq!(effects.len(), 2);
+    // The report waits for the window: only the source retirement is issued.
+    assert_eq!(effects.len(), 1);
     let source = match effects.iter().next() {
         Some(IncidentEffect::RetireSource { scope: IncidentSourceScope::Recovered(source) }) => {
             *source
@@ -28,6 +29,35 @@ fn recovered_pending_uses_current_recovery_and_inert_original_source() -> TestRe
     assert_ne!(scope.operation().owner(), original.owner());
     assert_eq!(source.recovery().original(), context(20, 120)?.budget());
     assert!(coord.observe(observation)?.is_empty());
+    let released = coord.observe(IncidentServiceObservation::RecoveredReportsReleased)?;
+    assert!(matches!(
+        released.iter().next(),
+        Some(IncidentEffect::LaunchReporter { binding, .. })
+            if binding.incident() == summary.seed().key()
+    ));
+    assert!(coord.observe(IncidentServiceObservation::RecoveredReportsReleased)?.is_empty());
+    Ok(())
+}
+
+/// An earlier run's report waits until the window is up; a report of this run's own failure
+/// never waits (the reporter queue tests launch those with nothing released).
+#[test]
+fn recovered_reports_wait_for_release() -> TestResult {
+    let mut coord = IncidentCoordinator::new(owner(2)?);
+    let scope = recovery(&mut coord)?;
+    let summary = historical(1, false)?;
+    let effects = coord.observe(IncidentServiceObservation::Recovered {
+        scope,
+        original_operation: Some(historical_operation()?),
+        summary: summary.clone(),
+    })?;
+    assert!(!effects.iter().any(|e| matches!(e, IncidentEffect::LaunchReporter { .. })));
+    let snapshot = coord.snapshot(summary.seed().key()).ok_or("No snapshot")?;
+    assert!(snapshot.report_binding.is_none());
+    assert!(!snapshot.automatic_report_attempted);
+    let released = coord.observe(IncidentServiceObservation::RecoveredReportsReleased)?;
+    assert_eq!(released.len(), 1);
+    assert!(matches!(released.iter().next(), Some(IncidentEffect::LaunchReporter { .. })));
     Ok(())
 }
 #[test]
@@ -163,7 +193,8 @@ fn recovered_attempt_uses_new_current_operation_and_keeps_original_publication()
         original_operation: Some(original),
         summary: summary.clone(),
     };
-    let effects = coord.observe(projection.clone())?;
+    coord.observe(projection.clone())?;
+    let effects = coord.observe(IncidentServiceObservation::RecoveredReportsReleased)?;
     let binding = effects
         .iter()
         .find_map(|e| {

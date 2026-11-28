@@ -73,6 +73,16 @@ impl ReportRestartAvailability {
         matches!(self, Self::Available)
     }
 }
+/// When the failure a report shows happened, relative to the run showing it.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ReportOccasion {
+    /// A failure of this run, shown as it happens.
+    #[default]
+    Current,
+    /// A failure an earlier run left behind, shown when the application next starts. It says
+    /// when it happened, asks for the report to be sent and offers no restart.
+    PreviousRun,
+}
 /// Native reporter intent; no variant acknowledges storage or authorizes a restart.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReportAction {

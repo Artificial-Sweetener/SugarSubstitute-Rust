@@ -19,6 +19,7 @@ pub(crate) mod committed_parser;
 pub(crate) mod desktop_driver;
 pub(crate) mod finished_report;
 pub(crate) mod incident_utc;
+pub(crate) mod local_time;
 mod module_pin;
 pub(crate) mod own_images;
 mod pins;

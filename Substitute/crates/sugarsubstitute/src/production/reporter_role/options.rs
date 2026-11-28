@@ -8,6 +8,7 @@ use std::{
 };
 use sugarsubstitute_contracts::configuration::LocaleId;
 use sugarsubstitute_contracts::incident::DiagnosticRole;
+use sugarsubstitute_desktop::report::ReportOwnerProcess;
 use sugarsubstitute_execution::windows_purpose_pipe::{
     InheritedLifecycleBootstrap, LifecyclePipeDeadline, PurposePipeBootstrap,
 };
@@ -17,6 +18,8 @@ pub(in crate::production) struct ReporterRole {
     pub(in crate::production) bootstrap: InheritedLifecycleBootstrap,
     pub(in crate::production) original: LifecyclePipeDeadline,
     pub(in crate::production) locale: LocaleId,
+    /// The verified desktop whose window an earlier run's report opens over, when there is one.
+    pub(in crate::production) owner: Option<ReportOwnerProcess>,
 }
 impl ReporterRole {
     /// Require one exact dedicated role and the original counter, before native adoption.
@@ -31,13 +34,27 @@ impl ReporterRole {
         let ticks = value(&mut arguments, "--until-qpc")?.parse()?;
         let frequency = value(&mut arguments, "--qpc-frequency")?.parse()?;
         let locale = LocaleId::new(&value(&mut arguments, "--locale")?)?;
-        if arguments.next().is_some() {
-            return Err("Unexpected Reporter role arguments".into());
-        }
+        let owner = match arguments.next() {
+            None => None,
+            Some(flag) if flag == OsStr::new("--owner-process") => {
+                let process_id = arguments
+                    .next()
+                    .and_then(|value| value.into_string().ok())
+                    .ok_or("Reporter owner process missing")?
+                    .parse::<std::num::NonZeroU32>()?;
+                let creation_time_100ns = value(&mut arguments, "--owner-created")?.parse()?;
+                if arguments.next().is_some() {
+                    return Err("Unexpected Reporter role arguments".into());
+                }
+                Some(ReportOwnerProcess { process_id, creation_time_100ns })
+            }
+            Some(_) => return Err("Unexpected Reporter role arguments".into()),
+        };
         Ok(Self {
             bootstrap: InheritedLifecycleBootstrap::new(token)?,
             original: LifecyclePipeDeadline::new(ticks, frequency)?,
             locale,
+            owner,
         })
     }
 }
@@ -58,11 +75,13 @@ fn value(
     }
     Ok(value)
 }
-/// Encode only the original pinned inherited section and its actual original counter.
-/// The composing owner runs this under its existing bounded launch-input reservation.
+/// Encode only the original pinned inherited section, its actual original counter and, for an
+/// earlier run's report, the verified desktop it opens over. The composing owner runs this under
+/// its existing bounded launch-input reservation.
 pub(in crate::production) fn arguments(
     bootstrap: &PurposePipeBootstrap,
     locale: LocaleId,
+    owner: Option<ReportOwnerProcess>,
 ) -> Result<Vec<Vec<u16>>, Box<dyn Error + Send + Sync>> {
     if bootstrap.key().diagnostic().is_none_or(|key| key.role() != DiagnosticRole::Reporter) {
         return Err("Reporter bootstrap role mismatch".into());
@@ -71,7 +90,15 @@ pub(in crate::production) fn arguments(
     let inheritance = bootstrap.borrow_inheritance();
     let token = inheritance.section.as_raw_handle() as usize;
     let mut output = Vec::new();
-    output.try_reserve_exact(9)?;
+    output.try_reserve_exact(13)?;
+    let owner = owner.map(|owner| {
+        [
+            "--owner-process".to_owned(),
+            owner.process_id.to_string(),
+            "--owner-created".to_owned(),
+            owner.creation_time_100ns.to_string(),
+        ]
+    });
     for value in [
         "--internal-production-reporter".to_owned(),
         "--bootstrap".to_owned(),
@@ -82,7 +109,10 @@ pub(in crate::production) fn arguments(
         original.frequency().to_string(),
         "--locale".to_owned(),
         locale.as_str().to_owned(),
-    ] {
+    ]
+    .into_iter()
+    .chain(owner.into_iter().flatten())
+    {
         let mut units = Vec::new();
         units.try_reserve_exact(value.len())?;
         units.extend(value.encode_utf16());
@@ -128,6 +158,27 @@ mod tests {
         let mut frequency = values(&[]);
         frequency[6] = "0".into();
         assert!(ReporterRole::parse(frequency).is_err());
+        Ok(())
+    }
+    /// An earlier run's report names the verified desktop it opens over; any other trailing
+    /// field, a missing creation time or a zero process is refused.
+    #[test]
+    fn an_earlier_runs_report_names_the_desktop_it_opens_over() -> Result<(), Box<dyn Error>> {
+        assert!(ReporterRole::parse(values(&[]))?.owner.is_none());
+        let role =
+            ReporterRole::parse(values(&["--owner-process", "4242", "--owner-created", "99"]))?;
+        let owner = role.owner.ok_or("owner missing")?;
+        assert_eq!((owner.process_id.get(), owner.creation_time_100ns), (4242, 99));
+        for invalid in [
+            &["--owner-process", "0", "--owner-created", "99"][..],
+            &["--owner-process", "4242"],
+            &["--owner-process", "4242", "--owner-created"],
+            &["--owner-process", "4242", "--created", "99"],
+            &["--owner-process", "4242", "--owner-created", "99", "x"],
+            &["--owner-window", "1"],
+        ] {
+            assert!(ReporterRole::parse(values(invalid)).is_err(), "{invalid:?}");
+        }
         Ok(())
     }
     #[test]

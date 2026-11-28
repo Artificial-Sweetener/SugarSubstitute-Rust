@@ -326,6 +326,7 @@ impl ProductionActivation {
         if let Some(cause) = output_failure {
             return Err(cause);
         }
+        incidents.release_recovered_reports(record)?;
         if record.failed.is_some() && record.collection.source_retired() {
             if record.failed_shutdown.is_none() {
                 record.failed_shutdown =

@@ -179,11 +179,80 @@ pub struct ReportMessages {
     pub whys: [&'static str; 11],
     /// What it was doing, in [`FailureActivity`](crate::incident::FailureActivity) order.
     pub doings: [&'static str; 7],
+    /// Heading of a report on a failure an earlier run left behind.
+    pub previous_title: &'static str,
+    /// Asks for an earlier run's report to be sent, and says how.
+    pub previous_explanation: &'static str,
+    /// Status after an earlier run's report was copied: where to paste it.
+    pub previous_copied: &'static str,
+    /// [`Self::sentence`] for a failure of an earlier run, with `{when}` it happened.
+    pub past_sentence: &'static str,
+    /// `{when}` for a failure earlier today, with `{time}`.
+    pub today: &'static str,
+    /// `{when}` for a failure yesterday, with `{time}`.
+    pub yesterday: &'static str,
+    /// `{when}` for a failure on an earlier `{date}`, with `{time}`.
+    pub on_date: &'static str,
+    /// `{date}` in the current year, from `{month}` and `{day}`.
+    pub date: &'static str,
+    /// `{date}` in another year, from `{month}`, `{day}` and `{year}`.
+    pub dated_year: &'static str,
+    /// `{month}`, January first.
+    pub months: [&'static str; 12],
+    /// `{time}` from `{h12}` or `{h24}`, `{mm}` and `{ampm}`.
+    pub clock: &'static str,
+    /// `{ampm}` before noon.
+    pub am: &'static str,
+    /// `{ampm}` from noon.
+    pub pm: &'static str,
+}
+
+/// When an earlier run's failure happened, as the reader says it: today, yesterday or on its date,
+/// at its time. `occurred` and `now` are both in the reader's time zone; a failure dated after
+/// `now`, as a clock set back leaves, is told by its date.
+pub fn occurred_phrase(
+    words: &ReportMessages,
+    occurred: LocalDateTime,
+    now: LocalDateTime,
+) -> String {
+    let hour12 = match occurred.hour % 12 {
+        0 => 12,
+        hour => hour,
+    };
+    let time = words
+        .clock
+        .replace("{h12}", &hour12.to_string())
+        .replace("{h24}", &format!("{:02}", occurred.hour))
+        .replace("{mm}", &format!("{:02}", occurred.minute))
+        .replace("{ampm}", if occurred.hour < 12 { words.am } else { words.pm });
+    let template = match civil_day(now) - civil_day(occurred) {
+        0 => words.today,
+        1 => words.yesterday,
+        _ => words.on_date,
+    };
+    let date = if occurred.year == now.year { words.date } else { words.dated_year };
+    let month = words.months[usize::from(occurred.month.clamp(1, 12) - 1)];
+    let date = date
+        .replace("{month}", month)
+        .replace("{day}", &occurred.day.to_string())
+        .replace("{year}", &occurred.year.to_string());
+    template.replace("{date}", &date).replace("{time}", &time)
+}
+
+/// Days since 1970-01-01 of `at`'s calendar date (Howard Hinnant's algorithm).
+fn civil_day(at: LocalDateTime) -> i64 {
+    let (month, day) = (i64::from(at.month), i64::from(at.day));
+    let year = i64::from(at.year) - i64::from(month <= 2);
+    let era = year.div_euclid(400);
+    let yoe = year - era * 400;
+    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
 }
 
 impl ReportMessages {
     /// Borrow every owned label for complete-coverage validation.
-    pub fn labels(&self) -> [&'static str; 101] {
+    pub fn labels(&self) -> [&'static str; 125] {
         [
             self.title,
             self.explanation,
@@ -286,13 +355,75 @@ impl ReportMessages {
             self.doings[4],
             self.doings[5],
             self.doings[6],
+            self.previous_title,
+            self.previous_explanation,
+            self.previous_copied,
+            self.past_sentence,
+            self.today,
+            self.yesterday,
+            self.on_date,
+            self.date,
+            self.dated_year,
+            self.months[0],
+            self.months[1],
+            self.months[2],
+            self.months[3],
+            self.months[4],
+            self.months[5],
+            self.months[6],
+            self.months[7],
+            self.months[8],
+            self.months[9],
+            self.months[10],
+            self.months[11],
+            self.clock,
+            self.am,
+            self.pm,
         ]
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{EN, LocalDateTime, file_name};
+    use super::{EN, LocalDateTime, file_name, occurred_phrase};
+
+    const fn at(year: u16, month: u8, day: u8, hour: u8, minute: u8) -> LocalDateTime {
+        LocalDateTime { year, month, day, hour, minute }
+    }
+
+    /// An earlier run's failure is told as today, yesterday or its date, at its local time, and
+    /// every language fills in every part.
+    #[test]
+    fn an_earlier_failure_is_dated_as_the_reader_says_it() {
+        let now = at(2026, 11, 28, 16, 40);
+        assert_eq!(occurred_phrase(&EN, at(2026, 11, 28, 15, 12), now), "today at 3:12 PM");
+        assert_eq!(occurred_phrase(&EN, at(2026, 11, 27, 0, 5), now), "yesterday at 12:05 AM");
+        assert_eq!(
+            occurred_phrase(&EN, at(2026, 11, 20, 12, 0), now),
+            "on November 20 at 12:00 PM"
+        );
+        assert_eq!(
+            occurred_phrase(&EN, at(2025, 12, 31, 23, 59), at(2026, 1, 1, 9, 0)),
+            "yesterday at 11:59 PM"
+        );
+        assert_eq!(
+            occurred_phrase(&EN, at(2025, 12, 30, 9, 7), at(2026, 1, 1, 9, 0)),
+            "on December 30, 2025 at 9:07 AM"
+        );
+        assert_eq!(
+            occurred_phrase(&EN, at(2026, 2, 28, 10, 0), at(2026, 3, 1, 10, 0)),
+            "yesterday at 10:00 AM"
+        );
+        // A clock set back leaves a failure dated after now: it is told by its date.
+        assert_eq!(occurred_phrase(&EN, at(2026, 11, 29, 8, 0), now), "on November 29 at 8:00 AM");
+        for locale in crate::localization::LOCALES {
+            for occurred in [at(2026, 11, 28, 15, 12), at(2026, 11, 27, 9, 1), at(2025, 1, 2, 3, 4)]
+            {
+                let phrase = occurred_phrase(locale.report, occurred, now);
+                assert!(!phrase.contains('{') && !phrase.is_empty(), "{}: {phrase}", locale.id);
+            }
+        }
+    }
 
     #[test]
     fn a_saved_update_report_is_named_for_its_product_and_date_in_every_language() {

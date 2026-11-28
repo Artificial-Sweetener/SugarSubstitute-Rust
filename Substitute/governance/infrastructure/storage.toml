@@ -35,7 +35,7 @@ owner = "sugarsubstitute-crash"
 identity = "windows"
 binding = "windows"
 kind = "normal"
-source_sha256 = "sha256:af37962928684ddb3eac3318ec96de1ed769c5473bdc62579d9cb37f68f7e89a"
+source_sha256 = "sha256:fbcce7a1e2a3e6191b1b01e0ef8b86a36c85c1a894b23da00dcb91337c2b9e09"
 rationale = "Native OS adapter bindings for sugarsubstitute-crash; the dependency grants no independent source exemption for file entry points."
 
 [[dependencies]]
@@ -207,7 +207,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Act
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_export/operation/tests/support.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:f878bc2672a4fd585f0f012b9e0c86a3f85584fc617c1e639e04e325fd17f630"
+source_sha256 = "sha256:02e0793f9d59229bfca2482f11faac03479b7a08c43615086c9c5a726a72b120"
 capabilities = ["std::fs::create_dir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify actual receiving files through central finite main/cleanup workers. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

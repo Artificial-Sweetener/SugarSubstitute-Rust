@@ -97,6 +97,10 @@ impl IncidentHost {
     ) -> Result<(), HostIssue> {
         self.observe(IncidentServiceObservation::ReportViewReplaced { binding })
     }
+    /// Let reports of earlier runs' failures be shown: the window is up, or none will come.
+    pub(in crate::production) fn release_recovered_reports(&mut self) -> Result<(), HostIssue> {
+        self.observe(IncidentServiceObservation::RecoveredReportsReleased)
+    }
     /// Project only the sole desktop retirement owner's checked same-run witness.
     pub(in crate::production) fn observe_failed_family_retired(
         &mut self,

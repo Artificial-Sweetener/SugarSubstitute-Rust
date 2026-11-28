@@ -108,13 +108,13 @@ rationale = "Fixed native ABI symbol lookup for Bind only fixed DbgHelp exports 
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/capture_only.rs"
-source_sha256 = "sha256:72cd0f6fce6d1d55440034d2284225ec90b92ea50c7220e98362a2e72af1b6a1"
+source_sha256 = "sha256:b8c71c600bcc1c314965e52e614543f3cf0250ce952659944423e2b182835d18"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Format supplied bounded capture facts honestly; these fixtures create no native capture proof."
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/degraded.rs"
-source_sha256 = "sha256:1aecee1f1ce3c1fd65c740bf672fb070ff7dd1f3d0a789641b4437e36badf300"
+source_sha256 = "sha256:eb3510a4e9d6a5c233edd349773d167ddb95067e33a0593f5a92e676b8099f09"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Keep localized degraded coverage explicit inside the same bounded owned report credit."
 
@@ -198,7 +198,7 @@ rationale = "Native boundary: Own accepted splash presentation independently of 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_activation.rs"
-source_sha256 = "sha256:16ee3e1c09704fa366605897a704f5e8676f033ff4e8f8fa624d24a338daff90"
+source_sha256 = "sha256:c0ef688619d07b29c4998af5d1ea2b05285eb1a71d6900245270b0a4fc4787b9"
 kind = "native"
 rationale = "Native boundary: Restore an authenticated desktop process's existing top-level window.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 

@@ -16,6 +16,7 @@ pub(in crate::production) struct ViewReceiver {
     pending: Option<ReportBinding>,
     replacing: bool,
     restart: ReportRestartAvailability,
+    occasion: ReportOccasion,
     error_claim: Option<MemoryClaim>,
     rejection: Option<ViewRejection>,
     funding: MemoryLease,
@@ -101,6 +102,7 @@ impl ViewReceiver {
             pending: None,
             replacing: false,
             restart: ReportRestartAvailability::Unavailable,
+            occasion: ReportOccasion::Current,
             error_claim: None,
             rejection: None,
             funding: context.memory().clone(),
@@ -168,14 +170,14 @@ impl ViewReceiver {
         }
         let binding = DiagnosticTransferBinding::from_frame(&frame).map_err(ViewFailure::Wire)?;
         match frame.command {
-            DiagnosticCommand::BeginView { session, restart, total, sha256 } => {
+            DiagnosticCommand::BeginView { session, restart, occasion, total, sha256 } => {
                 if self.visible.is_some() {
                     return Err(ViewFailure::Wire(DiagnosticWireError::Stale));
                 }
-                self.begin(binding, (session, restart), total, sha256, false, context)?;
+                self.begin(binding, (session, restart, occasion), total, sha256, false, context)?;
                 Ok(PreparedView::Partial)
             }
-            DiagnosticCommand::ReplaceView { session, restart, old, total, sha256 } => {
+            DiagnosticCommand::ReplaceView { session, restart, occasion, old, total, sha256 } => {
                 let current = self.visible.ok_or(ViewFailure::Wire(DiagnosticWireError::Stale))?;
                 let incident =
                     frame.context.incident.ok_or(ViewFailure::Wire(DiagnosticWireError::Shape))?;
@@ -186,7 +188,7 @@ impl ViewReceiver {
                 {
                     return Err(ViewFailure::Wire(DiagnosticWireError::Stale));
                 }
-                self.begin(binding, (session, restart), total, sha256, true, context)?;
+                self.begin(binding, (session, restart, occasion), total, sha256, true, context)?;
                 Ok(PreparedView::Partial)
             }
             DiagnosticCommand::ViewChunk { chunk, .. } => {
@@ -241,6 +243,7 @@ impl ViewReceiver {
                     text: text_string,
                     claim,
                     restart: self.restart,
+                    occasion: self.occasion,
                 };
                 self.transfer = None;
                 self.pending = Some(view_binding);
@@ -256,13 +259,13 @@ impl ViewReceiver {
     fn begin(
         &mut self,
         binding: DiagnosticTransferBinding,
-        presentation: (ReportSessionId, ReportRestartAvailability),
+        presentation: (ReportSessionId, ReportRestartAvailability, ReportOccasion),
         total: u64,
         sha256: [u8; 32],
         replacing: bool,
         context: &JobContext,
     ) -> Result<(), ViewFailure> {
-        let (session, restart) = presentation;
+        let (session, restart, occasion) = presentation;
         if self.transfer.is_some()
             || self.pending.is_some()
             || binding.key().session().get() != session.get()
@@ -288,6 +291,7 @@ impl ViewReceiver {
         self.transfer = Some(transfer);
         self.replacing = replacing;
         self.restart = restart;
+        self.occasion = occasion;
         Ok(())
     }
     /// Only the actual native surface observation advances the visible binding.
@@ -307,6 +311,7 @@ impl ViewReceiver {
 /// Whole UTF8 and its original claim move together into the affine native presentation boundary.
 pub(in crate::production) struct PreparedText {
     restart: ReportRestartAvailability,
+    occasion: ReportOccasion,
     binding: ReportBinding,
     pub(super) text: String,
     claim: MemoryClaim,
@@ -314,7 +319,13 @@ pub(in crate::production) struct PreparedText {
 impl PreparedText {
     /// Native shape validation consumes already decoded text; this parses no wire on the UI thread.
     pub(in crate::production) fn into_native(self) -> Result<NativeReportView, ReportSurfaceError> {
-        NativeReportView::from_claimed(self.binding, self.text, self.claim, self.restart)
+        NativeReportView::from_claimed(
+            self.binding,
+            self.text,
+            self.claim,
+            self.restart,
+            self.occasion,
+        )
     }
 }
 

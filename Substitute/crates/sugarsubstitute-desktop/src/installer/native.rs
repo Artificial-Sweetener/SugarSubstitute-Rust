@@ -234,6 +234,18 @@ pub fn run(options: Window, lifetime: &mut impl Lifetime) -> Result<(), Box<dyn 
     }
 }
 
+/// Run a native window centred over, and kept above, the window `owner` names.
+/// # Errors
+/// Preserves construction, application and native retirement failures.
+#[cfg(windows)]
+pub(crate) fn run_over(
+    options: Window,
+    owner: FormOwner,
+    lifetime: &mut impl Lifetime,
+) -> Result<(), Box<dyn Error>> {
+    windows::run_owned(options, Some(owner), lifetime)
+}
+
 /// Text to place on the clipboard, optionally only before an original performance-counter
 /// deadline that the adapter checks immediately before native clipboard entry.
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -199,6 +199,10 @@ pub(super) struct IncidentReporting {
     /// Every thread's call stack the symbol job derived from this session's incident dump, for
     /// each view of that incident; never stored.
     thread_stacks: Option<(IncidentKey, std::sync::Arc<str>)>,
+    /// Whether the admitted incident is this coordinator's or an earlier run's.
+    occasion: ReportOccasion,
+    /// The revealed desktop an earlier run's report opens over.
+    recovered_owner: Option<sugarsubstitute_desktop::report::ReportOwnerProcess>,
 }
 const _: () = assert!(
     size_of::<IncidentReporting>()
@@ -256,6 +260,8 @@ impl IncidentReporting {
             reporter_failure: None,
             symbols: None,
             thread_stacks: None,
+            occasion: ReportOccasion::Current,
+            recovered_owner: None,
         }
     }
     /// Feed the same immutable global batch to every actual finite owner exactly once.
@@ -363,6 +369,28 @@ impl IncidentReporting {
             && self.completion.is_none()
             && self.store.is_none()
             && self.export_work.is_none()
+    }
+    /// Open earlier runs' reports over the revealed desktop `owner`, its process id and creation
+    /// time, or on their own when no window is up.
+    pub(super) fn show_recovered_over(&mut self, owner: Option<(u32, u64)>) {
+        self.recovered_owner = owner.and_then(|(process_id, creation_time_100ns)| {
+            Some(sugarsubstitute_desktop::report::ReportOwnerProcess {
+                process_id: std::num::NonZeroU32::new(process_id)?,
+                creation_time_100ns,
+            })
+        });
+    }
+    /// The window this report opens over: only an earlier run's report has one.
+    fn report_owner(&self) -> Option<sugarsubstitute_desktop::report::ReportOwnerProcess> {
+        self.recovered_owner.filter(|_| self.occasion == ReportOccasion::PreviousRun)
+    }
+    /// Whether the report offers a restart. An earlier run's failure is reported over the
+    /// running window, so there is nothing to restart.
+    fn restart(&self) -> ReportRestartAvailability {
+        match self.occasion {
+            ReportOccasion::Current => self.restart,
+            ReportOccasion::PreviousRun => ReportRestartAvailability::Unavailable,
+        }
     }
     fn relay(&self) -> Result<&ReporterRelay> {
         self.relay.as_ref().ok_or_else(|| "Actual Reporter relay missing".into())

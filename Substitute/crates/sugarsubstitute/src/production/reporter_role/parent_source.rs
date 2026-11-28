@@ -308,6 +308,7 @@ pub(in crate::production) struct ReporterFacts {
 #[derive(Clone, Copy)]
 pub(in crate::production) struct ReporterViewPlan {
     pub(in crate::production) restart: ReportRestartAvailability,
+    pub(in crate::production) occasion: ReportOccasion,
     pub(in crate::production) key: DiagnosticKey,
     pub(in crate::production) first_request: DiagnosticRequestId,
     pub(in crate::production) context: DiagnosticContext,

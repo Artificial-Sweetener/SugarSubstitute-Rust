@@ -159,6 +159,14 @@ pub struct PlainFailure {
 impl PlainFailure {
     /// The sentence in the reader's language.
     pub fn sentence(&self, words: &ReportMessages) -> String {
+        self.fill(words.sentence, words)
+    }
+    /// The sentence for a failure of an earlier run, saying `when` it happened, as
+    /// [`occurred_phrase`](crate::localization::incident::occurred_phrase) words it.
+    pub fn past_sentence(&self, words: &ReportMessages, when: &str) -> String {
+        self.fill(words.past_sentence, words).replace("{when}", when)
+    }
+    fn fill(&self, template: &str, words: &ReportMessages) -> String {
         let part = words.parts[self.part as usize];
         let why = words.whys[self.cause as usize];
         // A start that did not finish was starting: saying so again adds nothing.
@@ -166,7 +174,7 @@ impl PlainFailure {
             (FailureCause::FailedStart, Some(FailureActivity::Starting)) | (_, None) => "",
             (_, Some(activity)) => words.doings[activity as usize],
         };
-        words.sentence.replace("{part}", part).replace("{why}", why).replace("{doing}", doing)
+        template.replace("{part}", part).replace("{why}", why).replace("{doing}", doing)
     }
 }
 
@@ -207,6 +215,26 @@ mod tests {
             let sentence = failure.sentence(locale.report);
             assert!(!sentence.contains('{'), "{}: {sentence}", locale.id);
             assert!(sentence.contains(locale.report.whys[1]), "{}", locale.id);
+        }
+    }
+
+    /// A failure of an earlier run is told in the past with when it happened, in every language.
+    #[test]
+    fn an_earlier_runs_failure_says_when_it_happened() {
+        let failure = PlainFailure {
+            part: FailedPart::Window,
+            cause: FailureCause::AccessViolation,
+            activity: Some(FailureActivity::DrawingCanvas),
+        };
+        assert_eq!(
+            failure.past_sentence(messages("en").report, "today at 3:12 PM"),
+            "The SugarSubstitute window crashed reading or writing memory it does not own while drawing the canvas today at 3:12 PM."
+        );
+        for locale in LOCALES {
+            let sentence = failure.past_sentence(locale.report, "WHEN");
+            assert!(!sentence.contains('{'), "{}: {sentence}", locale.id);
+            assert!(sentence.contains("WHEN"), "{}: {sentence}", locale.id);
+            assert!(sentence.contains(locale.report.whys[0]), "{}", locale.id);
         }
     }
 

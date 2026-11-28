@@ -71,6 +71,7 @@ fn committed_host_failure_is_reported_without_a_native_dump()
                 locale.id,
                 context.memory(),
                 false,
+                None,
             )?;
             let text = view.text();
             assert!(

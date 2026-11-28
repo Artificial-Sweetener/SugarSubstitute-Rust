@@ -28,6 +28,7 @@ mod startup_error;
 #[cfg(test)]
 mod tests;
 mod update;
+mod window;
 
 pub use conflict::ConflictReport;
 pub use crash::run_report_surface;
@@ -36,6 +37,9 @@ pub(super) use crash::validate_content_capacity;
 pub use startup::StartupReport;
 pub use startup_error::StartupErrorReport;
 pub use update::{UpdateExport, UpdateReport};
+pub(crate) use window::report_window;
+pub use window::show_report;
+use window::show_report_over;
 
 /// Everything a report shows, in the user's language.
 pub struct ReportPresentation {
@@ -43,6 +47,8 @@ pub struct ReportPresentation {
     pub(super) details: Option<String>,
     pub(super) labels: ReportLabels,
     pub(super) words: &'static ReportMessages,
+    /// Status shown once the report is on the clipboard.
+    pub(super) copied: &'static str,
     pub(super) locale: &'static str,
     /// The product the report is about and the version of its update when known, which name
     /// its saved file.
@@ -68,7 +74,7 @@ impl ReportPresentation {
         };
         let content = ReportContent { has_details: details.is_some(), ..content };
         let subject = copy.updates.product.to_owned();
-        Self { content, details, labels, words, locale: copy.id, subject }
+        Self { content, details, labels, words, copied: words.copied, locale: copy.id, subject }
     }
 
     /// The full report text that Copy copies and Export writes, when the report has one.
@@ -607,32 +613,6 @@ impl<T: ReportOwner + ?Sized> ReportOwner for &mut T {
     }
     fn finish(&mut self) -> Result<(), Box<dyn Error>> {
         (**self).finish()
-    }
-}
-
-/// Show `presentation` until its owner closes it and has settled.
-/// Must run on the main thread after any previous native window has retired, never from inside
-/// another window's event callback.
-/// # Errors
-/// Preserves native window, rendering and owner failures.
-pub fn show_report(
-    presentation: ReportPresentation,
-    owner: &mut dyn ReportOwner,
-) -> Result<(), Box<dyn Error>> {
-    let window = report_window(presentation.content.window_title.clone());
-    let mut lifetime = lifetime::ReportLifetime::new(presentation, owner)?;
-    crate::installer::native::run(window, &mut lifetime)
-}
-
-/// The report's window: fixed width, sized to its content once the first frame is measured.
-pub(crate) fn report_window(title: String) -> crate::installer::native::Window {
-    crate::installer::native::Window {
-        title,
-        visible: true,
-        close: ReportAction::Dismiss.id(),
-        size: [sugarsubstitute_ui::report::WIDTH.into(), 320.0],
-        min_size: None,
-        resizable: false,
     }
 }
 

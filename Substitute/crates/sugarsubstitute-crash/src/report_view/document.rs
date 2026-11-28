@@ -16,6 +16,9 @@ use sugarsubstitute_contracts::{
 pub struct FailureDocument {
     /// What happened, in plain words.
     pub plain: PlainFailure,
+    /// For a failure an earlier run left behind, when it happened in the reader's words, such as
+    /// "today at 3:12 PM": the heading then says it happened the last time the application ran.
+    pub previous_run: Option<String>,
     /// A note shown above the facts, such as a capture that was not available.
     pub note: Option<String>,
     /// When it happened, in Unix seconds, when known.
@@ -73,9 +76,13 @@ impl FailureDocument {
             out.push_str(text);
             out.push('\n');
         };
-        line(&format!("## {}", words.title));
+        let (title, sentence) = match &self.previous_run {
+            Some(when) => (words.previous_title, self.plain.past_sentence(words, when)),
+            None => (words.title, self.plain.sentence(words)),
+        };
+        line(&format!("## {title}"));
         line("");
-        line(&format!("**{}**", self.plain.sentence(words)));
+        line(&format!("**{sentence}**"));
         line("");
         if let Some(note) = &self.note {
             line(&format!("> {note}"));

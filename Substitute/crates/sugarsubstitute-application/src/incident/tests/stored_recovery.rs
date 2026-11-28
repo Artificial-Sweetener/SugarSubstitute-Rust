@@ -7,11 +7,12 @@ fn stored_pending_recovery_keeps_original_subject_and_forwards_only_fresh_intent
     let mut coordinator = IncidentCoordinator::new(owner(2)?);
     let recovery = recovery(&mut coordinator)?;
     let summary = historical(1, false)?;
-    let effects = coordinator.observe(IncidentServiceObservation::Recovered {
+    coordinator.observe(IncidentServiceObservation::Recovered {
         scope: recovery,
         original_operation: None,
         summary: summary.clone(),
     })?;
+    let effects = coordinator.observe(IncidentServiceObservation::RecoveredReportsReleased)?;
     let mut binding = effects
         .iter()
         .find_map(|effect| match effect {

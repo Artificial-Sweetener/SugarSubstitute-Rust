@@ -7,10 +7,12 @@ use sugarsubstitute_contracts::incident::*;
 impl IncidentCoordinator {
     /// Issue one automatic session without a second queue or additional retained summary.
     /// An admitted unretired session and an unforwarded original restart both fence issuance.
+    /// A report of an earlier run's failure waits until recovered reports are released.
     pub(super) fn append_ready_reporter(&mut self, effects: &mut IncidentEffects) {
         if self.reporter_launch_blocked() {
             return;
         }
+        let released = self.recovered_reports_released;
         let Some(index) = self.records.iter().position(|record| {
             record.as_ref().is_some_and(|record| {
                 record.summary.is_some()
@@ -19,6 +21,8 @@ impl IncidentCoordinator {
                     && record.acknowledgement.is_none()
                     && record.pending.is_none()
                     && record.current.is_none()
+                    && (released
+                        || !matches!(record.source_scope, IncidentSourceScope::Recovered(_)))
             })
         }) else {
             return;

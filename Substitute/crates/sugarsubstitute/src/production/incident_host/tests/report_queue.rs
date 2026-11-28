@@ -79,6 +79,9 @@ pub(in crate::production) fn recover(
         original_operation: None,
         summary: original,
     })?;
+    // An earlier run's report waits for the window; none is launched before the release.
+    assert!(!effects.iter().any(|effect| matches!(effect, IncidentEffect::LaunchReporter { .. })));
+    let effects = coordinator.observe(IncidentServiceObservation::RecoveredReportsReleased)?;
     let binding = effects
         .iter()
         .find_map(|effect| match effect {

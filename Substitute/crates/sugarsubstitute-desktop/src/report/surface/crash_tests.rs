@@ -118,11 +118,21 @@ fn view(
     revision: u64,
     restart: ReportRestartAvailability,
 ) -> Result<NativeReportView, Box<dyn Error>> {
+    occasion_view(lease, revision, restart, ReportOccasion::Current)
+}
+
+fn occasion_view(
+    lease: &MemoryLease,
+    revision: u64,
+    restart: ReportRestartAvailability,
+    occasion: ReportOccasion,
+) -> Result<NativeReportView, Box<dyn Error>> {
     Ok(NativeReportView::from_claimed(
         binding(revision)?,
         format!("report {revision}\n"),
         lease.claim(512)?,
         restart,
+        occasion,
     )?)
 }
 
@@ -136,9 +146,17 @@ struct Fixture {
 /// An owner whose session has presented its first view and committed revision 2, the first
 /// view that admits actions.
 fn fixture(restart: ReportRestartAvailability) -> Result<Fixture, Box<dyn Error>> {
+    occasion_fixture(restart, ReportOccasion::Current)
+}
+
+fn occasion_fixture(
+    restart: ReportRestartAvailability,
+    occasion: ReportOccasion,
+) -> Result<Fixture, Box<dyn Error>> {
     let lease = MemoryLease::new(2 * ReportSurfaceOptions::KNOWN_STORAGE_BYTES, Box::new(Release));
-    let committed = view(&lease, 2, restart)?;
-    let options = ReportSurfaceOptions::new(view(&lease, 1, restart)?, "en", lease)?;
+    let committed = occasion_view(&lease, 2, restart, occasion)?;
+    let options =
+        ReportSurfaceOptions::new(occasion_view(&lease, 1, restart, occasion)?, "en", lease)?;
     let session = Shared::default();
     let origin = anchor();
     let now = Rc::new(Cell::new(origin));
@@ -370,6 +388,37 @@ fn a_window_closed_by_failure_tells_the_session_and_the_report_fails() -> TestRe
     owner.finish()?;
     let failure = owner.receipt(Ok(())).err().ok_or("a failed window has no receipt")?;
     assert_eq!(failure.operation(), "report_window_closed");
+    Ok(())
+}
+
+/// An earlier run's report closes with the application window that owns it: the session is
+/// told to shut down, nothing is reported as failed and the report stays pending.
+#[test]
+fn an_earlier_runs_report_closed_with_its_window_is_not_a_failure() -> TestResult {
+    let Fixture { mut owner, session, .. } =
+        occasion_fixture(ReportRestartAvailability::Unavailable, ReportOccasion::PreviousRun)?;
+    let mut turn = Turn::new();
+    turn.run(|report| owner.poll(report))?;
+    assert!(!turn.state.command(ReportAction::Restart).visible, "nothing to restart");
+    owner.close()?;
+    assert_eq!(seen(&session), [Seen::Shutdown]);
+    owner.window_retired()?;
+    session.borrow_mut().settles = true;
+    assert!(owner.settled()?);
+    owner.finish()?;
+    let receipt = owner.receipt(Ok(()))?;
+    assert!(receipt.presented());
+    Ok(())
+}
+
+/// A view offering a restart for an earlier run's failure is refused.
+#[test]
+fn an_earlier_runs_view_never_offers_a_restart() -> TestResult {
+    let lease = MemoryLease::new(4096, Box::new(Release));
+    assert!(
+        occasion_view(&lease, 1, ReportRestartAvailability::Available, ReportOccasion::PreviousRun)
+            .is_err()
+    );
     Ok(())
 }
 
