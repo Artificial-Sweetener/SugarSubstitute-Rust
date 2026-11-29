@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { observePresentation, presentationQueries } from './PresentationProbes.js';
 import path from 'node:path';
@@ -131,11 +132,7 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
       },
     });
     await expect(settings).toBeOK();
-    const messages: string[] = [];
-    page.on('pageerror', (error) => messages.push(error.stack ?? error.message));
-    page.on('console', (event) => {
-      if (['warning', 'error'].includes(event.type())) messages.push(event.text());
-    });
+    const attachDiagnostics = captureBrowserDiagnostics(page);
     try {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await expectSugarLoaded(page);
@@ -149,6 +146,7 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
       if (process.env.SUGAR_COMPAT_MEASURE && !page.isClosed())
         await measurePresentation(page, info);
     } finally {
+      await attachDiagnostics(info);
       if (measure && !page.isClosed()) {
         const coverage = await page.coverage.stopJSCoverage();
         const observed: Record<string, string[]> = {};
@@ -163,10 +161,6 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
         }
         await record(info, 'javascript', observed);
       }
-      await info.attach('browser-diagnostics', {
-        body: messages.join('\n'),
-        contentType: 'text/plain',
-      });
     }
   },
 });

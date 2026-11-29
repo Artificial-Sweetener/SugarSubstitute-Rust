@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
+from browser_errors import BrowserError, legacy_console_errors, observed_errors
 from presentation import (
     AppearanceStates,
     appearance_differences,
@@ -57,6 +58,19 @@ class Check:
     error: str
     attachments: tuple[str, ...]
     assertions: tuple[tuple[str, str], ...]
+    browser_errors: tuple[BrowserError, ...] = ()
+    measured_browser_errors: bool = False
+
+
+def setup_incomplete(check: Check) -> bool:
+    """Identify browser and fixture acquisition failures before attributing a user outcome."""
+    return bool(
+        re.search(
+            r'while setting up "(?:loaded|unpatchedHost|page|context|browser|backendMeasurement)"'
+            r'|Tearing down "(?:context|browser)" exceeded|browserType\.launch:',
+            check.error.partition("\n\n")[0],
+        )
+    )
 
 
 def member_measurements(
@@ -97,7 +111,9 @@ def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         yield from specs(suite.get("suites", []))
 
 
-def checks(path: Path) -> dict[tuple[str, str], Check]:
+def checks(
+    path: Path, *, require_browser_errors: bool = False
+) -> dict[tuple[str, str], Check]:
     """Require a terminal result for each scheduled behavior and browser."""
     report = json.loads(path.read_text(encoding="utf-8"))
     if report.get("errors"):
@@ -155,7 +171,18 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
             if key in outcomes:
                 raise ValueError(f"Duplicate check identity: {key}")
             files = []
-            for attachment in results[-1].get("attachments", []):
+            attachments = results[-1].get("attachments", [])
+            browser_errors: tuple[BrowserError, ...] = ()
+            measured_errors = False
+            trace = None
+            for attachment in attachments:
+                if attachment.get("name") == "browser-errors":
+                    browser_errors = observed_errors(
+                        json.loads(
+                            base64.b64decode(attachment.get("body", ""), validate=True)
+                        )
+                    )
+                    measured_errors = True
                 if (
                     error
                     and attachment.get("name") == "measured-host-state"
@@ -171,6 +198,16 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
                     target = (path.parent / relative).resolve()
                     if target.is_relative_to((path.parent / "artifacts").resolve()):
                         files.append(relative.as_posix())
+                        if attachment.get("name") == "trace":
+                            trace = target
+            if (
+                require_browser_errors
+                and not measured_errors
+                and any(a.get("name") == "browser-diagnostics" for a in attachments)
+            ):
+                raise ValueError(f"Missing browser error capture: {key}")
+            if error and not measured_errors and trace and trace.is_file():
+                browser_errors = legacy_console_errors(trace)
             for actual in files:
                 if actual.endswith("-actual.json"):
                     reference = actual.replace("-actual.json", "-expected.json")
@@ -206,6 +243,8 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
                 error,
                 tuple(files),
                 tuple(assertions),
+                browser_errors,
+                measured_errors,
             )
     if not outcomes:
         raise ValueError("No compatibility outcomes were recorded")
@@ -300,9 +339,9 @@ def summarize(
     require_ci_stages: bool = False,
 ) -> tuple[str, bool, bool]:
     """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown."""
+    repository = Path(__file__).resolve().parents[2]
     contracts_file = (
-        Path(__file__).resolve().parents[2]
-        / "Sugar/tests/comfy_contract/support/host-contracts.toml"
+        repository / "Sugar/tests/comfy_contract/support/host-contracts.toml"
     )
     contracts = tomllib.loads(contracts_file.read_text(encoding="utf-8"))["contract"]
     lines = [
@@ -315,6 +354,7 @@ def summarize(
     baseline: dict[tuple[str, str], Check] = {}
     overview = ["| Host | Passed | Failed |", "| --- | ---: | ---: |"]
     regressions: dict[tuple[str, str, str], set[str]] = {}
+    browser_divergences: dict[BrowserError, set[str]] = {}
     failed_contracts: set[str] = set()
     backend_errors: dict[tuple[str, tuple[str, ...]], list[str]] = {}
     failed = False
@@ -429,7 +469,9 @@ def summarize(
                     raise ValueError(
                         "Installed pack or test sources differ from the control. Replay the same SugarCubes checkout."
                     )
-            outcomes = checks(location / "checks.json")
+            outcomes = checks(
+                location / "checks.json", require_browser_errors=require_ci_stages
+            )
             if stages and (
                 stages.get("runtime") not in {"success", "failure"}
                 or (
@@ -501,6 +543,71 @@ def summarize(
             complete = False
             failed = True
             continue
+        browser_evidence = []
+        for check_key, check in outcomes.items():
+            control = baseline.get(check_key)
+            if (
+                name != "control"
+                and control
+                and not check.error
+                and not control.error
+                and check.measured_browser_errors != control.measured_browser_errors
+            ):
+                lines.extend(
+                    [
+                        f"**Browser error capture incomplete** · {check.browser} · {check.name}",
+                        "",
+                    ]
+                )
+                complete, failed = False, True
+            for problem in check.browser_errors:
+                if name == "control":
+                    comparison = "control observation"
+                elif control and problem in control.browser_errors:
+                    comparison = "also observed on control"
+                elif (
+                    not control
+                    or control.error
+                    or not control.measured_browser_errors
+                    or setup_incomplete(check)
+                ):
+                    comparison = "comparison unavailable"
+                else:
+                    comparison = "new on candidate"
+                source = problem.authored_source(repository)
+                contract = next((c for c in contracts if c["test"] in check.name), None)
+                browser_evidence.append(
+                    {
+                        "check": check.name,
+                        "browser": check.browser,
+                        "kind": problem.kind,
+                        "message": problem.message,
+                        "location": problem.location,
+                        "authoredSource": source,
+                        "exceptionFrame": problem.stack_location,
+                        "scenario": f"{check.source}:{check.line}",
+                        "intendedBehavior": contract["assumption"] if contract else "",
+                        "comparison": comparison,
+                    }
+                )
+                if comparison == "new on candidate":
+                    browser_divergences.setdefault(problem, set()).add(
+                        f"{name} ({check.browser}) · {check.name}"
+                    )
+                    failed = True
+        error_artifact = location / "browser-errors.json"
+        if browser_evidence:
+            error_artifact.write_text(
+                json.dumps(browser_evidence, indent=2), encoding="utf-8"
+            )
+            lines.extend(
+                [
+                    f"Browser exceptions, emitting sources, affected checks and intended outcomes are in `{name}/browser-errors.json`.",
+                    "",
+                ]
+            )
+        elif error_artifact.exists():
+            error_artifact.unlink()
         for (exception, frames), log_line in host_exceptions.items():
             backend_errors.setdefault((exception, frames), []).append(name)
             if name == "control":
@@ -885,12 +992,7 @@ def summarize(
                     )
                 )
             )
-            first_error = check.error.partition("\n\n")[0]
-            if re.search(
-                r'while setting up "(?:loaded|unpatchedHost|page|context|browser|backendMeasurement)"'
-                r'|Tearing down "(?:context|browser)" exceeded|browserType\.launch:',
-                first_error,
-            ):
+            if setup_incomplete(check):
                 classification = "Browser or host setup incomplete"
                 complete = False
             previous_failure = ""
@@ -937,6 +1039,10 @@ def summarize(
                     f"**{classification} · {check.browser} · {check.name}**",
                     "",
                     *repair,
+                    *[
+                        f"- Browser {problem.kind} · {problem.message[:400]} · `{problem.location or 'source unavailable'}`"
+                        for problem in check.browser_errors
+                    ],
                     f"Reproduction and assertions: `{check.source}:{check.line}`",
                     "",
                     *[
@@ -1010,6 +1116,26 @@ def summarize(
             highlights.extend(
                 [
                     f"- `{fixture}` · control **{control_status}** → candidate **{candidate_status}** · {', '.join(sorted(lanes))}",
+                    "",
+                ]
+            )
+    if browser_divergences:
+        highlights.extend(["### New SugarCubes browser errors", ""])
+        for problem, affected in sorted(browser_divergences.items()):
+            highlights.extend(
+                [
+                    f"- **{problem.kind}** · {problem.message[:400]} · `{problem.location or 'source unavailable'}`",
+                    "",
+                ]
+            )
+            if source := problem.authored_source(repository):
+                highlights.append(f"  Emitted by `{source}`.")
+            if problem.stack_location:
+                highlights.append(f"  Exception frame `{problem.stack_location}`.")
+            highlights.extend(
+                [
+                    "  " + ", ".join(sorted(affected)),
+                    observation_marker(sorted(affected)),
                     "",
                 ]
             )

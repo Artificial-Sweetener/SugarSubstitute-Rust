@@ -17,12 +17,14 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from browser_errors import observed_errors
 from presentation import (
     appearance_differences,
     presentation_differences,
@@ -44,6 +46,52 @@ from members import change_sites, changed_members
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_browser_sources_distinguish_pack_exceptions_resources_and_unrelated_noise(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "Malformed browser error location"):
+            observed_errors([{"kind": "exception", "message": "failure", "stack": 4}])
+        url = "http://localhost:4888/extensions/SugarCubes/comfyui/panel.js"
+        problems = observed_errors(
+            [
+                {
+                    "kind": "exception",
+                    "message": "format changed",
+                    "stack": f"render@{url}?build=abc:29:3",
+                },
+                {
+                    "kind": "console",
+                    "message": "network warning",
+                    "url": "http://localhost:4888/core.js",
+                },
+                {"kind": "resource", "message": "HTTP 404", "url": url + "?v=a"},
+                {
+                    "kind": "console",
+                    "message": "SugarCubes failed to mount a Cube node surface: Missing. JSHandle@object",
+                    "url": url,
+                    "lineNumber": 4,
+                },
+                {
+                    "kind": "console",
+                    "message": "SugarCubes failed to mount a Cube node surface: Missing. {nodeId: random, reason: Missing.}",
+                    "url": url,
+                    "lineNumber": 4,
+                },
+            ]
+        )
+        self.assertEqual(
+            [(e.kind, e.location) for e in problems],
+            [
+                ("console", "Sugar/web/comfyui/panel.js:5"),
+                ("exception", "Sugar/web/comfyui/panel.js:29"),
+                ("resource", "Sugar/web/comfyui/panel.js"),
+            ],
+        )
+        self.assertEqual(
+            problems[0].message,
+            "SugarCubes failed to mount a Cube node surface: Missing.",
+        )
 
     def test_selector_repair_distinguishes_an_id_from_a_tag_and_ambiguous_owners(
         self,
@@ -82,7 +130,7 @@ class FailureEvidence(unittest.TestCase):
             "dependencies": ["DOM selector declaration " + value],
         }
         inventory = {
-            "landmarks.ts": rule["dependencies"],
+            "landmarks.ts": ["DOM selector declaration " + value],
             "queue.ts": ["DOM probe " + value],
         }
         self.assertEqual(
@@ -616,6 +664,82 @@ class ReleaseDiscovery(unittest.TestCase):
 
 class Qualification(unittest.TestCase):
     """Exercise green, broken and incomplete comparisons using actual reporter-format files."""
+
+    def test_console_error_alerts_on_passing_scenario_with_its_source_and_intended_behavior(
+        self,
+    ) -> None:
+        title = "opening a masonry Cube suspends root presentation and Back restores the same native workflow"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            matrix = {
+                "include": [
+                    {"name": name, "core": "abc", "frontend": "test"}
+                    for name in ("control", "new")
+                ]
+            }
+            for lane in matrix["include"]:
+                directory = root / lane["name"]
+                directory.mkdir()
+                (directory / "versions.json").write_text(json.dumps(lane))
+                (directory / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                (directory / "comfy.log").touch()
+
+            def record(
+                lane: str,
+                events: list[dict[str, object]],
+                status: str = "passed",
+                error: str = "",
+            ) -> None:
+                attachment = {
+                    "name": "browser-errors",
+                    "body": base64.b64encode(json.dumps(events).encode()).decode(),
+                }
+                result = {
+                    "status": status,
+                    "errors": [{"message": error}],
+                    "attachments": [attachment],
+                }
+                spec = {
+                    "file": "editor-navigation.live.ts",
+                    "line": 24,
+                    "title": title,
+                    "tests": [{"projectName": "chromium", "results": [result]}],
+                }
+                (root / lane / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+
+            emitter = "http://localhost:4901/extensions/SugarCubes/comfyui/ui/surface/CubeSurfacePresenter.js"
+            event = {
+                "kind": "console",
+                "message": "SugarCubes failed to mount a Cube node surface: discovery stopped. JSHandle@object",
+                "url": emitter,
+                "lineNumber": 386,
+            }
+            record("control", [])
+            record("new", [event, event])
+            body, failed, complete = summarize(matrix, root, "run")
+            self.assertTrue(failed and complete)
+            self.assertIn("New SugarCubes browser errors", body)
+            evidence = json.loads((root / "new/browser-errors.json").read_text())
+            self.assertEqual(len(evidence), 1)
+            self.assertEqual(
+                evidence[0]["authoredSource"],
+                "Sugar/frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+            )
+            self.assertIn("Swatch", evidence[0]["intendedBehavior"])
+            self.assertIn("CubeSurfacePresenter.js:387", body)
+            record("control", [{**event, "url": emitter.replace("4901", "4825")}])
+            self.assertEqual(summarize(matrix, root, "run")[1:], (False, True))
+            record("control", [])
+            record("new", [event], "timedOut", 'Timed out while setting up "loaded"')
+            body, failed, complete = summarize(matrix, root, "run")
+            self.assertTrue(failed and not complete)
+            self.assertNotIn("New SugarCubes browser errors", body)
+            self.assertIn("discovery stopped", body)
+            record("new", [])
+            self.assertEqual(summarize(matrix, root, "run")[1:], (False, True))
+            self.assertFalse((root / "new/browser-errors.json").exists())
 
     def test_callable_regression_names_the_registry_owner_location_and_historical_cases(
         self,

@@ -169,6 +169,7 @@ jobs:
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
             evidence/*/native-member-changes.json
+            evidence/*/browser-errors.json
             evidence/control/host-interfaces.json
             evidence/control/ownership-review.json
       - if: steps.result.outputs.failed == 'true'
@@ -210,6 +211,7 @@ jobs:
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
             evidence/*/native-member-changes.json
+            evidence/*/browser-errors.json
             evidence/control/host-interfaces.json
             evidence/control/ownership-review.json
       - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
