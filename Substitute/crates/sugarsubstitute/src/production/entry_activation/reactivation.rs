@@ -85,6 +85,12 @@ impl ResponsivenessProbe {
     pub(in crate::production) fn reset(&mut self) {
         self.answer = None;
     }
+    /// Release a probe whose answer is no longer wanted. Dropping its job hands any completion
+    /// it reaches to the execution owner for disposal, so a probe still in flight when its owner
+    /// stops asking never leaves a result untaken for shutdown to wait on.
+    pub(in crate::production) fn release(&mut self) {
+        *self = Self::default();
+    }
 }
 /// The probe waits at most one second per window; this bounds the job, not the decision.
 const PROBE_JOB_BOUND: std::time::Duration = std::time::Duration::from_secs(30);

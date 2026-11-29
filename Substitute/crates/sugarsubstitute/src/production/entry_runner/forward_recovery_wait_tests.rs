@@ -293,6 +293,25 @@ fn a_closing_copy_is_waited_for_then_the_launch_continues() -> Result {
     Ok(())
 }
 
+/// A probe that completed but was not yet taken when this launch wins election is released
+/// with the wait: its result goes to the execution owner for disposal at once, so no completion
+/// is left unacknowledged for this launch's shutdown to wait on.
+#[test]
+fn a_probe_in_flight_when_the_wait_resolves_is_released() -> Result {
+    let rig = Rig::new()?;
+    let mut wait = ForwardWait::new(rig.now())?;
+    wait.peer = Some(COPY);
+    wait.observe(&received(EntryOutcome::Closing)?);
+    rig.advance_to(2_000)?;
+    assert_eq!(rig.step(&mut wait, port(responsive), None)?, WaitStep::Continue);
+    let scope = rig.scope.as_ref().ok_or("scope retired")?;
+    rig.wake.until(|| (scope.snapshot().terminal_unobserved == 1).then_some(()));
+    wait.resolve();
+    assert_eq!(scope.snapshot().terminal_unobserved, 0, "the untaken probe result is released");
+    assert_eq!(wait.wake_at(), None, "a resolved wait is never consulted to probe again");
+    Ok(())
+}
+
 /// Re-election that reaches a different copy forgets what was known about the old one, so a
 /// copy that was asked about never colours the next one.
 #[test]
