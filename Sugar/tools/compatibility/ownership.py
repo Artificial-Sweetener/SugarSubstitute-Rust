@@ -363,12 +363,13 @@ def main() -> None:
     index: dict[str, list[str]] = json.loads(
         (root / ledger).read_text(encoding="utf-8")
     )
+    previous_policy = current
     if file in base_files:
-        previous = subprocess.check_output(
+        previous_policy = subprocess.check_output(
             ["git", "show", f"{options.base}:{file}"], cwd=root
-        )
+        ).decode("utf-8")
         observed = frozenset(dep for deps in index.values() for dep in deps)
-        check_legacy_growth(current, previous.decode("utf-8"), observed)
+        check_legacy_growth(current, previous_policy, observed)
     if ledger in base_files:
         previous_index = json.loads(
             subprocess.check_output(
@@ -398,7 +399,7 @@ def main() -> None:
                 )
                 check_contact_growth(
                     previous_counts,
-                    pending_contact_sites(current, entries, interactions),
+                    pending_contact_sites(previous_policy, entries, interactions),
                 )
 
 

@@ -1,4 +1,7 @@
 {
+  "frontend/comfyui/page_load_report.ts": {
+    "host transport fetchApi /sugarcubes/self-update/page-load": 1
+  },
   "frontend/comfyui/ui.ts": {
     "typed host member ComfyCanvas.graph": 2,
     "typed host member ComfyCanvas.setDirty": 1
@@ -69,7 +72,9 @@
     "host adapter member api.addEventListener": 1,
     "host adapter member api.getRawLogs": 1,
     "host adapter member api.removeEventListener": 1,
-    "host adapter member api.subscribeLogs": 2
+    "host adapter member api.subscribeLogs": 2,
+    "host transport addEventListener logs": 1,
+    "host transport removeEventListener logs": 1
   },
   "frontend/comfyui/ui/core/ComfyAdapter.ts": {
     "typed host member ComfyApplication.canvas": 1,
@@ -141,6 +146,7 @@
     "typed host member ComfyHostApi.clientId": 1
   },
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": {
+    "host transport fetchApi /sugarcubes/v2/executions/queue": 1,
     "typed host member ComfyHostApi.fetchApi": 2
   },
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts": {
@@ -262,6 +268,9 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": {
     "host adapter member workflow.$subscribe": 1,
     "host adapter member workflow.openWorkflows": 2
+  },
+  "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": {
+    "host transport fetchApi /sugarcubes/output-saving/run-images": 1
   },
   "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts": {
     "typed host member ComfyApplication.canvas": 1,
@@ -1044,6 +1053,10 @@
     "module, endpoint or setting Comfy.Queue.ShowRunProgressBar": 1
   },
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
+    "host transport addEventListener b_preview_with_metadata": 1,
+    "host transport addEventListener progress_state": 1,
+    "host transport removeEventListener b_preview_with_metadata": 1,
+    "host transport removeEventListener progress_state": 1,
     "module, endpoint or setting /queue": 1
   },
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
@@ -1093,5 +1106,74 @@
   },
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
     "module, endpoint or setting Comfy.Workflow.DraftIndex.": 1
+  },
+  "sugarcubes/comfy/folder_registry.py": {
+    "host protocol PreviewImageRegistry.get_save_image_path(self, filename_prefix: str, output_dir: str, image_width: int, image_height: int)": 1
+  },
+  "sugarcubes/comfy/image_metadata.py": {
+    "dynamic host import comfy.cli_args": 1
+  },
+  "sugarcubes/comfy/installed_runtime.py": {
+    "dynamic host import execution": 1,
+    "dynamic host import server": 1
+  },
+  "sugarcubes/comfy/node_registry.py": {
+    "dynamic host import nodes": 3
+  },
+  "sugarcubes/comfy/node_schema.py": {
+    "dynamic host import comfy_api.internal": 1,
+    "host protocol _LegacyNode.INPUT_TYPES(self)": 1
+  },
+  "sugarcubes/comfy/server_http.py": {
+    "host protocol NativeRouteDecorators.delete(self, path: str, /)": 1,
+    "host protocol NativeRouteDecorators.get(self, path: str, /)": 1,
+    "host protocol NativeRouteDecorators.patch(self, path: str, /)": 1,
+    "host protocol NativeRouteDecorators.post(self, path: str, /)": 1
+  },
+  "sugarcubes/comfy/user_files.py": {
+    "host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)": 1
+  },
+  "sugarcubes/execution/comfy_execution_port.py": {
+    "host protocol ComfyExecutionModuleLike.SENSITIVE_EXTRA_DATA_KEYS(self)": 1,
+    "host protocol ComfyExecutionModuleLike.validate_prompt(self, prompt_id: str, prompt: object, partial_execution_list: object)": 1,
+    "host protocol NodeReplacementManagerLike.apply_replacements(self, prompt: object)": 1,
+    "host protocol PromptQueueLike.put(self, item: object)": 1,
+    "host protocol PromptServerLike.node_replace_manager(self)": 1,
+    "host protocol PromptServerLike.number(self)": 1,
+    "host protocol PromptServerLike.number(self, value: float)": 1
+  },
+  "sugarcubes/execution/comfy_spatial_probe.py": {
+    "host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)": 1,
+    "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])": 1,
+    "host protocol SpatialNativeQueue.get_current_queue(self)": 1,
+    "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)": 1
+  },
+  "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": {
+    "host protocol _ImageLoader.load_image(self, image: str)": 1
+  },
+  "sugarcubes/model_library/infrastructure/comfy_roots.py": {
+    "host protocol FolderPaths.filename_list_cache: dict[str, object]": 1,
+    "host protocol FolderPaths.folder_names_and_paths: dict[str, tuple[list[str], set[str]]]": 1,
+    "host protocol FolderPaths.get_filename_list(self, folder_name: str)": 1,
+    "host protocol FolderPaths.get_folder_paths(self, folder_name: str)": 1,
+    "host protocol FolderPaths.get_full_path(self, folder_name: str, filename: str)": 1,
+    "host protocol FolderPaths.models_dir: str": 1
+  },
+  "sugarcubes/runtime/model_output_preview.py": {
+    "dynamic host import comfy_extras.nodes_save_3d": 1,
+    "host protocol _MeshWriter.get_mesh_batch_item(self, mesh: object, index: int)": 1,
+    "host protocol _MeshWriter.save_glb(self, vertices: _ModelTensor, faces: _ModelTensor, filepath: str, *, uvs: _ModelTensor | None, vertex_colors: _ModelTensor | None, texture_image: Image.Image | None, unlit: bool)": 1,
+    "host protocol _ModelFile.format(self)": 1,
+    "host protocol _ModelFile.save_to(self, path: str)": 1,
+    "host protocol _ModelTensor.__getitem__(self, index: int)": 1,
+    "host protocol _ModelTensor.clamp(self, minimum: float, maximum: float)": 1,
+    "host protocol _ModelTensor.cpu(self)": 1,
+    "host protocol _ModelTensor.numpy(self)": 1,
+    "host protocol _ModelTensor.shape(self)": 1
+  },
+  "sugarcubes_model_roots/host_registry.py": {
+    "host protocol StartupFolderRegistry.base_path: str": 1,
+    "host protocol StartupFolderRegistry.folder_names_and_paths: dict[str, tuple[list[str], set[str] | list[str]]]": 1,
+    "host protocol StartupFolderRegistry.models_dir: str": 1
   }
 }

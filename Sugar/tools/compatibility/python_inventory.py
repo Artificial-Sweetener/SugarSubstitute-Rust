@@ -19,14 +19,16 @@ from __future__ import annotations
 
 import ast
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from .observation import Touch
 from .python_schema import schema_observations
+from .python_ast import literal_attribute
+from .python_preview_tensor import preview_tensor_contacts
 from .python_server import (
     is_server_binding,
     prompt_server_names,
-    server_attribute,
     server_resource_contacts,
 )
 
@@ -156,10 +158,13 @@ def dynamic_host_module(
 def python_observations(path: str, source: str) -> list[Touch]:
     """Follow imported host names and record dynamic module discovery and native adapter protocols."""
     tree = ast.parse(source)
+    lines = source.splitlines()
+    startup_registry_arguments: set[ast.expr] = set()
     result: list[Touch] = []
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)
+    result.extend(preview_tensor_contacts(path, tree, loaders))
     server_names = prompt_server_names(tree)
     result.extend(server_resource_contacts(path, tree, server_names))
     exports: set[ast.AST] = {
@@ -182,10 +187,11 @@ def python_observations(path: str, source: str) -> list[Touch]:
             and len(node.args) == 1
             and dynamic_host_module(node.args[0], loaders, caches) == "folder_paths"
         ):
+            startup_registry_arguments.add(node.args[0])
             result.append(
                 Touch(path, node.lineno, "host startup handoff", "folder_paths")
             )
-        if isinstance(node, ast.expr) and (attribute := server_attribute(node)):
+        if isinstance(node, ast.expr) and (attribute := literal_attribute(node)):
             receiver, key = attribute
             if key == "PromptServer" or (
                 key == "instance" and is_server_binding(receiver, server_names)
@@ -225,8 +231,43 @@ def python_observations(path: str, source: str) -> list[Touch]:
         if isinstance(node, (ast.Call, ast.Subscript)) and (
             module := dynamic_host_module(node, loaders, caches)
         ):
-            result.append(Touch(path, node.lineno, "host import target", module))
-            result.append(Touch(path, node.lineno, "dynamic host import", module))
+            # AST offsets are UTF-8 bytes. Issue locations use one-based character columns.
+            column = (
+                len(
+                    lines[node.lineno - 1]
+                    .encode("utf-8")[: node.col_offset]
+                    .decode("utf-8")
+                )
+                + 1
+            )
+            dependency = ""
+            if module == "folder_paths":
+                if node in startup_registry_arguments:
+                    dependency = "host startup handoff folder_paths"
+                elif path.startswith("sugarcubes/"):
+                    dependency = "host runtime module folder_paths"
+                elif path.startswith("sugarcubes_model_roots/"):
+                    dependency = "host model-root configuration module folder_paths"
+                    result.append(
+                        Touch(
+                            path,
+                            node.lineno,
+                            "host model-root configuration module",
+                            module,
+                            column=column,
+                        )
+                    )
+            for kind in ("host import target", "dynamic host import"):
+                result.append(
+                    Touch(
+                        path,
+                        node.lineno,
+                        kind,
+                        module,
+                        native_dependency=dependency,
+                        column=column,
+                    )
+                )
     touches_host = (
         bool(result)
         or "comfy" in Path(path).stem
@@ -298,10 +339,10 @@ def python_observations(path: str, source: str) -> list[Touch]:
     # The installed node pack and the standalone versioned prestartup API load independently.
     if path.startswith("sugarcubes/"):
         result.extend(
-            Touch(path, line, "host runtime module", "folder_paths")
-            for line in sorted(
+            Touch(path, line, "host runtime module", "folder_paths", column=column)
+            for line, column in sorted(
                 {
-                    item.line
+                    (item.line, item.column)
                     for item in result
                     if item.kind == "host import target"
                     and item.assumption == "folder_paths"
@@ -319,13 +360,4 @@ def python_observations(path: str, source: str) -> list[Touch]:
                 end = getattr(owner, "end_lineno", len(source.splitlines()))
                 for line in range(start, (end or start) + 1):
                     documentation[line] = description.split("\n\n")[0]
-    return [
-        Touch(
-            item.path,
-            item.line,
-            item.kind,
-            item.assumption,
-            documentation.get(item.line, ""),
-        )
-        for item in result
-    ]
+    return [replace(item, intent=documentation.get(item.line, "")) for item in result]

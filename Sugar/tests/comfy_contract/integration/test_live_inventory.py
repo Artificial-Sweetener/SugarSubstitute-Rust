@@ -1560,6 +1560,59 @@ def test_another_raw_access_on_the_same_line_cannot_be_approved_by_refreshing_th
     check_contact_growth(baseline, {})
 
 
+def test_preview_tensor_conversion_is_owned_without_claiming_other_tensor_consumers() -> (
+    None
+):
+    """Recognize the torch class under aliases and the pixel materialization on a native preview."""
+    source = """from importlib import import_module as load
+import torch as numerical
+from torch import Tensor as TensorType
+first = getattr(load("torch"), "Tensor", None)
+second = numerical.Tensor
+isinstance(value, first); isinstance(value, second)
+isinstance(value, TensorType)
+pixels = tensor.detach().cpu().float().numpy()
+cpu = tensor.detach().cpu()
+pixels = cpu.numpy()
+unrelated = array.numpy()
+def unrelated(numerical, TensorType):
+    return isinstance(value, numerical.Tensor) or isinstance(value, TensorType)
+"""
+
+    def sites(path: str) -> set[tuple[int, str]]:
+        return {
+            (entry.line, entry.assumption)
+            for entry in python_observations(path, source)
+            if entry.kind == "host input preview tensor"
+        }
+
+    assert sites("sugarcubes/input_canvas/preview.py") == {
+        (6, "native Tensor class"),
+        (7, "native Tensor class"),
+        (8, "CPU pixel samples"),
+        (10, "CPU pixel samples"),
+    }
+    assert sites("sugarcubes/runtime/mesh.py") == set()
+
+
+def test_wider_ownership_review_preserves_preexisting_sites_and_checks_new_callers() -> (
+    None
+):
+    """A newly guarded dependency enters the historical count once; newly introduced file/dependency pairs still fail."""
+    old = 'review_new_prefixes = ["host adapter member "]\ninteraction = []'
+    new = 'review_new_prefixes = ["host adapter member ", "host transport "]\ninteraction = []'
+    event = Touch("queue.ts", 10, "host transport", "addEventListener logs")
+    added = Touch("console.ts", 8, event.kind, event.assumption)
+    dep = f"{event.kind} {event.assumption}"
+    check_contact_growth({}, pending_contact_sites(old, [event, added], {}))
+    assert new_unowned_contacts(
+        new, {event.path: [dep]}, {event.path: [dep], added.path: [dep]}
+    ) == {(added.path, dep)}
+    assert contact_counts(pending_contact_sites(new, [event], {})) == {
+        event.path: {dep: 1}
+    }
+
+
 def test_graph_topology_capability_distinguishes_host_guards_and_local_collections(
     tmp_path: Path,
 ) -> None:
@@ -2007,6 +2060,29 @@ def test_node_pack_folder_registry_acquisition_requires_the_same_owner(
         for e in startup
     )
     assert not any(e.kind == "host runtime module" for e in startup)
+
+
+def test_repeated_dynamic_host_imports_keep_each_source_column_and_startup_owner() -> (
+    None
+):
+    """Two imports on one line can have different lifecycle responsibilities."""
+    line = 'π = "🌱"; api.apply_configured_model_root(load("folder_paths")); other = load("folder_paths")'
+    source = "from importlib import import_module as load\n" + line
+    entries = python_observations("prestartup_script.py", source)
+    imports = sorted(
+        (e.column, e.native_dependency)
+        for e in entries
+        if e.kind == "dynamic host import"
+    )
+    assert imports == [
+        (line.index("load(") + 1, "host startup handoff folder_paths"),
+        (line.rindex("load(") + 1, ""),
+    ]
+    duplicate = python_observations(
+        "sugarcubes/feature.py",
+        "import sys\nvalue = sys.modules['folder_paths'], sys.modules['folder_paths']",
+    )
+    assert len({e.column for e in duplicate if e.kind == "host runtime module"}) == 2
 
 
 def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressions(

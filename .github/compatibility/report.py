@@ -260,6 +260,14 @@ def verify_contract_cases(
         names = {name for name, _ in outcomes if contract["test"] in name}
         expected: set[str] = set()
         prefixes = contract.get("case_prefixes")
+        if source := contract.get("case_prefix_source"):
+            support = (
+                Path(__file__).resolve().parents[2]
+                / "Sugar/tests/comfy_contract/support"
+            )
+            prefixes = [
+                form["case"] for form in json.loads((support / source).read_bytes())
+            ]
         if prefixes is not None and (
             not isinstance(prefixes, list)
             or not prefixes

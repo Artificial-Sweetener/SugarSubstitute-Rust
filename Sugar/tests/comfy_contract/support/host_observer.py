@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
+from pathlib import Path
 import sys
 from collections import defaultdict
 from importlib import import_module
@@ -226,6 +228,43 @@ def install() -> None:
         return web.json_response({**facts, "startupEvents": startup_events})
 
     server.routes.get("/sugar-test-host/facts")(read)
+
+    async def protocol_calls(request: web.Request) -> web.Response:
+        """Inspect native providers only after registration and never invoke their queue or file operations."""
+        from .host_protocol_binding import check_call
+
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        try:
+            mesh_writer = import_module("comfy_extras.nodes_save_3d")
+        except ImportError:
+            mesh_writer = None
+        targets = {
+            "execution": sys.modules.get("execution"),
+            "folder_paths": sys.modules.get("folder_paths"),
+            "imageLoader": registry.get("LoadImage"),
+            "legacyNode": registry.get("LoadImage"),
+            "meshWriter": mesh_writer,
+            "queue": getattr(server, "prompt_queue", None),
+            "replacements": getattr(server, "node_replace_manager", None),
+            "routes": getattr(server, "routes", None),
+            "server": server,
+            "userFiles": getattr(server, "user_manager", None),
+        }
+        forms = json.loads(
+            Path(__file__).with_name("backend-call-forms.json").read_bytes()
+        )
+        for form in forms:
+            if form["case"] == request.query.get("case"):
+                return web.json_response(
+                    check_call(
+                        targets[form["receiver"]],
+                        form,
+                        instance_method=form["receiver"] == "imageLoader",
+                    )
+                )
+        raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")
+
+    server.routes.get("/sugar-test-host/protocol-calls")(protocol_calls)
 
     async def publish_update_sample(request: web.Request) -> web.Response:
         """Publish one isolated updater snapshot from a worker through the installed emitter."""

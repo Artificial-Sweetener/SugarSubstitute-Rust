@@ -123,6 +123,10 @@ def running_host(
         SUGAR / "tests/comfy_contract/support/host_observer.py",
         observer / "__init__.py",
     )
+    for resource in ("host_protocol_binding.py", "backend-call-forms.json"):
+        shutil.copyfile(
+            SUGAR / "tests/comfy_contract/support" / resource, observer / resource
+        )
     port = loopback_port()
     address = f"http://127.0.0.1:{port}"
     args = [

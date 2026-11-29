@@ -82,7 +82,6 @@ test('native sockets recover the saved wire and project every upstream connectio
 }) => {
   const observed = await page.evaluate(async (workflow) => {
     const { app } = await import('/scripts/app.js');
-    const host = app as typeof app & { loadGraphData(data: unknown): Promise<void> };
     const queryUrl = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
     const policyUrl = '/extensions/SugarCubes/comfyui/ui/surface/CubeFaceCardPolicy.js';
     const { collectGraphLinks }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
@@ -92,10 +91,27 @@ test('native sockets recover the saved wire and project every upstream connectio
     }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceCardPolicy.js') = await import(
       policyUrl
     );
-    await host.loadGraphData(workflow);
-    const graph = app.graph as ComfyGraph & { getNodeById(id: number): ComfyNode | null };
-    const origin = graph.getNodeById(1);
-    const target = graph.getNodeById(2);
+    // Loading the active tab may race Comfy's restoration of its startup workflow. The socket
+    // contract uses the installed graph constructor and registered nodes with an independent graph.
+    const Graph = Object.getPrototypeOf(app.graph).constructor as new () => ComfyGraph & {
+      configure(data: unknown): void;
+      getNodeById(id: string): ComfyNode | null;
+    };
+    const graph = new Graph();
+    graph.configure({
+      ...workflow,
+      nodes: workflow.nodes.map((node) => ({ ...node, id: String(node.id) })),
+      links: workflow.links.map(([id, origin, output, target, input, type]) => [
+        id,
+        String(origin),
+        output,
+        String(target),
+        input,
+        type,
+      ]),
+    });
+    const origin = graph.getNodeById('1');
+    const target = graph.getNodeById('2');
     const input = target?.inputs?.[0];
     if (!origin?.outputs?.[0] || !target || !input)
       throw new Error(
@@ -105,7 +121,7 @@ test('native sockets recover the saved wire and project every upstream connectio
     return {
       recovered: collectGraphLinks({ _nodes: [origin, target] }),
       upstream: linkedOriginNodeIds(target, graph),
-      combined: linkedOriginNodeIds({ inputs: [{ ...input, links: [1, 1] }] }, graph),
+      combined: linkedOriginNodeIds({ inputs: [{ links: [1, 1], link: input.link }] }, graph),
     };
   }, LINKED_IMAGES_WORKFLOW);
   await test.info().attach('measured-host-state', {

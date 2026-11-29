@@ -29,6 +29,13 @@ _RECEIVERS: dict[str, dict[str, list[str]]] = json.loads(
     ).read_bytes()
 )
 
+_PROTOCOLS: dict[str, list[str]] = json.loads(
+    (
+        Path(__file__).resolve().parents[2]
+        / "Sugar/tests/comfy_contract/support/backend-protocol-receivers.json"
+    ).read_bytes()
+)["providers"]
+
 
 class MemberConsumer(TypedDict):
     """An exact inventory expression and its locations in one SugarCubes file."""
@@ -58,12 +65,13 @@ def change_sites(
 ) -> list[MemberConsumer]:
     """Resolve both typed and receiver-qualified expressions without matching unrelated widget fields."""
     aliases = {
-        "folder_paths": {"folder_paths", "FolderPaths", "StartupFolderRegistry"},
-        "execution": {"execution", "_execution", "ComfyExecutionModuleLike"},
-        "server": {"server", "prompt_server", "_prompt_server", "PromptServerLike"},
-        "queue": {"prompt_queue", "PromptQueueLike"},
-        "replacements": {"node_replace_manager", "NodeReplacementManagerLike"},
+        "folder_paths": {"folder_paths"},
+        "execution": {"execution", "_execution"},
+        "server": {"server", "prompt_server", "_prompt_server"},
+        "queue": {"prompt_queue"},
+        "replacements": {"node_replace_manager"},
     }.get(owner, set(_RECEIVERS.get(owner, {}).get("aliases", [owner])))
+    aliases.update(_PROTOCOLS.get(owner, []))
     receivers = "|".join(re.escape(value) for value in sorted(aliases))
     pattern = re.compile(
         rf"(?<![\w$])(?:{receivers})\??\.{re.escape(member)}(?![\w$])", re.IGNORECASE

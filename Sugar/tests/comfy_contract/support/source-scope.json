@@ -2471,6 +2471,7 @@
   "sugarcubes/input_canvas/infrastructure/comfy_media_path.py",
   "sugarcubes/input_canvas/infrastructure/http_routes.py",
   "sugarcubes/input_canvas/infrastructure/input_preview_settings.py",
+  "sugarcubes/input_canvas/infrastructure/native_preview_tensor.py",
   "sugarcubes/input_canvas/infrastructure/prepared_input_http.py",
   "sugarcubes/instrumentation/__init__.py",
   "sugarcubes/instrumentation/logger.py",

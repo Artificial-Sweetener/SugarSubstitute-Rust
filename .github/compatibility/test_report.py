@@ -529,7 +529,13 @@ class FailureEvidence(unittest.TestCase):
             "node.ts": ["host node attachment subgraph", "host node identity id"],
             "canvas.ts": ["host editor canvas subgraph"],
             "connected-input.ts": ["typed host member ComfyInput.type"],
-            "socket.ts": ["host socket link field link", "host socket link field links"],
+            "socket.ts": [
+                "host socket link field link",
+                "host socket link field links",
+            ],
+            "spatial.py": [
+                "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"
+            ],
             "group.ts": ["typed host member ComfyGroup.title"],
             "api.ts": ["typed host member ComfyHostApi.fetchApi"],
             "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
@@ -563,6 +569,7 @@ class FailureEvidence(unittest.TestCase):
             ("canvas", "subgraph", "canvas.ts"),
             ("input", "type", "connected-input.ts"),
             ("input", "link", "socket.ts"),
+            ("queue", "get_history", "spatial.py"),
             ("output", "link", "socket.ts"),
             ("input", "links", "socket.ts"),
             ("output", "links", "socket.ts"),
@@ -904,6 +911,36 @@ class Qualification(unittest.TestCase):
             verify_contract_cases([contract], outcomes)
         del outcomes["gimp card survives", "chromium"]
         with self.assertRaisesRegex(ValueError, "renderers gimp"):
+            verify_contract_cases([contract], outcomes)
+
+    def test_python_call_form_qualification_requires_each_native_signature_in_both_browsers(
+        self,
+    ) -> None:
+        """Dropping one form must leave the run incomplete even if other methods pass."""
+        support = (
+            Path(__file__).resolve().parents[2] / "Sugar/tests/comfy_contract/support"
+        )
+        contract = {
+            "id": "native-python-call-forms",
+            "test": "accepts native call",
+            "case_prefix_source": "backend-call-forms.json",
+        }
+        names = [
+            form["case"] + " accepts native call"
+            for form in json.loads(
+                (support / contract["case_prefix_source"]).read_bytes()
+            )
+        ]
+        outcomes = {
+            (name, browser): Check(
+                name, browser, "backend-shapes.live.ts", 1, "", (), ()
+            )
+            for name in names
+            for browser in ("chromium", "firefox")
+        }
+        verify_contract_cases([contract], outcomes)
+        del outcomes[names[-1], "firefox"]
+        with self.assertRaisesRegex(ValueError, "Missing real-host proof.*firefox"):
             verify_contract_cases([contract], outcomes)
 
     def test_theme_snapshot_alert_uses_the_portable_reference_and_provider_lines(

@@ -21,22 +21,12 @@ import ast
 from collections.abc import Iterator
 
 from .observation import Touch
-
-
-def server_attribute(node: ast.AST) -> tuple[ast.AST, str] | None:
-    """Return the receiver and literal name for Python attribute inspection."""
-    if isinstance(node, ast.Attribute):
-        return node.value, node.attr
-    if (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id in {"getattr", "hasattr", "setattr", "delattr"}
-        and len(node.args) >= 2
-        and isinstance(node.args[1], ast.Constant)
-        and isinstance(node.args[1].value, str)
-    ):
-        return node.args[0], node.args[1].value
-    return None
+from .python_ast import (
+    LEXICAL_SCOPES,
+    function_scopes,
+    literal_attribute,
+    scope_children,
+)
 
 
 def prompt_server_names(tree: ast.Module) -> set[str]:
@@ -77,7 +67,7 @@ def prompt_server_names(tree: ast.Module) -> set[str]:
 
 def is_server_binding(node: ast.AST, names: set[str]) -> bool:
     """Identify class references, including lookup through an installed server module."""
-    attribute = server_attribute(node)
+    attribute = literal_attribute(node)
     return (
         isinstance(node, ast.Name)
         and node.id in names
@@ -100,32 +90,6 @@ _SERVER_ACCESSORS = {
     "server_user_files",
     "watch_comfy_start",
 }
-
-
-def _local_nodes(scope: ast.AST) -> Iterator[ast.AST]:
-    """Visit one lexical scope without attributing a nested function's names to its caller."""
-    pending = list(ast.iter_child_nodes(scope))
-    while pending:
-        node = pending.pop()
-        if isinstance(
-            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
-        ):
-            continue
-        yield node
-        pending.extend(ast.iter_child_nodes(node))
-
-
-def _server_scopes(tree: ast.Module) -> Iterator[tuple[ast.AST, ast.AST | None]]:
-    """Visit outer scopes before closures, which inherit bindings unless a parameter or assignment shadows them."""
-    pending: list[tuple[ast.AST, ast.AST | None]] = [(tree, None)]
-    while pending:
-        node, parent = pending.pop()
-        if isinstance(
-            node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
-        ):
-            yield node, parent
-            parent = node
-        pending.extend((child, parent) for child in ast.iter_child_nodes(node))
 
 
 def server_resource_contacts(
@@ -173,8 +137,12 @@ def server_resource_contacts(
         return None
 
     inherited: dict[ast.AST, dict[str, str]] = {}
-    for scope, parent in _server_scopes(tree):
-        nodes = list(_local_nodes(scope))
+    for scope, parent in function_scopes(tree):
+        nodes = [
+            node
+            for node in scope_children(scope)
+            if not isinstance(node, LEXICAL_SCOPES)
+        ]
         resources = inherited[parent].copy() if parent is not None else {}
         for local in nodes:
             if isinstance(local, ast.Name) and isinstance(local.ctx, ast.Store):
@@ -217,7 +185,7 @@ def server_resource_contacts(
                     return "server"
                 if factory == "server_user_files":
                     return "user files"
-            if attribute := server_attribute(node):
+            if attribute := literal_attribute(node):
                 receiver, field = attribute
                 if field == "_prompt_server" or (
                     field == "instance" and is_server_binding(receiver, class_names)
@@ -257,7 +225,7 @@ def server_resource_contacts(
         inherited[scope] = resources
         for node in nodes:
             if not isinstance(node, ast.expr) or not (
-                attribute := server_attribute(node)
+                attribute := literal_attribute(node)
             ):
                 continue
             receiver, field = attribute

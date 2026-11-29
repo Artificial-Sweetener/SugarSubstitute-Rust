@@ -21,28 +21,18 @@ import ast
 from collections.abc import Iterator
 
 from .observation import Touch
+from .python_ast import LEXICAL_SCOPES, scope_children
 
 _PUBLIC = {"INPUT_TYPES", "RETURN_TYPES", "OUTPUT_NODE"}
 _PRIVATE = {"GET_NODE_INFO_V1", "_ComfyNodeInternal"}
 _OPERATIONS = {"getattr", "hasattr", "setattr", "delattr"}
-_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
-
-
-def _level(scope: ast.AST) -> Iterator[ast.AST]:
-    """Stop at nested bindings so a parameter cannot inherit a module constant of the same name."""
-    pending = list(ast.iter_child_nodes(scope))
-    while pending:
-        node = pending.pop()
-        yield node
-        if not isinstance(node, _SCOPES):
-            pending.extend(ast.iter_child_nodes(node))
 
 
 def schema_observations(path: str, tree: ast.Module) -> Iterator[Touch]:
     """Follow literal keys and local aliases of Python's attribute operators within each scope."""
 
     def inspect(scope: ast.AST, inherited: dict[str, set[str]]) -> Iterator[Touch]:
-        nodes = list(_level(scope))
+        nodes = list(scope_children(scope))
         names = inherited.copy()
         for node in nodes:
             if isinstance(node, ast.arg):
@@ -88,7 +78,7 @@ def schema_observations(path: str, tree: ast.Module) -> Iterator[Touch]:
                             node.value
                         )
         for node in nodes:
-            if isinstance(node, _SCOPES):
+            if isinstance(node, LEXICAL_SCOPES):
                 yield from inspect(
                     node, names if not isinstance(scope, ast.ClassDef) else inherited
                 )

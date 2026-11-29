@@ -17,6 +17,7 @@
 import { test, expect } from '../support/LiveComfy.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 
 test('all contributed routes, node schemas and consumed backend members survive host startup', async ({
   request,
@@ -240,3 +241,28 @@ test('updater notifications cross the native websocket from a worker and release
     await subscription.dispose();
   }
 });
+
+const callForms = JSON.parse(
+  readFileSync(new URL('../support/backend-call-forms.json', import.meta.url), 'utf8'),
+) as { case: string; declarations: string[] }[];
+
+for (const form of callForms) {
+  test(`${form.case} installed Python providers accept the argument forms declared by SugarCubes`, async ({
+    request,
+  }) => {
+    const response = await request.get('/sugar-test-host/protocol-calls', {
+      params: { case: form.case },
+    });
+    await expect(response).toBeOK();
+    const measured: unknown = await response.json();
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(measured, null, 2),
+      contentType: 'application/json',
+    });
+    expect(measured).toMatchObject(form);
+    expect(
+      measured,
+      `Installed Comfy must accept ${form.case} as declared in ${form.declarations.join(', ')}`,
+    ).toMatchObject({ accepted: true });
+  });
+}

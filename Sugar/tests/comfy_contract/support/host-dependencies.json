@@ -5663,14 +5663,8 @@
     "host member self._execution.run"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": [
-    "dynamic attribute getattr(import_module('torch'), 'Tensor', None)",
     "dynamic attribute getattr(loader, 'load_image', None)",
-    "host protocol _ImageLoader.load_image(self, image: str)",
-    "host protocol _Tensor.cpu(self)",
-    "host protocol _Tensor.detach(self)",
-    "host protocol _Tensor.float(self)",
-    "host protocol _Tensor.numpy(self)",
-    "host protocol _Tensor.shape(self)"
+    "host protocol _ImageLoader.load_image(self, image: str)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py": [
     "dynamic attribute getattr(candidate, 'FUNCTION', None)",
@@ -5678,13 +5672,15 @@
     "dynamic attribute getattr(result, 'expand', None)",
     "dynamic attribute getattr(result, 'result', None)"
   ],
-  "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py": [
+  "sugarcubes/input_canvas/infrastructure/native_preview_tensor.py": [
     "dynamic attribute getattr(import_module('torch'), 'Tensor', None)",
-    "host protocol _NativeMaskTensor.cpu(self)",
-    "host protocol _NativeMaskTensor.detach(self)",
-    "host protocol _NativeMaskTensor.float(self)",
-    "host protocol _NativeMaskTensor.numpy(self)",
-    "host protocol _NativeMaskTensor.shape(self)"
+    "host input preview tensor CPU pixel samples",
+    "host input preview tensor native Tensor class",
+    "host protocol _DecodedPreviewTensor.cpu(self)",
+    "host protocol _DecodedPreviewTensor.detach(self)",
+    "host protocol _DecodedPreviewTensor.float(self)",
+    "host protocol _DecodedPreviewTensor.numpy(self)",
+    "host protocol _DecodedPreviewTensor.shape(self)"
   ],
   "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": [
     "host import from comfy import model_detection",
@@ -5764,6 +5760,7 @@
     "dynamic host import folder_paths",
     "host import target folder_paths",
     "host member registry.folder_names_and_paths.items",
+    "host model-root configuration module folder_paths",
     "host model-root registry base_path",
     "host model-root registry cache_helper",
     "host model-root registry filename_list_cache",

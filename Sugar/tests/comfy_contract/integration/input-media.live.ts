@@ -15,45 +15,69 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native annotated input paths and the codecs behind image and mask editing. */
 import { test, expect } from '../support/LiveComfy.js';
+import type { APIRequestContext } from '@playwright/test';
 import UPNG from 'upng-js';
 import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
+
+async function decodedPreview(request: APIRequestContext, kind: 'image' | 'mask', source: URL) {
+  const png = await readFile(source);
+  const uploaded = await request.post('/upload/image', {
+    multipart: {
+      image: { name: basename(source.pathname), mimeType: 'image/png', buffer: Buffer.from(png) },
+      type: 'input',
+      overwrite: 'true',
+    },
+  });
+  await expect(uploaded).toBeOK();
+  const receipt: unknown = await uploaded.json();
+  if (!isRecord(receipt) || typeof receipt.name !== 'string')
+    throw new Error('Missing uploaded filename');
+  const result = await request.post('/sugarcubes/v2/canvas-inputs/preview', {
+    data: {
+      file: receipt.name,
+      maximumSize: 0,
+      settings: {
+        kind,
+        classType: kind === 'image' ? 'LoadImage' : 'LoadImageMask',
+        field: 'image',
+        inputs: kind === 'image' ? {} : { channel: 'green' },
+      },
+    },
+  });
+  await expect(result).toBeOK();
+  expect(result.headers()['content-type']).toContain('image/png');
+  return UPNG.decode(Uint8Array.from(await result.body()).buffer);
+}
 
 for (const kind of ['image', 'mask'] as const) {
   test(`native ${kind} preview preserves the selected channel and dimensions after upload`, async ({
     request,
   }) => {
     const samples = new Uint8Array([10, 20, 30, 127, 40, 50, 60, 255]);
-    const png = await readFile(new URL('../support/translucent-source.png', import.meta.url));
-    const uploaded = await request.post('/upload/image', {
-      multipart: {
-        image: { name: 'host-preview.png', mimeType: 'image/png', buffer: Buffer.from(png) },
-        type: 'input',
-        overwrite: 'true',
-      },
-    });
-    await expect(uploaded).toBeOK();
-    const receipt: unknown = await uploaded.json();
-    if (!isRecord(receipt) || typeof receipt.name !== 'string')
-      throw new Error('Missing uploaded filename');
-    const result = await request.post('/sugarcubes/v2/canvas-inputs/preview', {
-      data: {
-        file: receipt.name,
-        maximumSize: 0,
-        settings: {
-          kind,
-          classType: kind === 'image' ? 'LoadImage' : 'LoadImageMask',
-          field: 'image',
-          inputs: kind === 'image' ? {} : { channel: 'green' },
-        },
-      },
-    });
-    await expect(result).toBeOK();
-    expect(result.headers()['content-type']).toContain('image/png');
-    const decoded = UPNG.decode(Uint8Array.from(await result.body()).buffer);
+    const decoded = await decodedPreview(
+      request,
+      kind,
+      new URL('../support/translucent-source.png', import.meta.url),
+    );
     expect([decoded.width, decoded.height]).toEqual([2, 1]);
     expect(new Uint8Array(UPNG.toRGBA8(decoded)[0]!)).toEqual(
       kind === 'image' ? samples : new Uint8Array([20, 20, 20, 255, 50, 50, 50, 255]),
     );
   });
 }
+
+test('an opaque source keeps every RGB pixel and full alpha after native decoding', async ({
+  request,
+}) => {
+  const decoded = await decodedPreview(
+    request,
+    'image',
+    new URL('../support/opaque-source.png', import.meta.url),
+  );
+  expect([decoded.width, decoded.height]).toEqual([2, 1]);
+  expect(Array.from(new Uint8Array(UPNG.toRGBA8(decoded)[0]!))).toEqual([
+    10, 20, 30, 255, 40, 50, 60, 255,
+  ]);
+});

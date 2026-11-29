@@ -39,6 +39,7 @@ from tools.compatibility.ownership import (
     interaction_for_touch,
     verify_ownership,
 )
+from tools.compatibility.protocol_forms import protocol_forms
 from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
@@ -325,6 +326,8 @@ def main() -> None:
         )
     )
     counts_path = SUPPORT / "unowned-host-sites.json"
+    forms_path = SUPPORT / "backend-call-forms.json"
+    forms = protocol_forms(ROOT, entries, SUPPORT / "backend-protocol-receivers.json")
     assumptions: dict[str, list[str]] = defaultdict(list)
     for entry in entries:
         assumptions[entry.path].append(f"{entry.kind} {entry.assumption}")
@@ -333,9 +336,14 @@ def main() -> None:
     scope_path = SUPPORT / "source-scope.json"
     scope = source_scope()
     if args.write_index:
+        forms_path.write_text(json.dumps(forms, indent=2) + "\n", encoding="utf-8")
         path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
         counts_path.write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
         scope_path.write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")
+    if forms != json.loads(forms_path.read_bytes()):
+        raise SystemExit(
+            "Review the changed native Python call forms and refresh the host inventory."
+        )
     if counts != json.loads(counts_path.read_bytes()):
         raise SystemExit(
             "The number of unowned Comfy accesses changed. Review their callers and refresh the host inventory."

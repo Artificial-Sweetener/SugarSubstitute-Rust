@@ -157,7 +157,7 @@ repair = "Compare all four labels before and after remount with the graphToPromp
 id = "native-image-inputs"
 case_prefixes = ["native image", "native mask"]
 test = "preview preserves the selected channel and dimensions after upload"
-owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
+owners = ["sugarcubes/input_canvas/infrastructure/native_preview_tensor.py", "sugarcubes/comfy/node_registry.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
 assumption = "Comfy resolves annotated input filenames and LoadImage or LoadImageMask returns native tensors with the expected axes and alpha convention."
 repair = "Compare /upload/image with the decoded preview. Inspect the object-info schema, the host loader method, channel mapping, and the resulting PNG pixel values."
 
@@ -424,3 +424,18 @@ test = "native graph observers deliver insertion and removal once and release th
 owners = ["frontend/comfyui/ui/graph/ComfyGraphTopology.ts", "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"]
 assumption = "A temporary EmptyImage inserted and removed on the active graph produces one ordered batch with the same node in both events. Flushing delivers pending mutations immediately. Disposing the observer silences the following insertion and removal."
 repair = "Inspect the active graph's add and remove methods, the native mutation wrapper's receiver and returned value, the shared tap and its listener release. Compare the ordered batch and node identities against the historical observer fixtures."
+
+[[contract]]
+id = "native-opaque-preview"
+test = "an opaque source keeps every RGB pixel and full alpha after native decoding"
+owners = ["sugarcubes/input_canvas/infrastructure/native_preview_tensor.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
+assumption = "A two-pixel RGB file decodes at its original dimensions with exact RGB bytes and fully opaque alpha even when the native loader supplies an empty mask at another size."
+repair = "Compare the image and mask shapes returned by LoadImage with the fixture pixels. Validate the native class, batch and channel positions and the order of detach, CPU transfer, float conversion and NumPy materialization. Preserve opaque alpha for a differently sized empty mask."
+
+[[contract]]
+id = "native-python-call-forms"
+case_prefix_source = "backend-call-forms.json"
+test = "installed Python providers accept the argument forms declared by SugarCubes"
+owners = ["sugarcubes/comfy/folder_registry.py", "sugarcubes/comfy/node_schema.py", "sugarcubes/comfy/server_http.py", "sugarcubes/comfy/user_files.py", "sugarcubes/execution/comfy_execution_port.py", "sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/model_library/infrastructure/comfy_roots.py", "sugarcubes/runtime/model_output_preview.py"]
+assumption = "After Comfy registers nodes and services, native methods accept the positional argument counts and keyword-only names declared by the pack. Optional upstream parameters can be added while the existing call form remains valid."
+repair = "Compare each rejected form with its installed native signature. The evidence identifies the live collaborator, method, argument count, keyword names and SugarCubes protocol declaration. Replay the owning feature's outcome fixture after adapting the host-facing call."
