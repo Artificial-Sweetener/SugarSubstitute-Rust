@@ -1150,16 +1150,7 @@
     "host protocol FolderPaths.models_dir: str": 1
   },
   "sugarcubes/runtime/model_output_preview.py": {
-    "dynamic host import comfy_extras.nodes_save_3d": 1,
-    "host protocol _MeshWriter.get_mesh_batch_item(self, mesh: object, index: int)": 1,
-    "host protocol _MeshWriter.save_glb(self, vertices: _ModelTensor, faces: _ModelTensor, filepath: str, *, uvs: _ModelTensor | None, vertex_colors: _ModelTensor | None, texture_image: Image.Image | None, unlit: bool)": 1,
-    "host protocol _ModelFile.format(self)": 1,
-    "host protocol _ModelFile.save_to(self, path: str)": 1,
-    "host protocol _ModelTensor.__getitem__(self, index: int)": 1,
-    "host protocol _ModelTensor.clamp(self, minimum: float, maximum: float)": 1,
-    "host protocol _ModelTensor.cpu(self)": 1,
-    "host protocol _ModelTensor.numpy(self)": 1,
-    "host protocol _ModelTensor.shape(self)": 1
+    "dynamic host import comfy_extras.nodes_save_3d": 1
   },
   "sugarcubes_model_roots/host_registry.py": {
     "host protocol StartupFolderRegistry.base_path: str": 1,

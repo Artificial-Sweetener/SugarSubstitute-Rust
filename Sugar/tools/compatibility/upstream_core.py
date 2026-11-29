@@ -158,13 +158,15 @@ def python_definitions(
     requested: dict[str, set[str]] = defaultdict(set)
     consumers: dict[str, set[str]] = defaultdict(set)
     cli_flags: set[str] = set()
+    registry = (
+        Path(__file__).resolve().parents[2]
+        / "tests/comfy_contract/support/backend-protocol-receivers.json"
+    )
     interfaces = {
-        "PromptServerLike": "server",
-        "PromptQueueLike": "execution",
-        "ComfyExecutionModuleLike": "execution",
-        "StartupFolderRegistry": "folder_paths",
-        "FolderPaths": "folder_paths",
-        "PreviewImageRegistry": "folder_paths",
+        name: (provider["core_module"], provider["core_class"])
+        for provider in json.loads(registry.read_bytes())["providers"].values()
+        if provider["core_module"]
+        for name in provider["protocols"]
     }
     readiness = "GET /system_stats"
     for path, values in entries.items():
@@ -251,8 +253,10 @@ def python_definitions(
             elif value.startswith("host protocol "):
                 member = re.match(r"host protocol (\w+)\.(\w+)", value)
                 if member and member[1] in interfaces:
-                    requested[interfaces[member[1]]].add(member[2])
-                    consumers[f"{interfaces[member[1]]}.{member[2]}"].add(path)
+                    module, cls = interfaces[member[1]]
+                    field = f"{cls}.{member[2]}" if cls else member[2]
+                    requested[module].add(field)
+                    consumers[f"{module}.{field}"].add(path)
         for module in imports:
             requested[module].update(attributes)
             for attribute in attributes:
@@ -424,7 +428,8 @@ def python_definitions(
                             or f"{function.name}.{method.name}" in attributes
                         )
                         and (
-                            function.name
+                            f"{function.name}.{method.name}" in attributes
+                            or function.name
                             in {"PromptServer", "PromptQueue", "UserManager"}
                             or (
                                 module.startswith("comfy_api.")

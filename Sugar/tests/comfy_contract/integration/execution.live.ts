@@ -181,3 +181,90 @@ test('connected Cube outputs preserve link direction, pixel values and separate 
   await expectSwatch(request, outputs['__sugarcubes_cube_output__:1:0'], [255, 0, 0, 255]);
   await expectSwatch(request, outputs['__sugarcubes_cube_output__:2:0'], [0, 255, 255, 255]);
 });
+
+interface QueuePlacementHost {
+  graph: {
+    _nodes: {
+      id: string | number;
+      type?: string;
+      pos?: ArrayLike<number>;
+      widgets?: { value?: unknown }[];
+    }[];
+    serialize(): { nodes: { id: string | number; widgets_values?: unknown[] }[] };
+  };
+  canvas?: { visible_area?: ArrayLike<number> };
+}
+
+test('adding a queue output places a native image loader and saves its output filename', async ({
+  loaded: page,
+  request,
+}) => {
+  const file = 'sugar-queue-output.png';
+  const subfolder = 'compatibility';
+  const upload = await request.post('/upload/image', {
+    multipart: {
+      image: {
+        name: file,
+        mimeType: 'image/png',
+        buffer: await readFile(new URL('../support/opaque-source.png', import.meta.url)),
+      },
+      type: 'output',
+      subfolder,
+      overwrite: 'true',
+    },
+  });
+  await expect(upload).toBeOK();
+  expect(await upload.json()).toMatchObject({ name: file, subfolder, type: 'output' });
+  const observed = await page.evaluate(
+    async ({ file, subfolder }) => {
+      const appUrl = '/scripts/app.js';
+      const { app }: { app: QueuePlacementHost } = await import(appUrl);
+      const client = '/scripts/api.js';
+      const { api }: { api: ComfyQueueApi } = await import(client);
+      const url = '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueActions.js';
+      const {
+        ComfyQueueActions,
+      }: typeof import('../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.js') =
+        await import(url);
+      const graph = app.graph;
+      const before = new Set(graph._nodes);
+      const area = app.canvas?.visible_area;
+      const visible = area && Array.from(area);
+      const result = new ComfyQueueActions(api, app, () => {}).addToWorkflow(
+        'image',
+        file,
+        subfolder,
+      );
+      const added = graph._nodes.filter((node) => !before.has(node));
+      const saved = graph.serialize();
+      return {
+        result,
+        visible,
+        added: added.map((node) => ({
+          type: node.type,
+          position: node.pos && Array.from(node.pos),
+          selected: node.widgets?.find((widget) => typeof widget.value === 'string')?.value,
+          persisted: saved.nodes.find((entry) => String(entry.id) === String(node.id))
+            ?.widgets_values,
+        })),
+      };
+    },
+    { file, subfolder },
+  );
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  const selected = `${subfolder}/${file} [output]`;
+  expect(observed.result).toBe(true);
+  expect(observed.added).toHaveLength(1);
+  expect(observed.added[0]).toMatchObject({
+    type: 'LoadImage',
+    selected,
+    persisted: expect.arrayContaining([selected]),
+  });
+  if (observed.visible?.length === 4 && observed.visible.every(Number.isFinite)) {
+    const [x, y, width, height] = observed.visible;
+    expect(observed.added[0]?.position).toEqual([x! + width! / 2, y! + height! / 2]);
+  }
+});

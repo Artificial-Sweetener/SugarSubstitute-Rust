@@ -29,12 +29,15 @@ _RECEIVERS: dict[str, dict[str, list[str]]] = json.loads(
     ).read_bytes()
 )
 
-_PROTOCOLS: dict[str, list[str]] = json.loads(
-    (
-        Path(__file__).resolve().parents[2]
-        / "Sugar/tests/comfy_contract/support/backend-protocol-receivers.json"
-    ).read_bytes()
-)["providers"]
+_PROTOCOLS: dict[str, list[str]] = {
+    receiver: provider["protocols"]
+    for receiver, provider in json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "Sugar/tests/comfy_contract/support/backend-protocol-receivers.json"
+        ).read_bytes()
+    )["providers"].items()
+}
 
 
 class MemberConsumer(TypedDict):

@@ -268,4 +268,25 @@ Both products passed all six preview checks on the pinned host and on 0.44.0, 0.
 
 ## Native Python call forms
 
-On the pinned host all 20 calling conventions passed. A disposable core renamed the user-file resolver’s `create_dir` keyword to `make_dir`, retaining the method and its body. Nineteen checks passed. The alert isolated `userFiles.get_request_user_filepath(_, _, create_dir=_)`, showed the installed signature and identified `NativeUserFiles.get_request_user_filepath` in SugarCubes. The unchanged pinned host located that method in `app/user_manager.py:72` and the mesh writer in `comfy_extras/nodes_save_3d.py:79`. [Fault drill](drill.py) · [Installed Python checks](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts)
+Both products passed all 20 calling conventions in Chromium and Firefox on the pinned host and on 0.44.0, 0.45.0 and 0.46.0. A disposable core renamed the user-file resolver’s `create_dir` keyword to `make_dir`, retaining the method and its body. Nineteen checks passed. The alert isolated `userFiles.get_request_user_filepath(_, _, create_dir=_)`, showed the installed signature and identified `NativeUserFiles.get_request_user_filepath` in SugarCubes. The incident located the changed implementation in `app/user_manager.py:72`. The pinned host also located the mesh writer in `comfy_extras/nodes_save_3d.py:79`. [Fault drill](drill.py) · [Installed Python checks](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts)
+
+On the pinned host, both products received the worker’s updater notification over Comfy’s native websocket. Removing the subscription before a second event left the listener silent. Both pinned Firefox runs initially timed out acquiring the loaded page and passed on isolated replay. The same outcomes passed on all three recent releases, including a Firefox replay on 0.45.0. [Websocket scenario](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts)
+
+## Native graph mutation
+
+Ten consumer suites passed all 72 tests on both products. Overrides read insertion before removal, reread the live insertion function when placing the node and called removal on the original graph during cleanup. The same fixtures cover stale groups, Cube creation, marker-era migration and replacement hooks on the root graph. [Overrides placement](../../Sugar/tests/relations/integration/plugin_override_graph_surface.test.ts) · [Root graph mutation](../../Sugar/tests/authoring/unit/comfy_cube_root_mutation_adapter.test.ts)
+
+On both products, Chromium and Firefox observed native insertion, removal and listener cleanup on the pinned host and on 0.44.0, 0.45.0 and 0.46.0. The Override placement scenario passed on the same hosts. The original Firefox observer run on 0.44.0 timed out during extension setup. Isolated observer replays passed on both products. [Installed graph observer](../../Sugar/tests/comfy_contract/integration/host-members.live.ts)
+
+On the same four hosts, adding a queue output placed the native image loader in view and retained its tagged output filename in the saved workflow. The original 0.44.0 Firefox run timed out during setup and both isolated replays passed. [Queue output scenario](../../Sugar/tests/comfy_contract/integration/execution.live.ts)
+
+## Mesh output return shape
+
+The original pack and refactor each passed 46 of 50 targeted checks on core `026ed501e0acf92f3066cfe5075ca3b85629e31e` with frontend 1.59.15. Both failed only the textured and vertex-colored mesh outcomes, in both browsers. Comfy recorded the prompt as successful. SugarCubes logged a four-value unpack failure and returned no GLB artifacts.
+
+The pinned core’s `comfy_extras/nodes_save_3d.py:72` returns vertices, faces, colors and UVs. In 0.44.0, 0.45.0, 0.46.0 and the tested upstream head, line 101 returns normals in the fifth position. The two-argument signature is unchanged. A repair belongs in the mesh preview adapter where it consumes the batch result. Preserve the four-field form for older hosts and qualify the five-field form against the same recovered vertices, triangle indices, colors, UVs and material. [SugarCubes mesh consumer](../../Sugar/sugarcubes/runtime/model_output_preview.py) · [Installed mesh output test](../../Sugar/tests/comfy_contract/integration/model-output.live.ts)
+
+
+Both material variants passed in both browsers on the pinned host. On 0.44.0, 0.45.0 and 0.46.0, both products lost both previews in both browsers. Pairing the independently released frontend 1.59.15 with 0.46.0 also gave 46 passes and the same four failures on both products. These comparisons used identical test sources and host revisions for each pair.
+
+The incident report for the pinned host versus upstream included a passing user-file operation, both failing mesh cases, the native return fields and source line, the exception in the local consumer, and the historical four-value contract with its repair fixtures. [Mesh fixture and host measurements](../../Sugar/tests/comfy_contract/support/host_mesh_fixture.py)

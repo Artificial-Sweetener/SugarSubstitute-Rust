@@ -1,15 +1,78 @@
 {
   "providers": {
-    "execution": ["ComfyExecutionModuleLike"],
-    "folder_paths": ["FolderPaths", "PreviewImageRegistry", "StartupFolderRegistry"],
-    "imageLoader": ["_ImageLoader"],
-    "legacyNode": ["_LegacyNode"],
-    "meshWriter": ["_MeshWriter"],
-    "queue": ["PromptQueueLike", "SpatialNativeQueue"],
-    "replacements": ["NodeReplacementManagerLike"],
-    "routes": ["NativeRouteDecorators"],
-    "server": ["PromptServerLike"],
-    "userFiles": ["NativeUserFiles"]
+    "execution": {
+      "protocols": [
+        "ComfyExecutionModuleLike"
+      ],
+      "core_module": "execution",
+      "core_class": null
+    },
+    "folder_paths": {
+      "protocols": [
+        "FolderPaths",
+        "PreviewImageRegistry",
+        "StartupFolderRegistry"
+      ],
+      "core_module": "folder_paths",
+      "core_class": null
+    },
+    "imageLoader": {
+      "protocols": [
+        "_ImageLoader"
+      ],
+      "core_module": "nodes",
+      "core_class": "LoadImage"
+    },
+    "legacyNode": {
+      "protocols": [
+        "_LegacyNode"
+      ],
+      "core_module": "nodes",
+      "core_class": "LoadImage"
+    },
+    "meshWriter": {
+      "protocols": [
+        "_MeshWriter"
+      ],
+      "core_module": "comfy_extras.nodes_save_3d",
+      "core_class": null
+    },
+    "queue": {
+      "protocols": [
+        "PromptQueueLike",
+        "SpatialNativeQueue"
+      ],
+      "core_module": "execution",
+      "core_class": "PromptQueue"
+    },
+    "replacements": {
+      "protocols": [
+        "NodeReplacementManagerLike"
+      ],
+      "core_module": "app.node_replace_manager",
+      "core_class": "NodeReplaceManager"
+    },
+    "routes": {
+      "protocols": [
+        "NativeRouteDecorators"
+      ],
+      "core_module": null,
+      "core_class": null
+    },
+    "server": {
+      "protocols": [
+        "PromptServerLike"
+      ],
+      "core_module": "server",
+      "core_class": "PromptServer"
+    },
+    "userFiles": {
+      "protocols": [
+        "NativeUserFiles"
+      ],
+      "core_module": "app.user_manager",
+      "core_class": "UserManager"
+    }
   },
   "value_fixtures": {
     "_DecodedPreviewTensor": "tests/input_canvas/unit/test_effective_file_image.py::test_file_images_use_native_codec_and_retain_source_frame_and_alpha",

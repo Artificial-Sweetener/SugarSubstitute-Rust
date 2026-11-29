@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import ast
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
@@ -46,9 +46,18 @@ def protocol_forms(
     registry = json.loads(registry_path.read_bytes())
     providers = {
         name: provider
-        for provider, names in registry["providers"].items()
-        for name in names
+        for provider, binding in registry["providers"].items()
+        for name in binding["protocols"]
     }
+    declarations = Counter(
+        name
+        for binding in registry["providers"].values()
+        for name in binding["protocols"]
+    )
+    if duplicates := sorted(name for name, count in declarations.items() if count > 1):
+        raise ValueError(
+            f"Native protocols must have exactly one provider: {duplicates}"
+        )
     fixtures: dict[str, str] = registry["value_fixtures"]
     paths: dict[str, set[str]] = defaultdict(set)
     for entry in entries:

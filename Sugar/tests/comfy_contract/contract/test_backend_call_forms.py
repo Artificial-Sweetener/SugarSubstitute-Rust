@@ -21,8 +21,13 @@ import json
 from pathlib import Path
 
 import pytest
+from types import SimpleNamespace
 
-from tests.comfy_contract.support.host_protocol_binding import check_call
+from tests.comfy_contract.support import host_protocol_binding
+from tests.comfy_contract.support.host_protocol_binding import (
+    check_call,
+    installed_call,
+)
 from tools.compatibility.observation import Touch
 from tools.compatibility.protocol_forms import protocol_forms
 
@@ -80,13 +85,61 @@ def test_native_method_binding_distinguishes_compatible_defaults_from_removed_ke
     assert check_call(None, form)["reason"] == "provider unavailable"
 
 
+def test_unavailable_optional_provider_does_not_hide_another_native_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep working queue methods green while the mesh provider fails during import."""
+
+    class Queue:
+        def put(self, job: object) -> None:
+            raise AssertionError("Must only inspect the queue")
+
+    attempted = []
+
+    def broken(name: str) -> None:
+        attempted.append(name)
+        raise RuntimeError("native codec could not initialize")
+
+    monkeypatch.setattr(host_protocol_binding, "import_module", broken)
+    server = SimpleNamespace(prompt_queue=Queue())
+    form = {
+        "receiver": "queue",
+        "member": "put",
+        "positional": 1,
+        "keywords": [],
+        "declarations": ["queue.py::Queue.put"],
+    }
+    assert installed_call(server, form, None)["accepted"]
+    assert attempted == []
+    failure = installed_call(
+        server, {**form, "receiver": "meshWriter", "member": "save_glb"}, None
+    )
+    assert failure["accepted"] is False
+    assert (
+        failure["reason"]
+        == "Cannot resolve meshWriter: RuntimeError: native codec could not initialize"
+    )
+    assert attempted == ["comfy_extras.nodes_save_3d"]
+
+
 def test_protocol_forms_preserve_positional_only_and_optional_arguments(
     tmp_path: Path,
 ) -> None:
     """Adding a protocol requires a provider before the registry can be refreshed."""
     registry = tmp_path / "providers.json"
     registry.write_text(
-        json.dumps({"providers": {"queue": ["Queue"]}, "value_fixtures": {}})
+        json.dumps(
+            {
+                "providers": {
+                    "queue": {
+                        "protocols": ["Queue"],
+                        "core_module": "execution",
+                        "core_class": "PromptQueue",
+                    }
+                },
+                "value_fixtures": {},
+            }
+        )
     )
     (tmp_path / "api.py").write_text("""from typing import Protocol
 class Queue(Protocol):
@@ -114,3 +167,8 @@ class Queue(Protocol):
             [entry, Touch("other.py", 4, "host protocol", "Unreviewed.run(self)")],
             registry,
         )
+    providers = json.loads(registry.read_bytes())
+    providers["providers"]["anotherQueue"] = providers["providers"]["queue"]
+    registry.write_text(json.dumps(providers))
+    with pytest.raises(ValueError, match="exactly one provider.*Queue"):
+        protocol_forms(tmp_path, [entry], registry)

@@ -29,17 +29,12 @@ from typing import Any
 
 from aiohttp import web
 
-NODE_CLASS_MAPPINGS: dict[str, type[object]] = {}
+from .host_monitoring import reserve_monitor
+from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
 
-
-def reserve_monitor(name: str) -> int:
-    """Reserve an available CPython monitoring tool in the disposable host interpreter."""
-    monitor = sys.monitoring
-    tool = next(
-        index for index in (3, 4, 2, 1, 0, 5) if monitor.get_tool(index) is None
-    )
-    monitor.use_tool_id(tool, name)
-    return tool
+NODE_CLASS_MAPPINGS: dict[str, type[object]] = {
+    "SugarCompatibilityMeshSample": NativeMeshSample
+}
 
 
 def observe_startup(instance: Any) -> list[dict[str, object]]:
@@ -229,42 +224,25 @@ def install() -> None:
 
     server.routes.get("/sugar-test-host/facts")(read)
 
+    server_file = sys.modules["server"].__file__
+    core_root = Path(server_file).resolve().parent if server_file else None
+
+    async def mesh_batch(request: web.Request) -> web.Response:
+        """Explain missing model artifacts in terms of the installed mesh batch return."""
+        return web.json_response(mesh_batch_evidence(core_root))
+
+    server.routes.get("/sugar-test-host/mesh-batch")(mesh_batch)
+
     async def protocol_calls(request: web.Request) -> web.Response:
         """Inspect native providers only after registration and never invoke their queue or file operations."""
-        from .host_protocol_binding import check_call
+        from .host_protocol_binding import installed_call
 
-        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
-        server_file = sys.modules["server"].__file__
-        core_root = Path(server_file).resolve().parent if server_file else None
-        try:
-            mesh_writer = import_module("comfy_extras.nodes_save_3d")
-        except ImportError:
-            mesh_writer = None
-        targets = {
-            "execution": sys.modules.get("execution"),
-            "folder_paths": sys.modules.get("folder_paths"),
-            "imageLoader": registry.get("LoadImage"),
-            "legacyNode": registry.get("LoadImage"),
-            "meshWriter": mesh_writer,
-            "queue": getattr(server, "prompt_queue", None),
-            "replacements": getattr(server, "node_replace_manager", None),
-            "routes": getattr(server, "routes", None),
-            "server": server,
-            "userFiles": getattr(server, "user_manager", None),
-        }
         forms = json.loads(
             Path(__file__).with_name("backend-call-forms.json").read_bytes()
         )
         for form in forms:
             if form["case"] == request.query.get("case"):
-                return web.json_response(
-                    check_call(
-                        targets[form["receiver"]],
-                        form,
-                        instance_method=form["receiver"] == "imageLoader",
-                        core_root=core_root,
-                    )
-                )
+                return web.json_response(installed_call(server, form, core_root))
         raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")
 
     server.routes.get("/sugar-test-host/protocol-calls")(protocol_calls)

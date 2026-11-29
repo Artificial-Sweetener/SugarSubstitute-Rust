@@ -214,9 +214,9 @@ fixtures = ["tests/export/unit/test_serializer.py::test_resolve_definition_via_n
 [[interaction]]
 name = "Encode batched mesh previews with Comfy's mesh writer"
 owner = "sugarcubes/runtime/model_output_preview.py"
-dependencies = ["host import target comfy_extras.nodes_save_3d"]
-behavior = "Mesh previews retain native per-item geometry and material encoding for a batch. Values without a supported mesh or encoded model produce no artifact."
-fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_mesh_batches_delegate_geometry_and_material_export_to_comfy", "tests/runtime/unit/test_model_output_preview.py::test_unqualified_model_values_produce_no_artifacts"]
+dependencies = ["host import target comfy_extras.nodes_save_3d", "host protocol _MeshWriter.get_mesh_batch_item(self, mesh: object, index: int)", "host protocol _MeshWriter.save_glb(self, vertices: _ModelTensor, faces: _ModelTensor, filepath: str, *, uvs: _ModelTensor | None, vertex_colors: _ModelTensor | None, texture_image: Image.Image | None, unlit: bool)", "host protocol _ModelTensor.__getitem__(self, index: int)", "host protocol _ModelTensor.clamp(self, minimum: float, maximum: float)", "host protocol _ModelTensor.cpu(self)", "host protocol _ModelTensor.numpy(self)", "host protocol _ModelTensor.shape(self)"]
+behavior = "Read each mesh batch as four values in order: vertices, faces, colors and UVs. Retain each item’s vertex and face counts, material and texture pixels. Write one artifact per item in batch order. Values without a supported mesh or encoded model produce no artifact."
+fixtures = ["tests/comfy_contract/integration/model-output.live.ts::textured Cube output saves both native mesh batches with their geometry and materials", "tests/comfy_contract/integration/model-output.live.ts::vertex-colored Cube output saves both native mesh batches with their geometry and materials", "tests/runtime/unit/test_model_output_preview.py::test_mesh_batches_delegate_geometry_and_material_export_to_comfy", "tests/runtime/unit/test_model_output_preview.py::test_unqualified_model_values_produce_no_artifacts"]
 
 [[interaction]]
 name = "Allocate preview image filenames and batch counters"
@@ -844,3 +844,10 @@ owner = "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
 dependencies = ["host graph observation slot add", "host graph observation slot remove", "host graph observation slot clear", "host graph observation slot onAfterChange"]
 behavior = "Subscribe once per graph. Capture each original native mutation, forward its arguments with the graph receiver and notify only from the current wrapper. The final listener restores slots still owned by the tap. A native clear emits one removal and unrelated wrappers remain installed."
 fixtures = ["tests/graph/unit/native_subgraph_change_observer.test.ts::restores Comfy methods when observers with unrelated lifetimes dispose out of order", "tests/graph/unit/native_subgraph_change_observer.test.ts::keeps disposed observers out of a wrapper chain buried beneath later host wrappers", "tests/comfy_contract/integration/host-members.live.ts::native graph observers deliver insertion and removal once and release the listener"]
+
+[[interaction]]
+name = "Persist a host-encoded model file"
+owner = "sugarcubes/runtime/model_output_preview.py"
+dependencies = ["host protocol _ModelFile.format(self)", "host protocol _ModelFile.save_to(self, path: str)"]
+behavior = "Read the native format, normalize its case and accept only recognized model extensions. The host writes its encoded bytes to the selected output or temporary directory. An unqualified string or invalid format produces no artifacts."
+fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model_uses_configured_storage", "tests/runtime/unit/test_model_output_preview.py::test_unqualified_model_values_produce_no_artifacts", "tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory"]

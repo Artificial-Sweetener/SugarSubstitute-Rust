@@ -18,10 +18,49 @@
 from __future__ import annotations
 
 import inspect
+import sys
+from importlib import import_module
 from functools import partial
 from pathlib import Path
 from types import MethodDescriptorType, WrapperDescriptorType
 from typing import Any
+
+
+def installed_call(
+    server: object, form: dict[str, Any], core_root: Path | None
+) -> dict[str, Any]:
+    """Resolve just the requested collaborator so one broken provider cannot mask unrelated results."""
+    receiver = form["receiver"]
+    target: object | None
+    try:
+        if receiver in {"execution", "folder_paths"}:
+            target = sys.modules.get(receiver)
+        elif receiver in {"imageLoader", "legacyNode"}:
+            target = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS").get(
+                "LoadImage"
+            )
+        elif receiver == "meshWriter":
+            target = import_module("comfy_extras.nodes_save_3d")
+        elif receiver == "server":
+            target = server
+        else:
+            attribute = {
+                "queue": "prompt_queue",
+                "replacements": "node_replace_manager",
+                "routes": "routes",
+                "userFiles": "user_manager",
+            }[receiver]
+            target = getattr(server, attribute, None)
+    except Exception as error:
+        return {
+            **form,
+            "accepted": False,
+            "nativeSignature": None,
+            "reason": f"Cannot resolve {receiver}: {type(error).__name__}: {error}",
+        }
+    return check_call(
+        target, form, instance_method=receiver == "imageLoader", core_root=core_root
+    )
 
 
 def check_call(

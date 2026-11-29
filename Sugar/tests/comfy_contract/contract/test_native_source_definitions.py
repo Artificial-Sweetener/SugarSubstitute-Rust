@@ -19,9 +19,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import inspect
 import json
+import sys
 import pytest
 
+from tests.comfy_contract.support.host_mesh_fixture import observe_batch_return
 from tools.compatibility.upstream import (
     FrontendDefinition,
     frontend_consumers,
@@ -646,3 +649,57 @@ def test_socket_field_evidence_points_to_native_input_and_output_readers() -> No
         for symbol in ("link", "links", "getInputLink", "getOutputNodes")
     }
     assert anchors == {"getInputLink", "getOutputNodes"}
+
+
+def test_native_provider_implementation_detects_a_new_mesh_return_without_a_signature_change(
+    tmp_path: Path,
+) -> None:
+    """Tie the exact changed return to the pack protocol while ignoring same-name methods on other classes."""
+    core = tmp_path / "comfy_extras"
+    core.mkdir()
+    mesh = core / "nodes_save_3d.py"
+    mesh.write_text(
+        "def get_mesh_batch_item(mesh, index):\n    return mesh.vertices, mesh.faces, None, None\n"
+    )
+    (tmp_path / "nodes.py").write_text(
+        "class LoadImage:\n    def load_image(self, image): return image\nclass Other:\n    def load_image(self, image): return image\n"
+    )
+    entries = {
+        "mesh.py": ["host protocol _MeshWriter.get_mesh_batch_item(self, mesh, index)"],
+        "preview.py": ["host protocol _ImageLoader.load_image(self, image)"],
+    }
+    original, before = python_definitions(tmp_path, entries)
+    mesh.write_text(mesh.read_text().replace("None, None", "None, None, mesh.normals"))
+    current, after = python_definitions(tmp_path, entries)
+    key = "comfy_extras.nodes_save_3d.get_mesh_batch_item"
+    assert original[key] == current[key]
+    assert before[key]["sha256"] != after[key]["sha256"]
+    assert after[key]["sugarSources"] == ["mesh.py"]
+    assert after["nodes.LoadImage.load_image"]["sugarSources"] == ["preview.py"]
+    assert "nodes.Other.load_image" not in after
+
+
+def test_mesh_return_location_identifies_the_executed_branch_and_releases_its_monitor() -> (
+    None
+):
+    def native(mesh: str, index: int) -> tuple[str, int]:
+        if mesh == "padded":
+            return mesh, index
+        if mesh == "rejected":
+            raise ValueError("invalid mesh")
+        return mesh.upper(), index
+
+    before = [sys.monitoring.get_tool(slot) for slot in range(6)]
+    lines, first = inspect.getsourcelines(native)
+    for mesh, label, expression in [
+        ("padded", "padded", "return mesh, index"),
+        ("plain", "PLAIN", "return mesh.upper(), index"),
+    ]:
+        value, location = observe_batch_return(native, mesh)
+        assert value == (label, 0)
+        assert location == first + next(
+            i for i, line in enumerate(lines) if line.strip() == expression
+        )
+    with pytest.raises(ValueError, match="invalid mesh"):
+        observe_batch_return(native, "rejected")
+    assert [sys.monitoring.get_tool(slot) for slot in range(6)] == before
