@@ -78,6 +78,11 @@ pub(super) fn register(
             .handler_path()
             .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))?,
     )?;
+    let helper = parts
+        .retention
+        .client_path()
+        .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))?
+        .with_file_name(crate::native::wer_registration::HELPER_FILE);
     let input =
         fields.input.as_ref().ok_or_else(|| CrashError::invalid(CaptureOperation::Runtime))?;
     fields
@@ -225,5 +230,33 @@ pub(super) fn register(
     if !fields.registered || fields.handler.is_none() {
         return Err(CrashError::invalid(CaptureOperation::Registration));
     }
+    enable_fail_fast_dumps(api, &helper);
     Ok(())
+}
+
+/// List Windows Error Reporting's helper for this release and report whether this process
+/// registered it. Neither failure stops capture: every other crash is still captured, and a
+/// fail-fast exit is then reported without its dump.
+fn enable_fail_fast_dumps(api: bridge::Api, helper: &std::path::Path) {
+    match crate::native::wer_registration::register(helper) {
+        Ok(removed) => tracing::info!(
+            operation = "fail_fast_helper_listed",
+            removed,
+            "Windows Error Reporting lists this release's crash helper"
+        ),
+        Err(cause) => tracing::warn!(operation = "fail_fast_helper_unlisted", cause = %cause,
+            "Windows Error Reporting could not list the crash helper; fail-fast exits leave no dump"),
+    }
+    match api.wer_registered() {
+        Ok(true) => tracing::info!(
+            operation = "fail_fast_helper_registered",
+            "This process registered the crash helper for fail-fast exits"
+        ),
+        Ok(false) => tracing::warn!(
+            operation = "fail_fast_helper_unregistered",
+            "The crash helper was not registered; fail-fast exits leave no dump"
+        ),
+        Err(cause) => tracing::warn!(operation = "fail_fast_helper_unregistered", cause = %cause,
+            "The crash helper could not be registered; fail-fast exits leave no dump"),
+    }
 }

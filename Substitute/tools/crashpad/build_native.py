@@ -140,7 +140,8 @@ def run(source, artifacts, tools, jobs, parser_tests=False, finished_tests=False
     if recipe_hashes != {name: digest(Path(__file__).with_name(name)) for name in recipe_names}:
         raise ValueError("Reviewed build recipe changed during compilation")
     files = [output / name for name in ("crashpad_handler.exe", "crashpad_handler.pdb",
-                                        "sugarsubstitute_crashpad_client.dll", "sugarsubstitute_crashpad_client.pdb")]
+                                        "sugarsubstitute_crashpad_client.dll", "sugarsubstitute_crashpad_client.pdb",
+                                        "crashpad_wer.dll", "crashpad_wer.pdb")]
     if not all(path.is_file() for path in files):
         raise ValueError("Exact capture runtime and matching symbol outputs are incomplete")
     parser_files = [output / name for name in (

@@ -84,6 +84,7 @@ fn assemble(
         "app/sugarsubstitute-release-v1.sig",
         "app/crashpad_handler.exe",
         "app/sugarsubstitute_crashpad_client.dll",
+        "app/crashpad_wer.dll",
         "electron/electron.exe",
         "worker/package.json",
         "worker/out/main/index.cjs",

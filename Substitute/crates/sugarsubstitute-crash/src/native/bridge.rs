@@ -41,6 +41,7 @@ pub(super) struct ResultValue {
 }
 type Start = unsafe extern "C" fn(*const Input, *mut ResultValue);
 type Retire = unsafe extern "C" fn(*mut ResultValue);
+type Wer = unsafe extern "C" fn(*mut u32) -> u32;
 #[repr(C)]
 struct EndpointExpectation {
     version: u32,
@@ -72,6 +73,7 @@ const _: () = assert!(std::mem::offset_of!(EndpointValue, endpoint) == 48);
 pub(super) struct Api {
     start: Start,
     retire: Retire,
+    wer: Wer,
     endpoint: Option<Endpoint>,
     pub(super) finished: super::finished_report::Api,
 }
@@ -179,6 +181,10 @@ pub(super) fn load(
         Ok(value) => value,
         Err(cause) => return Err((cause, None, None)),
     };
+    let wer = match symbol(c"ss_capture_wer_v1") {
+        Ok(value) => value,
+        Err(cause) => return Err((cause, None, None)),
+    };
     let finished = match super::finished_report::Api::resolve(&mut symbol) {
         Ok(value) => value,
         Err(cause) => return Err((cause, None, None)),
@@ -189,6 +195,7 @@ pub(super) fn load(
             finished,
             start: std::mem::transmute::<unsafe extern "system" fn() -> isize, Start>(start),
             retire: std::mem::transmute::<unsafe extern "system" fn() -> isize, Retire>(retire),
+            wer: std::mem::transmute::<unsafe extern "system" fn() -> isize, Wer>(wer),
             endpoint: Some(std::mem::transmute::<unsafe extern "system" fn() -> isize, Endpoint>(
                 endpoint,
             )),
@@ -196,6 +203,17 @@ pub(super) fn load(
     })
 }
 impl Api {
+    /// Whether this process registered Windows Error Reporting's helper for fail-fast dumps:
+    /// `Ok(true)` registered, `Ok(false)` not attempted, or the Windows error of a failure.
+    pub(super) fn wer_registered(self) -> std::io::Result<bool> {
+        let mut error = 0u32;
+        // SAFETY: the process-pinned getter writes one u32 and reads two atomics.
+        match unsafe { (self.wer)(&mut error) } {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(std::io::Error::from_raw_os_error(error as i32)),
+        }
+    }
     pub(super) fn endpoint(
         self,
         expected: sugarsubstitute_execution::windows_capture_attach::CaptureAttachExpectation,

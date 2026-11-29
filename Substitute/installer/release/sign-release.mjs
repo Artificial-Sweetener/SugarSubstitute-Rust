@@ -21,6 +21,7 @@ import { keyId, signManifest } from './release-signature.mjs'
 export const crashHandlerFiles = [
   'crashpad_handler.exe', 'crashpad_handler.pdb',
   'sugarsubstitute_crashpad_client.dll', 'sugarsubstitute_crashpad_client.pdb',
+  'crashpad_wer.dll', 'crashpad_wer.pdb',
 ]
 export const manifestFile = 'sugarsubstitute-release-v1.manifest'
 export const signatureFile = 'sugarsubstitute-release-v1.sig'

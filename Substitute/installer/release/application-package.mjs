@@ -33,6 +33,7 @@ const nativeRoles = [
   'sugarsubstitute.exe', 'sugarsubstitute.pdb',
   'sugarsubstitute_crashpad_client.dll', 'sugarsubstitute_crashpad_client.pdb',
   'crashpad_handler.exe', 'crashpad_handler.pdb',
+  'crashpad_wer.dll', 'crashpad_wer.pdb',
   'sugarsubstitute-release-v1.manifest', 'sugarsubstitute-release-v1.sig',
   'sugarsubstitute-application.json',
   'sugarsubstitute-updater.exe', 'sugarsubstitute_updater.pdb', 'sugarsubstitute-updater.json',

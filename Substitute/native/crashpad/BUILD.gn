@@ -8,8 +8,10 @@ loadable_module("sugarsubstitute_crashpad_client") {
   deps = [ "//client", ":finished_report_parser", ":finished_report_owner" ]
 }
 
+# crashpad_wer.dll is Windows Error Reporting's helper: it writes the dump of a fail-fast exit,
+# which in-process handlers never see.
 group("capture_bundle") {
-  deps = [ ":sugarsubstitute_crashpad_client", "//handler:crashpad_handler" ]
+  deps = [ ":sugarsubstitute_crashpad_client", "//handler:crashpad_handler", "//handler/win/wer:crashpad_wer" ]
 }
 
 executable("owned_registration_tests") {

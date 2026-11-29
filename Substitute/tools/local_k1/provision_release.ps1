@@ -12,6 +12,8 @@ param(
     [Parameter(Mandatory)][string]$ClientPdb,
     [Parameter(Mandatory)][string]$HandlerExecutable,
     [Parameter(Mandatory)][string]$HandlerPdb,
+    [Parameter(Mandatory)][string]$WerDll,
+    [Parameter(Mandatory)][string]$WerPdb,
     [string]$ApplicationContract,
     [string]$LauncherExecutable,
     [string]$LauncherPdb,
@@ -34,9 +36,9 @@ $parent=[IO.Directory]::GetParent($releaseRoot).FullName
 if (-not [IO.Directory]::Exists($parent)) { throw 'Release parent must already exist.' }
 if ($HostImage -cnotmatch '^[a-z0-9_-]+\.exe$') { throw 'Host image must be one canonical executable leaf.' }
 $labels=@($HostImage,($HostImage.Substring(0,$HostImage.Length-4)+'.pdb'),
-    'sugarsubstitute_crashpad_client.dll','sugarsubstitute_crashpad_client.pdb','crashpad_handler.exe','crashpad_handler.pdb')
-if (@($labels | Select-Object -Unique).Count -ne 6) { throw 'Release roles must be distinct.' }
-$sources=@($HostExecutable,$HostPdb,$ClientDll,$ClientPdb,$HandlerExecutable,$HandlerPdb)
+    'sugarsubstitute_crashpad_client.dll','sugarsubstitute_crashpad_client.pdb','crashpad_handler.exe','crashpad_handler.pdb','crashpad_wer.dll','crashpad_wer.pdb')
+if (@($labels | Select-Object -Unique).Count -ne 8) { throw 'Release roles must be distinct.' }
+$sources=@($HostExecutable,$HostPdb,$ClientDll,$ClientPdb,$HandlerExecutable,$HandlerPdb,$WerDll,$WerPdb)
 if ($ApplicationContract) {
     $labels += 'sugarsubstitute-application.json'
     $sources += $ApplicationContract

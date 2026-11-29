@@ -44,4 +44,7 @@ extern "C" __declspec(dllexport) void ss_capture_start_v1(
 // Finite zero-wait completion/checked-close attempt; failure retains actual I/O.
 extern "C" __declspec(dllexport) void ss_capture_retire_io_v1(
     SsCaptureResult* result);
+// Whether this process registered Windows Error Reporting's helper for fail-fast dumps:
+// 0 not attempted, 1 registered, 2 failed with the Windows error written to `error`.
+extern "C" __declspec(dllexport) uint32_t ss_capture_wer_v1(uint32_t* error);
 #endif

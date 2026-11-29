@@ -18,6 +18,9 @@ pub(crate) enum Capability {
     Codec,
     Backend,
     External,
+    /// Windows registry access, reviewed as one operating-system registration of a platform
+    /// adapter; it is never a settings store.
+    Registration,
 }
 
 /// Known persistent preference/configuration libraries require an explicit owner migration.
@@ -61,17 +64,35 @@ fn native_backend(name: &str) -> bool {
             | "sessionStorage"
             | "QSettings"
             | "NSUserDefaults"
-            | "RegOpenKeyExW"
+            | "CFPreferencesCopyAppValue"
+            | "CFPreferencesSetAppValue"
+    )
+}
+/// Registry calls that open, write or remove keys and values. Each use is an exact reviewed
+/// operating-system registration; none may serve as a persistent settings store.
+pub(super) fn native_registration(name: &str) -> bool {
+    matches!(
+        name,
+        "RegOpenKeyExW"
             | "RegOpenKeyExA"
             | "RegCreateKeyExW"
             | "RegCreateKeyExA"
             | "RegSetValueExW"
             | "RegSetValueExA"
+            | "RegSetKeyValueW"
+            | "RegSetKeyValueA"
             | "RegQueryValueExW"
             | "RegQueryValueExA"
-            | "CFPreferencesCopyAppValue"
-            | "CFPreferencesSetAppValue"
+            | "RegDeleteValueW"
+            | "RegDeleteValueA"
+            | "RegDeleteKeyExW"
+            | "RegDeleteKeyExA"
+            | "RegDeleteTreeW"
+            | "RegDeleteTreeA"
     )
+}
+fn registration(path: &[String]) -> bool {
+    path.last().is_some_and(|name| native_registration(name))
 }
 fn environment(path: &[String]) -> bool {
     let parts: Vec<_> = path.iter().map(String::as_str).collect();
@@ -119,6 +140,9 @@ pub(super) fn findings(source: &str, rust: bool) -> Result<BTreeSet<Capability>>
             ),
             (Capability::Arguments, arguments, argument_fragments),
             (Capability::Codec, document, |names| names.contains("toml")),
+            (Capability::Registration, registration, |names| {
+                names.iter().any(|name| native_registration(name))
+            }),
             (Capability::Backend, competing, |names| {
                 names.iter().any(|name| source_backend(name) || native_backend(name))
                     || names.contains("config") && names.contains("Config")
@@ -135,6 +159,7 @@ pub(super) fn findings(source: &str, rust: bool) -> Result<BTreeSet<Capability>>
             for parts in decoded.windows(size) {
                 let joined = parts.join("");
                 if native_backend(&joined)
+                    || native_registration(&joined)
                     || native_environment(&joined)
                     || matches!(joined.as_str(), "env" | "argv")
                 {
@@ -177,6 +202,9 @@ pub(super) fn findings(source: &str, rust: bool) -> Result<BTreeSet<Capability>>
                 .any(|name| source.contains(name))
         {
             found.insert(Capability::Backend);
+        }
+        if names.iter().any(|name| native_registration(name)) {
+            found.insert(Capability::Registration);
         }
         if names.iter().any(|name| {
             matches!(

@@ -35,7 +35,7 @@ owner = "sugarsubstitute-crash"
 identity = "windows"
 binding = "windows"
 kind = "normal"
-source_sha256 = "sha256:fbcce7a1e2a3e6191b1b01e0ef8b86a36c85c1a894b23da00dcb91337c2b9e09"
+source_sha256 = "sha256:ef422027380dcb19e59e6c421eccb56649879a9b7961a7cbc7b2e5b748da72fb"
 rationale = "Native OS adapter bindings for sugarsubstitute-crash; the dependency grants no independent source exemption for file entry points."
 
 [[dependencies]]
@@ -163,7 +163,7 @@ boundary = "build"
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/bridge.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:6e95604391c021dae87338e380ad4d6fb4848c99defdcf644e1772bf930c3a3f"
+source_sha256 = "sha256:3bd1347ba949ca8bdf894c0fcbb43b492a1efffd35dede8f1db865f22e96878d"
 capabilities = ["GetProcAddress", "LoadLibraryExW"]
 disposition = "boundary"
 rationale = "Load and retire the selected native crash/symbol or desktop text component through its original OS lifecycle: Exact v1 ABI; a process-lifetime pin precedes every possible callback installation."
@@ -2004,7 +2004,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Pre
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:85f2cbcc1608f52e007d59daec81cd77fc3b494982fc0489ad666b4e864b74d5"
+source_sha256 = "sha256:5d4d43b52a7f58739d266d155ec71b12294bdcf3cfdecdc45f0386e0c5f32ba0"
 capabilities = ["std::fs::create_dir", "std::fs::read", "std::fs::remove_file", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Reject undeclared package files before any worker or library can load from the bundle. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -3201,7 +3201,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Qua
 [[records]]
 path = "crates/sugarsubstitute/src/setup/worker/downloads/native_tests/fixture.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:70798bff09329878704cc5e5db6ff6182c9741974ba50c1686387182f0d6077a"
+source_sha256 = "sha256:10b005953971cf70c1aefff476d70a00a38674ece2a7040b66c56be9f7a065aa"
 capabilities = ["std::fs::create_dir", "std::fs::create_dir_all", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Obtain download authority through the public prepared-launch contract with inert trusted fixtures. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -3265,7 +3265,7 @@ rationale = "Repository tooling package-inventory.test.mjs: package-inventory.te
 [[records]]
 path = "installer/package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:cc8c9f289243120938b81fef2fe0cb19c0846bf87b1b858a9012a4d07d93d0c9"
+source_sha256 = "sha256:1e052af853fed928a6ef0702e1acb9639f1bcbead74a59e413d0ff8ef8046c5f"
 capabilities = ["copyFile", "fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "unlink", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling package.test.mjs: package.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3337,7 +3337,7 @@ rationale = "Repository tooling application-artifacts.test.mjs: application-arti
 [[records]]
 path = "installer/release/application-package.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:8b566a3fe8434ad0047b110fb3149cc0b456daf3a5f13aa58ece60e79d581c41"
+source_sha256 = "sha256:e9975b1a49296c85c8f5f34d4953296d16fabb3d5a5738d290152438e7866efb"
 capabilities = ["copyFile", "fs", "mkdir", "node:fs/promises"]
 disposition = "tooling"
 rationale = "Repository tooling application-package.mjs: application-package Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3627,7 +3627,7 @@ boundary = "native_custody"
 [[records]]
 path = "tools/crashpad/build_native.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:37399c2f01738cfdf9dbc0ccf5a11ce66cbec0c1e85ec9c61e824f8293464106"
+source_sha256 = "sha256:b0bc49352633b1b42733498cb3ee8cd97a1826bb94bb7cc9693db30ff1cf87ee"
 capabilities = ["open", "pathlib", "read_bytes", "read_text", "rglob", "stat", "write_text"]
 disposition = "tooling"
 rationale = "Repository tooling build_native.py: build native Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3667,7 +3667,7 @@ rationale = "Repository tooling repair_ninja.py: repair ninja Reads declared bui
 [[records]]
 path = "tools/crashpad/test_build_native.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:10302b89d1d18ada8ebb9713ed5899e252532c93906fae23e09157417a65f827"
+source_sha256 = "sha256:57d800b2be6195daa7fd71a6cfc5844f203e40e90b6c7dbcbcc5b07a433a1675"
 capabilities = ["TemporaryDirectory", "pathlib", "read_bytes", "read_text", "tempfile", "write_bytes", "write_text"]
 disposition = "tooling"
 rationale = "Repository tooling test_build_native.py: test build native Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3739,7 +3739,7 @@ rationale = "Repository tooling private_files.cs: private files Reads declared b
 [[records]]
 path = "tools/local_k1/provision_release.ps1"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:20bcdc0bbbbe472c3cdddb7efb2fb9eef0f3ffb297af36c28c8789adb9488b64"
+source_sha256 = "sha256:74ef74c92af7c71308f3ebc53d0edf57d4b87ff62029a4b491957033dcc47bb0"
 capabilities = ["Directory", "test-path"]
 disposition = "tooling"
 rationale = "Repository tooling provision_release.ps1: provision release Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3795,7 +3795,7 @@ rationale = "Repository tooling test_manifest.py: test manifest Reads declared b
 [[records]]
 path = "tools/local_k1/test_provision_release.ps1"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:e395015709573dbd09e8a93a7fa0ceb5ce758f1ea182c05b04374b121bb32a3a"
+source_sha256 = "sha256:e5e5d2b2893c595994119cc965f932ba8523e29b6cb5dd0ebaf8612efcd02e13"
 capabilities = ["CreateDirectory", "Directory", "File", "ReadAllBytes", "WriteAllBytes", "directory", "test-path"]
 disposition = "tooling"
 rationale = "Repository tooling test_provision_release.ps1: test provision release Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3923,7 +3923,7 @@ rationale = "Repository tooling tests.rs: Invalid repositories demonstrate cache
 [[records]]
 path = "tools/xtask/src/configuration/tests.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:92b3926db8b33615fec62f9880d205cbb151fa5406127072ea505108872675c0"
+source_sha256 = "sha256:a71d214ddaaebf06a129b2a88f363080c88226b230456f8666d47e72b1e71d51"
 capabilities = ["literal restricted capability"]
 disposition = "tooling"
 rationale = "Repository tooling tests.rs: Adversarial configuration access and strict review integrity fixtures. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -5116,7 +5116,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Sec
 [[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b0d7864db07cfd86dd0259ded68ecab9c18d7c1838e20b3e46178b3c555c02e3"
+source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
 capabilities = ["fs", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling sign-release.mjs: reads declared release build inputs and writes a new signed release directory or isolated fixtures; runtime crates do not depend on this source."
@@ -5124,7 +5124,7 @@ rationale = "Repository tooling sign-release.mjs: reads declared release build i
 [[records]]
 path = "installer/release/release-signature.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:2996f4c014224c62950d4d8aff9416651098d18207f4b8d3edf5eb9c219eee25"
+source_sha256 = "sha256:7f532b8e9dd56a00574adf4f38c0919511e8a6c5724915e83e69bcd08676308b"
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling release-signature.test.mjs: writes isolated build fixtures and checks the signed release directory; runtime crates do not depend on this source."

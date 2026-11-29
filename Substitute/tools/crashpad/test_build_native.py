@@ -32,7 +32,8 @@ class BuildTests(unittest.TestCase):
         self.output = self.root / "out-msvc-x64"
         self.output.mkdir()
         for name in ("crashpad_handler.exe", "crashpad_handler.pdb",
-                     "sugarsubstitute_crashpad_client.dll", "sugarsubstitute_crashpad_client.pdb"):
+                     "sugarsubstitute_crashpad_client.dll", "sugarsubstitute_crashpad_client.pdb",
+                     "crashpad_wer.dll", "crashpad_wer.pdb"):
             (self.output / name).write_bytes(b"fake-compiler-output")
         instances = [{"installationPath": str(build_native.VS),
                       "catalog": {"productDisplayVersion": "17.13.6"}}]
@@ -85,7 +86,7 @@ class BuildTests(unittest.TestCase):
         receipt = json.loads((self.root / "build-receipt.json").read_text())
         self.assertEqual(receipt["source_inventory_before_sha256"], receipt["source_inventory_after_sha256"])
         self.assertFalse(receipt["runtime_executed"])
-        self.assertEqual(len(receipt["files"]), 4)
+        self.assertEqual(len(receipt["files"]), 6)
         self.assertEqual(self.runner.call_count, 2)
 
     def test_selected_parser_targets_require_all_actual_outputs(self):
@@ -107,7 +108,7 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(receipt["parser_tests_executed"])
         self.assertFalse(receipt["runtime_executed"])
         self.assertEqual(len(receipt["parser_test_files"]), 4)
-        self.assertEqual(len(receipt["files"]), 4)
+        self.assertEqual(len(receipt["files"]), 6)
         self.assertEqual(self.runner.call_count, 2)
 
     def test_arbitrary_d_source_is_rejected_before_native_build(self):

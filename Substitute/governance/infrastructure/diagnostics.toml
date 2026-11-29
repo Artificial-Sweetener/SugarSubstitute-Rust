@@ -646,7 +646,7 @@ rationale = "The package CLI reports its producing-platform and completed assemb
 [[records]]
 path = "installer/package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:cc8c9f289243120938b81fef2fe0cb19c0846bf87b1b858a9012a4d07d93d0c9"
+source_sha256 = "sha256:1e052af853fed928a6ef0702e1acb9639f1bcbead74a59e413d0ff8ef8046c5f"
 disposition = "fixture"
 rationale = "Packaging CLI tests inspect captured stderr to verify invalid invocation rejection."
 
@@ -737,7 +737,7 @@ rationale = "The worker type-check command reports TypeScript compiler diagnosti
 [[records]]
 path = "tools/crashpad/build_native.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:37399c2f01738cfdf9dbc0ccf5a11ce66cbec0c1e85ec9c61e824f8293464106"
+source_sha256 = "sha256:b0bc49352633b1b42733498cb3ee8cd97a1826bb94bb7cc9693db30ff1cf87ee"
 disposition = "developer"
 rationale = "The selected native build redirects each compiler command's stdout and stderr into its explicit per-step build artifact log."
 
@@ -1037,7 +1037,7 @@ rationale = "Capture only isolated formatter output to prove the relayed zoom re
 [[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b0d7864db07cfd86dd0259ded68ecab9c18d7c1838e20b3e46178b3c555c02e3"
+source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 

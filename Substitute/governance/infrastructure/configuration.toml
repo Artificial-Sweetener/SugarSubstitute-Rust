@@ -170,7 +170,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:85f2cbcc1608f52e007d59daec81cd77fc3b494982fc0489ad666b4e864b74d5"
+source_sha256 = "sha256:5d4d43b52a7f58739d266d155ec71b12294bdcf3cfdecdc45f0386e0c5f32ba0"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -435,7 +435,7 @@ rationale = "Comfy Desktop provisioning settings port supplies only its supporte
 [[records]]
 path = "native/crashpad/capture_bridge.cc"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:dc5a967e7984799f8ebd81a046ed3f0753d3d2756baf4be559d9a71473762752"
+source_sha256 = "sha256:ae71e50a23b7df00382a1bd854dcdad67d98f52ea06630e362fa62b566ee6c68"
 capabilities = ["external"]
 rationale = "Crashpad owns native capture database settings. Upload enablement remains its private API and is unrelated to persisted desktop startup choices."
 
@@ -505,14 +505,14 @@ rationale = "Verification reads whether its workflow declared a hosted CI runner
 [[records]]
 path = "tools/xtask/src/configuration/access.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:1af8a916add1f6ab4621c30667de6974c49e50c1df81b496897698b574df5013"
+source_sha256 = "sha256:da3ed255112b10ea04f587be0474c12bf9463f8d2473b5e8c63a7e0de5acb00e"
 capabilities = ["document"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
 [[records]]
 path = "tools/xtask/src/configuration/tests.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:92b3926db8b33615fec62f9880d205cbb151fa5406127072ea505108872675c0"
+source_sha256 = "sha256:a71d214ddaaebf06a129b2a88f363080c88226b230456f8666d47e72b1e71d51"
 capabilities = ["document"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
@@ -561,7 +561,7 @@ rationale = "Build-time Cargo OUT_DIR selects the generated immutable diagnostic
 [[records]]
 path = "crates/sugarsubstitute/src/setup/worker/downloads/native_tests/fixture.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:70798bff09329878704cc5e5db6ff6182c9741974ba50c1686387182f0d6077a"
+source_sha256 = "sha256:10b005953971cf70c1aefff476d70a00a38674ece2a7040b66c56be9f7a065aa"
 capabilities = ["environment"]
 rationale = "Native junction qualification selects the Windows system command from SystemRoot and supplies isolated per-child fixture paths. It creates no product settings or application configuration defaults."
 
@@ -638,7 +638,7 @@ rationale = "Release packaging consumes explicit CLI image, component, runtime a
 [[records]]
 path = "installer/package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:cc8c9f289243120938b81fef2fe0cb19c0846bf87b1b858a9012a4d07d93d0c9"
+source_sha256 = "sha256:1e052af853fed928a6ef0702e1acb9639f1bcbead74a59e413d0ff8ef8046c5f"
 capabilities = ["environment"]
 rationale = "Packaging tests construct a child environment for their isolated worker-build fixture and verify actual producing declarations."
 
@@ -722,7 +722,7 @@ rationale = "Type qualification selects the explicit worker build receipt and ch
 [[records]]
 path = "tools/crashpad/build_native.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:37399c2f01738cfdf9dbc0ccf5a11ce66cbec0c1e85ec9c61e824f8293464106"
+source_sha256 = "sha256:b0bc49352633b1b42733498cb3ee8cd97a1826bb94bb7cc9693db30ff1cf87ee"
 capabilities = ["environment", "external"]
 rationale = "Native capture build tooling consumes the selected Visual Studio environment and confines child temporary and bytecode outputs to its explicit artifact location."
 
@@ -736,7 +736,7 @@ rationale = "Reviewed source-derivative preparation embeds explicit selected-too
 [[records]]
 path = "tools/local_k1/provision_release.ps1"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:20bcdc0bbbbe472c3cdddb7efb2fb9eef0f3ffb297af36c28c8789adb9488b64"
+source_sha256 = "sha256:74ef74c92af7c71308f3ebc53d0edf57d4b87ff62029a4b491957033dcc47bb0"
 capabilities = ["environment"]
 rationale = "Local release provisioning selects and restores its tooling temporary directories around an explicit protected package operation."
 
@@ -764,7 +764,7 @@ rationale = "Build-derivation tests select an owned temporary root and exercise 
 [[records]]
 path = "tools/local_k1/test_provision_release.ps1"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:e395015709573dbd09e8a93a7fa0ceb5ce758f1ea182c05b04374b121bb32a3a"
+source_sha256 = "sha256:e5e5d2b2893c595994119cc965f932ba8523e29b6cb5dd0ebaf8612efcd02e13"
 capabilities = ["environment"]
 rationale = "Provisioning-harness tests isolate and restore their temporary environment while exercising public local fixtures."
 
@@ -988,7 +988,7 @@ rationale = "Names an unused generation's installation-owned configuration docum
 [[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b0d7864db07cfd86dd0259ded68ecab9c18d7c1838e20b3e46178b3c555c02e3"
+source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
 capabilities = ["arguments", "environment", "external"]
 rationale = "Release tooling: its arguments name the build inputs, RELEASE_MANIFEST_KEY carries the release manifest private key from the release environment, and it runs the repository's manifest producer under the named Python; not product settings."
 
@@ -1009,7 +1009,7 @@ rationale = "Release tooling: its generate command names the two new key files t
 [[records]]
 path = "installer/release/release-signature.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:2996f4c014224c62950d4d8aff9416651098d18207f4b8d3edf5eb9c219eee25"
+source_sha256 = "sha256:7f532b8e9dd56a00574adf4f38c0919511e8a6c5724915e83e69bcd08676308b"
 capabilities = ["environment"]
 rationale = "The real manifest producer test runs the Python named by SUBSTITUTE_TEST_PYTHON, as the other installer tests do; not product settings."
 
@@ -1033,3 +1033,10 @@ owner = "sugarsubstitute-xtask"
 source_sha256 = "sha256:8d3363d646134cda4246f27037e9fd18a6ede23d3c7a08ea0069ebe19f5ade7e"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
+
+[[records]]
+path = "crates/sugarsubstitute-crash/src/native/wer_registration.rs"
+owner = "sugarsubstitute-crash"
+source_sha256 = "sha256:06069b50df81f9c7ebca175d442862f2f95fbfa00f51e1db659a316abc864c3d"
+capabilities = ["registration"]
+rationale = "List crashpad's Windows Error Reporting helper for the running release under the per-user RuntimeExceptionHelperModules key, so a fail-fast exit is captured, and remove only this installation's entries for its other releases. It stores no product settings and reads no other application's entries."

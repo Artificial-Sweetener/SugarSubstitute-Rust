@@ -14,7 +14,7 @@ if (Test-Path -LiteralPath $root) { throw 'Fixture root must be fresh.' }
 [IO.Directory]::CreateDirectory($root) | Out-Null
 $temporary=Join-Path $root 'temp';[IO.Directory]::CreateDirectory($temporary) | Out-Null
 $sources=@()
-for ($index=0;$index -lt 6;$index++) {
+for ($index=0;$index -lt 8;$index++) {
     $source=Join-Path $root "source$index.bin"
     [IO.File]::WriteAllBytes($source,[Text.Encoding]::UTF8.GetBytes("actual public input $index"))
     $sources+=,$source
@@ -22,16 +22,16 @@ for ($index=0;$index -lt 6;$index++) {
 $release=Join-Path $root 'installed'
 $result=& (Join-Path $PSScriptRoot 'provision_release.ps1') -ReleaseRoot $release -TemporaryRoot $temporary `
     -HostImage 'fixture.exe' -HostExecutable $sources[0] -HostPdb $sources[1] -ClientDll $sources[2] `
-    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5]
-if ($result.files -ne 6) { throw 'Actual copy count.' }
+    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -WerDll $sources[6] -WerPdb $sources[7]
+if ($result.files -ne 8) { throw 'Actual copy count.' }
 $contract = Join-Path $root 'sugarsubstitute-application.json'
 $contractBytes = [Text.Encoding]::UTF8.GetBytes('{"schema_version":1,"installed_launch_protocols":[1]}')
 [IO.File]::WriteAllBytes($contract, $contractBytes)
 $declaredRelease = Join-Path $root 'declared'
 $declared = & (Join-Path $PSScriptRoot 'provision_release.ps1') -ReleaseRoot $declaredRelease -TemporaryRoot $temporary `
     -HostImage 'fixture.exe' -HostExecutable $sources[0] -HostPdb $sources[1] -ClientDll $sources[2] `
-    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -ApplicationContract $contract
-if ($declared.files -ne 7 -or [Convert]::ToHexString([IO.File]::ReadAllBytes((Join-Path $declaredRelease 'sugarsubstitute-application.json'))) -cne [Convert]::ToHexString($contractBytes)) {
+    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -WerDll $sources[6] -WerPdb $sources[7] -ApplicationContract $contract
+if ($declared.files -ne 9 -or [Convert]::ToHexString([IO.File]::ReadAllBytes((Join-Path $declaredRelease 'sugarsubstitute-application.json'))) -cne [Convert]::ToHexString($contractBytes)) {
     throw 'Producing application declaration was not preserved exactly.'
 }
 $oversized = Join-Path $root 'oversized.json'
@@ -41,7 +41,7 @@ $oversizedRejected = $false
 try {
     & (Join-Path $PSScriptRoot 'provision_release.ps1') -ReleaseRoot $rejectedRoot -TemporaryRoot $temporary `
         -HostImage 'fixture.exe' -HostExecutable $sources[0] -HostPdb $sources[1] -ClientDll $sources[2] `
-        -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -ApplicationContract $oversized | Out-Null
+        -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -WerDll $sources[6] -WerPdb $sources[7] -ApplicationContract $oversized | Out-Null
 } catch { $oversizedRejected = $_.Exception.Message -like '*contract exceeds*' }
 if (-not $oversizedRejected -or (Test-Path -LiteralPath $rejectedRoot)) { throw 'Oversized declaration reached publication.' }
 $pairedRelease = Join-Path $root 'paired'
@@ -55,13 +55,13 @@ $updaterContract = Join-Path $root 'sugarsubstitute-updater.json'
 $pairedArguments = @{
     ReleaseRoot=$pairedRelease; TemporaryRoot=$temporary; HostImage='fixture.exe';
     HostExecutable=$sources[0]; HostPdb=$sources[1]; ClientDll=$sources[2]; ClientPdb=$sources[3];
-    HandlerExecutable=$sources[4]; HandlerPdb=$sources[5]; ApplicationContract=$contract;
+    HandlerExecutable=$sources[4]; HandlerPdb=$sources[5]; WerDll=$sources[6]; WerPdb=$sources[7]; ApplicationContract=$contract;
     LauncherExecutable=$sources[0]; LauncherPdb=$sources[1]; LauncherContract=$launcherContract;
     InstallationActivationContract=$activationContract;
     UpdaterExecutable=$sources[0]; UpdaterPdb=$sources[1]; UpdaterContract=$updaterContract
 }
 $paired = & (Join-Path $PSScriptRoot 'provision_release.ps1') @pairedArguments
-if ($paired.files -ne 14) { throw 'Paired release copy count.' }
+if ($paired.files -ne 16) { throw 'Paired release copy count.' }
 foreach ($item in @(
     @('sugarsubstitute-launcher.exe', $sources[0]),
     @('sugarsubstitute_launcher.pdb', $sources[1]),
@@ -120,7 +120,7 @@ public static class ReleaseSecurityObservation {
 '@
 $expected=[Security.AccessControl.RawSecurityDescriptor]::new((New-ReleaseDescriptor),0)
 $labels=@('fixture.exe','fixture.pdb','sugarsubstitute_crashpad_client.dll',
-    'sugarsubstitute_crashpad_client.pdb','crashpad_handler.exe','crashpad_handler.pdb')
+    'sugarsubstitute_crashpad_client.pdb','crashpad_handler.exe','crashpad_handler.pdb','crashpad_wer.dll','crashpad_wer.pdb')
 $checked=0
 foreach ($path in @($release)+@($labels | ForEach-Object { Join-Path $release $_ })+@($declaredRelease,(Join-Path $declaredRelease 'sugarsubstitute-application.json'))+@($pairedRelease)+@('sugarsubstitute-launcher.exe','sugarsubstitute_launcher.pdb','sugarsubstitute-launcher.json','sugarsubstitute-installation-activation.json','sugarsubstitute-updater.exe','sugarsubstitute_updater.pdb','sugarsubstitute-updater.json' | ForEach-Object { Join-Path $pairedRelease $_ })) {
     $pin=$null;$cause=$null
@@ -144,14 +144,14 @@ foreach ($path in @($release)+@($labels | ForEach-Object { Join-Path $release $_
     finally { $cause=Invoke-ToolCleanup $cause @({ if ($null -ne $pin) { [LocalK1PrivateFiles]::Close($pin) } }) }
     if ($null -ne $cause) { throw $cause }
 }
-for ($index=0;$index -lt 6;$index++) {
+for ($index=0;$index -lt 8;$index++) {
     if ([Convert]::ToHexString([IO.File]::ReadAllBytes($sources[$index])) -cne
         [Convert]::ToHexString([IO.File]::ReadAllBytes((Join-Path $release $labels[$index])))) { throw 'Copied bytes changed.' }
 }
 $rejected=$false
 try { & (Join-Path $PSScriptRoot 'provision_release.ps1') -ReleaseRoot $release -TemporaryRoot $temporary `
     -HostImage 'fixture.exe' -HostExecutable $sources[0] -HostPdb $sources[1] -ClientDll $sources[2] `
-    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] | Out-Null }
+    -ClientPdb $sources[3] -HandlerExecutable $sources[4] -HandlerPdb $sources[5] -WerDll $sources[6] -WerPdb $sources[7] | Out-Null }
 catch { $rejected=$_.Exception.Message -like '*already exists*' }
 if (-not $rejected) { throw 'Existing root was not rejected.' }
 [pscustomobject]@{protected_native_objects=$checked;exact_copies=6;application_contract_exact_copy=$true;launcher_exact_copies=3;installation_activation_exact_copy=$true;updater_exact_copies=3;incomplete_updater_rejected=$true;incomplete_launcher_rejected=$true;oversized_contract_rejected=$true;existing_root_rejected=$true;private_key_effects=0}

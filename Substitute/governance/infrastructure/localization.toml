@@ -90,7 +90,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/bridge.rs"
-source_sha256 = "sha256:6e95604391c021dae87338e380ad4d6fb4848c99defdcf644e1772bf930c3a3f"
+source_sha256 = "sha256:3bd1347ba949ca8bdf894c0fcbb43b492a1efffd35dede8f1db865f22e96878d"
 kind = "native"
 rationale = "Fixed native ABI symbol lookup for Exact v1 ABI; a process-lifetime pin precedes every possible callback installation.. Symbol names and native failure causes are technical/diagnostic identities; no product corpus or locale selection is created."
 

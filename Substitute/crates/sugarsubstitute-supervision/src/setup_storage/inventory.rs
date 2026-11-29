@@ -115,6 +115,7 @@ fn require_application(manifest: &sugarsubstitute_update::package::Manifest) -> 
         "app/sugarsubstitute-release-v1.sig",
         "app/crashpad_handler.exe",
         "app/sugarsubstitute_crashpad_client.dll",
+        "app/crashpad_wer.dll",
         "worker/package.json",
         "worker/out/main/index.cjs",
         crate::pack_install::SUGARCUBES_PACKAGE_ARCHIVE,
@@ -162,6 +163,7 @@ pub(super) fn is_diagnostic_file(relative: &str) -> bool {
             | "sugarsubstitute_updater.pdb"
             | "crashpad_handler.pdb"
             | "sugarsubstitute_crashpad_client.pdb"
+            | "crashpad_wer.pdb"
     )
 }
 
