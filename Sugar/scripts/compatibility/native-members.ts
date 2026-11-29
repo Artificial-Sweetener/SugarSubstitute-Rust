@@ -127,7 +127,7 @@ export function nativeMemberKind(
   }
   if (
     !linkEndpointFields.has(name) &&
-    !['getLink', 'graph', 'subgraph', 'id', 'widgets', 'name'].includes(name)
+    !['getLink', 'graph', 'subgraph', 'id', 'widgets', 'name', 'type', 'class_type'].includes(name)
   )
     return null;
   const value = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
@@ -159,6 +159,15 @@ export function nativeMemberKind(
         owners.includes('ComfyNamedWidget')
       )
         return 'host widget identity';
+      continue;
+    }
+    if (name === 'type' || name === 'class_type') {
+      if (
+        symbol === 'ComfyNode' ||
+        owners.includes('ComfyNode') ||
+        owners.includes('ComfyNodeClassFields')
+      )
+        return 'host node class';
       continue;
     }
     if (name === 'widgets') {

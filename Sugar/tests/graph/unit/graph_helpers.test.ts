@@ -425,3 +425,26 @@ describe('graph helpers', () => {
     ).toBe('Fallback');
   });
 });
+
+test('surface inference skips a blank workflow type and requires one matching class and field', () => {
+  const accesses: string[] = [];
+  const node = {
+    id: 8,
+    widgets: [{ name: 'seed' }],
+    get type() {
+      accesses.push('type');
+      return ' ';
+    },
+    get class_type() {
+      accesses.push('class_type');
+      return ' KSampler ';
+    },
+  };
+  const surface = { controls: [{ symbol: 'sampler', class_type: 'KSampler', input_name: 'seed' }] };
+  expect(buildSurfaceNodesBySymbol({ nodes: [node] }, [8], surface).get('sampler')).toBe(node);
+  expect(accesses).toEqual(['type', 'type', 'class_type', 'class_type', 'class_type']);
+  const conflicting = { id: 9, type: 'KSampler', widgets: [{ name: 'seed' }] };
+  expect(
+    buildSurfaceNodesBySymbol({ nodes: [node, conflicting] }, [8, 9], surface).has('sampler'),
+  ).toBe(false);
+});

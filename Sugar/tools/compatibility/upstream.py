@@ -35,6 +35,8 @@ def frontend_names(entry: str) -> set[str]:
     category, _, value = entry.partition(" ")
     if entry.startswith("host settings operation "):
         return {entry.removeprefix("host settings operation ")}
+    if entry.startswith("host node class "):
+        return {entry.rsplit(" ", 1)[-1], "registerNodeType"}
     if entry == "host widget identity name":
         return {"name", "addCustomWidget"}
     if entry == "host node widget list widgets":
@@ -486,6 +488,10 @@ def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
                             "host widget identity name",
                         }
                         and symbol == "addCustomWidget"
+                    )
+                    or (
+                        entry.startswith("host node class ")
+                        and symbol == "registerNodeType"
                     )
                     or entry.startswith("host settings operation ")
                     or (

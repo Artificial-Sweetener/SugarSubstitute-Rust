@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
 
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyInput, ComfyOutput } from '../types/graph.js';
 
@@ -37,7 +38,7 @@ const NON_RESOURCE_SIGNALS = new Set([
 
 /** Return whether Substitute treats this infrastructure node as hard-hidden. */
 export function isHardHiddenCubeFaceNode(node: ComfyNode): boolean {
-  return HARD_HIDDEN_CLASSES.has(nodeClass(node));
+  return HARD_HIDDEN_CLASSES.has(trimmedComfyClassName(node));
 }
 
 /** Return whether Substitute suppresses the generic activation switch for a worker. */
@@ -48,7 +49,7 @@ export function cubeFaceNodeAllowsActivationControl(node: ComfyNode): boolean {
 
 /** Identify sampler workers consistently for activation and title presentation. */
 export function isCubeFaceSamplerWorker(node: ComfyNode): boolean {
-  if (nodeClass(node) === 'KSampler') return true;
+  if (trimmedComfyClassName(node) === 'KSampler') return true;
   const widgetNames = new Set(
     (comfyNodeWidgets(node) ?? []).map(
       (widget) => comfyWidgetName(widget)?.trim().toLowerCase() ?? '',
@@ -62,7 +63,7 @@ export function inferCubeFaceTransformSignals(node: ComfyNode): ReadonlySet<stri
   if (
     node.isSubgraphNode?.() === true ||
     isHardHiddenCubeFaceNode(node) ||
-    HOST_OWNED_ACTIVATION_CLASSES.has(nodeClass(node))
+    HOST_OWNED_ACTIVATION_CLASSES.has(trimmedComfyClassName(node))
   ) {
     return new Set();
   }
@@ -81,11 +82,6 @@ export function cubeFaceResourcePassThrough(node: ComfyNode): ReadonlySet<string
       .map((slot) => resourceSignal(slotType(slot)))
       .filter((signal): signal is string => signal !== null && inputs.has(signal)),
   );
-}
-
-/** Resolve the stable Comfy class identity used by semantic overrides. */
-function nodeClass(node: ComfyNode): string {
-  return (node.class_type ?? node.type ?? '').trim();
 }
 
 /** Read one dynamic slot type without admitting non-string host values. */

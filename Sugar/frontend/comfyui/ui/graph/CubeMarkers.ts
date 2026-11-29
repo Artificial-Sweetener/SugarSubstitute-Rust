@@ -17,6 +17,7 @@
  * Own SugarCubes marker widget reads and writes.
  */
 
+import { comfyNodeType, hasComfyNodeType } from './ComfyNodeType.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { readWidgetValue, writeWidgetValue } from './Markers.js';
@@ -47,11 +48,14 @@ export const CUBE_MARKER_KINDS: Readonly<Record<string, 'input' | 'output'>> = O
   'SugarCubes.CubeOutput': 'output',
 });
 
-/**
- * Return whether cube marker type.
- */
+/** Resolve the marker role from the workflow type on a live node. */
+export function cubeMarkerKind(node: ComfyNode | null | undefined): 'input' | 'output' | undefined {
+  return hasComfyNodeType(node) ? CUBE_MARKER_KINDS[comfyNodeType(node)] : undefined;
+}
+
+/** Return whether the live node participates as a Cube marker. */
 export function isCubeMarkerType(node: ComfyNode | null | undefined): boolean {
-  return Boolean(node?.type && CUBE_MARKER_KINDS[node.type]);
+  return Boolean(cubeMarkerKind(node));
 }
 
 /**

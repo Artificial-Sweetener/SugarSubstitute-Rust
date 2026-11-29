@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
 
+import { comfyNodeType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -35,7 +36,7 @@ export function buildCubeSurfaceTopologySignature(node: CubeNode): string {
   return JSON.stringify(
     nativeGraphNodes(nativeNodeSubgraph(node)).map((innerNode) => [
       comfyNodeIdText(innerNode),
-      innerNode.type ?? '',
+      comfyNodeType(innerNode) ?? '',
       cubeFaceVisibleWidgets(innerNode)
         .filter((widget) => nativeGraphWidgets(innerNode).includes(widget))
         .map((widget) => comfyWidgetName(widget)),

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { comfyNodeType, registeredComfyClassName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -142,7 +143,7 @@ export class NativeRelationInventory {
             cubeId,
             cubeLabel: root.title ?? 'Cube',
             label,
-            classType: face.class_type ?? face.type ?? '',
+            classType: registeredComfyClassName(face),
             configurationIdentity: configurationIdentity ?? nodeId,
             fields: candidates.map((candidate) => candidate.contract),
             linkable:
@@ -170,7 +171,7 @@ export class NativeRelationInventory {
             ...this.#field(
               nodeId,
               null,
-              root.title ?? root.type ?? 'Node',
+              root.title ?? comfyNodeType(root) ?? 'Node',
               root,
               root,
               widget,

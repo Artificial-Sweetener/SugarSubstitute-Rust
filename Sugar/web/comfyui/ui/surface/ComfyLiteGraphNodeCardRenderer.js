@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
+import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
 import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import { measureCubeFaceNodeBodyHeight } from './CubeFaceNodeMeasurement.js';
 import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.js';
@@ -207,7 +208,7 @@ function hasSubgraphTitleBox(node) {
         button.name === 'enter_subgraph') === true) {
         return true;
     }
-    return typeof node.type === 'string' && SUBGRAPH_TYPE_ID.test(node.type);
+    return SUBGRAPH_TYPE_ID.test(comfyNodeTypeText(node));
 }
 /** Restore the exact title-box method ownership after one projected card draw. */
 function restoreSubgraphTitleBox(node, presentation) {

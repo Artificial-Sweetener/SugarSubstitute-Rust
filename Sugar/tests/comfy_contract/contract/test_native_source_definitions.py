@@ -107,6 +107,12 @@ def test_native_widget_lists_point_to_the_litegraph_registration_method() -> Non
     }
 
 
+def test_native_node_classes_point_to_litegraph_registration() -> None:
+    """Node identity changes identify the native registration method for either host spelling."""
+    for key in ("type", "class_type"):
+        assert frontend_names(f"host node class {key}") == {key, "registerNodeType"}
+
+
 def test_folder_registry_definition_tracks_launch_branches_and_category_entries(
     tmp_path: Path,
 ) -> None:

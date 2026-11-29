@@ -21,7 +21,7 @@ import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { buildLinkIndex, getGraphGroups, getGraphNodes } from './GraphQuery.js';
 import {
-  CUBE_MARKER_KINDS,
+  cubeMarkerKind,
   isCubeMarkerType,
   readCubeMarkerId,
   readCubeMarkerInstanceId,
@@ -308,7 +308,7 @@ export class InstanceBuilder {
       } else if (instanceAliasKey) {
         cubeKey = `cube:${cubeId}${versionKey}:instance-alias:${instanceAliasKey}`;
       }
-      const kind = node.type ? CUBE_MARKER_KINDS[node.type] : undefined;
+      const kind = cubeMarkerKind(node);
       if (!kind) {
         continue;
       }

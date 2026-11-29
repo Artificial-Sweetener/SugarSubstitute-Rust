@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease replaced source controls and native media without changing loader values or serialization. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { NativeWidgetPresentation } from '../../surface/NativeWidgetPresentation.js';
 import { NativeNodeMediaReplacement } from '../../surface/NativeNodeMediaPresentation.js';
@@ -44,7 +45,7 @@ export class InputLoaderPresentation {
         return this.#widgets.lease.reconcile(new Set((comfyNodeWidgets(this.node) ?? []).filter((widget) => this.fields.includes(comfyWidgetName(widget) ?? '') ||
             comfyWidgetName(widget) === 'upload' ||
             widget.type === 'image_upload' ||
-            (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(this.node.type ?? this.node.class_type ?? '') &&
+            (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(comfyWorkflowTypeName(this.node)) &&
                 (comfyWidgetName(widget) === 'simple_syrup_replace_media' ||
                     comfyWidgetName(widget) === 'simple_syrup_add_media')))));
     }

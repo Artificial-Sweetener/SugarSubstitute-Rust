@@ -2,6 +2,11 @@ import {
   parsePrompt
 } from "../chunk-6OBOTKVC.js";
 
+// frontend/comfyui/ui/graph/ComfyNodeType.ts
+function comfyWorkflowNodeType(node) {
+  return node.type ?? node.class_type;
+}
+
 // frontend/comfyui/ui/graph/ComfyNodeWidgets.ts
 function comfyWidgetName(widget) {
   return widget.name;
@@ -36,7 +41,7 @@ function readRegionalPrompts(topology, mask, node) {
         if (seen.has(source)) continue;
         seen.add(source);
         const live = node(source);
-        if ((live?.type ?? live?.class_type) === PROMPT_NODE) {
+        if ((live == null ? void 0 : comfyWorkflowNodeType(live)) === PROMPT_NODE) {
           if (live) prompts.push({ path: source, node: live });
         } else next.push(source);
       }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 const owners = new WeakMap();
@@ -23,7 +24,7 @@ export function observeInputLoaderWidgets(node, loader, changed, report) {
     if (!owner) {
         const subscriptions = new Set(), previous = node.onWidgetChanged, releases = [];
         let intent = null;
-        if (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(node.type ?? node.class_type ?? ''))
+        if (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(comfyWorkflowTypeName(node)))
             for (const [name, action] of [
                 ['simple_syrup_add_media', 'append'],
                 ['simple_syrup_replace_media', 'replace'],

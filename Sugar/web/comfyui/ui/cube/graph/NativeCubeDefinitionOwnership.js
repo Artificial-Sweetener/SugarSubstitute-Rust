@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give each Cube exclusive native definitions so editable values have one instance owner. */
+import { comfyNodeType, setComfyNodeType, removeComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
@@ -48,7 +49,7 @@ export class NativeCubeDefinitionOwnership {
             if (previous) {
                 definition = this.#clone(original, created);
                 const originalSurface = node.properties?.sugarcubes_surface;
-                assignments.push({ node, original, originalType: node.type, originalSurface });
+                assignments.push({ node, original, originalType: comfyNodeType(node), originalSurface });
                 const source = isCubeNode(node)
                     ? { ...node, properties: { ...node.properties }, subgraph: original }
                     : null;
@@ -72,9 +73,9 @@ export class NativeCubeDefinitionOwnership {
                 try {
                     this.#assign(assignment.node, assignment.original);
                     if (assignment.originalType === undefined)
-                        Reflect.deleteProperty(assignment.node, 'type');
+                        removeComfyNodeType(assignment.node);
                     else
-                        assignment.node.type = assignment.originalType;
+                        setComfyNodeType(assignment.node, assignment.originalType);
                     if (assignment.node.properties) {
                         if (assignment.originalSurface === undefined)
                             Reflect.deleteProperty(assignment.node.properties, 'sugarcubes_surface');
@@ -120,7 +121,7 @@ export class NativeCubeDefinitionOwnership {
     /** Rebind native promoted slots after changing the definition while preserving external links. */
     #assign(node, definition) {
         setNativeNodeSubgraph(node, definition);
-        node.type = definition.id;
+        setComfyNodeType(node, definition.id);
         // Comfy publishes promoted binding refresh on SubgraphNode, but keeps slot rebinding internal.
         const rebind = Reflect.get(node, '_internalConfigureAfterSlots');
         if (typeof rebind === 'function')

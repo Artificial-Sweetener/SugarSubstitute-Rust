@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../../types/graph.js';
 import type {
@@ -115,7 +116,7 @@ export class MasonrySearchCorpus implements SearchSurface {
         description: {
           id: card.id,
           name: card.label,
-          type: card.node.type ?? card.node.class_type ?? '',
+          type: comfyWorkflowTypeName(card.node),
           title: card.node.title ?? card.label,
         },
         fields,

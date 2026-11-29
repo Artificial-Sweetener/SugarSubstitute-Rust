@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -168,7 +169,7 @@ export class ComfyInputAssociationGraph {
                 if (!validNodeId(comfyNodeId(node)) ||
                     this.#paths.get(scope.prefix + String(comfyNodeId(node))) !== node)
                     continue;
-                for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
+                for (const loader of this.loaders.all(comfyWorkflowTypeName(node))) {
                     const key = this.key(node, loader.field);
                     this.#fields.set(key, { key, node, loader });
                 }
@@ -207,11 +208,11 @@ export class ComfyInputAssociationGraph {
                 if (!kind)
                     continue;
                 if (kind === 'image' &&
-                    !isContextImageInput(node.type ?? node.class_type ?? '', node.inputs?.[target.inputSlot]?.name ?? ''))
+                    !isContextImageInput(comfyWorkflowTypeName(node), node.inputs?.[target.inputSlot]?.name ?? ''))
                     continue;
                 const endpoints = source && outputKind === kind
                     ? this.loaders
-                        .all(source.type ?? source.class_type ?? '')
+                        .all(comfyWorkflowTypeName(source))
                         .filter((loader) => endpointKind(source, loader) === kind)
                         .map((loader) => this.key(source, loader.field))
                         .filter((key) => this.#fields.has(key))
@@ -225,7 +226,7 @@ export class ComfyInputAssociationGraph {
             }
         }
         return {
-            endpoints: nodes.flatMap((node) => this.loaders.all(node.type ?? node.class_type ?? '').flatMap((loader) => {
+            endpoints: nodes.flatMap((node) => this.loaders.all(comfyWorkflowTypeName(node)).flatMap((loader) => {
                 const key = this.key(node, loader.field);
                 return this.#fields.has(key)
                     ? [

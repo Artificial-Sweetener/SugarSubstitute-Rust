@@ -34,6 +34,7 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
     'link endpoint': 'link',
     'graph hook': 'graph',
     'node identity': 'node',
+    'node class': 'node',
     'node widget list': 'node',
     'widget identity': 'widget',
     'node attachment': 'node',
@@ -59,7 +60,7 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
   for (const entries of Object.values(inventory)) {
     for (const expression of entries) {
       const classified =
-        /^host (UI registry|settings operation|link endpoint|graph hook|node identity|node widget list|widget identity|node attachment|editor canvas) (\w+)$/.exec(
+        /^host (UI registry|settings operation|link endpoint|graph hook|node identity|node class|node widget list|widget identity|node attachment|editor canvas) (\w+)$/.exec(
           expression,
         );
       if (classified) {

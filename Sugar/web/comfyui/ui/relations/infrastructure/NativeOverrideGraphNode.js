@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { isRecord } from '../../types/common.js';
 const constructors = new WeakMap();
 const OVERRIDE_NODE_TYPE = 'SugarCubes/GlobalOverrides';
@@ -53,7 +54,7 @@ function overrideConstructor(runtime) {
         /** Keep every native instance virtual and singular, including host duplication attempts. */
         constructor() {
             super('Global Overrides');
-            this.type = OVERRIDE_NODE_TYPE;
+            setComfyNodeType(this, OVERRIDE_NODE_TYPE);
             this.isVirtualNode = true;
             this.sugarcubesPresentationOnly = true;
             this.inputs = [];

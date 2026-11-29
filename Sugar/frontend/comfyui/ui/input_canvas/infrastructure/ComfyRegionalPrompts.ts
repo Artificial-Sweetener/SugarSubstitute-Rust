@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Find the multiline prompts that condition a regional mask loader's consumers. */
+import { comfyWorkflowNodeType } from '../../graph/ComfyNodeType.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { parsePrompt } from '../../../../sugarprompt/core/src/index.js';
 import type { ComfyNode, ComfyWidget } from '../../types/graph.js';
@@ -54,7 +55,7 @@ export function readRegionalPrompts(
         if (seen.has(source)) continue;
         seen.add(source);
         const live = node(source);
-        if ((live?.type ?? live?.class_type) === PROMPT_NODE) {
+        if ((live == null ? undefined : comfyWorkflowNodeType(live)) === PROMPT_NODE) {
           if (live) prompts.push({ path: source, node: live });
         } else next.push(source);
       }

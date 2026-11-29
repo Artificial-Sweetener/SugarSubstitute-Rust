@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -126,7 +127,7 @@ function graphNodes(node: ComfyNode): ReadonlyMap<string, ComfyNode> {
 
 /** Match the encoder by its registered class, never by a title a person can rename. */
 function isPromptControlEncoder(node: ComfyNode): boolean {
-  const type = (node.class_type ?? node.type ?? '').trim();
+  const type = trimmedComfyClassName(node);
   return (
     ENCODER_CLASSES.has(type) || ENCODER_CLASS_PREFIXES.some((prefix) => type.startsWith(prefix))
   );

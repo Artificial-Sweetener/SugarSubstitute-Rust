@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
+import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -101,11 +102,11 @@ export class NativeSubgraphBoundaryResolver {
   /** Preserve leaf field contracts when a native subgraph renames its promoted widget. */
   resolveWidgetOrigins(node: ComfyNode, name: string): NativeWidgetOrigin[] {
     if (!isTraversableSubgraphNode(node)) {
-      return [{ classType: typeof node.type === 'string' ? node.type : '', inputName: name }];
+      return [{ classType: comfyNodeTypeText(node), inputName: name }];
     }
     const origins = this.resolveWidgetTargets(node, name).map(
       ({ node: leaf, inputSlot, inputName }) => ({
-        classType: typeof leaf.type === 'string' ? leaf.type : '',
+        classType: comfyNodeTypeText(leaf),
         inputName: leaf.inputs?.[inputSlot]?.widget?.name ?? inputName,
       }),
     );

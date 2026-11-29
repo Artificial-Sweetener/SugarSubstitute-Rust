@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve semantic title icons for shared projected cards without altering node state. */
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { cubeFacePromptRole, findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { isCubeFaceSamplerWorker } from './CubeFaceNodeSemantics.js';
@@ -38,7 +39,7 @@ const modelClasses = new Set([
 export function resolveNodeCardIcon(node) {
     if (findCubeFacePromptWidget(node))
         return cubeFacePromptRole(node) === 'negative' ? 'eraser' : 'edit';
-    const classType = (node.class_type ?? node.type ?? '').trim();
+    const classType = trimmedComfyClassName(node);
     const explicit = Object.hasOwn(classIcons, classType) ? classIcons[classType] : undefined;
     if (explicit)
         return explicit;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
+import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
 import { comfyWidgetName, optionalComfyWidgetName, checkedComfyNodeWidgets, } from './ComfyNodeWidgets.js';
 import { comfyNodeIdText, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { cloneWidgetValue, isSerializedWidget, readCurrentWidgetValue, } from './WidgetValueSerialization.js';
@@ -32,11 +33,11 @@ export function rebindSubgraphWidgetValues(subgraph, createNode, options = { una
         if (!Array.isArray(node?.widgets_values)) {
             continue;
         }
-        const liveNode = createNode(node.type || node.class_type);
+        const liveNode = createNode(firstNonemptyComfyNodeType(node));
         if (!liveNode) {
             if (options.unavailableNode === 'preserve')
                 continue;
-            throw new Error(`Node type '${node.type || node.class_type}' is unavailable.`);
+            throw new Error(`Node type '${firstNonemptyComfyNodeType(node)}' is unavailable.`);
         }
         const liveWidgets = checkedComfyNodeWidgets(liveNode);
         const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set();

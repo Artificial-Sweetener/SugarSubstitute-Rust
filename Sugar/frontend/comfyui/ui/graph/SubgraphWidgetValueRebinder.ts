@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
+import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
 import {
   comfyWidgetName,
   optionalComfyWidgetName,
@@ -66,10 +67,10 @@ export function rebindSubgraphWidgetValues(
     if (!Array.isArray(node?.widgets_values)) {
       continue;
     }
-    const liveNode = createNode(node.type || node.class_type);
+    const liveNode = createNode(firstNonemptyComfyNodeType(node));
     if (!liveNode) {
       if (options.unavailableNode === 'preserve') continue;
-      throw new Error(`Node type '${node.type || node.class_type}' is unavailable.`);
+      throw new Error(`Node type '${firstNonemptyComfyNodeType(node)}' is unavailable.`);
     }
     const liveWidgets = checkedComfyNodeWidgets(liveNode);
     const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set<string>();

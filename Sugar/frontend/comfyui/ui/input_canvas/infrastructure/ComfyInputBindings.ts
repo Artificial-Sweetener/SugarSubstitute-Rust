@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Retain one source-state owner per upload field per live node independently of masonry and renderer mount lifetimes. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../../types/graph.js';
 import type { InputLoader } from '../domain/InputLoader.js';
@@ -76,7 +77,7 @@ export class ComfyInputBindings {
     seen.add(node);
     if (hasNativeNodeSubgraph(node))
       for (const child of getGraphNodes(nativeNodeSubgraph(node))) this.#loaded(child, seen);
-    for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
+    for (const loader of this.loaders.all(comfyWorkflowTypeName(node))) {
       if (isComfyInputSourceLinked(node, loader.field)) continue;
       try {
         this.get(node, loader);

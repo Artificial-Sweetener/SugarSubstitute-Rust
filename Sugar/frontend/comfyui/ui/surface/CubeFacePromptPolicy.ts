@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
+import { comfyNodeType, comfyNodeClassType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
@@ -62,7 +63,7 @@ function hasPromptEvidence(node: ComfyNode, widget: ComfyWidget): boolean {
 /** Resolve a semantic prompt role from authored labels before following graph conditioning flow. */
 function promptRoleFor(node: ComfyNode, widget: ComfyWidget): PromptRole | null {
   const evidence = tokens(
-    `${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${comfyWidgetName(widget)}`,
+    `${node.title ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
   );
   return roleFromTokens(evidence) ?? resolveDownstreamPromptRole(node);
 }
@@ -70,7 +71,7 @@ function promptRoleFor(node: ComfyNode, widget: ComfyWidget): PromptRole | null 
 /** Return whether a card's authored labels identify it as a generic prompt editor. */
 function hasPromptToken(node: ComfyNode, widget: ComfyWidget): boolean {
   return tokens(
-    `${node.title ?? ''} ${node.type ?? ''} ${node.class_type ?? ''} ${comfyWidgetName(widget)}`,
+    `${node.title ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
   ).has('prompt');
 }
 

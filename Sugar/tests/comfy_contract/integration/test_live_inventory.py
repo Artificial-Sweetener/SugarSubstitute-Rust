@@ -262,7 +262,10 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "const view = { widgets: [] }; view.widgets;\n"
         "interface ComfyWidget { name: string }; declare const field: ComfyWidget;\n"
         "read(field, 'name'); const { name: label } = field;\n"
-        "const same = {name: 'domain label'}; read(same, 'name');\n",
+        "const same = {name: 'domain label'}; read(same, 'name');\n"
+        "interface ComfyNode {type?: string; class_type?: string}\n"
+        "const { type: graphType } = wrapper; read(wrapper, 'class_type');\n"
+        "const port = {type: 'IMAGE'}; read(port, 'type');\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -331,6 +334,11 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         for item in json.loads(result)
         if item["kind"] == "host widget identity"
     } == {67}
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] == "host node class"
+    } == {(70, "type"), (70, "class_type")}
     assert {
         (item["line"], item["assumption"])
         for item in json.loads(result)

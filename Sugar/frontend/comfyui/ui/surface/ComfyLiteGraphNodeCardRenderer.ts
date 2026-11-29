@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 
+import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
 import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeCardMount, NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
@@ -305,7 +306,7 @@ function hasSubgraphTitleBox(node: LegacyPresentationNode): boolean {
   ) {
     return true;
   }
-  return typeof node.type === 'string' && SUBGRAPH_TYPE_ID.test(node.type);
+  return SUBGRAPH_TYPE_ID.test(comfyNodeTypeText(node));
 }
 
 /** Restore the exact title-box method ownership after one projected card draw. */

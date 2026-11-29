@@ -16,6 +16,7 @@
 /**
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
+import { surfaceComfyNodeClass } from './ComfyNodeType.js';
 import { optionalComfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from './ComfyNodeWidgets.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
@@ -26,18 +27,6 @@ function readNodeSymbol(node) {
     return typeof node?.properties?.sugarcubes_symbol === 'string'
         ? node.properties.sugarcubes_symbol.trim()
         : '';
-}
-/**
- * Return the node class type used by surface control metadata.
- */
-function readNodeClassType(node) {
-    if (typeof node?.type === 'string' && node.type.trim()) {
-        return node.type.trim();
-    }
-    if (typeof node?.class_type === 'string' && node.class_type.trim()) {
-        return node.class_type.trim();
-    }
-    return '';
 }
 /**
  * Read a normalized string field from a surface control.
@@ -88,7 +77,7 @@ function nodeMatchesControlClass(node, controls) {
     if (!classTypes.size) {
         return true;
     }
-    return classTypes.has(readNodeClassType(node));
+    return classTypes.has(surfaceComfyNodeClass(node));
 }
 /**
  * Return whether a node exposes all inputs for one surface-control owner.

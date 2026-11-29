@@ -19,7 +19,7 @@
 import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { buildLinkIndex, getGraphGroups, getGraphNodes } from './GraphQuery.js';
-import { CUBE_MARKER_KINDS, isCubeMarkerType, readCubeMarkerId, readCubeMarkerInstanceId, readCubeMarkerInstanceAlias, readCubeMarkerDefaultAlias, readCubeMarkerRevisionRef, readCubeMarkerVersion, } from './CubeMarkers.js';
+import { cubeMarkerKind, isCubeMarkerType, readCubeMarkerId, readCubeMarkerInstanceId, readCubeMarkerInstanceAlias, readCubeMarkerDefaultAlias, readCubeMarkerRevisionRef, readCubeMarkerVersion, } from './CubeMarkers.js';
 import { buildCubeDefinitionKey, normalizeCubeVersion } from '../core/CubeDefinitionKey.js';
 import { getGroupSugarcubes } from './GroupMetadata.js';
 function defaultInstanceIdFactory() {
@@ -232,7 +232,7 @@ export class InstanceBuilder {
             else if (instanceAliasKey) {
                 cubeKey = `cube:${cubeId}${versionKey}:instance-alias:${instanceAliasKey}`;
             }
-            const kind = node.type ? CUBE_MARKER_KINDS[node.type] : undefined;
+            const kind = cubeMarkerKind(node);
             if (!kind) {
                 continue;
             }

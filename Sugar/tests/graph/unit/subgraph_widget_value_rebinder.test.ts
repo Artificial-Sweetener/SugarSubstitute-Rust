@@ -506,3 +506,17 @@ describe('subgraph widget value rebinding', () => {
     expect(subgraph.nodes[0].widgets_values).toEqual(['saved-value']);
   });
 });
+
+test('widget rebinding uses the registered class for an empty workflow type and names it on failure', () => {
+  const node = { id: 7, type: '', class_type: 'HistoricalLoader', widgets_values: ['original'] };
+  const requested: (string | undefined)[] = [];
+  const missing = (type: string | undefined) => {
+    requested.push(type);
+    return null;
+  };
+  expect(() => rebindSubgraphWidgetValues({ nodes: [node] }, missing)).toThrow(
+    "Node type 'HistoricalLoader' is unavailable.",
+  );
+  expect(requested).toEqual(['HistoricalLoader']);
+  expect(node.widgets_values).toEqual(['original']);
+});

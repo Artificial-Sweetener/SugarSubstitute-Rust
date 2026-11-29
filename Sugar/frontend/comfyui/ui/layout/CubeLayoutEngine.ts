@@ -19,7 +19,7 @@
 
 import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
 import { optionalComfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { CUBE_MARKER_KINDS } from '../graph/CubeMarkers.js';
+import { cubeMarkerKind } from '../graph/CubeMarkers.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { RectBounds, Vec2 } from '../types/common.js';
@@ -113,10 +113,6 @@ function resolveEntry(
   return (order || []).find((entry) => entry?.instanceId === id) || null;
 }
 
-function markerKind(node: ComfyNode | null | undefined): 'input' | 'output' | 'inherit' | '' {
-  return node?.type ? CUBE_MARKER_KINDS[node.type] || '' : '';
-}
-
 function addDirectedEdge(
   outgoing: Map<string, Set<string>>,
   incoming: Map<string, Set<string>>,
@@ -163,10 +159,10 @@ function buildEdgeIndex({
       const targetMarker = targetInstance.markers?.find(
         (marker) => String(optionalComfyNodeId(marker)) === String(targetId),
       );
-      if (!originMarker || !targetMarker || markerKind(originMarker) !== 'output') {
+      if (!originMarker || !targetMarker || cubeMarkerKind(originMarker) !== 'output') {
         continue;
       }
-      const targetKind = markerKind(targetMarker);
+      const targetKind: string = cubeMarkerKind(targetMarker) || '';
       if (targetKind !== 'input' && targetKind !== 'inherit') {
         continue;
       }

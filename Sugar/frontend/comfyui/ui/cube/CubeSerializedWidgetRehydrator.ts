@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rehydrate saved Cube widgets before Comfy applies positional values. */
 
+import { comfyWorkflowNodeType } from '../graph/ComfyNodeType.js';
 import { isCubeKind } from './CubeKind.js';
 import { rebindSubgraphWidgetValues } from '../graph/SubgraphWidgetValueRebinder.js';
 import { isRecord } from '../types/common.js';
@@ -84,7 +85,7 @@ export class CubeSerializedWidgetRehydrator {
         {
           unavailableNode: 'preserve',
           historicalWidgetNames: (node) =>
-            historicalWidgetNames.get(readString(node.type ?? node.class_type)) ?? null,
+            historicalWidgetNames.get(readString(comfyWorkflowNodeType(node))) ?? null,
           unidentifiedValues: 'discard',
           ownedValue: this.#ownedValue,
         },

@@ -1,4 +1,4 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity"]
+protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -12,6 +12,13 @@ review_new_prefixes = [
 [prestartup_file_loads]
 "prestartup_script.py" = ["sugarcubes/backend/pack_install/__init__.py", "load_model_roots.py"]
 "load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
+
+[[interaction]]
+name = "Resolve native workflow types and registered node classes"
+owner = "frontend/comfyui/ui/graph/ComfyNodeType.ts"
+dependencies = ["host node class type", "host node class class_type", "typed host member ComfyNode.type", "typed host member ComfyNode.class_type"]
+behavior = "Input loaders and search prefer the workflow type and retain an explicit empty value. Card icons and prompt controls prefer the registered class and trim the selected string. Node creation falls back for an empty workflow type. Surface inference skips blank and whitespace-only candidates. Preserve raw type writes and deletion during failed definition assignment."
+fixtures = ["tests/surface/unit/masonry_node_icon_policy.test.ts::native card icons prefer the registered class, retain blank overrides and trim recognized names", "tests/input_canvas/integration/loaded_source_bindings.test.ts::loaded source bindings prefer the workflow type and fall back to a registered class only when absent", "tests/graph/unit/graph_helpers.test.ts::surface inference skips a blank workflow type and requires one matching class and field", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::widget rebinding uses the registered class for an empty workflow type and names it on failure", "tests/cube/unit/native_cube_definition_ownership.test.ts::restores earlier assignments when a later copied definition fails"]
 
 [[interaction]]
 name = "Read the exact identity of a native widget"

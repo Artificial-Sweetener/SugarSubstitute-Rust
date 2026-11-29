@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import { comfyWorkflowTypeName, firstNonemptyComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { resolveDimensionAuthority } from '../domain/CanvasDimensionAuthority.js';
@@ -168,7 +169,7 @@ export class ComfyWorkflowSurfaceGraph {
     }
     /** Admit loader fields of nodes with exactly one upload field. */
     #endpoint(field) {
-        return this.loaders.all(field.node.type ?? field.node.class_type ?? '').length === 1;
+        return this.loaders.all(comfyWorkflowTypeName(field.node)).length === 1;
     }
     /** Follow exactly the bindings the last plan read. */
     #observeBindings(bindings) {
@@ -234,7 +235,7 @@ function selectedEntry(entries, selected) {
 /** Prefer the user's node title. */
 function nodeLabel(node) {
     const title = typeof node.title === 'string' ? node.title.trim() : '';
-    return (title || node.type || node.class_type || 'Input').slice(0, 256);
+    return (title || firstNonemptyComfyNodeType(node) || 'Input').slice(0, 256);
 }
 /** Read a stored opacity, falling back to the default for missing or invalid values. */
 function opacityOf(node) {

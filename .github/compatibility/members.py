@@ -53,7 +53,12 @@ def change_sites(
         "ui": ("host UI registry",),
         "settings": ("host settings operation",),
         "widget": ("host widget identity",),
-        "node": ("host node identity", "host node attachment", "host node widget list"),
+        "node": (
+            "host node identity",
+            "host node class",
+            "host node attachment",
+            "host node widget list",
+        ),
         "link": ("host link endpoint",),
         "canvas": ("host editor canvas",),
         "graph": ("host graph hook",),

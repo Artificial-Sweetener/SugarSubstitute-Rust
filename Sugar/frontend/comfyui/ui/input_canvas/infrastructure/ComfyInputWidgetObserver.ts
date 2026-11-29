@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import {
   comfyWidgetName,
   comfyNodeWidgets,
@@ -47,7 +48,7 @@ export function observeInputLoaderWidgets(
     let intent: 'append' | 'replace' | null = null;
     if (
       ['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(
-        node.type ?? node.class_type ?? '',
+        comfyWorkflowTypeName(node),
       )
     )
       for (const [name, action] of [

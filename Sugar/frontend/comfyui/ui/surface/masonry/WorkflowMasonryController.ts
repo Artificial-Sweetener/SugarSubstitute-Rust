@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible workflow presentation state machine and renderer fallback. */
+import { comfyNodeType } from '../../graph/ComfyNodeType.js';
 import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 import { requireCubeIdentity, type CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
@@ -424,7 +425,7 @@ function topologySignature(sections: readonly WorkflowMasonrySection[]): string 
       section.cube ? requireCubeIdentity(section.cube) : null,
       section.cards.map((card) => [
         card.id,
-        card.node.type,
+        comfyNodeType(card.node),
         card.label,
         card.columnSpan,
         card.visible,
