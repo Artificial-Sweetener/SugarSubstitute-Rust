@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
-import { nodePropertyOperation } from './node-property-access.js';
+import {
+  nativeStorageOperation,
+  nativeWidgetStorageReads,
+  nodeCanvasAccess,
+} from './native-storage-access.js';
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
@@ -29,7 +33,7 @@ import {
   nativeGraphMutationMember,
 } from './graph-topology-check.js';
 import { registeredFields } from './extension-registration.js';
-import { nativeMemberKind, nativeWidgetStorageReads } from './native-members.js';
+import { nativeMemberKind } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
 import { NativeLabels, componentLookup, retainedFunctionName } from './native-labels.js';
 import { relative } from 'node:path';
@@ -138,7 +142,7 @@ for (const source of program.getSourceFiles()) {
     const kind =
       receiver &&
       (nativeGraphMutationMember(checker, receiver, key) ??
-        nodePropertyOperation(checker, receiver, key, node) ??
+        nativeStorageOperation(checker, receiver, key, node) ??
         nativeMemberKind(checker, receiver, key));
     if (kind) record(node, kind, key);
     const label = receiver && labels.member(checker, receiver, key);
@@ -177,7 +181,7 @@ for (const source of program.getSourceFiles()) {
         record(key, 'unresolved host prototype member', owner + '[' + key.getText() + ']');
     return undefined;
   };
-  const topologyChecks = new Map<ts.Node, string>();
+  const nativeAccesses = new Map<ts.Node, string>();
   const registrations = new Map<ts.Node, string>();
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
@@ -191,7 +195,7 @@ for (const source of program.getSourceFiles()) {
     if (ts.isBinaryExpression(node)) {
       for (const check of nativeGraphTopologyChecks(checker, node)) {
         record(check.access, 'host graph topology probe', check.field);
-        topologyChecks.set(check.access, 'host graph topology probe ' + check.field);
+        nativeAccesses.set(check.access, 'host graph topology probe ' + check.field);
       }
       for (const read of nativeWidgetStorageReads(checker, node)) storageReads.add(read);
     }
@@ -207,13 +211,20 @@ for (const source of program.getSourceFiles()) {
         recordMember(node, member.text, node.parent);
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const graph = nodeCanvasAccess(checker, node);
+      if (graph) {
+        const attachment = 'host node canvas attached canvas';
+        record(node, 'host node canvas', 'attached canvas');
+        nativeAccesses.set(node, attachment);
+        nativeAccesses.set(graph, attachment);
+      }
       const receiver = node.expression;
       const dependency = ts.isElementAccessExpression(node)
         ? recordPrivateKey(node.argumentExpression, receiver)
         : recordMember(node, node.name.text, receiver);
       const operation =
         dependency ??
-        topologyChecks.get(node) ??
+        nativeAccesses.get(node) ??
         (storageReads.has(node) ? 'host previous widget value last_value' : undefined) ??
         (editorGraphReads.has(node)
           ? 'host editor graph identity displayed graph against root'

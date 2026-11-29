@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { assignComfyWidgetValue } from '../../../graph/ComfyWidgetValue.js';
 import { comfyExtensionManagerValue } from '../../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, rawComfyWorkflowStore } from '../../../core/ComfyWorkflowStore.js';
 import {
@@ -191,7 +192,8 @@ export class ComfyQueueActions {
       (candidate) => isRecord(candidate) && typeof candidate.value === 'string',
     );
     // ComfyUI addresses a file in its output folder by name and the folder's tag.
-    if (isRecord(widget)) widget.value = `${subfolder ? `${subfolder}/` : ''}${file} [output]`;
+    if (isRecord(widget))
+      assignComfyWidgetValue(widget, `${subfolder ? `${subfolder}/` : ''}${file} [output]`);
     const canvas = isRecord(this.app) && isRecord(this.app.canvas) ? this.app.canvas : null;
     const area: unknown = canvas ? canvas.visible_area : null;
     if (area !== null && typeof area === 'object') {

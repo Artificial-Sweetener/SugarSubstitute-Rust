@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
 import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
-import { notifyComfyWidgetChanged } from '../graph/ComfyWidgetChange.js';
+import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { findModelGraphNode, locateModelGraph } from './ComfyModelGraph.js';
@@ -45,11 +45,7 @@ export function comfyModelFieldOwner(app, root, binding) {
                 readValue: () => (typeof current.value === 'string' ? current.value : ''),
                 disabled: () => current.disabled === true || options.disabled === true,
                 writeValue: (value) => {
-                    const previous = current.value;
-                    current.value = value;
-                    if (typeof current.callback === 'function')
-                        current.callback.call(current, value);
-                    notifyComfyWidgetChanged(node, current, value, previous, () => name);
+                    commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
                     notifyComfyGraphFieldChange(() => scope.graph);
                 },
             };

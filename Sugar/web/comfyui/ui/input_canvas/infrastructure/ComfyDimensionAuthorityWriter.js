@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 /**
  * Commit every authority's fields as one native history step, through each widget's own
@@ -58,7 +58,5 @@ function commit(node, widget, value) {
     const previous = widget.value;
     if (previous === value)
         return;
-    widget.value = value;
-    widget.callback?.(value);
-    notifyComfyWidgetChanged(node, widget, value, previous);
+    commitComfyWidgetEdit(node, widget, value, previous, 'value');
 }

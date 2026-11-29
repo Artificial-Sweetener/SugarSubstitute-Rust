@@ -17,6 +17,7 @@
 import {
   currentComfyWidgetChange,
   installComfyWidgetChangeListener,
+  observeComfyWidgetCallback,
 } from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import {
@@ -59,17 +60,10 @@ export function observeInputLoaderWidgets(
         ['simple_syrup_add_media', 'append'],
         ['simple_syrup_replace_media', 'replace'],
       ] as const) {
-        const widget = findComfyNodeWidget(node, name),
-          callback = widget?.callback;
-        if (!widget || !callback) continue;
-        const wrapped = function (this: unknown, ...args: unknown[]): unknown {
+        const release = observeComfyWidgetCallback(findComfyNodeWidget(node, name), () => {
           intent = action;
-          return callback.apply(this, args);
-        };
-        widget.callback = wrapped;
-        releases.push(() => {
-          if (widget.callback === wrapped) widget.callback = callback;
         });
+        if (release) releases.push(release);
       }
     const listener = (...args: unknown[]): unknown => {
       const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;

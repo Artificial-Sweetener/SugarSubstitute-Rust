@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, restoreComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { nativeNodeFieldRows } from './NativeNodeFieldRows.js';
@@ -199,7 +200,7 @@ export class NativeNodeFields {
                 options.allowedValues = [];
                 delete options.getOptionLabel;
             }
-            owner.widget.value = '';
+            assignComfyWidgetValue(owner.widget, '');
             owner.widget.hidden = true;
             owner.widget.disabled = true;
             this.#refresh();
@@ -208,7 +209,7 @@ export class NativeNodeFields {
     /** Synchronize accepted values without replacing options retained by native widget stores. */
     #update(owner, value, details, options) {
         if (owner.widget.value !== value)
-            owner.widget.value = value;
+            assignComfyWidgetValue(owner.widget, value);
         const signature = JSON.stringify([value, details]);
         if (owner.signature === signature)
             return;

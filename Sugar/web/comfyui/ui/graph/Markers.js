@@ -16,7 +16,8 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Markers.js`.
  */
-import { comfyWidgetValue } from './ComfyWidgetValue.js';
+import { hasComfyWidgetCallback, invokeComfyWidgetValueCallback } from './ComfyWidgetChange.js';
+import { assignComfyWidgetValue, comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 const WIDGET_NAME_ALIASES = Object.freeze({
     default_alias: ['default_alias', 'cube_name'],
@@ -48,10 +49,10 @@ export function writeWidgetValue(node, name, value) {
     const widget = findWidget(node, name);
     if (!widget)
         return false;
-    widget.value = value;
-    if (typeof widget.callback === 'function') {
+    assignComfyWidgetValue(widget, value);
+    if (hasComfyWidgetCallback(widget)) {
         try {
-            widget.callback(value);
+            invokeComfyWidgetValueCallback(widget, value);
         }
         catch (_error) {
             // ignore widget callback failures

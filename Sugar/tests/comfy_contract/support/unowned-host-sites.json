@@ -120,9 +120,6 @@
     "typed host member ComfyApplication.graph": 1,
     "typed host member ComfyCanvas.graph": 1
   },
-  "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts": {
-    "typed host member ComfyWidget.value": 1
-  },
   "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": {
     "typed host member ComfyOutput.name": 3,
     "typed host member ComfyOutput.type": 1
@@ -327,10 +324,6 @@
   "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": {
     "typed host member ComfyGroup.title": 2
   },
-  "frontend/comfyui/ui/graph/Markers.ts": {
-    "typed host member ComfyWidget.callback": 2,
-    "typed host member ComfyWidget.value": 1
-  },
   "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts": {
     "typed host member ComfyInput.name": 1,
     "typed host member ComfyInput.widget": 1,
@@ -370,10 +363,6 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts": {
     "module, endpoint or setting /view?": 1
   },
-  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts": {
-    "typed host member ComfyWidget.callback": 1,
-    "typed host member ComfyWidget.value": 1
-  },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": {
     "typed host member ComfyInput.name": 1,
     "typed host member ComfyLink.id": 2,
@@ -400,17 +389,10 @@
     "typed host member ComfyNode.inputs": 2,
     "typed host member ComfyNode.properties": 7,
     "typed host member ComfyWidget.options": 1,
-    "typed host member ComfyWidget.value": 3
+    "typed host member ComfyWidget.value": 2
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts": {
     "typed host member ComfyNode.onRemoved": 4
-  },
-  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputWidgetObserver.ts": {
-    "typed host member ComfyWidget.callback": 4
-  },
-  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts": {
-    "typed host member ComfyWidget.callback": 1,
-    "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts": {
     "typed host member ComfyWidget.value": 2
@@ -575,10 +557,8 @@
     "typed host member ComfyWidget.value": 3
   },
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": {
-    "typed host member ComfyGraph.canvas": 1,
-    "typed host member ComfyNode.graph": 2,
-    "typed host member ComfyWidget.callback": 1,
-    "typed host member ComfyWidget.value": 7
+    "typed host member ComfyNode.graph": 1,
+    "typed host member ComfyWidget.value": 5
   },
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": {
     "host selector or token .lg-node-widget": 1
@@ -630,18 +610,16 @@
     "typed host member ComfyNode.properties": 2
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": {
-    "typed host member ComfyGraph.canvas": 1,
     "typed host member ComfyInput.type": 2,
     "typed host member ComfyInput.widget": 2,
-    "typed host member ComfyNode.graph": 2,
+    "typed host member ComfyNode.graph": 1,
     "typed host member ComfyNode.inputs": 3,
     "typed host member ComfyNode.mode": 5,
     "typed host member ComfyNode.outputs": 1,
     "typed host member ComfyNode.properties": 2,
     "typed host member ComfyNode.title": 1,
     "typed host member ComfyOutput.type": 2,
-    "typed host member ComfyWidget.callback": 1,
-    "typed host member ComfyWidget.value": 6
+    "typed host member ComfyWidget.value": 5
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts": {
     "typed host member ComfyWidget.linkedWidgets": 2
@@ -840,9 +818,8 @@
     "typed host member ComfyWidget.options": 1
   },
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": {
-    "typed host member ComfyWidget.callback": 1,
     "typed host member ComfyWidget.element": 1,
-    "typed host member ComfyWidget.value": 7
+    "typed host member ComfyWidget.value": 6
   },
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": {
     "typed host member ComfyGraph.id": 2,
@@ -854,7 +831,7 @@
     "typed host member ComfyWidget.options": 2,
     "typed host member ComfyWidget.serialize": 1,
     "typed host member ComfyWidget.type": 2,
-    "typed host member ComfyWidget.value": 3
+    "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": {
     "host selector or token .lg-node-content": 1
@@ -870,9 +847,6 @@
   },
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts": {
     "host selector or token .lg-node-header": 1
-  },
-  "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": {
-    "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
     "typed host member ComfyWidget.element": 1

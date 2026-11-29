@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeType, registeredComfyClassName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -294,8 +294,6 @@ function writeNativeField(
 ): void {
   if (widget.value === value) return;
   const previous = widget.value;
-  widget.value = value;
-  widget.callback?.call(widget, value, node, node.graph?.canvas);
-  notifyComfyWidgetChanged(node, widget, value, previous);
+  commitComfyWidgetEdit(node, widget, value, previous, 'canvas');
   redrawAttachedComfyGraph(node.graph);
 }

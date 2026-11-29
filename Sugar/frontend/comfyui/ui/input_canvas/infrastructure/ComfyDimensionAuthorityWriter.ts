@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
 import type { DimensionAuthorityNode } from '../domain/CanvasDimensionAuthority.js';
@@ -59,7 +59,5 @@ export class ComfyDimensionAuthorityWriter implements DimensionAuthorityWriter {
 function commit(node: ComfyNode, widget: ComfyWidget, value: number): void {
   const previous = widget.value;
   if (previous === value) return;
-  widget.value = value;
-  widget.callback?.(value);
-  notifyComfyWidgetChanged(node, widget, value, previous);
+  commitComfyWidgetEdit(node, widget, value, previous, 'value');
 }

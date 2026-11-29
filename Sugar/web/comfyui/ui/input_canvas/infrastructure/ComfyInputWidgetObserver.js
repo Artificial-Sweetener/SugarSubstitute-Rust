@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
-import { currentComfyWidgetChange, installComfyWidgetChangeListener, } from '../../graph/ComfyWidgetChange.js';
+import { currentComfyWidgetChange, installComfyWidgetChangeListener, observeComfyWidgetCallback, } from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
@@ -30,18 +30,11 @@ export function observeInputLoaderWidgets(node, loader, changed, report) {
                 ['simple_syrup_add_media', 'append'],
                 ['simple_syrup_replace_media', 'replace'],
             ]) {
-                const widget = findComfyNodeWidget(node, name), callback = widget?.callback;
-                if (!widget || !callback)
-                    continue;
-                const wrapped = function (...args) {
+                const release = observeComfyWidgetCallback(findComfyNodeWidget(node, name), () => {
                     intent = action;
-                    return callback.apply(this, args);
-                };
-                widget.callback = wrapped;
-                releases.push(() => {
-                    if (widget.callback === wrapped)
-                        widget.callback = callback;
                 });
+                if (release)
+                    releases.push(release);
             }
         const listener = (...args) => {
             const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;

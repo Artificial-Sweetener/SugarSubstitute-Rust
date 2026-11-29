@@ -107,3 +107,52 @@ test('intersects every exposed native subgraph target while keeping hidden widge
   facade.inputs![0]!.link = 1;
   expect(new NativeRelationInventory(console).read({ _nodes: [facade] }).fields).toHaveLength(0);
 });
+
+test('a relation edit calls the live widget with its node and canvas before notification and redraw', () => {
+  const node = sampler('target');
+  const widget = node.widgets?.[0];
+  const field = new NativeRelationInventory(console).read({ _nodes: [node] }).fields[0];
+  if (!field || !widget) throw new Error('Expected a writable seed field');
+  const events: string[] = [];
+  const canvas = {};
+  node.graph = {
+    get canvas() {
+      events.push('canvas');
+      return canvas;
+    },
+    setDirtyCanvas(foreground, background) {
+      expect([foreground, background]).toEqual([true, true]);
+      events.push('redraw');
+    },
+  };
+  Object.defineProperty(widget, 'callback', {
+    configurable: true,
+    get() {
+      events.push('lookup');
+      return function (this: unknown, ...args: unknown[]) {
+        expect(this).toBe(widget);
+        expect(args).toEqual([53, node, canvas]);
+        expect(widget.value).toBe(53);
+        events.push('widget');
+      };
+    },
+  });
+  node.onWidgetChanged = function (this: unknown, ...args: unknown[]) {
+    expect(this).toBe(node);
+    expect(args).toEqual(['seed', 53, 42, widget]);
+    events.push('node');
+  };
+  field.write(53);
+  expect(events).toEqual(['lookup', 'canvas', 'widget', 'node', 'redraw']);
+  events.length = 0;
+  field.write(53);
+  expect(events).toEqual([]);
+  Object.defineProperty(widget, 'callback', {
+    value: () => {
+      throw new Error('callback refused');
+    },
+  });
+  expect(() => field.write(54)).toThrow('callback refused');
+  expect(widget.value).toBe(54);
+  expect(events).toEqual(['canvas']);
+});

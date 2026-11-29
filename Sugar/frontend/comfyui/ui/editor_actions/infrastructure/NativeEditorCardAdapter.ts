@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import {
+  hasComfyWidgetCallback,
+  invokeComfyWidgetValueCallback,
+} from '../../graph/ComfyWidgetChange.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
@@ -229,7 +234,7 @@ function readUnrenderedField(
           ? 'combo'
           : ['text', 'string', 'customtext'].includes(String(widget.type))
             ? 'string'
-            : owned && typeof widget.type === 'string' && typeof widget.callback === 'function'
+            : owned && typeof widget.type === 'string' && hasComfyWidgetCallback(widget)
               ? 'json'
               : null;
   if (!kind) return null;
@@ -247,11 +252,11 @@ function readUnrenderedField(
     read: () => widget.value,
     disabled,
     write: (value) => {
-      if (disabled() || typeof widget.callback !== 'function') return false;
+      if (disabled() || !hasComfyWidgetCallback(widget)) return false;
       const next = normalizeValue(kind, value, options(), widget.spec);
       if (next === undefined) return false;
-      widget.value = next;
-      widget.callback(next);
+      assignComfyWidgetValue(widget, next);
+      invokeComfyWidgetValueCallback(widget, next);
       root.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
     },

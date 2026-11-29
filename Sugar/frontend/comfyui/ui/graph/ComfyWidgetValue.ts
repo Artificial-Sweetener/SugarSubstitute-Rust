@@ -13,10 +13,16 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Read the current value of a native widget across its supported storage forms. */
+/** Read and write live widget values while preserving historical storage precedence. */
+import type { UnknownRecord } from '../types/common.js';
 import type { ComfyWidget } from '../types/graph.js';
 
 /** Return the first available live, previous or option value, preserving identity and getter order. */
 export function comfyWidgetValue(widget: ComfyWidget | null | undefined): unknown {
   return widget?.value ?? widget?.last_value ?? widget?.options?.value;
+}
+
+/** Assign the native field once, allowing its installed setter to normalize or reject the value. */
+export function assignComfyWidgetValue(widget: ComfyWidget | UnknownRecord, value: unknown): void {
+  widget.value = value;
 }

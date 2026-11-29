@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
 import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { canonicalLinkTargetId, comfyLinkTargetSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -119,11 +119,7 @@ export function readNativeSeedControl(node, name, allowFallback = false) {
         writeMode: (mode, notifyGraph = true) => {
             if (!modes.includes(mode) || nativeControl.value === mode)
                 return;
-            const previous = nativeControl.value;
-            nativeControl.value = mode;
-            if (typeof nativeControl.callback === 'function')
-                nativeControl.callback.call(nativeControl, mode);
-            notifyComfyWidgetChanged(owner.node, nativeControl, mode, previous);
+            commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
             const graph = isRecord(owner.node.graph) ? owner.node.graph : {};
             if (notifyGraph)
                 notifyComfyGraphFieldChange(() => graph);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore instance-specific promoted values after Comfy creates durable widget identities. */
+import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { comfyWidgetName, optionalComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { registeredSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
@@ -90,7 +91,10 @@ export class CubeNestedWidgetRestoration {
       );
       for (const widget of optionalComfyNodeWidgets(node) ?? []) {
         if (snapshot.values.has(comfyWidgetName(widget)))
-          widget.value = cloneWidgetValue(snapshot.values.get(comfyWidgetName(widget)));
+          assignComfyWidgetValue(
+            widget,
+            cloneWidgetValue(snapshot.values.get(comfyWidgetName(widget))),
+          );
       }
     }
     this.reset();

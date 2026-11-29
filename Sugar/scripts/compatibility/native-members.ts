@@ -327,6 +327,7 @@ export function nativeMemberKind(
       'isSubgraphNode',
       'rootGraph',
       'last_value',
+      'callback',
       'onWidgetChanged',
       'type',
       'class_type',
@@ -446,6 +447,7 @@ export function nativeMemberKind(
     )
       return 'host subgraph predicate';
     if (name === 'rootGraph' && declarations.has('ComfyNode')) return 'host node root graph';
+    if (name === 'callback' && declarations.has('ComfyWidget')) return 'host widget callback';
     if (name === 'last_value' && declarations.has('ComfyWidget'))
       return 'host previous widget value';
     if (name === 'name') {
@@ -485,45 +487,4 @@ export function nativeMemberKind(
     }
   }
   return null;
-}
-
-/** Attribute each read in a native widget's nullish storage fallback to that single operation. */
-export function nativeWidgetStorageReads(
-  checker: ts.TypeChecker,
-  expression: ts.BinaryExpression,
-): ts.PropertyAccessExpression[] {
-  if (expression.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken) return [];
-  const first = expression.left;
-  const fallback = expression.right;
-  if (
-    !ts.isBinaryExpression(first) ||
-    first.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken ||
-    !ts.isPropertyAccessExpression(first.left) ||
-    first.left.name.text !== 'value' ||
-    !ts.isPropertyAccessExpression(first.right) ||
-    first.right.name.text !== 'last_value' ||
-    !ts.isPropertyAccessExpression(fallback) ||
-    fallback.name.text !== 'value' ||
-    !ts.isPropertyAccessExpression(fallback.expression) ||
-    fallback.expression.name.text !== 'options'
-  )
-    return [];
-  const members = [first.left, first.right, fallback.expression];
-  const receiver = first.right.expression;
-  if (
-    !ts.isIdentifier(receiver) ||
-    nativeMemberKind(checker, receiver, 'last_value') !== 'host previous widget value'
-  )
-    return [];
-  const widget = checker.getSymbolAtLocation(receiver);
-  if (
-    !widget ||
-    !members.every(
-      (member) =>
-        ts.isIdentifier(member.expression) &&
-        checker.getSymbolAtLocation(member.expression) === widget,
-    )
-  )
-    return [];
-  return [...members, fallback];
 }

@@ -267,6 +267,13 @@ test('editing native dimensions notifies the owning widget and survives saving a
     const previous = node.onWidgetChanged;
     const descriptor = Object.getOwnPropertyDescriptor(node, 'onWidgetChanged');
     const notifications: unknown[] = [];
+    const callbacks: unknown[] = [];
+    const callback = width.callback;
+    const callbackDescriptor = Object.getOwnPropertyDescriptor(width, 'callback');
+    width.callback = function (this: unknown, ...args: unknown[]) {
+      callbacks.push({ receiver: this === width, arguments: args, value: width.value });
+      return callback?.apply(this, args);
+    };
     node.onWidgetChanged = function (this: unknown, ...args: unknown[]) {
       notifications.push([this === node, args[0], args[1], args[2], args[3] === width]);
       if (typeof previous === 'function') return previous.apply(this, args);
@@ -280,6 +287,8 @@ test('editing native dimensions notifies the owning widget and survives saving a
     } finally {
       if (descriptor) Object.defineProperty(node, 'onWidgetChanged', descriptor);
       else delete node.onWidgetChanged;
+      if (callbackDescriptor) Object.defineProperty(width, 'callback', callbackDescriptor);
+      else delete width.callback;
     }
     const snapshot = captureNodeWidgetValues(node);
     const saved = host.graph.serialize() as { nodes: { id: number; widgets_values: unknown[] }[] };
@@ -287,13 +296,19 @@ test('editing native dimensions notifies the owning widget and survives saving a
     await host.loadGraphData(saved);
     const restored = captureNodeWidgetValues(host.graph.getNodeById(1));
     return {
+      callbacks,
       notifications,
       captured: [snapshot.width, snapshot.height],
       serialized,
       reopened: [restored.width, restored.height],
     };
   });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(actual),
+    contentType: 'application/json',
+  });
   expect(actual).toEqual({
+    callbacks: [{ receiver: true, arguments: [64], value: 64 }],
     notifications: [[true, 'width', 64, 32, true]],
     captured: [64, 16],
     serialized: [64, 16],

@@ -179,14 +179,19 @@ test('keeps graph file editing authoritative after views retire and preserves Si
   f.binding.dispose();
   const previous = jest.fn(() => 17);
   f.node.onWidgetChanged = previous;
-  const add = { name: 'simple_syrup_add_media', callback: jest.fn() },
+  const originalAdd = jest.fn(function (this: unknown, value: unknown) {
+    expect(this).toBe(receiver);
+    return 'native ' + String(value);
+  });
+  const receiver = {};
+  const add = { name: 'simple_syrup_add_media', callback: originalAdd },
     replace = { name: 'simple_syrup_replace_media', callback: jest.fn() };
   f.node.widgets?.push(add, replace);
   const bindings = new ComfyInputBindings(f.loaders, f.ports),
     binding = bindings.get(f.node, loader);
   await binding.initialize();
   const original = binding.state.selected;
-  add.callback();
+  expect(add.callback.call(receiver, 'selection')).toBe('native selection');
   f.node.widgets![0]!.value = ['added.png'];
   expect(commitWidget(f.node, 'image')).toBe(17);
   expect(binding.state.entries.map((entry) => entry.id)).toContain(original);
@@ -197,7 +202,11 @@ test('keeps graph file editing authoritative after views retire and preserves Si
   expect(binding.state.entries.map((entry) => entry.source)).toEqual([
     { kind: 'file', file: 'replacement.png' },
   ]);
+  const laterReplace = jest.fn();
+  replace.callback = laterReplace;
   bindings.clear();
+  expect(add.callback).toBe(originalAdd);
+  expect(replace.callback).toBe(laterReplace);
   expect(f.node.onWidgetChanged).toBe(previous);
   f.previews.dispose();
   expect(f.report).not.toHaveBeenCalled();

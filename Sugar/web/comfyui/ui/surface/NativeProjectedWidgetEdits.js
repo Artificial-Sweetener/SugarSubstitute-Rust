@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Commit copied native Vue controls to their owning widgets inside native history. */
+import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
@@ -35,7 +36,7 @@ export function projectNativeWidgetEdits(node, widgets) {
             callback(value) {
                 const transaction = captureComfyWidgetTransaction(node);
                 transaction(() => {
-                    owner.value = value;
+                    assignComfyWidgetValue(owner, value);
                     if (typeof callback === 'function')
                         callback.call(projected, value);
                 });

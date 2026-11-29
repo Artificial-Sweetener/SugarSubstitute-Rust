@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
+import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
-import { notifyComfyWidgetChanged } from '../graph/ComfyWidgetChange.js';
+import { commitComfyWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 
@@ -80,9 +81,7 @@ export class PromptWidgetBinding {
     this.#writing = true;
     try {
       transaction(() => {
-        widget.value = source;
-        widget.callback?.call(widget, source, node, node.graph?.canvas);
-        notifyComfyWidgetChanged(node, widget, source, previous);
+        commitComfyWidgetEdit(node, widget, source, previous, 'canvas');
         if (nodeSize(node) !== size) redrawAttachedComfyGraph(node.graph);
       });
     } finally {
@@ -108,7 +107,8 @@ export class PromptWidgetBinding {
       );
     } else {
       Reflect.deleteProperty(this.#widget, 'value');
-      if (!this.#inheritedAccessor && this.#widget.value !== value) this.#widget.value = value;
+      if (!this.#inheritedAccessor && this.#widget.value !== value)
+        assignComfyWidgetValue(this.#widget, value);
     }
   }
 }

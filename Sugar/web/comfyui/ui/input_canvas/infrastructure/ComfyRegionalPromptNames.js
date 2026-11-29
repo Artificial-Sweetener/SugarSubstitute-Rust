@@ -16,7 +16,7 @@
 /** Propagate separator-name edits between the live prompts related to one regional mask loader. */
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { synchronizeRegionalPromptNames } from '../domain/RegionalPromptNames.js';
 import { promptField } from './ComfyRegionalPrompts.js';
 /**
@@ -95,9 +95,7 @@ export class ComfyRegionalPromptNames {
         try {
             for (const [node, { widget, text }] of writes) {
                 const previous = widget.value;
-                widget.value = text;
-                widget.callback?.(text);
-                notifyComfyWidgetChanged(node, widget, text, previous);
+                commitComfyWidgetEdit(node, widget, text, previous, 'value');
             }
             redrawAttachedComfyGraph(graph);
         }

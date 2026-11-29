@@ -16,7 +16,7 @@
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
-import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -73,21 +73,14 @@ export function restoreNativeSeed(
   if (!owner) return;
   beginComfyGraphChange(graph);
   try {
-    writeSeedValue(owner.node, owner.widget, value);
+    commitComfyRecordWidgetEdit(owner.node, owner.widget, value, 'node');
     const facade = findComfyWidgetRecord(node, name);
-    if (isRecord(facade) && facade !== owner.widget) writeSeedValue(node, facade, value);
+    if (isRecord(facade) && facade !== owner.widget)
+      commitComfyRecordWidgetEdit(node, facade, value, 'node');
     readNativeSeedControl(node, name, true)?.writeMode('fixed', false);
   } finally {
     finishComfyGraphChange(graph);
   }
   redrawAttachedComfyGraph(graph);
   refreshNativeNodeCards(document, { kind: 'nodes', nodes: [...new Set([node, owner.node])] });
-}
-
-/** Preserve native value callbacks and change semantics without creating a second history bracket. */
-function writeSeedValue(node: UnknownRecord, widget: UnknownRecord, value: number): void {
-  const previous = widget.value;
-  widget.value = value;
-  if (typeof widget.callback === 'function') widget.callback.call(widget, value, node);
-  notifyComfyWidgetChanged(node, widget, value, previous);
 }

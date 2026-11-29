@@ -2424,7 +2424,15 @@ def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
         "style.setProperty('color','red'); Reflect.get(style, 'setProperty');\n"
         "target.properties = {}; target['properties'] ??= {}; Reflect.defineProperty(target, 'properties', {});\n"
         "const saved = { properties: {} }; saved.properties = {}; Reflect.get(target, 'properties');\n"
-        "target.properties['field'] = 1; new Map().set('field', target.properties); }"
+        "target.properties['field'] = 1; new Map().set('field', target.properties); }\n"
+        "interface ComfyWidget { value?: unknown; callback?(value: unknown): void }\n"
+        "function change(widget: ComfyWidget, menu: { callback(): void }) {\n"
+        "const alias = widget; alias.callback?.(3); const {callback} = alias;\n"
+        "Reflect.get(alias, 'callback'); alias['callback']; menu.callback(); }\n"
+        "function data(widget: ComfyWidget, node: ComfyNode, input: HTMLInputElement) {\n"
+        "widget.value = 1; Reflect.set(widget, 'value', 2); input.value = '3';\n"
+        "Object.defineProperty(widget, 'value', {}); Reflect.getOwnPropertyDescriptor(widget, 'value');\n"
+        "delete widget['value']; input.value++; node['graph']?.canvas; node.graph['canvas']; }"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -2455,3 +2463,13 @@ def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
         if row["kind"] == "host node property write"
     } == {(8, "properties")}
     assert sum(row["kind"] == "host node property write" for row in rows) == 3
+    assert sorted(
+        row["line"] for row in rows if row["kind"] == "host widget callback"
+    ) == [13, 13, 14, 14]
+    assert sorted(
+        row["line"] for row in rows if row["kind"] == "host widget value write"
+    ) == [16, 16]
+    assert sorted(
+        row["line"] for row in rows if row["kind"] == "host widget value descriptor"
+    ) == [17, 17, 18]
+    assert sum(row["kind"] == "host node canvas" for row in rows) == 2
