@@ -71,9 +71,9 @@ impl RecoveryOperation {
         Ok(())
     }
     /// Publish the crash the next earlier coordinator run after `after` left in its own capture.
-    /// A run whose death its custody helper already showed is not reported again: its seed is
-    /// retired first, then the helper's mark. Once every such run is read, seeds left with
-    /// nothing to report go next.
+    /// A run whose death its custody helper already showed is published acknowledged, so its
+    /// dump and stacks are kept but it is not reported again; the helper's mark is removed only
+    /// after that. Once every such run is read, seeds left with nothing to report go next.
     #[expect(clippy::result_large_err, reason = "Keep funded RecoveryOperation cause inline")]
     pub(super) fn recover_coordinator(
         &mut self,
@@ -100,20 +100,24 @@ impl RecoveryOperation {
                     "Whether an earlier coordinator's death was shown could not be read");
                 false
             });
+        let output = self.historical.as_mut().ok_or(IncidentStoreError::Capacity)?;
+        self.historical_state = Some(repository.recover_predecessor_coordinator(
+            source,
+            key,
+            input.at,
+            shown.then_some(input.at),
+            output,
+            context,
+        )?);
         if shown {
-            repository.retire_seed(key, context)?;
             if let Err(cause) = coordinator_report::clear_presented(installation, &predecessor) {
                 tracing::warn!(operation = "coordinator_death_mark_kept", cause = %cause,
                     "The mark of a shown coordinator death could not be removed");
             }
             tracing::info!(operation = "coordinator_crash_already_shown", coordinator = ?predecessor,
-                "An earlier coordinator's death was shown by its helper; it is not reported again");
-            return Ok(());
+                state = ?self.historical_state,
+                "An earlier coordinator's death was shown by its helper; it is kept, not reported again");
         }
-        let output = self.historical.as_mut().ok_or(IncidentStoreError::Capacity)?;
-        self.historical_state = Some(
-            repository.recover_predecessor_coordinator(source, key, input.at, output, context)?,
-        );
         Ok(())
     }
     pub(super) fn rearm(&mut self, input: &mut Option<RecoveryInput>) -> Result<(), RecoveryIssue> {

@@ -49,7 +49,8 @@ impl IncidentRepository {
     }
     /// Publish the crash the earlier coordinator run `key` names, when its capture generation
     /// holds the finished dump of it. Without one the run ended without a native fault, and its
-    /// seed is left for stale-seed retirement.
+    /// seed is left for stale-seed retirement. A crash its custody helper already showed is
+    /// published `acknowledged` at that time: kept with its dump and stacks, never shown again.
     /// All partial state is installed before effects and remains in output on failure.
     /// # Errors
     /// A key that is not an earlier coordinator run of this installation, a missing or changed
@@ -59,6 +60,7 @@ impl IncidentRepository {
         source: &CaptureRootSource,
         key: IncidentKey,
         observed_at: IncidentUtc,
+        acknowledged: Option<IncidentUtc>,
         output: &mut HistoricalCaptureRecovery,
         context: &JobContext,
     ) -> Result<HistoricalCaptureRecoveryState, IncidentStoreError> {
@@ -75,8 +77,14 @@ impl IncidentRepository {
         source.origin_root(&self.operation, context)?;
         output.operation = Some(self.operation());
         output.key = Some(key);
-        let result =
-            self.recover_predecessor_once(source, predecessor, observed_at, output, context)?;
+        let result = self.recover_predecessor_once(
+            source,
+            predecessor,
+            observed_at,
+            acknowledged,
+            output,
+            context,
+        )?;
         output.state = Some(result);
         Ok(result)
     }
@@ -85,6 +93,7 @@ impl IncidentRepository {
         source: &CaptureRootSource,
         predecessor: sugarsubstitute_contracts::lifecycle::CoordinatorKey,
         observed_at: IncidentUtc,
+        acknowledged: Option<IncidentUtc>,
         output: &mut HistoricalCaptureRecovery,
         context: &JobContext,
     ) -> Result<HistoricalCaptureRecoveryState, IncidentStoreError> {
@@ -103,7 +112,7 @@ impl IncidentRepository {
             &self.operation,
             context,
         )?;
-        self.publish_prepared_finished(key, observed_at, output, context)
+        self.publish_prepared_finished(key, observed_at, acknowledged, output, context)
     }
     fn predecessor_seed(
         &mut self,

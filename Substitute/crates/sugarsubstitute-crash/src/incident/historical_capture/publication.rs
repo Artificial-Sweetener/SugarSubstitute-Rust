@@ -29,14 +29,16 @@ impl IncidentRepository {
             &self.operation,
             context,
         )?;
-        self.publish_prepared_finished(key, observed_at, output, context)
+        self.publish_prepared_finished(key, observed_at, None, output, context)
     }
     /// Publish the finished report `output` holds as the summary of its seed's incident: the
-    /// native fault, its dump retained, and no process exit claimed.
+    /// native fault, its dump retained, and no process exit claimed. A crash the user already
+    /// saw is published `acknowledged` at that time, so it is kept but never shown again.
     pub(super) fn publish_prepared_finished(
         &mut self,
         key: IncidentKey,
         observed_at: IncidentUtc,
+        acknowledged: Option<IncidentUtc>,
         output: &mut HistoricalCaptureRecovery,
         context: &JobContext,
     ) -> Result<HistoricalCaptureRecoveryState, IncidentStoreError> {
@@ -72,7 +74,7 @@ impl IncidentRepository {
             seed.clone(),
             seed.revision().next()?,
             SummaryFacts::new(
-                RetentionFacts::new(frame.captured_at(), None)?,
+                RetentionFacts::new(frame.captured_at(), acknowledged)?,
                 ExitAttribution::CaptureOnly,
                 FailureEvidence::NativeFault { code: frame.code(), address: frame.address() },
                 capture,
