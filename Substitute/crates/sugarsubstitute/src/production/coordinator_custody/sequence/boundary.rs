@@ -218,7 +218,7 @@ impl Boundary for Port {
     fn finish_status(&self) -> BackendCustodyFinishStatus {
         self.finish_status
     }
-    fn retire_family(&mut self, budget: ShutdownBudget) -> Result<bool> {
+    fn retire_family(&mut self, budget: ShutdownBudget, _finished: bool) -> Result<bool> {
         if let Some(original) = self.original {
             assert_eq!(original, budget);
         } else {

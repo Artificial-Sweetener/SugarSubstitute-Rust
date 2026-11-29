@@ -58,6 +58,17 @@ pub enum BackendCustodyCommand {
         /// Actual creation time in100ns units since1601.
         birth: u64,
     },
+    /// Hand a closing profile family that was already force-terminated but is still exiting
+    /// to the helper, which finishes its retirement and the profile release on its own,
+    /// after the coordinator has closed. Answered at once.
+    ProfileRelinquish {
+        /// Same registered profile/family.
+        profile: ProfileCustodyKey,
+        /// The coordinator's original cleanup cutoff; the helper keeps its own longer one.
+        until_ticks: i64,
+        /// Original QPC frequency.
+        frequency: i64,
+    },
     /// Request checked retirement of the original profile family and writer.
     ProfileStop {
         /// Same registered profile/family.
@@ -150,6 +161,8 @@ pub enum BackendCustodyReceipt {
     ProfileRoot(ProfileCustodyKey),
     /// Actual complete family and exact profile publication settled.
     ProfileReleased(ProfileCustodyKey),
+    /// The helper took over the still-exiting family and will release the profile itself.
+    ProfileRelinquished(ProfileCustodyKey),
     /// Parent and helper containment duplicates were actually adopted.
     Established,
     /// All actual registrations and temporary helper outputs settled.

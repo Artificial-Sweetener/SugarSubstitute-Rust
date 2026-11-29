@@ -23,11 +23,19 @@ impl Boundary for Native<'_, '_> {
     fn finish_status(&self) -> BackendCustodyFinishStatus {
         self.parent.finish_status()
     }
-    fn retire_family(&mut self, original: ShutdownBudget) -> Result<bool> {
+    fn retire_family(&mut self, original: ShutdownBudget, finished: bool) -> Result<bool> {
         if let Some(ticket) = *self.ticket {
             let registry =
                 self.resources.authority.registry_mut().ok_or("Custody registry absent")?;
             registry.begin_stop(ticket.process(), ShutdownId::new(1)?, original)?;
+            // The helper answered Finished but still holds a window family it took over: it
+            // releases that profile itself, so this coordinator stops waiting for its exit.
+            if finished
+                && self.parent.handed_over()
+                && !registry.snapshot(ticket.process())?.settled
+            {
+                registry.relinquish(ticket.process())?;
+            }
             let actual = registry.snapshot(ticket.process())?;
             if (actual.cleanup_step_due(self.resources.client.now()?)
                 || (actual.settled && registry.custody_retirement_pending(ticket.process())?))

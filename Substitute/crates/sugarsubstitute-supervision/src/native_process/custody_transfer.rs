@@ -29,8 +29,12 @@ impl CustodyDestination {
         ack: &BackendCustodyAcknowledgement,
         profile: sugarsubstitute_contracts::backend_custody::ProfileCustodyKey,
     ) -> Result<(), RegistryError> {
-        if !ack.matches_storage(&self.parent) || ack.receipt()!=
-            sugarsubstitute_contracts::backend_custody::BackendCustodyReceipt::ProfileReleased(profile) {
+        use sugarsubstitute_contracts::backend_custody::BackendCustodyReceipt as Receipt;
+        // The helper released the profile, or took over its still-exiting family: either way
+        // it owns the transferred outputs from here.
+        if !ack.matches_storage(&self.parent)
+            || !matches!(ack.receipt(), Receipt::ProfileReleased(key) | Receipt::ProfileRelinquished(key) if key == profile)
+        {
             return Err(RegistryError::invalid("profile_destination_release"));
         }
         let data = self
@@ -218,6 +222,18 @@ impl CustodyDestination {
             close_slot(&mut data.process, "custody_destination_close")?;
         }
         Ok(true)
+    }
+    /// Close the local target of a helper that still runs but acknowledged every output it
+    /// was sent: nothing escaped remains for its exit to settle.
+    pub(crate) fn close_adopted(&mut self) -> Result<(), RegistryError> {
+        let data = self
+            .data
+            .as_mut()
+            .ok_or_else(|| RegistryError::invalid("custody_destination_closed"))?;
+        if data.nonce.is_some() || data.outputs.iter().any(Option::is_some) {
+            return Err(RegistryError::invalid("custody_destination_unadopted"));
+        }
+        close_slot(&mut data.process, "custody_destination_close")
     }
     /// Close original cells after this helper's actual same-generation release.
     /// The registry verifies physical local family closure before invoking this.

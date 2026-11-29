@@ -239,10 +239,11 @@ pub(super) fn observe_watch(
 ) {
     // Any returned watch changes what the next inventory and exit recording observe.
     record.cleanup_progress = CleanupProgress::Unobserved;
+    let relinquished = record.relinquished();
     tracing::info!(operation = "registry_watch_observed", process = ?record.ticket.process, root,
         pid = ?expected.map(|identity| identity.pid),
         exited = matches!(outcome, JobOutcome::Success(_)), "Registry process watch returned");
-    if root && expected.is_some() && !record.rejected_launch {
+    if root && expected.is_some() && !record.rejected_launch && !relinquished {
         let retirement = match &outcome {
             JobOutcome::Cancelled => Some(RootObservationOutcome::Cancelled),
             JobOutcome::TimedOut => Some(RootObservationOutcome::TimedOut),
@@ -282,7 +283,8 @@ pub(super) fn observe_watch(
         JobOutcome::Panicked(cause) => {
             record.fail(RegistryError::owner_panic("process_observation", cause))
         }
-        JobOutcome::Cancelled if expected.is_none() || record.rejected_launch => {}
+        // A relinquished family's watches are cancelled: the custody helper sees its exits.
+        JobOutcome::Cancelled if expected.is_none() || record.rejected_launch || relinquished => {}
         JobOutcome::Cancelled | JobOutcome::TimedOut | JobOutcome::Coalesced { .. } => {
             record.fail(RegistryError::invalid("process_observation_not_exit"))
         }

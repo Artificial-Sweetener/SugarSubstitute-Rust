@@ -148,6 +148,7 @@ impl WindowsProcessRegistry {
                     cleanup: None,
                     failure: None,
                     forced: false,
+                    relinquished: false,
                     port: self.port.clone(),
                 }),
                 port: self.port.clone(),

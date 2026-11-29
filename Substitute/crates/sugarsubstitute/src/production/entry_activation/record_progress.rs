@@ -93,7 +93,7 @@ impl ProductionActivation {
                     value
                 }
             };
-            Self::close_record(record, backend, Some(capture), resources, budget)?;
+            Self::close_record(record, backend, Some(capture), resources, budget, false)?;
             return Ok(());
         }
         let output_failure = start.output.as_mut().and_then(|output| {
@@ -349,7 +349,7 @@ impl ProductionActivation {
             }
             let budget =
                 record.failed_shutdown.ok_or("Original failed family cleanup budget missing")?;
-            Self::close_record(record, backend, Some(capture), resources, budget)?;
+            Self::close_record(record, backend, Some(capture), resources, budget, false)?;
             Self::adopt_failed_family(record, incidents)?;
         }
         Ok(())

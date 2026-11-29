@@ -94,6 +94,7 @@ impl ProductionActivation {
                 self.capture.as_ref(),
                 resources,
                 budget,
+                false,
             )?;
         }
         let never_issued = current_recovery

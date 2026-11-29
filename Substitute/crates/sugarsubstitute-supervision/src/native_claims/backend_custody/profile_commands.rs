@@ -115,6 +115,33 @@ impl State {
                 self.reply_until = Some(until);
                 return Ok(None);
             }
+            // The family was force-terminated but is still exiting: this helper finishes its
+            // retirement and the release after the coordinator has closed, so it answers now.
+            Command::ProfileRelinquish { profile, until_ticks, frequency } => {
+                self.require_established()?;
+                let until = memory
+                    .decode_counter(
+                        CounterDeadline::new(until_ticks, frequency).map_err(|cause| {
+                            ClaimError::new("profile_custody_relinquish_counter", cause)
+                        })?,
+                        true,
+                    )
+                    .map_err(|cause| ClaimError::new("profile_custody_relinquish_cutoff", cause))?;
+                let entry = self
+                    .registrations
+                    .iter_mut()
+                    .flatten()
+                    .find(|entry| entry.profile() == Some(profile))
+                    .ok_or_else(|| ClaimError::invalid("profile_custody_owner"))?;
+                let Entry::Profile(entry) = entry else {
+                    return Err(ClaimError::invalid("profile_custody_purpose"));
+                };
+                entry.relinquish(until)?;
+                self.reply_until = Some(until);
+                tracing::info!(operation = "profile_custody_relinquished", profile = ?profile,
+                    "The coordinator handed the closing family over; this helper finishes it");
+                Receipt::ProfileRelinquished(profile)
+            }
             _ => return Err(ClaimError::invalid("profile_custody_command_purpose")),
         };
         self.reply = Some(result);

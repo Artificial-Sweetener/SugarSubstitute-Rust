@@ -616,7 +616,7 @@ migrations = []
 id = "windows-profile-exclusion-generation"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/durable_storage/protected/native_rename.rs", "crates/sugarsubstitute-supervision/src/profiles/storage/recovery.rs", "crates/sugarsubstitute-supervision/src/profiles/storage/acquisition.rs", "crates/sugarsubstitute-supervision/src/native_claims/files.rs", "crates/sugarsubstitute-supervision/src/profiles.rs", "crates/sugarsubstitute-supervision/src/profiles/attempt.rs", "crates/sugarsubstitute-supervision/src/profiles/folder.rs", "crates/sugarsubstitute-supervision/src/profiles/launch.rs", "crates/sugarsubstitute-supervision/src/profiles/proof.rs", "crates/sugarsubstitute-supervision/src/profiles/record.rs", "crates/sugarsubstitute-supervision/src/profiles/storage.rs", "crates/sugarsubstitute-supervision/src/profiles/submission.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/account.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/account/namespace_directory.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/directories.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/exclusion.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/leaf.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/paths.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/security.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/security/descriptor.rs", "crates/sugarsubstitute-supervision/src/registry/family_proof.rs", "crates/sugarsubstitute-supervision/src/registry/profile.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/boundary.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/read.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/stage.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/publication.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/retirement.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/context.rs", "crates/sugarsubstitute-supervision/src/profiles/storage/disposal.rs", "crates/sugarsubstitute-supervision/src/profiles/custody.rs", "crates/sugarsubstitute-supervision/src/profiles/migration.rs", "crates/sugarsubstitute-supervision/src/profiles/record/custody.rs", "crates/sugarsubstitute-supervision/src/registry/profile/prepared.rs", "crates/sugarsubstitute-supervision/src/native_claims/backend_custody/profile_registration.rs", "crates/sugarsubstitute-supervision/src/native_claims/backend_custody/entry.rs", "crates/sugarsubstitute-supervision/src/native_claims/backend_custody/profile_commands.rs", "crates/sugarsubstitute-supervision/src/profiles/custody/preparation.rs", "crates/sugarsubstitute-supervision/src/profiles/custody/acknowledgement.rs", "crates/sugarsubstitute-supervision/src/profiles/release_observation.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/paths/object.rs", "crates/sugarsubstitute-supervision/src/profiles/successor.rs", "crates/sugarsubstitute-supervision/src/durable_storage/protected/account/runtime_base.rs", "crates/sugarsubstitute-supervision/src/profiles/locations.rs", "crates/sugarsubstitute-supervision/src/profiles/data_import.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/identity.rs"]
-source_sha256 = "sha256:ff7a7ee4fc5eacd6f8a7eb033ebde9ab0f88edf85ecc2b23849bae831882021a"
+source_sha256 = "sha256:5132b49349334bebddb94756c467b9e3d388f6ef1f3dc5a6ce8928127e79e39e"
 classification = "authoritative_state"
 preservation = "must_preserve"
 current_version = 2
@@ -785,7 +785,7 @@ migrations = []
 id = "authenticated-backend-custody-session"
 owner = "sugarsubstitute-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/backend_custody.rs", "crates/sugarsubstitute-contracts/src/backend_custody/codec.rs", "crates/sugarsubstitute-contracts/src/backend_custody/profile.rs", "crates/sugarsubstitute-contracts/src/backend_custody/codec/command.rs"]
-source_sha256 = "sha256:58498a9139c207b74c337d4212117a00323d3c722c0587d641bf59cf934aae25"
+source_sha256 = "sha256:69a0f78860121f86a28a15081ab5f92fbc5599d0fb232aa2e955b671bd7c75cc"
 classification = "protocol"
 preservation = "must_preserve"
 current_version = 1
@@ -1389,7 +1389,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/protection/retirement.rs",
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
 ]
-source_sha256 = "sha256:d603ecf7d3bfe6d6e4c2d3d3bee9b2506997a922f7daa668c26e43ade043d151"
+source_sha256 = "sha256:76b794edb5ef9bfd542d187758d9cdc5af654dc9734d41be761d4e51bdbf2d68"
 classification = "protocol"
 preservation = "must_preserve"
 current_version = 4
@@ -1487,7 +1487,7 @@ migrations = []
 id = "native-updater-probe-custody-v2"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/updater_probe.rs", "crates/sugarsubstitute-supervision/src/setup_storage/updater_package/stage/trial/transfer.rs", "crates/sugarsubstitute-supervision/src/setup_storage/disk_inheritance.rs", "crates/sugarsubstitute-supervision/src/registry/updater_probe.rs", "crates/sugarsubstitute-supervision/src/registry_input/preparation.rs", "crates/sugarsubstitute-supervision/src/registry.rs", "crates/sugarsubstitute-supervision/src/registry/creation.rs", "crates/sugarsubstitute-supervision/src/registry/cleanup.rs", "crates/sugarsubstitute-supervision/src/registry/completion.rs", "crates/sugarsubstitute-supervision/src/registry/record.rs", "crates/sugarsubstitute-supervision/src/native_process/inheritance.rs", "crates/sugarsubstitute-supervision/src/registry/input_validation.rs"]
-source_sha256 = "sha256:cee6b7fd2e71a2fa2ee6084ba9e12539217e46d85bac2b3cc50f7c943d7547d6"
+source_sha256 = "sha256:0e74643c303c857f4a1dd68a92de0182fa3bdde54cfde49caa371f6168ced804"
 classification = "protocol"
 preservation = "must_preserve"
 current_version = 3

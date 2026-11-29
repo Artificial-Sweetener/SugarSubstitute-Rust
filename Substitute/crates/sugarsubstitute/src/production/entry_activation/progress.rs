@@ -107,6 +107,19 @@ impl ProductionActivation {
                     .into_iter()
                     .flat_map(|budget| [budget.graceful_until, budget.settle_until])
             }))
+            // At coordinator close, a window family still exiting after its force is handed to
+            // the custody helper on time even when nothing else wakes: its pipe may be gone.
+            .chain(self.records.iter().flatten().filter_map(|held| {
+                let record = &held.record;
+                if !self.closing
+                    || record.closed
+                    || record.retired.is_some()
+                    || record.start.as_ref().is_none_or(|start| start.ticket.is_none())
+                {
+                    return None;
+                }
+                record.parent.as_ref()?.family_handoff_at()
+            }))
             .chain(self.recovery_pending.iter().flat_map(|pending| pending.deadlines()))
             .chain(self.incidents.reporting.deadlines())
             .chain(self.incidents.recovery_deadline())
@@ -333,7 +346,7 @@ impl ProductionActivation {
                 };
                 if let Some(budget) = budget
                     && let Err(cause) =
-                        Self::close_record(record, backend, Some(capture), resources, budget)
+                        Self::close_record(record, backend, Some(capture), resources, budget, false)
                 {
                     failure.get_or_insert(cause);
                 }

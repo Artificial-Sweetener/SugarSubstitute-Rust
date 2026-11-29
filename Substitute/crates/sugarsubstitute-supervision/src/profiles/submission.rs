@@ -149,6 +149,31 @@ impl WindowsProfileLease {
         spec: JobSpec,
         registry: &WindowsProcessRegistry,
     ) -> Result<JobId, ClaimAdmissionError> {
+        self.submit_release_as(execution, scope, spec, registry, false)
+    }
+    /// Hand the closing family to the custody helper once its force-termination succeeded
+    /// but a process is still exiting: the coordinator's writer is released as for an
+    /// ordinary release, and the helper retires the family and releases the profile under
+    /// `spec`'s deadline after the coordinator has closed.
+    /// # Errors
+    /// As [`Self::submit_release`]; a family that was not forced, or already settled, is busy.
+    pub fn submit_handoff(
+        &mut self,
+        execution: &ExecutionClient,
+        scope: &Scope,
+        spec: JobSpec,
+        registry: &WindowsProcessRegistry,
+    ) -> Result<JobId, ClaimAdmissionError> {
+        self.submit_release_as(execution, scope, spec, registry, true)
+    }
+    fn submit_release_as(
+        &mut self,
+        execution: &ExecutionClient,
+        scope: &Scope,
+        spec: JobSpec,
+        registry: &WindowsProcessRegistry,
+        handoff: bool,
+    ) -> Result<JobId, ClaimAdmissionError> {
         self.validate_submission(scope, spec)?;
         self.registry_matches(registry)?;
         if self.shared.active.load(Ordering::Acquire) == UNCERTAIN
@@ -159,10 +184,15 @@ impl WindowsProfileLease {
         let retained =
             registry.retained_desktop(self.run).map_err(ClaimAdmissionError::Registry)?;
         match self.launch {
-            LaunchState::Unattempted | LaunchState::Rejected if retained.is_none() => (),
+            LaunchState::Unattempted | LaunchState::Rejected if retained.is_none() && !handoff => {}
             LaunchState::Accepted(ticket)
                 if retained.as_ref().is_some_and(|snapshot| {
-                    snapshot.process == ticket.process() && snapshot.settled
+                    snapshot.process == ticket.process()
+                        && if handoff {
+                            snapshot.forced && !snapshot.settled
+                        } else {
+                            snapshot.settled
+                        }
                 }) => {}
             _ => return Err(ClaimAdmissionError::Busy),
         }
@@ -211,11 +241,15 @@ impl WindowsProfileLease {
                             release.counter=Some((counter.ticks(),counter.frequency()));
                         }
                         let (until_ticks,frequency)=release.counter.ok_or_else(||ClaimError::invalid("profile_custody_release_counter_missing"))?;
-                        if release.nonce.is_none() {release.nonce=release.parent.try_submit(
-                            sugarsubstitute_contracts::backend_custody::BackendCustodyCommand::ProfileStop {
-                                profile:release.key,until_ticks,frequency
-                            },deadline).map_err(|cause|ClaimError::new("profile_custody_release_admission",cause))?
-                            ;}
+                        release.handoff = handoff;
+                        use sugarsubstitute_contracts::backend_custody::BackendCustodyCommand as Command;
+                        let command = if handoff {
+                            Command::ProfileRelinquish { profile: release.key, until_ticks, frequency }
+                        } else {
+                            Command::ProfileStop { profile: release.key, until_ticks, frequency }
+                        };
+                        if release.nonce.is_none() {release.nonce=release.parent.try_submit(command,deadline)
+                            .map_err(|cause|ClaimError::new("profile_custody_release_admission",cause))?;}
                     } else {shared.active.store(RELEASED,Ordering::Release);}
                 } else {shared.active.store(RELEASED, Ordering::Release);}
                 Ok(())

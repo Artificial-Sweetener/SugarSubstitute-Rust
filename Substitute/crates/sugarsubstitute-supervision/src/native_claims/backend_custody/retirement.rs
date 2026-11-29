@@ -96,6 +96,13 @@ impl State {
                 }
             }
         }
+        // A handed-over family that has finished exiting has released its profile; its slot
+        // is free for that profile's next window.
+        for slot in &mut self.registrations {
+            if slot.as_ref().is_some_and(|entry| entry.relinquished() && entry.settled()) {
+                *slot = None;
+            }
+        }
         self.begin_containment()?;
         if let Some(cause) = failure {
             self.fail(cause.clone());
@@ -124,7 +131,25 @@ impl State {
         {
             self.reply = Some(BackendCustodyReceipt::Released(resource));
         }
-        if !self.stopping || self.registrations.iter().flatten().any(|entry| !entry.settled()) {
+        if !self.stopping
+            || self
+                .registrations
+                .iter()
+                .flatten()
+                .any(|entry| !entry.settled() && !entry.relinquished())
+        {
+            return Ok(false);
+        }
+        // Only families the coordinator handed over are still exiting. It is answered now and
+        // closes; this helper keeps retiring them and settles once they are gone.
+        if self.registrations.iter().flatten().any(|entry| !entry.settled()) {
+            if self.finish_authorized
+                && self.latest.is_some_and(|frame| {
+                    matches!(frame.command, BackendCustodyCommand::Finish { .. })
+                })
+            {
+                self.reply = Some(BackendCustodyReceipt::Finished);
+            }
             return Ok(false);
         }
         // Settlement happens once. Its owner keeps calling until the transport's terminal

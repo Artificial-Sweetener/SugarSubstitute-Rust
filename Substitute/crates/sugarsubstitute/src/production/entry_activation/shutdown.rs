@@ -4,6 +4,8 @@
 use super::*;
 use sugarsubstitute_contracts::lifecycle::ShutdownId;
 use sugarsubstitute_supervision::{RegistryAdmissionError, profiles::PROFILE_OPERATION_BYTES};
+/// How long the custody helper has to finish a window family handed to it at close.
+const HANDED_OVER_FAMILY_WINDOW: std::time::Duration = std::time::Duration::from_secs(15);
 impl ProductionActivation {
     pub(super) fn close_records(&mut self, resources: &mut EntryResources<'_>) -> Result<()> {
         let budget = self.shutdown.ok_or("Original activation shutdown budget missing")?;
@@ -27,7 +29,7 @@ impl ProductionActivation {
         let mut failure = None;
         for record in self.records.iter_mut().flatten().map(|retained| retained.record.as_mut()) {
             if let Err(cause) =
-                Self::close_record(record, backend, self.capture.as_ref(), resources, budget)
+                Self::close_record(record, backend, self.capture.as_ref(), resources, budget, true)
             {
                 failure.get_or_insert(cause);
             }
@@ -56,12 +58,15 @@ impl ProductionActivation {
     }
     /// Advance the same actual native owners for explicit coordinator close or one failed desktop.
     /// The caller retains original collection/source custody until checked retirement permits this work.
+    /// At coordinator close, a window family still exiting after its force is handed to the
+    /// custody helper, which holds its Job and releases the profile once the family is gone.
     pub(super) fn close_record(
         record: &mut Record,
         backend: &mut CoordinatorBackend,
         capture: Option<&CaptureRegistration>,
         resources: &mut EntryResources<'_>,
         budget: ShutdownBudget,
+        coordinator_closing: bool,
     ) -> Result<()> {
         let budget = record.parent.as_ref().map_or(budget, |parent| parent.cleanup_budget(budget));
         if record.closed {
@@ -158,6 +163,43 @@ impl ProductionActivation {
                     ShutdownId::new(record.run.instance.get())?,
                     budget,
                 )?;
+                let now = resources.client.now()?;
+                if coordinator_closing
+                    && actual.forced
+                    && record
+                        .parent
+                        .as_ref()
+                        .and_then(|parent| parent.family_handoff_at())
+                        .is_some_and(|handoff_at| now >= handoff_at)
+                {
+                    if start.profile.custody_handoff_acknowledged() {
+                        registry.relinquish(ticket.process())?;
+                    } else if !start.profile.release_submitted()
+                        && !start.profile.snapshot().pending
+                    {
+                        let spec = JobSpec {
+                            id: resources.jobs.allocate()?,
+                            operation: Operation::NativeLifecycle,
+                            class: JobClass::InfrastructureLifecycle,
+                            deadline: Some(now.checked_add(HANDED_OVER_FAMILY_WINDOW)?),
+                            reservation_bytes: PROFILE_OPERATION_BYTES,
+                            replacement: None,
+                        };
+                        // A lease that cannot hand off keeps the ordinary wait for settlement.
+                        match start.profile.submit_handoff(
+                            resources.client,
+                            resources.cleanup,
+                            spec,
+                            registry,
+                        ) {
+                            Ok(_) => tracing::info!(operation = "desktop_family_handoff_submitted",
+                                run = ?record.run,
+                                "A force-terminated window family is still exiting; the custody helper finishes it"),
+                            Err(sugarsubstitute_supervision::ClaimAdmissionError::Busy) => {}
+                            Err(cause) => return Err(Box::new(cause)),
+                        }
+                    }
+                }
                 if registry.snapshot(ticket.process())?.cleanup_step_due(resources.client.now()?) {
                     let member = if actual.member_watch_required {
                         Some(JobSpec {

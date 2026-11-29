@@ -17,6 +17,8 @@ pub(super) struct State {
     pub(super) established: bool,
     pub(super) registrations: [Option<retirement::Registration>; 64],
     pub(super) finish: Option<finish::Finish>,
+    /// The helper took over a still-exiting family (ProfileRelinquished): it outlives Finished.
+    pub(super) handed_over: bool,
     pub(super) heartbeat: heartbeat::Heartbeat,
 }
 impl State {
@@ -99,6 +101,9 @@ impl State {
                                 "Original correlated Finished response received");
                         }
                         self.receipt = Some(facts);
+                        if matches!(receipt, BackendCustodyReceipt::ProfileRelinquished(_)) {
+                            self.handed_over = true;
+                        }
                         if receipt == BackendCustodyReceipt::Heartbeat {
                             self.heartbeat.acknowledge(facts.nonce)?;
                             self.receipt = None;
@@ -267,6 +272,10 @@ fn matches_reply(command: BackendCustodyCommand, receipt: BackendCustodyReceipt)
         | (
             BackendCustodyCommand::ProfileStop { profile, .. },
             BackendCustodyReceipt::ProfileReleased(actual),
+        )
+        | (
+            BackendCustodyCommand::ProfileRelinquish { profile, .. },
+            BackendCustodyReceipt::ProfileRelinquished(actual),
         ) => profile == actual,
         (BackendCustodyCommand::Heartbeat, BackendCustodyReceipt::Heartbeat)
         | (BackendCustodyCommand::Establish { .. }, BackendCustodyReceipt::Established)
@@ -300,6 +309,7 @@ fn command_kind(command: &BackendCustodyCommand) -> &'static str {
         BackendCustodyCommand::ProfilePublished { .. } => "ProfilePublished",
         BackendCustodyCommand::ProfileRoot { .. } => "ProfileRoot",
         BackendCustodyCommand::ProfileStop { .. } => "ProfileStop",
+        BackendCustodyCommand::ProfileRelinquish { .. } => "ProfileRelinquish",
         BackendCustodyCommand::Finish { .. } => "Finish",
         BackendCustodyCommand::Receipt(_) => "Receipt",
     }

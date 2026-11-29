@@ -35,6 +35,13 @@ impl BackendCustodyParent {
             })
             .unwrap_or(BackendCustodyFinishStatus::Unavailable)
     }
+    /// Whether the helper took over a closing family that was still exiting. Such a helper
+    /// keeps running after it answers Finished, until that family is gone.
+    pub fn handed_over(&self) -> bool {
+        self.state
+            .as_ref()
+            .is_some_and(|owner| lock(owner).as_ref().is_some_and(|state| state.handed_over))
+    }
     /// Request actual same-generation release after the parent writer is closed.
     /// Returns true only for no adopted registration or its correlated Released receipt.
     /// # Errors

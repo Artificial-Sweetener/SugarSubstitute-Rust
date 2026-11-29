@@ -89,6 +89,12 @@ impl BackendCustodyFrame {
                 put(&mut bytes, 112, u64::from(pid));
                 put(&mut bytes, 120, birth);
             }
+            BackendCustodyCommand::ProfileRelinquish { profile, until_ticks, frequency } => {
+                bytes[10] = 24;
+                profile_put(&mut bytes, profile);
+                put(&mut bytes, 104, until_ticks as u64);
+                put(&mut bytes, 112, frequency as u64);
+            }
             BackendCustodyCommand::ProfileStop { profile, until_ticks, frequency } => {
                 bytes[10] = 14;
                 profile_put(&mut bytes, profile);
@@ -158,6 +164,7 @@ impl BackendCustodyFrame {
                     BackendCustodyReceipt::ProfilePrepared(_) => 15,
                     BackendCustodyReceipt::ProfileRoot(_) => 16,
                     BackendCustodyReceipt::ProfileReleased(_) => 17,
+                    BackendCustodyReceipt::ProfileRelinquished(_) => 25,
                     BackendCustodyReceipt::Established => 6,
                     BackendCustodyReceipt::Prepared(_) => 7,
                     BackendCustodyReceipt::Root(_) => 8,
@@ -170,7 +177,8 @@ impl BackendCustodyFrame {
                     }
                     BackendCustodyReceipt::ProfilePrepared(profile)
                     | BackendCustodyReceipt::ProfileRoot(profile)
-                    | BackendCustodyReceipt::ProfileReleased(profile) => {
+                    | BackendCustodyReceipt::ProfileReleased(profile)
+                    | BackendCustodyReceipt::ProfileRelinquished(profile) => {
                         profile_put(&mut bytes, profile)
                     }
                     BackendCustodyReceipt::Heartbeat
@@ -271,6 +279,14 @@ impl BackendCustodyFrame {
             17 => {
                 BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfileReleased(profile()?))
             }
+            24 => BackendCustodyCommand::ProfileRelinquish {
+                profile: profile()?,
+                until_ticks: get(bytes, 104) as i64,
+                frequency: get(bytes, 112) as i64,
+            },
+            25 => BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfileRelinquished(
+                profile()?,
+            )),
             1 => {
                 BackendCustodyCommand::Hello { capability: std::array::from_fn(|i| bytes[80 + i]) }
             }
@@ -353,14 +369,16 @@ impl BackendCustodyFrame {
                 valid &= handle(process) && pid != 0 && birth != 0;
                 Some(profile)
             }
-            BackendCustodyCommand::ProfileStop { profile, until_ticks, frequency } => {
+            BackendCustodyCommand::ProfileStop { profile, until_ticks, frequency }
+            | BackendCustodyCommand::ProfileRelinquish { profile, until_ticks, frequency } => {
                 valid &= until_ticks > 0 && frequency > 0;
                 Some(profile)
             }
             BackendCustodyCommand::Receipt(
                 BackendCustodyReceipt::ProfilePrepared(profile)
                 | BackendCustodyReceipt::ProfileRoot(profile)
-                | BackendCustodyReceipt::ProfileReleased(profile),
+                | BackendCustodyReceipt::ProfileReleased(profile)
+                | BackendCustodyReceipt::ProfileRelinquished(profile),
             ) => Some(profile),
             _ => None,
         };
@@ -372,10 +390,12 @@ impl BackendCustodyFrame {
             BackendCustodyCommand::ProfilePrepare { .. }
             | BackendCustodyCommand::ProfileRoot { .. }
             | BackendCustodyCommand::ProfileStop { .. }
+            | BackendCustodyCommand::ProfileRelinquish { .. }
             | BackendCustodyCommand::Receipt(
                 BackendCustodyReceipt::ProfilePrepared(_)
                 | BackendCustodyReceipt::ProfileRoot(_)
-                | BackendCustodyReceipt::ProfileReleased(_),
+                | BackendCustodyReceipt::ProfileReleased(_)
+                | BackendCustodyReceipt::ProfileRelinquished(_),
             ) => None,
             BackendCustodyCommand::Hello { capability } => {
                 valid &= capability.iter().any(|b| *b != 0);
@@ -450,6 +470,7 @@ impl fmt::Debug for BackendCustodyCommand {
             Self::ProfilePrepare { .. } => "ProfilePrepare { owned Job and directory }",
             Self::ProfileRoot { .. } => "ProfileRoot { owned duplicate }",
             Self::ProfileStop { .. } => "ProfileStop",
+            Self::ProfileRelinquish { .. } => "ProfileRelinquish",
             Self::Hello { .. } => "Hello { redacted }",
             Self::Establish { .. } => "Establish { owned duplicates }",
             Self::Prepare { .. } => "Prepare { owned Job }",

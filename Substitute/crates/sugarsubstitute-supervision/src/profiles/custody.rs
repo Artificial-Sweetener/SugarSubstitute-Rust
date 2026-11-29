@@ -13,6 +13,9 @@ pub(super) struct Release {
     pub(super) nonce: Option<u64>,
     pub(super) counter: Option<(i64, i64)>,
     pub(super) ack: Option<crate::BackendCustodyAcknowledgement>,
+    /// The family was force-terminated but still exiting, so it was handed to the helper
+    /// (ProfileRelinquish) rather than released; the helper releases the profile itself.
+    pub(super) handoff: bool,
 }
 use sugarsubstitute_contracts::backend_custody::{
     BackendCustodyCommand as Command, BackendCustodyReceipt as Receipt,
@@ -25,6 +28,17 @@ impl WindowsProfileLease {
             .as_ref()
             .and_then(|state| state.custody_release.as_ref())
             .is_some_and(|release| release.until.is_some() && release.ack.is_none())
+    }
+    /// Whether this lease's release or hand-off was already submitted.
+    pub fn release_submitted(&self) -> bool {
+        self.release_deadline.is_some()
+    }
+    /// Whether the custody helper acknowledged taking over this lease's still-exiting family.
+    pub fn custody_handoff_acknowledged(&self) -> bool {
+        lock(&self.shared.native)
+            .as_ref()
+            .and_then(|state| state.custody_release.as_ref())
+            .is_some_and(|release| release.handoff && release.ack.is_some())
     }
     /// Observe the exact Published receipt before the caller consumes any launch pins.
     /// # Errors
@@ -114,12 +128,14 @@ impl WindowsProfileLease {
         if release.nonce.is_none()
             && let (Some(until), Some((until_ticks, frequency))) = (release.until, release.counter)
         {
+            let command = if release.handoff {
+                Command::ProfileRelinquish { profile: release.key, until_ticks, frequency }
+            } else {
+                Command::ProfileStop { profile: release.key, until_ticks, frequency }
+            };
             release.nonce = release
                 .parent
-                .try_submit(
-                    Command::ProfileStop { profile: release.key, until_ticks, frequency },
-                    until,
-                )
+                .try_submit(command, until)
                 .map_err(|cause| ClaimError::new("profile_release_deferred_admission", cause))?;
             if release.nonce.is_some() {
                 tracing::info!(operation = "profile_release_sent", profile = ?release.key,
@@ -128,7 +144,12 @@ impl WindowsProfileLease {
         }
         let Some(nonce) = release.nonce else { return Ok(()) };
         if let Some(ack) = release.parent.take_acknowledgement_for(nonce) {
-            if ack.receipt() != Receipt::ProfileReleased(release.key) {
+            let expected = if release.handoff {
+                Receipt::ProfileRelinquished(release.key)
+            } else {
+                Receipt::ProfileReleased(release.key)
+            };
+            if ack.receipt() != expected {
                 return Err(ClaimError::invalid("profile_release_acknowledgement"));
             }
             release.ack = Some(ack);

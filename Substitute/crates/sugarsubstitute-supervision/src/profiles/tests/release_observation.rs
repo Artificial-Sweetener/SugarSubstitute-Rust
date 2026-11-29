@@ -122,6 +122,7 @@ fn release_acknowledgement_order(ack_before_terminal: bool, late_terminal: bool)
             nonce: Some(7),
             counter: Some((counter.ticks(), counter.frequency())),
             ack: None,
+            handoff: false,
         });
     }
     if late_terminal {
