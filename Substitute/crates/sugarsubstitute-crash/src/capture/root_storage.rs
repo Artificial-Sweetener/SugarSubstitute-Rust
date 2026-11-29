@@ -172,6 +172,59 @@ impl CaptureRootSource {
         }
         parts.install(report, context, &self.source.execution)
     }
+    /// Prepare the finished report an earlier coordinator of this installation left in the capture
+    /// generation it created at its start. The current Root supplies all authority.
+    /// # Errors
+    /// A foreign or current coordinator, changed root, missing generation, native or deadline
+    /// failure retains partials.
+    pub fn prepare_predecessor_finished(
+        &self,
+        predecessor: sugarsubstitute_contracts::lifecycle::CoordinatorKey,
+        output: &mut Option<CapturedReport>,
+        storage: &mut DiagnosticStorage,
+        operation: &DiagnosticStorageOperation,
+        context: &JobContext,
+    ) -> Result<(), IncidentStoreError> {
+        self.origin_root(operation, context)?;
+        let mut loan = StorageLoan::take(self.clone())?;
+        let parts = loan.parts.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
+        if output.is_none() {
+            *output = Some(CapturedReport::new(self.source.clone()));
+        }
+        let report = output.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
+        if !Arc::ptr_eq(&report.source, &self.source) || report.token.is_some() {
+            return Err(IncidentStoreError::RecoveryConflict);
+        }
+        if report.generation.is_none() {
+            storage.prepare_predecessor_capture_read(
+                &mut parts.storage,
+                predecessor,
+                &mut report.generation,
+                operation,
+                context,
+            )?;
+            // The predecessor's handler ended with its process; that is not lost evidence.
+            report.recovery_origin = true;
+        } else if report
+            .generation
+            .as_ref()
+            .ok_or(IncidentStoreError::RecoveryConflict)?
+            .origin()?
+            != sugarsubstitute_contracts::crash::CaptureGenerationOrigin::Coordinator(predecessor)
+        {
+            return Err(IncidentStoreError::RecoveryConflict);
+        }
+        if report.cpp.is_none() && report.rust.is_none() {
+            let (cpp, rust) = storage.reserve_finished_owner(
+                report.generation.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?,
+                operation,
+                context,
+            )?;
+            report.cpp = Some(cpp);
+            report.rust = Some(rust);
+        }
+        parts.install(report, context, &self.source.execution)
+    }
     /// Prepare an unused local native owner for one actual canonical promotion replay.
     /// The strict validator and actual protected Journal remain bound to this current Root.
     /// # Errors

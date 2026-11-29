@@ -154,7 +154,12 @@ impl ProductionActivation {
                 }
             }
             let source = self.capture.as_ref().and_then(CaptureRegistration::root_source);
-            if !self.incidents.recover_pending(&self.records, source, resources)? {
+            if !self.incidents.recover_pending(
+                &self.records,
+                source,
+                &self.working_directory,
+                resources,
+            )? {
                 return Ok(());
             }
         }

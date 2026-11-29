@@ -39,13 +39,25 @@ impl ProductionActivation {
                 }
             }
         }
+        // The coordinator's own seed is published before any window: a coordinator crash from
+        // here on is found at the next launch even when nothing survives to report it.
+        let registered = capture.capture.snapshot().state
+            == sugarsubstitute_contracts::crash::CaptureState::Registered;
+        let supervisor_seeded = match record.projected.as_ref() {
+            Some(JobCompletion { outcome: JobOutcome::Success(projected), .. })
+                if !admission_closed && registered =>
+            {
+                incidents.supervisor_seed_ready(capture, backend, resources, projected.until)?
+            }
+            _ => false,
+        };
         if !admission_closed
+            && supervisor_seeded
             && record.attach.is_none()
             && record.start.is_none()
             && let Some(JobCompletion { outcome: JobOutcome::Success(projected), .. }) =
                 record.projected.as_ref()
-            && capture.capture.snapshot().state
-                == sugarsubstitute_contracts::crash::CaptureState::Registered
+            && registered
         {
             record.attach = Some(
                 capture

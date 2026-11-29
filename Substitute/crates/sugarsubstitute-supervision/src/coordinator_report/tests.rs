@@ -30,6 +30,26 @@ fn a_left_report_is_taken_once_by_its_own_helper() -> Result {
     Ok(())
 }
 
+/// A death shown to the user is remembered for that coordinator only, beside the report it
+/// left, until it is cleared; clearing twice, or before anything was shown, changes nothing.
+#[test]
+fn a_shown_death_is_remembered_for_its_own_coordinator_until_cleared() -> Result {
+    let installation = tempfile::tempdir()?;
+    assert!(!presented(installation.path(), &owner(1)?)?);
+    clear_presented(installation.path(), &owner(1)?)?;
+    leave(installation.path(), &owner(1)?, "## left")?;
+    mark_presented(installation.path(), &owner(1)?)?;
+    mark_presented(installation.path(), &owner(1)?)?;
+    assert!(presented(installation.path(), &owner(1)?)?);
+    assert!(!presented(installation.path(), &owner(2)?)?);
+    assert_eq!(take(installation.path(), &owner(1)?)?.as_deref(), Some("## left"));
+    assert!(presented(installation.path(), &owner(1)?)?);
+    clear_presented(installation.path(), &owner(1)?)?;
+    clear_presented(installation.path(), &owner(1)?)?;
+    assert!(!presented(installation.path(), &owner(1)?)?);
+    Ok(())
+}
+
 /// A report over the bound is refused rather than cut.
 #[test]
 fn an_oversized_report_is_refused() -> Result {

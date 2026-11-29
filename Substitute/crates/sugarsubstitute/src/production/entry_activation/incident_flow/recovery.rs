@@ -44,10 +44,12 @@ impl RecoveryFlow {
 }
 impl IncidentFlow {
     /// The incoming authenticated projection supplies current environment/locale/run, never old ownership.
+    /// `installation` is the installation root.
     pub(in crate::production::entry_activation) fn recover_pending(
         &mut self,
         records: &[Option<RetainedRecord>; 64],
         capture: Option<&sugarsubstitute_crash::CaptureRootSource>,
+        installation: &std::path::Path,
         resources: &mut EntryResources<'_>,
     ) -> Result<bool> {
         if self.recovery.done {
@@ -94,6 +96,7 @@ impl IncidentFlow {
                 at,
                 storage_operation,
                 capture: capture.cloned(),
+                installation: installation.to_owned(),
                 phase: RecoveryPhase::Migrate,
             });
             self.recovery.at = Some(at);
@@ -165,6 +168,7 @@ impl IncidentFlow {
                 at: self.recovery.at.ok_or("Original recovery UTC observation missing")?,
                 storage_operation,
                 capture: capture.cloned(),
+                installation: installation.to_owned(),
                 phase,
             });
             self.host.recovery_service()?.advance(&mut self.recovery.input)?;

@@ -73,7 +73,8 @@ fn the_seed_after_the_128th_is_refused() -> TestResult {
     })
 }
 /// At launch, the window seeds an earlier coordinator left with nothing to report are retired
-/// one by one; the current coordinator's own seeds are kept.
+/// one by one, and that coordinator's own seed once its capture was read for a crash; the
+/// current coordinator's seeds and a recovery producer's seed are kept.
 #[test]
 fn stale_window_seeds_of_earlier_coordinators_are_retired_at_launch() -> TestResult {
     admitted(|context| {
@@ -100,17 +101,52 @@ fn stale_window_seeds_of_earlier_coordinators_are_retired_at_launch() -> TestRes
                 IncidentStage::DesktopInitialization,
             )?)
         };
+        let coordinator = |owner, stage| -> Result<IncidentSeed, TestError> {
+            Ok(IncidentSeed::new(
+                IncidentKey::new(IncidentSubject::Supervisor(owner)),
+                base.revision(),
+                base.build().clone(),
+                base.created(),
+                stage,
+            )?)
+        };
+        let producer = sugarsubstitute_contracts::lifecycle::CoordinatorKey {
+            epoch: sugarsubstitute_contracts::lifecycle::CoordinatorEpoch::new([9; 16])?,
+            ..run.owner
+        };
         for generation in 1..=3 {
             repository.publish_seed(seed(earlier, generation)?, &context)?;
         }
         repository.publish_seed(seed(run.owner, 1)?, &context)?;
+        repository.publish_seed(coordinator(earlier, IncidentStage::Startup)?, &context)?;
+        repository.publish_seed(coordinator(run.owner, IncidentStage::Startup)?, &context)?;
+        repository.publish_seed(
+            coordinator(producer, IncidentStage::SupervisorInitialization)?,
+            &context,
+        )?;
         let mut retired = 0;
-        while repository.retire_one_stale_seed(&context)? {
+        while repository.retire_one_stale_seed(false, &context)? {
             retired += 1;
         }
-        assert_eq!(retired, 3);
-        // The current coordinator's own seed is still there.
+        assert_eq!(retired, 3, "only the earlier window seeds go before captures are read");
+        // The earlier coordinator run is the one run whose capture is read for its own crash.
+        let (found, digest) =
+            repository.next_predecessor_coordinator(None, &context)?.ok_or("no earlier run")?;
+        assert_eq!(found, IncidentKey::new(IncidentSubject::Supervisor(earlier)));
+        assert_eq!(repository.next_predecessor_coordinator(Some(digest), &context)?, None);
+        assert!(repository.retire_one_stale_seed(true, &context)?);
+        assert!(!repository.retire_one_stale_seed(true, &context)?);
+        assert_eq!(repository.next_predecessor_coordinator(None, &context)?, None);
+        // The current coordinator's own seeds and the recovery producer's seed are still there.
         assert!(repository.retire_seed(seed(run.owner, 1)?.key(), &context)?);
+        assert!(
+            repository
+                .retire_seed(IncidentKey::new(IncidentSubject::Supervisor(run.owner)), &context)?
+        );
+        assert!(
+            repository
+                .retire_seed(IncidentKey::new(IncidentSubject::Supervisor(producer)), &context)?
+        );
         repository.retire(&context)?;
         Ok(())
     })

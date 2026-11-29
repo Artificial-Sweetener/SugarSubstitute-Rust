@@ -14,7 +14,7 @@ use sugarsubstitute_contracts::{
 
 struct SeedTransaction {
     transaction: Option<transactions::DiagnosticTransaction>,
-    run: RunKey,
+    key: sugarsubstitute_contracts::incident::IncidentKey,
     scope: IncidentOperationScope,
     submitted: bool,
     cleanup_until: Option<Moment>,
@@ -33,6 +33,9 @@ pub(super) struct IncidentFlow {
     recovery: recovery::RecoveryFlow,
     /// Reports of earlier runs' failures may be shown: a window is up, or failed before it was.
     recovered_reports_released: bool,
+    /// The coordinator's own seed, published once its crash capture is registered.
+    supervisor: super::incident_seed::SeedPreparation,
+    supervisor_seeded: bool,
 }
 impl IncidentFlow {
     /// Close original jobs before releasing the namespace or capture registration.
@@ -95,6 +98,8 @@ impl IncidentFlow {
             collection_run: None,
             recovery: recovery::RecoveryFlow::new(),
             recovered_reports_released: false,
+            supervisor: super::incident_seed::SeedPreparation::new(),
+            supervisor_seeded: false,
         }
     }
     /// Let reports of earlier runs' failures show once `record`'s window is revealed, over that
@@ -170,7 +175,8 @@ impl IncidentFlow {
     }
     /// Consume actual constructor/helper terminals during both normal progress and retirement.
     pub(super) fn capture(&mut self, batch: &CompletionBatch) -> Result<()> {
-        let results: [Result<()>; 8] = [
+        let results: [Result<()>; 9] = [
+            self.supervisor.capture(batch),
             self.reporting.capture(batch),
             self.host.capture_recovery(batch).map_err(Into::into),
             self.host.capture(batch).map(|_| ()).map_err(Into::into),
@@ -229,12 +235,20 @@ impl IncidentFlow {
         }
         let selected =
             capture.capture.registration_build().ok_or("Actual selected build missing")?;
-        record.seed.submit(record.run, selected, resources, start.value()?.until)?;
+        record.seed.submit(
+            sugarsubstitute_contracts::incident::IncidentKey::new(
+                sugarsubstitute_contracts::incident::IncidentSubject::Desktop(record.run),
+            ),
+            sugarsubstitute_contracts::incident::IncidentStage::DesktopInitialization,
+            selected,
+            resources,
+            start.value()?.until,
+        )?;
         let Some(material) = record.seed.material()? else {
             return Ok(false);
         };
         if let Some(active) = &self.seed {
-            if active.run != record.run {
+            if active.key != desktop_key(record.run) {
                 return Ok(false);
             }
         } else {
@@ -256,14 +270,39 @@ impl IncidentFlow {
                 )
                 .map_err(outer)?
                 .enroll_run(enrollment)?;
+            self.begin_seed(
+                desktop_key(record.run),
+                material.seed.clone(),
+                material.context,
+                backend,
+                resources,
+            )?;
+        }
+        if !self.settle_seed(resources)? {
+            return Ok(false);
+        }
+        record.seeded = true;
+        Ok(true)
+    }
+
+    /// Hand `seed` to the coordinator and start its durable publication in the one seed slot.
+    fn begin_seed(
+        &mut self,
+        key: sugarsubstitute_contracts::incident::IncidentKey,
+        seed: sugarsubstitute_contracts::incident::IncidentSeed,
+        context: sugarsubstitute_application::incident::IncidentRequestContext,
+        backend: &mut CoordinatorBackend,
+        resources: &EntryResources<'_>,
+    ) -> Result<()> {
+        {
             self.host.seed(
                 backend
                     .incident_policy(
                         sugarsubstitute_application::supervision::ResourceStorageInput::Current,
                     )
                     .map_err(outer)?,
-                material.seed.clone(),
-                material.context,
+                seed,
+                context,
             )?;
             let Some(IncidentEffect::PublishSeed { scope, seed }) = self.host.next_effect()? else {
                 return Err("Actual seed command missing".into());
@@ -282,7 +321,7 @@ impl IncidentFlow {
             }
             self.seed = Some(SeedTransaction {
                 transaction,
-                run: record.run,
+                key,
                 scope,
                 submitted: false,
                 cleanup_until: None,
@@ -313,6 +352,12 @@ impl IncidentFlow {
                 return Err(cause.into());
             }
         }
+        Ok(())
+    }
+
+    /// Carry the active seed publication through its worker and cleanup to adoption; true once
+    /// it is adopted and the slot is free again.
+    fn settle_seed(&mut self, resources: &EntryResources<'_>) -> Result<bool> {
         let active = self.seed.as_mut().ok_or("Actual seed transaction missing")?;
         let service = self.host.seed_service()?;
         if !active.submitted {
@@ -352,10 +397,16 @@ impl IncidentFlow {
         let scope = active.scope;
         self.transactions.retired(active.scope.operation(), &mut active.transaction)?;
         self.host.adopt_seed_service(scope)?;
-        record.seeded = true;
         self.seed = None;
         Ok(true)
     }
+}
+
+/// The incident key of a window run.
+pub(super) fn desktop_key(run: RunKey) -> sugarsubstitute_contracts::incident::IncidentKey {
+    sugarsubstitute_contracts::incident::IncidentKey::new(
+        sugarsubstitute_contracts::incident::IncidentSubject::Desktop(run),
+    )
 }
 
 impl IncidentFlow {
@@ -395,4 +446,7 @@ mod recovery;
 
 #[path = "incident_flow/recovery_seed.rs"]
 mod recovery_seed;
+
+#[path = "incident_flow/supervisor_seed.rs"]
+mod supervisor_seed;
 pub(super) use crate::production::diagnostic_helper::RetiredRecoverySeed;

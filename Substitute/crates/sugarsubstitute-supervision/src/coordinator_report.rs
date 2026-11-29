@@ -8,6 +8,9 @@
 //! dialog is open. Its custody helper outlives it and reports its death, but knows only its exit
 //! status. So the coordinator leaves its complete report in the installation's runtime folder,
 //! named by its own identity, and the helper takes it when it sees that coordinator die.
+//!
+//! Before the helper shows a death it marks that coordinator as shown, so the next launch does
+//! not report the crash dump that coordinator left a second time.
 use crate::durable_storage::files::{self, Directory};
 use std::{
     io,
@@ -25,8 +28,59 @@ fn folder(installation: &Path) -> PathBuf {
 
 /// The one report file of the coordinator `owner`.
 fn leaf(owner: &CoordinatorKey) -> String {
+    format!("{}.md", stem(owner))
+}
+
+/// The marker that the helper watching coordinator `owner` showed its death.
+fn presented_leaf(owner: &CoordinatorKey) -> String {
+    format!("{}.presented", stem(owner))
+}
+
+fn stem(owner: &CoordinatorKey) -> String {
     let hex = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    format!("{}-{}.md", hex(owner.namespace.bytes()), hex(owner.epoch.bytes()))
+    format!("{}-{}", hex(owner.namespace.bytes()), hex(owner.epoch.bytes()))
+}
+
+/// Record that the death of coordinator `owner` of `installation` was shown to the user, before
+/// it is shown. A crash dump that coordinator left is then not reported again at the next launch.
+/// # Errors
+/// A folder or file that cannot be written.
+pub fn mark_presented(installation: &Path, owner: &CoordinatorKey) -> io::Result<()> {
+    let folder = folder(installation);
+    let _folder = Directory::open(&folder, true)?;
+    let path = folder.join(presented_leaf(owner));
+    files::remove_file(&path)?;
+    files::write_new(&path, &[])
+}
+
+/// Whether the death of coordinator `owner` of `installation` was shown to the user.
+/// # Errors
+/// A folder or marker that exists but cannot be opened.
+pub fn presented(installation: &Path, owner: &CoordinatorKey) -> io::Result<bool> {
+    let directory = match Directory::open(&folder(installation), false) {
+        Ok(directory) => directory,
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(cause) => return Err(cause),
+    };
+    match directory.read(&presented_leaf(owner)) {
+        Ok(_) => Ok(true),
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(cause) => Err(cause),
+    }
+}
+
+/// Remove the marker that the death of coordinator `owner` of `installation` was shown, once
+/// nothing of that coordinator is left to report; an absent marker is already removed.
+/// # Errors
+/// A folder or marker that exists but cannot be removed.
+pub fn clear_presented(installation: &Path, owner: &CoordinatorKey) -> io::Result<()> {
+    let folder = folder(installation);
+    let _folder = match Directory::open(&folder, false) {
+        Ok(directory) => directory,
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(cause) => return Err(cause),
+    };
+    files::remove_file(&folder.join(presented_leaf(owner)))
 }
 
 /// Leave `report` for the helper watching coordinator `owner` of `installation`, replacing an

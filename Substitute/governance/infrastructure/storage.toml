@@ -1026,7 +1026,7 @@ consumer = "memory_metadata"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/diagnostic_storage/capture_read.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:3cbddd9fff089462a23e349b7a92391bb28dbf9d06f3c787b2d7863de535a808"
+source_sha256 = "sha256:d77e0e7b9bdc94faf221d5163dd63c46fc469988f374a3d062e89e3bdab14a59"
 capabilities = ["export public restricted capability std::os::windows::io::BorrowedHandle"]
 disposition = "boundary"
 rationale = "Original native object identity, admitted buffers, sharing and retirement contract for: Own genuine capture generation directory leases under the same finite store operation. This source retains its explicit native security boundary and qualification."
@@ -5028,7 +5028,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Dis
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/coordinator_report/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e0e6fc25f4e96c09f0cd58897c44ba6fee8fcd2f8f02cde417684617a077ed63"
+source_sha256 = "sha256:f39e4f0439ead57f71952de2d4ee5eb280a662211622252ad70e1e6f1b1365d4"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Hand a coordinator's own report of its death to the custody helper that outlives it. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

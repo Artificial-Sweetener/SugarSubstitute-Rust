@@ -19,9 +19,9 @@ impl IncidentRepository {
             return Ok(HistoricalCaptureRecoveryState::AlreadyPublished);
         }
         self.historical_seed(key, checked.build(), observed_at, output, context)?;
-        let Some(seed) = output.seed.as_ref() else {
+        if output.seed.is_none() {
             return Ok(HistoricalCaptureRecoveryState::SeedUnavailable);
-        };
+        }
         source.prepare_historical_recovery_finished(
             checked,
             &mut output.report,
@@ -29,6 +29,18 @@ impl IncidentRepository {
             &self.operation,
             context,
         )?;
+        self.publish_prepared_finished(key, observed_at, output, context)
+    }
+    /// Publish the finished report `output` holds as the summary of its seed's incident: the
+    /// native fault, its dump retained, and no process exit claimed.
+    pub(super) fn publish_prepared_finished(
+        &mut self,
+        key: IncidentKey,
+        observed_at: IncidentUtc,
+        output: &mut HistoricalCaptureRecovery,
+        context: &JobContext,
+    ) -> Result<HistoricalCaptureRecoveryState, IncidentStoreError> {
+        let seed = output.seed.as_ref().ok_or(IncidentStoreError::RecoveryConflict)?;
         let report = output.report.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
         let capture = report.open(key, seed.build(), None, context)?;
         let CaptureEvidence::Finished(_) = capture else {

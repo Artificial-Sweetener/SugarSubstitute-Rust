@@ -114,14 +114,17 @@ impl IncidentRepository {
         Ok(true)
     }
 
-    /// Retire one seed of a window run that an earlier coordinator owned and that has nothing
-    /// to report: no summary, and no journal left that could still produce one. Returns false
-    /// when no such seed is left. Runs at launch after the capture recovery phases, so every
-    /// crash an earlier run left is already published before its seed is judged.
+    /// Retire one seed that an earlier coordinator run left with nothing to report: no summary,
+    /// and no journal left that could still produce one. Window run seeds always qualify; the
+    /// earlier coordinator runs' own seeds qualify only once `coordinators_checked` says their
+    /// captures were read for a crash. Returns false when no such seed is left. Runs at launch
+    /// after the capture recovery phases, so every crash an earlier run left is already
+    /// published before its seed is judged.
     /// # Errors
     /// Preserves storage and codec causes.
     pub fn retire_one_stale_seed(
         &mut self,
+        coordinators_checked: bool,
         context: &JobContext,
     ) -> Result<bool, IncidentStoreError> {
         let current = self.operation().owner();
@@ -140,10 +143,12 @@ impl IncidentRepository {
             drop(bytes);
             self.reads.get_mut(index)?.bind_object(DiagnosticObject::Seed(seed.key()), context)?;
             self.close_read(index, context)?;
-            if let sugarsubstitute_contracts::incident::IncidentSubject::Desktop(run) =
-                seed.key().subject()
-                && run.owner != current
-            {
+            let stale_window = matches!(seed.key().subject(),
+                sugarsubstitute_contracts::incident::IncidentSubject::Desktop(run)
+                    if run.owner != current);
+            let stale_coordinator = coordinators_checked
+                && super::historical_capture::predecessor_run(seed.key(), seed.stage(), current);
+            if stale_window || stale_coordinator {
                 stale.push(seed.key());
             }
         }

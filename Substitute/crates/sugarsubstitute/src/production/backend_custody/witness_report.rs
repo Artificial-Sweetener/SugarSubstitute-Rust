@@ -18,12 +18,15 @@ use sugarsubstitute_crash::report_view::exit_status_text;
 const PANIC_STATUS: u32 = 101;
 
 /// Show the report for a coordinator that died, on the main thread once the helper's own pump has
-/// ended. A failure to show it is logged: nothing is left to report it to.
+/// ended. `remember` runs just before it is shown, so what the dead coordinator left is not
+/// reported again at the next launch. A failure to show it is logged: nothing is left to report
+/// it to.
 pub(super) fn present<E: fmt::Display>(
     exit: Option<HostExit>,
     stacks: Option<String>,
     left: Option<String>,
     locale: &str,
+    remember: impl FnOnce(),
     show: impl FnOnce(&'static Messages, &str, &str, fmt::Arguments<'_>) -> Result<(), E>,
 ) {
     let Some(exit @ HostExit::Ended(status)) = exit else { return };
@@ -37,6 +40,7 @@ pub(super) fn present<E: fmt::Display>(
         status = %format_args!("0x{status:08X}"),
         "The coordinator this helper watched died; the user is told"
     );
+    remember();
     if let Err(cause) =
         show(copy, crate::APPLICATION_NAME, copy.report.title, format_args!("{report}"))
     {
@@ -44,6 +48,24 @@ pub(super) fn present<E: fmt::Display>(
             operation = "coordinator_death_presentation",
             cause = %cause,
             "The report of the coordinator's death could not be shown"
+        );
+    }
+}
+
+/// Mark the death of coordinator `owner` as shown. A mark that cannot be written is logged; the
+/// next launch then reports the crash dump that coordinator left as well.
+pub(super) fn remember_presented(
+    installation: Option<&std::path::Path>,
+    owner: &sugarsubstitute_contracts::lifecycle::CoordinatorKey,
+) {
+    let Some(installation) = installation else { return };
+    if let Err(cause) =
+        sugarsubstitute_supervision::coordinator_report::mark_presented(installation, owner)
+    {
+        tracing::error!(
+            operation = "coordinator_death_unmarked",
+            cause = %cause,
+            "The coordinator's death could not be marked as shown; the next launch may report it again"
         );
     }
 }
@@ -130,10 +152,20 @@ mod tests {
         locale: &str,
     ) -> Option<(String, String)> {
         let mut seen = None;
-        present(exit, stacks, None, locale, |_, _, summary, details| {
-            seen = Some((summary.to_owned(), details.to_string()));
-            Ok::<(), fmt::Error>(())
-        });
+        let mut remembered = false;
+        present(
+            exit,
+            stacks,
+            None,
+            locale,
+            || remembered = true,
+            |_, _, summary, details| {
+                seen = Some((summary.to_owned(), details.to_string()));
+                Ok::<(), fmt::Error>(())
+            },
+        );
+        // A death is marked as shown exactly when it is shown, so it is not reported again.
+        assert_eq!(remembered, seen.is_some());
         seen
     }
 
@@ -211,6 +243,7 @@ mod tests {
             None,
             Some(left.to_owned()),
             "en",
+            || {},
             |_, _, _, details| {
                 seen = Some(details.to_string());
                 Ok::<(), fmt::Error>(())

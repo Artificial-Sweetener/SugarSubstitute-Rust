@@ -33,7 +33,12 @@ impl Token {
             sugarsubstitute_contracts::crash::CaptureGenerationOrigin::Coordinator(actual) => {
                 actual == owner
                     && owner == key.subject().coordinator()
-                    && fields.operation.owner() == owner
+                    && (fields.operation.owner() == owner
+                        // An earlier coordinator's own crash, read by a later one of the same
+                        // installation under its current operation.
+                        || (fields.operation == guard.current_operation()
+                            && fields.operation.owner().namespace == owner.namespace
+                            && key.subject() == IncidentSubject::Supervisor(actual)))
             }
             sugarsubstitute_contracts::crash::CaptureGenerationOrigin::Recovery(_) => {
                 fields.operation == guard.current_operation()

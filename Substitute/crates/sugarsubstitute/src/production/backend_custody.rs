@@ -34,6 +34,7 @@ pub(super) fn run(arguments: impl IntoIterator<Item = OsString>) -> Result<(), B
         lifetime.parent_stacks(),
         witness_report::left_report(exit, installation.as_deref(), &owner),
         locale.as_str(),
+        || witness_report::remember_presented(installation.as_deref(), &owner),
         sugarsubstitute_desktop::show_running_failure,
     );
     pumped?;

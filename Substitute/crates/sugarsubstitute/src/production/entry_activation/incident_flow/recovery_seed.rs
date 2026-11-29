@@ -8,7 +8,7 @@ impl IncidentFlow {
         &self,
         run: RunKey,
     ) -> bool {
-        self.seed.as_ref().is_some_and(|active| active.run == run)
+        self.seed.as_ref().is_some_and(|active| active.key == super::desktop_key(run))
     }
     /// Cancel one actual same-run worker and observe its terminal before checked close-only cleanup.
     /// Successful publication is adopted normally. Failed/cancelled publication retains all exact
@@ -21,7 +21,9 @@ impl IncidentFlow {
         resources: &EntryResources<'_>,
         budget: ShutdownBudget,
     ) -> Result<Option<RetiredRecoverySeed>> {
-        let Some(active) = self.seed.as_mut().filter(|active| active.run == run) else {
+        let Some(active) =
+            self.seed.as_mut().filter(|active| active.key == super::desktop_key(run))
+        else {
             return Ok(None);
         };
         let scope = active.scope;
