@@ -106,6 +106,7 @@ def write_scope_review(
     documented = 0
     erased = 0
     direct_reads = 0
+    product_properties = 0
     public_imports: dict[str, dict[str, set[int]]] = defaultdict(
         lambda: defaultdict(set)
     )
@@ -120,6 +121,8 @@ def write_scope_review(
             delegated += int(interaction.owner != entry.path)
         else:
             unassigned[entry.kind, entry.assumption][entry.path].add(entry.line)
+            if entry.kind in {"product CSS custom property", "product theme role"}:
+                product_properties += 1
             if documented_read(entry):
                 direct_reads += 1
             if entry.kind == "frontend type import":
@@ -144,11 +147,13 @@ def write_scope_review(
         "direct_documented_import_observations": documented,
         "erased_type_import_observations": erased,
         "direct_documented_read_observations": direct_reads,
+        "product_css_observations": product_properties,
         "remaining_observations_for_review": len(entries)
         - assigned
         - documented
         - erased
-        - direct_reads,
+        - direct_reads
+        - product_properties,
         "documented_import_sites": {
             binding: {path: sorted(lines) for path, lines in sorted(sites.items())}
             for binding, sites in sorted(public_imports.items())

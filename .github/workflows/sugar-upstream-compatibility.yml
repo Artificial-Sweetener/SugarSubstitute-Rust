@@ -168,6 +168,7 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
+            evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json
             evidence/control/host-interfaces.json
@@ -210,6 +211,7 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/presentation-changes.json
+            evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json
             evidence/control/host-interfaces.json

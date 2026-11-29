@@ -16,11 +16,28 @@
 /** Measure authored native selectors and style properties in the document or the visible screenshot surface. */
 import { readFile } from 'node:fs/promises';
 
-/** Read the exact browser queries resolved by the compiler, including selectors with quoted attributes. */
-export async function presentationQueries(): Promise<string[]> {
-  const inventory = JSON.parse(
+/** Load the same compiler ledger used to locate each observation in a repair report. */
+async function styleInventory(): Promise<Record<string, string[]>> {
+  return JSON.parse(
     await readFile(new URL('./host-dependencies.json', import.meta.url), 'utf8'),
   ) as Record<string, string[]>;
+}
+
+/** Use every semantic role implemented by a typed SugarCubes theme provider. */
+export async function themeRoleNames(): Promise<string[]> {
+  const roles = new Set(
+    Object.values(await styleInventory())
+      .flat()
+      .filter((entry) => entry.startsWith('product theme role '))
+      .map((entry) => entry.slice('product theme role '.length)),
+  );
+  if (!roles.size) throw new Error('Missing authored theme roles in the compatibility inventory.');
+  return [...roles].sort();
+}
+
+/** Read the exact browser queries resolved by the compiler, including selectors with quoted attributes. */
+export async function presentationQueries(): Promise<string[]> {
+  const inventory = await styleInventory();
   const owner = 'frontend/comfyui/ui/core/ComfyStyleProperties.ts';
   const nativeProperties = inventory[owner]
     ?.filter((entry) => entry.startsWith('CSS custom property '))
@@ -30,7 +47,13 @@ export async function presentationQueries(): Promise<string[]> {
   const expressions = new Set<string>(nativeProperties);
   for (const entries of Object.values(inventory)) {
     for (const entry of entries) {
-      if (entry.startsWith('host selector or token ')) {
+      if (
+        entry.startsWith('CSS custom property ') ||
+        entry.startsWith('product CSS custom property ') ||
+        entry.startsWith('product theme role ')
+      ) {
+        expressions.add(entry.slice(entry.lastIndexOf(' ') + 1));
+      } else if (entry.startsWith('host selector or token ')) {
         expressions.add(entry.slice('host selector or token '.length));
       } else if (entry.startsWith('native selector consumer ')) {
         const value = entry.slice('native selector consumer '.length);
@@ -65,13 +88,30 @@ export function observePresentation(
       if (element) surfaces[name] = getComputedStyle(element);
     }
   }
+  const propertyValue = (computed: CSSStyleDeclaration, name: string) =>
+    computed
+      .getPropertyValue(name)
+      .trim()
+      .replace(
+        /(url\(\s*["']?)(https?:\/\/[^/\s)"']+)\//gi,
+        (value: string, prefix: string, origin: string) =>
+          origin === location.origin ? prefix + '/' : value,
+      );
   const result: Record<string, string[]> = {};
-  for (const selector of selectors) {
+  const queries = new Set(selectors);
+  if (surface) {
+    // Theme providers also generate named properties from semantic roles at runtime.
+    for (let index = 0; index < style.length; index++) {
+      const name = style.item(index);
+      if (name.startsWith('--sc-') || name.startsWith('--sugarcubes-')) queries.add(name);
+    }
+  }
+  for (const selector of queries) {
     if (selector.startsWith('--')) {
-      const value = style.getPropertyValue(selector).trim();
+      const value = propertyValue(style, selector);
       const values = value ? [value] : [];
       for (const [name, style] of Object.entries(surfaces)) {
-        const resolved = style.getPropertyValue(selector).trim();
+        const resolved = propertyValue(style, selector);
         if (resolved) values.push(name + ': ' + resolved);
       }
       if (values.length) result[selector] = values;

@@ -126,16 +126,20 @@ def native_edges(path: str) -> list[Touch]:
             contents,
         ):
             property_name = match[1]
-            if not property_name.startswith(("--sc-", "--sugarcubes-")):
-                entries.append(
-                    Touch(
-                        path,
-                        1 + contents.count("\n", 0, match.start(1)),
-                        "CSS custom property",
-                        property_name,
-                        "CSS custom property read or declared by this surface.",
-                    )
+            kind = (
+                "product CSS custom property"
+                if property_name.startswith(("--sc-", "--sugarcubes-"))
+                else "CSS custom property"
+            )
+            entries.append(
+                Touch(
+                    path,
+                    1 + contents.count("\n", 0, match.start(1)),
+                    kind,
+                    property_name,
+                    "CSS custom property read or declared by this surface.",
                 )
+            )
         for landmark in re.finditer(
             r"""\bdata-testid\s*\^?=\s*["']?(node-header-[\w-]*|node-title)(?=["'\s\]>])""",
             contents,

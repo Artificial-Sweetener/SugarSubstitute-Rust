@@ -742,6 +742,50 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     )
 
 
+def test_styles_in_multiline_templates_identify_each_authored_declaration_line(
+    tmp_path: Path,
+) -> None:
+    """Localization of an appearance regression must survive multiline embedded styles."""
+    file = tmp_path / "theme.ts"
+    theme = tmp_path / "appearance/ThemeTokens.ts"
+    theme.parent.mkdir()
+    theme.write_text("export interface ThemeTokens { text:string; border?:string }")
+    file.write_text(
+        "const styles = `.card {\n"
+        " --sc-surface: var(--spectrum-gray-900);\n color: var(--sc-surface);\n}`;\n"
+        "import type {ThemeTokens} from './appearance/ThemeTokens.js';\n"
+        "const light = {border:'gray'};\n"
+        "const dark = {border:'black'};\n"
+        "const official:ThemeTokens={text:'blue', ...(Math.random() ? light : dark)};\n"
+        "namespace local { interface ThemeTokens { text:string }; const own:ThemeTokens={text:'red'}; }"
+    )
+    (tmp_path / "tsconfig.json").write_text('{"files":["theme.ts"]}')
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["theme.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        (r["line"], r["kind"], r["assumption"])
+        for r in rows
+        if "CSS custom property" in r["kind"] or r["kind"] == "product theme role"
+    } == {
+        (2, "product CSS custom property", "--sc-surface"),
+        (2, "CSS custom property", "--spectrum-gray-900"),
+        (3, "product CSS custom property", "--sc-surface"),
+        (6, "product theme role", "--sc-border"),
+        (7, "product theme role", "--sc-border"),
+        (8, "product theme role", "--sc-text"),
+    }
+
+
 def test_native_module_exports_follow_runtime_names_and_omit_erased_types(
     tmp_path: Path,
 ) -> None:

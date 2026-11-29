@@ -60,7 +60,12 @@ def reviewed_selectors(
             or f"DOM probe {key}" in entries
             or (key == value and value.startswith(("#", ".", "[")))
         )
-    for prefix in ("CSS custom property ", "host selector or token "):
+    for prefix in (
+        "CSS custom property ",
+        "product CSS custom property ",
+        "product theme role ",
+        "host selector or token ",
+    ):
         if dependency.startswith(prefix):
             return (dependency.removeprefix(prefix),)
     return ()
@@ -175,7 +180,6 @@ def presentation_differences(
 
 def presentation_sources(
     inventory: dict[str, list[str]],
-    reviewed: set[tuple[str, str]],
     sites: dict[tuple[str, str], list[int]],
     delegated_probes: dict[str, set[str]],
 ) -> tuple[dict[str, list[str]], dict[str, set[tuple[str, int]]]]:
@@ -188,11 +192,6 @@ def presentation_sources(
             if declaration := reviewed_selectors(
                 entry, entries, delegated_probes.get(path, set())
             ):
-                if (
-                    entry.startswith("CSS custom property ")
-                    and (path, entry) not in reviewed
-                ):
-                    continue
                 keys = declaration
             elif entry.startswith("native CSS consumer "):
                 keys = (entry.removeprefix("native CSS consumer "),)
@@ -215,3 +214,50 @@ def presentation_sources(
                 if path not in sources_for_selector:
                     sources_for_selector.append(path)
     return selectors, visual_sites
+
+
+def theme_snapshot_changes(
+    directory: Path,
+    references: Path,
+    scenario: str,
+    browser: str,
+    attachments: tuple[str, ...],
+    provider_sites: dict[str, list[str]],
+) -> list[dict[str, Any]]:
+    """Trace every changed portable theme value to its checked-in baseline and authored providers."""
+    rows = []
+    for attachment in attachments:
+        match = re.fullmatch(
+            r"([a-z][a-z0-9-]*-native-theme)-actual\.json", Path(attachment).name
+        )
+        if not match:
+            continue
+        if browser not in {"chromium", "firefox"}:
+            raise ValueError(f"Unknown theme reference browser {browser}")
+        reference = Path(browser) / (match[1] + ".json")
+        before = json.loads((references / reference).read_bytes())
+        after = json.loads((directory / attachment).read_bytes())
+        for values in (before, after):
+            if not isinstance(values, dict) or not all(
+                name.startswith("--sc-") and isinstance(value, str)
+                for name, value in values.items()
+            ):
+                raise ValueError(
+                    f"Invalid computed theme roles for {reference.as_posix()}"
+                )
+        for role in sorted(before.keys() | after.keys()):
+            if before.get(role) != after.get(role):
+                rows.append(
+                    {
+                        "scenario": scenario,
+                        "browser": browser,
+                        "role": role,
+                        "expected": before.get(role),
+                        "actual": after.get(role),
+                        "reference": "tests/comfy_contract/support/reference-images/"
+                        + reference.as_posix(),
+                        "measurement": attachment,
+                        "providerLocations": provider_sites.get(role, []),
+                    }
+                )
+    return rows

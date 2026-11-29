@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
+import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
 import { editorGraphComparison } from './editor-graph-identity.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
@@ -128,11 +129,12 @@ for (const source of program.getSourceFiles()) {
     kind: string,
     assumption: string,
     originDetails?: Pick<Touch, 'declaration_owner' | 'native_dependency' | 'plain_read'>,
+    position?: number,
   ): void => {
     const origin = node.getSourceFile();
     const file = relative(process.cwd(), origin.fileName).replaceAll('\\', '/');
     if (!authored.has(file)) return;
-    const line = origin.getLineAndCharacterOfPosition(node.getStart(origin)).line + 1;
+    const line = origin.getLineAndCharacterOfPosition(position ?? node.getStart(origin)).line + 1;
     results.push({
       path: file,
       line,
@@ -177,6 +179,10 @@ for (const source of program.getSourceFiles()) {
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
   const visit = (node: ts.Node): void => {
+    if (ts.isObjectLiteralExpression(node)) {
+      for (const property of themeRoleProperties(checker, node))
+        record(property, 'product theme role', '--sc-' + property.text);
+    }
     if (ts.isBinaryExpression(node)) {
       for (const read of nativeWidgetStorageReads(checker, node)) storageReads.add(read);
     }
@@ -301,17 +307,8 @@ for (const source of program.getSourceFiles()) {
         record(node, 'host Vue mount landmark', '[data-v-app]');
       for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
         if (match[1]) record(node, 'ARIA landmark', match[1]);
-      const properties = new Set(
-        Array.from(
-          node.text.matchAll(/(?:var\(\s*|(?<![\w-])(?=--[\w-]+\s*:))(--[a-z][\w-]*)/gi),
-          (match) => match[1],
-        ).filter((name): name is string => name !== undefined),
-      );
-      if (/^--[a-z][\w-]*$/i.test(node.text)) properties.add(node.text);
-      for (const property of properties) {
-        if (!property.startsWith('--sc-') && !property.startsWith('--sugarcubes-'))
-          record(node, 'CSS custom property', property);
-      }
+      for (const property of literalStyleProperties(node, source))
+        record(node, property.kind, property.name, undefined, property.position);
       for (const atom of new Set(node.text.match(cssAtom)))
         record(node, 'host selector or token', atom);
     }

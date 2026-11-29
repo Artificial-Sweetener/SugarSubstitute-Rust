@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
+import { themeRoleNames } from '../support/PresentationProbes.js';
 import { test, expect, expectAppearance, recordAppearance } from '../support/LiveComfy.js';
 import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
 import type { Locator } from '@playwright/test';
@@ -45,6 +46,14 @@ async function expectAuthoredFields(card: Locator, style: string, phase: string)
     .toEqual(fields);
 }
 
+/** Read inherited token values on the node that Comfy actually mounted for this renderer. */
+function computedRoles(card: Locator, names: string[]): Promise<Record<string, string>> {
+  return card.evaluate((element, names) => {
+    const style = getComputedStyle(element);
+    return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]));
+  }, names);
+}
+
 for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
   test(`${style} native node survives Nodes 2.0 to 1.0 and back with authored values`, async ({
     loaded: page,
@@ -63,6 +72,13 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       await document.fonts.ready;
     });
     await expectAuthoredFields(card, style, 'before the native-card screenshot');
+    const names = await themeRoleNames();
+    const roles = await computedRoles(card, names);
+    const measured = JSON.stringify(roles, null, 2);
+    await test
+      .info()
+      .attach('computed-theme-roles', { body: measured, contentType: 'application/json' });
+    expect.soft(measured).toMatchSnapshot(style + '-native-theme.json');
     await expectAppearance(card, style + '-native-card', 'native-card');
     await setting(page, 'Comfy.VueNodes.Enabled', false);
     await expect(card).toHaveCount(0);
@@ -93,6 +109,12 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-sc-style-node', '');
     await expectAuthoredFields(card, style, 'after returning from the canvas renderer');
+    expect
+      .soft(
+        await computedRoles(card, names),
+        'Remount must restore the selected style on the replacement card',
+      )
+      .toEqual(roles);
     const values = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
       const host = app as typeof app & {

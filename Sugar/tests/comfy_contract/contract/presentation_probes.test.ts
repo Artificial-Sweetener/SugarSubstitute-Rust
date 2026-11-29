@@ -15,7 +15,21 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the same browser-side lookup function used for the installed visual evidence. */
 import { expect, test } from '@jest/globals';
-import { observePresentation } from '../support/PresentationProbes.js';
+import {
+  observePresentation,
+  presentationQueries,
+  themeRoleNames,
+} from '../support/PresentationProbes.js';
+
+import { gimpThemeTokens } from '../../../frontend/comfyui/ui/surface/appearance/GimpThemeTokens.js';
+
+test('checks every resolved semantic role supplied by a complete theme provider', async () => {
+  const roles = Object.keys(gimpThemeTokens(true))
+    .map((role) => '--sc-' + role)
+    .sort();
+  expect(await themeRoleNames()).toEqual(roles);
+  expect(await presentationQueries()).toEqual(expect.arrayContaining(roles));
+});
 
 test('distinguishes native ID and selector lookups and confines an open dialog to its own surface', () => {
   const dialog = document.createElement('section');
@@ -38,5 +52,36 @@ test('distinguishes native ID and selector lookups and confines an open dialog t
     });
   } finally {
     document.body.replaceChildren();
+  }
+});
+
+test('collects authored theme dependencies and resolved SugarCubes roles on the mounted surface', async () => {
+  const queries = await presentationQueries();
+  expect(queries).toEqual(
+    expect.arrayContaining([
+      '--spectrum-gray-900',
+      '--mod-checkbox-checkmark-color',
+      '--sc-accent-color',
+    ]),
+  );
+  const card = document.createElement('div');
+  card.style.setProperty('--spectrum-gray-900', '#fafafa');
+  card.style.setProperty('--sc-generated-role', '7px');
+  card.style.setProperty(
+    '--sc-own-asset',
+    'url("' + location.origin + '/extensions/SugarCubes/copy.svg")',
+  );
+  card.style.setProperty('--sc-external-asset', 'url("https://assets.example.org/icon.svg")');
+  document.body.append(card);
+  try {
+    const measured = observePresentation(card, ['--spectrum-gray-900', '--unavailable']);
+    expect(measured).toEqual({
+      '--spectrum-gray-900': ['#fafafa'],
+      '--sc-generated-role': ['7px'],
+      '--sc-own-asset': ['url("/extensions/SugarCubes/copy.svg")'],
+      '--sc-external-asset': ['url("https://assets.example.org/icon.svg")'],
+    });
+  } finally {
+    card.remove();
   }
 });

@@ -96,6 +96,8 @@ def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
     if documented_read(entry):
         return f"Direct read of documented frontend data {entry.plain_read}. {_FRONTEND_OBJECTS}"
+    if entry.kind in {"product CSS custom property", "product theme role"}:
+        return "SugarCubes presentation property measured on the installed host."
     if entry.kind == "frontend type import":
         return "TypeScript declaration import erased before the extension loads."
     if public := documented_import(entry):

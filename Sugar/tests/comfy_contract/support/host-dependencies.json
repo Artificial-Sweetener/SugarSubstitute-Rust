@@ -211,6 +211,9 @@
     "native CSS consumer --p-primary-color",
     "native CSS consumer --ring"
   ],
+  "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditIcons.ts": [
+    "product CSS custom property --sc-canvas-edit-icon"
+  ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditKeyboard.ts": [
     "DOM lookup TEXT_ENTRY"
   ],
@@ -225,7 +228,9 @@
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
     "native CSS consumer --p-primary-color",
-    "native CSS consumer --ring"
+    "native CSS consumer --ring",
+    "product CSS custom property --sc-canvas-edit-icon",
+    "product CSS custom property --sugarcubes-card-surface"
   ],
   "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
     "host adapter member api.addEventListener",
@@ -235,11 +240,23 @@
     "host transport addEventListener logs",
     "host transport removeEventListener logs"
   ],
+  "frontend/comfyui/ui/console/ConsoleCaptionButton.ts": [
+    "product CSS custom property --sc-caption-icon",
+    "product CSS custom property --sc-native-caption-width"
+  ],
   "frontend/comfyui/ui/console/ConsoleStyles.ts": [
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-console-height",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/console/WorkspaceConsole.ts": [
-    "host member this.#options.app.api"
+    "host member this.#options.app.api",
+    "product CSS custom property --sc-console-height",
+    "product CSS custom property --sc-console-inset"
   ],
   "frontend/comfyui/ui/controls/ModelAutocompleteControl.ts": [
     "native CSS consumer --border-color",
@@ -572,16 +589,22 @@
     "DOM probe button",
     "native CSS consumer --fg-color",
     "native CSS consumer --p-primary-color",
-    "native CSS consumer --ring"
+    "native CSS consumer --ring",
+    "product CSS custom property --sc-motion-ease"
   ],
   "frontend/comfyui/ui/core/SharedElements.ts": [
-    "native CSS consumer --fg-color"
+    "native CSS consumer --fg-color",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-caption-icon"
   ],
   "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts": [
     "host member this.options.canvas?.connect",
     "host member this.options.canvas?.disconnected",
     "host member this.options.canvas?.dispose",
     "host member this.options.canvas?.refresh"
+  ],
+  "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts": [
+    "product CSS custom property --sc-panel-resize-corner"
   ],
   "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts": [
     "dynamic member sugarcubesPanelHost"
@@ -892,7 +915,45 @@
     "native CSS consumer --p-primary-color",
     "native CSS consumer --p-primary-contrast-color",
     "native CSS consumer --secondary-background",
-    "native CSS consumer --secondary-background-hover"
+    "native CSS consumer --secondary-background-hover",
+    "product CSS custom property --sc-accent-foreground-pressed",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-disabled",
+    "product CSS custom property --sc-border-hover",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-brand-fill-hover",
+    "product CSS custom property --sc-brand-fill-pressed",
+    "product CSS custom property --sc-button-border-width",
+    "product CSS custom property --sc-button-bottom-stroke",
+    "product CSS custom property --sc-button-fill",
+    "product CSS custom property --sc-button-hover-fill",
+    "product CSS custom property --sc-button-pressed-fill",
+    "product CSS custom property --sc-button-radius",
+    "product CSS custom property --sc-danger-text",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-bottom-stroke",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-focus-bottom-stroke",
+    "product CSS custom property --sc-field-focus-outline",
+    "product CSS custom property --sc-field-focus-outline-offset",
+    "product CSS custom property --sc-field-focus-shadow",
+    "product CSS custom property --sc-field-focus-stroke",
+    "product CSS custom property --sc-field-hover-bottom-stroke",
+    "product CSS custom property --sc-field-hover-stroke",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-shadow-large",
+    "product CSS custom property --sc-surface-disabled",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-surface-tertiary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-disabled",
+    "product CSS custom property --sc-text-on-accent",
+    "product CSS custom property --sc-text-secondary",
+    "product CSS custom property --sc-text-subtle"
   ],
   "frontend/comfyui/ui/dialogs/ModalDismissal.ts": [
     "DOM lookup '.p-select-overlay, .p-autocomplete-overlay, [data-sc-floating-surface], [role=\"menu\"][data-state=\"open\"], [role=\"listbox\"][data-state=\"open\"], [data-pointer-dragging]'",
@@ -1557,7 +1618,8 @@
   ],
   "frontend/comfyui/ui/input_canvas/presentation/InputEditorStyles.ts": [
     "native CSS consumer --fg-color",
-    "native CSS consumer --p-primary-color"
+    "native CSS consumer --p-primary-color",
+    "product CSS custom property --sc-mask-color"
   ],
   "frontend/comfyui/ui/input_canvas/presentation/InputPreviewRows.ts": [
     "DOM lookup '[data-input-entry]'",
@@ -1572,7 +1634,8 @@
     "host member canvas.width",
     "host member this.canvas.className",
     "host member this.canvas.hidden",
-    "host member this.canvas.setAttribute"
+    "host member this.canvas.setAttribute",
+    "product CSS custom property --sc-mask-color"
   ],
   "frontend/comfyui/ui/layout/CubeContainmentService.ts": [
     "host member liteGraph?.[name]",
@@ -1588,6 +1651,14 @@
     "typed host member ComfyApplication.graph",
     "typed host member ComfyGraph.afterChange"
   ],
+  "frontend/comfyui/ui/menus/ContextMenu.ts": [
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-text-muted"
+  ],
+  "frontend/comfyui/ui/menus/ContextMenuField.ts": [
+    "product CSS custom property --sc-border-subtle"
+  ],
   "frontend/comfyui/ui/menus/MenuTokens.ts": [
     "CSS custom property --colorNeutralBackground1",
     "CSS custom property --colorNeutralBackground1Hover",
@@ -1595,7 +1666,21 @@
     "CSS custom property --colorNeutralForeground2",
     "CSS custom property --colorNeutralForegroundDisabled",
     "CSS custom property --colorNeutralStroke2",
-    "CSS custom property --colorTransparentStroke"
+    "CSS custom property --colorTransparentStroke",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-gimp-background",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-disabled",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-menu-",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-disabled"
   ],
   "frontend/comfyui/ui/menus/TextFieldEditMenu.ts": [
     "DOM lookup 'textarea, input'",
@@ -1659,6 +1744,12 @@
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange"
   ],
+  "frontend/comfyui/ui/model_library/ModelActionIcon.ts": [
+    "product CSS custom property --sc-model-action-icon"
+  ],
+  "frontend/comfyui/ui/model_library/ModelBusyRingStyles.ts": [
+    "product CSS custom property --sc-brand-border"
+  ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": [
     "DOM lookup '.p-dialog-header'",
     "DOM lookup 'a'",
@@ -1670,7 +1761,11 @@
   ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryStyles.ts": [
     "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer"
+    "host selector or token .p-dialog-footer",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-danger-text",
+    "product CSS custom property --sc-text-on-accent"
   ],
   "frontend/comfyui/ui/model_library/ModelPickerHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -1694,7 +1789,39 @@
     "native CSS consumer --p-popover-border-radius",
     "native CSS consumer --p-popover-color",
     "native CSS consumer --p-popover-shadow",
-    "native CSS consumer --primary-background"
+    "native CSS consumer --primary-background",
+    "product CSS custom property --sc-accent-foreground-pressed",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-accessible",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-brand-fill-hover",
+    "product CSS custom property --sc-brand-fill-pressed",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-focus-outline",
+    "product CSS custom property --sc-field-focus-outline-offset",
+    "product CSS custom property --sc-field-focus-shadow",
+    "product CSS custom property --sc-field-focus-stroke",
+    "product CSS custom property --sc-field-hover-stroke",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-model-action-icon",
+    "product CSS custom property --sc-model-blank-icon",
+    "product CSS custom property --sc-model-provider-icon",
+    "product CSS custom property --sc-model-update-icon",
+    "product CSS custom property --sc-motion-decelerate",
+    "product CSS custom property --sc-motion-fast",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-muted",
+    "product CSS custom property --sc-text-on-accent",
+    "product CSS custom property --sc-text-secondary"
   ],
   "frontend/comfyui/ui/model_library/ModelVersionDialog.ts": [
     "DOM lookup 'a'",
@@ -1702,11 +1829,21 @@
   ],
   "frontend/comfyui/ui/model_library/vue/CivitaiCredentialLayer.ts": [
     "DOM lookup 'a[href],button:not(:disabled),input:not(:disabled)'",
-    "DOM probe a[href],button:not(:disabled),input:not(:disabled)"
+    "DOM probe a[href],button:not(:disabled),input:not(:disabled)",
+    "product CSS custom property --sc-model-action-icon"
+  ],
+  "frontend/comfyui/ui/model_library/vue/ModelBlankCard.ts": [
+    "product CSS custom property --sc-model-blank-icon"
   ],
   "frontend/comfyui/ui/model_library/vue/ModelDetectorVueRuntime.ts": [
     "DOM lookup '[tabindex=\"0\"]'",
     "DOM probe [tabindex=\"0\"]"
+  ],
+  "frontend/comfyui/ui/model_library/vue/ModelProviderIcon.ts": [
+    "product CSS custom property --sc-model-provider-icon"
+  ],
+  "frontend/comfyui/ui/model_library/vue/ModelUpdateButton.ts": [
+    "product CSS custom property --sc-model-update-icon"
   ],
   "frontend/comfyui/ui/model_library/vue/ModelVersionFamily.ts": [
     "DOM lookup '[data-in-use=true]'",
@@ -1720,7 +1857,9 @@
     "DOM probe img"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasStyles.ts": [
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sugarcubes-canvas-background",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts": [
     "host member allocation.canvas.width",
@@ -1732,7 +1871,9 @@
     "host member this.graph.outputs"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasViewportStyles.ts": [
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sugarcubes-canvas-background",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": [
     "host selector or token [data-testid=\"selection-toolbox\"]",
@@ -1744,7 +1885,13 @@
     "native CSS consumer --secondary-background",
     "native CSS consumer --secondary-background-hover",
     "native CSS consumer --tb-x",
-    "native selector consumer #graph-canvas-container"
+    "native selector consumer #graph-canvas-container",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-output-icon",
+    "product CSS custom property --sc-output-pane-left",
+    "product CSS custom property --sc-output-toolbar-height",
+    "product CSS custom property --sugarcubes-canvas-background",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": [
     "DOM lookup '.comfyui-body'",
@@ -1756,7 +1903,8 @@
     "host selector or token #graph-canvas",
     "host selector or token .comfyui-body",
     "host selector or token .graph-canvas",
-    "native selector consumer graph-canvas-container"
+    "native selector consumer graph-canvas-container",
+    "product CSS custom property --sc-output-graph-layer-clip"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": [
     "host member app.canvas",
@@ -1776,7 +1924,11 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
     "DOM probe [data-testid=\"queue-overlay-toggle\"]",
-    "host selector or token [data-testid=\"queue-overlay-toggle\"]"
+    "host selector or token [data-testid=\"queue-overlay-toggle\"]",
+    "product CSS custom property --sc-output-icon"
+  ],
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts": [
+    "product CSS custom property --sc-output-toolbar-height"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
     "DOM lookup '.graph-canvas-panel'",
@@ -1841,7 +1993,10 @@
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasAnchoredPicker.ts": [
     "DOM lookup '[role=\"option\"]'",
-    "DOM probe [role=\"option\"]"
+    "DOM probe [role=\"option\"]",
+    "product CSS custom property --sc-choice-label-chars",
+    "product CSS custom property --sc-picker-anchor-width",
+    "product CSS custom property --sc-picker-row"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasOverlayRuntime.ts": [
     "DOM lookup 'input,select,textarea'",
@@ -1855,7 +2010,11 @@
     "native CSS consumer --interface-stroke",
     "native CSS consumer --p-primary-color",
     "native CSS consumer --ring",
-    "native CSS consumer --secondary-background-hover"
+    "native CSS consumer --secondary-background-hover",
+    "product CSS custom property --sc-choice-label-chars",
+    "product CSS custom property --sc-picker-anchor-width",
+    "product CSS custom property --sc-picker-row",
+    "product CSS custom property --sugarcubes-card-surface"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasSourceSlider.ts": [
     "DOM lookup '[role=\"tab\"]'",
@@ -2031,6 +2190,26 @@
     "native selector consumer .graph-canvas-container",
     "typed host member ComfyGraph.getNodeById"
   ],
+  "frontend/comfyui/ui/picker/ComfyCubeAddMenuPresenter.ts": [
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-bottom-stroke",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-focus-bottom-stroke",
+    "product CSS custom property --sc-field-focus-outline",
+    "product CSS custom property --sc-field-focus-outline-offset",
+    "product CSS custom property --sc-field-focus-stroke",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-font-size",
+    "product CSS custom property --sc-font-weight",
+    "product CSS custom property --sc-line-height",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-text"
+  ],
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
     "dynamic member unregisterNodeType"
   ],
@@ -2080,7 +2259,12 @@
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
     "host selector or token .p-dialog-header",
-    "host selector or token .p-dialog-title"
+    "host selector or token .p-dialog-title",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-stack-border",
+    "product CSS custom property --sc-stack-muted",
+    "product CSS custom property --sc-stack-row",
+    "product CSS custom property --sc-stack-text"
   ],
   "frontend/comfyui/ui/picker/vue/CubeStackCart.ts": [
     "dynamic member value"
@@ -2150,7 +2334,9 @@
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/PromptDocumentMode.ts": [
     "CSS custom property --sugarprompt-line-active",
-    "CSS custom property --sugarprompt-line-alternate"
+    "CSS custom property --sugarprompt-line-alternate",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-brand-border"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts": [
     "DOM lookup '.cm-content'",
@@ -2163,7 +2349,12 @@
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": [
     "CSS custom property --sugarprompt-content-inset",
     "CSS custom property --sugarprompt-selection-background",
-    "host selector or token .lg-node-widget"
+    "host selector or token .lg-node-widget",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-accent-selection",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-editor-content-padding",
+    "product CSS custom property --sc-editor-content-padding-left"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
     "DOM lookup '[role=\"listbox\"],.sc-field-relation,.sc-model-popup'",
@@ -2204,7 +2395,9 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts": [
     "DOM lookup '[data-testid=\"widget-select-default-trigger\"] > span'",
     "DOM probe [data-testid=\"widget-select-default-trigger\"] > span",
-    "host selector or token [data-testid=\"widget-select-default-trigger\"]"
+    "host selector or token [data-testid=\"widget-select-default-trigger\"]",
+    "product CSS custom property --sc-link-font",
+    "product CSS custom property --sc-link-preferred-width"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": [
     "host member app?.canvas",
@@ -2232,6 +2425,8 @@
     "host member app?.canvas?.ds",
     "host member canvas.getBoundingClientRect",
     "host selector or token .lg-node-header",
+    "product CSS custom property --sc-overrides-pin-right",
+    "product CSS custom property --sc-overrides-pin-top",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyCanvas.canvas",
     "typed host member ComfyCanvas.ds"
@@ -2246,7 +2441,8 @@
     "DOM probe .p-splitterpanel",
     "DOM probe button",
     "host selector or token .graph-canvas",
-    "host selector or token .p-splitterpanel"
+    "host selector or token .p-splitterpanel",
+    "product CSS custom property --sc-native-grip-font-family"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": [
     "DOM lookup '.actionbar'",
@@ -2380,12 +2576,22 @@
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --fg-color",
-    "native CSS consumer --interface-stroke"
+    "native CSS consumer --interface-stroke",
+    "product CSS custom property --sc-card-fill",
+    "product CSS custom property --sc-card-stroke",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-node-card-radius",
+    "product CSS custom property --sc-override-label-width",
+    "product CSS custom property --sc-override-width",
+    "product CSS custom property --sc-overrides-pin-right",
+    "product CSS custom property --sc-overrides-pin-top",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts": [
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "product CSS custom property --sc-override-label-width"
   ],
   "frontend/comfyui/ui/relations/presentation/OverrideToolbarFieldLayout.ts": [
     "DOM lookup '[data-presentation=\"plugin\"]'",
@@ -2409,7 +2615,12 @@
     "native CSS consumer --primary-background",
     "native CSS consumer --radius-lg",
     "native CSS consumer --radius-md",
-    "native CSS consumer --text-xs"
+    "native CSS consumer --text-xs",
+    "product CSS custom property --sc-link-font",
+    "product CSS custom property --sc-link-preferred-width",
+    "product CSS custom property --sc-native-grip-font-family",
+    "product CSS custom property --sc-override-label-width",
+    "product CSS custom property --sc-override-width"
   ],
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
     "host member appRef.graphToPrompt",
@@ -2449,7 +2660,33 @@
   ],
   "frontend/comfyui/ui/search/presentation/FinderStyles.ts": [
     "CSS custom property --mod-textfield-background-color",
-    "CSS custom property --mod-textfield-border-width"
+    "CSS custom property --mod-textfield-border-width",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-finder-icon",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-font-size",
+    "product CSS custom property --sc-line-height",
+    "product CSS custom property --sc-search-line-above",
+    "product CSS custom property --sc-search-line-below",
+    "product CSS custom property --sc-search-line-raise",
+    "product CSS custom property --sc-search-mirror-ink",
+    "product CSS custom property --sc-selection-ink",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text"
+  ],
+  "frontend/comfyui/ui/search/presentation/FinderView.ts": [
+    "product CSS custom property --sc-finder-icon"
+  ],
+  "frontend/comfyui/ui/search/presentation/SearchHighlights.ts": [
+    "product CSS custom property --sc-search-line-",
+    "product CSS custom property --sc-search-line-above",
+    "product CSS custom property --sc-search-line-below",
+    "product CSS custom property --sc-search-line-raise",
+    "product CSS custom property --sc-search-mirror-ink"
   ],
   "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
     "host module export /scripts/api.js#api",
@@ -2489,11 +2726,58 @@
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --fg-color",
-    "native CSS consumer --p-primary-color"
+    "native CSS consumer --p-primary-color",
+    "product CSS custom property --sc-accent",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-accessible",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-button-fill",
+    "product CSS custom property --sc-button-hover-fill",
+    "product CSS custom property --sc-button-pressed-fill",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-field-bottom-stroke",
+    "product CSS custom property --sc-field-focus-fill",
+    "product CSS custom property --sc-subtle-hover",
+    "product CSS custom property --sc-subtle-selected",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-sw-",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-disabled",
+    "product CSS custom property --sc-text-on-accent",
+    "product CSS custom property --sc-text-secondary"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts": [
     "native CSS consumer --comfy-menu-bg",
-    "native CSS consumer --interface-stroke"
+    "native CSS consumer --interface-stroke",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-sw-accent",
+    "product CSS custom property --sc-sw-border",
+    "product CSS custom property --sc-sw-card",
+    "product CSS custom property --sc-sw-control",
+    "product CSS custom property --sc-sw-control-border",
+    "product CSS custom property --sc-sw-control-edge",
+    "product CSS custom property --sc-sw-control-hover",
+    "product CSS custom property --sc-sw-control-press",
+    "product CSS custom property --sc-sw-control-radius",
+    "product CSS custom property --sc-sw-disabled",
+    "product CSS custom property --sc-sw-enter-from",
+    "product CSS custom property --sc-sw-field-edge",
+    "product CSS custom property --sc-sw-field-focus",
+    "product CSS custom property --sc-sw-hover",
+    "product CSS custom property --sc-sw-nav-selected",
+    "product CSS custom property --sc-sw-page",
+    "product CSS custom property --sc-sw-press",
+    "product CSS custom property --sc-sw-radius",
+    "product CSS custom property --sc-sw-switch-knob-off",
+    "product CSS custom property --sc-sw-switch-knob-on",
+    "product CSS custom property --sc-sw-switch-off",
+    "product CSS custom property --sc-sw-text",
+    "product CSS custom property --sugarcubes-card-surface"
+  ],
+  "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceView.ts": [
+    "product CSS custom property --sc-sw-enter-from"
   ],
   "frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.ts": [
     "dynamic member run_id",
@@ -2693,7 +2977,10 @@
     "DOM probe [data-testid=\"node-inner-wrapper\"]",
     "DOM selector declaration :scope > [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "native CSS consumer --component-node-background"
+    "native CSS consumer --component-node-background",
+    "product CSS custom property --sugarcubes-cube-backdrop",
+    "product CSS custom property --sugarcubes-cube-card-body",
+    "product CSS custom property --sugarcubes-cube-card-header"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts": [
     "DOM lookup \".lg-node\"",
@@ -2813,7 +3100,9 @@
   "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
     "DOM lookup VIEWPORT_SELECTOR",
     "host selector or token #graph-canvas",
-    "native selector consumer #graph-canvas-container"
+    "native selector consumer #graph-canvas-container",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-left",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-top"
   ],
   "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts": [
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"${focused.key}\"]`",
@@ -2835,7 +3124,16 @@
     "native CSS consumer --p-primary-contrast-color",
     "native CSS consumer --p-text-color",
     "native CSS consumer --p-text-muted-color",
-    "native CSS consumer --p-toggleswitch-checked-hover-background"
+    "native CSS consumer --p-toggleswitch-checked-hover-background",
+    "product CSS custom property --sc-accent-toggle-hover",
+    "product CSS custom property --sc-accent-toggle-pressed",
+    "product CSS custom property --sc-brand-indicator",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-motion-decelerate",
+    "product CSS custom property --sc-motion-duration",
+    "product CSS custom property --sc-text-muted",
+    "product CSS custom property --sc-text-on-accent",
+    "product CSS custom property --sc-text-secondary"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
     "host member node.graph",
@@ -2930,7 +3228,16 @@
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --p-content-background",
     "native CSS consumer --p-primary-color",
-    "native CSS consumer --primary-color"
+    "native CSS consumer --primary-color",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-accent-foreground",
+    "product CSS custom property --sc-brand-text",
+    "product CSS custom property --sugarcubes-model-pill-punchout"
+  ],
+  "frontend/comfyui/ui/surface/CubeModelPillDomRenderer.ts": [
+    "product CSS custom property --sc-cap-line-offset",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sugarcubes-model-pill-punchout"
   ],
   "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts": [
     "dynamic member bgcolor",
@@ -2952,6 +3259,11 @@
   "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts": [
     "DOM lookup 'textarea:not([data-sp-owned])'",
     "DOM probe textarea:not([data-sp-owned])"
+  ],
+  "frontend/comfyui/ui/surface/CubeSurfaceDomLayout.ts": [
+    "product CSS custom property --sugarcubes-cube-masonry-footer-inset",
+    "product CSS custom property --sugarcubes-cube-masonry-header-inset",
+    "product CSS custom property --sugarcubes-cube-preview-row-gap"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
     "CSS custom property --sugarcube-boundary-position",
@@ -2987,7 +3299,23 @@
     "native CSS consumer --p-text-color",
     "native CSS consumer --p-text-muted-color",
     "native CSS consumer --shadow-lg",
-    "native CSS consumer --shadow-xl"
+    "native CSS consumer --shadow-xl",
+    "product CSS custom property --sugarcubes-cube-backdrop",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-left",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-top",
+    "product CSS custom property --sugarcubes-cube-input-gutter-width",
+    "product CSS custom property --sugarcubes-cube-masonry-footer-inset",
+    "product CSS custom property --sugarcubes-cube-masonry-header-inset",
+    "product CSS custom property --sugarcubes-cube-output-gutter-width",
+    "product CSS custom property --sugarcubes-cube-preview-edge-inset",
+    "product CSS custom property --sugarcubes-cube-preview-row-gap"
+  ],
+  "frontend/comfyui/ui/surface/CubeSurfaceView.ts": [
+    "product CSS custom property --sugarcubes-cube-input-gutter-width",
+    "product CSS custom property --sugarcubes-cube-output-gutter-width"
+  ],
+  "frontend/comfyui/ui/surface/CubeTitleOpticalDomAlignment.ts": [
+    "product CSS custom property --sc-cap-line-offset"
   ],
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": [
     "host member node.graph",
@@ -3140,7 +3468,8 @@
     "DOM lookup '[data-cube-node-id], [data-masonry-card]'",
     "DOM probe [data-cube-node-id], [data-masonry-card]",
     "DOM probe [data-testid=\"node-title\"]",
-    "DOM probe [data-testid^=\"node-header-\"]"
+    "DOM probe [data-testid^=\"node-header-\"]",
+    "product CSS custom property --sc-node-icon"
   ],
   "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": [
     "host member widget.options",
@@ -3166,6 +3495,11 @@
     "host selector or token [data-testid=\"subgraph-breadcrumb-back\"]",
     "host selector or token [data-testid^=\"subgraph-breadcrumb-item-\"]"
   ],
+  "frontend/comfyui/ui/surface/WorkflowEditorNavigationStyles.ts": [
+    "product CSS custom property --sc-font-weight-strong",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-muted"
+  ],
   "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": [
     "DOM lookup 'button'",
     "DOM probe button"
@@ -3174,7 +3508,8 @@
     "DOM lookup 'style'",
     "DOM probe style",
     "host member app.canvas",
-    "host member canvas.setDirty"
+    "host member canvas.setDirty",
+    "product CSS custom property --sugarcubes-accent"
   ],
   "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
     "CSS custom property --colorCompoundBrandBackgroundHover",
@@ -3238,7 +3573,30 @@
     "native CSS consumer --primary-background-hover",
     "native CSS consumer --primary-color",
     "native CSS consumer --primary-foreground",
-    "native selector consumer #graph-canvas-container"
+    "native selector consumer #graph-canvas-container",
+    "product CSS custom property --sc-accent-checkbox-hover",
+    "product CSS custom property --sc-accent-checkbox-pressed",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-accent-foreground",
+    "product CSS custom property --sc-accent-foreground-pressed",
+    "product CSS custom property --sc-accent-hover",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-accent-link-pressed",
+    "product CSS custom property --sc-accent-pressed",
+    "product CSS custom property --sc-accent-selection",
+    "product CSS custom property --sc-accent-toggle-hover",
+    "product CSS custom property --sc-accent-toggle-pressed",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-brand-fill-hover",
+    "product CSS custom property --sc-brand-fill-pressed",
+    "product CSS custom property --sc-brand-indicator",
+    "product CSS custom property --sc-brand-indicator-hover",
+    "product CSS custom property --sc-brand-text",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-search-match-fill",
+    "product CSS custom property --sc-selection-ink",
+    "product CSS custom property --sc-text-on-accent"
   ],
   "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -3284,30 +3642,303 @@
     "DOM lookup ':focus-within'",
     "DOM probe :focus-within"
   ],
+  "frontend/comfyui/ui/surface/appearance/ControlGeometry.ts": [
+    "product CSS custom property --sc-control-height",
+    "product CSS custom property --sc-spinner-stepper-width"
+  ],
+  "frontend/comfyui/ui/surface/appearance/EditorFieldControl.ts": [
+    "product CSS custom property --sc-editor-content-padding",
+    "product CSS custom property --sc-editor-content-padding-left"
+  ],
+  "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts": [
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-control-bottom-stroke",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-disabled-fill",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-focus-fill",
+    "product CSS custom property --sc-field-hover-fill",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-surface",
+    "product CSS custom property --sc-field-underline-display",
+    "product CSS custom property --sc-field-underline-size",
+    "product CSS custom property --sc-motion-decelerate",
+    "product CSS custom property --sc-motion-duration",
+    "product CSS custom property --sc-motion-ease",
+    "product CSS custom property --sc-motion-fast"
+  ],
   "frontend/comfyui/ui/surface/appearance/FluentAppearanceStyles.ts": [
-    "CSS custom property --background-color"
+    "CSS custom property --background-color",
+    "product CSS custom property --sc-card-stroke",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/FluentSliderThumb.ts": [
     "CSS custom property --rail-color",
-    "CSS custom property --thumb-size"
+    "CSS custom property --thumb-size",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-motion-ease",
+    "product CSS custom property --sc-motion-faster",
+    "product CSS custom property --sc-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts": [
     "CSS custom property --block-size",
     "DOM lookup 'body'",
-    "DOM probe body"
+    "DOM probe body",
+    "product CSS custom property --sc-"
+  ],
+  "frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts": [
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-accessible",
+    "product CSS custom property --sc-border-accessible-hover",
+    "product CSS custom property --sc-border-hover",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed",
+    "product theme role --sc-border",
+    "product theme role --sc-border-accessible",
+    "product theme role --sc-border-accessible-hover",
+    "product theme role --sc-border-disabled",
+    "product theme role --sc-border-hover",
+    "product theme role --sc-border-subtle",
+    "product theme role --sc-brand-border",
+    "product theme role --sc-brand-fill",
+    "product theme role --sc-brand-fill-hover",
+    "product theme role --sc-brand-fill-pressed",
+    "product theme role --sc-brand-indicator",
+    "product theme role --sc-brand-indicator-hover",
+    "product theme role --sc-brand-text",
+    "product theme role --sc-button-border-width",
+    "product theme role --sc-button-bottom-stroke",
+    "product theme role --sc-button-fill",
+    "product theme role --sc-button-hover-fill",
+    "product theme role --sc-button-pressed-fill",
+    "product theme role --sc-button-radius",
+    "product theme role --sc-control-radius",
+    "product theme role --sc-danger-text",
+    "product theme role --sc-field-border-width",
+    "product theme role --sc-field-bottom-stroke",
+    "product theme role --sc-field-disabled-fill",
+    "product theme role --sc-field-fill",
+    "product theme role --sc-field-focus-bottom-stroke",
+    "product theme role --sc-field-focus-fill",
+    "product theme role --sc-field-focus-outline",
+    "product theme role --sc-field-focus-outline-offset",
+    "product theme role --sc-field-focus-shadow",
+    "product theme role --sc-field-focus-stroke",
+    "product theme role --sc-field-hover-bottom-stroke",
+    "product theme role --sc-field-hover-fill",
+    "product theme role --sc-field-hover-stroke",
+    "product theme role --sc-field-radius",
+    "product theme role --sc-field-stroke",
+    "product theme role --sc-field-underline-display",
+    "product theme role --sc-field-underline-size",
+    "product theme role --sc-focus-ring",
+    "product theme role --sc-font-family",
+    "product theme role --sc-font-size",
+    "product theme role --sc-font-weight",
+    "product theme role --sc-font-weight-strong",
+    "product theme role --sc-line-height",
+    "product theme role --sc-motion-decelerate",
+    "product theme role --sc-motion-duration",
+    "product theme role --sc-motion-ease",
+    "product theme role --sc-motion-fast",
+    "product theme role --sc-motion-faster",
+    "product theme role --sc-shadow-large",
+    "product theme role --sc-shadow-medium",
+    "product theme role --sc-shadow-small",
+    "product theme role --sc-subtle-hover",
+    "product theme role --sc-subtle-selected",
+    "product theme role --sc-surface",
+    "product theme role --sc-surface-disabled",
+    "product theme role --sc-surface-hover",
+    "product theme role --sc-surface-pressed",
+    "product theme role --sc-surface-secondary",
+    "product theme role --sc-surface-tertiary",
+    "product theme role --sc-text",
+    "product theme role --sc-text-disabled",
+    "product theme role --sc-text-muted",
+    "product theme role --sc-text-on-accent",
+    "product theme role --sc-text-secondary",
+    "product theme role --sc-text-subtle"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts": [
+    "product CSS custom property --sc-control-height",
+    "product CSS custom property --sc-editor-content-padding",
+    "product CSS custom property --sc-editor-content-padding-left",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-gimp-background",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-disabled",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-gimp-strongBorder",
+    "product CSS custom property --sc-gimp-strongerBorder",
+    "product CSS custom property --sc-gimp-widget",
+    "product CSS custom property --sc-node-card-radius",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
-    "native CSS consumer --node-stroke-error"
+    "native CSS consumer --node-stroke-error",
+    "product CSS custom property --sc-danger-border",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-gimp-combo-highlight",
+    "product CSS custom property --sc-gimp-disabled",
+    "product CSS custom property --sc-gimp-edgeBorder",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-gimp-widget"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpControlComponents.ts": [
+    "product CSS custom property --sc-gimp-slider-fraction"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpControlStyles.ts": [
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-font-size",
+    "product CSS custom property --sc-gimp-edgeBorder",
+    "product CSS custom property --sc-gimp-extremeSelected",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-hover",
+    "product CSS custom property --sc-gimp-ruler",
+    "product CSS custom property --sc-gimp-scale-fraction",
+    "product CSS custom property --sc-gimp-scrollbar",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-gimp-slider-fraction",
+    "product CSS custom property --sc-gimp-spin-scale-entry",
+    "product CSS custom property --sc-gimp-spin-scale-fill",
+    "product CSS custom property --sc-gimp-strongBorder",
+    "product CSS custom property --sc-gimp-strongerBorder",
+    "product CSS custom property --sc-gimp-widget",
+    "product CSS custom property --sc-line-height",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-disabled"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpNumericStyles.ts": [
-    "native component consumer WidgetInputNumber"
+    "native component consumer WidgetInputNumber",
+    "product CSS custom property --sc-gimp-background",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-dimmed",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-gimp-strongBorder",
+    "product CSS custom property --sc-gimp-strongerBorder",
+    "product CSS custom property --sc-gimp-widget",
+    "product CSS custom property --sc-number-stepper-width",
+    "product CSS custom property --sc-spinner-stepper-width"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpSpinScale.ts": [
+    "product CSS custom property --sc-gimp-scale-fraction"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts": [
     "DOM lookup 'button'",
     "DOM lookup 'input'",
     "DOM probe button",
     "DOM probe input"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpThemeTokens.ts": [
+    "product CSS custom property --sc-control-height",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-gimp-",
+    "product CSS custom property --sc-gimp-combo-highlight",
+    "product CSS custom property --sc-gimp-spin-scale-entry",
+    "product CSS custom property --sc-gimp-spin-scale-fill",
+    "product CSS custom property --sc-number-stepper-width",
+    "product CSS custom property --sc-spinner-stepper-width",
+    "product CSS custom property --sc-surface-disabled",
+    "product theme role --sc-border",
+    "product theme role --sc-border-accessible",
+    "product theme role --sc-border-accessible-hover",
+    "product theme role --sc-border-disabled",
+    "product theme role --sc-border-hover",
+    "product theme role --sc-border-subtle",
+    "product theme role --sc-brand-border",
+    "product theme role --sc-brand-fill",
+    "product theme role --sc-brand-fill-hover",
+    "product theme role --sc-brand-fill-pressed",
+    "product theme role --sc-brand-indicator",
+    "product theme role --sc-brand-indicator-hover",
+    "product theme role --sc-brand-text",
+    "product theme role --sc-button-border-width",
+    "product theme role --sc-button-bottom-stroke",
+    "product theme role --sc-button-fill",
+    "product theme role --sc-button-hover-fill",
+    "product theme role --sc-button-pressed-fill",
+    "product theme role --sc-button-radius",
+    "product theme role --sc-control-radius",
+    "product theme role --sc-danger-text",
+    "product theme role --sc-field-border-width",
+    "product theme role --sc-field-bottom-stroke",
+    "product theme role --sc-field-disabled-fill",
+    "product theme role --sc-field-fill",
+    "product theme role --sc-field-focus-bottom-stroke",
+    "product theme role --sc-field-focus-fill",
+    "product theme role --sc-field-focus-outline",
+    "product theme role --sc-field-focus-outline-offset",
+    "product theme role --sc-field-focus-shadow",
+    "product theme role --sc-field-focus-stroke",
+    "product theme role --sc-field-hover-bottom-stroke",
+    "product theme role --sc-field-hover-fill",
+    "product theme role --sc-field-hover-stroke",
+    "product theme role --sc-field-radius",
+    "product theme role --sc-field-stroke",
+    "product theme role --sc-field-underline-display",
+    "product theme role --sc-field-underline-size",
+    "product theme role --sc-focus-ring",
+    "product theme role --sc-font-family",
+    "product theme role --sc-font-size",
+    "product theme role --sc-font-weight",
+    "product theme role --sc-font-weight-strong",
+    "product theme role --sc-line-height",
+    "product theme role --sc-motion-decelerate",
+    "product theme role --sc-motion-duration",
+    "product theme role --sc-motion-ease",
+    "product theme role --sc-motion-fast",
+    "product theme role --sc-motion-faster",
+    "product theme role --sc-shadow-large",
+    "product theme role --sc-shadow-medium",
+    "product theme role --sc-shadow-small",
+    "product theme role --sc-subtle-hover",
+    "product theme role --sc-subtle-selected",
+    "product theme role --sc-surface",
+    "product theme role --sc-surface-disabled",
+    "product theme role --sc-surface-hover",
+    "product theme role --sc-surface-pressed",
+    "product theme role --sc-surface-secondary",
+    "product theme role --sc-surface-tertiary",
+    "product theme role --sc-text",
+    "product theme role --sc-text-disabled",
+    "product theme role --sc-text-muted",
+    "product theme role --sc-text-on-accent",
+    "product theme role --sc-text-secondary",
+    "product theme role --sc-text-subtle"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpWorkspaceStyles.ts": [
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-generation-backdrop",
+    "product CSS custom property --sc-gimp-background",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-disabled",
+    "product CSS custom property --sc-gimp-edgeBorder",
+    "product CSS custom property --sc-gimp-extreme",
+    "product CSS custom property --sc-gimp-extremeSelected",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-hover",
+    "product CSS custom property --sc-gimp-selected",
+    "product CSS custom property --sc-gimp-strongBorder",
+    "product CSS custom property --sc-gimp-strongerBorder",
+    "product CSS custom property --sc-gimp-widget",
+    "product CSS custom property --sc-workflow-tab-width",
+    "product CSS custom property --sc-workflow-tabs-width",
+    "product CSS custom property --sugarcubes-masonry-card-surface",
+    "product CSS custom property --sugarcubes-masonry-gap"
   ],
   "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
     "module, endpoint or setting Comfy.ColorPalette"
@@ -3348,7 +3979,45 @@
     "native CSS consumer --p-select-border-color",
     "native CSS consumer --p-select-color",
     "native CSS consumer --p-toggleswitch-checked-background",
-    "native CSS consumer --p-toggleswitch-checked-hover-background"
+    "native CSS consumer --p-toggleswitch-checked-hover-background",
+    "product CSS custom property --sc-accent-toggle-hover",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-brand-indicator",
+    "product CSS custom property --sc-card-fill",
+    "product CSS custom property --sc-card-stroke",
+    "product CSS custom property --sc-control-bottom-stroke",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-column",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-row",
+    "product CSS custom property --sc-field-span",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-masonry-inline-padding",
+    "product CSS custom property --sc-node-card-radius",
+    "product CSS custom property --sc-row-stroke",
+    "product CSS custom property --sc-search-font",
+    "product CSS custom property --sc-search-height",
+    "product CSS custom property --sc-search-left",
+    "product CSS custom property --sc-search-top",
+    "product CSS custom property --sc-search-width",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-disabled",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-muted",
+    "product CSS custom property --sc-text-secondary",
+    "product CSS custom property --sugarcubes-cube-backdrop",
+    "product CSS custom property --sugarcubes-cube-card-body",
+    "product CSS custom property --sugarcubes-cube-card-header",
+    "product CSS custom property --sugarcubes-masonry-card-surface",
+    "product CSS custom property --sugarcubes-masonry-column-width",
+    "product CSS custom property --sugarcubes-masonry-gap",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": [
     "DOM lookup ':scope > button'",
@@ -3400,7 +4069,10 @@
     "native component consumer WidgetLayoutField",
     "native component consumer WidgetLegacy",
     "native component consumer WidgetSelect",
-    "native component consumer WidgetTextarea"
+    "native component consumer WidgetTextarea",
+    "product CSS custom property --sc-field-column",
+    "product CSS custom property --sc-field-row",
+    "product CSS custom property --sc-field-span"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
@@ -3441,11 +4113,13 @@
     "DOM lookup '[data-testid=\"widget-select-default-search-input\"]'",
     "DOM probe [data-capture-wheel]",
     "DOM probe [data-testid=\"widget-select-default-search-input\"]",
-    "host selector or token [data-testid=\"widget-select-default-search-input\"]"
+    "host selector or token [data-testid=\"widget-select-default-search-input\"]",
+    "product CSS custom property --sc-search-"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts": [
     "DOM lookup '[role=\"option\"][data-highlighted]'",
-    "DOM probe [role=\"option\"][data-highlighted]"
+    "DOM probe [role=\"option\"][data-highlighted]",
+    "product CSS custom property --sc-search-"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts": [
     "host selector or token [data-testid=\"node-collapse-button\"]",
@@ -3454,11 +4128,33 @@
     "native CSS consumer --tw-ring-color",
     "native CSS consumer --tw-ring-shadow",
     "native component consumer WidgetInputNumber",
-    "native component consumer WidgetSelect"
+    "native component consumer WidgetSelect",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-motion-decelerate",
+    "product CSS custom property --sc-motion-duration",
+    "product CSS custom property --sc-motion-ease",
+    "product CSS custom property --sc-motion-fast",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed",
+    "product CSS custom property --sc-surface-tertiary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-disabled"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeNumericStyles.ts": [
     "native CSS consumer --border-radius",
-    "native component consumer WidgetInputNumber"
+    "native component consumer WidgetInputNumber",
+    "product CSS custom property --sc-control-bottom-stroke",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-spinner-stepper-width",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeSeedControls.ts": [
+    "product CSS custom property --sc-seed-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -3482,7 +4178,15 @@
   "frontend/comfyui/ui/surface/appearance/NativeSeedStyles.ts": [
     "host selector or token [data-testid=\"value-control\"]",
     "native CSS consumer --fg-color",
-    "native component consumer WidgetInputNumber"
+    "native component consumer WidgetInputNumber",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-motion-ease",
+    "product CSS custom property --sc-motion-fast",
+    "product CSS custom property --sc-seed-icon",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeTabGroup.ts": [
     "DOM lookup '[role=\"tab\"]'",
@@ -3511,11 +4215,26 @@
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
-    "native CSS consumer --node-component-header-surface"
+    "native CSS consumer --node-component-header-surface",
+    "product CSS custom property --sc-node-icon",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sugarcubes-cube-card-body",
+    "product CSS custom property --sugarcubes-cube-card-header",
+    "product CSS custom property --sugarcubes-masonry-card-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "product CSS custom property --sc-card-fill",
+    "product CSS custom property --sc-chin-hover",
+    "product CSS custom property --sc-chin-pressed",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-motion-ease",
+    "product CSS custom property --sc-motion-fast",
+    "product CSS custom property --sc-node-card-radius",
+    "product CSS custom property --sc-row-stroke",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed"
   ],
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": [
     "DOM lookup \"[data-pd-tooltip]\"",
@@ -3535,7 +4254,8 @@
   "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts": [
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --fg-color",
-    "native component consumer WidgetInputNumber"
+    "native component consumer WidgetInputNumber",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.ts": [
     "native CSS consumer --border-color",
@@ -3548,19 +4268,188 @@
   "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts": [
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "native CSS consumer --workflow-tabs-height",
-    "native component consumer WidgetInputNumber"
+    "native component consumer WidgetInputNumber",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-disabled",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-button-bottom-stroke",
+    "product CSS custom property --sc-button-fill",
+    "product CSS custom property --sc-button-hover-fill",
+    "product CSS custom property --sc-button-pressed-fill",
+    "product CSS custom property --sc-button-radius",
+    "product CSS custom property --sc-control-height",
+    "product CSS custom property --sc-editor-content-padding",
+    "product CSS custom property --sc-editor-content-padding-left",
+    "product CSS custom property --sc-field-bottom-stroke",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-hover-stroke",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-field-surface",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-frame-hover",
+    "product CSS custom property --sc-frame-muted",
+    "product CSS custom property --sc-frame-pressed",
+    "product CSS custom property --sc-photopro-pasteboard",
+    "product CSS custom property --sc-photopro-range-thumb",
+    "product CSS custom property --sc-photopro-range-thumb-width",
+    "product CSS custom property --sc-photopro-range-track",
+    "product CSS custom property --sc-photopro-tab",
+    "product CSS custom property --sc-photopro-tab-border",
+    "product CSS custom property --sc-photopro-tab-close-hover-border",
+    "product CSS custom property --sc-photopro-tab-close-hover-text",
+    "product CSS custom property --sc-photopro-tab-hover",
+    "product CSS custom property --sc-photopro-tab-selected-text",
+    "product CSS custom property --sc-photopro-tab-text",
+    "product CSS custom property --sc-spinner-stepper-width",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-pressed",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-surface-tertiary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-secondary",
+    "product CSS custom property --sc-text-subtle",
+    "product CSS custom property --sc-workflow-tab-max-width",
+    "product CSS custom property --sc-workflow-tabs-width"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts": [
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "host selector or token [data-testid=\"node-collapse-button\"]",
-    "native CSS consumer --color-bypass"
+    "native CSS consumer --color-bypass",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-card-fill",
+    "product CSS custom property --sc-masonry-section-height",
+    "product CSS custom property --sc-photopro-tool-foreground",
+    "product CSS custom property --sc-photopro-tool-hover-border",
+    "product CSS custom property --sc-photopro-tool-hover-fill",
+    "product CSS custom property --sc-photopro-tool-selected-border",
+    "product CSS custom property --sc-photopro-tool-selected-fill",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-text-secondary",
+    "product CSS custom property --sc-text-subtle"
+  ],
+  "frontend/comfyui/ui/surface/appearance/PhotoProComboStyles.ts": [
+    "product CSS custom property --sc-field-surface",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-surface-hover"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": [
-    "host selector or token [data-testid=\"widget-select-default-viewport\"]"
+    "host selector or token [data-testid=\"widget-select-default-viewport\"]",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-font-family"
+  ],
+  "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts": [
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-accent-hover",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-accent-pressed",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-photopro-field",
+    "product CSS custom property --sc-photopro-list",
+    "product CSS custom property --sc-photopro-pasteboard",
+    "product CSS custom property --sc-photopro-range-thumb",
+    "product CSS custom property --sc-photopro-range-track",
+    "product CSS custom property --sc-photopro-scroll-arrow",
+    "product CSS custom property --sc-photopro-scroll-border",
+    "product CSS custom property --sc-photopro-scroll-thumb",
+    "product CSS custom property --sc-photopro-scroll-track",
+    "product CSS custom property --sc-photopro-tab",
+    "product CSS custom property --sc-photopro-tab-border",
+    "product CSS custom property --sc-photopro-tab-close-hover-border",
+    "product CSS custom property --sc-photopro-tab-close-hover-text",
+    "product CSS custom property --sc-photopro-tab-hover",
+    "product CSS custom property --sc-photopro-tab-selected-text",
+    "product CSS custom property --sc-photopro-tab-text",
+    "product CSS custom property --sc-photopro-tool-foreground",
+    "product CSS custom property --sc-photopro-tool-hover-border",
+    "product CSS custom property --sc-photopro-tool-hover-fill",
+    "product CSS custom property --sc-photopro-tool-selected-border",
+    "product CSS custom property --sc-photopro-tool-selected-fill",
+    "product CSS custom property --sc-photopro-workspace-fill",
+    "product CSS custom property --sc-surface-disabled",
+    "product theme role --sc-border",
+    "product theme role --sc-border-accessible",
+    "product theme role --sc-border-accessible-hover",
+    "product theme role --sc-border-disabled",
+    "product theme role --sc-border-hover",
+    "product theme role --sc-border-subtle",
+    "product theme role --sc-brand-border",
+    "product theme role --sc-brand-fill",
+    "product theme role --sc-brand-fill-hover",
+    "product theme role --sc-brand-fill-pressed",
+    "product theme role --sc-brand-indicator",
+    "product theme role --sc-brand-indicator-hover",
+    "product theme role --sc-brand-text",
+    "product theme role --sc-button-border-width",
+    "product theme role --sc-button-bottom-stroke",
+    "product theme role --sc-button-fill",
+    "product theme role --sc-button-hover-fill",
+    "product theme role --sc-button-pressed-fill",
+    "product theme role --sc-button-radius",
+    "product theme role --sc-control-radius",
+    "product theme role --sc-danger-text",
+    "product theme role --sc-field-border-width",
+    "product theme role --sc-field-bottom-stroke",
+    "product theme role --sc-field-disabled-fill",
+    "product theme role --sc-field-fill",
+    "product theme role --sc-field-focus-bottom-stroke",
+    "product theme role --sc-field-focus-fill",
+    "product theme role --sc-field-focus-outline",
+    "product theme role --sc-field-focus-outline-offset",
+    "product theme role --sc-field-focus-shadow",
+    "product theme role --sc-field-focus-stroke",
+    "product theme role --sc-field-hover-bottom-stroke",
+    "product theme role --sc-field-hover-fill",
+    "product theme role --sc-field-hover-stroke",
+    "product theme role --sc-field-radius",
+    "product theme role --sc-field-stroke",
+    "product theme role --sc-field-underline-display",
+    "product theme role --sc-field-underline-size",
+    "product theme role --sc-focus-ring",
+    "product theme role --sc-font-family",
+    "product theme role --sc-font-size",
+    "product theme role --sc-font-weight",
+    "product theme role --sc-font-weight-strong",
+    "product theme role --sc-line-height",
+    "product theme role --sc-motion-decelerate",
+    "product theme role --sc-motion-duration",
+    "product theme role --sc-motion-ease",
+    "product theme role --sc-motion-fast",
+    "product theme role --sc-motion-faster",
+    "product theme role --sc-shadow-large",
+    "product theme role --sc-shadow-medium",
+    "product theme role --sc-shadow-small",
+    "product theme role --sc-subtle-hover",
+    "product theme role --sc-subtle-selected",
+    "product theme role --sc-surface",
+    "product theme role --sc-surface-disabled",
+    "product theme role --sc-surface-hover",
+    "product theme role --sc-surface-pressed",
+    "product theme role --sc-surface-secondary",
+    "product theme role --sc-surface-tertiary",
+    "product theme role --sc-text",
+    "product theme role --sc-text-disabled",
+    "product theme role --sc-text-muted",
+    "product theme role --sc-text-on-accent",
+    "product theme role --sc-text-secondary",
+    "product theme role --sc-text-subtle"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts": [
     "host selector or token .p-splitter",
-    "native selector consumer #graph-canvas-container"
+    "native selector consumer #graph-canvas-container",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-generation-backdrop",
+    "product CSS custom property --sc-generation-batch-fill",
+    "product CSS custom property --sc-photopro-tool-foreground",
+    "product CSS custom property --sc-photopro-tool-hover-border",
+    "product CSS custom property --sc-photopro-tool-hover-fill",
+    "product CSS custom property --sc-photopro-tool-selected-border",
+    "product CSS custom property --sc-photopro-tool-selected-fill",
+    "product CSS custom property --sc-photopro-workspace-fill"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": [
     "CSS custom property --spectrum-gray-100",
@@ -3594,18 +4483,68 @@
     "CSS custom property --uxp-host-toggle-border-color",
     "CSS custom property --uxp-host-toggle-selected-background-color",
     "CSS custom property --uxp-host-toggle-text-color",
-    "CSS custom property --uxp-host-widget-hover-background-color"
+    "CSS custom property --uxp-host-widget-hover-background-color",
+    "product CSS custom property --sc-photoshop-canvas",
+    "product CSS custom property --sc-photoshop-field",
+    "product CSS custom property --sc-photoshop-hover",
+    "product CSS custom property --sc-photoshop-panel",
+    "product CSS custom property --sc-photoshop-pressed",
+    "product CSS custom property --sc-photoshop-stroke"
   ],
   "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": [
     "host selector or token .p-tooltip",
     "host selector or token .p-tooltip-arrow"
   ],
+  "frontend/comfyui/ui/surface/appearance/ScrollbarGutter.ts": [
+    "product CSS custom property --sc-scrollbar-",
+    "product CSS custom property --sc-scrollbar-base-padding-bottom",
+    "product CSS custom property --sc-scrollbar-base-padding-right",
+    "product CSS custom property --sc-scrollbar-gutter-height",
+    "product CSS custom property --sc-scrollbar-gutter-width"
+  ],
   "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": [
-    "host selector or token .p-scrollpanel-bar"
+    "host selector or token .p-scrollpanel-bar",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-scrollbar",
+    "product CSS custom property --sc-gimp-trough",
+    "product CSS custom property --sc-photopro-scroll-arrow",
+    "product CSS custom property --sc-photopro-scroll-thumb",
+    "product CSS custom property --sc-photopro-scroll-track",
+    "product CSS custom property --sc-scrollbar-base-padding-bottom",
+    "product CSS custom property --sc-scrollbar-base-padding-right",
+    "product CSS custom property --sc-scrollbar-gutter-height",
+    "product CSS custom property --sc-scrollbar-gutter-width",
+    "product CSS custom property --sc-scrollbar-scale-x",
+    "product CSS custom property --sc-scrollbar-scale-y",
+    "product CSS custom property --sc-style-scrollbar-thumb"
+  ],
+  "frontend/comfyui/ui/surface/appearance/ScrollbarView.ts": [
+    "product CSS custom property --sc-scrollbar-scale-x",
+    "product CSS custom property --sc-scrollbar-scale-y"
+  ],
+  "frontend/comfyui/ui/surface/appearance/SeedActionIcons.ts": [
+    "product CSS custom property --sc-seed-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts": [
     "CSS custom property --spectrum-corner-radius-large-default",
-    "CSS custom property --system-card-border-color"
+    "CSS custom property --system-card-border-color",
+    "product CSS custom property --sc-control-bottom-stroke",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-bottom-stroke",
+    "product CSS custom property --sc-field-focus-bottom-stroke",
+    "product CSS custom property --sc-field-focus-outline",
+    "product CSS custom property --sc-field-focus-outline-offset",
+    "product CSS custom property --sc-field-focus-shadow",
+    "product CSS custom property --sc-field-focus-stroke",
+    "product CSS custom property --sc-field-hover-bottom-stroke",
+    "product CSS custom property --sc-field-hover-stroke",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-photoshop-canvas",
+    "product CSS custom property --sc-photoshop-panel"
   ],
   "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": [
     "CSS custom property --highcontrast-tabs-selection-indicator-color",
@@ -3616,7 +4555,9 @@
     "CSS custom property --mod-switch-spacing-top-to-control",
     "CSS custom property --mod-switch-spacing-top-to-label",
     "DOM lookup '[hidden]'",
-    "DOM probe [hidden]"
+    "DOM probe [hidden]",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-editor-content-padding"
   ],
   "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts": [
     "CSS custom property --spectrum-blue-1000",
@@ -3649,13 +4590,106 @@
     "CSS custom property --system-textfield-border-color-focus",
     "CSS custom property --system-textfield-border-color-hover",
     "CSS custom property --system-textfield-border-width",
-    "CSS custom property --system-textfield-corner-radius"
+    "CSS custom property --system-textfield-corner-radius",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-accent-foreground",
+    "product CSS custom property --sc-accent-hover",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-accent-pressed",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-focus-ring",
+    "product CSS custom property --sc-surface-disabled",
+    "product theme role --sc-border",
+    "product theme role --sc-border-accessible",
+    "product theme role --sc-border-accessible-hover",
+    "product theme role --sc-border-disabled",
+    "product theme role --sc-border-hover",
+    "product theme role --sc-border-subtle",
+    "product theme role --sc-brand-border",
+    "product theme role --sc-brand-fill",
+    "product theme role --sc-brand-fill-hover",
+    "product theme role --sc-brand-fill-pressed",
+    "product theme role --sc-brand-indicator",
+    "product theme role --sc-brand-indicator-hover",
+    "product theme role --sc-brand-text",
+    "product theme role --sc-button-border-width",
+    "product theme role --sc-button-bottom-stroke",
+    "product theme role --sc-button-fill",
+    "product theme role --sc-button-hover-fill",
+    "product theme role --sc-button-pressed-fill",
+    "product theme role --sc-button-radius",
+    "product theme role --sc-control-radius",
+    "product theme role --sc-danger-text",
+    "product theme role --sc-field-border-width",
+    "product theme role --sc-field-bottom-stroke",
+    "product theme role --sc-field-disabled-fill",
+    "product theme role --sc-field-fill",
+    "product theme role --sc-field-focus-bottom-stroke",
+    "product theme role --sc-field-focus-fill",
+    "product theme role --sc-field-focus-outline",
+    "product theme role --sc-field-focus-outline-offset",
+    "product theme role --sc-field-focus-shadow",
+    "product theme role --sc-field-focus-stroke",
+    "product theme role --sc-field-hover-bottom-stroke",
+    "product theme role --sc-field-hover-fill",
+    "product theme role --sc-field-hover-stroke",
+    "product theme role --sc-field-radius",
+    "product theme role --sc-field-stroke",
+    "product theme role --sc-field-underline-display",
+    "product theme role --sc-field-underline-size",
+    "product theme role --sc-focus-ring",
+    "product theme role --sc-font-family",
+    "product theme role --sc-font-size",
+    "product theme role --sc-font-weight",
+    "product theme role --sc-font-weight-strong",
+    "product theme role --sc-line-height",
+    "product theme role --sc-motion-decelerate",
+    "product theme role --sc-motion-duration",
+    "product theme role --sc-motion-ease",
+    "product theme role --sc-motion-fast",
+    "product theme role --sc-motion-faster",
+    "product theme role --sc-shadow-large",
+    "product theme role --sc-shadow-medium",
+    "product theme role --sc-shadow-small",
+    "product theme role --sc-subtle-hover",
+    "product theme role --sc-subtle-selected",
+    "product theme role --sc-surface",
+    "product theme role --sc-surface-disabled",
+    "product theme role --sc-surface-hover",
+    "product theme role --sc-surface-pressed",
+    "product theme role --sc-surface-secondary",
+    "product theme role --sc-surface-tertiary",
+    "product theme role --sc-text",
+    "product theme role --sc-text-disabled",
+    "product theme role --sc-text-muted",
+    "product theme role --sc-text-on-accent",
+    "product theme role --sc-text-secondary",
+    "product theme role --sc-text-subtle"
   ],
   "frontend/comfyui/ui/surface/appearance/ThemeService.ts": [
     "CSS custom property --mod-tabs-font-size",
     "CSS custom property --mod-tabs-height",
     "CSS custom property --mod-tabs-item-height",
-    "CSS custom property --mod-tabs-item-horizontal-spacing"
+    "CSS custom property --mod-tabs-item-horizontal-spacing",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-frame-hover",
+    "product CSS custom property --sc-frame-muted",
+    "product CSS custom property --sc-frame-pressed",
+    "product CSS custom property --sc-native-frame-background",
+    "product CSS custom property --sc-native-frame-foreground",
+    "product CSS custom property --sc-shadow-medium",
+    "product CSS custom property --sc-subtle-hover",
+    "product CSS custom property --sc-subtle-selected",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-secondary",
+    "product CSS custom property --sc-workflow-tab-width",
+    "product CSS custom property --sc-workflow-tabs-width"
+  ],
+  "frontend/comfyui/ui/surface/appearance/ThemeTokens.ts": [
+    "product CSS custom property --sc-"
   ],
   "frontend/comfyui/ui/surface/frame/AppOrbRenderer.ts": [
     "host member canvas.getContext",
@@ -3664,7 +4698,8 @@
     "host member this.canvas.width"
   ],
   "frontend/comfyui/ui/surface/frame/AppOrbView.ts": [
-    "host member this.#renderer.canvas.hidden"
+    "host member this.#renderer.canvas.hidden",
+    "product CSS custom property --sc-application-glyph"
   ],
   "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": [
     "host selector or token .comfy-markdown",
@@ -3702,7 +4737,10 @@
     "DOM lookup 'button[data-testid=\"queue-overlay-toggle\"]'",
     "DOM probe button[aria-label=\"Cancel current run\"]",
     "DOM probe button[data-testid=\"queue-overlay-toggle\"]",
-    "host selector or token [data-testid=\"queue-overlay-toggle\"]"
+    "host selector or token [data-testid=\"queue-overlay-toggle\"]",
+    "product CSS custom property --sc-queue-glyph",
+    "product CSS custom property --sc-queue-left",
+    "product CSS custom property --sc-queue-top"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts": [
     "host selector or token --p-",
@@ -3716,7 +4754,21 @@
     "host selector or token .p-menu-item-content",
     "host selector or token .p-tieredmenu",
     "host selector or token .p-tieredmenu-item",
-    "host selector or token .p-tieredmenu-item-content"
+    "host selector or token .p-tieredmenu-item-content",
+    "product CSS custom property --sc-menu-font",
+    "product CSS custom property --sc-menu-padding",
+    "product CSS custom property --sc-menu-radius",
+    "product CSS custom property --sc-menu-row-height",
+    "product CSS custom property --sc-menu-row-hover",
+    "product CSS custom property --sc-menu-row-padding",
+    "product CSS custom property --sc-menu-row-pressed",
+    "product CSS custom property --sc-menu-row-radius",
+    "product CSS custom property --sc-menu-separator",
+    "product CSS custom property --sc-menu-shadow",
+    "product CSS custom property --sc-menu-stroke",
+    "product CSS custom property --sc-menu-surface",
+    "product CSS custom property --sc-menu-text",
+    "product CSS custom property --sc-menu-text-disabled"
   ],
   "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": [
     "DOM lookup '.side-bar-button-label'",
@@ -3732,9 +4784,29 @@
     "native component consumer WorkflowActionsList",
     "native component consumer WorkflowTab"
   ],
+  "frontend/comfyui/ui/surface/frame/DesktopFramePresentation.ts": [
+    "product CSS custom property --sc-native-caption-width",
+    "product CSS custom property --sc-native-frame-background",
+    "product CSS custom property --sc-native-frame-foreground"
+  ],
   "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts": [
     "host selector or token #graph-canvas",
-    "native selector consumer #graph-canvas-container"
+    "native selector consumer #graph-canvas-container",
+    "product CSS custom property --sc-card-fill",
+    "product CSS custom property --sc-chin-hover",
+    "product CSS custom property --sc-chin-pressed",
+    "product CSS custom property --sc-desktop-body-wash",
+    "product CSS custom property --sc-desktop-card-wash",
+    "product CSS custom property --sc-desktop-chrome-wash",
+    "product CSS custom property --sc-desktop-row-hover",
+    "product CSS custom property --sc-desktop-row-pressed",
+    "product CSS custom property --sc-node-card-radius",
+    "product CSS custom property --sc-stack-material-width",
+    "product CSS custom property --sc-stack-row",
+    "product CSS custom property --sc-stack-wash-opacity",
+    "product CSS custom property --sc-substitute-toolbar-fill",
+    "product CSS custom property --sc-workflow-tab-selected-fill",
+    "product CSS custom property --sugarcubes-canvas-background"
   ],
   "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": [
     "host member app.canvas",
@@ -3752,6 +4824,13 @@
     "host member canvas.setDirty",
     "host member canvas.visible_area",
     "module, endpoint or setting Comfy.Node.Opacity"
+  ],
+  "frontend/comfyui/ui/surface/frame/DesktopMaterialWash.ts": [
+    "product CSS custom property --sc-desktop-body-wash",
+    "product CSS custom property --sc-desktop-card-wash",
+    "product CSS custom property --sc-desktop-chrome-wash",
+    "product CSS custom property --sc-desktop-row-hover",
+    "product CSS custom property --sc-desktop-row-pressed"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": [
     "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
@@ -3781,20 +4860,47 @@
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts": [
     "host selector or token .p-splitter-gutter",
-    "host selector or token [data-testid=\"queue-progress-overlay\"]"
+    "host selector or token [data-testid=\"queue-progress-overlay\"]",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-queue-dock",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts": [
     "host member app.api"
+  ],
+  "frontend/comfyui/ui/surface/frame/GenerationStripStyles.ts": [
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-accent-foreground",
+    "product CSS custom property --sc-console-caption-width",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-generation-backdrop",
+    "product CSS custom property --sc-generation-batch-fill",
+    "product CSS custom property --sc-generation-glyph",
+    "product CSS custom property --sc-generation-top-radius",
+    "product CSS custom property --sc-native-caption-width",
+    "product CSS custom property --sc-queue-glyph",
+    "product CSS custom property --sc-queue-left",
+    "product CSS custom property --sc-queue-top"
+  ],
+  "frontend/comfyui/ui/surface/frame/GenerationStripView.ts": [
+    "product CSS custom property --sc-generation-glyph"
   ],
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": [
     "host selector or token .graph-canvas",
     "host selector or token .litegraph",
     "host selector or token [data-pc-name=\"buttongroup\"]",
     "native CSS consumer --comfy-menu-bg",
-    "native CSS consumer --interface-stroke"
+    "native CSS consumer --interface-stroke",
+    "product CSS custom property --sugarcubes-card-surface"
   ],
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
-    "host selector or token .graph-canvas"
+    "host selector or token .graph-canvas",
+    "product CSS custom property --sc-application-glyph",
+    "product CSS custom property --sc-console-caption-width",
+    "product CSS custom property --sc-generation-top-radius",
+    "product CSS custom property --sc-native-caption-width"
   ],
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
     "DOM lookup \".side-bar-panel\"",
@@ -3802,7 +4908,9 @@
     "DOM probe .side-bar-panel",
     "DOM probe [data-testid=\"job-history-sidebar\"]",
     "DOM selector declaration .side-bar-panel",
-    "native CSS consumer --fg-color"
+    "native CSS consumer --fg-color",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
     "DOM lookup '.workflow-tabs-container .workflow-tabs-container'",
@@ -3825,14 +4933,29 @@
     "host selector or token [data-testid=\"queue-notification-banner\"]",
     "host selector or token [data-testid=\"queue-progress-overlay\"]",
     "native CSS consumer --workflow-tabs-height",
-    "native selector consumer .graph-canvas-container"
+    "native selector consumer .graph-canvas-container",
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-frame-hover",
+    "product CSS custom property --sc-frame-muted",
+    "product CSS custom property --sc-frame-pressed",
+    "product CSS custom property --sc-frame-shimmer-center",
+    "product CSS custom property --sc-frame-shimmer-edge",
+    "product CSS custom property --sc-frame-unread",
+    "product CSS custom property --sc-native-frame-background",
+    "product CSS custom property --sc-native-frame-foreground",
+    "product CSS custom property --sc-orb-center-x",
+    "product CSS custom property --sc-orb-glyph",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts": [
     "module, endpoint or setting Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu",
     "module, endpoint or setting Comfy.OpenWorkflow",
     "module, endpoint or setting Comfy.SaveWorkflow",
     "module, endpoint or setting Comfy.SaveWorkflowAs",
-    "module, endpoint or setting Comfy.ShowSettingsDialog"
+    "module, endpoint or setting Comfy.ShowSettingsDialog",
+    "product CSS custom property --sc-orb-glyph"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
     "DOM lookup \"[class~=\\\"icon-[comfy--extensions-blocks]\\\"]\"",
@@ -3845,13 +4968,39 @@
     "host selector or token .p-panel-content",
     "host selector or token .p-splitter",
     "host selector or token .p-splitterpanel",
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sc-substitute-toolbar-fill"
+  ],
+  "frontend/comfyui/ui/surface/frame/WorkflowTabDragPreview.ts": [
+    "product CSS custom property --sc-tab-cutout-radius",
+    "product CSS custom property --sc-tab-cutout-x",
+    "product CSS custom property --sc-tab-drag-backdrop"
+  ],
+  "frontend/comfyui/ui/surface/frame/WorkflowTabStripLayout.ts": [
+    "product CSS custom property --sc-workflow-tab-max-width",
+    "product CSS custom property --sc-workflow-tab-width",
+    "product CSS custom property --sc-workflow-tabs-width"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabStyles.ts": [
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-frame-hover",
+    "product CSS custom property --sc-frame-muted",
+    "product CSS custom property --sc-frame-pressed",
+    "product CSS custom property --sc-frame-unread",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-tab-cutout-radius",
+    "product CSS custom property --sc-tab-cutout-x",
+    "product CSS custom property --sc-tab-drag-backdrop",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-workflow-tab-selected-fill",
+    "product CSS custom property --sc-workflow-tab-width",
+    "product CSS custom property --sc-workflow-tabs-width"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": [
-    "DOM lookup this.element.activeid"
+    "DOM lookup this.element.activeid",
+    "product CSS custom property --sc-tab-cutout-x"
   ],
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": [
     "dynamic member LiteGraph",
@@ -3882,6 +5031,9 @@
     "host member graph.getNodeById",
     "host member this.options.app.graph"
   ],
+  "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": [
+    "product CSS custom property --sc-gq-arrow"
+  ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": [
     "host member this.host.app.loadGraphData"
   ],
@@ -3892,6 +5044,25 @@
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueView.ts": [
     "DOM lookup 'img'",
     "DOM probe img"
+  ],
+  "frontend/comfyui/ui/surface/frame/queue/GenerationQueueViewStyles.ts": [
+    "product CSS custom property --sc-accent-color",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-control-radius",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-gq-arrow",
+    "product CSS custom property --sc-gq-over",
+    "product CSS custom property --sc-gq-row",
+    "product CSS custom property --sc-gq-row-border",
+    "product CSS custom property --sc-gq-row-border-active",
+    "product CSS custom property --sc-gq-rule",
+    "product CSS custom property --sc-gq-thumb",
+    "product CSS custom property --sc-gq-thumb-border",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": [
     "dynamic member drawLink",
@@ -3910,6 +5081,9 @@
   "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts": [
     "DOM lookup 'header[data-masonry-section]'",
     "DOM probe header[data-masonry-section]"
+  ],
+  "frontend/comfyui/ui/surface/masonry/MasonryStackInsetMotion.ts": [
+    "product CSS custom property --sc-masonry-stack-width"
   ],
   "frontend/comfyui/ui/surface/masonry/MasonrySupplementBoundary.ts": [
     "DOM lookup \".lg-node\"",
@@ -3964,7 +5138,8 @@
     "host selector or token [data-testid=\"properties-panel\"]"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": [
-    "native CSS consumer --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
     "DOM lookup \"[aria-label=\\\"Canvas Toolbar\\\"], .minimap-main-container\"",
@@ -3995,7 +5170,14 @@
     "native CSS consumer --secondary-background-hover",
     "native CSS consumer --secondary-foreground",
     "native selector consumer #graph-canvas-container",
-    "native selector consumer graph-canvas-container"
+    "native selector consumer graph-canvas-container",
+    "product CSS custom property --sc-console-inset",
+    "product CSS custom property --sc-masonry-inline-padding",
+    "product CSS custom property --sc-masonry-stack-gap",
+    "product CSS custom property --sc-masonry-stack-width",
+    "product CSS custom property --sc-panel-resize-corner",
+    "product CSS custom property --sugarcubes-masonry-gap",
+    "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
@@ -4008,6 +5190,12 @@
     "host member graph.cards",
     "host member graph.layers",
     "host member graph.viewport"
+  ],
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": [
+    "product CSS custom property --sc-masonry-section-height",
+    "product CSS custom property --sc-masonry-stack-gap",
+    "product CSS custom property --sugarcubes-masonry-column-width",
+    "product CSS custom property --sugarcubes-masonry-gap"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowViewIcon.ts": [
     "host member WORKFLOW_VIEW_ICON.graph.map",
@@ -4022,6 +5210,10 @@
     "DOM probe [data-testid^=\"node-header-\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]"
   ],
+  "frontend/comfyui/ui/surface/stack/CubeStackMaterialMotion.ts": [
+    "product CSS custom property --sc-stack-material-width",
+    "product CSS custom property --sc-stack-wash-opacity"
+  ],
   "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --descrip-text",
@@ -4029,7 +5221,33 @@
     "native CSS consumer --interface-stroke",
     "native CSS consumer --primary-color",
     "native CSS consumer --secondary-background",
-    "native CSS consumer --secondary-background-hover"
+    "native CSS consumer --secondary-background-hover",
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-border",
+    "product CSS custom property --sc-border-subtle",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-motion-decelerate",
+    "product CSS custom property --sc-shadow-small",
+    "product CSS custom property --sc-stack-accent",
+    "product CSS custom property --sc-stack-bg",
+    "product CSS custom property --sc-stack-border",
+    "product CSS custom property --sc-stack-curve",
+    "product CSS custom property --sc-stack-hover",
+    "product CSS custom property --sc-stack-material-width",
+    "product CSS custom property --sc-stack-muted",
+    "product CSS custom property --sc-stack-row",
+    "product CSS custom property --sc-stack-text",
+    "product CSS custom property --sc-stack-wash-opacity",
+    "product CSS custom property --sc-surface",
+    "product CSS custom property --sc-surface-hover",
+    "product CSS custom property --sc-surface-secondary",
+    "product CSS custom property --sc-text",
+    "product CSS custom property --sc-text-muted"
+  ],
+  "frontend/comfyui/ui/text_assets/presentation/TextAssetStyles.ts": [
+    "product CSS custom property --sc-accent-indicator",
+    "product CSS custom property --sc-brand-border"
   ],
   "frontend/comfyui/ui/types/extension.ts": [
     "frontend type import /scripts/app.js"
@@ -4377,6 +5595,15 @@
   ],
   "integrations/gimp/src/presentation/main.ts": [
     "DOM lookup id"
+  ],
+  "integrations/gimp/static/shell.css": [
+    "product CSS custom property --sc-gimp-background",
+    "product CSS custom property --sc-gimp-border",
+    "product CSS custom property --sc-gimp-dimmed",
+    "product CSS custom property --sc-gimp-disabled",
+    "product CSS custom property --sc-gimp-foreground",
+    "product CSS custom property --sc-gimp-hover",
+    "product CSS custom property --sc-gimp-widget"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasDocuments.ts": [
     "host member app.activeDocument"

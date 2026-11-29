@@ -29,6 +29,7 @@ from presentation import (
     appearance_differences,
     presentation_differences,
     presentation_owners,
+    presentation_sources,
 )
 from report import (
     Check,
@@ -140,6 +141,41 @@ class FailureEvidence(unittest.TestCase):
             presentation_owners([rule], inventory, {"landmarks.ts": {value}}),
             {value: rule},
         )
+
+    def test_product_and_vendor_theme_changes_retain_all_authored_sources_and_exact_lines(
+        self,
+    ) -> None:
+        key = "--spectrum-gray-900"
+        own = "--sc-brand-fill"
+        entries = {
+            "theme.ts": [
+                "CSS custom property " + key,
+                "product CSS custom property " + own,
+            ],
+            "panel.css": ["CSS custom property " + key],
+        }
+        locations = {
+            ("theme.ts", "CSS custom property " + key): [21, 88],
+            ("theme.ts", "product CSS custom property " + own): [97],
+            ("panel.css", "CSS custom property " + key): [46],
+        }
+        sources, sites = presentation_sources(entries, locations, {})
+        self.assertEqual(
+            sites[key], {("theme.ts", 21), ("theme.ts", 88), ("panel.css", 46)}
+        )
+        self.assertEqual(sites[own], {("theme.ts", 97)})
+        identity = ("photopro card", "firefox", "native-card")
+        diffs = appearance_differences(
+            {identity: {key: ["#f0f0f0"], own: ["#000"]}},
+            {identity: {key: ["#aaa"], own: ["#111"]}},
+            sources,
+            {},
+        )
+        self.assertEqual(
+            [(row["selector"], row["expected"], row["actual"]) for row in diffs],
+            [(own, ["#000"], ["#111"]), (key, ["#f0f0f0"], ["#aaa"])],
+        )
+        self.assertEqual(set(sources[key]), {"theme.ts", "panel.css"})
 
     def test_mounted_states_compare_browser_specific_appearance_after_a_dialog_opens(
         self,
@@ -803,6 +839,81 @@ class Qualification(unittest.TestCase):
                 any("cube_stack_preferences" in case for case in repair["fixtures"])
             )
 
+    def test_theme_snapshot_alert_uses_the_portable_reference_and_provider_lines(
+        self,
+    ) -> None:
+        """A changed role remains diagnosable even if the control has exactly the same failure."""
+        title = (
+            "fluent native node survives Nodes 2.0 to 1.0 and back with authored values"
+        )
+        provider = "frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts"
+        role = "--sc-control-radius"
+        reference = (
+            Path(__file__).resolve().parents[2]
+            / "Sugar/tests/comfy_contract/support/reference-images/chromium/fluent-native-theme.json"
+        )
+        native = json.loads(reference.read_bytes())
+        matrix = {
+            "include": [
+                {"name": name, "core": name, "frontend": "test"}
+                for name in ("control", "next")
+            ]
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for lane in matrix["include"]:
+                directory = root / lane["name"]
+                raw = (
+                    directory / "artifacts" / "case" / "fluent-native-theme-actual.json"
+                )
+                raw.parent.mkdir(parents=True)
+                raw.write_text(json.dumps({**native, role: "123px"}))
+                (directory / "versions.json").write_text(json.dumps(lane))
+                (directory / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                (directory / "comfy.log").touch()
+                result = {
+                    "status": "failed",
+                    "attachments": [{"name": "actual", "path": str(raw)}],
+                }
+                spec = {
+                    "title": title,
+                    "file": "renderers.live.ts",
+                    "line": 50,
+                    "tests": [{"projectName": "chromium", "results": [result]}],
+                }
+                (directory / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+            (root / "control/touch-points.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "path": provider,
+                            "kind": "product theme role",
+                            "assumption": role,
+                            "line": 42,
+                        }
+                    ]
+                )
+            )
+            body, failed, _ = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertIn("123px", body)
+            for name in ("control", "next"):
+                artifact = root / name / "theme-role-changes.json"
+                [change] = json.loads(artifact.read_bytes())
+                self.assertEqual(
+                    (change["role"], change["expected"], change["actual"]),
+                    (role, native[role], "123px"),
+                )
+                self.assertEqual(change["providerLocations"], [provider + ":42"])
+                self.assertTrue(
+                    change["reference"].endswith("chromium/fluent-native-theme.json")
+                )
+                (root / name / change["measurement"]).write_text(json.dumps(native))
+            summarize(matrix, root, "test-url")
+            self.assertFalse((root / "next/theme-role-changes.json").exists())
+
     def test_changed_graph_container_reports_its_declaration_and_missing_capture(
         self,
     ) -> None:
@@ -870,6 +981,7 @@ class Qualification(unittest.TestCase):
             (root / "next/appearance/output.json").unlink()
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)
+            self.assertFalse((root / "next/presentation-changes.json").exists())
             self.assertIn("Missing mounted appearance measurement", body)
             self.assertIn("output-pane", body)
 

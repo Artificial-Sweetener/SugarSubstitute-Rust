@@ -40,6 +40,7 @@ from presentation import (
     presentation_differences,
     presentation_owners,
     presentation_sources,
+    theme_snapshot_changes,
 )
 from members import MemberChange, changed_members
 from host_errors import sugar_tracebacks
@@ -401,12 +402,20 @@ def summarize(
             lines.extend([f"**Source location inventory unavailable.** {error}", ""])
             complete, failed = False, True
     style_rules = presentation_owners(rules, inventory, delegated_probes)
-    selectors, visual_sites = presentation_sources(
-        inventory, set(repair_by_expression), sites, delegated_probes
-    )
+    selectors, visual_sites = presentation_sources(inventory, sites, delegated_probes)
+    provider_sites: dict[str, list[str]] = {}
+    for (source, expression), line_numbers in sorted(sites.items()):
+        if expression.startswith("product theme role "):
+            provider_sites.setdefault(
+                expression.removeprefix("product theme role "), []
+            ).extend(f"{source}:{line}" for line in sorted(set(line_numbers)))
     for lane in matrix["include"]:
         name = lane["name"]
         location = evidence / name
+        presentation_artifact = location / "presentation-changes.json"
+        presentation_artifact.unlink(missing_ok=True)
+        theme_artifact = location / "theme-role-changes.json"
+        theme_artifact.unlink(missing_ok=True)
         lines.append(
             f"### {name} · ComfyUI `{lane['core']}` · frontend `{lane['frontend']}`"
         )
@@ -472,6 +481,18 @@ def summarize(
             outcomes = checks(
                 location / "checks.json", require_browser_errors=require_ci_stages
             )
+            theme_changes = [
+                row
+                for check in outcomes.values()
+                for row in theme_snapshot_changes(
+                    location,
+                    contracts_file.parent / "reference-images",
+                    check.name,
+                    check.browser,
+                    check.attachments,
+                    provider_sites,
+                )
+            ]
             if stages and (
                 stages.get("runtime") not in {"success", "failure"}
                 or (
@@ -543,6 +564,23 @@ def summarize(
             complete = False
             failed = True
             continue
+        if theme_changes:
+            theme_artifact.write_text(
+                json.dumps(theme_changes, indent=2), encoding="utf-8"
+            )
+            lines.extend(
+                [
+                    observation_marker(theme_changes),
+                    f"**{len(theme_changes)} computed theme roles differ from the checked-in reference.** Every value, measurement and provider location is in `{name}/theme-role-changes.json`.",
+                    "",
+                ]
+            )
+            for row in theme_changes[:4]:
+                lines.append(
+                    f"- {row['scenario']} ({row['browser']}), `{row['role']}` · expected `{row['expected']}`, observed `{row['actual']}`. Reference `{row['reference']}`."
+                )
+            lines.append("")
+            failed = True
         browser_evidence = []
         for check_key, check in outcomes.items():
             control = baseline.get(check_key)
@@ -679,7 +717,7 @@ def summarize(
                             property_name
                         )
                 lines.append(observation_marker(differences))
-                (location / "presentation-changes.json").write_text(
+                presentation_artifact.write_text(
                     json.dumps(differences, indent=2), encoding="utf-8"
                 )
                 lines.extend(
