@@ -18,8 +18,7 @@ trait Boundary {
     /// Borrow the actual original nonce; unavailable state cannot imply never issued.
     fn finish_status(&self) -> BackendCustodyFinishStatus;
     /// Begin and advance the exact registered helper family with its immutable budget.
-    /// After `finished`, a helper still finishing a window family it took over is left to
-    /// run instead of being forced.
+    /// After `finished`, the helper is left to end by itself instead of being forced.
     fn retire_family(&mut self, budget: ShutdownBudget, finished: bool) -> Result<bool>;
     /// Close the original pipe only after its helper family has actually retired.
     fn close_pipe(&mut self) -> Result<()>;

@@ -28,12 +28,10 @@ impl Boundary for Native<'_, '_> {
             let registry =
                 self.resources.authority.registry_mut().ok_or("Custody registry absent")?;
             registry.begin_stop(ticket.process(), ShutdownId::new(1)?, original)?;
-            // The helper answered Finished but still holds a window family it took over: it
-            // releases that profile itself, so this coordinator stops waiting for its exit.
-            if finished
-                && self.parent.handed_over()
-                && !registry.snapshot(ticket.process())?.settled
-            {
+            // A helper that answered Finished has settled all custody and holds its own handle
+            // on its Job: it ends by itself, on a slow disk seconds later, or after finishing a
+            // window family it took over. This coordinator stops waiting instead of killing it.
+            if finished && !registry.snapshot(ticket.process())?.settled {
                 registry.relinquish(ticket.process())?;
             }
             let actual = registry.snapshot(ticket.process())?;

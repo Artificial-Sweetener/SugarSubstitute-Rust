@@ -17,8 +17,6 @@ pub(super) struct State {
     pub(super) established: bool,
     pub(super) registrations: [Option<retirement::Registration>; 64],
     pub(super) finish: Option<finish::Finish>,
-    /// The helper took over a still-exiting family (ProfileRelinquished): it outlives Finished.
-    pub(super) handed_over: bool,
     pub(super) heartbeat: heartbeat::Heartbeat,
 }
 impl State {
@@ -101,9 +99,6 @@ impl State {
                                 "Original correlated Finished response received");
                         }
                         self.receipt = Some(facts);
-                        if matches!(receipt, BackendCustodyReceipt::ProfileRelinquished(_)) {
-                            self.handed_over = true;
-                        }
                         if receipt == BackendCustodyReceipt::Heartbeat {
                             self.heartbeat.acknowledge(facts.nonce)?;
                             self.receipt = None;

@@ -141,7 +141,6 @@ impl BackendCustodyParent {
                 established: false,
                 registrations: [None; 64],
                 finish: None,
-                handed_over: false,
                 heartbeat: heartbeat::Heartbeat::default(),
             }))))),
             storage: Arc::new(storage),
