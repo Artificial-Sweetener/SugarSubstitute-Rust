@@ -16,7 +16,10 @@ impl Token {
         }
         let deadline = context.deadline().ok_or(Issue::Current)?;
         let now = context.now();
-        if deadline <= now || deadline.as_nanos() - now.as_nanos() > 15_000_000_000 {
+        // A token's cleanup never outlasts the close it belongs to.
+        let total =
+            sugarsubstitute_contracts::lifecycle::ShutdownBudget::TOTAL.as_secs() * 1_000_000_000;
+        if deadline <= now || deadline.as_nanos() - now.as_nanos() > total {
             return Err(Issue::Current);
         }
         if fields.state.original.execution != context.owner_id()
