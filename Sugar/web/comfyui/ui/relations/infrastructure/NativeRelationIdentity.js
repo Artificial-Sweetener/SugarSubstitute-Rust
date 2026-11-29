@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
+import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes, collectGraphLinks, readNativeGraphLink, } from '../../graph/GraphQuery.js';
@@ -24,9 +25,7 @@ export class NativeRelationIdentity {
     read(node, symbol, editableNames) {
         const signature = [];
         for (const input of node.inputs ?? []) {
-            if (input.link === null ||
-                input.link === undefined ||
-                editableNames.includes(input.name ?? ''))
+            if (!hasComfySocketLink(input) || editableNames.includes(input.name ?? ''))
                 continue;
             const graph = node.graph;
             if (!graph)
@@ -36,8 +35,8 @@ export class NativeRelationIdentity {
                 links = collectGraphLinks(graph);
                 this.#links.set(graph, links);
             }
-            const link = readNativeGraphLink(graph, input.link) ??
-                links.find((link) => String(link.id) === String(input.link));
+            const link = readNativeGraphLink(graph, comfySocketLink(input)) ??
+                links.find((link) => String(link.id) === String(comfySocketLink(input)));
             const sourceId = link == null ? undefined : comfyLinkOriginId(link);
             const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(comfyNodeId(candidate)) === String(sourceId));
             if (!source ||

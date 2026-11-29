@@ -140,6 +140,69 @@ def new_unowned_contacts(
     }
 
 
+def requires_owner(entry: Touch, interactions: dict[str, OwnedInteraction]) -> bool:
+    """Use the exact published operation or declared host boundary to qualify a source site."""
+    return (
+        interaction_for_touch(entry, interactions) is None
+        and not documented_read(entry)
+        and not documented_import(entry)
+    )
+
+
+def pending_contact_sites(
+    policy: str, entries: Sequence[Touch], interactions: dict[str, OwnedInteraction]
+) -> dict[str, dict[str, list[tuple[int, int]]]]:
+    """Locate outstanding raw access, including repeated uses in a single feature."""
+    prefixes = tuple(tomllib.loads(policy)["review_new_prefixes"])
+    sites: dict[str, dict[str, set[tuple[int, int]]]] = defaultdict(
+        lambda: defaultdict(set)
+    )
+    for entry in entries:
+        dependency = f"{entry.kind} {entry.assumption}"
+        if dependency.startswith(prefixes) and requires_owner(entry, interactions):
+            sites[entry.path][dependency].add((entry.line, entry.column))
+    return {
+        path: {
+            key: sorted(locations) for key, locations in sorted(dependencies.items())
+        }
+        for path, dependencies in sorted(sites.items())
+    }
+
+
+def contact_counts(
+    sites: dict[str, dict[str, list[tuple[int, int]]]],
+) -> dict[str, dict[str, int]]:
+    """Store counts independent of formatting and line movement."""
+    return {
+        path: {key: len(locations) for key, locations in dependencies.items()}
+        for path, dependencies in sites.items()
+    }
+
+
+def check_contact_growth(
+    previous: dict[str, dict[str, int]],
+    sites: dict[str, dict[str, list[tuple[int, int]]]],
+) -> None:
+    """Report every location when an existing file gains another unowned access."""
+    problems = []
+    for path, dependencies in sites.items():
+        for dependency, locations in dependencies.items():
+            before = previous.get(path, {}).get(dependency, 0)
+            if len(locations) > before:
+                addresses = ", ".join(
+                    f"{line}:{column}" if column else str(line)
+                    for line, column in locations
+                )
+                problems.append(
+                    f"{path} ({addresses}): {dependency}, {before} -> {len(locations)}"
+                )
+    if problems:
+        raise ValueError(
+            "Additional raw Comfy accesses require an owner and behavior fixture:\n"
+            + "\n".join(problems)
+        )
+
+
 def unverified_contact_lines(
     required: set[tuple[str, str]],
     entries: Sequence[Touch],
@@ -153,11 +216,7 @@ def unverified_contact_lines(
         if key not in required:
             continue
         observed.add(key)
-        if (
-            interaction_for_touch(entry, interactions) is None
-            and not documented_import(entry)
-            and not documented_read(entry)
-        ):
+        if requires_owner(entry, interactions):
             unresolved.setdefault(key, entry.line)
     return {**dict.fromkeys(required - observed), **unresolved}
 
@@ -283,9 +342,19 @@ def main() -> None:
     current = (root / file).read_text(encoding="utf-8")
     # The release monitor may predate the exclusive-owner policy on the base branch.
     ledger = "Sugar/tests/comfy_contract/support/host-dependencies.json"
+    counts_file = "Sugar/tests/comfy_contract/support/unowned-host-sites.json"
     base_files = (
         subprocess.check_output(
-            ["git", "ls-tree", "--name-only", options.base, "--", file, ledger],
+            [
+                "git",
+                "ls-tree",
+                "--name-only",
+                options.base,
+                "--",
+                file,
+                ledger,
+                counts_file,
+            ],
             cwd=root,
         )
         .decode()
@@ -307,7 +376,7 @@ def main() -> None:
             )
         )
         missing = new_unowned_contacts(current, previous_index, index)
-        if missing:
+        if missing or counts_file in base_files:
             from .inventory import discover
 
             entries = discover()
@@ -320,6 +389,16 @@ def main() -> None:
                         f"{path}:{line or '?'}: {dep}"
                         for (path, dep), line in sorted(unresolved.items())
                     )
+                )
+            if counts_file in base_files:
+                previous_counts = json.loads(
+                    subprocess.check_output(
+                        ["git", "show", f"{options.base}:{counts_file}"], cwd=root
+                    )
+                )
+                check_contact_growth(
+                    previous_counts,
+                    pending_contact_sites(current, entries, interactions),
                 )
 
 

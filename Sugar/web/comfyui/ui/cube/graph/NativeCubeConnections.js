@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfySocketLink, comfySocketLinks, hasComfySocketLink, optionalComfySocketLink, } from '../../graph/ComfySocketLinks.js';
 import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
@@ -39,10 +40,10 @@ export function captureNativeCubeConnections(graph, nodes) {
     const ids = new Set();
     for (const node of nodes) {
         for (const input of node.inputs)
-            if (input.link !== null && input.link !== undefined)
-                ids.add(input.link);
+            if (hasComfySocketLink(input))
+                ids.add(comfySocketLink(input));
         for (const output of node.outputs)
-            for (const id of output.links ?? [])
+            for (const id of comfySocketLinks(output) ?? [])
                 ids.add(id);
     }
     return [...ids].map((id) => readNativeCubeConnection(graph, id));
@@ -50,14 +51,14 @@ export function captureNativeCubeConnections(graph, nodes) {
 /** Restore only disconnected links through native APIs without replacing retained controls or nodes. */
 export function restoreNativeCubeConnections(graph, connections) {
     for (const connection of connections) {
-        const id = connection.target.inputs?.[connection.targetSlot]?.link;
+        const id = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
         const current = id === null || id === undefined ? null : graph.getLink(id);
         if (current &&
             comfyLinkOriginId(current) === comfyNodeId(connection.source) &&
             comfyLinkOriginSlot(current) === connection.sourceSlot)
             continue;
         connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
-        const restoredId = connection.target.inputs?.[connection.targetSlot]?.link;
+        const restoredId = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
         const restored = restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
         if (!restored ||
             comfyLinkOriginId(restored) !== comfyNodeId(connection.source) ||

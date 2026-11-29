@@ -43,7 +43,7 @@ export function registeredFields(
   checker: ts.TypeChecker,
   call: ts.CallExpression,
   record: (node: ts.Node, kind: string, assumption: string) => void,
-): void {
+): string | undefined {
   const declaration = checker.getResolvedSignature(call)?.declaration;
   if (
     !declaration ||
@@ -84,4 +84,5 @@ export function registeredFields(
       id + '.' + field.name,
     );
   }
+  return id;
 }

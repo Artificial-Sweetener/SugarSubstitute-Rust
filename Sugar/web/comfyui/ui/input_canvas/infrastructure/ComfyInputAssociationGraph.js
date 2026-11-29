@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { comfySocketLink, comfySocketLinks, hasComfySocketLink, } from '../../graph/ComfySocketLinks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, hasNumericLinkOriginSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
@@ -91,7 +92,7 @@ export class ComfyInputAssociationGraph {
             const key = scope.prefix + String(comfyNodeId(node));
             if (this.#paths.get(key) !== node)
                 return [];
-            const linked = new Set((node.inputs ?? []).flatMap((input) => input.link !== null && input.link !== undefined ? [input.widget?.name ?? input.name] : []));
+            const linked = new Set((node.inputs ?? []).flatMap((input) => hasComfySocketLink(input) ? [input.widget?.name ?? input.name] : []));
             const pair = inferDimensionFieldPair((comfyNodeWidgets(node) ?? []).flatMap((widget) => comfyWidgetName(widget) &&
                 isSerializedWidget(widget) &&
                 !linked.has(comfyWidgetName(widget))
@@ -196,9 +197,9 @@ export class ComfyInputAssociationGraph {
                 continue;
             const nativeInput = consumer.inputs?.[input];
             if (!nativeInput ||
-                (nativeInput.link != null &&
+                (comfySocketLink(nativeInput) != null &&
                     link.id != null &&
-                    String(nativeInput.link) !== String(link.id)))
+                    String(comfySocketLink(nativeInput)) !== String(link.id)))
                 continue;
             const origin = this.#boundaries.resolveOutput(provider, output);
             const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin ? assetKind(source.outputs?.[origin.slot]?.type) : null;
@@ -237,7 +238,7 @@ export class ComfyInputAssociationGraph {
                             key,
                             kind: endpointKind(node, loader),
                             maskOutput: endpointKind(node, loader) === 'image' &&
-                                Boolean(node.outputs?.some((output) => assetKind(output.type) === 'mask' && output.links?.length)),
+                                Boolean(node.outputs?.some((output) => assetKind(output.type) === 'mask' && comfySocketLinks(output)?.length)),
                         },
                     ]
                     : [];
@@ -267,7 +268,7 @@ export class ComfyInputAssociationGraph {
 function endpointKind(node, loader) {
     if (loader.kind !== 'image')
         return loader.kind;
-    const used = (kind) => Boolean(node.outputs?.some((output) => assetKind(output.type) === kind && output.links?.length));
+    const used = (kind) => Boolean(node.outputs?.some((output) => assetKind(output.type) === kind && comfySocketLinks(output)?.length));
     return !used('image') && used('mask') ? 'mask' : 'image';
 }
 /** Admit native node identity before it participates in flattened paths. */

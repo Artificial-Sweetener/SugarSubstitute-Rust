@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
+import { allComfySocketLinkIds } from '../graph/ComfySocketLinks.js';
 import { comfyNodeType, comfyNodeClassType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkTargetId, comfyLinkTargetSlot } from '../graph/ComfyLinkEndpoints.js';
@@ -115,10 +116,7 @@ function graphNodes(graph) {
 }
 /** Yield graph links originating at one node regardless of Comfy's link collection shape. */
 function outgoingLinks(graph, node) {
-    const ids = (node.outputs ?? []).flatMap((output) => [
-        ...(output.links ?? []),
-        ...(output.link === null || output.link === undefined ? [] : [output.link]),
-    ]);
+    const ids = (node.outputs ?? []).flatMap(allComfySocketLinkIds);
     return ids
         .map((id) => resolveGraphLink(graph, id))
         .filter((link) => link !== null);

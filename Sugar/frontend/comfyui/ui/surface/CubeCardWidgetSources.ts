@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve editable Cube-boundary controls without moving their value ownership. */
 import {
+  hasCurrentComfySocketLink,
+  comfySocketLink,
+  comfySocketLinks,
+} from '../graph/ComfySocketLinks.js';
+import {
   canonicalLinkOriginId,
   comfyLinkOriginSlot,
   hasNumericLinkOriginSlot,
@@ -46,8 +51,8 @@ export function resolveCubeCardWidgetSources(
 ): NativeNodeWidgetSource[] {
   const sources: NativeNodeWidgetSource[] = [];
   for (const input of node.inputs ?? []) {
-    if (input.link == null || !input.widget?.name) continue;
-    const link = readNativeGraphLink(nativeNodeSubgraph(cube), input.link);
+    if (!hasCurrentComfySocketLink(input) || !input.widget?.name) continue;
+    const link = readNativeGraphLink(nativeNodeSubgraph(cube), comfySocketLink(input));
     if (
       !link ||
       String(canonicalLinkOriginId(link)) !==
@@ -57,7 +62,8 @@ export function resolveCubeCardWidgetSources(
     if (!hasNumericLinkOriginSlot(link)) continue;
     const boundary = cube.inputs?.[comfyLinkOriginSlot(link)];
     const name = boundary?.widget?.name;
-    if (!name || boundary.link != null || (boundary.links?.length ?? 0) > 0) continue;
+    if (!name || comfySocketLink(boundary) != null || (comfySocketLinks(boundary)?.length ?? 0) > 0)
+      continue;
     sources.push({ node: cube, name, targetName: input.widget.name });
   }
   return sources;

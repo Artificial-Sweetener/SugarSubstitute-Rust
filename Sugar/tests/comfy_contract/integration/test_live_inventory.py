@@ -34,6 +34,9 @@ from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
     OwnedInteraction,
+    check_contact_growth,
+    contact_counts,
+    pending_contact_sites,
     check_legacy_growth,
     interaction_for_touch,
     new_unowned_contacts,
@@ -117,6 +120,7 @@ def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receive
           'graph.ts': ['typed host member ComfyInput.link', 'host member input?.link',
                        'typed host member ComfyOutput.links', 'typed host member ComfyGroup.title',
                        'typed host member ComfyHostApi.fetchApi', 'host widget change hook onWidgetChanged',
+                       'host socket link field link', 'host socket link field links',
                        'host member nodeData.widgets']
         })));
         try { nativeMemberRequests({'feature.ts': ['typed host member NewComfyType.value']}); }
@@ -129,6 +133,8 @@ def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receive
     ).splitlines()
     assert {(item["owner"], item["key"]) for item in json.loads(output[0])} == {
         ("input", "link"),
+        ("input", "links"),
+        ("output", "link"),
         ("output", "links"),
         ("group", "title"),
         ("api", "fetchApi"),
@@ -994,6 +1000,14 @@ def test_registered_extension_fields_follow_the_actual_comfy_call(
         capture_output=True,
         text=True,
     )
+    registrations = [
+        row.get("native_dependency")
+        for row in json.loads(result.stdout)
+        if row["kind"] == "typed host member"
+        and row["assumption"] == "ComfyApp.registerExtension"
+    ]
+    assert registrations.count("register host extension Sugar.Other") == 1
+    assert None in registrations
     assert {
         (row["path"], row["kind"], row["assumption"])
         for row in json.loads(result.stdout)
@@ -1477,6 +1491,73 @@ def test_subgraph_predicate_recognizes_native_nodes_and_record_probes_while_feat
         5,
         6,
     }
+
+
+def test_socket_links_are_owned_across_native_port_types_and_legacy_records(
+    tmp_path: Path,
+) -> None:
+    """Graph-level link tables and independent DTOs keep their own meanings."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        """interface ComfyInput {link?:number}; interface ComfyOutput {links?:number[]};
+declare const input:ComfyInput, output:ComfyOutput, socket:ComfyInput|ComfyOutput;
+declare const legacy:{inputs:Record<string,unknown>[]}, graph:{links:object};
+const next=input; next.link; next.link;
+const {links}=output;
+const key='links'; Reflect.get(socket,key);
+const raw=legacy.inputs[0]; raw['link'];
+graph.links; const dto={link:'href',links:['next']}; dto.link; Reflect.get(dto,key);
+"""
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert [
+        row["column"]
+        for row in rows
+        if row["kind"] == "host socket link field" and row["line"] == 4
+    ] == [19, 30]
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host socket link field"
+    } == {(4, "link"), (5, "links"), (6, "links"), (7, "link")}
+
+
+def test_another_raw_access_on_the_same_line_cannot_be_approved_by_refreshing_the_inventory() -> (
+    None
+):
+    """Guard every compiler location while allowing repeats of a documented read and movement of existing code."""
+    policy = 'review_new_prefixes = ["typed host member "]'
+    dependency = "typed host member ComfyNode.inputs"
+    first = Touch("consumer.ts", 8, "typed host member", "ComfyNode.inputs", column=4)
+    second = Touch("consumer.ts", 8, "typed host member", "ComfyNode.inputs", column=19)
+    documented = Touch(
+        "consumer.ts", 9, first.kind, first.assumption, plain_read="ComfyNode.inputs"
+    )
+    baseline = contact_counts(pending_contact_sites(policy, [first], {}))
+    repeated = pending_contact_sites(policy, [first, first, second, documented], {})
+    assert repeated == {"consumer.ts": {dependency: [(8, 4), (8, 19)]}}
+    with pytest.raises(
+        ValueError, match=r"consumer.ts .*8:4, 8:19.*ComfyNode.inputs, 1 -> 2"
+    ):
+        check_contact_growth(baseline, repeated)
+    relocated = Touch("consumer.ts", 19, first.kind, first.assumption, column=6)
+    check_contact_growth(
+        baseline, pending_contact_sites(policy, [documented, relocated], {})
+    )
+    check_contact_growth(baseline, {})
 
 
 def test_native_graph_history_is_exclusive_across_direct_aliased_and_reflected_calls(

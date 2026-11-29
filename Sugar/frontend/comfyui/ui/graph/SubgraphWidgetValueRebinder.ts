@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
+import { optionalComfySocketLink } from './ComfySocketLinks.js';
 import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
 import {
   comfyWidgetName,
@@ -255,7 +256,7 @@ function filterLinkedWidgetNames(
   const inputs = Array.isArray(node.inputs) ? node.inputs : [];
   return names.filter((name) => {
     const linkedInput = inputs.find((input) => input?.widget?.name?.trim() === name);
-    return linkedInput?.link == null || includedLinkedNames.has(name);
+    return optionalComfySocketLink(linkedInput) == null || includedLinkedNames.has(name);
   });
 }
 
@@ -311,7 +312,7 @@ function isValidPersistedWidgetValue(widget: ComfyWidget, value: unknown): boole
 function linkedWidgetNames(node: ComfyNode): Set<string> {
   return new Set(
     (Array.isArray(node.inputs) ? node.inputs : [])
-      .filter((input) => input?.link != null)
+      .filter((input) => optionalComfySocketLink(input) != null)
       .map((input) => input.widget?.name?.trim() ?? '')
       .filter(Boolean),
   );

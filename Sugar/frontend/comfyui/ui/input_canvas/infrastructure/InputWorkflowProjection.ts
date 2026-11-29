@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project independently bound upload fields into detached normal and Cube execution candidates. */
+import {
+  comfySocketLinks,
+  hasComfySocketLink,
+  hasComfySocketLinkArray,
+} from '../../graph/ComfySocketLinks.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyInputLoaders } from './ComfyInputLoaders.js';
 import { MASK_BINDING_KEY, IMAGE_BINDING_KEY, type InputBinding } from '../domain/InputBinding.js';
@@ -148,7 +153,11 @@ export async function inputWorkflowProjection(
                     ),
                 );
               const socket = Array.isArray(node.outputs) ? node.outputs[slot] : null;
-              return isRecord(socket) && Array.isArray(socket.links) && socket.links.length > 0;
+              return (
+                isRecord(socket) &&
+                hasComfySocketLinkArray(socket) &&
+                comfySocketLinks(socket).length > 0
+              );
             }),
           unresolvedSettings: Object.freeze(
             inputs
@@ -165,12 +174,7 @@ export async function inputWorkflowProjection(
               : Array.isArray(node.inputs)
                 ? node.inputs
                     .filter(isRecord)
-                    .filter(
-                      (input) =>
-                        input.name !== loader.field &&
-                        input.link !== null &&
-                        input.link !== undefined,
-                    )
+                    .filter((input) => input.name !== loader.field && hasComfySocketLink(input))
                     .map((input) => String(input.name))
                 : [],
           ),

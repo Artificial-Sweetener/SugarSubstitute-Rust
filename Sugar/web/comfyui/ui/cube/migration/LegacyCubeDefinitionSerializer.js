@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
+import { clearComfySocketLink, comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, setComfySocketLinks, } from '../../graph/ComfySocketLinks.js';
 import { isRecord } from '../../types/common.js';
 import { reconcileLegacySubgraphInstance } from './LegacySubgraphInstanceReconciler.js';
 /** Own conversion from persisted legacy records to Comfy's native subgraph schema. */
@@ -116,8 +117,8 @@ function serializeNode(source, origin, retainedLinkIds, cubeMetadata, embeddedSu
             if (!isRecord(value))
                 return value;
             const input = { ...value };
-            if (!hasId(retainedLinkIds, input.link))
-                input.link = null;
+            if (!hasId(retainedLinkIds, comfySocketLink(input)))
+                clearComfySocketLink(input);
             return input;
         });
     }
@@ -126,10 +127,10 @@ function serializeNode(source, origin, retainedLinkIds, cubeMetadata, embeddedSu
             if (!isRecord(value))
                 return value;
             const output = { ...value };
-            const links = Array.isArray(output.links)
-                ? output.links.filter((linkId) => hasId(retainedLinkIds, linkId))
+            const links = hasComfySocketLinkArray(output)
+                ? comfySocketLinks(output).filter((linkId) => hasId(retainedLinkIds, linkId))
                 : [];
-            output.links = links.length > 0 ? links : null;
+            setComfySocketLinks(output, links.length > 0 ? links : null);
             return output;
         });
     }

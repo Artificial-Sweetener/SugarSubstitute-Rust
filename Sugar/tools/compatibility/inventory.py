@@ -33,7 +33,12 @@ from tools.compatibility.ownership_report import (
     write_interface_report,
     write_scope_review,
 )
-from tools.compatibility.ownership import interaction_for_touch, verify_ownership
+from tools.compatibility.ownership import (
+    contact_counts,
+    pending_contact_sites,
+    interaction_for_touch,
+    verify_ownership,
+)
 from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
@@ -201,6 +206,7 @@ def native_edges(path: str) -> list[Touch]:
                             "host selector or token",
                             match[0],
                             source.strip(),
+                            column=match.start() + 1,
                         )
                     )
     return entries
@@ -311,7 +317,14 @@ def main() -> None:
     parser.add_argument("--write-index", action="store_true")
     args = parser.parse_args()
     entries = discover()
-    interactions = verify_ownership(SUPPORT / "host-ownership.toml", entries)
+    policy_file = SUPPORT / "host-ownership.toml"
+    interactions = verify_ownership(policy_file, entries)
+    counts = contact_counts(
+        pending_contact_sites(
+            policy_file.read_text(encoding="utf-8"), entries, interactions
+        )
+    )
+    counts_path = SUPPORT / "unowned-host-sites.json"
     assumptions: dict[str, list[str]] = defaultdict(list)
     for entry in entries:
         assumptions[entry.path].append(f"{entry.kind} {entry.assumption}")
@@ -321,7 +334,12 @@ def main() -> None:
     scope = source_scope()
     if args.write_index:
         path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+        counts_path.write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
         scope_path.write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")
+    if counts != json.loads(counts_path.read_bytes()):
+        raise SystemExit(
+            "The number of unowned Comfy accesses changed. Review their callers and refresh the host inventory."
+        )
     reviewed_scope = set(json.loads(scope_path.read_text(encoding="utf-8")))
     changed_scope = reviewed_scope.symmetric_difference(scope)
     if changed_scope:

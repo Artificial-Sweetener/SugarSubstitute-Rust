@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
 import {
+  comfySocketLink,
+  comfySocketLinks,
+  hasComfySocketLink,
+  optionalComfySocketLink,
+} from '../../graph/ComfySocketLinks.js';
+import {
   comfyLinkOriginId,
   comfyLinkTargetId,
   comfyLinkOriginSlot,
@@ -71,9 +77,8 @@ export function captureNativeCubeConnections(
 ): readonly NativeCubeConnection[] {
   const ids = new Set<GraphId>();
   for (const node of nodes) {
-    for (const input of node.inputs)
-      if (input.link !== null && input.link !== undefined) ids.add(input.link);
-    for (const output of node.outputs) for (const id of output.links ?? []) ids.add(id);
+    for (const input of node.inputs) if (hasComfySocketLink(input)) ids.add(comfySocketLink(input));
+    for (const output of node.outputs) for (const id of comfySocketLinks(output) ?? []) ids.add(id);
   }
   return [...ids].map((id) => readNativeCubeConnection(graph, id));
 }
@@ -84,7 +89,7 @@ export function restoreNativeCubeConnections(
   connections: readonly NativeCubeConnection[],
 ): void {
   for (const connection of connections) {
-    const id = connection.target.inputs?.[connection.targetSlot]?.link;
+    const id = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
     const current = id === null || id === undefined ? null : graph.getLink(id);
     if (
       current &&
@@ -93,7 +98,7 @@ export function restoreNativeCubeConnections(
     )
       continue;
     connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
-    const restoredId = connection.target.inputs?.[connection.targetSlot]?.link;
+    const restoredId = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
     const restored =
       restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
     if (

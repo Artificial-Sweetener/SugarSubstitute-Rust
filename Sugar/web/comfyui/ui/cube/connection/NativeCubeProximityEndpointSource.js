@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native graph and subgraph slots into transient proximity endpoints. */
+import { comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -131,8 +132,8 @@ function readEndpointIdentity(node) {
 }
 /** Exclude slots already owned by ordinary persisted Comfy links. */
 function hasLiveLink(slot) {
-    const links = Array.isArray(slot.links) ? slot.links : [];
-    return slot.link != null || links.some((linkId) => linkId != null);
+    const links = hasComfySocketLinkArray(slot) ? comfySocketLinks(slot) : [];
+    return comfySocketLink(slot) != null || links.some((linkId) => linkId != null);
 }
 /** Read a stable slot name even when a host node omits one. */
 function readSlotName(slot, index, direction) {

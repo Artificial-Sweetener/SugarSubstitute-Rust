@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply one Cube chain change to the Comfy graph in a single undoable step, or not at all. */
+import { optionalComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
 import type { CubeConstructionService, ConstructedCube } from '../CubeConstructionService.js';
@@ -156,7 +157,7 @@ export class ComfyCubeChainCommitHost {
           }
           for (const link of change.links.remove) {
             const target = requireNode(byInstance, link.targetInstance);
-            const id = target.inputs[link.targetSlot]?.link;
+            const id = optionalComfySocketLink(target.inputs[link.targetSlot]);
             if (id === null || id === undefined) continue;
             unlinked.push(readNativeCubeConnection(graph, id));
             (target as unknown as DisconnectableNode).disconnectInput(link.targetSlot);
@@ -165,7 +166,7 @@ export class ComfyCubeChainCommitHost {
             const source = requireNode(byInstance, link.sourceInstance);
             const target = requireNode(byInstance, link.targetInstance);
             source.connect(link.sourceSlot, target, link.targetSlot);
-            const id = target.inputs[link.targetSlot]?.link;
+            const id = optionalComfySocketLink(target.inputs[link.targetSlot]);
             if (id === null || id === undefined)
               throw new Error(`${target.title ?? 'A Cube'} could not be wired.`);
             linked.push(readNativeCubeConnection(graph, id));

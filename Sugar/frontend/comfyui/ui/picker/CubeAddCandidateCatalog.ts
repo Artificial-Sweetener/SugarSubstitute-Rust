@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Filter and rank Cubes that can follow one live Cube through proximity. */
 
+import { comfySocketLinks, hasComfySocketLinkArray } from '../graph/ComfySocketLinks.js';
 import type { CubeConnectionCompatibility } from '../cube/connection/CubeConnectionTypePolicy.js';
 import { normalizeTargetModel } from '../core/ModelTargets.js';
 import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -134,7 +135,7 @@ function modelsShareTargetFamily(sourceModel: unknown, candidateModel: unknown):
 
 /** Exclude outputs already owned by a persisted Comfy link from proximity discovery. */
 function hasLiveLink(output: CubeNode['outputs'][number]): boolean {
-  const links = Array.isArray(output.links) ? output.links : [];
+  const links = hasComfySocketLinkArray(output) ? comfySocketLinks(output) : [];
   return links.some((link) => link != null);
 }
 

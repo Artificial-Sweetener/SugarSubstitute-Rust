@@ -21,6 +21,7 @@
  * read from the graph each time it is asked for, so wiring a Cube differently on the graph
  * changes the stack, and a stack change edits the graph at once.
  */
+import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import {
@@ -256,10 +257,9 @@ export class CubeChainService {
     const links: RewireLink[] = [];
     for (const node of nodes) {
       for (const [targetSlot, input] of (node.inputs ?? []).entries()) {
-        const link =
-          input.link === null || input.link === undefined
-            ? null
-            : resolveGraphLink(this.#options.graph, input.link);
+        const link = !hasComfySocketLink(input)
+          ? null
+          : resolveGraphLink(this.#options.graph, comfySocketLink(input));
         const origin = link ? byNodeId.get(String(comfyLinkOriginId(link))) : undefined;
         if (!link || !origin || !hasNumericLinkOriginSlot(link)) continue;
         links.push({

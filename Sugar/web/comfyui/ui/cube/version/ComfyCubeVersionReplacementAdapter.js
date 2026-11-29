@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace one live Cube node while preserving compatible external graph connections. */
+import { hasCurrentComfySocketLink, comfySocketLink, comfySocketLinks, } from '../../graph/ComfySocketLinks.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
 import { readNativeCubeConnection } from '../graph/NativeCubeConnections.js';
 /** Own the single history boundary, rollback, catalog, selection, and reconnection mutation. */
@@ -80,7 +81,7 @@ export class ComfyCubeVersionReplacementAdapter {
 function captureConnections(graph, request) {
     const inputs = [];
     request.source.inputs.forEach((input, sourceSlot) => {
-        if (input.link == null)
+        if (!hasCurrentComfySocketLink(input))
             return;
         const boundaryId = request.sourceBoundaries.inputIdBySlot.get(sourceSlot);
         const targetSlot = boundaryId
@@ -88,7 +89,7 @@ function captureConnections(graph, request) {
             : undefined;
         if (targetSlot == null)
             throw incompatibleBoundary('input', input.name, boundaryId);
-        const connection = readNativeCubeConnection(graph, input.link);
+        const connection = readNativeCubeConnection(graph, comfySocketLink(input));
         const outside = connection.source;
         inputs.push({
             outside,
@@ -99,7 +100,7 @@ function captureConnections(graph, request) {
     });
     const outputs = [];
     request.source.outputs.forEach((output, sourceSlot) => {
-        for (const linkId of output.links ?? []) {
+        for (const linkId of comfySocketLinks(output) ?? []) {
             const boundaryId = request.sourceBoundaries.outputIdBySlot.get(sourceSlot);
             const targetSlot = boundaryId
                 ? request.targetBoundaries.outputSlotById.get(boundaryId)

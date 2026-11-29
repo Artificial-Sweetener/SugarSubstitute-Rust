@@ -15,6 +15,13 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
 
+import {
+  clearComfySocketLink,
+  comfySocketLink,
+  comfySocketLinks,
+  hasComfySocketLinkArray,
+  setComfySocketLinks,
+} from '../../graph/ComfySocketLinks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord, Vec2 } from '../../types/common.js';
 import type { GraphId } from '../../types/graph.js';
@@ -149,7 +156,7 @@ function serializeNode(
     node.inputs = node.inputs.map((value) => {
       if (!isRecord(value)) return value;
       const input = { ...value };
-      if (!hasId(retainedLinkIds, input.link)) input.link = null;
+      if (!hasId(retainedLinkIds, comfySocketLink(input))) clearComfySocketLink(input);
       return input;
     });
   }
@@ -157,10 +164,10 @@ function serializeNode(
     node.outputs = node.outputs.map((value) => {
       if (!isRecord(value)) return value;
       const output = { ...value };
-      const links = Array.isArray(output.links)
-        ? output.links.filter((linkId) => hasId(retainedLinkIds, linkId))
+      const links = hasComfySocketLinkArray(output)
+        ? comfySocketLinks(output).filter((linkId) => hasId(retainedLinkIds, linkId))
         : [];
-      output.links = links.length > 0 ? links : null;
+      setComfySocketLinks(output, links.length > 0 ? links : null);
       return output;
     });
   }

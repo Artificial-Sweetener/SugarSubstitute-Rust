@@ -243,3 +243,9 @@ Ten suites covering the native action controls and persisted links passed all 90
 
 
 Both original and refactored builds passed all eight style transitions with the additional native chevron check on the pinned host. After returning from Nodes 1.0, clicking the remounted chevron changed the graph node’s collapsed flag to true, and a second click restored it to false. All four authored fields remained available. [Renderer transitions](../../Sugar/tests/comfy_contract/integration/renderers.live.ts)
+
+## Installed server startup and socket behavior
+
+Both products reported the native listener’s return before SugarCubes acknowledged node registration. The check passed in Chromium and Firefox on the pinned host and releases 0.44.0, 0.45.0 and 0.46.0. A failed native start, a changed signature, argument forwarding and the page fallback are covered by the backend fixtures. [Installed server test](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts) · [Backend fixtures](../../Sugar/tests/backend_api/integration/test_self_update_routes.py)
+
+All 48 focused socket consumer tests passed on the original and refactored product. A zero ID survives reconstruction. An empty native output array takes precedence over a singular output. Card projection reads plural IDs before the singular ID and retains duplicates. Both browsers on the pinned original reconstructed numeric link ID 1 and string node IDs `"1"` and `"2"` from the live EmptyImage and ImageInvert sockets. [Reconstruction fixtures](../../Sugar/tests/graph/unit/native_socket_link_reconstruction.test.ts) · [Projection fixtures](../../Sugar/tests/surface/unit/native_socket_link_projection.test.ts) · [Installed wire](../../Sugar/tests/comfy_contract/integration/authoring.live.ts)

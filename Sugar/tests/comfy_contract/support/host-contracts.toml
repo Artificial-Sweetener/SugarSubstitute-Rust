@@ -250,6 +250,13 @@ assumption = "A real EmptyImage-to-ImageInvert connection keeps its endpoint IDs
 repair = "Inspect live node positions, widget arrays and LiteGraph link storage. Compare snapshotInstance with the expected relative positions and the assertion for each endpoint."
 
 [[contract]]
+id = "native-socket-links"
+test = "native sockets recover the saved wire and project every upstream connection in order"
+owners = ["frontend/comfyui/ui/graph/ComfySocketLinks.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
+assumption = "EmptyImage output 0 and ImageInvert input 0 reconstruct numeric IMAGE link 1 with string endpoint IDs from the live ports alone. Card projection resolves the upstream node and preserves repeated IDs when a saved input carries both plural and singular connections."
+repair = "Inspect the installed source output and destination input on nodes 1 and 2. Compare their link and links fields with the socket owner and distinguish graph reconstruction's array precedence from card projection's ordered concatenation."
+
+[[contract]]
 id = "native-queue-events"
 test = "generation queue observes the browser client execution events"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "sugarcubes/execution/comfy_execution_port.py"]

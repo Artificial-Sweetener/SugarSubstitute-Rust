@@ -69,6 +69,9 @@ def frontend_names(entry: str) -> set[str]:
         )
     if entry.startswith("host settings operation "):
         return {entry.removeprefix("host settings operation ")}
+    if entry.startswith("host socket link field "):
+        field = entry.rsplit(" ", 1)[-1]
+        return {field, "getInputLink" if field == "link" else "getOutputNodes"}
     if entry.startswith("host node position "):
         return {entry.rsplit(" ", 1)[-1], "setPos"}
     if entry.startswith("host node size "):
@@ -293,6 +296,10 @@ def frontend_consumers(
                         "host canvas graph transition setGraph",
                         "host canvas graph transition openSubgraph",
                     }
+                    or (
+                        entry.startswith("host socket link field ")
+                        and symbol in {"getInputLink", "getOutputNodes"}
+                    )
                     or (entry.startswith("host node position ") and symbol == "setPos")
                     or (entry.startswith("host node size ") and symbol == "setSize")
                     or (

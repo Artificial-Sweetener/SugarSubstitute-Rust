@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
+import { comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -72,7 +73,10 @@ export class ComfyGraphGeometry {
 function readLinkIds(slot) {
     if (!slot)
         return [];
-    const values = [...(Array.isArray(slot.links) ? slot.links : []), slot.link];
+    const values = [
+        ...(hasComfySocketLinkArray(slot) ? comfySocketLinks(slot) : []),
+        comfySocketLink(slot),
+    ];
     return values.filter((value) => {
         if (typeof value === 'string')
             return value.trim().length > 0;

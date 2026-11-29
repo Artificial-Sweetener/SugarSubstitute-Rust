@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { comfySocketLink, hasDefinedComfySocketLink } from '../graph/ComfySocketLinks.js';
 import { comfyNodeWidgets, hasComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -94,9 +95,11 @@ function upstreamModel(scope, node, snapshot, seen) {
             .filter(isRecord)
             .filter((input) => input.type === 'MODEL' || input.name === 'model' || node.type === 'Reroute')
         : [];
-    if (inputs.length !== 1 || inputs[0]?.link === undefined || inputs[0].link === null)
+    if (inputs.length !== 1 ||
+        !hasDefinedComfySocketLink(inputs[0]) ||
+        comfySocketLink(inputs[0]) === null)
         return null;
-    const id = inputs[0].link;
+    const id = comfySocketLink(inputs[0]);
     const links = preferredGraphLinks(scope.graph);
     const link = links instanceof Map
         ? links.get(id)

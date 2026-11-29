@@ -25,7 +25,7 @@
   },
   "input": {
     "aliases": ["comfyinput", "input"],
-    "classifications": []
+    "classifications": ["socket link field"]
   },
   "link": {
     "aliases": ["comfylink", "link"],
@@ -52,7 +52,7 @@
   },
   "output": {
     "aliases": ["comfyoutput", "output"],
-    "classifications": []
+    "classifications": ["socket link field"]
   },
   "settings": {
     "aliases": ["settings"],

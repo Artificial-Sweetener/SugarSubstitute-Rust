@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs';
 interface Touch {
   path: string;
   line: number;
+  column: number;
   kind: string;
   assumption: string;
   intent: string;
@@ -154,10 +155,11 @@ for (const source of program.getSourceFiles()) {
     const origin = node.getSourceFile();
     const file = relative(process.cwd(), origin.fileName).replaceAll('\\', '/');
     if (!authored.has(file)) return;
-    const line = origin.getLineAndCharacterOfPosition(position ?? node.getStart(origin)).line + 1;
+    const location = origin.getLineAndCharacterOfPosition(position ?? node.getStart(origin));
     results.push({
       path: file,
-      line,
+      line: location.line + 1,
+      column: location.character + 1,
       kind,
       assumption,
       intent: intent(node),
@@ -196,6 +198,7 @@ for (const source of program.getSourceFiles()) {
         record(key, 'unresolved host prototype member', owner + '[' + key.getText() + ']');
     return undefined;
   };
+  const registrations = new Map<ts.Node, string>();
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
   const visit = (node: ts.Node): void => {
@@ -252,8 +255,9 @@ for (const source of program.getSourceFiles()) {
               relative(process.cwd(), decl.getSourceFile().fileName).replaceAll('\\', '/') ===
               'frontend/comfyui/ui/types/graph.ts',
           );
-      const origin = operation
-        ? { native_dependency: operation }
+      const nativeDependency = operation ?? registrations.get(node);
+      const origin = nativeDependency
+        ? { native_dependency: nativeDependency }
         : plain
           ? { plain_read: symbol + '.' + key }
           : undefined;
@@ -337,9 +341,19 @@ for (const source of program.getSourceFiles()) {
         if (match[1]) record(node, 'ARIA landmark', match[1]);
       for (const property of literalStyleProperties(node, source))
         record(node, property.kind, property.name, undefined, property.position);
-      for (const atom of new Set(node.text.match(cssAtom))) {
+      const literal = node.getText(source);
+      let offset = 0;
+      for (const [atom] of node.text.matchAll(cssAtom)) {
+        const index = literal.indexOf(atom, offset);
+        if (index >= 0) offset = index + atom.length;
         if (!/^\[data-testid\s*(?:[~|^$*]?=)\s*["']?(?:sugarcubes-|sc-)/.test(atom))
-          record(node, 'host selector or token', atom);
+          record(
+            node,
+            'host selector or token',
+            atom,
+            undefined,
+            node.getStart(source) + Math.max(index, 0),
+          );
       }
     }
     if (ts.isCallExpression(node) && node.arguments[1]) {
@@ -475,7 +489,10 @@ for (const source of program.getSourceFiles()) {
         if (node.text.toLowerCase().includes(prefix))
           record(node, 'host vendor chunk prefix', prefix);
     }
-    if (ts.isCallExpression(node)) registeredFields(checker, node, record);
+    if (ts.isCallExpression(node)) {
+      const id = registeredFields(checker, node, record);
+      if (id) registrations.set(node.expression, 'register host extension ' + id);
+    }
     ts.forEachChild(node, visit);
   };
   visit(source);

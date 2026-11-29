@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
+import { allComfySocketLinkIds } from '../graph/ComfySocketLinks.js';
 import { comfyNodeType } from '../graph/ComfyNodeType.js';
 import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -124,16 +125,9 @@ export function linkedOriginNodeIds(node, graph) {
     const ownerGraph = graph ?? node.graph;
     if (!ownerGraph)
         return [];
-    return (node.inputs ?? []).flatMap((input) => inputLinkIds(input).flatMap((linkId) => {
+    return (node.inputs ?? []).flatMap((input) => allComfySocketLinkIds(input).flatMap((linkId) => {
         const link = resolveGraphLink(ownerGraph, linkId);
         const originId = link == null ? undefined : comfyLinkOriginId(link);
         return originId === null || originId === undefined ? [] : [originId];
     }));
-}
-/** Normalize Comfy's singular and plural input-link shapes into one stable sequence. */
-function inputLinkIds(input) {
-    return [
-        ...(input.links ?? []),
-        ...(input.link === null || input.link === undefined ? [] : [input.link]),
-    ];
 }

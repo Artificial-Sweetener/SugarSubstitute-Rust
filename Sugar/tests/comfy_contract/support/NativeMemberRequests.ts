@@ -25,10 +25,12 @@ const registry: Record<string, { aliases: string[]; classifications: string[] }>
   readFileSync(new URL('./native-member-receivers.json', import.meta.url), 'utf8'),
 );
 const aliases = new Map<string, string>();
-const classifications = new Map<string, string>();
+const classifications = new Map<string, string[]>();
 for (const [owner, rule] of Object.entries(registry)) {
   for (const alias of rule.aliases) aliases.set(alias, owner);
-  for (const kind of rule.classifications) classifications.set(kind, owner);
+  for (const kind of rule.classifications) {
+    classifications.set(kind, [...(classifications.get(kind) ?? []), owner]);
+  }
 }
 
 /** Return one installed-object check per consumed member, regardless of caller count. */
@@ -41,14 +43,17 @@ export function nativeMemberRequests(inventory: Record<string, string[]>): Membe
         /^(?:typed host member|host member|host adapter member) (?:this\.(?:#?options\.)?)?([\w$]+)\??\.([\w$]+)$/.exec(
           expression,
         );
-      const owner = classified
-        ? classifications.get(classified[1]!)
-        : access && aliases.get(access[1]!.toLowerCase());
-      if (!owner && expression.startsWith('typed host member ')) {
+      const alias = access && aliases.get(access[1]!.toLowerCase());
+      const owners = classified
+        ? (classifications.get(classified[1]!) ?? [])
+        : alias
+          ? [alias]
+          : [];
+      if (!owners.length && expression.startsWith('typed host member ')) {
         throw new Error(source + ': add a representative installed object for ' + expression);
       }
       const key = (classified ?? access)?.[2];
-      if (owner && key) members.set(owner + '.' + key, { owner, key });
+      if (key) for (const owner of owners) members.set(owner + '.' + key, { owner, key });
     }
   }
   return [...members.entries()]

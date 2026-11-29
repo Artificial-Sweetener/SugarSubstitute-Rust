@@ -30,3 +30,4 @@ class Touch:
     declaration_owner: str = ""
     native_dependency: str = ""
     plain_read: str = ""
+    column: int = 0

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify host property reads across direct access, destructuring and reflected keys. */
 import ts from 'typescript';
+import { nativeSocketReceiver } from './socket-link-receiver.js';
 import { nativeGraphHistoryReceiver } from './graph-history-receiver.js';
 
 const linkEndpointFields = new Set([
@@ -269,6 +270,8 @@ export function nativeMemberKind(
   receiver: ts.Node,
   name: string,
 ): string | null {
+  if (name === 'link' || name === 'links')
+    return nativeSocketReceiver(checker, receiver, name) ? 'host socket link field' : null;
   if (name === 'beforeChange' || name === 'afterChange')
     return nativeGraphHistoryReceiver(checker, receiver) ? 'host graph history' : null;
   if (name === 'extensionManager' && fromComfyApp(checker, receiver, new Set()))

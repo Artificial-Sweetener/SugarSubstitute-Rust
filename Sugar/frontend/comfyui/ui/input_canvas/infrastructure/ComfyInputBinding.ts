@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native node persistence and widget commits to the shared mask binding use case. */
+import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import {
   comfyWidgetName,
@@ -41,11 +42,7 @@ import {
 
 /** Identify source fields authored by a native link instead of a selectable file or canvas. */
 export function isComfyInputSourceLinked(node: ComfyNode, field: string): boolean {
-  return Boolean(
-    node.inputs?.some(
-      (input) => input.name === field && input.link !== null && input.link !== undefined,
-    ),
-  );
+  return Boolean(node.inputs?.some((input) => input.name === field && hasComfySocketLink(input)));
 }
 
 /** Supply native boundaries without leaking editor or browser APIs into source-state policy. */
@@ -174,8 +171,7 @@ export function createComfyInputBinding(
               isSerializedWidget(widget) &&
               !node.inputs?.some(
                 (input) =>
-                  input.link !== null &&
-                  input.link !== undefined &&
+                  hasComfySocketLink(input) &&
                   (input.widget?.name ?? input.name) === comfyWidgetName(widget),
               )
                 ? [[comfyWidgetName(widget), widget.value]]

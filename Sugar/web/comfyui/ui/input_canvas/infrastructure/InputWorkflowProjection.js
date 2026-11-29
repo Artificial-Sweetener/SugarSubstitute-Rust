@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project independently bound upload fields into detached normal and Cube execution candidates. */
+import { comfySocketLinks, hasComfySocketLink, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
 import { isRecord } from '../../types/common.js';
 import { MASK_BINDING_KEY, IMAGE_BINDING_KEY } from '../domain/InputBinding.js';
 import { inputLoaderSettings } from '../domain/InputLoaderSettings.js';
@@ -105,7 +106,9 @@ export async function inputWorkflowProjection(payload, loaders, resolve) {
                                         input[0] === key &&
                                         input[1] === slot));
                             const socket = Array.isArray(node.outputs) ? node.outputs[slot] : null;
-                            return isRecord(socket) && Array.isArray(socket.links) && socket.links.length > 0;
+                            return (isRecord(socket) &&
+                                hasComfySocketLinkArray(socket) &&
+                                comfySocketLinks(socket).length > 0);
                         }),
                     unresolvedSettings: Object.freeze(inputs
                         ? Object.entries(inputs)
@@ -118,9 +121,7 @@ export async function inputWorkflowProjection(payload, loaders, resolve) {
                         : Array.isArray(node.inputs)
                             ? node.inputs
                                 .filter(isRecord)
-                                .filter((input) => input.name !== loader.field &&
-                                input.link !== null &&
-                                input.link !== undefined)
+                                .filter((input) => input.name !== loader.field && hasComfySocketLink(input))
                                 .map((input) => String(input.name))
                             : []),
                     binding,

@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
 
+import { optionalComfySocketLink, preferredComfyOutputLinkIds } from './ComfySocketLinks.js';
 import {
   canonicalLinkOriginId,
   comfyLinkOriginId,
@@ -193,7 +194,7 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
     }
     for (let slotIndex = 0; slotIndex < node.inputs.length; slotIndex += 1) {
       const input = node.inputs[slotIndex];
-      const key = normalizeLinkId(input?.link);
+      const key = normalizeLinkId(optionalComfySocketLink(input));
       if (!key) {
         continue;
       }
@@ -215,11 +216,7 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
     }
     for (let slotIndex = 0; slotIndex < node.outputs.length; slotIndex += 1) {
       const output = node.outputs[slotIndex];
-      const outputLinks = Array.isArray(output?.links)
-        ? output.links
-        : output?.link != null
-          ? [output.link]
-          : [];
+      const outputLinks = preferredComfyOutputLinkIds(output);
       for (const linkId of outputLinks) {
         const key = normalizeLinkId(linkId);
         if (!key) {

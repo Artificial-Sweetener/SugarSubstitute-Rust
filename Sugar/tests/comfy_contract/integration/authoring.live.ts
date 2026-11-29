@@ -77,6 +77,61 @@ test('dirty snapshots preserve native link endpoints and distinguish edits from 
   expect(observed.restored).toEqual(observed.before);
 });
 
+test('native sockets recover the saved wire and project every upstream connection in order', async ({
+  loaded: page,
+}) => {
+  const observed = await page.evaluate(async (workflow) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as typeof app & { loadGraphData(data: unknown): Promise<void> };
+    await host.loadGraphData(workflow);
+    const graph = app.graph as ComfyGraph & { getNodeById(id: number): ComfyNode };
+    const queryUrl = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
+    const policyUrl = '/extensions/SugarCubes/comfyui/ui/surface/CubeFaceCardPolicy.js';
+    const { collectGraphLinks }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+      await import(queryUrl);
+    const {
+      linkedOriginNodeIds,
+    }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceCardPolicy.js') = await import(
+      policyUrl
+    );
+    const origin = graph.getNodeById(1);
+    const target = graph.getNodeById(2);
+    const input = target.inputs?.[0];
+    const output = origin.outputs?.[0];
+    if (!input || !output)
+      throw new Error('The loaded EmptyImage output and ImageInvert input are required');
+    return {
+      recovered: collectGraphLinks({ _nodes: [origin, target] }),
+      upstream: linkedOriginNodeIds(target, graph),
+      combined: linkedOriginNodeIds({ inputs: [{ ...input, links: [1, 1] }] }, graph),
+    };
+  }, LINKED_IMAGES_WORKFLOW);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(
+    observed.recovered,
+    'Both native sockets must reconstruct the saved IMAGE wire without either graph link table',
+  ).toEqual([
+    expect.objectContaining({
+      id: 1,
+      origin_id: '1',
+      origin_slot: 0,
+      target_id: '2',
+      target_slot: 0,
+      type: 'IMAGE',
+    }),
+  ]);
+  expect(observed.upstream, 'The installed target input resolves the EmptyImage origin').toEqual([
+    '1',
+  ]);
+  expect(
+    observed.combined,
+    'A historical input carrying both forms projects plural IDs first and retains the singular ID and duplicates',
+  ).toEqual(['1', '1', '1']);
+});
+
 const script = [
   'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Left',
   'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Right',

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
+import { optionalComfySocketLink } from './ComfySocketLinks.js';
 import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
 import { comfyWidgetName, optionalComfyWidgetName, checkedComfyNodeWidgets, } from './ComfyNodeWidgets.js';
 import { comfyNodeIdText, optionalComfyNodeId } from './ComfyNodeIdentity.js';
@@ -157,7 +158,7 @@ function filterLinkedWidgetNames(node, includedLinkedNames, historicalNames) {
     const inputs = Array.isArray(node.inputs) ? node.inputs : [];
     return names.filter((name) => {
         const linkedInput = inputs.find((input) => input?.widget?.name?.trim() === name);
-        return linkedInput?.link == null || includedLinkedNames.has(name);
+        return optionalComfySocketLink(linkedInput) == null || includedLinkedNames.has(name);
     });
 }
 /** Normalize one widget order and reject ambiguous duplicate identities. */
@@ -202,7 +203,7 @@ function isValidPersistedWidgetValue(widget, value) {
 /** Return widget identities whose authoritative values arrive through graph links. */
 function linkedWidgetNames(node) {
     return new Set((Array.isArray(node.inputs) ? node.inputs : [])
-        .filter((input) => input?.link != null)
+        .filter((input) => optionalComfySocketLink(input) != null)
         .map((input) => input.widget?.name?.trim() ?? '')
         .filter(Boolean));
 }

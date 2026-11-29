@@ -633,3 +633,16 @@ def test_node_schema_factory_is_fingerprinted_at_each_upstream_implementation(
         and moved["comfy_api.modern.Node.GET_NODE_INFO_V1"]["file"]
         == "comfy_api/modern.py"
     )
+
+
+def test_socket_field_evidence_points_to_native_input_and_output_readers() -> None:
+    """Locate source lines for each port while keeping common field names out of the change anchors."""
+    owner = "frontend/comfyui/ui/graph/ComfySocketLinks.ts"
+    consumers, anchors = frontend_consumers(
+        {owner: ["host socket link field link", "host socket link field links"]}
+    )
+    assert consumers == {
+        symbol: {owner}
+        for symbol in ("link", "links", "getInputLink", "getOutputNodes")
+    }
+    assert anchors == {"getInputLink", "getOutputNodes"}

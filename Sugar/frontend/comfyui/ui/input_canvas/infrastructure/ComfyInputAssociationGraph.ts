@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import {
+  comfySocketLink,
+  comfySocketLinks,
+  hasComfySocketLink,
+} from '../../graph/ComfySocketLinks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import {
@@ -135,7 +140,7 @@ export class ComfyInputAssociationGraph {
       if (this.#paths.get(key) !== node) return [];
       const linked = new Set(
         (node.inputs ?? []).flatMap((input) =>
-          input.link !== null && input.link !== undefined ? [input.widget?.name ?? input.name] : [],
+          hasComfySocketLink(input) ? [input.widget?.name ?? input.name] : [],
         ),
       );
       const pair = inferDimensionFieldPair(
@@ -261,9 +266,9 @@ export class ComfyInputAssociationGraph {
       const nativeInput = consumer.inputs?.[input];
       if (
         !nativeInput ||
-        (nativeInput.link != null &&
+        (comfySocketLink(nativeInput) != null &&
           link.id != null &&
-          String(nativeInput.link) !== String(link.id))
+          String(comfySocketLink(nativeInput)) !== String(link.id))
       )
         continue;
       const origin = this.#boundaries.resolveOutput(provider, output);
@@ -312,7 +317,8 @@ export class ComfyInputAssociationGraph {
                     endpointKind(node, loader) === 'image' &&
                     Boolean(
                       node.outputs?.some(
-                        (output) => assetKind(output.type) === 'mask' && output.links?.length,
+                        (output) =>
+                          assetKind(output.type) === 'mask' && comfySocketLinks(output)?.length,
                       ),
                     ),
                 },
@@ -349,7 +355,9 @@ function endpointKind(node: ComfyNode, loader: InputLoader): InputKind {
   if (loader.kind !== 'image') return loader.kind;
   const used = (kind: InputKind): boolean =>
     Boolean(
-      node.outputs?.some((output) => assetKind(output.type) === kind && output.links?.length),
+      node.outputs?.some(
+        (output) => assetKind(output.type) === kind && comfySocketLinks(output)?.length,
+      ),
     );
   return !used('image') && used('mask') ? 'mask' : 'image';
 }
