@@ -174,6 +174,11 @@ impl ProductionActivation {
                 {
                     if start.profile.custody_handoff_acknowledged() {
                         registry.relinquish(ticket.process())?;
+                        // The still-exiting window may hold its output pipe open; nothing it
+                        // writes after its force is reported, so its reader stops waiting too.
+                        if let Some(output) = &mut start.output {
+                            output.request_close();
+                        }
                     } else if !start.profile.release_submitted()
                         && !start.profile.snapshot().pending
                     {
