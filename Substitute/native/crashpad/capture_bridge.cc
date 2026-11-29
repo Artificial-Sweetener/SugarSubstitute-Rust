@@ -81,6 +81,10 @@ void RegisterWer() {
   const size_t leaf = module.find_last_of(L'\\');
   if (leaf == std::wstring::npos) { wer_error = ERROR_BAD_PATHNAME; wer_state = 2; return; }
   module.replace(leaf + 1, std::wstring::npos, L"crashpad_wer.dll");
+  // The error mode is inherited from the parent. One that hides Windows Error Reporting's
+  // fault UI (as Python and some launchers set) also stops WER from running at all, helper
+  // included; the helper claims each fail-fast, so WER shows no UI of its own.
+  SetErrorMode(GetErrorMode() & ~SEM_NOGPFAULTERRORBOX);
   if (client.RegisterWerModule(module)) { wer_state = 1; return; }
   wer_error = GetLastError(); wer_state = 2;
 }

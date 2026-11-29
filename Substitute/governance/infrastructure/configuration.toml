@@ -435,7 +435,7 @@ rationale = "Comfy Desktop provisioning settings port supplies only its supporte
 [[records]]
 path = "native/crashpad/capture_bridge.cc"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:ae71e50a23b7df00382a1bd854dcdad67d98f52ea06630e362fa62b566ee6c68"
+source_sha256 = "sha256:b6ecf9790a5dae2f7abf63350d188c1392810ccdb0f608911c92f112c1a9405e"
 capabilities = ["external"]
 rationale = "Crashpad owns native capture database settings. Upload enablement remains its private API and is unrelated to persisted desktop startup choices."
 
