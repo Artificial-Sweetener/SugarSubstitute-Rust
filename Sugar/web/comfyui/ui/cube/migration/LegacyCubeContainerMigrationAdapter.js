@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
+import { captureCubeGraphConfigure, captureCubeGraphSerialize, } from '../../graph/ComfyGraphPersistence.js';
 import { isRecord } from '../../types/common.js';
 const STORAGE_KEY = 'sugarcubes_containers';
 const STORAGE_SCHEMA = 1;
@@ -24,8 +25,8 @@ export class LegacyCubeContainerMigrationAdapter {
     #nodes;
     #logger;
     #setDirtyCanvas;
-    #previousConfigure;
-    #previousSerialize;
+    #configureBinding;
+    #serializeBinding;
     #configureHook;
     #serializeHook;
     /** Install migration after Comfy and Cube-node lifecycle configuration. */
@@ -35,27 +36,23 @@ export class LegacyCubeContainerMigrationAdapter {
         this.#nodes = options.nodes;
         this.#logger = options.logger;
         this.#setDirtyCanvas = options.setDirtyCanvas ?? (() => undefined);
-        this.#previousConfigure = options.graph.onConfigure ?? null;
-        this.#previousSerialize = options.graph.onSerialize ?? null;
+        this.#configureBinding = captureCubeGraphConfigure(options.graph);
+        this.#serializeBinding = captureCubeGraphSerialize(options.graph);
         this.#configureHook = (data) => {
-            this.#previousConfigure?.call(this.#graph, data);
+            this.#configureBinding.previous?.call(this.#graph, data);
             this.#restore(data);
         };
         this.#serializeHook = (data) => {
-            this.#previousSerialize?.call(this.#graph, data);
+            this.#serializeBinding.previous?.call(this.#graph, data);
             removeLegacyEnvelope(data);
         };
-        options.graph.onConfigure = this.#configureHook;
-        options.graph.onSerialize = this.#serializeHook;
+        this.#configureBinding.install(this.#configureHook);
+        this.#serializeBinding.install(this.#serializeHook);
     }
     /** Restore hooks without retaining an internal compatibility path. */
     dispose() {
-        if (this.#graph.onConfigure === this.#configureHook) {
-            this.#graph.onConfigure = this.#previousConfigure;
-        }
-        if (this.#graph.onSerialize === this.#serializeHook) {
-            this.#graph.onSerialize = this.#previousSerialize;
-        }
+        this.#configureBinding.restoreIfCurrent(this.#configureHook);
+        this.#serializeBinding.restoreIfCurrent(this.#serializeHook);
     }
     /** Convert one retired envelope and remove it from the configured workflow. */
     #restore(data) {

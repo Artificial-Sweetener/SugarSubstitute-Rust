@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope the reference shell geometry to the explicitly selected Substitute visual mode. */
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { FRAME_TAB_START, WORKFLOW_TAB_TOOL_WIDTH, WORKFLOW_NEW_BUTTON_GAP, } from './WorkflowTabStripLayout.js';
 import { SPACED_MASONRY_ROOT } from '../masonry/MasonryPacking.js';
@@ -42,7 +43,7 @@ export const substituteFrameCss = `
      places the window buttons, so Comfy's top area docks under the workspace, above Comfy's
      bottom area: whatever a pack shows there stays visible and never displaces the title bar. */
   :root[data-sc-substitute-frame] .comfyui-body { grid-template-rows:1fr auto auto; }
-  :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,.graph-canvas-container) { grid-row:1; }
+  :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,${COMFY_GRAPH_CONTAINER.byClass}) { grid-row:1; }
   :root[data-sc-substitute-frame] .comfyui-body > .comfyui-body-top { grid-row:2; }
   @property --sc-tab-cutout-radius { syntax:'<length>'; inherits:false; initial-value:0px; }
   @property --sc-tab-cutout-x { syntax:'<length>'; inherits:false; initial-value:-17px; }

@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep root Cube identity and presentation aligned with Comfy's workflow graph. */
 
+import {
+  captureCubeGraphConfigure,
+  type ComfyGraphPersistenceHooks,
+} from '../../graph/ComfyGraphPersistence.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import {
@@ -35,9 +39,10 @@ import type { CubeGraphInventory } from './CubeGraphInventory.js';
 import type { CubeWorkflowNodePackMetadata } from './CubeWorkflowNodePackMetadata.js';
 import { NativeCubeDefinitionOwnership } from '../graph/NativeCubeDefinitionOwnership.js';
 
-export interface CubeNodeLifecycleGraph extends ObservableNativeSubgraph {
+export interface CubeNodeLifecycleGraph
+  extends ObservableNativeSubgraph,
+    Pick<ComfyGraphPersistenceHooks, 'onConfigure'> {
   _nodes?: unknown[];
-  onConfigure?: ((data: UnknownRecord) => void) | null;
 }
 
 export interface ComfyCubeNodeLifecycleAdapterOptions {
@@ -64,7 +69,7 @@ export class ComfyCubeNodeLifecycleAdapter {
   readonly #logger: Pick<Console, 'debug' | 'error'>;
   readonly #nodePackMetadata: CubeWorkflowNodePackMetadata;
   readonly #unsubscribeNodePackMetadata: () => void;
-  readonly #previousConfigure: ((data: UnknownRecord) => void) | null;
+  readonly #configureBinding: ReturnType<typeof captureCubeGraphConfigure>;
   readonly #configureHook: (data: UnknownRecord) => void;
   readonly #topology: NativeSubgraphChangeObserver;
   readonly #definitions: NativeCubeDefinitionOwnership;
@@ -85,12 +90,12 @@ export class ComfyCubeNodeLifecycleAdapter {
       options.createInstanceId,
       options.discardDefinition,
     );
-    this.#previousConfigure = options.graph.onConfigure ?? null;
+    this.#configureBinding = captureCubeGraphConfigure(options.graph);
     this.#configureHook = (data) => {
-      this.#previousConfigure?.call(this.#graph, data);
+      this.#configureBinding.previous?.call(this.#graph, data);
       this.#reconcile();
     };
-    options.graph.onConfigure = this.#configureHook;
+    this.#configureBinding.install(this.#configureHook);
     this.#topology = new NativeSubgraphChangeObserver(
       options.graph,
       () => this.#reconcile(),
@@ -106,9 +111,7 @@ export class ComfyCubeNodeLifecycleAdapter {
     if (this.#disposed) return;
     this.#disposed = true;
     this.#topology.dispose();
-    if (this.#graph.onConfigure === this.#configureHook) {
-      this.#graph.onConfigure = this.#previousConfigure;
-    }
+    this.#configureBinding.restoreIfCurrent(this.#configureHook);
     this.#events.removeEventListener('litegraph:canvas', this.#handleCanvasChange);
     this.#unsubscribeNodePackMetadata();
   }

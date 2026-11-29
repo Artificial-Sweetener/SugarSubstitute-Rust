@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own masonry layout rules and workspace stacking independently of renderer appearance. */
+import { COMFY_GRAPH_CONTAINER, closestComfyGraphContainer, } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
 import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
@@ -65,7 +66,7 @@ function markChrome(scope, mounted) {
 function markHidden(toolbox) {
     mark(toolbox, MASONRY_HIDES_ATTRIBUTE, 'mounted');
     const wrapper = toolbox.parentElement;
-    if (wrapper?.parentElement?.id === 'graph-canvas-container')
+    if (wrapper?.parentElement?.id === COMFY_GRAPH_CONTAINER.id)
         mark(wrapper, MASONRY_HIDES_ATTRIBUTE, 'mounted');
 }
 /** Watches each container with a mounted masonry for graph chrome the host mounts later. */
@@ -75,7 +76,7 @@ const lateChrome = new WeakMap();
  * masonry surface is mounted inside it, including chrome the host mounts while one is.
  */
 export function markMasonryMounted(surface) {
-    const root = surface.closest('#graph-canvas-container');
+    const root = closestComfyGraphContainer(surface);
     if (!root)
         return;
     const mounted = root.querySelector('.sugarcubes-workflow-masonry') !== null;
@@ -158,7 +159,7 @@ export function markMasonryGraphHidden(root, hidden, workspace = null) {
     reconcile();
     if (watching)
         return;
-    lateGraphChildren.set(root, new HostSurfaceObserver(root, '#graph-canvas-container > *, .graph-canvas-panel', (changes) => {
+    lateGraphChildren.set(root, new HostSurfaceObserver(root, `${COMFY_GRAPH_CONTAINER.byId} > *, .graph-canvas-panel`, (changes) => {
         if (changes.some((change) => change.kind !== 'content'))
             reconcile();
     }, { exclude: '.sugarcubes-workflow-masonry' }));
@@ -225,7 +226,7 @@ export function ensureWorkflowMasonryStyles(documentRef) {
       position:absolute; inset:0; z-index:${MASONRY_SURFACE_Z_INDEX}; pointer-events:none;
       background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
-    #graph-canvas-container[data-sugarcubes-masonry="true"] {
+    ${COMFY_GRAPH_CONTAINER.byId}[data-sugarcubes-masonry="true"] {
       background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
     .sugarcubes-workflow-masonry[data-sc-masonry-preparing] { opacity:0 !important; }

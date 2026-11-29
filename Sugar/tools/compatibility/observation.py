@@ -28,3 +28,4 @@ class Touch:
     assumption: str
     intent: str = ""
     declaration_owner: str = ""
+    native_dependency: str = ""

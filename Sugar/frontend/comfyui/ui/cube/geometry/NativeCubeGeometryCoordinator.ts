@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore renderer-safe internal layouts when a native Cube editor mounts. */
 
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -155,7 +156,7 @@ export class NativeCubeGeometryCoordinator {
     });
     const boundariesChanged = applyNativeCubeBoundaryLayout(context.graph);
     if (!nodesChanged && !boundariesChanged) return;
-    context.graph.setDirtyCanvas?.(true, true);
+    redrawComfyGraph(context.graph);
     this.#logger?.debug('SugarCubes native Cube geometry stabilized', {
       cubeId: comfyNodeId(context.cube),
       internalNodeCount: context.nodes.size,

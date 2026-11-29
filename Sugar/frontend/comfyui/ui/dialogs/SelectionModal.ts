@@ -17,7 +17,7 @@
  * Own item-selection modal behavior in `frontend/comfyui/ui/dialogs/SelectionModal.js`.
  */
 
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
 
@@ -61,30 +61,32 @@ export class SelectionModal {
     emptyMessage = 'No options available.',
   }: SelectionModalOptions = {}): Promise<string | null> {
     this.selectedValue = '';
-    const list = $el('div.sugarcubes-selection-dialog__list');
+    const list = createComfyDialogElement('div.sugarcubes-selection-dialog__list');
     const options = Array.isArray(items) ? items : [];
 
     if (!options.length) {
       list.appendChild(
-        $el('p.sugarcubes-selection-dialog__empty', { textContent: emptyMessage || '' }),
+        createComfyDialogElement('p.sugarcubes-selection-dialog__empty', {
+          textContent: emptyMessage || '',
+        }),
       );
     }
 
     for (const item of options) {
-      const option = $el('label.sugarcubes-selection-dialog__option');
-      const radio = $el('input', {
+      const option = createComfyDialogElement('label.sugarcubes-selection-dialog__option');
+      const radio = createComfyDialogElement('input', {
         type: 'radio',
         name: 'sugarcubes-selection',
         value: typeof item?.value === 'string' ? item.value : '',
       }) as HTMLInputElement;
-      const labelWrap = $el('div.sugarcubes-selection-dialog__option-copy');
-      const titleEl = $el('div.sugarcubes-selection-dialog__option-title', {
+      const labelWrap = createComfyDialogElement('div.sugarcubes-selection-dialog__option-copy');
+      const titleEl = createComfyDialogElement('div.sugarcubes-selection-dialog__option-title', {
         textContent: item?.label || item?.value || '',
       });
       labelWrap.appendChild(titleEl);
       if (item?.description) {
         labelWrap.appendChild(
-          $el('div.sugarcubes-selection-dialog__option-description', {
+          createComfyDialogElement('div.sugarcubes-selection-dialog__option-description', {
             textContent: item.description,
           }),
         );

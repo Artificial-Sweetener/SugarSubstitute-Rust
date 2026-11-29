@@ -16,7 +16,7 @@
 /**
  * Own the SugarCubes dialog presentation layer in `frontend/comfyui/ui/dialogs/ConfirmDialog.js`.
  */
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 /**
  * Coordinate confirm dialog behavior for the SugarCubes UI.
@@ -33,7 +33,7 @@ export class ConfirmDialog {
         this.elements = this.shell.elements;
     }
     open({ title, message, confirmLabel, cancelLabel = 'Cancel', showCancel = true, confirmClassName = 'p-button-danger sugarcubes-confirm__confirm', cancelResult = false, } = {}) {
-        const messageEl = $el('div.sugarcubes-confirm__message');
+        const messageEl = createComfyDialogElement('div.sugarcubes-confirm__message');
         this.renderMessage(messageEl, message);
         const promise = this.shell.open({
             title: title || 'Confirm',
@@ -56,7 +56,7 @@ export class ConfirmDialog {
         const lines = (Array.isArray(message) ? message : [message])
             .map((value) => (typeof value === 'string' ? value : ''))
             .filter((value) => value.length);
-        const nodes = lines.map((value) => $el('p', { textContent: value }));
+        const nodes = lines.map((value) => createComfyDialogElement('p', { textContent: value }));
         messageEl.replaceChildren(...nodes);
     }
 }

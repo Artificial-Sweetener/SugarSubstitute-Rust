@@ -1,0 +1,71 @@
+{
+  "api": {
+    "aliases": ["api", "comfyhostapi"],
+    "classifications": ["API event dispatcher"]
+  },
+  "app": {
+    "aliases": ["app", "apprecord", "appref", "comfyapp", "comfyapplication"],
+    "classifications": ["extension registry"]
+  },
+  "canvas": {
+    "aliases": ["canvas", "comfycanvas", "graphcanvas"],
+    "classifications": ["editor canvas"]
+  },
+  "extensionmanager": {
+    "aliases": ["extensionmanager"],
+    "classifications": ["workflow registry"]
+  },
+  "graph": {
+    "aliases": ["comfygraph", "graph"],
+    "classifications": ["graph hook", "graph redraw", "workflow persistence hook"]
+  },
+  "group": {
+    "aliases": ["comfygroup", "group"],
+    "classifications": []
+  },
+  "input": {
+    "aliases": ["comfyinput", "input"],
+    "classifications": []
+  },
+  "link": {
+    "aliases": ["comfylink", "link"],
+    "classifications": ["link endpoint"]
+  },
+  "litegraph": {
+    "aliases": ["litegraph", "litegraphhost"],
+    "classifications": []
+  },
+  "node": {
+    "aliases": ["comfynode", "node"],
+    "classifications": [
+      "node attachment",
+      "node class",
+      "node identity",
+      "node position",
+      "node size",
+      "node widget list",
+      "slot position",
+      "widget change hook"
+    ]
+  },
+  "output": {
+    "aliases": ["comfyoutput", "output"],
+    "classifications": []
+  },
+  "settings": {
+    "aliases": ["settings"],
+    "classifications": ["settings operation"]
+  },
+  "ui": {
+    "aliases": ["ui"],
+    "classifications": ["UI registry"]
+  },
+  "widget": {
+    "aliases": ["comfywidget", "widget"],
+    "classifications": ["previous widget value", "widget flag", "widget identity"]
+  },
+  "workflow": {
+    "aliases": ["workflow", "workflowstore"],
+    "classifications": ["selected workflow"]
+  }
+}

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate two-phase restoration of persisted group-era Cube instances. */
 
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import type { CubePlacementService, PlacedCube } from '../CubePlacementService.js';
 import type { ComfyInput, ComfyOutput, GraphId } from '../../types/graph.js';
 import type { LegacyCubeGraphBuilder } from './LegacyCubeGraphBuilder.js';
@@ -100,7 +101,7 @@ export class LegacyCubeMigrationCoordinator {
       if (this.#restoreConnection(connection, placedByKey, warnings)) connected += 1;
     }
     for (const warning of warnings) this.#logger.warn(`SugarCubes migration: ${warning}`);
-    if (placedByKey.size > 0) this.#graph.setDirtyCanvas?.(true, true);
+    if (placedByKey.size > 0) redrawComfyGraph(this.#graph);
     return { migrated: placedByKey.size, connected, warnings };
   }
 

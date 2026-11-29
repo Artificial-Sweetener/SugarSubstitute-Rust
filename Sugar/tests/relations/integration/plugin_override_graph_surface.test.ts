@@ -109,6 +109,25 @@ test('the same override controls float in a native node with no connections', ()
   expect(f.graph.onSerialize).toBe(f.previousSerialize);
 });
 
+test('the graph placement hook restores raw prior values and preserves an independently replaced serializer', () => {
+  const f = fixture();
+  for (const previous of [undefined, null, false, 'legacy placeholder']) {
+    f.graph.onSerialize = previous;
+    expect(f.surface.attach(f.root)).toBe(true);
+    const installed = f.graph.onSerialize;
+    if (typeof installed !== 'function')
+      throw new Error('Expected a serializer during graph placement');
+    expect(() => installed({ nodes: [] })).not.toThrow();
+    f.surface.detach();
+    expect(f.graph.onSerialize).toBe(previous);
+  }
+  f.surface.attach(f.root);
+  const replacement = jest.fn();
+  f.graph.onSerialize = replacement;
+  f.surface.detach();
+  expect(f.graph.onSerialize).toBe(replacement);
+});
+
 test('serialization saves only graph placement and retains executable nodes and earlier hooks', () => {
   const f = fixture();
   f.surface.attach(f.root);

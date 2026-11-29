@@ -32,6 +32,8 @@ from tools.compatibility.upstream_core import python_definitions
 def frontend_names(entry: str) -> set[str]:
     """Resolve literal native selectors, component names, chunk capabilities and host identifiers."""
     category, _, value = entry.partition(" ")
+    if entry.startswith("host module export "):
+        return {entry.removeprefix("host module export ")}
     if entry == "host extension registry extensionManager":
         return {"extensionManager"}
     if entry in {
@@ -41,6 +43,9 @@ def frontend_names(entry: str) -> set[str]:
         return {entry.rsplit(" ", 1)[-1], "useWorkflowStore"}
     if entry.startswith("native component consumer "):
         return {entry.removeprefix("native component consumer ")}
+    if entry.startswith("host prototype member "):
+        constructor, member = entry.removeprefix("host prototype member ").split(".", 1)
+        return {constructor, member}
     if entry.startswith("native CSS consumer "):
         return {entry.removeprefix("native CSS consumer ")}
     if entry.startswith("CSS custom property "):
@@ -68,8 +73,14 @@ def frontend_names(entry: str) -> set[str]:
         return {"widgets", "addCustomWidget"}
     if entry == "host UI registry settings":
         return {"settings", "ComfySettingsDialog"}
-    if entry.startswith("host selector or token "):
-        value = entry.removeprefix("host selector or token ")
+    for prefix in (
+        "host selector or token ",
+        "native selector consumer ",
+        "host graph container landmark ",
+    ):
+        if not entry.startswith(prefix):
+            continue
+        value = entry.removeprefix(prefix)
         if value.startswith("["):
             match = re.fullmatch(r'\[data-testid=["\']([\w.-]+)["\']\]', value)
             return {match[1]} if match else set()
@@ -88,9 +99,13 @@ def frontend_names(entry: str) -> set[str]:
             "host node attachment ",
             "host widget change hook ",
             "host previous widget value ",
+            "host slot position ",
+            "host API event dispatcher ",
+            "host workflow persistence hook ",
             "host node identity ",
             "host link endpoint ",
             "host graph hook ",
+            "host graph redraw ",
             "host editor canvas ",
         )
     ):
@@ -170,6 +185,38 @@ def source_symbols(
     return {key: sorted(paths) for key, paths in sorted(found.items())}, definitions
 
 
+def installed_module_exports(
+    directory: Path, symbols: set[str]
+) -> tuple[dict[str, list[str]], dict[str, FrontendDefinition]]:
+    """Locate consumed exports in the ES modules served at the extension's actual import URLs."""
+    bindings: dict[str, set[str]] = defaultdict(set)
+    for symbol in symbols:
+        module, separator, name = symbol.partition("#")
+        if separator and re.fullmatch(r"/scripts/(?:[\w.-]+/)*[\w.-]+\.js", module):
+            bindings[module.lstrip("/")].add(name)
+    references: dict[str, list[str]] = {}
+    definitions: dict[str, FrontendDefinition] = {}
+    for path, names in bindings.items():
+        source = (directory / path).resolve()
+        if not source.is_relative_to(directory.resolve()) or not source.is_file():
+            continue
+        content = source.read_bytes()
+        lines: dict[str, list[int]] = defaultdict(list)
+        for number, line in enumerate(content.decode("utf-8-sig").splitlines(), 1):
+            for name in names.intersection(re.findall(r"[\w$]+", line)):
+                lines[f"/{path}#{name}"].append(number)
+        if "*" in names:
+            lines[f"/{path}#*"] = [1]
+        for symbol in lines:
+            references[symbol] = [path]
+        definitions[path] = {
+            "sha256": hashlib.sha256(content).hexdigest(),
+            "anchors": ", ".join(f"/{path}#{name}" for name in sorted(names)),
+            "lines": dict(sorted(lines.items())),
+        }
+    return references, definitions
+
+
 def frontend_consumers(
     entries: dict[str, list[str]],
 ) -> tuple[dict[str, set[str]], set[str]]:
@@ -242,7 +289,14 @@ def frontend_consumers(
                         }
                         and symbol == "useWorkflowStore"
                     )
-                    or entry.startswith("host settings operation ")
+                    or entry.startswith(
+                        (
+                            "host settings operation ",
+                            "host slot position ",
+                            "host API event dispatcher ",
+                            "host workflow persistence hook ",
+                        )
+                    )
                     or (
                         entry == "host UI registry settings"
                         and symbol == "ComfySettingsDialog"
@@ -252,23 +306,30 @@ def frontend_consumers(
     return consumers, anchors
 
 
-def record_dependencies(checkout: Path, python: Path, output: Path) -> None:
+def record_dependencies(
+    checkout: Path, python: Path, output: Path, frontend_root: Path | None = None
+) -> None:
     """Retain upstream definitions alongside runtime evidence for source-level diagnosis."""
     entries = json.loads(
         (SUPPORT / "host-dependencies.json").read_text(encoding="utf-8")
     )
-    package = subprocess.check_output(
-        [
-            str(python),
-            "-c",
-            "import importlib.util as u; print(u.find_spec('comfyui_frontend_package').submodule_search_locations[0])",
-        ],
-        text=True,
-    ).strip()
+    if frontend_root is None:
+        package = subprocess.check_output(
+            [
+                str(python),
+                "-c",
+                "import importlib.util as u; print(u.find_spec('comfyui_frontend_package').submodule_search_locations[0])",
+            ],
+            text=True,
+        ).strip()
+        frontend_root = Path(package) / "static"
     consumers, anchors = frontend_consumers(entries)
-    symbols, definitions = source_symbols(
-        Path(package) / "static", set(consumers), anchors
+    symbols, definitions = source_symbols(frontend_root, set(consumers), anchors)
+    module_sources, module_files = installed_module_exports(
+        frontend_root, set(consumers)
     )
+    symbols.update(module_sources)
+    definitions.update(module_files)
     signatures, core_definitions = python_definitions(checkout, entries)
     result = {
         "frontend": symbols,

@@ -27,12 +27,11 @@ import { isRecord } from '../types/common.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
 import {
   discoverComfyFrontendModules,
+  isComfyVendorModule,
   type ComfyFrontendModule,
   type ComfyRuntimeTextFetcher,
 } from './ComfyFrontendModuleGraph.js';
 
-const VUE_RUNTIME_URL_PATTERN = /\/vendor-vue-core-[^/?]+\.js(?:\?.*)?$/;
-const PRIME_VUE_RUNTIME_URL_PATTERN = /\/vendor-primevue-[^/?]+\.js(?:\?.*)?$/;
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(
   /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
@@ -116,7 +115,7 @@ export async function discoverComfyNodes2RuntimeAssets(
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
 ): Promise<ComfyNodes2RuntimeAssets> {
   const discovery = await discoverModules(documentRef, fetchText, [
-    { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+    { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
     { key: 'nodeData', matches: exposesNodeDataCapability },
     { key: 'slotLayout', required: false, matches: exposesSlotLayoutCapability },
     { key: 'graphView', matches: exposesNativeNodeComponent },
@@ -136,8 +135,8 @@ export async function discoverComfySettingsRuntimeAssets(
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
 ): Promise<ComfySettingsRuntimeAssets> {
   const discovery = await discoverModules(documentRef, fetchText, [
-    { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
-    { key: 'primeVue', matches: (module) => PRIME_VUE_RUNTIME_URL_PATTERN.test(module.url) },
+    { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
+    { key: 'primeVue', matches: (module) => isComfyVendorModule(module.url, 'primeVue') },
   ]);
   return {
     entry: discovery.entry,
@@ -393,7 +392,7 @@ async function discoverComfyVueRuntimeAsset(
   fetchText: RuntimeTextFetcher,
 ): Promise<ComfyVueRuntimeAsset> {
   const discovery = await discoverModules(documentRef, fetchText, [
-    { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+    { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
   ]);
   return {
     entry: discovery.entry,

@@ -96,6 +96,18 @@ def native_edges(path: str) -> list[Touch]:
     entries: list[Touch] = []
     contents = (ROOT / path).read_text(encoding="utf-8-sig")
     if path.endswith((".css", ".html")):
+        for landmark in re.finditer(
+            r"(?<![\w-])graph-canvas-container(?![\w-])", contents
+        ):
+            entries.append(
+                Touch(
+                    path,
+                    contents.count("\n", 0, landmark.start()) + 1,
+                    "host graph container landmark",
+                    landmark[0],
+                    "Native graph container in authored markup or stylesheet.",
+                )
+            )
         for component in re.finditer(
             r"""\bdata-sc-style-widget\s*\^?=\s*["'](Widget[A-Z]\w*)["']""", contents
         ):
@@ -275,8 +287,33 @@ def source_scope() -> list[str]:
     )
 
 
+_FRONTEND_OBJECTS = (
+    "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+)
+_DOCUMENTED_MEMBERS = {
+    "ComfyApplication": frozenset(
+        "canvas canvasEl graph runningNodeId ui graphToPrompt loadGraphData queuePrompt registerExtension".split()
+    ),
+    "ComfyNode": frozenset(
+        "bgcolor comfyClass flags graph id input_type inputs mode order pos properties properties_info size title type widgets widgets_values addInput addInputs findInputSlot findInputSlotByType removeInput getInputNode getInputLink addWidget addCustomWidget addDOMWidget convertWidgetToInput connect connectByType connectByTypeOutput disconnectInput disconnectOutput onConnectionChange onConnectInput setDirtyCanvas onDrawBackground onDrawForeground getTitle collapse changeMode".split()
+    ),
+    "ComfyInput": frozenset(("name", "type", "link", "widget")),
+    "ComfyWidget": frozenset(
+        ("callback", "last_y", "name", "options", "type", "value")
+    ),
+    "ComfyLink": frozenset(
+        ("origin_id", "origin_slot", "target_id", "target_slot", "type", "id")
+    ),
+}
+
+
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
+    if (
+        entry.kind in {"host module export", "module, endpoint or setting"}
+        and entry.assumption.partition("#")[0] == "/scripts/ui.js"
+    ):
+        return "Legacy frontend module. The pinned frontend marks scripts/ui.js as deprecated."
     if entry.kind == "register host extension":
         return "Documented registration: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
     if entry.kind == "registered extension hook" and entry.assumption.rsplit(".", 1)[
@@ -291,6 +328,12 @@ def api_status(entry: Touch) -> str:
         "registerCustomNodes",
     }:
         return "Documented callback: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
+    if entry.kind == "typed host member":
+        receiver, _, member = entry.assumption.partition(".")
+        if member in _DOCUMENTED_MEMBERS.get(receiver, frozenset()):
+            return f"Documented frontend member name. Check the local operation and host behavior separately. {_FRONTEND_OBJECTS}"
+    if entry.kind == "host prototype member":
+        return f"Native prototype dependency. Comfy deprecates replacing prototype methods. {_FRONTEND_OBJECTS}"
     if entry.kind == "host selector or token":
         return "Frontend presentation implementation detail"
     if entry.kind in {

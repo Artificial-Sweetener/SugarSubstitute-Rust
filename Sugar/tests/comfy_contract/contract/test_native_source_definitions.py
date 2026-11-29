@@ -20,6 +20,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import json
+import pytest
 
 from tools.compatibility.upstream import (
     FrontendDefinition,
@@ -125,6 +126,73 @@ def test_named_host_capabilities_retain_their_native_repair_locations(
     assert "folder_paths.get_output_directory" not in new
     assert annotation not in new
     assert old[setting] != new[setting]
+
+
+def test_legacy_export_evidence_uses_the_module_actually_served_to_sugarcubes(
+    tmp_path: Path,
+) -> None:
+    """Retain the installed shim's line and fingerprint even if its bundle still mentions the name."""
+    from tools.compatibility.upstream import installed_module_exports
+
+    owner = "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts"
+    symbol = "/scripts/ui.js#$el"
+    consumers, _ = frontend_consumers({owner: ["host module export " + symbol]})
+    assert consumers[symbol] == {owner}
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    shim = scripts / "ui.js"
+    shim.write_text(
+        "// Compatibility module\nexport const $el = window.comfyAPI.ui.$el;\n"
+    )
+    sources, definitions = installed_module_exports(tmp_path, set(consumers))
+    assert sources == {symbol: ["scripts/ui.js"]}
+    assert definitions["scripts/ui.js"]["lines"] == {symbol: [2]}
+    shim.write_text("export const other = true;")
+    missing, changed = installed_module_exports(tmp_path, set(consumers))
+    assert missing == {} and changed["scripts/ui.js"]["lines"] == {}
+    assert changed["scripts/ui.js"]["sha256"] != definitions["scripts/ui.js"]["sha256"]
+    shim.unlink()
+    assert installed_module_exports(tmp_path, set(consumers)) == ({}, {})
+
+
+def test_source_report_indexes_the_frontend_override_served_by_the_fault_drill(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The candidate's static evidence must describe the deliberately altered files."""
+    from tools.compatibility import upstream
+
+    core = tmp_path / "core"
+    frontend = tmp_path / "copy"
+    core.mkdir()
+    scripts = frontend / "scripts"
+    scripts.mkdir(parents=True)
+    (frontend / "bundle.js.map").write_text('{"sources":[],"sourcesContent":[]}')
+    shim = scripts / "ui.js"
+    shim.write_text("export const $el = 1;")
+    source = "frontend/dialog.ts"
+    symbol = "/scripts/ui.js#$el"
+    (tmp_path / "host-dependencies.json").write_text(
+        json.dumps({source: ["host module export " + symbol]})
+    )
+    monkeypatch.setattr(upstream, "SUPPORT", tmp_path)
+
+    report = tmp_path / "upstream.json"
+
+    def record() -> None:
+        upstream.record_dependencies(
+            core, tmp_path / "unused-python", tmp_path, frontend
+        )
+
+    record()
+    actual = json.loads(report.read_bytes())
+    assert actual["consumers"][symbol] == [source]
+    assert actual["definitions"]["scripts/ui.js"]["lines"] == {symbol: [1]}
+    shim.write_text("export const another = 1;")
+    record()
+    assert (
+        json.loads(report.read_bytes())["definitions"]["scripts/ui.js"]["sha256"]
+        != actual["definitions"]["scripts/ui.js"]["sha256"]
+    )
 
 
 def test_ui_registry_repair_points_at_the_native_constructor_call(

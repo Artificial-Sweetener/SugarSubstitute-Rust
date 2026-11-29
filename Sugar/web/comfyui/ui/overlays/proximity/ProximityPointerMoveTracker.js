@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
 import { coordinateOrZero } from '../../graph/VectorUtils.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
@@ -35,7 +36,7 @@ export class ProximityPointerMoveTracker {
     }
     /** Attach one idempotent movement listener to the active graph surface. */
     attach(element, surface) {
-        const eventTarget = element.closest('.graph-canvas-container') ?? element.parentElement ?? element;
+        const eventTarget = element.closest(COMFY_GRAPH_CONTAINER.byClass) ?? element.parentElement ?? element;
         if (this.#attached.has(eventTarget))
             return;
         this.#snapshot(surface.graph);

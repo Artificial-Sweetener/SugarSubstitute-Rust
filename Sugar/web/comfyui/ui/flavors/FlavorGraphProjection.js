@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Flavor value collection and application against the live graph. */
+import { redrawComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { filterTrackedSurfaceValues, trackedSurfaceControls } from '../core/SurfaceValuePolicy.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes, setGroupSugarcubes } from '../graph/GroupMetadata.js';
@@ -87,7 +88,7 @@ export class FlavorGraphProjection {
                 active_flavor_values: cloneValue(trackedValues),
             });
         }
-        graph.setDirtyCanvas?.(true, true);
+        redrawComfyGraph(graph);
         this.adapter?.getApp?.()?.canvas?.setDirty?.(true, true);
     }
     selectionNeedsApplication(metadata, flavor) {

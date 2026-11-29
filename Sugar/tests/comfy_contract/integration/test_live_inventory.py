@@ -34,6 +34,7 @@ from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
     OwnedInteraction,
     check_legacy_growth,
+    interaction_for_touch,
     new_unowned_contacts,
     verify_ownership,
 )
@@ -76,13 +77,60 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
     contracts = tomllib.loads(
         (SUPPORT / "host-contracts.toml").read_text(encoding="utf-8")
     )["contract"]
+    expected_images = set()
     for title in titles:
         matches = [c for c in contracts if c["test"] in title]
         assert len(matches) == 1, (title, matches)
+        contract = matches[0]
+        for state in contract.get("appearance_states", []):
+            prefix = (
+                title.partition(contract["test"])[0].strip()
+                if contract["id"] == "renderer-styles"
+                else ""
+            )
+            expected_images.add(f"{prefix}-{state}.png" if prefix else f"{state}.png")
+    for browser in ("chromium", "firefox"):
+        references = SUPPORT / "reference-images" / browser
+        assert expected_images == {
+            image.name for image in references.glob("*.png")
+        }, browser
     for contract in contracts:
         assert any(contract["test"] in title for title in titles), contract["id"]
         assert all((ROOT / owner).is_file() for owner in contract["owners"])
         assert contract["assumption"] and contract["repair"]
+
+
+def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receiver() -> (
+    None
+):
+    """Preserve socket, group and API checks as source expressions and historical forms change."""
+    script = """
+        import { nativeMemberRequests } from './tests/comfy_contract/support/NativeMemberRequests.ts';
+        console.log(JSON.stringify(nativeMemberRequests({
+          'graph.ts': ['typed host member ComfyInput.link', 'host member input?.link',
+                       'typed host member ComfyOutput.links', 'typed host member ComfyGroup.title',
+                       'typed host member ComfyHostApi.fetchApi', 'host widget change hook onWidgetChanged',
+                       'host member nodeData.widgets']
+        })));
+        try { nativeMemberRequests({'feature.ts': ['typed host member NewComfyType.value']}); }
+        catch (error) { console.log(error.message); }
+    """
+    output = subprocess.check_output(
+        ["node", str(ROOT / "node_modules/tsx/dist/cli.mjs"), "--eval", script],
+        cwd=ROOT,
+        encoding="utf-8",
+    ).splitlines()
+    assert {(item["owner"], item["key"]) for item in json.loads(output[0])} == {
+        ("input", "link"),
+        ("output", "links"),
+        ("group", "title"),
+        ("api", "fetchApi"),
+        ("node", "onWidgetChanged"),
+    }
+    assert (
+        output[1]
+        == "feature.ts: add a representative installed object for typed host member NewComfyType.value"
+    )
 
 
 def test_host_source_inventory_matches_checkout(tmp_path: Path) -> None:
@@ -290,7 +338,20 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "read(field, 'last_value'); const {last_value: oldField} = field;\n"
         "interface ComfyNode {onWidgetChanged?: unknown}\n"
         "read(panelNode, 'onWidgetChanged'); Object.getOwnPropertyDescriptor(wrapper,'onWidgetChanged');\n"
-        "const documentFields = {last_value:'last',onWidgetChanged:false}; documentFields.last_value; documentFields.onWidgetChanged;\n",
+        "const documentFields = {last_value:'last',onWidgetChanged:false}; documentFields.last_value; documentFields.onWidgetChanged;\n"
+        "declare const graph: {name: string}; field.name; graph.name;\n"
+        "declare const dynamicField: 'name' | 'last_value'; field[dynamicField];\n"
+        "const fieldLabel = 'name' as const; field[fieldLabel];\n"
+        "read(wrapper, 'getSlotPosition'); Object.hasOwn(wrapper, 'getConnectionPos');\n"
+        "const localLayout = {getSlotPosition() {}, getConnectionPos() {}}; localLayout.getSlotPosition();\n"
+        "declare const nativeBus: Record<string, unknown>; const {dispatchCustomEvent: publish} = nativeBus; Reflect.get(nativeBus, 'dispatchCustomEvent');\n"
+        "const localBus = {dispatchCustomEvent() {}}; localBus.dispatchCustomEvent();\n"
+        "declare const redrawGraph: import('./comfyui/ui/types/graph').ComfyGraph; redrawGraph.setDirtyCanvas; Reflect.get(nativeBus,'setDirtyCanvas');\n"
+        "const historyPort = {setDirtyCanvas() {}}; historyPort.setDirtyCanvas();\n"
+        "field.value ?? field.last_value ?? field.options?.value;\n"
+        "declare const different: ComfyWidget; field.value ?? different.last_value ?? field.options?.value;\n"
+        "redrawGraph.onConfigure; read(redrawGraph,'onSerialize');\n"
+        "const localDocument = {onSerialize() {}}; localDocument.onSerialize();\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -306,12 +367,75 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         encoding="utf-8",
     )
     assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host slot position"
+    } == {(89, "getSlotPosition"), (89, "getConnectionPos")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host API event dispatcher"
+    } == {(91, "dispatchCustomEvent")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host graph redraw"
+    } == {(93, "setDirtyCanvas")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host workflow persistence hook"
+    } == {(97, "onConfigure"), (97, "onSerialize")}
+    entries = [Touch(**row) for row in json.loads(result)]
+    assert {
+        (entry.line, entry.assumption)
+        for entry in entries
+        if entry.kind == "typed host member"
+        and entry.line >= 95
+        and entry.native_dependency == "host previous widget value last_value"
+    } == {
+        (95, "ComfyWidget.value"),
+        (95, "ComfyWidget.last_value"),
+        (95, "ComfyWidget.options"),
+        (96, "ComfyWidget.last_value"),
+    }
+    source = "frontend/consumer.ts"
+    name_dependency = "host widget identity name"
+    owner = OwnedInteraction("native widget name", source, "Read the native name.", ())
+    claims = {name_dependency: owner}
+    assert {
+        entry.assumption: interaction_for_touch(entry, claims)
+        for entry in entries
+        if entry.kind == "host member" and 86 <= entry.line <= 88
+    } == {
+        "field.name": owner,
+        "graph.name": None,
+        "field[dynamicField]": None,
+        "field[fieldLabel]": owner,
+    }
+    assert (
+        interaction_for_touch(
+            Touch(
+                "other.ts",
+                1,
+                "host member",
+                "field.name",
+                native_dependency=name_dependency,
+            ),
+            claims,
+        )
+        is None
+    )
+    assert {
         (item["line"], item["kind"], item["assumption"])
         for item in json.loads(result)
         if item["kind"] in {"host previous widget value", "host widget change hook"}
     } == {
         (82, "host previous widget value", "last_value"),
         (84, "host widget change hook", "onWidgetChanged"),
+        (87, "host previous widget value", "last_value"),
+        (95, "host previous widget value", "last_value"),
+        (96, "host previous widget value", "last_value"),
     }
     assert {
         (item["line"], item["assumption"])
@@ -368,7 +492,7 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         item["line"]
         for item in json.loads(result)
         if item["kind"] == "host widget identity"
-    } == {67}
+    } == {67, 86, 87, 88}
     assert {
         (item["line"], item["assumption"])
         for item in json.loads(result)
@@ -447,6 +571,73 @@ def test_inventory_visits_runtime_scripts_outside_the_frontend_tsconfig(
     assert failed.returncode != 0 and missing in failed.stderr
 
 
+def test_vendor_chunk_prefixes_are_protected_outside_the_original_loader(
+    tmp_path: Path,
+) -> None:
+    """A new source cannot bypass the vendor URL owner by inlining or recombining its regex."""
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "feature.ts").write_text(
+        "const copied = /Vendor-Vue-Core-|vendor-primevue-/i;\n"
+        "const assembled = new RegExp('vendor-vue-core-' + '[^/]+');\n"
+        "const local = 'vendor-sugarcubes-';\n"
+    )
+    entries = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["feature.ts"]',
+            encoding="utf-8",
+        )
+    )
+    assert {
+        (entry["line"], entry["assumption"])
+        for entry in entries
+        if entry["kind"] == "host vendor chunk prefix"
+    } == {(1, "vendor-vue-core-"), (1, "vendor-primevue-"), (2, "vendor-vue-core-")}
+
+
+def test_native_module_exports_follow_runtime_names_and_omit_erased_types(
+    tmp_path: Path,
+) -> None:
+    """Cover renamed bindings, re-exports, defaults and namespaces through the production scanner."""
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "feature.ts").write_text(
+        "import api, { app as local, type Ignored } from '/scripts/facade.js';\n"
+        "export { $el as element, type Erased } from '/scripts/ui.js';\n"
+        "export type { OnlyType } from '/scripts/types.js';\n"
+        "import * as legacy from '/scripts/legacy.js';\n"
+        "export * from '/scripts/hooks.js';\n"
+        "export * as owned from './our.js';\n"
+    )
+    entries = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["feature.ts"]',
+            encoding="utf-8",
+        )
+    )
+    assert {
+        (e["line"], e["assumption"])
+        for e in entries
+        if e["kind"] == "host module export"
+    } == {
+        (1, "/scripts/facade.js#default"),
+        (1, "/scripts/facade.js#app"),
+        (2, "/scripts/ui.js#$el"),
+        (4, "/scripts/legacy.js#*"),
+        (5, "/scripts/hooks.js#*"),
+    }
+
+
 def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
     tmp_path: Path,
 ) -> None:
@@ -460,6 +651,9 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         "const alias = imported; document.querySelector(alias);\n"
         "document.querySelector(copy); document.querySelector('.lg-node');\n"
         "document.getElementById('sugarcubes-local-style');\n"
+        "const exact = '[data-testid=\"a.b\"]'; document.querySelector(exact);\n"
+        "document.getElementById('a.b'); document.querySelector('button');\n"
+        "declare const which: 'button' | 'article'; document.querySelector(which);\n"
     )
     data = json.loads(
         subprocess.check_output(
@@ -474,7 +668,20 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         )
     )
     entries = [Touch(**row) for row in data]
-    lookups = [entry for entry in entries if entry.kind == "DOM lookup"]
+    assert {
+        (entry.line, entry.assumption) for entry in entries if entry.kind == "DOM probe"
+    } == {
+        (3, ".lg-node"),
+        (4, ".lg-node"),
+        (6, '[data-testid="a.b"]'),
+        (7, "ID=a.b"),
+        (7, "button"),
+        (8, "article"),
+        (8, "button"),
+    }
+    lookups = [
+        entry for entry in entries if entry.kind == "DOM lookup" and entry.line <= 5
+    ]
     assert [(entry.path, entry.line, entry.declaration_owner) for entry in lookups] == [
         ("caller.ts", 3, "native.ts"),
         ("caller.ts", 4, "copy.ts"),
@@ -734,6 +941,156 @@ def test_authored_styles_and_html_cannot_bypass_native_header_ownership(
         ("panel.html", 1, "node-header-"),
         ("panel.html", 1, "node-title"),
     }
+
+
+def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    for name, source in {
+        "panel.html": '<main id="graph-canvas-container"></main>',
+        "panel.css": ".graph-canvas-container-extra {}\n#graph-canvas-container > canvas {}",
+    }.items():
+        (tmp_path / name).write_text(source)
+    contacts = [
+        touch
+        for path in ("panel.css", "panel.html")
+        for touch in inventory.native_edges(path)
+        if touch.kind == "host graph container landmark"
+    ]
+    assert [(item.path, item.line) for item in contacts] == [
+        ("panel.css", 2),
+        ("panel.html", 1),
+    ]
+    policy = tmp_path / "owners.toml"
+    policy.write_text(
+        '[[interaction]]\nname="graph root"\nowner="root.ts"\n'
+        'dependencies=["host graph container landmark graph-canvas-container"]\n'
+        + _FIXTURE
+    )
+    with pytest.raises(ValueError, match="panel.css"):
+        verify_ownership(
+            policy,
+            [Touch("root.ts", 1, contacts[0].kind, contacts[0].assumption), *contacts],
+        )
+
+
+def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claiming_local_classes(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "view.ts").write_text(
+        "interface LiteGraphHost { LGraphGroup: any; LGraphNode: any; }\n"
+        "function inspect(root: LiteGraphHost, useGroup: boolean, key: string) {\n"
+        "const ctor = root.LGraphGroup; const proto = ctor.prototype as any; proto.draw = replacement;\n"
+        "const mixed = useGroup ? proto : root.LGraphNode.prototype; const {collapse} = mixed;\n"
+        "Reflect.get(proto, 'configure'); proto[key]; }\n"
+        "function local(window: any) { window.LiteGraph.LGraphGroup.prototype.draw(); }"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["view.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["kind"], row["assumption"])
+        for row in rows
+        if "prototype member" in row["kind"]
+    } == {
+        (3, "host prototype member", "LGraphGroup.draw"),
+        (4, "host prototype member", "LGraphGroup.collapse"),
+        (4, "host prototype member", "LGraphNode.collapse"),
+        (5, "host prototype member", "LGraphGroup.configure"),
+        (5, "unresolved host prototype member", "LGraphGroup[key]"),
+    }
+
+
+def test_local_vue_mounts_keep_real_comfy_and_unknown_app_members_visible(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "view.ts").write_text(
+        "import { createApp as mountVue } from 'vue'; import * as Vue from 'vue';\n"
+        "const local = mountVue({}); const app = local; app.mount(root); app.config.idPrefix = 'sc';\n"
+        "app.graph; app.customHostSurface;\n"
+        "function host(app: any) { app.mount(root); app.config.errorHandler; }\n"
+        "function namespace() { const app = Vue.createApp({}); app.unmount(); }\n"
+        "function shadow(createApp: any) { const app = createApp({}); app.mount(root); }"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["view.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"]) for row in rows if row["kind"] == "host member"
+    } == {
+        (3, "app.graph"),
+        (3, "app.customHostSurface"),
+        (4, "app.mount"),
+        (4, "app.config"),
+        (4, "app.config.errorHandler"),
+        (6, "app.mount"),
+    }
+
+
+def test_graph_container_aliases_keep_their_declaration_and_shadow_objects_stay_local(
+    tmp_path: Path,
+) -> None:
+    owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+    (tmp_path / owner).parent.mkdir(parents=True)
+    (tmp_path / owner).write_text(
+        (ROOT / owner).read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "view.ts").write_text(
+        "import { COMFY_GRAPH_CONTAINER as root } from './frontend/comfyui/ui/core/ComfyGraphContainer';\n"
+        "const {byId} = root; const alias = root['byClass'];\n"
+        "const local = { byId: '#another' }; void local.byId;\n"
+        "const direct = '#graph-canvas-container'; const localName = 'graph-canvas-container-extra';"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps([owner, "view.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"], row.get("declaration_owner"))
+        for row in rows
+        if row["path"] == "view.ts" and row["kind"] == "native selector consumer"
+    } == {(2, "#graph-canvas-container", owner), (2, ".graph-canvas-container", owner)}
+    assert [
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["path"] == "view.ts" and row["kind"] == "host graph container landmark"
+    ] == [(4, "graph-canvas-container")]
 
 
 def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:
@@ -1047,6 +1404,18 @@ def test_documented_registration_and_hooks_keep_their_own_api_status() -> None:
     assert "Documented" not in status(
         "registered extension hook", "SugarCubes.UI.internalHook"
     )
+    assert status("typed host member", "ComfyApplication.graph").startswith(
+        "Documented frontend member name"
+    )
+    assert status("typed host member", "ComfyWidget.value").startswith(
+        "Documented frontend member name"
+    )
+    assert "Documented" not in status("typed host member", "ComfyWidget.last_value")
+    assert "Documented" not in status(
+        "typed host member", "ComfyApplication.graph._nodes"
+    )
+    assert "Documented" not in status("host member", "app.graph")
+    assert "deprecates" in status("host prototype member", "LGraphNode.collapse")
     assert status("native component consumer", "WidgetSelect") == status(
         "native component", "WidgetSelect"
     )
@@ -1099,3 +1468,25 @@ def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_a
         for entry in indexed
         if entry["kind"] == "host member"
     ] == [(3, "canvas.width"), (4, "canvas.width"), (5, "canvas.width")]
+
+
+def test_pr_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> None:
+    """An owner can use a shared field inside its proven fallback while a separate raw read still fails."""
+    from tools.compatibility.ownership import unverified_contact_lines
+
+    source = "widget.ts"
+    dependency = "host previous widget value last_value"
+    field = "ComfyWidget.value"
+    key = (source, f"typed host member {field}")
+    claims = {
+        dependency: OwnedInteraction(
+            "Read historical values", source, "Keep precedence.", ()
+        )
+    }
+    recognized = Touch(
+        source, 8, "typed host member", field, "", native_dependency=dependency
+    )
+    raw = Touch(source, 12, "typed host member", field, "")
+    assert unverified_contact_lines({key}, [recognized], claims) == {}
+    assert unverified_contact_lines({key}, [recognized, raw], claims) == {key: 12}
+    assert unverified_contact_lines({key}, [], claims) == {key: None}

@@ -262,7 +262,7 @@ def main() -> int:
     from tools.compatibility.upstream import record_dependencies
 
     try:
-        record_dependencies(checkout, python, output)
+        record_dependencies(checkout, python, output, args.frontend_root)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         (output / "upstream.json").write_text(
             json.dumps({"frontend": {}, "core": {}, "error": str(error)}),

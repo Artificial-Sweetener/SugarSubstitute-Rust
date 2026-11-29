@@ -20,6 +20,34 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any, NotRequired, TypedDict
+
+_RECEIVERS: dict[str, dict[str, list[str]]] = json.loads(
+    (
+        Path(__file__).resolve().parents[2]
+        / "Sugar/tests/comfy_contract/support/native-member-receivers.json"
+    ).read_bytes()
+)
+
+
+class MemberConsumer(TypedDict):
+    """An exact inventory expression and its locations in one SugarCubes file."""
+
+    source: str
+    lines: list[int]
+    expression: str
+
+
+class MemberChange(TypedDict):
+    """An observed difference on one native receiver and its repair evidence."""
+
+    member: str
+    control: bool
+    candidate: bool
+    consumers: list[MemberConsumer]
+    controlKind: NotRequired[str]
+    candidateKind: NotRequired[str]
+    repairs: NotRequired[list[dict[str, Any]]]
 
 
 def change_sites(
@@ -27,24 +55,15 @@ def change_sites(
     member: str,
     inventory: dict[str, list[str]],
     sites: dict[tuple[str, str], list[int]],
-) -> list[dict[str, object]]:
+) -> list[MemberConsumer]:
     """Resolve both typed and receiver-qualified expressions without matching unrelated widget fields."""
     aliases = {
-        "app": {"app", "appref", "apprecord", "comfyapp", "comfyapplication"},
-        "graph": {"graph", "comfygraph"},
-        "canvas": {"canvas", "graphcanvas", "comfycanvas"},
-        "node": {"node", "nodeData", "comfynode"},
-        "link": {"link", "comfylink"},
-        "widget": {"widget", "comfywidget"},
-        "output": {"output", "comfyoutput"},
-        "litegraph": {"litegraph", "litegraphhost"},
-        "workflow": {"workflow", "workflowstore"},
         "folder_paths": {"folder_paths", "FolderPaths", "StartupFolderRegistry"},
         "execution": {"execution", "_execution", "ComfyExecutionModuleLike"},
         "server": {"server", "prompt_server", "_prompt_server", "PromptServerLike"},
         "queue": {"prompt_queue", "PromptQueueLike"},
         "replacements": {"node_replace_manager", "NodeReplacementManagerLike"},
-    }.get(owner, {owner})
+    }.get(owner, set(_RECEIVERS.get(owner, {}).get("aliases", [owner])))
     receivers = "|".join(re.escape(value) for value in sorted(aliases))
     pattern = re.compile(
         rf"(?<![\w$])(?:{receivers})\??\.{re.escape(member)}(?![\w$])", re.IGNORECASE
@@ -52,30 +71,16 @@ def change_sites(
     classified = {
         "server": ("host server resource",),
         "userFiles": ("host user file operation",),
-        "ui": ("host UI registry",),
-        "app": ("host extension registry",),
-        "extensionmanager": ("host workflow registry",),
-        "workflow": ("host selected workflow",),
-        "settings": ("host settings operation",),
-        "widget": (
-            "host widget identity",
-            "host widget flag",
-            "host previous widget value",
-        ),
-        "node": (
-            "host node identity",
-            "host node class",
-            "host node position",
-            "host node size",
-            "host node attachment",
-            "host node widget list",
-            "host widget change hook",
-        ),
-        "link": ("host link endpoint",),
-        "canvas": ("host editor canvas",),
-        "graph": ("host graph hook",),
     }
     exact = {f"{kind} {member}" for kind in classified.get(owner, ())}
+    exact.update(
+        f"host {kind} {member}"
+        for kind in _RECEIVERS.get(owner, {}).get("classifications", ())
+    )
+    if owner in {"LGraph", "LGraphNode", "LGraphCanvas", "LGraphGroup"}:
+        exact.add(f"host prototype member {owner}.{member}")
+    if owner.startswith("/scripts/"):
+        exact.add(f"host module export {owner}#{member}")
     if owner == "folder_paths":
         exact.add(f"host model-root registry {member}")
         exact.update(
@@ -86,7 +91,7 @@ def change_sites(
         )
     if owner == "server":
         exact.add(f"host server binding {member}")
-    consumers = []
+    consumers: list[MemberConsumer] = []
     for path, entries in inventory.items():
         for entry in entries:
             if entry in exact or (
@@ -110,6 +115,27 @@ def change_sites(
     return consumers
 
 
+def module_export_shape(value: object) -> dict[str, dict[str, str]]:
+    """Group the real ES module measurements by URL, retaining explicit import exceptions."""
+    if not isinstance(value, dict):
+        raise ValueError("Malformed frontend export measurements")
+    result: dict[str, dict[str, str]] = {}
+    for binding, measured in value.items():
+        path, separator, export = (
+            binding.rpartition("#") if isinstance(binding, str) else ("", "", "")
+        )
+        if (
+            not separator
+            or not path.startswith("/scripts/")
+            or not export
+            or not isinstance(measured, str)
+        ):
+            raise ValueError(f"Malformed frontend export measurement: {binding!r}")
+        if measured != "missing export":
+            result.setdefault(path, {})[export] = measured
+    return result
+
+
 def changed_members(
     before: Path,
     after: Path,
@@ -117,11 +143,16 @@ def changed_members(
     sites: dict[tuple[str, str], list[int]],
     *,
     backend: bool = False,
-) -> list[dict[str, object]]:
+) -> list[MemberChange]:
     """Compare captured native object shapes and keep additions as well as removals."""
 
     def read_shape(path: Path) -> dict[str, dict[str, str | None]]:
         value = json.loads(path.read_text(encoding="utf-8"))
+        if path.name.startswith("native-module-exports"):
+            return {
+                owner: dict(members)
+                for owner, members in module_export_shape(value).items()
+            }
         shape = value.get("members") if backend and isinstance(value, dict) else value
         if not isinstance(shape, dict):
             raise ValueError(f"Malformed native member snapshot in {path.name}")
@@ -155,10 +186,16 @@ def changed_members(
                 )
             ):
                 continue
-            change = {
-                "member": f"{owner}.{member}",
-                "control": member in previous,
-                "candidate": member in current,
+            change: MemberChange = {
+                "member": (
+                    f"{owner}#{member}"
+                    if owner.startswith("/scripts/")
+                    else f"{owner}.{member}"
+                ),
+                "control": member in previous
+                and before_kind not in {"absent prototype", "absent member"},
+                "candidate": member in current
+                and after_kind not in {"absent prototype", "absent member"},
                 "consumers": change_sites(owner, member, inventory, sites),
             }
             if before_kind is not None:

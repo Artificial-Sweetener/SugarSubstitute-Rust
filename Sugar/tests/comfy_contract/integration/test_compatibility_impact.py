@@ -351,3 +351,15 @@ def test_shared_widget_storage_and_change_hooks_keep_their_distinct_replays() ->
         assert not impact.representative
         assert "native-widget-dimension-edit" in impact.contracts
         assert any(fixture in case for case in impact.historical_fixtures)
+
+
+def test_shared_bundle_name_assumptions_select_historical_frontend_layouts_and_installed_projection() -> (
+    None
+):
+    impact = assess(("Sugar/frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",))
+    assert not impact.representative
+    assert "native-components" in impact.contracts
+    assert any("legacy direct-entry" in case for case in impact.historical_fixtures)
+    assert any(
+        "prioritizes vendor hints" in case for case in impact.historical_fixtures
+    )

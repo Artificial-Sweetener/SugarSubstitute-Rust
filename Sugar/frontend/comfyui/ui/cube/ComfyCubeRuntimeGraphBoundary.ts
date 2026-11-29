@@ -14,17 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import type { ComfyGraphPersistenceHooks } from '../graph/ComfyGraphPersistence.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { NativeCubeSubgraph, NativeGraphNode } from './ComfyCubeGraphBuilder.js';
 import type { LiteGraphCubeNodeCanvas } from '../surface/ComfyLiteGraphCubeNodeHost.js';
 import type { ConnectableNode } from './migration/LegacyCubeMigrationCoordinator.js';
 
-export interface CubeRuntimeGraph {
+export interface CubeRuntimeGraph extends ComfyGraphPersistenceHooks {
   subgraphs: Map<string, NativeCubeSubgraph>;
   _nodes?: unknown[];
-  onConfigure?: ((data: UnknownRecord) => void) | null;
-  onSerialize?: ((data: UnknownRecord) => void) | null;
   add(node: NativeGraphNode): void;
   remove(node: NativeGraphNode): void;
   getLink(id: string | number): import('../types/graph.js').ComfyLink | null;

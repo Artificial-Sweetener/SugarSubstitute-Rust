@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep graph layers suppressed across workflow replacement and restore native interaction exactly. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { workflowMasonryGraphLayers } from './WorkflowMasonryGraphGeometry.js';
 import {
   MASONRY_HIDES_ATTRIBUTE,
@@ -64,7 +65,7 @@ export class WorkflowMasonryGraphVisibility {
     }
     const container = this.getContainer();
     if (!container) return;
-    const root = container.closest<HTMLElement>('#graph-canvas-container');
+    const root = closestComfyGraphContainer(container);
     for (const element of new Set([container, root])) {
       if (!element) continue;
       this.#hidden.add(element);

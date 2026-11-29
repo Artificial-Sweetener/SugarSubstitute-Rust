@@ -1,4 +1,4 @@
-protected_kinds = ["host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
+protected_kinds = ["host workflow persistence hook", "unresolved host prototype member", "host prototype member", "host graph container landmark", "host graph redraw", "host API event dispatcher", "host vendor chunk prefix", "host slot position", "host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -631,3 +631,80 @@ owner = "frontend/comfyui/ui/graph/ComfyWidgetChange.ts"
 dependencies = ["host widget change hook onWidgetChanged"]
 behavior = "Authoritative edits first call the widget's own callback and then notify the current node listener with its original receiver, widget name, new and prior values, and widget identity. Named field bindings retain the captured field name. Forwarded edits read the listener once, then read the settled forwarded value. Observers restore the captured hook only while their installed listener still owns it."
 fixtures = ["tests/comfy_contract/integration/host-members.live.ts::editing native dimensions notifies the owning widget and survives saving and reopening the workflow", "tests/surface/unit/prompt_widget_binding.test.ts::native edit notifications reread the listener after validation and close history on failure", "tests/surface/unit/prompt_widget_binding.test.ts::reports a value written in place of the edit by its own callbacks"]
+
+[[interaction]]
+name = "Construct dialog elements with the installed Comfy frontend"
+owner = "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts"
+dependencies = ["module, endpoint or setting /scripts/ui.js", "host module export /scripts/ui.js#$el"]
+behavior = "Use the installed element factory for dotted tag and class selectors, text and property objects, callbacks and ordered child elements. Each dialog retains its own markup, accessible names, button actions and lifetime. Preserve the host function's identity and overloads."
+fixtures = ["tests/settings/integration/ui_dialogs.test.ts::confirm dialog resolves true on confirm", "tests/settings/integration/ui_dialogs.test.ts::input modal resolves trimmed values and blocks invalid submit", "tests/settings/integration/host_modal_attributes.test.ts::explicit attributes identify the frontmost modal and its close action in the real host", "tests/comfy_contract/integration/workspace.live.ts::native dialog elements preserve confirmation appearance, text, focus and cancellation"]
+
+[[interaction]]
+name = "Locate native connection sockets for proximity links"
+owner = "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts"
+dependencies = ["host slot position getSlotPosition", "host slot position getConnectionPos"]
+behavior = "Prefer a finite point from getSlotPosition(slot, isInput). The older getConnectionPos(isInput, slot, buffer) writes to a shared two-coordinate buffer. Its finite contents take precedence over the return value, including previous coordinates if the method leaves the buffer untouched. On an exception, log the node, direction and slot and use the midpoint of the appropriate edge of the node bounds."
+fixtures = ["tests/graph/unit/native_cube_proximity_endpoint_source.test.ts::slot coordinates preserve legacy buffer precedence, exceptions and midpoint fallbacks", "tests/comfy_contract/integration/host-members.live.ts::native proximity sockets retain their graph coordinates through renderer transitions"]
+
+[[interaction]]
+name = "Recognize the installed Vue and PrimeVue vendor chunks"
+owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
+dependencies = ["host vendor chunk prefix vendor-vue-core-", "host vendor chunk prefix vendor-primevue-"]
+behavior = "Traversal gives both vendor filename hints the same priority, accepts embedded hints case-insensitively and uses its existing depth and URL tie-breakers. Acquiring a runtime requires a complete, case-sensitive vendor filename with a nonempty suffix and .js, optionally followed by the query. A priority hint alone never establishes an export."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes vendor hints without accepting incomplete or differently cased runtime names", "tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves the legacy direct-entry Nodes 2 runtime layout", "tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes semantic modules when the entry advertises more chunks than the fetch bound", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+
+[[interaction]]
+name = "Notify Comfy after clearing a Cube root"
+owner = "frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.ts"
+dependencies = ["host API event dispatcher dispatchCustomEvent"]
+behavior = "Read the dispatch hook once. Call it with the original API object as its receiver and graphCleared as its only argument. Missing or non-callable hooks produce the existing warning. Exceptions from a callable hook propagate."
+fixtures = ["tests/graph/unit/comfy_graph_clear_notifier.test.ts::dispatches the stable graph-cleared event when Comfy exposes it", "tests/graph/unit/comfy_graph_clear_notifier.test.ts::warns without failing when the host event boundary changes", "tests/comfy_contract/integration/host-members.live.ts::the Cube-root notifier delivers the graphCleared notification to native API subscribers"]
+
+[[interaction]]
+name = "Invalidate foreground and background on the live graph"
+owner = "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts"
+dependencies = ["host graph redraw setDirtyCanvas"]
+behavior = "A redraw calls the graph's current hook with the graph as receiver and both layers enabled. Features that permit detached graphs skip the redraw. A workflow history installation selects the graph hook only as a fallback to native canvas invalidation, checks its presence when installed and reads its current callable for every invocation. Preserve both caller flags and the existing error if the selected method disappears."
+fixtures = ["tests/comfy_contract/integration/authoring.live.ts::applying a Flavor updates the native widget, redraws both graph layers and survives reopening", "tests/surface/unit/native_cube_geometry_coordinator.test.ts::moves later native cards after mounted Vue geometry exceeds authored size", "tests/cube/integration/comfy_cube_history_adapter.test.ts::retains its selected redraw capability and rereads the hook on the original receiver", "tests/cube/integration/comfy_cube_history_adapter.test.ts::uses the graph boundary only for hosts without canvas history events"]
+
+[[interaction]]
+name = "Locate the native graph container and its pointer layer"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["host graph container landmark graph-canvas-container", "host selector or token .graph-canvas-container", "DOM selector declaration graph-canvas-container", "DOM selector declaration #graph-canvas-container", "DOM selector declaration .graph-canvas-container"]
+behavior = "The native ID identifies the document container for layout, clipping, chrome and theme lookup. Scoped searches use the nearest matching ID, including the supplied element. The proximity pointer listener uses the class in its own ancestry, then the immediate parent, then the canvas itself. Keep each style's full selector, cascade order, DOM root and fallback."
+fixtures = ["tests/graph/unit/comfy_graph_container.test.ts::resolves chrome only under the native container ID and attaches pointer events to the class or immediate parent", "tests/surface/unit/cube_editor_hud_positioner.test.ts::uses actual graph bounds when the breadcrumb is hidden and follows graph replacement", "tests/surface/unit/workflow_masonry_graph_visibility.test.ts::releases suppression on every retained allocation after host replacement", "tests/comfy_contract/integration/workspace.live.ts::output canvas stays flush with the graph panel through a resize and releases the viewport"]
+
+[[interaction]]
+name = "Preserve native group workflow serialization"
+owner = "frontend/comfyui/ui/graph/GroupMetadata.ts"
+dependencies = ["host prototype member LGraphGroup.serialize", "host prototype member LGraphGroup.configure"]
+behavior = "Invoke the original serializer with the group receiver and append SugarCubes metadata to that payload. With no serializer, start with the group ID. Call the original configure before restoring valid metadata. Install once per prototype and propagate native exceptions."
+fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/graph/unit/comfy_group_serialization.test.ts::native group serialization preserves the returned payload identity and configuration receives the original receiver and input", "tests/graph/unit/comfy_group_serialization.test.ts::groups without native hooks retain ID and metadata, and a native configure exception stops metadata replacement", "tests/comfy_contract/integration/prototypes.live.ts::group metadata round-trips through native configuration and reopening reconciles orphaned managed groups"]
+
+[[interaction]]
+name = "Render managed group title icons"
+owner = "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
+dependencies = ["host prototype member LGraphGroup.draw"]
+behavior = "Install when the host exposes a callable draw method. Unmanaged groups use native drawing. Managed groups draw the native shape with a temporarily blank title, restore the original descriptor, then paint the Cube icon before the title. Reinstallation updates the active renderer."
+fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/surface/integration/ui_overlay.test.ts::managed group draw places cube icon before current title without mutating title"]
+
+[[interaction]]
+name = "Paint overlays during the native canvas foreground pass"
+owner = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependencies = ["host prototype member LGraphCanvas.drawForeground"]
+behavior = "Retain the host canvas receiver and native drawing order. Install once on the prototype when available, preserve the instance callbacks used on older hosts and keep the ordinary connection drawing method intact."
+fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/frontend_core/integration/ui_hooks.test.ts::overlay hook leaves native connection drawing untouched"]
+
+[[interaction]]
+name = "Track native node collapse transitions"
+owner = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+dependencies = ["host prototype member LGraphNode.collapse"]
+behavior = "Retain the host method, receiver, arguments and return value. Observe the collapsed flag before and after the call, notify only for an actual transition and use the current manager after reinstallation."
+fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/frontend_core/integration/ui_hooks.test.ts::expanding a node clamps it after bounds settle"]
+
+[[interaction]]
+name = "Capture and restore native graph workflow callbacks"
+owner = "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts"
+dependencies = ["host workflow persistence hook onConfigure", "host workflow persistence hook onSerialize"]
+behavior = "Capture the graph callbacks before installing the native delegates. Cube configuration and legacy serialization restore a missing callback as null. The Overrides graph surface retains the exact prior serializer including undefined and non-callable values. Each consumer preserves its own invocation order, receiver and exception behavior. Restore a captured value only while its installed callback still owns that graph slot."
+fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::Plugin Mode saves Overrides placement without adding its presentation node to the workflow", "tests/cube/integration/legacy_cube_container_migration_adapter.test.ts::captures both previous graph hooks before installation and never restores over a replacement", "tests/cube/integration/legacy_cube_container_migration_adapter.test.ts::creates real Cube nodes and restores old boundary links as native links", "tests/relations/integration/plugin_override_graph_surface.test.ts::the graph placement hook restores raw prior values and preserves an independently replaced serializer", "tests/relations/integration/plugin_override_graph_surface.test.ts::serialization saves only graph placement and retains executable nodes and earlier hooks"]

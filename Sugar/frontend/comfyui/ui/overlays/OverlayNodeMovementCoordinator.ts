@@ -17,6 +17,7 @@
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
 
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
@@ -98,7 +99,7 @@ export class OverlayNodeMovementCoordinator {
       this.flushNodeMoves(graph);
       this.scheduleBoundsReconcile(graph);
       this.requestDirtyRefresh?.({ graph, reason: 'node-expand' });
-      graph?.setDirtyCanvas?.(true, true);
+      redrawAttachedComfyGraph(graph);
     }, 2);
   }
 

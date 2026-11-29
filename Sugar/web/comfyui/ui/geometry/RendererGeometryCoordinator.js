@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate live renderer measurement from immutable cube layout baselines. */
+import { redrawComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { applyMeasuredInstanceGeometry } from './ComfyInstanceGeometry.js';
 import { applyComfyNodeSize, hasMountedNodePresentation } from './ComfyNodeGeometry.js';
 import { collectLiveGeometryInstances } from './LiveCubeGeometryIndex.js';
@@ -157,7 +158,7 @@ export class RendererGeometryCoordinator {
         }
         if (!changed)
             return;
-        graph.setDirtyCanvas?.(true, true);
+        redrawComfyGraph(graph);
         this.adapter.getCanvas?.()?.setDirty?.(true, true);
         this.adapter.getConsole?.()?.debug?.('SugarCubes renderer geometry stabilized', {
             renderer,

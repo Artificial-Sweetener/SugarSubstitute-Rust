@@ -1,0 +1,35 @@
+[
+  {
+    "renderer": "Nodes 2.0",
+    "output": [
+      370,
+      112
+    ],
+    "input": [
+      480,
+      172
+    ]
+  },
+  {
+    "renderer": "Nodes 1.0",
+    "output": [
+      361,
+      114
+    ],
+    "input": [
+      490,
+      174
+    ]
+  },
+  {
+    "renderer": "Nodes 2.0 restored",
+    "output": [
+      370,
+      112
+    ],
+    "input": [
+      480,
+      172
+    ]
+  }
+]

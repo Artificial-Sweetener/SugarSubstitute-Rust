@@ -31,6 +31,31 @@ import {
 } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
 
 describe('Comfy runtime module discovery', () => {
+  test('prioritizes vendor hints without accepting incomplete or differently cased runtime names', async () => {
+    document.head.replaceChildren();
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'http://127.0.0.1:8188/assets/index-fixture.js';
+    document.head.append(script);
+    const names = [
+      'ordinary.js',
+      'a-vendor-primevue-wrong.js',
+      'VENDOR-VUE-CORE-wrong.js',
+      'vendor-vue-core-.js',
+      'vendor-vue-core-pass.js?rev=7',
+      'vendor-primevue-pass.js',
+    ];
+    const requests: string[] = [];
+    const result = await discoverComfySettingsRuntimeAssets(document, async (url) => {
+      requests.push(url);
+      return url === script.src ? names.map((name) => JSON.stringify('./' + name)).join(',') : '';
+    });
+    expect(result.vueRuntime).toBe(new URL('./vendor-vue-core-pass.js?rev=7', script.src).href);
+    expect(result.primeVueRuntime).toBe(new URL('./vendor-primevue-pass.js', script.src).href);
+    expect(requests).toContain(new URL('./a-vendor-primevue-wrong.js', script.src).href);
+    expect(requests).not.toContain(new URL('./ordinary.js', script.src).href);
+  });
+
   test('loads only the native slot capability and fails when its exported function is unavailable', async () => {
     document.head.replaceChildren();
     const entry = document.createElement('script');

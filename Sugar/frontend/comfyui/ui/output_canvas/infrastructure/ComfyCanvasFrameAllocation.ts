@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate the native graph viewport beneath chrome while retaining its mounted render layers. */
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { graphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 
 /**
@@ -61,7 +62,7 @@ export class ComfyCanvasFrameAllocation {
     const frame = root.parentElement;
     const splitter = panel.parentElement;
     if (
-      root.id !== 'graph-canvas-container' ||
+      root.id !== COMFY_GRAPH_CONTAINER.id ||
       !panel.matches('.graph-canvas-panel') ||
       !chrome?.contains(panel) ||
       !splitter ||

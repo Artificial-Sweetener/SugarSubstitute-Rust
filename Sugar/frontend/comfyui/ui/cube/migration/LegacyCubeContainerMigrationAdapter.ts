@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
 
+import {
+  captureCubeGraphConfigure,
+  captureCubeGraphSerialize,
+  type ComfyGraphPersistenceHooks,
+} from '../../graph/ComfyGraphPersistence.js';
 import { isRecord, type UnknownRecord, type Vec2 } from '../../types/common.js';
 import type { GraphId } from '../../types/graph.js';
 import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
@@ -70,10 +75,8 @@ interface NativeLinkNode {
   connect(outputSlot: number, targetNode: NativeLinkNode, inputSlot: number): unknown;
 }
 
-export interface LegacyCubeContainerMigrationGraph {
+export interface LegacyCubeContainerMigrationGraph extends ComfyGraphPersistenceHooks {
   subgraphs: Map<string, NativeCubeSubgraph>;
-  onConfigure?: ((data: UnknownRecord) => void) | null;
-  onSerialize?: ((data: UnknownRecord) => void) | null;
   add(node: CubeNode): void;
   getNodeById(id: GraphId): unknown;
 }
@@ -93,8 +96,8 @@ export class LegacyCubeContainerMigrationAdapter {
   readonly #nodes: CubeNodeCatalog;
   readonly #logger: Pick<Console, 'error' | 'warn'>;
   readonly #setDirtyCanvas: (foreground?: boolean, background?: boolean) => void;
-  readonly #previousConfigure: ((data: UnknownRecord) => void) | null;
-  readonly #previousSerialize: ((data: UnknownRecord) => void) | null;
+  readonly #configureBinding: ReturnType<typeof captureCubeGraphConfigure>;
+  readonly #serializeBinding: ReturnType<typeof captureCubeGraphSerialize>;
   readonly #configureHook: (data: UnknownRecord) => void;
   readonly #serializeHook: (data: UnknownRecord) => void;
 
@@ -105,28 +108,24 @@ export class LegacyCubeContainerMigrationAdapter {
     this.#nodes = options.nodes;
     this.#logger = options.logger;
     this.#setDirtyCanvas = options.setDirtyCanvas ?? (() => undefined);
-    this.#previousConfigure = options.graph.onConfigure ?? null;
-    this.#previousSerialize = options.graph.onSerialize ?? null;
+    this.#configureBinding = captureCubeGraphConfigure(options.graph);
+    this.#serializeBinding = captureCubeGraphSerialize(options.graph);
     this.#configureHook = (data) => {
-      this.#previousConfigure?.call(this.#graph, data);
+      this.#configureBinding.previous?.call(this.#graph, data);
       this.#restore(data);
     };
     this.#serializeHook = (data) => {
-      this.#previousSerialize?.call(this.#graph, data);
+      this.#serializeBinding.previous?.call(this.#graph, data);
       removeLegacyEnvelope(data);
     };
-    options.graph.onConfigure = this.#configureHook;
-    options.graph.onSerialize = this.#serializeHook;
+    this.#configureBinding.install(this.#configureHook);
+    this.#serializeBinding.install(this.#serializeHook);
   }
 
   /** Restore hooks without retaining an internal compatibility path. */
   dispose(): void {
-    if (this.#graph.onConfigure === this.#configureHook) {
-      this.#graph.onConfigure = this.#previousConfigure;
-    }
-    if (this.#graph.onSerialize === this.#serializeHook) {
-      this.#graph.onSerialize = this.#previousSerialize;
-    }
+    this.#configureBinding.restoreIfCurrent(this.#configureHook);
+    this.#serializeBinding.restoreIfCurrent(this.#serializeHook);
   }
 
   /** Convert one retired envelope and remove it from the configured workflow. */

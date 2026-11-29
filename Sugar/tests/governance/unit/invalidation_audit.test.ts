@@ -115,3 +115,26 @@ test('resolves imported landmark values and rejects dynamic or wildcard imports'
     ]);
   }
 });
+
+test('checks the actual selector in a frozen landmark table and rejects mutable, computed and wildcard surfaces', () => {
+  const consumer =
+    'import { scopes } from "./landmarks.js";class HostSurfaceObserver {constructor(root:Node,selector:string){}};' +
+    'new HostSurfaceObserver(document.body, `${scopes.graph}, .panel`);';
+  expect(
+    audit(
+      consumer,
+      false,
+      'const id="graph-canvas-container"; export const scopes=Object.freeze({graph:`#${id}`} as const);',
+    ),
+  ).toEqual([]);
+  for (const source of [
+    'export const scopes=Object.freeze({graph:"*"});',
+    'export const scopes={graph:".native"} as const;',
+    'export const scopes=Object.freeze({graph:location.hash as ".native"});',
+    'const fake={freeze: (x:unknown)=>({graph:"*"})}; export const scopes=fake.freeze({graph:".native"});',
+    'export const scopes=Object.freeze({graph:".native", ...JSON.parse(location.hash)});',
+  ])
+    expect(audit(consumer, false, source)).toEqual([
+      expect.objectContaining({ rule: 'UI_SURFACE_SCOPE' }),
+    ]);
+});

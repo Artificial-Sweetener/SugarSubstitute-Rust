@@ -183,6 +183,57 @@ function isDocumentRoot(node: ts.Expression, checker: ts.TypeChecker, seen: Set<
   return false;
 }
 
+function constantInitializer(
+  name: ts.Identifier,
+  checker: ts.TypeChecker,
+): ts.Expression | undefined {
+  const binding = checker.getSymbolAtLocation(name);
+  const symbol =
+    binding && (binding.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(binding) : binding);
+  const declaration = symbol?.valueDeclaration;
+  if (
+    declaration &&
+    ts.isVariableDeclaration(declaration) &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    declaration.parent.flags & ts.NodeFlags.Const
+  )
+    return declaration.initializer;
+}
+
+/** Read a named property from a frozen literal without trusting an asserted string type. */
+function frozenLandmark(
+  node: ts.PropertyAccessExpression,
+  checker: ts.TypeChecker,
+): ts.Expression | undefined {
+  if (!ts.isIdentifier(node.expression)) return;
+  const initial = constantInitializer(node.expression, checker);
+  if (
+    !initial ||
+    !ts.isCallExpression(initial) ||
+    !ts.isPropertyAccessExpression(initial.expression) ||
+    initial.expression.name.text !== 'freeze' ||
+    !initial.arguments[0]
+  )
+    return;
+  const signature = checker.getResolvedSignature(initial)?.declaration;
+  if (
+    !signature ||
+    !ts.isInterfaceDeclaration(signature.parent) ||
+    signature.parent.name.text !== 'ObjectConstructor' ||
+    !signature.getSourceFile().hasNoDefaultLib
+  )
+    return;
+  let value = initial.arguments[0];
+  while (ts.isParenthesizedExpression(value) || ts.isAsExpression(value)) value = value.expression;
+  if (!ts.isObjectLiteralExpression(value)) return;
+  let field: ts.Expression | undefined;
+  for (const property of value.properties) {
+    if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) return;
+    if (property.name.text === node.name.text) field = property.initializer;
+  }
+  return field;
+}
+
 /** Resolve declared selector constants without executing authored expressions. */
 function staticString(
   node: ts.Expression,
@@ -192,19 +243,11 @@ function staticString(
   if (seen.has(node)) return null;
   seen.add(node);
   if (ts.isStringLiteralLike(node)) return node.text;
-  if (ts.isIdentifier(node)) {
-    const symbol = checker.getSymbolAtLocation(node);
-    const declaration =
-      symbol &&
-      (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)
-        .valueDeclaration;
-    return declaration &&
-      ts.isVariableDeclaration(declaration) &&
-      ts.isVariableDeclarationList(declaration.parent) &&
-      declaration.parent.flags & ts.NodeFlags.Const &&
-      declaration.initializer
-      ? staticString(declaration.initializer, checker, seen)
-      : null;
+  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+    const initializer = ts.isIdentifier(node)
+      ? constantInitializer(node, checker)
+      : frozenLandmark(node, checker);
+    return initializer ? staticString(initializer, checker, seen) : null;
   }
   if (ts.isTemplateExpression(node)) {
     let value = node.head.text;

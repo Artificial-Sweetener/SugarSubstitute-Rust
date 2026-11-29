@@ -14,14 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Cube mutations to Comfy's authoritative workflow-history boundary. */
+import { captureComfyGraphRedraw } from '../graph/ComfyGraphRedraw.js';
+import { captureComfyHistoryMethod } from '../graph/ComfyHistoryMethod.js';
 /** Resolve one version-aware history adapter at the Comfy host boundary. */
 export function createComfyCubeHistoryAdapter(options) {
-    const canvasBefore = readMethod(options.canvas, 'emitBeforeChange');
-    const canvasAfter = readMethod(options.canvas, 'emitAfterChange');
-    const graphBefore = readMethod(options.graph, 'beforeChange');
-    const graphAfter = readMethod(options.graph, 'afterChange');
-    const canvasDirty = readMethod(options.canvas, 'setDirty');
-    const graphDirty = readMethod(options.graph, 'setDirtyCanvas');
+    const canvasBefore = captureComfyHistoryMethod(options.canvas, 'emitBeforeChange');
+    const canvasAfter = captureComfyHistoryMethod(options.canvas, 'emitAfterChange');
+    const graphBefore = captureComfyHistoryMethod(options.graph, 'beforeChange');
+    const graphAfter = captureComfyHistoryMethod(options.graph, 'afterChange');
+    const canvasDirty = captureComfyHistoryMethod(options.canvas, 'setDirty');
+    const graphDirty = captureComfyGraphRedraw(options.graph);
     const useCanvasTransactions = canvasBefore !== null && canvasAfter !== null;
     if (!useCanvasTransactions && (!graphBefore || !graphAfter)) {
         throw new TypeError('Comfy workflow history transaction methods are unavailable.');
@@ -54,17 +56,5 @@ export function createComfyCubeHistoryAdapter(options) {
                 graphDirty?.(foreground, background);
             }
         },
-    };
-}
-/** Retain the chosen host capability while following lifecycle-installed transaction hooks. */
-function readMethod(owner, name) {
-    const value = owner[name];
-    if (typeof value !== 'function')
-        return null;
-    return (...args) => {
-        const current = owner[name];
-        if (typeof current !== 'function')
-            throw new TypeError(`Comfy history method ${name} is unavailable.`);
-        return Reflect.apply(current, owner, args);
     };
 }

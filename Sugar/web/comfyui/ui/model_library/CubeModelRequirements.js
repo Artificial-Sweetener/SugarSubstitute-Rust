@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Assign portable Cube model policy through native identity and definition owners. */
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { isCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { writeCubeDefinitionIdentity } from '../cube/node/CubeDefinitionIdentityWriter.js';
@@ -37,5 +38,5 @@ export function assignCubeModelRequirement(app, binding, requirement) {
     identity.model_requirements = encodeModelRequirement(requirement);
     writeCubeDefinitionIdentity(nativeNodeSubgraph(owner), 'cube', identity);
     owner.graph?.afterChange?.();
-    owner.graph?.setDirtyCanvas?.(true, true);
+    redrawAttachedComfyGraph(owner.graph);
 }

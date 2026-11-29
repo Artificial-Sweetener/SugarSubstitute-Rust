@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replay host-facing registration and stylesheet matches on a deterministic native scene. */
-import { expect, test } from '../support/LiveComfy.js';
+import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import { loadWorkflow, setting } from '../support/NativeWorkflow.js';
 import type { Page } from '@playwright/test';
 
@@ -102,11 +102,7 @@ test('owned styles still match the native graph, Substitute frame and applicatio
     .click();
   await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
   const menu = page.getByRole('menu', { name: 'Application menu', exact: true });
-  await expect.soft(menu).toHaveScreenshot('application-menu.png', {
-    animations: 'disabled',
-    maxDiffPixelRatio: 0.003,
-    threshold: 0.15,
-  });
+  await expectAppearance(menu, 'application-menu');
   const bindings = await matchedRules(page);
   expect(bindings).toHaveProperty(['sugarcubes-accent-theme']);
   expect(bindings).toHaveProperty(['sugarcubes-substitute-frame']);

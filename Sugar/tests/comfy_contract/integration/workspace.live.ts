@@ -24,22 +24,78 @@ test('masonry finder reads native prompt values and restores its query after reo
   await command(page, 'SugarCubes.ToggleMasonry');
   const masonry = page.locator('.sugarcubes-workflow-masonry');
   await expect(masonry.locator('.cm-content')).toContainText('sunlit garden');
-  await page.keyboard.press('Control+f');
   const finder = page.getByLabel('Find in masonry');
-  await expect(finder).toBeVisible();
-  await page.keyboard.insertText('sunlit');
-  await expect(finder.getByRole('status')).toHaveText('1 of 1 matches');
-  await expectAppearance(finder, 'masonry-finder-match');
-  await page.keyboard.press('Escape');
-  await expect(finder).toBeHidden();
-  await page.keyboard.press('Control+f');
-  await expect(finder.getByRole('status')).toHaveText('1 of 1 matches');
+  let phase = 'opening the finder';
+  try {
+    await page.keyboard.press('Control+f');
+    await expect(finder).toBeVisible();
+    phase = 'typing sunlit';
+    await page.keyboard.insertText('sunlit');
+    await expect(finder.getByRole('status')).toHaveText('1 of 1 matches');
+    await expectAppearance(finder, 'masonry-finder-match');
+    phase = 'closing the finder';
+    await page.keyboard.press('Escape');
+    await expect(finder).toBeHidden();
+    phase = 'restoring the saved query';
+    await page.keyboard.press('Control+f');
+    await expect(finder.getByRole('status')).toHaveText('1 of 1 matches');
+  } finally {
+    const state = await page.evaluate(() => {
+      const finder = document.querySelector('[aria-label="Find in masonry"]');
+      const field = finder?.querySelector('[aria-label="Search masonry"]');
+      const focus = [];
+      let active = document.activeElement;
+      while (active) {
+        focus.push(
+          [active.localName, active.getAttribute('role'), active.getAttribute('aria-label')]
+            .filter(Boolean)
+            .join(' / '),
+        );
+        active = active.shadowRoot?.activeElement ?? null;
+      }
+      return {
+        mounted: !!finder,
+        hidden: finder?.hasAttribute('hidden'),
+        searchValue: field ? Reflect.get(field, 'value') : null,
+        status: finder?.querySelector('[role="status"]')?.textContent,
+        focus,
+        promptContainsQuery: document
+          .querySelector('.sugarcubes-workflow-masonry .cm-content')
+          ?.textContent?.includes('sunlit'),
+      };
+    });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ phase, ...state }),
+      contentType: 'application/json',
+    });
+  }
 });
 
 test('Substitute settings mounts inside the native dialog and releases it after search', async ({
   loaded: page,
 }) => {
   await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+  const focus = await page.evaluateHandle(() => {
+    const changes: string[] = [];
+    function describe(element: EventTarget | null): string {
+      if (!(element instanceof Element)) return 'none';
+      return [
+        element.localName,
+        element.getAttribute('role'),
+        element.getAttribute('aria-label'),
+        element.getAttribute('data-testid'),
+        element.closest('[role="dialog"]')?.getAttribute('data-testid'),
+      ]
+        .filter(Boolean)
+        .join(' / ');
+    }
+    const observe = (event: FocusEvent) => changes.push(describe(event.target));
+    document.addEventListener('focusin', observe, true);
+    return () => {
+      document.removeEventListener('focusin', observe, true);
+      return { activeElement: describe(document.activeElement), focusSequence: changes };
+    };
+  });
   await page
     .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
     .click();
@@ -48,6 +104,12 @@ test('Substitute settings mounts inside the native dialog and releases it after 
   const workspace = dialog.locator('.sc-sw[data-mode="frame"]');
   const search = workspace.getByRole('searchbox', { name: 'Search settings' });
   await expect.soft(search).toBeFocused();
+  const observedFocus = await focus.evaluate((finish) => finish());
+  await focus.dispose();
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observedFocus),
+    contentType: 'application/json',
+  });
   await expect(workspace.getByRole('navigation', { name: 'Settings pages' })).toBeVisible();
   await search.fill('compatibility fixture with no matching preference');
   await expect(workspace.getByText('No settings found')).toBeVisible();
@@ -65,10 +127,34 @@ test('output canvas stays flush with the graph panel through a resize and releas
   await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
   await loadWorkflow(page);
   await expect(page.locator('.lg-node[data-node-id="1"]')).toContainText('Compatibility swatch');
+  const graphLandmarks = await page.locator('#graph-canvas').evaluate((canvas) => {
+    const layout = document.getElementById('graph-canvas-container');
+    const pointer = canvas.closest('.graph-canvas-container');
+    return {
+      layoutElement: layout?.localName ?? null,
+      canvasIsDirectChild: !!layout && canvas.parentElement === layout,
+      pointerAncestor: pointer?.localName ?? null,
+    };
+  });
+  await test.info().attach('measured-graph-container', {
+    body: JSON.stringify(graphLandmarks),
+    contentType: 'application/json',
+  });
+  expect
+    .soft(graphLandmarks, 'Native graph containment for workspace CSS and pointer events')
+    .toEqual({
+      layoutElement: 'div',
+      canvasIsDirectChild: true,
+      pointerAncestor: 'div',
+    });
   await expect(pane).toBeAttached();
   await expect(pane).toHaveAttribute('hidden', '');
   await command(page, 'SugarCubes.ToggleOutputCanvas');
   await expect(pane).toBeVisible();
+  await expect(
+    pane.locator('.sc-output-announcement[role="status"]'),
+    'The output canvas must finish mounting its accessible announcement region before visual comparison',
+  ).toBeAttached();
   for (const width of [1440, 1190]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
@@ -116,4 +202,67 @@ test('Substitute console opens within the frame and releases its dock on close',
   await expectAppearance(page.locator('.sc-console__header'), 'console-header');
   await command(page, 'SugarCubes.ToggleConsole');
   await expect(page.locator('.sc-console')).toBeHidden();
+});
+
+test('native dialog elements preserve confirmation appearance, text, focus and cancellation', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  await expect(page.locator('.lg-node[data-node-id="1"]')).toBeVisible();
+  const state = await page.evaluateHandle(async () => {
+    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/ConfirmDialog.js';
+    const {
+      ConfirmDialog,
+    }: typeof import('../../../frontend/comfyui/ui/dialogs/ConfirmDialog.js') = await import(url);
+    const modal = new ConfirmDialog({
+      adapter: { getDocument: () => document, getWindow: () => window },
+    });
+    const options = {
+      title: 'Replace Cube',
+      message: ['A saved Cube already exists.', 'Replace the saved copy?'],
+      confirmLabel: 'Replace',
+      cancelLabel: 'Keep copy',
+    };
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Open compatibility confirmation';
+    Object.assign(trigger.style, {
+      position: 'fixed',
+      left: '8px',
+      top: '8px',
+      zIndex: '2147483647',
+    });
+    const state = { outcome: Promise.resolve(false), focusedOnOpen: false };
+    trigger.onclick = () => {
+      state.outcome = modal.open(options);
+      state.focusedOnOpen = document.activeElement === modal.elements.confirmButton;
+    };
+    document.body.append(trigger);
+    return state;
+  });
+  const trigger = page.getByRole('button', { name: 'Open compatibility confirmation' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Replace Cube' });
+  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  await expect(dialog.locator('.sugarcubes-confirm__message p')).toHaveText([
+    'A saved Cube already exists.',
+    'Replace the saved copy?',
+  ]);
+  const confirm = dialog.getByRole('button', { name: 'Replace', exact: true });
+  expect.soft(await state.evaluate(({ focusedOnOpen }) => focusedOnOpen)).toBe(true);
+  await expect.soft(confirm).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Keep copy' })).toBeVisible();
+  expect(await confirm.evaluate((button) => button.matches(':focus-visible'))).toBe(false);
+  await expectAppearance(dialog, 'native-confirm-dialog');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await state.evaluate(({ outcome }) => outcome)).toBe(false);
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
+  await expect(confirm).toBeFocused();
+  expect(await confirm.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
+  await expectAppearance(dialog, 'native-confirm-dialog-keyboard');
+  await confirm.click();
+  expect(await state.evaluate(({ outcome }) => outcome)).toBe(true);
+  await expect(dialog).toBeHidden();
+  await state.dispose();
 });

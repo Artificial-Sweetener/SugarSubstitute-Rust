@@ -45,8 +45,19 @@ def interaction_for_touch(
     entry: Touch, interactions: dict[str, OwnedInteraction]
 ) -> OwnedInteraction | None:
     """Trace native declarations and their typed consumers to the same owner."""
-    if entry.kind == "DOM lookup" and entry.declaration_owner:
-        literal = json.loads(entry.assumption)
+    if entry.native_dependency:
+        target = interactions.get(entry.native_dependency)
+        if target and target.owner == entry.path:
+            return target
+    if (
+        entry.kind in {"DOM lookup", "DOM probe", "native selector consumer"}
+        and entry.declaration_owner
+    ):
+        literal = (
+            json.loads(entry.assumption)
+            if entry.kind == "DOM lookup"
+            else entry.assumption.removeprefix("ID=")
+        )
         target = interactions.get(f"DOM selector declaration {literal}")
         if target and target.owner == entry.declaration_owner:
             return target
@@ -125,6 +136,24 @@ def new_unowned_contacts(
         for dependency in set(values) - set(previous.get(path, ()))
         if dependency.startswith(prefixes) and owners.get(dependency) != path
     }
+
+
+def unverified_contact_lines(
+    required: set[tuple[str, str]],
+    entries: Sequence[Touch],
+    interactions: dict[str, OwnedInteraction],
+) -> dict[tuple[str, str], int | None]:
+    """Require compiler evidence for every occurrence of a newly introduced file/dependency pair."""
+    observed: set[tuple[str, str]] = set()
+    unresolved: dict[tuple[str, str], int | None] = {}
+    for entry in entries:
+        key = (entry.path, f"{entry.kind} {entry.assumption}")
+        if key not in required:
+            continue
+        observed.add(key)
+        if interaction_for_touch(entry, interactions) is None:
+            unresolved.setdefault(key, entry.line)
+    return {**dict.fromkeys(required - observed), **unresolved}
 
 
 def verify_ownership(
@@ -275,17 +304,17 @@ def main() -> None:
         if missing:
             from .inventory import discover
 
-            lines = {
-                (item.path, f"{item.kind} {item.assumption}"): item.line
-                for item in reversed(discover())
-            }
-            raise SystemExit(
-                "New Comfy access needs an exclusive owner and behavior fixture:\n"
-                + "\n".join(
-                    f"{path}:{lines.get((path, dep), '?')}: {dep}"
-                    for path, dep in sorted(missing)
+            entries = discover()
+            interactions = verify_ownership(root / file, entries)
+            unresolved = unverified_contact_lines(missing, entries, interactions)
+            if unresolved:
+                raise SystemExit(
+                    "New Comfy access needs an exclusive owner and behavior fixture:\n"
+                    + "\n".join(
+                        f"{path}:{line or '?'}: {dep}"
+                        for (path, dep), line in sorted(unresolved.items())
+                    )
                 )
-            )
 
 
 if __name__ == "__main__":

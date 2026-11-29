@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
+import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -78,7 +79,7 @@ export function restoreNativeSeed(
   } finally {
     graph?.afterChange?.();
   }
-  graph?.setDirtyCanvas?.(true, true);
+  redrawAttachedComfyGraph(graph);
   refreshNativeNodeCards(document, { kind: 'nodes', nodes: [...new Set([node, owner.node])] });
 }
 

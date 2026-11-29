@@ -16,7 +16,7 @@
 /**
  * Own the SugarCubes dialog presentation layer in `frontend/comfyui/ui/dialogs/VersionDialog.js`.
  */
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 const CUBE_VERSION_PROMPT_KEY = 'sugarcubes.version_prompt.dismissed';
 /**
@@ -64,20 +64,22 @@ export class VersionDialog {
         if (this.isDismissed()) {
             return Promise.resolve(false);
         }
-        const intro = $el('p', 'We detected manual version edits. Suggested versions are shown below based on cube changes.');
-        const list = $el('ul');
+        const intro = createComfyDialogElement('p', 'We detected manual version edits. Suggested versions are shown below based on cube changes.');
+        const list = createComfyDialogElement('ul');
         suggestions.forEach((entry) => {
             const defaultAlias = entry?.default_alias || 'Unknown cube';
             const currentVersion = entry?.current_version || 'unknown';
             const suggested = entry?.suggested_version || 'unknown';
             const reason = entry?.reason || 'Update recommended';
-            const item = $el('li', `${defaultAlias}: ${currentVersion} -> ${suggested} (${reason})`);
+            const item = createComfyDialogElement('li', `${defaultAlias}: ${currentVersion} -> ${suggested} (${reason})`);
             list.appendChild(item);
         });
-        const dismissCheckbox = $el('input', { type: 'checkbox' });
-        const dismissLabel = $el('label.sugarcubes-version-dialog__dismiss', [
+        const dismissCheckbox = createComfyDialogElement('input', {
+            type: 'checkbox',
+        });
+        const dismissLabel = createComfyDialogElement('label.sugarcubes-version-dialog__dismiss', [
             dismissCheckbox,
-            $el('span', "Don't show again"),
+            createComfyDialogElement('span', "Don't show again"),
         ]);
         const promise = this.shell.open({
             title: 'Version suggestions',

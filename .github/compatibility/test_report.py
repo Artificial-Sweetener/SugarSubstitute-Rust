@@ -23,22 +23,86 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from presentation import (
+    appearance_differences,
+    presentation_differences,
+    presentation_owners,
+)
 from report import (
     Check,
     MARKER,
     live_fixture_results,
     member_measurements,
     observed_difference,
-    presentation_differences,
     publish,
     summarize,
 )
+from drill import inject_fault
 from releases import CORE, resolve
 from members import change_sites, changed_members
 
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_selector_repair_distinguishes_an_id_from_a_tag_and_ambiguous_owners(
+        self,
+    ) -> None:
+        rules = [
+            {
+                "name": "workspace",
+                "owner": "layout.ts",
+                "dependencies": [
+                    "DOM selector declaration main",
+                    "DOM selector declaration #main",
+                    "host selector or token .shared",
+                ],
+            },
+            {
+                "name": "menu",
+                "owner": "menu.ts",
+                "dependencies": ["host selector or token .shared"],
+            },
+        ]
+        mapped = presentation_owners(rules, {"layout.ts": ["DOM probe ID=main"]})
+        self.assertEqual(mapped, {"ID=main": rules[0], "#main": rules[0]})
+        mapped = presentation_owners(
+            rules, {"layout.ts": ["DOM probe main", "DOM probe ID=main"]}
+        )
+        self.assertEqual(
+            mapped, {"main": rules[0], "ID=main": rules[0], "#main": rules[0]}
+        )
+
+    def test_mounted_states_compare_browser_specific_appearance_after_a_dialog_opens(
+        self,
+    ) -> None:
+        """One browser can lose a native field or gain a style while the other browser stays unchanged."""
+        firefox = ("dialog returns to graph", "firefox", "dialog-keyboard")
+        chromium = (firefox[0], "chromium", firefox[2])
+        before = {
+            firefox: {'[role="searchbox"]': ["input"], "--p-color": ["red"]},
+            chromium: {},
+        }
+        after = {
+            firefox: {"--p-color": ["blue"], "ID=native.close": ["button"]},
+            chromium: {},
+        }
+        changes = appearance_differences(before, after, {"--p-color": ["theme.ts"]}, {})
+        self.assertEqual(
+            [(item["selector"], item["expected"], item["actual"]) for item in changes],
+            [
+                ("--p-color", ["red"], ["blue"]),
+                ("ID=native.close", [], ["button"]),
+                ('[role="searchbox"]', ["input"], []),
+            ],
+        )
+        self.assertTrue(
+            all(
+                item["state"] == firefox[2] and item["browser"] == "firefox"
+                for item in changes
+            )
+        )
+        self.assertEqual(changes[0]["sugarSources"], ["theme.ts"])
 
     def test_changed_interface_lists_only_exact_live_outcomes_for_the_recorded_browser(
         self,
@@ -63,6 +127,49 @@ class FailureEvidence(unittest.TestCase):
             live_fixture_results(fixtures, "firefox", baseline, candidate),
             [{"fixture": fixture, "control": "unmeasured", "candidate": "unmeasured"}],
         )
+
+    def test_pristine_prototype_change_identifies_the_hook_and_preserves_optional_absence(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after = (
+                root / "native-prototypes.json",
+                root / "native-prototypes-actual.json",
+            )
+            before.write_text(
+                json.dumps(
+                    {
+                        "LGraphGroup": {
+                            "draw": "own function writable configurable nonenumerable"
+                        },
+                        "LGraphCanvas": {"drawForeground": "absent member"},
+                    }
+                )
+            )
+            after.write_text(
+                json.dumps(
+                    {
+                        "LGraphGroup": {"draw": "absent member"},
+                        "LGraphCanvas": {"drawForeground": "absent member"},
+                    }
+                )
+            )
+            expression = "host prototype member LGraphGroup.draw"
+            [change] = changed_members(
+                before,
+                after,
+                {"group.ts": [expression]},
+                {("group.ts", expression): [52]},
+            )
+            self.assertEqual(change["member"], "LGraphGroup.draw")
+            self.assertTrue(change["control"])
+            self.assertFalse(change["candidate"])
+            self.assertEqual(change["candidateKind"], "absent member")
+            self.assertEqual(
+                change["consumers"],
+                [{"source": "group.ts", "expression": expression, "lines": [52]}],
+            )
 
     def test_backend_member_diff_uses_measured_control_even_when_both_checks_fail(
         self,
@@ -231,10 +338,75 @@ class FailureEvidence(unittest.TestCase):
                 ],
             )
 
+    def test_missing_frontend_export_names_only_its_consuming_binding(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            before, after = [
+                root / f"native-module-exports-{side}.json"
+                for side in ("expected", "actual")
+            ]
+            symbol = "/scripts/ui.js#$el"
+            expression = "host module export " + symbol
+            before.write_text(
+                json.dumps({symbol: "function", "/scripts/api.js#api": "object"})
+            )
+            after.write_text(
+                json.dumps({symbol: "missing export", "/scripts/api.js#api": "object"})
+            )
+            self.assertEqual(
+                changed_members(
+                    before,
+                    after,
+                    {
+                        "dialog.ts": [expression],
+                        "client.ts": ["host module export /scripts/api.js#api"],
+                    },
+                    {("dialog.ts", expression): [17]},
+                ),
+                [
+                    {
+                        "member": symbol,
+                        "control": True,
+                        "candidate": False,
+                        "controlKind": "function",
+                        "consumers": [
+                            {
+                                "source": "dialog.ts",
+                                "lines": [17],
+                                "expression": expression,
+                            }
+                        ],
+                    }
+                ],
+            )
+
+    def test_module_drill_removes_only_the_reviewed_export(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            shim = scripts / "ui.js"
+            shim.write_text(
+                "export const $el = factory;\nexport const ComfyDialog = dialog;\n"
+            )
+            broken, scenario, evidence = inject_fault(root, "module-export")
+            self.assertEqual(broken, "deliberate-missing-export")
+            self.assertIn("installed frontend modules", scenario)
+            self.assertIn("/scripts/ui.js#$el", evidence)
+            self.assertEqual(
+                shim.read_text(),
+                "const $el = factory;\nexport const ComfyDialog = dialog;\n",
+            )
+            with self.assertRaisesRegex(ValueError, "single"):
+                inject_fault(root, "module-export")
+
     def test_native_members_report_the_owner_specific_to_each_receiver(self) -> None:
         inventory = {
             "node.ts": ["host node attachment subgraph", "host node identity id"],
             "canvas.ts": ["host editor canvas subgraph"],
+            "connected-input.ts": ["typed host member ComfyInput.type"],
+            "group.ts": ["typed host member ComfyGroup.title"],
+            "api.ts": ["typed host member ComfyHostApi.fetchApi"],
             "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
             "link.ts": ["host link endpoint target_id"],
             "widget-list.ts": ["host node widget list widgets"],
@@ -264,6 +436,9 @@ class FailureEvidence(unittest.TestCase):
         for receiver, member, expected in (
             ("node", "subgraph", "node.ts"),
             ("canvas", "subgraph", "canvas.ts"),
+            ("input", "type", "connected-input.ts"),
+            ("group", "title", "group.ts"),
+            ("api", "fetchApi", "api.ts"),
             ("graph", "getLink", "graph.ts"),
             ("link", "target_id", "link.ts"),
             ("node", "widgets", "widget-list.ts"),
@@ -427,7 +602,7 @@ class Qualification(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            matrix = {"include": []}
+            matrix: dict[str, list[dict[str, str]]] = {"include": []}
             owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
             title = "live host members consumed by SugarCubes remain reachable on the representative graph"
             for lane, kind in (("control", "callable"), ("new", "object")):
@@ -483,6 +658,76 @@ class Qualification(unittest.TestCase):
             self.assertTrue(
                 any("cube_stack_preferences" in case for case in repair["fixtures"])
             )
+
+    def test_changed_graph_container_reports_its_declaration_and_missing_capture(
+        self,
+    ) -> None:
+        """Distinguish an altered rendered container from unavailable candidate evidence."""
+        owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+        key = "ID=graph-canvas-container"
+        title = "output canvas stays flush with the graph panel through a resize and releases the viewport"
+        state = {"scenario": title, "browser": "chromium", "state": "output-pane"}
+        matrix = {
+            "include": [
+                {"name": name, "core": name, "frontend": "test"}
+                for name in ("control", "next")
+            ]
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for lane in matrix["include"]:
+                directory = root / lane["name"]
+                (directory / "appearance").mkdir(parents=True)
+                (directory / "versions.json").write_text(json.dumps(lane))
+                (directory / "comfy.log").touch()
+                (directory / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                spec = {
+                    "title": title,
+                    "file": "workspace.live.ts",
+                    "line": 1,
+                    "tests": [
+                        {"projectName": "chromium", "results": [{"status": "passed"}]}
+                    ],
+                }
+                (directory / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+                value = "div" if lane["name"] == "control" else "section[role=region]"
+                (directory / "appearance/output.json").write_text(
+                    json.dumps({**state, "observed": {key: [value]}})
+                )
+            sites = [
+                {
+                    "path": owner,
+                    "kind": "DOM selector declaration",
+                    "assumption": "graph-canvas-container",
+                    "line": 21,
+                },
+                {"path": owner, "kind": "DOM probe", "assumption": key, "line": 28},
+            ]
+            (root / "control/touch-points.json").write_text(json.dumps(sites))
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and complete)
+            [change] = json.loads(
+                (root / "next/presentation-changes.json").read_bytes()
+            )
+            self.assertEqual(change["sugarLocations"], [owner + ":21", owner + ":28"])
+            self.assertEqual(change["expected"], ["div"])
+            self.assertEqual(change["actual"], ["section[role=region]"])
+            self.assertEqual(change["repair"]["owner"], owner)
+            self.assertIn("native ID identifies", change["repair"]["behavior"])
+            self.assertTrue(
+                any(
+                    "comfy_graph_container.test.ts" in f
+                    for f in change["repair"]["fixtures"]
+                )
+            )
+            self.assertIn(owner + ":21", body)
+            (root / "next/appearance/output.json").unlink()
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and not complete)
+            self.assertIn("Missing mounted appearance measurement", body)
+            self.assertIn("output-pane", body)
 
     def test_scene_differences_require_matching_control_engines_and_passing_replay(
         self,
@@ -584,6 +829,32 @@ class Qualification(unittest.TestCase):
             record("control", "passed")
             record("new", "passed")
             self.assertEqual(summarize(matrix, root, "test-url")[1:], (False, True))
+            record("new", "failed")
+            record("newer", "failed", "Expected: 44px\nReceived: 61px")
+            additional = {**matrix["include"][1], "name": "newer"}
+            report, failed, complete = summarize(
+                {"include": [*matrix["include"], additional]}, root, "test-url"
+            )
+            self.assertTrue(failed and complete)
+            highlights = [
+                line
+                for line in report.splitlines()
+                if line.startswith("- **Substitute frame retains")
+            ]
+            self.assertEqual(len(highlights), 2)
+            self.assertTrue(
+                any(
+                    "new (chromium)" in row and "52px" in row and "newer" not in row
+                    for row in highlights
+                )
+            )
+            self.assertTrue(
+                any(
+                    "newer (chromium)" in row and "61px" in row and "52px" not in row
+                    for row in highlights
+                )
+            )
+            record("new", "passed")
             trace = root / "control/upstream.json"
             original = trace.read_text()
             sources = json.loads(original)

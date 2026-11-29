@@ -17,85 +17,10 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 
-import { LINKED_IMAGES_WORKFLOW, loadWorkflow } from '../support/NativeWorkflow.js';
+import { LINKED_IMAGES_WORKFLOW, loadWorkflow, setting } from '../support/NativeWorkflow.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
-interface MemberRequest {
-  owner: string;
-  key: string;
-}
-
-/** Group exact source expressions by the representative host object that supplies the member. */
-function requests(inventory: Record<string, string[]>): MemberRequest[] {
-  const members = new Map<string, MemberRequest>();
-  const classifiedOwners: Record<string, string> = {
-    'UI registry': 'ui',
-    'extension registry': 'app',
-    'workflow registry': 'extensionmanager',
-    'selected workflow': 'workflow',
-    'settings operation': 'settings',
-    'link endpoint': 'link',
-    'graph hook': 'graph',
-    'node identity': 'node',
-    'node class': 'node',
-    'node position': 'node',
-    'node size': 'node',
-    'node widget list': 'node',
-    'widget identity': 'widget',
-    'widget flag': 'widget',
-    'previous widget value': 'widget',
-    'widget change hook': 'node',
-    'node attachment': 'node',
-    'editor canvas': 'canvas',
-  };
-  const aliases: Record<string, string> = {
-    appref: 'app',
-    apprecord: 'app',
-    comfyapp: 'app',
-    graphcanvas: 'canvas',
-    workflowstore: 'workflow',
-    graph: 'graph',
-    canvas: 'canvas',
-    comfyapplication: 'app',
-    comfygraph: 'graph',
-    comfynode: 'node',
-    comfylink: 'link',
-    comfywidget: 'widget',
-    comfyoutput: 'output',
-    comfycanvas: 'canvas',
-    litegraphhost: 'litegraph',
-  };
-  for (const entries of Object.values(inventory)) {
-    for (const expression of entries) {
-      const classified =
-        /^host (extension registry|workflow registry|selected workflow|UI registry|settings operation|link endpoint|graph hook|node identity|node class|node position|node size|node widget list|widget identity|widget flag|previous widget value|widget change hook|node attachment|editor canvas) (\w+)$/.exec(
-          expression,
-        );
-      if (classified) {
-        const owner = classifiedOwners[classified[1]!]!;
-        const key = classified[2]!;
-        members.set(owner + '.' + key, { owner, key });
-        continue;
-      }
-      const match =
-        /^host member (?:this\.(?:#?options\.)?)?(app(?:Ref|Record)?|comfyApp|graph|canvas|graphCanvas|liteGraph|workflowStore|extensionManager|nodeData)\??\.([a-zA-Z_$][\w$]*)$/i.exec(
-          expression,
-        );
-      const typed = /^typed host member (\w+)\.(\w+)$/.exec(expression);
-      const privateAdapter = /^host adapter member (workflow|api|canvas|graph|app)\.([\w$]+)$/.exec(
-        expression,
-      );
-      const access = typed ?? match ?? privateAdapter;
-      if (!access || (typed && !aliases[access[1]!.toLowerCase()])) continue;
-      const owner = aliases[access[1]!.toLowerCase()] ?? access[1]!.toLowerCase();
-      const key = access[2]!;
-      members.set(owner + '.' + key, { owner, key });
-    }
-  }
-  return [...members.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'en'))
-    .map(([, value]) => value);
-}
+import { nativeMemberRequests } from '../support/NativeMemberRequests.js';
 
 test('live host members consumed by SugarCubes remain reachable on the representative graph', async ({
   loaded: page,
@@ -106,16 +31,21 @@ test('live host members consumed by SugarCubes remain reachable on the represent
   const members = await page.evaluate(
     async ({ targets, workflow }) => {
       const { app } = await import('/scripts/app.js');
-      const host = app as typeof app & {
+      const host = app as unknown as {
         loadGraphData(value: unknown): Promise<void>;
-        graph: ComfyGraph;
+        graph: ComfyGraph & { getNodeById(id: number): ComfyNode | null };
       };
       await host.loadGraphData(workflow);
       const link = host.graph.getLink?.(1);
       const manager: unknown = Reflect.get(app, 'extensionManager');
       const node = window.LiteGraph?.createNode('EmptyImage');
       const ui: unknown = Reflect.get(app, 'ui');
+      const graphHelpers = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
+      const { getGraphGroups }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+        await import(graphHelpers);
       const objects: Record<string, unknown> = {
+        group: getGraphGroups(host.graph).find((group) => group.title === 'SugarCubes slot group'),
+        input: host.graph.getNodeById(2)?.inputs?.[0],
         app,
         ui,
         settings: ui && typeof ui === 'object' ? Reflect.get(ui, 'settings') : null,
@@ -146,6 +76,8 @@ test('live host members consumed by SugarCubes remain reachable on the represent
         }
       }
       for (const { owner, key } of targets) {
+        if (!Object.hasOwn(objects, owner))
+          throw new Error('Missing installed sample for ' + owner + '.' + key);
         const host = objects[owner];
         if (!host || (typeof host !== 'object' && typeof host !== 'function') || !(key in host))
           continue;
@@ -153,11 +85,31 @@ test('live host members consumed by SugarCubes remain reachable on the represent
       }
       return result;
     },
-    { targets: requests(inventory), workflow: LINKED_IMAGES_WORKFLOW },
+    {
+      targets: nativeMemberRequests(inventory),
+      workflow: {
+        ...LINKED_IMAGES_WORKFLOW,
+        groups: [
+          { id: 7, title: 'SugarCubes slot group', bounding: [50, 50, 640, 300], flags: {} },
+        ],
+      },
+    },
   );
   expect
     .soft(Object.keys(members))
-    .toEqual(expect.arrayContaining(['app', 'graph', 'canvas', 'node', 'widget', 'link']));
+    .toEqual(
+      expect.arrayContaining([
+        'app',
+        'graph',
+        'canvas',
+        'node',
+        'widget',
+        'input',
+        'output',
+        'group',
+        'link',
+      ]),
+    );
   expect(JSON.stringify(members, null, 2)).toMatchSnapshot('native-members.json');
 });
 
@@ -346,5 +298,88 @@ test('editing native dimensions notifies the owning widget and survives saving a
     captured: [64, 16],
     serialized: [64, 16],
     reopened: [64, 16],
+  });
+});
+
+test('native proximity sockets retain their graph coordinates through renderer transitions', async ({
+  loaded: page,
+}) => {
+  await page.evaluate(async (workflow) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as { loadGraphData(data: unknown): Promise<void> };
+    await host.loadGraphData(workflow);
+  }, LINKED_IMAGES_WORKFLOW);
+  const card = page.locator('.lg-node[data-node-id="2"]');
+  const measurements = [];
+  for (const nodes2 of [true, false, true]) {
+    await setting(page, 'Comfy.VueNodes.Enabled', nodes2);
+    if (nodes2) await expect(card).toBeVisible();
+    else await expect(card).toHaveCount(0);
+    measurements.push(
+      await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const path = '/extensions/SugarCubes/comfyui/ui/overlays/proximity/ComfyGraphGeometry.js';
+        const {
+          ComfyGraphGeometry,
+        }: typeof import('../../../frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.js') =
+          await import(path);
+        const graph = app.graph as unknown as { getNodeById(id: number): ComfyNode };
+        const source = graph.getNodeById(1);
+        const target = graph.getNodeById(2);
+        const geometry = new ComfyGraphGeometry(console);
+        return {
+          output: geometry.slotPosition(source, true, 0),
+          input: geometry.slotPosition(target, false, 0),
+        };
+      }),
+    );
+  }
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(measurements),
+    contentType: 'application/json',
+  });
+  const reference = measurements.map(({ input, output }, index) => ({
+    renderer: ['Nodes 2.0', 'Nodes 1.0', 'Nodes 2.0 restored'][index],
+    output: output.map((coordinate) => Math.round(coordinate * 10) / 10),
+    input: input.map((coordinate) => Math.round(coordinate * 10) / 10),
+  }));
+  expect(JSON.stringify(reference, null, 2)).toMatchSnapshot('native-proximity-sockets.json');
+});
+
+test('the Cube-root notifier delivers the graphCleared notification to native API subscribers', async ({
+  loaded: page,
+}) => {
+  const delivery = await page.evaluate(async () => {
+    const { api } = await import('/scripts/api.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/affordance/ComfyGraphClearNotifier.js';
+    const {
+      notifyComfyGraphCleared,
+    }: typeof import('../../../frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.js') =
+      await import(url);
+    if (!(api instanceof EventTarget)) throw new Error('Comfy API has no native event target');
+    const events: { type: string; fromApi: boolean; detail: unknown }[] = [];
+    const warnings: string[] = [];
+    const collect = (event: Event) => {
+      events.push({
+        type: event.type,
+        fromApi: event.target === api,
+        detail: event instanceof CustomEvent ? event.detail : undefined,
+      });
+    };
+    api.addEventListener('graphCleared', collect);
+    try {
+      notifyComfyGraphCleared(api, { warn: (message: string) => warnings.push(message) });
+    } finally {
+      api.removeEventListener('graphCleared', collect);
+    }
+    return { events, warnings };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(delivery),
+    contentType: 'application/json',
+  });
+  expect(delivery).toEqual({
+    events: [{ type: 'graphCleared', fromApi: true, detail: null }],
+    warnings: [],
   });
 });

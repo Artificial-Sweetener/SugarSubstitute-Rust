@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate two-phase restoration of persisted group-era Cube instances. */
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { mapLegacyCubeIdentity } from './LegacyCubeIdentityMapper.js';
 /** Own the lifecycle bridge between pre-configure extraction and post-configure restore. */
 export class LegacyCubeMigrationCoordinator {
@@ -61,7 +62,7 @@ export class LegacyCubeMigrationCoordinator {
         for (const warning of warnings)
             this.#logger.warn(`SugarCubes migration: ${warning}`);
         if (placedByKey.size > 0)
-            this.#graph.setDirtyCanvas?.(true, true);
+            redrawComfyGraph(this.#graph);
         return { migrated: placedByKey.size, connected, warnings };
     }
     /** Resolve and reconnect one former root/marker link through Cube parent slots. */

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Collect the persisted metadata required when saving a SugarCube. */
 
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import {
   DEFAULT_TARGET_MODEL,
   defaultSupportedModelsForTarget,
@@ -80,7 +80,9 @@ export class CubeAuthoringModal {
       normalizeDefaultAliasTitle(candidate?.defaultAlias?.split('/').pop()) || 'SugarCube';
     const initialTargetModel = normalizeTargetModel(candidate?.targetModel) || DEFAULT_TARGET_MODEL;
     let supportedModelsTouched = false;
-    const form = $el('form.sugarcubes-modal__form.sugarcubes-create-cube__form');
+    const form = createComfyDialogElement(
+      'form.sugarcubes-modal__form.sugarcubes-create-cube__form',
+    );
     const renderer =
       this.settingsSelectRenderer ?? new InstalledComfySettingsSelectRenderer(form.ownerDocument);
     const nameInput = this.createInput(initialName, 'Name');
@@ -126,7 +128,7 @@ export class CubeAuthoringModal {
       ...(onCreateDestination ? { onCreateDestination } : {}),
       onError: (message) => this.shell.setError(message),
     });
-    const descriptionInput = $el(
+    const descriptionInput = createComfyDialogElement(
       'textarea.p-inputtextarea.p-inputtext.p-component.sugarcubes-create-cube__description',
       {
         value: candidate?.description || '',
@@ -266,7 +268,7 @@ export class CubeAuthoringModal {
   }
 
   private createInput(value: string, placeholder: string): HTMLInputElement {
-    return $el('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
+    return createComfyDialogElement('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
       type: 'text',
       value,
       placeholder,
@@ -282,10 +284,10 @@ export class CubeAuthoringModal {
   }
 
   private field(label: string, input: HTMLElement, helperText = ''): HTMLElement {
-    return $el('label.sugarcubes-modal__field', [
-      $el('span.sugarcubes-modal__field-label', { textContent: label }),
+    return createComfyDialogElement('label.sugarcubes-modal__field', [
+      createComfyDialogElement('span.sugarcubes-modal__field-label', { textContent: label }),
       input,
-      $el('span.sugarcubes-modal__field-help', { textContent: helperText }),
+      createComfyDialogElement('span.sugarcubes-modal__field-help', { textContent: helperText }),
     ]);
   }
 
@@ -294,13 +296,13 @@ export class CubeAuthoringModal {
       (value): value is string => typeof value === 'string' && Boolean(value.trim()),
     );
     if (!messages.length) {
-      return $el('div.sugarcubes-create-cube__warnings', {
+      return createComfyDialogElement('div.sugarcubes-create-cube__warnings', {
         textContent: 'No blocking warnings detected.',
       });
     }
-    return $el(
+    return createComfyDialogElement(
       'ul.sugarcubes-create-cube__warnings',
-      messages.map((message) => $el('li', { textContent: message })),
+      messages.map((message) => createComfyDialogElement('li', { textContent: message })),
     );
   }
 }

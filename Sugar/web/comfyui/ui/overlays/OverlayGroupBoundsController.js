@@ -16,6 +16,7 @@
 /**
  * Own managed-group drag capture and canonical bounds commits.
  */
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { graphGroupCollection } from '../graph/GraphQuery.js';
 import { readGroupBounds } from '../graph/Bounds.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
@@ -237,7 +238,7 @@ export class OverlayGroupBoundsController {
         }
         this.options.scheduleBoundsReconcile(graph);
         this.requestDirtyRefresh?.({ graph, reason: 'group-move' });
-        graph?.setDirtyCanvas?.(true, true);
+        redrawAttachedComfyGraph(graph);
         const canvasRef = canvas || this.adapter?.getApp?.()?.canvas || null;
         canvasRef?.setDirty?.(true, true);
         return {

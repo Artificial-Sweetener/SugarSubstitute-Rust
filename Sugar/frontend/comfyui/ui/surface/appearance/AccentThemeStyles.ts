@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge one accepted accent palette into every SugarCubes-owned rendering surface. */
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { createAccentPalette } from './AccentPalette.js';
 import { fluentAccentColorTokens } from './FluentThemeRuntime.js';
@@ -22,8 +23,7 @@ import {
   SEARCH_MATCH_HIGHLIGHT,
 } from '../../search/presentation/SearchHighlightRanges.js';
 
-const scopes =
-  ':is(#graph-canvas-container, [data-sc-style-theme-root], [data-sc-style-surface], [data-sc-style-popup], [data-sc-floating-surface], [data-sc-modal-appearance], [data-sc-model-appearance], [id^="SugarCubes."], .sugarcubes-cube-face, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sc-overrides-toolbar, .sugarcubes-settings-row)';
+const scopes = `:is(${COMFY_GRAPH_CONTAINER.byId}, [data-sc-style-theme-root], [data-sc-style-surface], [data-sc-style-popup], [data-sc-floating-surface], [data-sc-modal-appearance], [data-sc-model-appearance], [id^="SugarCubes."], .sugarcubes-cube-face, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sc-overrides-toolbar, .sugarcubes-settings-row)`;
 
 /** Bridge the accepted accent into scoped provider tokens without overwriting unrelated host themes. */
 export function accentThemeCss(color: string, dark: boolean): string {

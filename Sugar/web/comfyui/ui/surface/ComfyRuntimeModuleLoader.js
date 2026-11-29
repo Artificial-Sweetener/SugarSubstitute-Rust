@@ -18,9 +18,7 @@ import { comfyVueComponent, matchesComfyPrimeComponent } from '../core/ComfyVueC
 import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
 import { isRecord } from '../types/common.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { discoverComfyFrontendModules, } from './ComfyFrontendModuleGraph.js';
-const VUE_RUNTIME_URL_PATTERN = /\/vendor-vue-core-[^/?]+\.js(?:\?.*)?$/;
-const PRIME_VUE_RUNTIME_URL_PATTERN = /\/vendor-primevue-[^/?]+\.js(?:\?.*)?$/;
+import { discoverComfyFrontendModules, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source);
@@ -54,7 +52,7 @@ export class NativeRendererCompatibilityError extends Error {
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
 export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
         { key: 'nodeData', matches: exposesNodeDataCapability },
         { key: 'slotLayout', required: false, matches: exposesSlotLayoutCapability },
         { key: 'graphView', matches: exposesNativeNodeComponent },
@@ -70,8 +68,8 @@ export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = 
 /** Discover Settings renderer assets independently of Nodes 2 internals. */
 export async function discoverComfySettingsRuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
-        { key: 'primeVue', matches: (module) => PRIME_VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
+        { key: 'primeVue', matches: (module) => isComfyVendorModule(module.url, 'primeVue') },
     ]);
     return {
         entry: discovery.entry,
@@ -239,7 +237,7 @@ async function loadPrivateNodeDataFunction(moduleUrl, fetchText, importModule) {
 /** Discover Vue alone so unrelated private capabilities cannot block component rendering. */
 async function discoverComfyVueRuntimeAsset(documentRef, fetchText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
     ]);
     return {
         entry: discovery.entry,

@@ -21,11 +21,12 @@
  * `.graph-canvas-panel` the graph's own toolbar lives in. It is the only child that contains the
  * graph canvas panel, and it may mount after the graph or be replaced while the page runs.
  */
+import { COMFY_GRAPH_CONTAINER } from './ComfyGraphContainer.js';
 /** The panel only ComfyUI's chrome layer holds. */
 const GRAPH_CANVAS_PANEL = '.graph-canvas-panel';
 /** Whether `element` is the chrome layer: a direct child of the graph container holding the panel. */
 export function isGraphChromeLayer(element) {
-    return (element.parentElement?.id === 'graph-canvas-container' &&
+    return (element.parentElement?.id === COMFY_GRAPH_CONTAINER.id &&
         element.querySelector(GRAPH_CANVAS_PANEL) !== null);
 }
 /** The chrome layer of the graph container `root`, when ComfyUI has mounted it. */

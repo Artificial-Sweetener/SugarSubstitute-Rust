@@ -109,13 +109,15 @@ jobs:
         id: runtime
         working-directory: Sugar
         run: python -m tools.compatibility.host --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence"
-      - name: Verify the incident lifecycle and deliberately broken frontend on the control
+      - name: Verify incident reporting for layout and missing frontend exports on the control
         id: drill
         if: always() && steps.install.outcome == 'success' && matrix.name == 'control' && github.event_name != 'schedule'
         run: |
           python -m unittest discover -s .github/compatibility -p "test_*.py"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python .github/compatibility/drill.py --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/drill"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --fault module-export --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/module-drill"
       - name: Record source locations, intent, local assertions and live contract ownership
         id: inventory
         if: always() && matrix.name == 'control'

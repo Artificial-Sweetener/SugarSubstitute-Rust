@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
@@ -126,7 +127,7 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
       );
       const mounted = [...pending.nodes].filter((node) => current.has(node));
       if (!mounted.length) return;
-      graph.setDirtyCanvas?.(true, true);
+      redrawComfyGraph(graph);
       refreshNativeNodeCards(this.document, { kind: 'nodes', nodes: mounted });
     });
   }

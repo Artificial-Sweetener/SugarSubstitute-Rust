@@ -18,6 +18,7 @@ import ts from 'typescript';
 import { resolve } from 'node:path';
 
 const labels = [
+  { path: '/frontend/comfyui/ui/core/ComfyGraphContainer.ts', kind: 'native selector consumer' },
   { path: '/frontend/comfyui/ui/core/ComfyStyleProperties.ts', kind: 'native CSS consumer' },
   { path: '/frontend/comfyui/ui/core/ComfyVueComponents.ts', kind: 'native component consumer' },
 ] as const;
@@ -37,10 +38,10 @@ export class NativeLabels {
         if (
           ts.isPropertyAssignment(node) &&
           ts.isIdentifier(node.name) &&
-          ts.isStringLiteral(node.initializer)
+          (owner.kind === 'native selector consumer' || ts.isStringLiteral(node.initializer))
         ) {
           this.#keys.add(node.name.text);
-          if (owner.kind === 'native component consumer')
+          if (owner.kind === 'native component consumer' && ts.isStringLiteral(node.initializer))
             this.#components.add(node.initializer.text);
         }
         ts.forEachChild(node, visit);
@@ -53,16 +54,15 @@ export class NativeLabels {
   member(checker: ts.TypeChecker, receiver: ts.Node, key: string) {
     if (!this.#keys.has(key)) return;
     const symbol = checker.getTypeAtLocation(receiver).getProperty(key);
-    const property = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-    if (
-      !property ||
-      !ts.isPropertyAssignment(property) ||
-      !ts.isStringLiteral(property.initializer)
-    )
-      return;
+    if (!symbol) return;
+    const property = symbol.valueDeclaration ?? symbol.declarations?.[0];
+    if (!property || !ts.isPropertyAssignment(property)) return;
     const file = resolve(property.getSourceFile().fileName).replaceAll('\\', '/');
     const owner = labels.find((label) => file.endsWith(label.path));
-    if (owner) return { kind: owner.kind, value: property.initializer.text };
+    if (!owner) return;
+    const type = checker.getTypeOfSymbolAtLocation(symbol, receiver);
+    if (type.isStringLiteral())
+      return { kind: owner.kind, value: type.value, declaration: property };
   }
 
   /** Match widget literals, including field selectors, and the established native tree labels. */

@@ -13,7 +13,7 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Prove that the real classifier reports a deliberately enlarged toolbar on a working host."""
+"""Prove the incident path for deliberate presentation and module-export regressions."""
 
 from __future__ import annotations
 
@@ -30,12 +30,48 @@ from report import summarize
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def inject_fault(frontend: Path, fault: str) -> tuple[str, str, tuple[str, ...]]:
+    """Apply one upstream-only change and name the live behavior and evidence it must produce."""
+    if fault == "module-export":
+        shim = frontend / "scripts/ui.js"
+        text = shim.read_text(encoding="utf-8")
+        original = "export const $el ="
+        if text.count(original) != 1:
+            raise ValueError(
+                "Expected the pinned frontend to expose a single $el export"
+            )
+        shim.write_text(text.replace(original, "const $el ="), encoding="utf-8")
+        return (
+            "deliberate-missing-export",
+            "installed frontend modules expose",
+            ("/scripts/ui.js#$el", "missing export", "ComfyDialogElement.ts"),
+        )
+    index = frontend / "index.html"
+    text = index.read_text(encoding="utf-8")
+    if "</head>" not in text:
+        raise ValueError(
+            "Cannot apply the simulated upstream stylesheet to this frontend"
+        )
+    index.write_text(
+        text.replace(
+            "</head>",
+            "<style>[data-sc-substitute-toolbar-line]{min-height:52px!important}</style></head>",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    return "deliberate-52px", "44px toolbar", ("44px", "52px")
+
+
 def main() -> int:
-    """Serve the same installed UI twice, changing only the candidate's toolbar CSS."""
+    """Compare the working installed host with a disposable frontend containing one injected fault."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--comfy", type=Path, required=True)
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--fault", choices=("toolbar", "module-export"), default="toolbar"
+    )
     args = parser.parse_args()
     evidence = args.output.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
@@ -50,26 +86,13 @@ def main() -> int:
         timeout=30,
     ).strip()
     with tempfile.TemporaryDirectory(
-        dir=evidence.parent, prefix="toolbar-drill-"
+        dir=evidence.parent, prefix="frontend-drill-"
     ) as temp:
         frontend = Path(temp) / "frontend"
         shutil.copytree(Path(static) / "static", frontend)
-        index = frontend / "index.html"
-        original = index.read_text(encoding="utf-8")
-        if "</head>" not in original:
-            raise ValueError(
-                "Cannot apply the simulated upstream stylesheet to this frontend"
-            )
-        index.write_text(
-            original.replace(
-                "</head>",
-                "<style>[data-sc-substitute-toolbar-line]{min-height:52px!important}</style></head>",
-                1,
-            ),
-            encoding="utf-8",
-        )
+        broken, scenario, expected = inject_fault(frontend, args.fault)
         matrix = []
-        for name in ["control", "deliberate-52px"]:
+        for name in ["control", broken]:
             target = evidence / name
             override = ["--frontend-root", str(frontend)] if name != "control" else []
             run = subprocess.run(
@@ -88,7 +111,7 @@ def main() -> int:
                     "--project",
                     "chromium",
                     "--grep",
-                    "44px toolbar",
+                    scenario,
                 ],
                 cwd=ROOT / "Sugar",
                 check=False,
@@ -102,19 +125,46 @@ def main() -> int:
                 raise RuntimeError(
                     f"Unexpected {name} exit {run.returncode}; inspect {target}"
                 )
+    if args.fault == "module-export":
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "tools.compatibility.inventory",
+                "--output",
+                str(evidence / "control/touch-points.json"),
+            ],
+            cwd=ROOT / "Sugar",
+            check=True,
+        )
     body, failed, complete = summarize({"include": matrix}, evidence, evidence.as_uri())
     (evidence / "alert.md").write_text(body, encoding="utf-8")
     if not (
         complete
         and failed
         and "New divergence" in body
-        and "52px" in body
-        and "44px" in body
+        and all(detail in body for detail in expected)
     ):
         raise RuntimeError(
-            "The alert did not identify the specific injected geometry change"
+            f"The alert did not identify the injected {args.fault} change: {expected}"
         )
-    print(f"Confirmed 44px control and 52px candidate: {evidence / 'alert.md'}")
+    if args.fault == "module-export":
+        changes = json.loads(
+            (evidence / broken / "native-member-changes.json").read_bytes()
+        )["chromium"]
+        binding = next(row for row in changes if row["member"] == "/scripts/ui.js#$el")
+        if (
+            binding["candidate"]
+            or binding.get("controlKind") != "function"
+            or not any(
+                site["source"].endswith("/ComfyDialogElement.ts") and site["lines"]
+                for site in binding["consumers"]
+            )
+            or not binding.get("repairs")
+            or "### Historical behavior and repair fixtures" in body
+        ):
+            raise RuntimeError("The missing export has no precise repair evidence")
+    print(f"Confirmed {args.fault} incident: {evidence / 'alert.md'}")
     return 0
 
 

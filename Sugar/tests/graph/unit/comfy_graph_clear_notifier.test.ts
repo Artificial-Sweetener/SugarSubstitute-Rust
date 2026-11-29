@@ -21,7 +21,11 @@ import { notifyComfyGraphCleared } from '../../../frontend/comfyui/ui/affordance
 test('dispatches the stable graph-cleared event when Comfy exposes it', () => {
   const dispatchCustomEvent = jest.fn();
   const logger = { warn: jest.fn() };
-  notifyComfyGraphCleared({ dispatchCustomEvent }, logger);
+  const getter = jest.fn(() => dispatchCustomEvent);
+  const api = Object.defineProperty({}, 'dispatchCustomEvent', { get: getter });
+  notifyComfyGraphCleared(api, logger);
+  expect(getter).toHaveBeenCalledTimes(1);
+  expect(dispatchCustomEvent.mock.contexts).toEqual([api]);
   expect(dispatchCustomEvent).toHaveBeenCalledWith('graphCleared');
   expect(logger.warn).not.toHaveBeenCalled();
 });
@@ -32,4 +36,14 @@ test('warns without failing when the host event boundary changes', () => {
   expect(logger.warn).toHaveBeenCalledWith(
     'SugarCubes: Comfy graph-cleared event integration is unavailable.',
   );
+});
+
+test('preserves exceptions from native notification after obtaining the hook', () => {
+  const error = new Error('native dispatch failed');
+  const dispatchCustomEvent = jest.fn(() => {
+    throw error;
+  });
+  const logger = { warn: jest.fn() };
+  expect(() => notifyComfyGraphCleared({ dispatchCustomEvent }, logger)).toThrow(error);
+  expect(logger.warn).not.toHaveBeenCalled();
 });

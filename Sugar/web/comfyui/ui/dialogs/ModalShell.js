@@ -16,7 +16,7 @@
 /**
  * Own the shared SugarCubes modal shell in `frontend/comfyui/ui/dialogs/ModalShell.js`.
  */
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { injectDialogStyles } from './DialogStyles.js';
 import { ModalAppearance } from './ModalAppearance.js';
 import { ModalDismissal } from './ModalDismissal.js';
@@ -65,7 +65,7 @@ export class ModalShell {
             return;
         }
         injectDialogStyles(this.documentRef);
-        const overlay = $el('div.sugarcubes-modal-overlay');
+        const overlay = createComfyDialogElement('div.sugarcubes-modal-overlay');
         if (this.variantClassName) {
             overlay.classList.add(this.variantClassName);
         }
@@ -77,32 +77,38 @@ export class ModalShell {
         }
         if (this.size === 'full-window')
             dialogClassNames.push('sugarcubes-modal--full-window');
-        const dialog = $el('div', { className: dialogClassNames.join(' ') });
+        const dialog = createComfyDialogElement('div', { className: dialogClassNames.join(' ') });
         dialog.setAttribute('role', 'dialog');
         dialog.setAttribute('aria-modal', 'true');
-        const titleEl = $el('span.p-dialog-title');
-        const closeButton = $el('button.p-button.p-component.sugarcubes-modal__close', {
+        const titleEl = createComfyDialogElement('span.p-dialog-title');
+        const closeButton = createComfyDialogElement('button.p-button.p-component.sugarcubes-modal__close', {
             type: 'button',
             title: 'Close',
         });
         closeButton.setAttribute('aria-label', 'Close dialog');
-        const header = $el('div.p-dialog-header', [titleEl, closeButton]);
-        const descriptionEl = $el('div.sugarcubes-modal__description');
-        const content = $el('div.p-dialog-content');
-        const errorEl = $el('div.sugarcubes-modal__error');
+        const header = createComfyDialogElement('div.p-dialog-header', [titleEl, closeButton]);
+        const descriptionEl = createComfyDialogElement('div.sugarcubes-modal__description');
+        const content = createComfyDialogElement('div.p-dialog-content');
+        const errorEl = createComfyDialogElement('div.sugarcubes-modal__error');
         errorEl.setAttribute('role', 'alert');
         errorEl.setAttribute('aria-live', 'polite');
-        const footerMeta = $el('div.sugarcubes-modal__footer-meta');
-        const cancelButton = $el('button.p-button.p-component.p-button-text.p-button-secondary', {
+        const footerMeta = createComfyDialogElement('div.sugarcubes-modal__footer-meta');
+        const cancelButton = createComfyDialogElement('button.p-button.p-component.p-button-text.p-button-secondary', {
             type: 'button',
             textContent: 'Cancel',
         });
-        const confirmButton = $el('button.p-button.p-component', {
+        const confirmButton = createComfyDialogElement('button.p-button.p-component', {
             type: 'button',
             textContent: 'Confirm',
         });
-        const actions = $el('div.sugarcubes-modal__footer-actions', [cancelButton, confirmButton]);
-        const footer = $el('div.p-dialog-footer.sugarcubes-modal__footer', [footerMeta, actions]);
+        const actions = createComfyDialogElement('div.sugarcubes-modal__footer-actions', [
+            cancelButton,
+            confirmButton,
+        ]);
+        const footer = createComfyDialogElement('div.p-dialog-footer.sugarcubes-modal__footer', [
+            footerMeta,
+            actions,
+        ]);
         content.append(descriptionEl, errorEl);
         dialog.append(header, content, footer);
         overlay.appendChild(dialog);
@@ -250,7 +256,7 @@ export class ModalShell {
         const lines = (Array.isArray(description) ? description : [description])
             .map((value) => (typeof value === 'string' ? value : ''))
             .filter(Boolean);
-        const nodes = lines.map((value) => $el('p', { textContent: value }));
+        const nodes = lines.map((value) => createComfyDialogElement('p', { textContent: value }));
         this.elements.descriptionEl.replaceChildren(...nodes);
         this.elements.descriptionEl.style.display = nodes.length ? '' : 'none';
     }
@@ -262,7 +268,7 @@ export class ModalShell {
         const filtered = nodes.filter((entry) => Boolean(entry));
         const dynamicNodes = filtered.map((entry) => {
             if (typeof entry === 'string') {
-                return $el('p', { textContent: entry });
+                return createComfyDialogElement('p', { textContent: entry });
             }
             return entry;
         });

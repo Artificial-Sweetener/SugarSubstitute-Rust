@@ -13,6 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Style the negotiated native desktop frame. */
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 /**
  * Expose native Mica through the negotiated frame without changing browser presentation. The tab
  * bar and the canvas pane stay unwashed Mica; the selected tab and the override toolbar share the
@@ -27,8 +29,8 @@ export const desktopFrameCss = `
     --sc-substitute-toolbar-fill:var(--sc-desktop-chrome-wash); }
   :root[data-sc-desktop-frame-surface] :where(#graph-canvas,.sugarcubes-workflow-masonry__backdrop) {
     background:var(--sc-desktop-body-wash); }
-  :root[data-sc-desktop-frame-surface] #graph-canvas-container[data-sugarcubes-masonry='true'],
-  :root[data-sc-desktop-frame-surface] #graph-canvas-container[data-sugarcubes-masonry='true'] #graph-canvas {
+  :root[data-sc-desktop-frame-surface] ${COMFY_GRAPH_CONTAINER.byId}[data-sugarcubes-masonry='true'],
+  :root[data-sc-desktop-frame-surface] ${COMFY_GRAPH_CONTAINER.byId}[data-sugarcubes-masonry='true'] #graph-canvas {
     background:transparent; }
   :root[data-sc-desktop-frame-surface] .sugarcubes-workflow-masonry__backdrop {
     background:linear-gradient(to right,

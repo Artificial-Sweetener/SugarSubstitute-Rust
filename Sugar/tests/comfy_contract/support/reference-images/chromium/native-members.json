@@ -1,6 +1,10 @@
 {
   "api": {
     "addEventListener": "callable",
+    "apiKey": "undefined",
+    "authToken": "undefined",
+    "clientId": "string",
+    "dispatchCustomEvent": "callable",
     "fetchApi": "callable",
     "getRawLogs": "callable",
     "queuePrompt": "callable",
@@ -95,6 +99,22 @@
     "setDirtyCanvas": "callable",
     "subgraphs": "map",
     "unpackSubgraph": "callable"
+  },
+  "group": {
+    "_bounding": "buffer view",
+    "color": "undefined",
+    "flags": "object",
+    "font_size": "number",
+    "pos": "buffer view",
+    "size": "buffer view",
+    "title": "string"
+  },
+  "input": {
+    "label": "undefined",
+    "link": "number",
+    "name": "string",
+    "type": "string",
+    "widget": "undefined"
   },
   "link": {
     "id": "number",

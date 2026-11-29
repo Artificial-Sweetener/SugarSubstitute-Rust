@@ -126,7 +126,7 @@ SugarCubes uses 102 named Comfy, graph-renderer and PrimeVue CSS properties acro
 
 A before-and-after comparison resolved every changed reference in all 46 independently transpiled modules and compared the resulting syntax. All matched. Chromium and Firefox each produced byte-identical CSS for 16 style outputs from the original and refactored browser assets. All 44 focused assertions passed for accent selection, fallbacks, scope, host updates and Cube presentation. A change to the shared property owner selects the full host matrix and the historical appearance fixtures. [Accent host checks](../../Sugar/tests/surface/integration/accent_theme_host.test.ts) · [Historical fallbacks](../../Sugar/tests/surface/unit/cube_model_pill_appearance.test.ts) · [Selection checks](../../Sugar/tests/comfy_contract/integration/test_compatibility_impact.py)
 
-The full presentation replay on the pinned host produced the same 87 passing checks and one Firefox Settings focus failure in the original and the refactored build. Sixty-four pairs of recorded presentation scenes matched under the suite's comparison rules. The Firefox focus failure remains visible in the report.
+The full presentation replay on the pinned host produced the same 87 passing checks and one Firefox Settings focus failure in the original and the refactored build. Sixty-four pairs of recorded presentation scenes matched under the suite's comparison rules. The Firefox focus failure remains visible in the report. A later 100-check replay also produced 99 passes on both builds and the same Firefox failure. A focused original-build replay recorded focus entering the SugarCubes search box, moving back to a native combobox and ending on the document body. Chromium retained focus on the search box.
 
 ## Workflow services and selected tabs
 
@@ -139,3 +139,43 @@ On the pinned core and on 0.44.0, 0.45.0 and 0.46.0, both builds passed the inst
 ## Native Vue component identities
 
 The compiled inventory traced 29 native component names across 23 consumers. The four exports required by the widget loader, the seven components recognized by field layout, and the nested select used by the model picker have different roles. Static checks follow each imported name to its declaration and flag direct names in field selectors and Vue tree lookups. Public PrimeVue names take precedence over compiled names during export lookup. Widget exports test the compiled name first. Tree traversal validates and re-reads each name before testing membership. Both the original and the refactor passed the field-layout and volatile-name examples and all 15 module-loader tests. [Component interface](../../Sugar/frontend/comfyui/ui/core/ComfyVueComponents.ts) · [Native loader tests](../../Sugar/tests/surface/unit/comfy_runtime_module_loader.test.ts)
+
+Both builds passed all 12 installed component and renderer cases on the pinned host. On each of the three release frontends, the original and refactored builds exposed the existing projected-node loader and style transition failures. The native widget registry loaded on all three. In the first 0.46.0 run, Firefox on the original build timed out during browser setup before the widget registry assertion. The same frozen original passed that assertion on an isolated replay.
+
+## GIMP connection readiness
+
+Chromium and Firefox exercised the GIMP companion's Rust connection probe against the pinned core and ComfyUI 0.44.0, 0.45.0 and 0.46.0. Both builds passed all eight cases. The test opens the real loopback connection and independently measures the HTTP response and the types of its JSON fields. The source report identifies the `GET /system_stats` handler in ComfyUI and its three SugarCubes consumers. Local Rust fixtures reject an array in `system`, missing fields, invalid UTF-8, trailing data and a response body one byte over the 65,536-byte limit. [Connection fixtures](../../Sugar/tests/gimp/contract/companion_connection_test.rs) · [Installed connection test](../../Sugar/tests/comfy_contract/integration/host-storage.live.ts)
+
+## Widget edit notifications and saved values
+
+All 41 focused edit and notification tests and all 25 widget-storage tests passed on the original and the refactor. On the pinned core and on 0.44.0, 0.45.0 and 0.46.0, Chromium and Firefox each changed a native EmptyImage width from 32 to 64. The node received one notification for that widget with the previous and new values. Height stayed at 16, and both values survived serialization and reopening. All 16 paired browser outcomes matched across the edit and native-member checks, including the existing native-member failures on the three newer releases. [Installed edit scenario](../../Sugar/tests/comfy_contract/integration/host-members.live.ts) · [Widget storage cases](../../Sugar/tests/authoring/integration/workflow_widget_snapshot_capture.test.ts) · [Edit notification cases](../../Sugar/tests/surface/unit/prompt_widget_binding.test.ts)
+
+## Native input sockets and groups
+
+The graph member probe loads an EmptyImage linked to ImageInvert and a named group. The original pinned build supplied five observable input fields, seven group fields and three additional API fields in both browsers. The reference stores the types of the API fields. A shared receiver table links each measurement to source expressions on the same kind of object. A new typed receiver without an installed sample now fails the check with the source path and member. [Receiver table](../../Sugar/tests/comfy_contract/support/native-member-receivers.json) · [Browser reference](../../Sugar/tests/comfy_contract/support/reference-images/chromium/native-members.json)
+
+## Missing frontend export and dialog appearance
+
+Removing the `$el` export from the installed pinned frontend produced an incident even though SugarCubes could no longer initialize its dialogs. The unchanged frontend passed. The altered frontend reported `/scripts/ui.js#$el` as missing, identified the factory import at line 17 of its SugarCubes owner, and included its historical fixtures and expected behavior. Both arms used the same frozen SugarCubes production and test sources. The independent browser probe also passed on the unmodified original in Chromium and Firefox. [Incident drill](drill.py) · [Factory import](../../Sugar/frontend/comfyui/ui/dialogs/ComfyDialogElement.ts)
+
+The original pinned build supplied separate references for opening a confirmation dialog by pointer and keyboard. Both browsers verified the labels, paragraphs, button actions, initial focus, focus-visible state and focus after dismissal. The native connection-socket references also measured both ends of the link before and after switching graph renderers. [Dialog scenario](../../Sugar/tests/comfy_contract/integration/workspace.live.ts) · [Socket coordinates](../../Sugar/tests/comfy_contract/integration/host-members.live.ts)
+
+## Native graph-clear notification
+
+On the pinned original, Chromium and Firefox observed one synchronous `graphCleared` event on the installed API with null detail and no warning. The native member references gained a single callable, `dispatchCustomEvent`. Tests also cover a missing hook, native exceptions, the receiver and the number of getter reads. The browser test invokes the same notifier used after clearing a Cube. [Installed notifier check](../../Sugar/tests/comfy_contract/integration/host-members.live.ts) · [Historical dispatcher cases](../../Sugar/tests/graph/unit/comfy_graph_clear_notifier.test.ts)
+
+## Graph container and pointer layer
+
+The original production code and the graph-container owner passed the same 26 focused tests. A canvas inside an ID-only layout container and a separate class-only pointer ancestor exercises both lookup paths. Other cases cover the immediate-parent and detached-canvas fallbacks, replacing a graph and avoiding duplicate listeners. Chromium and Firefox produced byte-identical stylesheet text before and after the container migration for the desktop frame, Substitute frame, PhotoPro workspace, light and dark accents, output pane and masonry. After waiting for the mounted output pane announcement, both builds recorded identical output-pane selector and computed-property values separately in Chromium and Firefox on the pinned host. The source inventory resolves typed references to the issuing owner and rejects raw native names in TypeScript, styles and markup. [Graph container](../../Sugar/frontend/comfyui/ui/core/ComfyGraphContainer.ts) · [Historical behavior](../../Sugar/tests/graph/unit/comfy_graph_container.test.ts)
+
+## Graph redraw after applying a Flavor
+
+On the pinned build and ComfyUI 0.44.0, 0.45.0 and 0.46.0, both browsers observed the native graph redraw both layers after the widget changed from 32 to 80. Reopening the workflow retained 80. The graph-clear notification also passed throughout. The native member probe passed on the pinned build and failed on the three newer releases in both browsers. All 24 outcomes matched on the original and refactored production builds with identical suite and host revisions per pair. [Installed Flavor scenario](../../Sugar/tests/comfy_contract/integration/authoring.live.ts) · [Redraw owner](../../Sugar/frontend/comfyui/ui/graph/ComfyGraphRedraw.ts)
+
+## Native prototypes before extension startup
+
+The pinned original host exposes writable, configurable group configure, draw and serialize methods, and a node collapse method with the same descriptor. Its canvas prototype lacks drawForeground. Chromium and Firefox independently recorded those five results while SugarCubes imports were held at the browser request boundary. The inventory links each method to its installing module and historical fixtures. The probe compares the descriptors before the extension can replace them. [Native prototype probe](../../Sugar/tests/comfy_contract/integration/prototypes.live.ts) · [Firefox baseline](../../Sugar/tests/comfy_contract/support/reference-images/firefox/native-prototypes.json)
+
+## Full installed-host comparison
+
+On the pinned host the original production tree and the refactored production tree each passed 99 of the same 100 checks. Both failed the Firefox settings-focus assertion. On ComfyUI 0.45.0 and 0.46.0 each production build passed 64 of 100 checks per release. Within each release the same 36 browser and scenario pairs failed. These runs used the same suite digest and host revisions within each pair. The scoped graph-clear, redraw, graph-container and pristine-prototype checks above were qualified separately.

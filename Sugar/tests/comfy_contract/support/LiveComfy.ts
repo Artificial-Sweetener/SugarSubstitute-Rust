@@ -15,18 +15,52 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { observePresentation, presentationQueries } from './PresentationProbes.js';
 import path from 'node:path';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 
 /** Compare the mounted UI against its reviewed browser-specific image while retaining subsequent interaction evidence. */
-export async function expectAppearance(surface: Locator, name: string): Promise<void> {
+export async function expectAppearance(
+  surface: Locator,
+  name: string,
+  state = name,
+): Promise<void> {
   await expect.soft(surface).toHaveScreenshot(name + '.png', {
     animations: 'disabled',
     caret: 'hide',
     threshold: 0.15,
     maxDiffPixelRatio: 0.003,
   });
+  await recordAppearance(surface, name, state);
+}
+
+/** Record the same mounted surface as the golden image, including clipped legacy canvas captures. */
+export async function recordAppearance(
+  surface: Locator,
+  name: string,
+  state: string,
+): Promise<void> {
+  if (
+    process.env.SUGAR_COMPAT_MEASURE &&
+    (await surface.count()) === 1 &&
+    (await surface.isVisible())
+  ) {
+    const info = base.info();
+    const observed = await surface.evaluate(observePresentation, await presentationQueries());
+    const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'appearance');
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      path.join(directory, info.testId + '-' + encodeURIComponent(name) + '.json'),
+      JSON.stringify({
+        scenario: info.title,
+        browser: info.project.name,
+        state,
+        reference: name + '.png',
+        observed,
+      }),
+    );
+  }
 }
 
 /** Wait for Comfy to finish the installed extension's actual setup under the shared browser guard. */
@@ -40,72 +74,9 @@ export async function expectSugarLoaded(page: Page): Promise<void> {
 
 /** Measure the literal selectors and CSS variables consumed by the installed pack in each scene. */
 async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
-  const inventory = JSON.parse(
-    await readFile(new URL('./host-dependencies.json', import.meta.url), 'utf8'),
-  ) as Record<string, string[]>;
-  const owner = 'frontend/comfyui/ui/core/ComfyStyleProperties.ts';
-  const nativeProperties = inventory[owner]
-    ?.filter((entry) => entry.startsWith('CSS custom property '))
-    .map((entry) => entry.slice('CSS custom property '.length));
-  if (!nativeProperties?.length)
-    throw new Error(`Missing reviewed native CSS properties from ${owner}`);
-  const expressions = new Set<string>(nativeProperties);
-  for (const entries of Object.values(inventory)) {
-    for (const entry of entries) {
-      if (entry.startsWith('host selector or token ')) {
-        expressions.add(entry.slice('host selector or token '.length));
-      } else {
-        const literal = /^DOM lookup (?:'([^']+)'|"([^"]+)")$/.exec(entry);
-        if (literal) expressions.add((literal[1] ?? literal[2])!);
-      }
-    }
-  }
-  const observed = await page.evaluate(
-    (selectors) => {
-      const root = getComputedStyle(document.documentElement);
-      const surfaces: Record<string, CSSStyleDeclaration> = {};
-      for (const [name, target] of [
-        ['node 1', '.lg-node[data-node-id="1"]'],
-        ['graph canvas', '#graph-canvas'],
-        ['Substitute frame', 'header.sc-substitute-frame'],
-      ] as const) {
-        const element = document.querySelector(target);
-        if (element) surfaces[name] = getComputedStyle(element);
-      }
-      const result: Record<string, string[]> = {};
-      for (const selector of selectors) {
-        if (selector.startsWith('--')) {
-          const value = root.getPropertyValue(selector).trim();
-          const values = value ? [value] : [];
-          for (const [name, style] of Object.entries(surfaces)) {
-            const resolved = style.getPropertyValue(selector).trim();
-            if (resolved) values.push(name + ': ' + resolved);
-          }
-          if (values.length) result[selector] = values;
-        } else {
-          try {
-            const elements = [...document.querySelectorAll(selector)];
-            const byId = document.getElementById(selector);
-            if (byId) elements.push(byId);
-            if (elements.length)
-              result[selector] = [
-                ...new Set(
-                  elements.map(
-                    (el) =>
-                      el.localName +
-                      (el.hasAttribute('role') ? '[role=' + el.getAttribute('role') + ']' : ''),
-                  ),
-                ),
-              ].sort();
-          } catch (error) {
-            if (!(error instanceof DOMException) || error.name !== 'SyntaxError') throw error;
-          }
-        }
-      }
-      return result;
-    },
-    [...expressions].sort(),
-  );
+  const observed = await page
+    .locator(':root')
+    .evaluate(observePresentation, await presentationQueries());
   const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'presentation');
   await mkdir(directory, { recursive: true });
   await writeFile(

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share complete themed tokens at stable ancestors across native presentation moves. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 const THEME_ATTRIBUTE = 'data-sc-style-theme-root';
 const OWNED_SCOPE_SELECTOR =
   '.sc-overrides-toolbar, .sugarcubes-workflow-masonry, .sugarcubes-cube-face';
@@ -25,7 +26,7 @@ export class NativeThemeScopes {
   /** Keep graph and masonry under one token owner, with standalone owned surfaces as fallbacks. */
   retain(element: HTMLElement): void {
     const root =
-      element.closest<HTMLElement>('#graph-canvas-container') ??
+      closestComfyGraphContainer(element) ??
       element.closest<HTMLElement>(OWNED_SCOPE_SELECTOR) ??
       element;
     if (this.#roots.has(root)) return;

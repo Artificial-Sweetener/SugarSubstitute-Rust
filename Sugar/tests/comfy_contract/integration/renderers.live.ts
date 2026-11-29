@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
-import { test, expect } from '../support/LiveComfy.js';
+import { test, expect, expectAppearance, recordAppearance } from '../support/LiveComfy.js';
 import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
 import type { Locator } from '@playwright/test';
 
@@ -63,11 +63,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       await document.fonts.ready;
     });
     await expectAuthoredFields(card, style, 'before the native-card screenshot');
-    await expect.soft(card).toHaveScreenshot(style + '-native-card.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.003,
-      threshold: 0.15,
-    });
+    await expectAppearance(card, style + '-native-card', 'native-card');
     await setting(page, 'Comfy.VueNodes.Enabled', false);
     await expect(card).toHaveCount(0);
     const canvas = page.locator('#graph-canvas');
@@ -92,6 +88,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       maxDiffPixelRatio: 0.003,
       threshold: 0.15,
     });
+    await recordAppearance(canvas, style + '-legacy-card', 'legacy-card');
     await setting(page, 'Comfy.VueNodes.Enabled', true);
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-sc-style-node', '');

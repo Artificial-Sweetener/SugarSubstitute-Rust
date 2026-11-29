@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native component acquisition and the desktop's web-facing presentation contract. */
+import { readFile, writeFile } from 'node:fs/promises';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
 
@@ -26,16 +27,65 @@ test('projected cards can acquire the real native component and its matching Vue
       comfyNativeNodeAssets,
     }: { comfyNativeNodeAssets(document: Document): ComfyNativeNodeAssets } = await import(adapter);
     const assets = comfyNativeNodeAssets(document);
-    const [component, runtime] = await Promise.all([assets.component(), assets.runtime()]);
+    const [component, runtime] = await Promise.allSettled([assets.component(), assets.runtime()]);
+    const describeFailure = (reason: unknown): string =>
+      (reason instanceof Error ? reason.name + ': ' + reason.message : String(reason)).replaceAll(
+        location.origin,
+        '',
+      );
+    const entry = [
+      ...document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]'),
+    ].map((script) => new URL(script.src).pathname);
+    const fetchedModules = [
+      ...new Set(
+        performance
+          .getEntriesByType('resource')
+          .filter((resource) => (resource as PerformanceResourceTiming).initiatorType === 'fetch')
+          .map((resource) => new URL(resource.name, location.href))
+          .filter((url) => url.origin === location.origin && url.pathname.endsWith('.js'))
+          .map((url) => url.pathname),
+      ),
+    ];
     return {
-      component: component.__name ?? component.name,
-      render: typeof runtime.render,
-      extract: typeof runtime.extractVueNodeData,
-      layout: typeof runtime.requestSlotLayoutSync,
+      component:
+        component.status === 'fulfilled'
+          ? (component.value.__name ?? component.value.name)
+          : describeFailure(component.reason),
+      runtime:
+        runtime.status === 'fulfilled'
+          ? {
+              render: typeof runtime.value.render,
+              extract: typeof runtime.value.extractVueNodeData,
+              layout: typeof runtime.value.requestSlotLayoutSync,
+            }
+          : describeFailure(runtime.reason),
+      diagnostics: { entry, fetchedModules },
     };
   });
-  expect(capabilities).toEqual({
-    component: 'LGraphNode',
+  if (
+    capabilities.component !== 'LGraphNode' ||
+    typeof capabilities.runtime !== 'object' ||
+    Object.values(capabilities.runtime).some((kind) => kind !== 'function')
+  ) {
+    const evidence = test.info().outputPath('native-module-discovery.json');
+    await writeFile(evidence, JSON.stringify(capabilities.diagnostics, null, 2));
+    await test
+      .info()
+      .attach('native-module-discovery', { path: evidence, contentType: 'application/json' });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({
+        component: capabilities.component,
+        runtime: capabilities.runtime,
+        entry: capabilities.diagnostics.entry,
+        observedModuleFetches: capabilities.diagnostics.fetchedModules.length,
+      }),
+      contentType: 'application/json',
+    });
+  }
+  expect
+    .soft(capabilities.component, 'Projected card component from the installed GraphView')
+    .toBe('LGraphNode');
+  expect(capabilities.runtime, 'Installed Vue renderer, node extraction and layout').toEqual({
     render: 'function',
     extract: 'function',
     layout: 'function',
@@ -143,4 +193,59 @@ test('Cube picker opens the real catalog and cancels without editing the graph',
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   expect(await graph()).toEqual(previous);
+});
+
+test('installed frontend modules expose every runtime binding imported by SugarCubes', async ({
+  page,
+}) => {
+  const inventory: Record<string, string[]> = JSON.parse(
+    await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
+  );
+  const prefix = 'host module export ';
+  const bindings = [
+    ...new Set(
+      Object.values(inventory)
+        .flat()
+        .filter((entry) => entry.startsWith(prefix))
+        .map((entry) => entry.slice(prefix.length)),
+    ),
+  ].sort();
+  expect(bindings).toEqual(
+    expect.arrayContaining(['/scripts/app.js#app', '/scripts/api.js#api', '/scripts/ui.js#$el']),
+  );
+  // Comfy can serve the document before its module shims have been initialized.
+  await Promise.all([
+    page.waitForRequest((request) => {
+      const path = new URL(request.url()).pathname;
+      return path.startsWith('/extensions/SugarCubes/') && path.endsWith('.js');
+    }),
+    page.goto('/', { waitUntil: 'domcontentloaded' }),
+  ]);
+  const measured = await page.evaluate(async (bindings) => {
+    const result: Record<string, string> = {};
+    for (const binding of bindings) {
+      const index = binding.lastIndexOf('#');
+      const modulePath = binding.slice(0, index);
+      const name = binding.slice(index + 1);
+      try {
+        const exports: Record<string, unknown> = await import(modulePath);
+        result[binding] =
+          name === '*'
+            ? typeof exports
+            : Object.hasOwn(exports, name)
+              ? typeof exports[name]
+              : 'missing export';
+      } catch (error) {
+        const message = error instanceof Error ? error.name + ': ' + error.message : String(error);
+        result[binding] = message.replaceAll(location.origin, '');
+      }
+    }
+    return result;
+  }, bindings);
+  expect.soft(measured).toMatchObject({
+    '/scripts/api.js#api': 'object',
+    '/scripts/app.js#app': 'object',
+    '/scripts/ui.js#$el': 'function',
+  });
+  expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('native-module-exports.json');
 });

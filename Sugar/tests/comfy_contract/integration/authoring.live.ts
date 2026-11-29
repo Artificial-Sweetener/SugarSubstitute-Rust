@@ -19,11 +19,16 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import {
   command,
   importIntoBlank,
+  loadWorkflow,
   LINKED_IMAGES_WORKFLOW,
   setting,
 } from '../support/NativeWorkflow.js';
 import type { snapshotInstance } from '../../../frontend/comfyui/ui/graph/DirtySnapshotter.js';
-import type { ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
+import type {
+  ComfyCanvas,
+  ComfyGraph,
+  ComfyNode,
+} from '../../../frontend/comfyui/ui/types/graph.js';
 
 test('dirty snapshots preserve native link endpoints and distinguish edits from moving a whole Cube', async ({
   loaded: page,
@@ -188,4 +193,76 @@ test('invalid SugarScript returns a located diagnostic and leaves the live graph
     throw new Error('Malformed script was accepted');
   }, source);
   expect(unchanged.after).toEqual(unchanged.before);
+});
+
+test('applying a Flavor updates the native widget, redraws both graph layers and survives reopening', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const measured = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/flavors/FlavorGraphProjection.js';
+    const {
+      FlavorGraphProjection,
+    }: typeof import('../../../frontend/comfyui/ui/flavors/FlavorGraphProjection.js') =
+      await import(url);
+    const host = app as unknown as {
+      graph: ComfyGraph & {
+        getNodeById(id: number): ComfyNode;
+        serialize(): unknown;
+      };
+      canvas: ComfyCanvas;
+      loadGraphData(value: unknown): Promise<void>;
+    };
+    const graph = host.graph;
+    const width = () =>
+      host.graph.getNodeById(1).widgets?.find((widget) => widget.name === 'width')?.value;
+    const before = width();
+    const previous = graph.setDirtyCanvas;
+    if (!previous) throw new Error('The installed graph has no setDirtyCanvas hook');
+    const descriptor = Object.getOwnPropertyDescriptor(graph, 'setDirtyCanvas');
+    const redraws: unknown[] = [];
+    graph.setDirtyCanvas = function (foreground, background) {
+      redraws.push([this === graph, foreground, background, width()]);
+      return previous.call(this, foreground, background);
+    };
+    try {
+      new FlavorGraphProjection({ getApp: () => host }).applyValues(
+        graph,
+        {
+          nodes: [1],
+          surface: {
+            default_flavor_id: 'original',
+            controls: [
+              {
+                control_id: 'color.width',
+                symbol: 'color',
+                class_type: 'EmptyImage',
+                input_name: 'width',
+              },
+            ],
+          },
+        },
+        {
+          id: 'wide',
+          name: 'Wide',
+          scope: 'authored',
+          stale: false,
+          values: { 'color.width': 80 },
+        },
+      );
+    } finally {
+      if (descriptor) Object.defineProperty(graph, 'setDirtyCanvas', descriptor);
+      else delete graph.setDirtyCanvas;
+    }
+    const after = width();
+    await host.loadGraphData(graph.serialize());
+    return { before, after, reopened: width(), redraws };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect(measured).toMatchObject({ before: 32, after: 80, reopened: 80 });
+  expect(measured.redraws).toContainEqual([true, true, true, 80]);
 });

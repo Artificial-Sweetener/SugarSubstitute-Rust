@@ -17,6 +17,7 @@
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/ProximityOverlay.js`.
  */
 
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -351,7 +352,7 @@ export class ProximityOverlay {
     }
     const app = this.adapter?.getApp?.();
     app?.canvas?.setDirty?.(true, true);
-    app?.canvas?.graph?.setDirtyCanvas?.(true, true);
+    redrawAttachedComfyGraph(app?.canvas?.graph);
   }
 
   resetOverlayState(): void {

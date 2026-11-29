@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
@@ -123,7 +124,7 @@ export class WorkflowMasonryHostLifecycle {
       },
       getRenderer: options.getRenderer,
       createLinkMotion: (container) => {
-        const layer = container.closest<HTMLElement>('#graph-canvas-container') ?? container;
+        const layer = closestComfyGraphContainer(container) ?? container;
         const snapshot = captureMasonryLinkPaths(options.app?.canvas, layer);
         if (!snapshot) return null;
         try {

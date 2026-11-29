@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
@@ -66,7 +67,7 @@ export function workflowMasonryGraphCards(
   container: HTMLElement,
   sections: readonly WorkflowMasonrySection[],
 ): Map<string, HTMLElement> {
-  const root = container.closest<HTMLElement>('#graph-canvas-container') ?? container;
+  const root = closestComfyGraphContainer(container) ?? container;
   const roots = new Map(
     [
       ...root.querySelectorAll<HTMLElement>(
@@ -98,7 +99,7 @@ export function workflowMasonryGraphCards(
 
 /** Identify host graph layers shared by visual transitions and resting interaction suppression. */
 export function workflowMasonryGraphLayers(container: HTMLElement): HTMLElement[] {
-  const root = container.closest<HTMLElement>('#graph-canvas-container') ?? container;
+  const root = closestComfyGraphContainer(container) ?? container;
   return [...root.children].filter(
     (element): element is HTMLElement =>
       element instanceof HTMLElement && element.matches('#graph-canvas, .ph-no-capture, .isolate'),

@@ -76,4 +76,29 @@ describe('createComfyCubeHistoryAdapter', () => {
     expect(afterChange).toHaveBeenCalledTimes(1);
     expect(setDirtyCanvas).toHaveBeenCalledWith(false, true);
   });
+
+  test('retains its selected redraw capability and rereads the hook on the original receiver', () => {
+    const first = jest.fn();
+    const replacement = jest.fn();
+    let hook: unknown = first;
+    const getter = jest.fn(() => hook);
+    const graph = Object.defineProperty({ beforeChange() {}, afterChange() {} }, 'setDirtyCanvas', {
+      get: getter,
+    });
+    const canvas: { setDirty?: () => void } = {};
+    const history = createComfyCubeHistoryAdapter({ canvas, graph });
+    expect(getter).toHaveBeenCalledTimes(1);
+    hook = replacement;
+    canvas.setDirty = jest.fn();
+    history.setDirtyCanvas(false);
+    expect(getter).toHaveBeenCalledTimes(2);
+    expect(replacement.mock.contexts).toEqual([graph]);
+    expect(replacement).toHaveBeenCalledWith(false, undefined);
+    expect(first).not.toHaveBeenCalled();
+    expect(canvas.setDirty).not.toHaveBeenCalled();
+    hook = false;
+    expect(() => history.setDirtyCanvas()).toThrow(
+      'Comfy history method setDirtyCanvas is unavailable.',
+    );
+  });
 });
