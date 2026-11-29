@@ -94,6 +94,8 @@ _DOCUMENTED_METHODS = {
 
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
+    if entry.kind == "host server message sender" and entry.assumption == "send_sync":
+        return "Documented server message API. Check the event payload, delivery thread and subscription lifetime at the consuming feature. https://docs.comfy.org/development/comfyui-server/comms_messages"
     if documented_read(entry):
         return f"Direct read of documented frontend data {entry.plain_read}. {_FRONTEND_OBJECTS}"
     if entry.kind in {"product CSS custom property", "product theme role"}:

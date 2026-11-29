@@ -17,16 +17,67 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import sys
 from collections import defaultdict
 from importlib import import_module
-from types import CodeType
+from types import CodeType, SimpleNamespace
 from typing import Any
 
 from aiohttp import web
 
 NODE_CLASS_MAPPINGS: dict[str, type[object]] = {}
+
+
+def reserve_monitor(name: str) -> int:
+    """Reserve an available CPython monitoring tool in the disposable host interpreter."""
+    monitor = sys.monitoring
+    tool = next(
+        index for index in (3, 4, 2, 1, 0, 5) if monitor.get_tool(index) is None
+    )
+    monitor.use_tool_id(tool, name)
+    return tool
+
+
+def observe_startup(instance: Any) -> list[dict[str, object]]:
+    """Record the actual listening return and subsequent updater acknowledgement without replacing either callable."""
+    native = getattr(type(instance), "start_multi_address", None)
+    events: list[dict[str, object]] = []
+    if not inspect.iscoroutinefunction(native):
+        return events
+    start = native.__code__
+    monitor = sys.monitoring
+    tool = reserve_monitor("SugarCubes startup qualification")
+
+    def entered(code: CodeType, offset: int) -> None:
+        if code is start:
+            # Comfy has now imported its custom nodes in its own order.
+            for name, module in tuple(sys.modules.items()):
+                if name.endswith("sugarcubes.backend.self_update.service"):
+                    service = getattr(module, "SelfUpdateService", None)
+                    accept = getattr(service, "accept_backend_start", None)
+                    if inspect.isfunction(accept):
+                        monitor.set_local_events(
+                            tool, accept.__code__, monitor.events.PY_START
+                        )
+            return
+        events.append(
+            {
+                "event": "backend acknowledgement",
+                "nodesRegistered": sys._getframe(1).f_locals.get("nodes_registered"),
+            }
+        )
+
+    def returned(code: CodeType, offset: int, value: object) -> None:
+        events.append({"event": "native listening returned"})
+
+    monitor.register_callback(tool, monitor.events.PY_START, entered)
+    monitor.register_callback(tool, monitor.events.PY_RETURN, returned)
+    monitor.set_local_events(
+        tool, start, monitor.events.PY_START | monitor.events.PY_RETURN
+    )
+    return events
 
 
 class PackExecution:
@@ -42,10 +93,7 @@ class PackExecution:
         """Select only SugarCubes code objects for per-line events across host threads."""
         monitor = sys.monitoring
         if self.tool is None:
-            tool = next(
-                index for index in (3, 4, 2, 1, 0, 5) if monitor.get_tool(index) is None
-            )
-            monitor.use_tool_id(tool, "SugarCubes compatibility")
+            tool = reserve_monitor("SugarCubes compatibility")
             self.tool = tool
 
             def enter(code: CodeType, offset: int) -> object:
@@ -98,6 +146,26 @@ def member_kind(value: object) -> str:
     return "object"
 
 
+def startup_hook(instance: Any) -> dict[str, object]:
+    """Identify the native listening method and the pack observer attached during real startup."""
+    name = "start_multi_address"
+    native = getattr(type(instance), name, None)
+    active = getattr(instance, name, None)
+    try:
+        parameters = (
+            list(inspect.signature(native).parameters) if callable(native) else None
+        )
+    except (TypeError, ValueError):
+        parameters = None
+    return {
+        "nativeCoroutine": inspect.iscoroutinefunction(native),
+        "nativeParameters": parameters,
+        "installedCoroutine": inspect.iscoroutinefunction(active),
+        "observerModule": getattr(active, "__module__", None),
+        "observer": getattr(active, "__qualname__", None),
+    }
+
+
 def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
     """Snapshot actual registrations, native node contracts and queue collaborators."""
     routes = sorted(
@@ -132,6 +200,7 @@ def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
     return {
         "routes": routes,
         "nodeDefinitions": definitions,
+        "startupHook": startup_hook(instance),
         "members": {
             label: {
                 key: member_kind(member)
@@ -149,13 +218,33 @@ def install() -> None:
     """Register the isolated observer after the host has constructed its application."""
     server = getattr(sys.modules["server"], "PromptServer").instance
 
+    startup_events = observe_startup(server)
+
     async def read(request: web.Request) -> web.Response:
         """Resolve facts at request time, after the host has loaded all custom nodes."""
-        return web.json_response(
-            observe(server, getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS"))
-        )
+        facts = observe(server, getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS"))
+        return web.json_response({**facts, "startupEvents": startup_events})
 
     server.routes.get("/sugar-test-host/facts")(read)
+
+    async def publish_update_sample(request: web.Request) -> web.Response:
+        """Publish one isolated updater snapshot from a worker through the installed emitter."""
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
+        routes = import_module(".backend.self_update_routes", package)
+        state = import_module(".backend.self_update.update_state", package)
+        subscribers: list[Any] = []
+        source = SimpleNamespace(subscribe=subscribers.append)
+        routes.publish_self_update_events(server, SimpleNamespace(self_update=source))
+        if len(subscribers) != 1:
+            return web.json_response({"subscriptions": len(subscribers)}, status=503)
+        sample = state.UpdateSnapshot(
+            current_version="0.0.0", phase=state.UpdatePhase.IDLE, revision=2718
+        )
+        await asyncio.to_thread(subscribers[0], sample)
+        return web.json_response({"subscriptions": 1})
+
+    server.routes.post("/sugar-test-host/updater-sample")(publish_update_sample)
 
     async def schema_consumers(request: web.Request) -> web.Response:
         """Exercise both installed SugarCubes readers on fixed legacy and current Comfy image nodes."""

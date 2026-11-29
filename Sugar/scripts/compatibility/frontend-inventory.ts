@@ -337,8 +337,10 @@ for (const source of program.getSourceFiles()) {
         if (match[1]) record(node, 'ARIA landmark', match[1]);
       for (const property of literalStyleProperties(node, source))
         record(node, property.kind, property.name, undefined, property.position);
-      for (const atom of new Set(node.text.match(cssAtom)))
-        record(node, 'host selector or token', atom);
+      for (const atom of new Set(node.text.match(cssAtom))) {
+        if (!/^\[data-testid\s*(?:[~|^$*]?=)\s*["']?(?:sugarcubes-|sc-)/.test(atom))
+          record(node, 'host selector or token', atom);
+      }
     }
     if (ts.isCallExpression(node) && node.arguments[1]) {
       const declaration = checker.getResolvedSignature(node)?.declaration;

@@ -31,7 +31,12 @@ from sugarcubes.backend.pack_install.startup import run_startup_update
 from sugarcubes.nodes import NODE_CLASS_MAPPINGS
 from sugarcubes.backend.routes import build_route_handlers, register_routes
 from sugarcubes.backend.self_update import build_self_update_service
-from sugarcubes.backend.self_update_routes import SELF_UPDATE_EVENT
+from sugarcubes.backend.self_update.comfy_start import watch_comfy_start
+from sugarcubes.backend.self_update.update_state import UpdatePhase, UpdateSnapshot
+from sugarcubes.backend.self_update_routes import (
+    SELF_UPDATE_EVENT,
+    publish_self_update_events,
+)
 from tests.backend_api.support.backend_fixtures import (
     FakeRequest,
     InlineJobs,
@@ -304,3 +309,71 @@ def test_unobservable_start_is_confirmed_by_the_page_and_never_rolled_back(
         handlers.report_self_update_page_load(FakeRequest(body={"loaded": True}))
     )
     assert not journal.exists()
+
+
+def test_start_observer_preserves_native_arguments_result_and_failure_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed listen cannot acknowledge an update; success follows the completed native await."""
+    sentinel = object()
+    address = object()
+    callback = object()
+    events: list[object] = []
+
+    class Server:
+        fail = True
+
+        async def start_multi_address(
+            self, addresses: object, call_on_start: object = None, verbose: bool = True
+        ) -> object:
+            events.append((addresses, call_on_start, verbose))
+            await asyncio.sleep(0)
+            if self.fail:
+                raise OSError("listen failed")
+            events.append("listening")
+            return sentinel
+
+    server = Server()
+    node = type("ObservedNode", (), {})
+    monkeypatch.setitem(
+        sys.modules,
+        "nodes",
+        types.SimpleNamespace(NODE_CLASS_MAPPINGS={"Observed": node}),
+    )
+    assert watch_comfy_start(
+        server, expected_nodes={"Observed": node}, on_started=events.append
+    )
+    with pytest.raises(OSError, match="listen failed"):
+        asyncio.run(server.start_multi_address(address, callback, False))
+    server.fail = False
+    assert asyncio.run(server.start_multi_address(address, callback, False)) is sentinel
+    assert events == [
+        (address, callback, False),
+        (address, callback, False),
+        "listening",
+        True,
+    ]
+
+
+def test_updater_subscription_captures_the_available_sender_and_skips_unavailable_senders() -> (
+    None
+):
+    """Unchanged worker callbacks keep their installed sender even if the host later replaces it."""
+    listeners: list[Callable[[UpdateSnapshot], None]] = []
+    services: Any = types.SimpleNamespace(
+        self_update=types.SimpleNamespace(subscribe=listeners.append)
+    )
+    server = types.SimpleNamespace()
+    publish_self_update_events(server, services)
+    server.send_sync = 0
+    publish_self_update_events(server, services)
+    assert not listeners
+    messages: list[tuple[str, dict[str, Any]]] = []
+    server.send_sync = lambda name, body: messages.append((name, body))
+    publish_self_update_events(server, services)
+    del server.send_sync
+    assert len(listeners) == 1
+    listeners[0](UpdateSnapshot("1.0.0", UpdatePhase.IDLE, revision=42))
+    assert [(name, value["state"], value["revision"]) for name, value in messages] == [
+        (SELF_UPDATE_EVENT, "idle", 42)
+    ]

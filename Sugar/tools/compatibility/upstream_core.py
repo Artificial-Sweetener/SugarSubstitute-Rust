@@ -190,7 +190,13 @@ def python_definitions(
                 name = value.rsplit(" ", 1)[-1]
                 requested["folder_paths"].add(name)
                 consumers[f"folder_paths.{name}"].add(path)
-            elif value.startswith("host server resource "):
+            elif value.startswith(
+                (
+                    "host server resource ",
+                    "host server startup hook ",
+                    "host server message sender ",
+                )
+            ):
                 field = "PromptServer." + value.rsplit(" ", 1)[-1]
                 requested["server"].add(field)
                 consumers[f"server.{field}"].add(path)
@@ -287,7 +293,9 @@ def python_definitions(
                 "file": source.relative_to(core).as_posix(),
                 "line": node.lineno,
                 "sha256": hashlib.sha256(ast.dump(node).encode()).hexdigest(),
-                "sugarSources": sorted(consumers[f"{module}.{node.name}"]),
+                "sugarSources": sorted(
+                    consumers[qualified] | consumers[f"{module}.{node.name}"]
+                ),
             }
 
         if module == "folder_paths":
@@ -411,7 +419,10 @@ def python_definitions(
                 for method in function.body:
                     if (
                         isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
-                        and method.name in attributes
+                        and (
+                            method.name in attributes
+                            or f"{function.name}.{method.name}" in attributes
+                        )
                         and (
                             function.name
                             in {"PromptServer", "PromptQueue", "UserManager"}

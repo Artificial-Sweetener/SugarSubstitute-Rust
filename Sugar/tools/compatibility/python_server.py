@@ -98,6 +98,7 @@ _SERVER_ACCESSORS = {
     "optional_prompt_queue",
     "required_prompt_queue",
     "server_user_files",
+    "watch_comfy_start",
 }
 
 
@@ -131,7 +132,13 @@ def server_resource_contacts(
     path: str, tree: ast.Module, class_names: set[str]
 ) -> Iterator[Touch]:
     """Follow native instance and manager aliases and keep unrelated application attributes separate."""
-    modules = {"installed_runtime", "server_http", "server_queue", "user_files"}
+    modules = {
+        "installed_runtime",
+        "server_http",
+        "server_queue",
+        "user_files",
+        "comfy_start",
+    }
     imports: dict[str, str] = {}
     namespaces: set[str] = set()
     for declaration in ast.walk(tree):
@@ -180,10 +187,22 @@ def server_resource_contacts(
             ):
                 resources.pop(arg.arg, None)
                 annotation = ast.unparse(arg.annotation) if arg.annotation else ""
-                if arg.arg == "prompt_server" or annotation.split("[")[0] in {
-                    "NativeQueueServer",
-                    "PromptServerLike",
-                }:
+                if (
+                    arg.arg == "prompt_server"
+                    or (
+                        arg.arg == "server"
+                        and path
+                        in {
+                            "sugarcubes/backend/self_update/comfy_start.py",
+                            "sugarcubes/backend/self_update_routes.py",
+                        }
+                    )
+                    or annotation.split("[")[0]
+                    in {
+                        "NativeQueueServer",
+                        "PromptServerLike",
+                    }
+                ):
                     resources[arg.arg] = "server"
                 if annotation == "NativeUserFiles":
                     resources[arg.arg] = "user files"
@@ -243,7 +262,11 @@ def server_resource_contacts(
                 continue
             receiver, field = attribute
             role = origin(receiver)
-            if role == "server" and field in _SERVER_FIELDS:
+            if role == "server" and field == "start_multi_address":
+                yield Touch(path, node.lineno, "host server startup hook", field)
+            elif role == "server" and field == "send_sync":
+                yield Touch(path, node.lineno, "host server message sender", field)
+            elif role == "server" and field in _SERVER_FIELDS:
                 yield Touch(path, node.lineno, "host server resource", field)
             elif role == "user files" and field == "get_request_user_filepath":
                 yield Touch(path, node.lineno, "host user file operation", field)

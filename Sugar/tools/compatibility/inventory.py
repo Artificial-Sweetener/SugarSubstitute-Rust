@@ -187,14 +187,22 @@ def native_edges(path: str) -> list[Touch]:
                     Touch(path, line, "ARIA landmark", landmark[1], source.strip())
                 )
             for match in re.finditer(
-                r"(?:[.#](?:comfy|lg-|p-|graph-canvas|actionbar-container)[\w-]*|--(?:comfy|p-)[\w-]+)",
+                r"(?:[.#](?:comfy|lg-|p-|litegraph|litecontextmenu|graph-canvas|actionbar-container)[\w-]*|--(?:comfy|p-)[\w-]+|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\])",
                 source,
             ):
-                entries.append(
-                    Touch(
-                        path, line, "host selector or token", match[0], source.strip()
+                if not re.match(
+                    r"""^\[data-testid\s*[~|^$*]?=\s*["']?(?:sugarcubes-|sc-)""",
+                    match[0],
+                ):
+                    entries.append(
+                        Touch(
+                            path,
+                            line,
+                            "host selector or token",
+                            match[0],
+                            source.strip(),
+                        )
                     )
-                )
     return entries
 
 

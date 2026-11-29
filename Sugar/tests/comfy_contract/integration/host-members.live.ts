@@ -409,6 +409,7 @@ test('advanced field changes bracket each real edit on the attached graph and sk
       events.push(['refresh', node.showAdvanced === true]),
     );
     if (!control) throw new Error('The width field must expose advanced disclosure');
+    const initial = control.shown();
     const restore: (() => void)[] = [];
     try {
       for (const key of ['beforeChange', 'afterChange'] as const) {
@@ -429,23 +430,31 @@ test('advanced field changes bracket each real edit on the attached graph and sk
           else Reflect.deleteProperty(graph, key);
         });
       }
-      control.setShown(true);
-      control.setShown(true);
-      control.setShown(false);
-      return events;
+      control.setShown(!initial);
+      control.setShown(!initial);
+      control.setShown(initial);
+      return { initial, events };
     } finally {
       for (const reset of restore.reverse()) reset();
     }
   });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(transitions),
+    contentType: 'application/json',
+  });
+  const { initial, events } = transitions;
+  expect
+    .soft(initial, 'Advanced fields on the loaded EmptyImage must initially be closed')
+    .toBe(false);
   expect(
-    transitions,
+    events,
     'The live graph must observe the old state at begin and the new state at finish before refresh',
   ).toEqual([
-    ['beforeChange', false],
-    ['afterChange', true],
-    ['refresh', true],
-    ['beforeChange', true],
-    ['afterChange', false],
-    ['refresh', false],
+    ['beforeChange', initial],
+    ['afterChange', !initial],
+    ['refresh', !initial],
+    ['beforeChange', !initial],
+    ['afterChange', initial],
+    ['refresh', initial],
   ]);
 });

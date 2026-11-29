@@ -470,6 +470,28 @@ def test_templated_native_header_ids_report_exact_upstream_source_lines(
     }
 
 
+def test_server_listening_hook_is_attributed_to_the_native_async_method(
+    tmp_path: Path,
+) -> None:
+    server = tmp_path / "server.py"
+    server.write_text(
+        "class PromptServer:\n    async def start_multi_address(self, addresses, call_on_start=None, verbose=True):\n        return addresses\n"
+    )
+    contacts = {"observer.py": ["host server startup hook start_multi_address"]}
+    signatures, definitions = python_definitions(tmp_path, contacts)
+    name = "server.PromptServer.start_multi_address"
+    assert (
+        definitions[name]["file"],
+        definitions[name]["line"],
+        definitions[name]["sugarSources"],
+    ) == ("server.py", 2, ["observer.py"])
+    assert "call_on_start" in signatures[name]
+    server.write_text(server.read_text().replace("call_on_start=None", "callback=None"))
+    new_signatures, new_definitions = python_definitions(tmp_path, contacts)
+    assert new_signatures[name] != signatures[name]
+    assert new_definitions[name]["sha256"] != definitions[name]["sha256"]
+
+
 def test_server_resource_definition_tracks_local_registry_and_user_resolver(
     tmp_path: Path,
 ) -> None:

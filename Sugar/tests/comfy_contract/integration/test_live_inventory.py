@@ -1803,6 +1803,32 @@ def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh
         )
 
 
+def test_new_host_selectors_in_styles_require_ownership_in_the_refreshing_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    path = "card.css"
+    (tmp_path / path).write_text(
+        '[data-testid="upstream-new-button"], .p-new-dialog, [data-pc-name="dialog"], [data-node-id] {}\n'
+        '[data-testid="sc-owned-button"], [data-testid^="sugarcubes-owned-"] {}'
+    )
+    sites = [
+        t for t in inventory.native_edges(path) if t.kind == "host selector or token"
+    ]
+    policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
+    by_file = {path: [f"{t.kind} {t.assumption}" for t in sites]}
+    assert new_unowned_contacts(policy, {}, by_file) == {
+        (path, "host selector or token " + selector)
+        for selector in (
+            '[data-testid="upstream-new-button"]',
+            ".p-new-dialog",
+            '[data-pc-name="dialog"]',
+            "[data-node-id]",
+        )
+    }
+    assert {t.line for t in sites} == {1}
+
+
 def test_real_policy_requires_ownership_for_direct_adapter_and_native_endpoint_access() -> (
     None
 ):
@@ -1899,6 +1925,35 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
     }
     with pytest.raises(ValueError, match="outside the reviewed source scope"):
         write_scope_review(output, scope[1:], entries, {})
+
+
+def test_native_server_startup_hook_tracks_the_running_instance_and_its_aliases() -> (
+    None
+):
+    source = (
+        "from server import PromptServer as Native\n"
+        "from sugarcubes.backend.self_update.comfy_start import watch_comfy_start as observe\n"
+        "def install(server):\n"
+        "    observe(server, expected_nodes={}, on_started=print)\n"
+        "    other = server\n"
+        "    setattr(other, 'start_multi_address', None)\n"
+        "    return getattr(Native.instance, 'start_multi_address', None), other.send_sync\n"
+        "def unrelated(local):\n"
+        "    return local.start_multi_address\n"
+    )
+    sites = [
+        (entry.line, entry.assumption)
+        for entry in python_observations("feature.py", source)
+        if entry.kind == "host server startup hook"
+    ]
+    assert sorted(sites) == [(6, "start_multi_address"), (7, "start_multi_address")]
+    senders = [
+        entry
+        for entry in python_observations("feature.py", source)
+        if entry.kind == "host server message sender"
+    ]
+    assert [(entry.line, entry.assumption) for entry in senders] == [(7, "send_sync")]
+    assert "comms_messages" in api_status(senders[0])
 
 
 def test_python_server_resources_follow_instance_and_manager_aliases() -> None:

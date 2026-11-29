@@ -77,7 +77,7 @@ test('all contributed routes, node schemas and consumed backend members survive 
         'node_replace_manager',
         'number',
         'queue_updated',
-        'start_multi_address',
+        ...membersOf('host server startup hook'),
         ...membersOf('host server resource'),
       ]),
     ].sort(),
@@ -160,5 +160,83 @@ test('export and spatial analysis agree on legacy and current native image node 
         },
       },
     });
+  }
+});
+
+test('SugarCubes observes completed native server startup before a page confirms an update', async ({
+  request,
+}) => {
+  const response = await request.get('/sugar-test-host/facts');
+  await expect(response).toBeOK();
+  const facts = await response.json();
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({ hook: facts.startupHook, events: facts.startupEvents }),
+    contentType: 'application/json',
+  });
+  expect(
+    facts.startupHook,
+    'The native listening coroutine must retain the callable shape wrapped by SugarCubes on this running server',
+  ).toMatchObject({
+    nativeCoroutine: true,
+    nativeParameters: ['self', 'addresses', 'call_on_start', 'verbose'],
+    installedCoroutine: true,
+  });
+  expect(
+    facts.startupEvents,
+    'The updater must receive a successful registration report only after the native listening call returns',
+  ).toEqual([
+    { event: 'native listening returned' },
+    { event: 'backend acknowledgement', nodesRegistered: true },
+  ]);
+});
+
+test('updater notifications cross the native websocket from a worker and released listeners stay silent', async ({
+  loaded: page,
+  request,
+}) => {
+  const subscription = await page.evaluateHandle(async () => {
+    const { api } = await import('/scripts/api.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/core/updates/SelfUpdateSource.js';
+    const {
+      comfySelfUpdateTransport,
+    }: typeof import('../../../frontend/comfyui/ui/core/updates/SelfUpdateSource.js') =
+      await import(url);
+    const transport = comfySelfUpdateTransport(api);
+    if (!transport) throw new Error('Comfy must provide the updater transport');
+    const active: unknown[] = [],
+      released: unknown[] = [];
+    const stop = transport.subscribe((payload) => active.push(payload));
+    const detach = transport.subscribe((payload) => released.push(payload));
+    detach();
+    return { active, released, stop };
+  });
+  try {
+    const response = await request.post('/sugar-test-host/updater-sample');
+    await expect(response).toBeOK();
+    await expect
+      .poll(() => subscription.evaluate(({ active, released }) => ({ active, released })), {
+        message:
+          'The installed updater receiver must get the event detail once after the backend sends it from a worker',
+      })
+      .toEqual({
+        active: [
+          {
+            schema: 1,
+            currentVersion: '0.0.0',
+            state: 'idle',
+            availableVersion: null,
+            failure: null,
+            notManaged: null,
+            lastCheckedAt: null,
+            revision: 2718,
+            uncheckedSources: [],
+            notice: null,
+          },
+        ],
+        released: [],
+      });
+  } finally {
+    await subscription.evaluate(({ stop }) => stop());
+    await subscription.dispose();
   }
 });

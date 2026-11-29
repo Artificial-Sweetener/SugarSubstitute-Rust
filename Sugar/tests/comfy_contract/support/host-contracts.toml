@@ -394,5 +394,19 @@ repair = "Compare original, tuplePorts and reopened in measured-host-state. Insp
 id = "native-graph-history-edits"
 test = "advanced field changes bracket each real edit"
 owners = ["frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts"]
-assumption = "Opening and closing advanced fields on a loaded EmptyImage each call the attached graph's native begin and finish hooks with the graph as receiver. Begin sees the prior disclosure state. Finish and refresh see the new state, in that order. Repeating the current choice emits no history entry."
-repair = "Compare the ordered hook names and observed states. Verify the input's attached graph, the native beforeChange and afterChange methods, mutation timing and duplicate-choice guard."
+assumption = "Advanced fields on a loaded EmptyImage initially stay closed. Opening and closing them each call the attached graph's native begin and finish hooks with the graph as receiver. Begin sees the prior disclosure state. Finish and refresh see the new state, in that order. Repeating the current choice emits no history entry."
+repair = "Read the measured initial disclosure separately from the event order. An initially open field changes which user action comes first. Compare the ordered hook names and observed states. Verify the input's attached graph, the native beforeChange and afterChange methods, mutation timing and duplicate-choice guard."
+
+[[contract]]
+id = "native-server-listening-hook"
+test = "SugarCubes observes completed native server startup"
+owners = ["sugarcubes/backend/self_update/comfy_start.py", "sugarcubes/backend/self_update_routes.py"]
+assumption = "Comfy's asynchronous multi-address start accepts addresses, call_on_start and verbose. The running PromptServer instance has the SugarCubes observer installed before the first page can confirm a pending update. The observer reports node registration only after the native call returns."
+repair = "Inspect the reported native parameter list, coroutine status and installed observer, then follow server.PromptServer.start_multi_address to its upstream definition. Keep the page-load confirmation fallback for unsupported shapes and leave failures during native startup unconfirmed."
+
+[[contract]]
+id = "updater-worker-websocket"
+test = "updater notifications cross the native websocket"
+owners = ["sugarcubes/backend/self_update_routes.py", "sugarcubes/backend/self_update/wire.py", "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts"]
+assumption = "A worker publishes the updater snapshot over Comfy's documented send_sync API. The SugarCubes frontend receives the decoded event detail once. Removing another listener before publication keeps it silent."
+repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self_update event name, the snapshot wire fields and the frontend listener receiver. Compare the active and released listener arrays with the expected payload."

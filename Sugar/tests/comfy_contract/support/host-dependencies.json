@@ -5606,7 +5606,12 @@
     "dynamic attribute getattr(module, '__file__', None)"
   ],
   "sugarcubes/backend/self_update/comfy_start.py": [
-    "dynamic attribute getattr(server, 'start_multi_address', None)"
+    "dynamic attribute getattr(server, 'start_multi_address', None)",
+    "host server startup hook start_multi_address"
+  ],
+  "sugarcubes/backend/self_update_routes.py": [
+    "dynamic attribute getattr(server, 'send_sync', None)",
+    "host server message sender send_sync"
   ],
   "sugarcubes/comfy/folder_registry.py": [
     "dynamic host import folder_paths",
