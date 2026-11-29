@@ -179,9 +179,13 @@ impl ProductionActivation {
                         if let Some(output) = &mut start.output {
                             output.request_close();
                         }
-                    } else if !start.profile.release_submitted()
-                        && !start.profile.snapshot().pending
+                    } else if start.profile.release_submitted() || start.profile.snapshot().pending
                     {
+                        tracing::info!(operation = "desktop_family_handoff_waiting", run = ?record.run,
+                            submitted = start.profile.release_submitted(),
+                            pending = start.profile.snapshot().pending,
+                            "A forced window family waits for its profile owner before the hand-off");
+                    } else {
                         let spec = JobSpec {
                             id: resources.jobs.allocate()?,
                             operation: Operation::NativeLifecycle,
@@ -200,7 +204,11 @@ impl ProductionActivation {
                             Ok(_) => tracing::info!(operation = "desktop_family_handoff_submitted",
                                 run = ?record.run,
                                 "A force-terminated window family is still exiting; the custody helper finishes it"),
-                            Err(sugarsubstitute_supervision::ClaimAdmissionError::Busy) => {}
+                            Err(sugarsubstitute_supervision::ClaimAdmissionError::Busy) => {
+                                tracing::info!(operation = "desktop_family_handoff_refused",
+                                    run = ?record.run,
+                                    "The window's profile owner cannot hand off; its family is waited for");
+                            }
                             Err(cause) => return Err(Box::new(cause)),
                         }
                     }

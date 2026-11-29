@@ -24,6 +24,9 @@ pub(super) struct NativeState {
     pub(super) held: bool,
     pub(super) retired: bool,
     pub(super) release_published: bool,
+    /// The family was handed to the custody helper, which publishes the released record once
+    /// the family is gone; the coordinator only gives up its writer.
+    pub(super) release_by_helper: bool,
     pub(super) publication_attempted: bool,
     pub(super) desktop_custody: Option<crate::registry::profile::prepared::PreparedDesktop>,
     pub(super) custody_record: Option<record::custody::CustodiedRecord>,
@@ -55,6 +58,7 @@ impl NativeState {
             held: false,
             retired: true,
             release_published: false,
+            release_by_helper: false,
             publication_attempted: false,
             desktop_custody: None,
             custody_record: None,
@@ -188,7 +192,10 @@ impl ProfilePort for WindowsProfilePort {
             return Ok(());
         }
         if let Some(file) = state.file.as_ref().filter(|file| file.is_locked()) {
-            if let Some(held) = state.custody_record {
+            if state.release_by_helper && state.custody_record.is_some() {
+                // The helper reads these Held bytes back under its own writer and publishes
+                // them released after the family exits; a slow disk no longer delays the close.
+            } else if let Some(held) = state.custody_record {
                 let encoded = held.encode();
                 let released = held.released().encode();
                 let observed = record_file::retire_publication(file, Some(&encoded), context)?;

@@ -152,9 +152,9 @@ impl WindowsProfileLease {
         self.submit_release_as(execution, scope, spec, registry, false)
     }
     /// Hand the closing family to the custody helper once its force-termination succeeded
-    /// but a process is still exiting: the coordinator's writer is released as for an
-    /// ordinary release, and the helper retires the family and releases the profile under
-    /// `spec`'s deadline after the coordinator has closed.
+    /// but a process is still exiting: the coordinator gives up its writer without writing,
+    /// and the helper retires the family and publishes the released record under `spec`'s
+    /// deadline after the coordinator has closed.
     /// # Errors
     /// As [`Self::submit_release`]; a family that was not forced, or already settled, is busy.
     pub fn submit_handoff(
@@ -220,6 +220,8 @@ impl WindowsProfileLease {
                 }
                 state.close_deadline =
                     Some(state.close_deadline.map_or(deadline, |old| old.min(deadline)));
+                // A handed-over family's helper publishes the released record itself.
+                state.release_by_helper |= handoff && state.custody_record.is_some();
                 if !state.retired { port.release(state, context)?; }
                 if let Some(release)=state.custody_release.as_mut() {
                     if let Some(ack)=&release.ack {
