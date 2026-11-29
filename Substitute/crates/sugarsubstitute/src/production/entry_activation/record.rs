@@ -44,8 +44,13 @@ pub(super) struct Record {
 /// How long a window family whose stop has begun may take to end on its own before it is
 /// forced. The stop begins once the window has finished its close, so nothing is left to wait for.
 const FINISHED_WINDOW_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
-/// How long a forced family may keep exiting before the custody helper takes it over.
+/// The earliest a forced family that is still exiting goes to the custody helper.
 const FAMILY_HANDOFF_AFTER_FORCE: std::time::Duration = std::time::Duration::from_secs(1);
+/// A closing family still exiting is waited for by the coordinator itself, as the close is not
+/// visible, so a relaunch waits for it and finds its profile free. Only one still exiting this
+/// long before the close's hang watchdog is handed to the custody helper, leaving the
+/// coordinator time to finish its own close.
+const FAMILY_HANDOFF_BEFORE_WATCHDOG: std::time::Duration = std::time::Duration::from_secs(8);
 pub(super) struct PendingProjection {
     pub(super) source: Option<super::source_preparation::Preparation>,
     pub(super) qualification: crate::production::qualification::QualificationIntent,
@@ -147,9 +152,16 @@ pub(super) fn fixed_family_stop(
     *slot = Some(fixed);
     Ok(fixed)
 }
-/// When a forced family still exiting under `stop` goes to the custody helper.
+/// When a forced family still exiting under `stop` goes to the custody helper: near the close's
+/// hang watchdog, and never sooner than a second after its force.
 pub(super) fn family_handoff_at(stop: ShutdownBudget) -> Option<Moment> {
-    stop.graceful_until.checked_add(FAMILY_HANDOFF_AFTER_FORCE).ok()
+    let after_force = stop.graceful_until.checked_add(FAMILY_HANDOFF_AFTER_FORCE).ok()?;
+    let near_watchdog = Moment::from_nanos(
+        stop.settle_until
+            .as_nanos()
+            .checked_sub(u64::try_from(FAMILY_HANDOFF_BEFORE_WATCHDOG.as_nanos()).ok()?)?,
+    );
+    Some(after_force.max(near_watchdog))
 }
 fn family_stop_budget(role: ShutdownBudget, now: Moment) -> Result<ShutdownBudget> {
     let force = now.checked_add(FINISHED_WINDOW_GRACE)?.min(role.graceful_until).max(role.started);
@@ -173,6 +185,17 @@ mod tests {
         // A stop that begins near the role's grace keeps that grace.
         assert_eq!(family_stop_budget(role, at(109))?.graceful_until, role.graceful_until);
         assert_eq!(family_stop_budget(role, at(112))?.graceful_until, role.graceful_until);
+        Ok(())
+    }
+    /// A forced family still exiting is waited for until eight seconds before the watchdog, so
+    /// an ordinary slow exit ends inside the coordinator; a later force waits one second.
+    #[test]
+    fn still_exiting_family_goes_to_the_helper_only_near_the_watchdog() -> Result<()> {
+        let role = ShutdownBudget::new(at(100))?;
+        let early = family_stop_budget(role, at(101))?;
+        assert_eq!(family_handoff_at(early), Some(at(122)));
+        let late = ShutdownBudget { graceful_until: at(125), ..role };
+        assert_eq!(family_handoff_at(late), Some(at(126)));
         Ok(())
     }
 }
