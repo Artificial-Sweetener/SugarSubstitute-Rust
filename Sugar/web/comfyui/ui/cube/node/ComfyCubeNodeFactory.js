@@ -18,7 +18,7 @@ import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { setComfyCubeFrameSize } from '../../graph/ComfyNodeSize.js';
 import { writeComfyVector } from '../../graph/VectorUtils.js';
 import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph, capturedNativeSubgraphMatch, recheckedNativeSubgraphMatch, } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeKind } from '../CubeKind.js';
 import { isRecord } from '../../types/common.js';
@@ -74,8 +74,7 @@ export function isCubeNode(value) {
         return false;
     return (!isSugarMarkedBlueprintNode(value) &&
         isCubeKind(value.properties.sugarcubes_kind) &&
-        typeof value.isSubgraphNode === 'function' &&
-        value.isSubgraphNode.call(value) === true &&
+        recheckedNativeSubgraphMatch(value, 'call') &&
         isNativeSubgraph(nativeNodeSubgraph(value)) &&
         isNumericVector(value.pos) &&
         isNumericVector(value.size) &&
@@ -88,8 +87,7 @@ export function isCubeNode(value) {
 export function isCubePlacementCandidate(value) {
     if (!isRecord(value) || isSugarMarkedBlueprintNode(value))
         return false;
-    const isSubgraphNode = value.isSubgraphNode;
-    if (typeof isSubgraphNode !== 'function' || isSubgraphNode.call(value) !== true)
+    if (!capturedNativeSubgraphMatch(value))
         return false;
     if (isRecord(value.properties) && isCubeKind(value.properties.sugarcubes_kind))
         return true;
@@ -137,8 +135,7 @@ export function requireCubeIdentity(node) {
 /** Validate a newly created or converted native SubgraphNode. */
 function requireSubgraphNode(value, expectedSubgraph) {
     if (!isRecord(value) ||
-        typeof value.isSubgraphNode !== 'function' ||
-        value.isSubgraphNode.call(value) !== true ||
+        !recheckedNativeSubgraphMatch(value, 'call') ||
         nativeNodeSubgraph(value) !== expectedSubgraph ||
         !isNumericVector(value.pos) ||
         !isNumericVector(value.size) ||

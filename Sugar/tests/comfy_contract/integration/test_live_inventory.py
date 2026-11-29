@@ -1343,6 +1343,40 @@ def delayed(node):
     }
 
 
+def test_subgraph_predicate_recognizes_native_nodes_and_record_probes_while_feature_predicates_remain_local(
+    tmp_path: Path,
+) -> None:
+    """New callers cannot bypass identity ownership through brackets, reflection or destructuring."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyNode {isSubgraphNode?():boolean}; interface Feature {isSubgraphNode():boolean};\n"
+        "declare const node:ComfyNode, feature:Feature, candidate:object;\n"
+        "node.isSubgraphNode?.();\nconst alias=node;alias['isSubgraphNode']?.();\n"
+        "const {isSubgraphNode:test}=alias;\nReflect.get(candidate,'isSubgraphNode');\n"
+        "feature.isSubgraphNode();\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {r["line"] for r in rows if r["kind"] == "host subgraph predicate"} == {
+        3,
+        4,
+        5,
+        6,
+    }
+
+
 def test_native_widget_root_drift_is_detected_across_property_access_forms(
     tmp_path: Path,
 ) -> None:

@@ -18,7 +18,11 @@
 import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import {
+  hasNativeNodeSubgraph,
+  nativeNodeSubgraph,
+  recheckedNativeSubgraphMatch,
+} from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes, resolveBoundaryLink } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import type {
@@ -270,11 +274,7 @@ function readGraphNode(
 
 /** Identify a real Comfy subgraph host without depending on its concrete class. */
 function isTraversableSubgraphNode(node: ComfyNode): node is TraversableSubgraphNode {
-  return (
-    typeof node.isSubgraphNode === 'function' &&
-    node.isSubgraphNode() === true &&
-    hasNativeNodeSubgraph(node)
-  );
+  return recheckedNativeSubgraphMatch(node, 'direct') && hasNativeNodeSubgraph(node);
 }
 
 /** Resolve a slot index from the link first and the exact slot object second. */

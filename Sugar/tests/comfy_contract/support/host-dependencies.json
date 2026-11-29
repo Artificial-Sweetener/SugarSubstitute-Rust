@@ -659,7 +659,6 @@
     "host member graph.subgraphs"
   ],
   "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": [
-    "dynamic member isSubgraphNode",
     "dynamic member selectedItems"
   ],
   "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": [
@@ -796,7 +795,6 @@
     "host member link.origin_slot",
     "host member link.target_slot",
     "host member node.inputs",
-    "host member node.isSubgraphNode",
     "host member outputNode?.outputs",
     "host member resolved.link?.target_slot",
     "host member resolved?.link?.origin_slot",
@@ -808,7 +806,6 @@
     "typed host member ComfyLink.origin_slot",
     "typed host member ComfyLink.target_slot",
     "typed host member ComfyNode.inputs",
-    "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.outputs"
   ],
   "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": [
@@ -820,9 +817,7 @@
     "typed host member ComfyOutput.name"
   ],
   "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": [
-    "dynamic member configure",
-    "host member node.isSubgraphNode",
-    "typed host member ComfyNode.isSubgraphNode"
+    "dynamic member configure"
   ],
   "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": [
     "host adapter member canvas._deserializeItems"
@@ -996,10 +991,6 @@
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts": [
     "module, endpoint or setting /userdata/sugar%2Fpresets.json"
-  ],
-  "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts": [
-    "host member found.node.isSubgraphNode",
-    "typed host member ComfyNode.isSubgraphNode"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": [
     "DOM lookup \".lg-node\"",
@@ -1196,8 +1187,12 @@
     "typed host member ComfyNode.size"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
+    "dynamic member isSubgraphNode",
+    "host member node.isSubgraphNode",
     "host member node.subgraph",
     "host node attachment subgraph",
+    "host subgraph predicate isSubgraphNode",
+    "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.subgraph"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeType.ts": [
@@ -2474,11 +2469,9 @@
     "host member input.name",
     "host member input.widget",
     "host member owner.face.inputs",
-    "host member owner.face.isSubgraphNode",
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.widget",
-    "typed host member ComfyNode.inputs",
-    "typed host member ComfyNode.isSubgraphNode"
+    "typed host member ComfyNode.inputs"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": [
     "host member input.link",
@@ -2498,7 +2491,6 @@
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": [
-    "host member face.isSubgraphNode",
     "host member face.mode",
     "host member face.properties",
     "host member input.type",
@@ -2507,7 +2499,6 @@
     "host member node.inputs",
     "host member node.outputs",
     "host member output.type",
-    "host member owner.node.isSubgraphNode",
     "host member root.title",
     "host member target.node.inputs",
     "host member target.node.inputs?.[target.inputSlot]?.widget",
@@ -2518,7 +2509,6 @@
     "typed host member ComfyInput.widget",
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.inputs",
-    "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.mode",
     "typed host member ComfyNode.outputs",
     "typed host member ComfyNode.properties",
@@ -3039,7 +3029,6 @@
     "DOM probe [data-testid=\"subgraph-enter-button\"]",
     "DOM probe [data-testid^=\"node-body-\"]",
     "DOM probe [data-widgets-grid-node-id]",
-    "host member node.isSubgraphNode",
     "host member node.showAdvanced",
     "host member nodeData.sugarcubesEditorWidgets",
     "host member nodeData.widgets",
@@ -3051,7 +3040,6 @@
     "native component consumer NodeHeader",
     "native component consumer NodeSlots",
     "native component consumer NodeWidgets",
-    "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.showAdvanced"
   ],
   "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts": [
@@ -3175,10 +3163,8 @@
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts": [
     "host member node.inputs",
-    "host member node.isSubgraphNode",
     "host member node.outputs",
     "typed host member ComfyNode.inputs",
-    "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.outputs"
   ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
@@ -3458,10 +3444,6 @@
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": [
     "host member widget.element",
     "typed host member ComfyWidget.element"
-  ],
-  "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts": [
-    "host member node.isSubgraphNode",
-    "typed host member ComfyNode.isSubgraphNode"
   ],
   "frontend/comfyui/ui/surface/NodeCardIconHost.ts": [
     "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",

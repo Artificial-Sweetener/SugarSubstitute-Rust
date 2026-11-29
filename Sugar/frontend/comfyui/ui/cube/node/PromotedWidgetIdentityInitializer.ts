@@ -15,13 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Initialize promoted widget stores after a native node receives its durable id. */
 
+import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { ComfyNode } from '../../types/graph.js';
 
 /** Reconfigure a SubgraphNode so promoted widget ids include its assigned node id. */
 export function initializePromotedWidgetIdentity(node: ComfyNode): void {
-  if (node.isSubgraphNode?.() !== true) {
+  if (optionalNativeSubgraphFlag(node) !== true) {
     return;
   }
   const configure = Reflect.get(node, 'configure');

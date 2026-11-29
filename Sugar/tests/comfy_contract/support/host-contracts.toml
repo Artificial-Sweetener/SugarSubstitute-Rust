@@ -375,3 +375,10 @@ test = "export and spatial analysis agree on legacy and current native image nod
 owners = ["sugarcubes/comfy/node_schema.py", "sugarcubes/exporter/definition_snapshot.py", "sugarcubes/execution/spatial_probe_registry.py"]
 assumption = "Export preserves the installed ImageScale and ImageCrop IMAGE sockets and width definition with default 512 and maximum 16384. ImageScale permits zero, ImageCrop starts at one. Spatial analysis admits widths of at least one and treats only the native ImageScale as a fixed output frame."
 repair = "Compare the measured export and spatial records with the width definition in Comfy's /object_info for each class. For a changed modern definition inspect the bound GET_NODE_INFO_V1 implementation and Comfy's internal class marker. For legacy inputs inspect INPUT_TYPES, RETURN_TYPES and the typed spatial limits. The registered-reader fixtures preserve the distinct missing and malformed outcomes."
+
+[[contract]]
+id = "native-cube-recognition"
+test = "an imported Cube qualifies for placement and editing while an ordinary image node stays outside both"
+owners = ["frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"]
+assumption = "Importing Swatch creates one native graph node. SugarCubes recognizes that node as eligible for placement and Cube editing. Both decisions reject a plain EmptyImage."
+repair = "Read the two decisions in measured-host-state. Check the mounted subgraph predicate and its receiver, the Cube marker on the definition or instance, and the configured geometry, slots and methods required by the editor."

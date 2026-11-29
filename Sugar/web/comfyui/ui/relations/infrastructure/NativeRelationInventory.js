@@ -19,7 +19,7 @@ import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeType, registeredComfyClassName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeNode, requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
@@ -100,7 +100,7 @@ export class NativeRelationInventory {
                         linkable: (isResourcePatch(face) || promptWidget !== null) &&
                             !isResourceProvider(face) &&
                             configurationIdentity !== null &&
-                            face.isSubgraphNode?.() !== true,
+                            optionalNativeSubgraphFlag(face) !== true,
                         ...(promptWidget ? { promptRole } : {}),
                         mode: activation.enabledChoice ? (cardState?.activeMode ?? activeMode) : 4,
                     });
@@ -127,7 +127,7 @@ export class NativeRelationInventory {
     /** Synchronize explicitly exposed leaf values before native Cube serialization. */
     prepareField(id, value) {
         const owner = this.owners.get(id);
-        if (!owner || owner.node.isSubgraphNode?.() !== true)
+        if (!owner || optionalNativeSubgraphFlag(owner.node) !== true)
             return;
         for (const target of this.#boundary.resolveWidgetTargets(owner.node, comfyWidgetName(owner.widget))) {
             const name = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
@@ -146,7 +146,9 @@ export class NativeRelationInventory {
         const facadeDomain = nativeFieldDomain(face, widget, origins[0]?.inputName ?? name);
         if (!facadeDomain)
             return [];
-        const targets = face.isSubgraphNode?.() === true ? this.#boundary.resolveWidgetTargets(face, name) : [];
+        const targets = optionalNativeSubgraphFlag(face) === true
+            ? this.#boundary.resolveWidgetTargets(face, name)
+            : [];
         const domains = targets.map((target) => {
             const inputName = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
             const leafWidget = findComfyNodeWidget(target.node, inputName);

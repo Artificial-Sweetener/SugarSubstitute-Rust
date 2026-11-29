@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Cube authoring to Comfy's command contract. */
 
+import { capturedNativeSubgraphMatch } from '../graph/ComfyNodeSubgraph.js';
 import { isCubeNode } from './node/ComfyCubeNodeFactory.js';
 
 /** Describe one declarative Comfy canvas context-menu item. */
@@ -84,6 +85,5 @@ function readSelectedItems(canvas: unknown): unknown[] {
 /** Accept one native Subgraph only when it has not already become a Cube. */
 function isOrdinarySubgraphNode(value: unknown): boolean {
   if (isCubeNode(value) || !value || typeof value !== 'object') return false;
-  const isSubgraphNode = Reflect.get(value, 'isSubgraphNode');
-  return typeof isSubgraphNode === 'function' && isSubgraphNode.call(value) === true;
+  return capturedNativeSubgraphMatch(value);
 }

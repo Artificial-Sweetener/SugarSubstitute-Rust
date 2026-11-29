@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph, recheckedNativeSubgraphMatch, } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
@@ -82,7 +82,5 @@ function readGraphId(graph) {
 }
 /** Recognize structural SubgraphNodes without depending on a private constructor export. */
 function isNativeSubgraphNode(value) {
-    if (!isRecord(value) || typeof value.isSubgraphNode !== 'function')
-        return false;
-    return value.isSubgraphNode.call(value) === true && hasNativeNodeSubgraph(value);
+    return (isRecord(value) && recheckedNativeSubgraphMatch(value, 'call') && hasNativeNodeSubgraph(value));
 }

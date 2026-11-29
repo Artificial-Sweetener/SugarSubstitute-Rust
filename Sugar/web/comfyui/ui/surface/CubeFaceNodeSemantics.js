@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
+import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 const HARD_HIDDEN_CLASSES = new Set(['SimpleSyrup.ScheduleAndEncodePromptsWithPromptControl']);
@@ -51,7 +52,7 @@ export function isCubeFaceSamplerWorker(node) {
 }
 /** Infer resource/config types that pass through one ordinary graph node. */
 export function inferCubeFaceTransformSignals(node) {
-    if (node.isSubgraphNode?.() === true ||
+    if (optionalNativeSubgraphFlag(node) === true ||
         isHardHiddenCubeFaceNode(node) ||
         HOST_OWNED_ACTIVATION_CLASSES.has(trimmedComfyClassName(node))) {
         return new Set();

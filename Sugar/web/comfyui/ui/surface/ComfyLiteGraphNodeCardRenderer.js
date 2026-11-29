@@ -16,7 +16,7 @@
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 import { applyComfyPresentationSize, comfyNodeSize, restoreComfyPresentationSize, } from '../graph/ComfyNodeSize.js';
 import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
-import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeSubgraphProperty, optionalNativeSubgraphFlag, } from '../graph/ComfyNodeSubgraph.js';
 import { measureCubeFaceNodeBodyHeight } from './CubeFaceNodeMeasurement.js';
 import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.js';
 import { withNativeNodeMediaPresentation } from './NativeNodeMediaPresentation.js';
@@ -199,7 +199,7 @@ function readTitleBoxHeight(options) {
 }
 /** Identify Comfy subgraph nodes across host versions before suppressing their workflow glyph. */
 function hasSubgraphTitleBox(node) {
-    if (node.isSubgraphNode?.())
+    if (optionalNativeSubgraphFlag(node))
         return true;
     if (hasNativeSubgraphProperty(node))
         return true;

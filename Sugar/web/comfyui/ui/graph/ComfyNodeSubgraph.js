@@ -35,3 +35,26 @@ export function hasNativeSubgraphProperty(node) {
 export function setNativeNodeSubgraph(node, definition) {
     node.subgraph = definition;
 }
+/** Read the optional method exactly as Comfy presents it, including truthy non-boolean results. */
+export function optionalNativeSubgraphFlag(node) {
+    return node.isSubgraphNode?.();
+}
+/** Check availability without retaining a method the caller will read again after other validation. */
+export function hasNativeSubgraphMethod(node) {
+    return typeof Reflect.get(node, 'isSubgraphNode') === 'function';
+}
+/** Invoke the freshly read required method using its own call property and the original node. */
+export function callNativeSubgraphMethod(node) {
+    return node.isSubgraphNode.call(node) === true;
+}
+/** Placement and menu eligibility retain the first callable and require the literal true result. */
+export function capturedNativeSubgraphMatch(node) {
+    const predicate = Reflect.get(node, 'isSubgraphNode');
+    return typeof predicate === 'function' && predicate.call(node) === true;
+}
+/** A validated native predicate can change before invocation. Preserve direct and Function.call dispatch. */
+export function recheckedNativeSubgraphMatch(node, invocation) {
+    if (!hasNativeSubgraphMethod(node))
+        return false;
+    return invocation === 'direct' ? node.isSubgraphNode() === true : callNativeSubgraphMethod(node);
+}

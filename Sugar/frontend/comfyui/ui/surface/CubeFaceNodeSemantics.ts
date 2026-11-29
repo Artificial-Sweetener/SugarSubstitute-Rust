@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
 
+import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyInput, ComfyOutput } from '../types/graph.js';
@@ -61,7 +62,7 @@ export function isCubeFaceSamplerWorker(node: ComfyNode): boolean {
 /** Infer resource/config types that pass through one ordinary graph node. */
 export function inferCubeFaceTransformSignals(node: ComfyNode): ReadonlySet<string> {
   if (
-    node.isSubgraphNode?.() === true ||
+    optionalNativeSubgraphFlag(node) === true ||
     isHardHiddenCubeFaceNode(node) ||
     HOST_OWNED_ACTIVATION_CLASSES.has(trimmedComfyClassName(node))
   ) {

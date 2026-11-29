@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
 
+import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
@@ -296,7 +297,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         nativeRoot,
         options.allowCollapse === false ? false : forwardedPresented ? true : undefined,
       );
-      if (node.isSubgraphNode?.()) {
+      if (optionalNativeSubgraphFlag(node)) {
         hideNativeSubgraphIcon(nativeRoot);
         hideNativeSubgraphFooter(nativeRoot);
       }

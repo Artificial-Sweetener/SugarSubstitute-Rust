@@ -16,7 +16,6 @@
 /** Verify shared Cube editor and selection context resolution. */
 
 import { CubeEditorContextResolver } from '../../../frontend/comfyui/ui/surface/CubeEditorContextResolver.js';
-import { displayedEditorGraph } from '../../../frontend/comfyui/ui/surface/ComfyEditorGraph.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.js';
@@ -103,27 +102,3 @@ function cubeNode(subgraph: NativeCubeSubgraph): CubeNode {
     serialize: () => ({}),
   };
 }
-
-test('native editor navigation reads the displayed nested graph before the root on every action', () => {
-  const root = {},
-    nested = {};
-  let displayed: object | undefined = nested;
-  const reads: string[] = [];
-  const canvas = {
-    selectedItems: new Set(),
-    get subgraph() {
-      reads.push('subgraph');
-      return displayed;
-    },
-    get graph() {
-      reads.push('graph');
-      return root;
-    },
-  };
-  expect(displayedEditorGraph(canvas)).toBe(nested);
-  expect(reads).toEqual(['subgraph']);
-  displayed = undefined;
-  expect(displayedEditorGraph(canvas)).toBe(root);
-  expect(reads).toEqual(['subgraph', 'subgraph', 'graph']);
-  expect(displayedEditorGraph({ selectedItems: new Set() })).toBeNull();
-});

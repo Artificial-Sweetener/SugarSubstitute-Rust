@@ -18,7 +18,12 @@
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import {
+  hasNativeNodeSubgraph,
+  nativeNodeSubgraph,
+  hasNativeSubgraphMethod,
+  callNativeSubgraphMethod,
+} from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeKind } from './CubeKind.js';
 import { isRecord } from '../types/common.js';
@@ -315,7 +320,7 @@ function readSelectedSubgraphNode(items: Set<unknown>): NativeConversionNode {
   if (isCubeKind(selected.properties.sugarcubes_kind)) {
     throw new Error('The selected subgraph is already a SugarCube.');
   }
-  if (selected.isSubgraphNode.call(selected) !== true) {
+  if (!callNativeSubgraphMethod(selected)) {
     throw new Error('Select a native Comfy subgraph node to convert it to a SugarCube.');
   }
   if (
@@ -329,11 +334,7 @@ function readSelectedSubgraphNode(items: Set<unknown>): NativeConversionNode {
 
 /** Narrow a selected host value to the native subgraph members used for promotion. */
 function isNativeSubgraphNode(value: unknown): value is NativeSubgraphNode {
-  return (
-    isConversionNode(value) &&
-    isRecord(value.properties) &&
-    typeof value.isSubgraphNode === 'function'
-  );
+  return isConversionNode(value) && isRecord(value.properties) && hasNativeSubgraphMethod(value);
 }
 
 /** Validate the native subgraph members used after conversion. */

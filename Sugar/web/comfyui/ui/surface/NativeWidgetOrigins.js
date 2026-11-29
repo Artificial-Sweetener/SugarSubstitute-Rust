@@ -14,12 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Carry native field ownership through transient Vue widget projections. */
+import { recheckedNativeSubgraphMatch } from '../graph/ComfyNodeSubgraph.js';
 import { NativeSubgraphBoundaryResolver } from '../cube/graph/NativeSubgraphBoundaryResolver.js';
 import { isRecord } from '../types/common.js';
 const ORIGINS_PROPERTY = 'sugarcubesNativeWidgetOrigins';
 /** Annotate projected subgraph widgets without mutating persistent host controls. */
 export function projectNativeWidgetOrigins(node, widgets) {
-    if (typeof node.isSubgraphNode !== 'function' || node.isSubgraphNode() !== true) {
+    if (!recheckedNativeSubgraphMatch(node, 'direct')) {
         return [...widgets];
     }
     const resolver = new NativeSubgraphBoundaryResolver(console);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Cube authoring to Comfy's command contract. */
+import { capturedNativeSubgraphMatch } from '../graph/ComfyNodeSubgraph.js';
 import { isCubeNode } from './node/ComfyCubeNodeFactory.js';
 /** Own the host-visible entry points for creating and promoting native Cubes. */
 export class CubeAuthoringHostCommands {
@@ -69,6 +70,5 @@ function readSelectedItems(canvas) {
 function isOrdinarySubgraphNode(value) {
     if (isCubeNode(value) || !value || typeof value !== 'object')
         return false;
-    const isSubgraphNode = Reflect.get(value, 'isSubgraphNode');
-    return typeof isSubgraphNode === 'function' && isSubgraphNode.call(value) === true;
+    return capturedNativeSubgraphMatch(value);
 }

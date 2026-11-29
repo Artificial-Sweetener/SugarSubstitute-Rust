@@ -72,3 +72,39 @@ test('opening a masonry Cube suspends root presentation and Back restores the sa
     await root.dispose();
   }
 });
+
+test('an imported Cube qualifies for placement and editing while an ordinary image node stays outside both', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  const result = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const factoryUrl = '/extensions/SugarCubes/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
+    const graphUrl = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
+    const {
+      isCubeNode,
+      isCubePlacementCandidate,
+    }: typeof import('../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js') =
+      await import(factoryUrl);
+    const { getGraphNodes }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+      await import(graphUrl);
+    const image = window.LiteGraph?.createNode('EmptyImage');
+    if (!image) throw new Error('Comfy could not create the ordinary EmptyImage comparison node.');
+    function classify(node: unknown) {
+      return {
+        eligibleForPlacement: isCubePlacementCandidate(node),
+        editableCube: isCubeNode(node),
+      };
+    }
+    return { imported: getGraphNodes(app.graph).map(classify), ordinary: classify(image) };
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(result),
+    contentType: 'application/json',
+  });
+  expect(result).toEqual({
+    imported: [{ eligibleForPlacement: true, editableCube: true }],
+    ordinary: { eligibleForPlacement: false, editableCube: false },
+  });
+});

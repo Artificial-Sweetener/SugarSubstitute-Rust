@@ -311,6 +311,7 @@ export function nativeMemberKind(
       'id',
       'widgets',
       'name',
+      'isSubgraphNode',
       'rootGraph',
       'last_value',
       'onWidgetChanged',
@@ -415,6 +416,19 @@ export function nativeMemberKind(
           (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))))
     )
       return 'host widget change hook';
+    if (
+      name === 'isSubgraphNode' &&
+      (!property ||
+        [
+          'ComfyNode',
+          'NativeSubgraphMethod',
+          'NativeSubgraphNode',
+          'NativeConversionNode',
+          'CubeNode',
+          'TraversableSubgraphNode',
+        ].some((owner) => declarations.has(owner)))
+    )
+      return 'host subgraph predicate';
     if (name === 'rootGraph' && declarations.has('ComfyNode')) return 'host node root graph';
     if (name === 'last_value' && declarations.has('ComfyWidget'))
       return 'host previous widget value';

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -66,7 +66,7 @@ export function nativeDimensionTargets(
   };
   const found = find(graph, []);
   if (!found) return [];
-  if (found.node.isSubgraphNode?.() === true) {
+  if (optionalNativeSubgraphFlag(found.node) === true) {
     const resolver = new NativeSubgraphBoundaryResolver(console);
     return resolver.resolveWidgetTargets(found.node, source.name).map((target) => ({
       nodeId: [...found.prefix, String(target.nodeId)].join(':'),
