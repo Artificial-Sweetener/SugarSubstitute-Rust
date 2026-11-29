@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own host graph configuration lifecycle orchestration. */
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 /** Coordinate graph teardown, hydration, migration, and refresh scheduling. */
 export class CubeGraphConfigurationLifecycle {
     options;
@@ -52,7 +53,7 @@ export class CubeGraphConfigurationLifecycle {
                     'The workflow was preserved, but execution and Cube saving are blocked until the nested wrapper is removed.');
             }
             options.affordances.adaptMissingNodes(missingNodeTypes);
-            const graph = options.app?.canvas?.graph ?? comfyApp.graph ?? options.app?.graph;
+            const graph = activeComfyGraph(options.app, () => comfyApp.graph ?? options.app?.graph);
             options.preconfiguration.restoreWidgets(graph);
             options.overlays.proximity.refreshOverlayState({
                 recompute: true,

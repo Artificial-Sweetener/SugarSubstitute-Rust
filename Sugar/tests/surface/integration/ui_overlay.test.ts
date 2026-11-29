@@ -1863,6 +1863,39 @@ describe('ui overlay rendering', () => {
     expect(compute).toHaveBeenCalledTimes(1);
   });
 
+  test('proximity reads a replacement application only when the displayed graph is missing', () => {
+    const explicit = createTestGraph();
+    const visible = createTestGraph();
+    const root = createTestGraph();
+    const getApp = jest.fn<() => ComfyApplication | null>();
+    const overlay = new ProximityOverlay({ adapter: { getApp } });
+    const compute = jest.spyOn(overlay, 'computeMatches').mockReturnValue([]);
+    jest.spyOn(overlay, 'updateOverlay').mockImplementation(() => {});
+    overlay.liveMatches(explicit);
+    expect(compute.mock.lastCall?.[0]).toBe(explicit);
+    expect(getApp).not.toHaveBeenCalled();
+
+    getApp.mockReturnValueOnce({ canvas: { graph: visible }, graph: root });
+    overlay.resolveExecutionMatches();
+    expect(compute.mock.lastCall?.[0]).toBe(visible);
+    expect(getApp).toHaveBeenCalledTimes(1);
+
+    getApp.mockReturnValueOnce(null).mockReturnValueOnce({ graph: root });
+    overlay.runPreview();
+    expect(compute.mock.lastCall?.[0]).toBe(root);
+    expect(getApp).toHaveBeenCalledTimes(3);
+
+    getApp.mockReturnValueOnce({}).mockReturnValueOnce({ graph: root });
+    overlay.schedulePreview({ immediate: true });
+    expect(compute.mock.lastCall?.[0]).toBe(root);
+    expect(getApp).toHaveBeenCalledTimes(5);
+
+    getApp.mockReturnValueOnce({ graph: explicit });
+    overlay.setEndpointSource({ discover: () => ({ inputs: [], outputs: [] }) });
+    expect(compute.mock.lastCall?.[0]).toBe(explicit);
+    expect(getApp).toHaveBeenCalledTimes(6);
+  });
+
   test('recomputes a replaced endpoint source against the visible workflow graph', () => {
     const rootGraph = createTestGraph();
     const visibleGraph = createTestGraph();

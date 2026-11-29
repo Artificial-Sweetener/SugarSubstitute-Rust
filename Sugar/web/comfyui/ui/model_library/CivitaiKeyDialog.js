@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own explicit secure key entry through the shared Fluent modal and credential port. */
+import { comfyTextInput } from '../core/ComfyControlClasses.js';
 import { ModalShell } from '../dialogs/ModalShell.js';
 /** Keep password material local to a short-lived purpose dialog and server-owned secure storage. */
 export class CivitaiKeyDialog {
@@ -43,7 +44,7 @@ export class CivitaiKeyDialog {
         label.textContent = 'CivitAI API key';
         const input = this.#document.createElement('input');
         input.type = 'password';
-        input.className = 'p-inputtext p-component sugarcubes-modal__text-input';
+        input.className = `${comfyTextInput.classes} sugarcubes-modal__text-input`;
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.setAttribute('aria-label', 'CivitAI API key');

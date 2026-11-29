@@ -14,6 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recognize untyped Comfy receivers, private fields, module endpoints and native presentation tokens. */
+import { readFileSync } from 'node:fs';
+
+const controlPatterns: Record<string, string> = JSON.parse(
+  readFileSync(
+    new URL('../../tests/comfy_contract/support/native-control-patterns.json', import.meta.url),
+    'utf8',
+  ),
+);
+const controlClasses = Object.entries(controlPatterns).map(
+  ([kind, pattern]) => [kind, new RegExp(pattern, 'g')] as const,
+);
+
 // Native preview state and Vue internals are also read on dynamically typed host objects.
 export const hostPrivateMembers = new Set([
   'imgs',
@@ -38,8 +50,10 @@ export const cssAtom =
 export const hostLiteral =
   /^(?:\/scripts\/|\/api\/(?!sugarcubes)|\/(?:system_stats|prompt|queue|object_info|history|view|upload|api|userdata|settings|embeddings)(?:[/?]|$)|Comfy\.|LiteGraph\.)/;
 
-/** Identify native graph layout and node landmarks in frontend string literals. */
-export function* nativeGraphLandmarks(value: string): Iterable<readonly [string, string]> {
+/** Identify native dialog, graph layout and node landmarks in frontend string literals. */
+export function* nativeDomLandmarks(value: string): Iterable<readonly [string, string]> {
+  for (const [kind, pattern] of controlClasses)
+    for (const part of value.matchAll(pattern)) yield [kind, part[0]];
   for (const landmark of value.matchAll(/(?<![\w-])graph-canvas-(?:container|panel)(?![\w-])/g))
     yield ['host graph container landmark', landmark[0]];
   for (const match of value.matchAll(

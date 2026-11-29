@@ -121,3 +121,40 @@ def test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure(
     with pytest.raises(RuntimeError):
         observer.live_ids()
     observer.close()
+
+
+def test_partial_native_queue_install_restores_captured_methods(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A host lacking the third slot must keep both previously installed methods and their receivers."""
+    queue = Queue()
+    done, wipe = queue.task_done, queue.wipe_queue
+    monkeypatch.setattr(queue, "task_done", done)
+    monkeypatch.setattr(queue, "wipe_queue", wipe)
+    monkeypatch.setattr(queue, "delete_queue_item", None)
+    with pytest.raises(RuntimeError, match="delete_queue_item"):
+        SavingQueueLifecycle(queue, Retirement())
+    assert queue.task_done is done
+    assert queue.wipe_queue is wipe
+    assert queue.wipe_queue() == "wiped"
+
+
+def test_released_queue_lifecycle_preserves_foreign_replacement_and_retires_retained_wrapper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An external replacement remains installed while its retained Sugar callback delegates silently."""
+    queue, retirement = Queue(), Retirement()
+    observer = SavingQueueLifecycle(queue, retirement)
+    retained = queue.wipe_queue
+
+    def other_extension() -> str:
+        return retained()
+
+    monkeypatch.setattr(queue, "wipe_queue", other_extension)
+    observer.close()
+    assert queue.wipe_queue is other_extension
+    assert queue.wipe_queue() == "wiped"
+    assert queue.pending == []
+    assert retirement.ids == []
+    observer.close()
+    assert queue.wipe_queue is other_extension

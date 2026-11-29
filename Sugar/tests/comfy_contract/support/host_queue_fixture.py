@@ -1,0 +1,100 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Exercise installed queue observers against a separate instance of the running host's queue class."""
+
+from __future__ import annotations
+
+from importlib import import_module
+from types import SimpleNamespace
+from typing import Any
+
+
+def queue_observations(server: Any, package: str) -> dict[str, Any]:
+    """Preserve native transitions, observer deliveries and the point of a rejected host call."""
+    inserted: list[list[str]] = []
+    retired: list[str] = []
+    observed: dict[str, Any] = {"accepted": inserted, "retired": retired}
+    step = "construct an isolated native queue"
+    try:
+        queue = type(server.prompt_queue)(SimpleNamespace(queue_updated=lambda: None))
+        usage = import_module(
+            ".model_library.infrastructure.comfy_model_usage", package
+        )
+        saving = import_module(".output_saving.infrastructure.queue_lifecycle", package)
+        original_done = queue.task_done
+        step = "install queue observers"
+        model = usage.ComfyModelUsageObserver(
+            queue,
+            SimpleNamespace(
+                record_values=lambda values: inserted.append(sorted(values))
+            ),
+        )
+        lifecycle = saving.SavingQueueLifecycle(
+            queue, SimpleNamespace(discard=retired.append)
+        )
+        step = "insert three native prompt tuples"
+        for order, identity in enumerate(("running", "cancel", "clear")):
+            queue.put(
+                (
+                    order,
+                    identity,
+                    {"1": {"inputs": {"value": identity}}},
+                    {"outside": "extra"},
+                    [],
+                    {},
+                )
+            )
+        step = "move first item to running"
+        item, index = queue.get(timeout=0)
+        observed["running"] = item[1]
+        observed["beforeCancel"] = sorted(lifecycle.live_ids())
+        step = "cancel one pending item"
+        observed["cancelResult"] = queue.delete_queue_item(
+            lambda pending: pending[1] == "cancel"
+        )
+        observed["afterCancel"] = sorted(lifecycle.live_ids())
+        step = "clear pending work"
+        queue.wipe_queue()
+        observed["afterClear"] = sorted(lifecycle.live_ids())
+        step = "complete running work"
+        queue.task_done(index, {"outputs": {}}, status=None)
+        observed["afterCompletion"] = sorted(lifecycle.live_ids())
+        observed["history"] = sorted(queue.history)
+        step = "release while another extension retains the insertion wrapper"
+        retained = queue.put
+
+        def later_extension(value: object) -> object:
+            return retained(value)
+
+        queue.put = later_extension
+        model.close()
+        lifecycle.close()
+        queue.put((4, "after-release", {}, {}, [], {}))
+        observed["laterExtensionRetained"] = queue.put is later_extension
+        observed["completionRestored"] = queue.task_done == original_done
+        observed["afterRelease"] = sorted(lifecycle.live_ids())
+    except (
+        AttributeError,
+        ImportError,
+        IndexError,
+        KeyError,
+        RuntimeError,
+        TypeError,
+        ValueError,
+    ) as error:
+        observed["failedStep"] = step
+        observed["error"] = f"{type(error).__name__}: {error}"
+    return observed

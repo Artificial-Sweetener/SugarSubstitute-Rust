@@ -58,6 +58,67 @@ from members import change_sites, changed_members
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
 
+    def test_missing_measurement_keeps_other_results_and_the_original_assertion(
+        self,
+    ) -> None:
+        from report import checks, InterruptedChecks
+
+        def case(name, status, attachments):
+            return {
+                "title": name,
+                "file": "queue.live.ts",
+                "line": 42,
+                "tests": [
+                    {
+                        "projectName": "firefox",
+                        "results": [
+                            {
+                                "status": status,
+                                "errors": (
+                                    [{"message": "Missing finished workflow"}]
+                                    if status == "failed"
+                                    else []
+                                ),
+                                "attachments": attachments,
+                            }
+                        ],
+                    }
+                ],
+            }
+
+        orphan = [{"name": "measured-host-outcome", "body": "e30="}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "checks.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "suites": [
+                            {
+                                "specs": [
+                                    case("good", "passed", []),
+                                    case("missing raw", "passed", orphan),
+                                    case("failed job", "failed", orphan),
+                                ]
+                            }
+                        ]
+                    }
+                )
+            )
+            with self.assertRaises(InterruptedChecks) as caught:
+                checks(path)
+            partial = caught.exception
+            self.assertEqual(
+                set(partial.outcomes), {("good", "firefox"), ("failed job", "firefox")}
+            )
+            self.assertIn(
+                "Missing finished workflow",
+                partial.outcomes["failed job", "firefox"].error,
+            )
+            self.assertEqual(
+                [v["status"] for v in partial.unfinished], ["invalid measurement"] * 2
+            )
+            self.assertIn("0 raw measurements", partial.unfinished[0]["reason"])
+
     def test_interruption_retains_finished_assertions_and_lists_unobserved_cases(
         self,
     ) -> None:
@@ -1657,8 +1718,85 @@ class Qualification(unittest.TestCase):
             (root / "new/checks.json").write_text(
                 json.dumps({"suites": [{"specs": [spec]}]})
             )
+            report, drift, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(drift)
+            self.assertTrue(complete)
+            self.assertIn("Measured outcome changed with passing assertions", report)
+            self.assertIn("control 3, candidate 0", report)
+            result["attachments"] = original["attachments"].copy()
+            (root / "new/checks.json").write_text(
+                json.dumps({"suites": [{"specs": [spec]}]})
+            )
             self.assertFalse(summarize(matrix, root, "test-url")[1])
             self.assertFalse(artifact.exists())
+
+    def test_outcome_precision_keeps_diagnostic_locations_without_paging_for_line_numbers(
+        self,
+    ) -> None:
+        """Alert for a changed public result even when both assertions are green."""
+        matrix = {
+            "include": [
+                {"name": lane, "core": lane, "frontend": "test"}
+                for lane in ("control", "new")
+            ]
+        }
+        title = "native dialog elements preserve confirmation appearance, text, focus and cancellation"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+
+            def write(lane: str, width: int) -> None:
+                folder = root / lane
+                folder.mkdir(exist_ok=True)
+                (folder / "comfy.log").touch()
+                (folder / "versions.json").write_text(
+                    json.dumps(next(t for t in matrix["include"] if t["name"] == lane))
+                )
+                (folder / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                result = {
+                    "status": "passed",
+                    "attachments": [
+                        {
+                            "name": name,
+                            "body": base64.b64encode(
+                                json.dumps(value).encode()
+                            ).decode(),
+                        }
+                        for name, value in [
+                            (
+                                "measured-host-state",
+                                {
+                                    "width": width,
+                                    "nativeDefinition": "dialog.py:"
+                                    + ("100" if lane == "control" else "90"),
+                                },
+                            ),
+                            ("measured-host-outcome", {"width": width}),
+                        ]
+                    ],
+                }
+                spec = {
+                    "title": title,
+                    "file": "native.live.ts",
+                    "line": 4,
+                    "tests": [{"projectName": "chromium", "results": [result]}],
+                }
+                (folder / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+
+            write("control", 12)
+            write("new", 12)
+            self.assertFalse(summarize(matrix, root, "url")[1])
+            write("new", 44)
+            report, failed, complete = summarize(matrix, root, "url")
+            self.assertTrue(complete and failed)
+            self.assertIn("Measured outcome changed with passing assertions", report)
+            self.assertIn("/0/width  12 → 44", report)
+            self.assertIn("Single-check replay", report)
+            row = json.loads((root / "new/scenario-host-states.json").read_bytes())[0]
+            self.assertEqual(row["control"][0]["nativeDefinition"], "dialog.py:100")
+            self.assertEqual(row["observed"][0]["nativeDefinition"], "dialog.py:90")
+            self.assertEqual(row["comparedObserved"], [{"width": 44}])
 
     def test_classifies_candidate_control_and_missing_results(self) -> None:
         """Never classify a missing control or runtime artifact as a passing comparison."""

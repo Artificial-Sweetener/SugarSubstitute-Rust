@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { comfyCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
 import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import {
   insertNativeGraphItem,
@@ -135,7 +136,9 @@ export class ComfyCubeAuthoringAdapter {
     const fallbackRoot = options.graph ?? {};
     this.#graphScope =
       options.graphScope ??
-      new ComfyCubeGraphScope(fallbackRoot, () => options.canvas.graph ?? fallbackRoot);
+      new ComfyCubeGraphScope(fallbackRoot, () =>
+        comfyCanvasGraphOr(options.canvas, () => fallbackRoot),
+      );
     this.#createEmptySubgraph =
       options.createEmptySubgraph ??
       (() => {

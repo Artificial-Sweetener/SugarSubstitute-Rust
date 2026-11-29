@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present aggregate default choices with the complete implementation diff on demand. */
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 /** Own the concise Comfy-styled implementation-save decision surface. */
@@ -97,7 +98,7 @@ function createChoice({ label, description, onChange, }) {
 /** Build the separate read-only implementation diff disclosure. */
 function buildMoreInfo(reviews) {
     const container = createComfyDialogElement('div.sugarcubes-default-review__more');
-    const button = createComfyDialogElement('button.p-button.p-component.p-button-text', {
+    const button = createComfyDialogElement(`button${comfyButton.selector}.${comfyControlClass.text}`, {
         type: 'button',
         textContent: 'More info',
         'aria-expanded': 'false',

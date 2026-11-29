@@ -745,3 +745,93 @@ def test_mesh_return_location_identifies_the_executed_branch_and_releases_its_mo
     with pytest.raises(ValueError, match="invalid mesh"):
         observe_batch_return(native, "rejected")
     assert [sys.monitoring.get_tool(slot) for slot in range(6)] == before
+
+
+def test_job_route_methods_and_consumer_addresses_have_independent_fingerprints(
+    tmp_path: Path,
+) -> None:
+    """A changed bulk cancellation cannot implicate detail reads or the oppositely directed route."""
+    routes = tmp_path / "server.py"
+    original = """class PromptServer:
+    def mount(self, routes):
+        @routes.get("/api/jobs")
+        async def jobs(request): return []
+        @routes.get("/api/jobs/{job_id}")
+        async def job(request): return {"id": request}
+        @routes.post("/api/jobs/{job_id}/cancel")
+        async def cancel(request): return 200
+        @routes.post("/api/jobs/cancel")
+        async def cancel_many(request): return 201
+        @routes.get("/api/jobs/cancel")
+        async def unrelated(request): return 1
+"""
+    routes.write_text(original)
+    entries = {"queue/routes.ts": ["host job route /jobs"]}
+    _, before = python_definitions(tmp_path, entries)
+    keys = {key for key in before if "/api/jobs" in key}
+    assert keys == {
+        "GET /api/jobs",
+        "GET /api/jobs/{job_id}",
+        "POST /api/jobs/{job_id}/cancel",
+        "POST /api/jobs/cancel",
+    }
+    assert all(before[key]["sugarSources"] == ["queue/routes.ts"] for key in keys)
+    routes.write_text(
+        original.replace("return 201", "return 204").replace("return 1\n", "return 3\n")
+    )
+    _, after = python_definitions(tmp_path, entries)
+    assert [key for key in keys if before[key]["sha256"] != after[key]["sha256"]] == [
+        "POST /api/jobs/cancel"
+    ]
+    assert after["POST /api/jobs/cancel"]["line"] == 9
+
+
+def test_native_request_paths_resolve_consumed_verbs_templates_and_query_strings(
+    tmp_path: Path,
+) -> None:
+    """An API added in a helper module gets a repair location without extending a route allowlist."""
+    folder = tmp_path / "app"
+    folder.mkdir()
+    (folder / "recent.py").write_text(
+        '@routes.get("/fresh/{entry}")\nasync def detail(request): return 2\n'
+        '@routes.post("/fresh/{entry}")\nasync def write(request): return 3\n'
+        '@routes.get("/unconsumed")\nasync def other(request): return 4\n'
+    )
+    (tmp_path / "server.py").write_text(
+        '@routes.delete("/api/fresh/{entry}")\nasync def remove(request): return 5\n'
+    )
+    _, records = python_definitions(
+        tmp_path,
+        {
+            "reader.ts": ["native request path GET /fresh/{}?mode=full"],
+            "cleanup.ts": ["native request path DELETE /fresh/{}"],
+        },
+    )
+    assert set(records) == {"GET /fresh/{entry}", "DELETE /api/fresh/{entry}"}
+    assert records["GET /fresh/{entry}"]["sugarSources"] == ["reader.ts"]
+    assert records["GET /fresh/{entry}"]["file"] == "app/recent.py"
+    assert records["DELETE /api/fresh/{entry}"]["sugarSources"] == ["cleanup.ts"]
+
+
+def test_route_fingerprints_locate_changes_in_a_delegated_response_codec(
+    tmp_path: Path,
+) -> None:
+    """Preserve the source of a response drift even when the decorated handler never changes."""
+    (tmp_path / "server.py").write_text(
+        "from receipts import encode as render\n"
+        "def mount(routes):\n"
+        "    def send(request): return render(request)\n"
+        '    @routes.get("/api/fresh/{id}")\n'
+        "    def handle(request): return send(request)\n"
+    )
+    provider = tmp_path / "receipts.py"
+    provider.write_text('def encode(value): return {"received": value}\n')
+    entries = {"consumer.ts": ["native request path GET /fresh/{}"]}
+    _, before = python_definitions(tmp_path, entries)
+    provider.write_text('def encode(value): return {"changed": value}\n')
+    _, after = python_definitions(tmp_path, entries)
+    changed = [key for key in before if before[key]["sha256"] != after[key]["sha256"]]
+    assert changed == ["GET /api/fresh/{id} -> receipts.py::encode"]
+    assert after[changed[0]]["line"] == 1
+    assert after[changed[0]]["sugarSources"] == ["consumer.ts"]
+    assert "GET /api/fresh/{id} -> server.py::mount.send" in before

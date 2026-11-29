@@ -17,6 +17,7 @@
  * Own single-field input modal behavior in `frontend/comfyui/ui/dialogs/InputModal.js`.
  */
 
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
@@ -66,7 +67,7 @@ export class InputModal {
     initialValue = '',
     confirmLabel = 'Save',
     cancelLabel = 'Cancel',
-    confirmClassName = 'p-button-primary',
+    confirmClassName = comfyControlClass.primary,
     normalizeValue = (value) => value,
     validate = null,
     allowEmpty = false,
@@ -76,7 +77,7 @@ export class InputModal {
       textContent: label,
     });
     const input = createComfyDialogElement(
-      'input.p-inputtext.p-component.sugarcubes-modal__text-input',
+      `input${comfyTextInput.selector}.sugarcubes-modal__text-input`,
       {
         type: 'text',
         value: typeof initialValue === 'string' ? initialValue : '',

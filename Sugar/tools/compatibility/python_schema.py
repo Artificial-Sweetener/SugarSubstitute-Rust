@@ -21,17 +21,38 @@ import ast
 from collections.abc import Iterator
 
 from .observation import Touch
-from .python_ast import LEXICAL_SCOPES, scope_children
+from .python_ast import LEXICAL_SCOPES, scope_children, source_column
 
-_PUBLIC = {"INPUT_TYPES", "RETURN_TYPES", "OUTPUT_NODE"}
+_PUBLIC = {"INPUT_TYPES", "RETURN_TYPES", "OUTPUT_NODE", "FUNCTION", "INPUT_IS_LIST"}
 _PRIVATE = {"GET_NODE_INFO_V1", "_ComfyNodeInternal"}
+SCHEMA_MEMBERS = _PUBLIC | _PRIVATE
 _OPERATIONS = {"getattr", "hasattr", "setattr", "delattr"}
 
 
-def schema_observations(path: str, tree: ast.Module) -> Iterator[Touch]:
-    """Follow literal keys and local aliases of Python's attribute operators within each scope."""
+def direct_schema_observations(
+    path: str, tree: ast.Module, lines: list[str]
+) -> Iterator[Touch]:
+    """Record schema member accesses and native imports separately from class-level node declarations."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in (_PRIVATE | _PUBLIC):
+            kind = "host node schema" if node.attr in _PRIVATE else "node schema member"
+            yield Touch(
+                path, node.lineno, kind, node.attr, column=source_column(lines, node)
+            )
+        elif isinstance(node, ast.ImportFrom) and node.module == "comfy_api.internal":
+            for alias in node.names:
+                if alias.name in _PRIVATE:
+                    yield Touch(path, node.lineno, "host node schema", alias.name)
 
-    def inspect(scope: ast.AST, inherited: dict[str, set[str]]) -> Iterator[Touch]:
+
+def reflected_attributes(
+    tree: ast.Module,
+) -> Iterator[tuple[ast.Call, set[str], set[str]]]:
+    """Find reflected reads, writes and removals even when a host resource arrives through injection."""
+
+    def inspect(
+        scope: ast.AST, inherited: dict[str, set[str]]
+    ) -> Iterator[tuple[ast.Call, set[str], set[str]]]:
         nodes = list(scope_children(scope))
         names = inherited.copy()
         for node in nodes:
@@ -82,25 +103,11 @@ def schema_observations(path: str, tree: ast.Module) -> Iterator[Touch]:
                 yield from inspect(
                     node, names if not isinstance(scope, ast.ClassDef) else inherited
                 )
-            elif isinstance(node, ast.Attribute) and node.attr in (_PRIVATE | _PUBLIC):
-                kind = (
-                    "host node schema"
-                    if node.attr in _PRIVATE
-                    else "node schema member"
-                )
-                yield Touch(path, node.lineno, kind, node.attr)
-            elif (
-                isinstance(node, ast.ImportFrom) and node.module == "comfy_api.internal"
-            ):
-                for alias in node.names:
-                    if alias.name in _PRIVATE:
-                        yield Touch(path, node.lineno, "host node schema", alias.name)
             elif (
                 isinstance(node, ast.Call)
                 and len(node.args) >= 2
-                and values(node.func) & _OPERATIONS
+                and (operations := values(node.func) & _OPERATIONS)
             ):
-                for key in values(node.args[1]) & (_PRIVATE | _PUBLIC):
-                    yield Touch(path, node.lineno, "host node schema", key)
+                yield node, operations, values(node.args[1])
 
     yield from inspect(tree, {op: {op} for op in _OPERATIONS})

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present the complete Cube cart through the shared SugarCubes modal and captured application session. */
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
 import { ModalShell } from '../dialogs/ModalShell.js';
 import { mountCubeStackCart } from './vue/CubeStackCartRuntime.js';
 import { ensureCubeStackCartStyles } from './CubeStackCartStyles.js';
@@ -85,15 +86,14 @@ export class CubeStackCartHost {
             const reset = this.#options.document.createElement('button');
             reset.type = 'button';
             reset.textContent = 'Reset';
-            reset.className =
-                'p-button p-component p-button-text p-button-secondary sc-cube-stack-cart-reset';
+            reset.className = `${comfyButton.classes} ${comfyControlClass.text} ${comfyControlClass.secondary} sc-cube-stack-cart-reset`;
             reset.addEventListener('click', () => this.#edit(() => capture.session.reset()));
             this.#shell.elements.actions?.prepend(reset);
             this.#reset = reset;
             const refresh = this.#options.document.createElement('button');
             refresh.type = 'button';
             refresh.textContent = 'Refresh';
-            refresh.className = 'p-button p-component p-button-text sc-cube-stack-cart-refresh';
+            refresh.className = `${comfyButton.classes} ${comfyControlClass.text} sc-cube-stack-cart-refresh`;
             refresh.addEventListener('click', () => {
                 void this.#refreshLibrary();
             });

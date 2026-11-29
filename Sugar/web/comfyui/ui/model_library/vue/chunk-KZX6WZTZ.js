@@ -7,6 +7,26 @@ import {
   watchEffect
 } from "./chunk-OJTDXCRK.js";
 
+// frontend/comfyui/ui/core/ComfyControlClasses.ts
+var comfyControlClass = Object.freeze({
+  component: "p-component",
+  button: "p-button",
+  primary: "p-button-primary",
+  secondary: "p-button-secondary",
+  danger: "p-button-danger",
+  text: "p-button-text",
+  input: "p-inputtext",
+  textarea: "p-inputtextarea"
+});
+var comfyButton = Object.freeze({
+  classes: `${comfyControlClass.button} ${comfyControlClass.component}`,
+  selector: `.${comfyControlClass.button}.${comfyControlClass.component}`
+});
+var comfyTextInput = Object.freeze({
+  classes: `${comfyControlClass.input} ${comfyControlClass.component}`,
+  selector: `.${comfyControlClass.input}.${comfyControlClass.component}`
+});
+
 // frontend/comfyui/ui/dialogs/ModalDismissal.ts
 var ModalDismissal = class {
   /** Bind the shell's current elements and options without copying their lifecycle state. */
@@ -165,7 +185,7 @@ var CivitaiCredentialLayer = defineComponent({
               ),
               h("button", {
                 type: "button",
-                class: "p-button p-component sugarcubes-modal__close",
+                class: `${comfyButton.classes} sugarcubes-modal__close`,
                 "aria-label": "Close dialog",
                 title: "Close",
                 disabled: props.busy,
@@ -179,7 +199,7 @@ var CivitaiCredentialLayer = defineComponent({
             h(
               "a",
               {
-                class: "p-button p-button-secondary",
+                class: `${comfyControlClass.button} ${comfyControlClass.secondary}`,
                 href: "https://civitai.com/user/account",
                 target: "_blank",
                 rel: "noopener noreferrer"
@@ -227,7 +247,7 @@ var CivitaiCredentialLayer = defineComponent({
                 "button",
                 {
                   type: "button",
-                  class: "p-button p-button-secondary",
+                  class: `${comfyControlClass.button} ${comfyControlClass.secondary}`,
                   disabled: props.busy,
                   onClick: props.actions.cancelCredential
                 },
@@ -237,7 +257,7 @@ var CivitaiCredentialLayer = defineComponent({
                 "button",
                 {
                   type: "button",
-                  class: "p-button p-button-secondary",
+                  class: `${comfyControlClass.button} ${comfyControlClass.secondary}`,
                   disabled: props.busy,
                   onClick: props.actions.publicOnly
                 },
@@ -247,7 +267,7 @@ var CivitaiCredentialLayer = defineComponent({
                 "button",
                 {
                   type: "submit",
-                  class: "p-button p-button-primary",
+                  class: `${comfyControlClass.button} ${comfyControlClass.primary}`,
                   disabled: props.busy || !key.value.trim()
                 },
                 "Save and continue"

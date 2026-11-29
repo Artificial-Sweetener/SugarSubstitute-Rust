@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import {
   COMFY_CARD_ACTIONS,
@@ -681,7 +682,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       overflow-wrap: anywhere;
       font-weight: 500;
     }
-    .sugarcubes-cube-editor-metadata__field .p-inputtext {
+    .sugarcubes-cube-editor-metadata__field .${comfyControlClass.input} {
       box-sizing: border-box;
       width: 100%;
       border: 1px solid var(${comfyStyleProperty.primeInputtextBorderColor}, var(${comfyStyleProperty.borderColor}, #444));
@@ -704,7 +705,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     .sugarcubes-cube-editor-metadata__target-model-combo {
       min-width: 0;
     }
-    .sugarcubes-cube-editor-metadata__field textarea.p-inputtext {
+    .sugarcubes-cube-editor-metadata__field textarea.${comfyControlClass.input} {
       resize: vertical;
     }
     .sugarcubes-cube-editor-metadata__error {

@@ -20,7 +20,7 @@ import {
   hostTypes,
   cssAtom,
   hostLiteral,
-  nativeGraphLandmarks,
+  nativeDomLandmarks,
   productDomLookup,
 } from './frontend-host-signatures.js';
 import {
@@ -32,12 +32,16 @@ import { literalStyleProperties, themeRoleProperties } from './presentation-prop
 import ts from 'typescript';
 import { nativeCanvasInteraction } from './native-canvas-members.js';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
-import { editorGraphComparison } from './editor-graph-identity.js';
+import {
+  editorGraphComparison,
+  usesCanvasGraphFallback,
+  validatesCanvasGraph,
+} from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import {
-  transportOperation,
+  recordTransport,
   hostModuleBindings,
   nativeLogOperation,
   staticHostModule,
@@ -45,7 +49,7 @@ import {
 import {
   nativeGraphTopologyChecks,
   nativeGraphObservationSlots,
-  nativeGraphMutationMember,
+  nativeGraphMethodKind,
 } from './graph-topology-check.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind } from './native-members.js';
@@ -56,6 +60,7 @@ import {
   projectedLayoutSymbols,
   retainedFunctionName,
 } from './native-labels.js';
+import { HostRequestRoutes } from './host-request-routes.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -83,6 +88,12 @@ const program = ts.createProgram([...new Set([...config.fileNames, ...requested]
   noEmit: true,
 });
 const checker = program.getTypeChecker();
+const requestRoutes = new HostRequestRoutes(
+  checker,
+  program
+    .getSourceFiles()
+    .filter((file) => authored.has(relative(process.cwd(), file.fileName).replaceAll('\\', '/'))),
+);
 const prototypes = new NativePrototypes(checker);
 const labels = new NativeLabels(program);
 for (const source of program.getSourceFiles()) {
@@ -145,7 +156,7 @@ for (const source of program.getSourceFiles()) {
       (prototypes.registryMember(receiver, key) ??
         nativeLogOperation(checker, receiver, key) ??
         nativeCanvasInteraction(checker, receiver, key) ??
-        nativeGraphMutationMember(checker, receiver, key) ??
+        nativeGraphMethodKind(checker, receiver, key) ??
         nativeStorageOperation(checker, receiver, key, node) ??
         nativeMemberKind(checker, receiver, key));
     if (kind) record(node, kind, key);
@@ -197,12 +208,16 @@ for (const source of program.getSourceFiles()) {
         record(property, 'product theme role', '--sc-' + property.text);
     }
     if (ts.isBinaryExpression(node)) {
+      if (usesCanvasGraphFallback(checker, node))
+        record(node, 'host active graph selection', 'canvas before fallback');
       for (const check of nativeGraphTopologyChecks(checker, node)) {
         record(check.access, 'host graph topology probe', check.field);
         nativeAccesses.set(check.access, 'host graph topology probe ' + check.field);
       }
       for (const read of nativeWidgetStorageReads(checker, node)) storageReads.add(read);
     }
+    if (ts.isConditionalExpression(node) && validatesCanvasGraph(checker, node))
+      record(node, 'host active graph selection', 'validated canvas graph');
     if (editorGraphComparison(program, checker, node, editorGraphReads))
       record(node, 'host editor graph identity', 'displayed graph against root');
     for (const binding of hostModuleBindings(node)) record(node, 'host module export', binding);
@@ -246,6 +261,7 @@ for (const source of program.getSourceFiles()) {
         key &&
         hostTypes.test(symbol) &&
         (ts.isReturnStatement(node.parent) ||
+          (ts.isArrowFunction(node.parent) && node.parent.body === node) ||
           (ts.isVariableDeclaration(node.parent) &&
             node.parent.initializer === node &&
             ts.isIdentifier(node.parent.name))) &&
@@ -257,19 +273,7 @@ for (const source of program.getSourceFiles()) {
               'frontend/comfyui/ui/types/graph.ts',
           );
       const nativeDependency = operation ?? registrations.get(node);
-      const transport = transportOperation(checker, node, key);
-      const publicCall = transport?.publicCall;
-      if (publicCall)
-        record(node, 'documented frontend call', publicCall, { public_call: publicCall });
-      for (const target of transport?.targets ?? []) {
-        const productRequest = publicCall === 'api.fetchApi' && target.startsWith('/sugarcubes/');
-        record(
-          node.parent,
-          'host transport',
-          key + ' ' + target,
-          productRequest ? { public_call: publicCall } : undefined,
-        );
-      }
+      const publicCall = recordTransport(checker, node, key, requestRoutes, record);
       const origin = nativeDependency
         ? { native_dependency: nativeDependency }
         : publicCall
@@ -323,6 +327,7 @@ for (const source of program.getSourceFiles()) {
         node.parent.initializer === node
       )
         record(node, 'native component', node.text);
+      if (/^\/jobs(?:[/?#]|$)/.test(node.text)) record(node, 'host job route', '/jobs');
       const viewPath = /^(\/(?:api\/)?view)(?:[?#]|$)/.exec(node.text)?.[1];
       if (viewPath) record(node, 'host file view route', viewPath);
       if (hostLiteral.test(node.text)) {
@@ -341,7 +346,7 @@ for (const source of program.getSourceFiles()) {
           if (bindings?.length === 0) record(node, 'host module activation', node.text);
         }
       }
-      for (const [kind, landmark] of nativeGraphLandmarks(node.text)) record(node, kind, landmark);
+      for (const [kind, landmark] of nativeDomLandmarks(node.text)) record(node, kind, landmark);
       if (node.text === 'vue-app' || node.text.includes('#vue-app'))
         record(node, 'host Vue mount landmark', 'vue-app');
       if (node.text.includes('[data-v-app]'))

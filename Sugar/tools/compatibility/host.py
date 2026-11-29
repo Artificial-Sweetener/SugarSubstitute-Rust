@@ -172,6 +172,7 @@ def running_host(
     for resource in (
         "host_protocol_binding.py",
         "host_mesh_fixture.py",
+        "host_queue_fixture.py",
         "host_monitoring.py",
         "backend-call-forms.json",
     ):

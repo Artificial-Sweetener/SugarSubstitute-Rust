@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match Substitute's portrait discovery surface and contained Windows-style credential layer. */
+import { COMFY_DIALOG_PARTS } from '../dialogs/ComfyDialogParts.js';
 
 import {
   modelRecommendationPreviewCss,
@@ -28,7 +29,7 @@ export const modelDiscoveryCss =
   modelKeyRequiredBadgeCss +
   `
 .sugarcubes-modal.sc-model-discovery-modal { position:relative; display:flex; flex-direction:column; width:min(1040px,calc(100vw - 32px)); height:min(720px,calc(100vh - 32px)); max-width:1040px; max-height:720px; overflow:hidden; }
-.sc-model-discovery-modal .p-dialog-content { position:static; display:flex; flex:1; min-height:0; padding:0 24px 12px; overflow:hidden; }
+.sc-model-discovery-modal ${COMFY_DIALOG_PARTS.content} { position:static; display:flex; flex:1; min-height:0; padding:0 24px 12px; overflow:hidden; }
 .sc-model-discovery-modal .sugarcubes-modal__description,.sc-model-discovery-modal .sugarcubes-modal__error { display:none; }
 .sc-model-discovery-body,.sc-model-discovery-view { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }
 .sc-model-discovery-purpose { flex:none; margin:0; padding:0; font-size:12px; }
@@ -46,7 +47,7 @@ export const modelDiscoveryCss =
 .sc-model-discovery-card .sc-model-key-required { left:50px; top:22px; }
 .sc-model-discovery-loading { display:flex; flex:1; align-items:center; justify-content:center; gap:12px; font-size:14px; }
 .sc-model-discovery-status { display:flex; align-items:center; gap:12px; flex:none; padding:8px 0; font-size:14px; }
-.sc-model-discovery-modal .p-dialog-footer { flex:none; }
+.sc-model-discovery-modal ${COMFY_DIALOG_PARTS.footer} { flex:none; }
 .sc-model-discovery-footer { display:flex; align-items:center; gap:8px; }
 .sc-model-credential-layer { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.706); }
 .sc-model-credential-panel { box-sizing:border-box; width:min(560px,calc(100% - 24px)); display:flex; flex-direction:column; gap:14px; padding:22px 24px; }

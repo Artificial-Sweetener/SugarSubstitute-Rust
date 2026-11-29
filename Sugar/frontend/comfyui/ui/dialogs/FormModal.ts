@@ -17,6 +17,7 @@
  * Own multi-field form modal behavior in `frontend/comfyui/ui/dialogs/FormModal.js`.
  */
 
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
@@ -81,7 +82,7 @@ export class FormModal {
     fields = [],
     confirmLabel = 'Save',
     cancelLabel = 'Cancel',
-    confirmClassName = 'p-button-primary',
+    confirmClassName = comfyControlClass.primary,
   }: FormModalOptions = {}): Promise<FormValues | null> {
     this.fieldElements.clear();
     const form = createComfyDialogElement('form.sugarcubes-modal__form');
@@ -112,7 +113,7 @@ export class FormModal {
           textContent: field.label || key,
         });
         input = createComfyDialogElement(
-          'input.p-inputtext.p-component.sugarcubes-modal__text-input',
+          `input${comfyTextInput.selector}.sugarcubes-modal__text-input`,
           {
             type: field?.type === 'url' ? 'url' : 'text',
             value: typeof field.initialValue === 'string' ? field.initialValue : '',

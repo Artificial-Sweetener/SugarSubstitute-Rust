@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reference discovery, explicit credentials, acquisition, and contained recoverable feedback. */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
+import { COMFY_DIALOG_PARTS } from '../dialogs/ComfyDialogParts.js';
 import { ModalShell } from '../dialogs/ModalShell.js';
 import { modelActionIcon } from './ModelActionIcon.js';
 import { mountModelDiscoveryView } from './vue/ModelDiscoveryVueRuntime.js';
@@ -90,7 +92,7 @@ export class ModelDiscoveryDialog {
         const footer = this.#document.createElement('div');
         footer.className = 'sc-model-discovery-footer';
         const explore = this.#document.createElement('a');
-        explore.className = 'p-button p-button-secondary';
+        explore.className = `${comfyControlClass.button} ${comfyControlClass.secondary}`;
         explore.textContent = 'Explore more';
         explore.target = '_blank';
         explore.rel = 'noopener noreferrer';
@@ -98,7 +100,7 @@ export class ModelDiscoveryDialog {
         explore.hidden = true;
         const all = this.#document.createElement('button');
         all.type = 'button';
-        all.className = 'p-button p-button-secondary';
+        all.className = `${comfyControlClass.button} ${comfyControlClass.secondary}`;
         all.textContent = 'Show all models';
         all.hidden = true;
         all.addEventListener('click', () => {
@@ -316,7 +318,7 @@ export class ModelDiscoveryDialog {
             all.disabled = this.#state.downloading;
         }
         footer?.toggleAttribute('inert', this.#state.credential);
-        titleEl?.closest('.p-dialog-header')?.toggleAttribute('inert', this.#state.credential);
+        titleEl?.closest(COMFY_DIALOG_PARTS.header)?.toggleAttribute('inert', this.#state.credential);
     }
     /** Keep provider failures inside the existing suggestion surface with diagnostic context. */
     #failure(error) {

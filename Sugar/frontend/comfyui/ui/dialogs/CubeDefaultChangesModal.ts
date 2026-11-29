@@ -16,6 +16,7 @@
 
 /** Present aggregate default choices with the complete implementation diff on demand. */
 
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
@@ -131,11 +132,14 @@ function createChoice({
 /** Build the separate read-only implementation diff disclosure. */
 function buildMoreInfo(reviews: readonly CubeDefaultReview[]): HTMLElement {
   const container = createComfyDialogElement('div.sugarcubes-default-review__more');
-  const button = createComfyDialogElement('button.p-button.p-component.p-button-text', {
-    type: 'button',
-    textContent: 'More info',
-    'aria-expanded': 'false',
-  }) as HTMLButtonElement;
+  const button = createComfyDialogElement(
+    `button${comfyButton.selector}.${comfyControlClass.text}`,
+    {
+      type: 'button',
+      textContent: 'More info',
+      'aria-expanded': 'false',
+    },
+  ) as HTMLButtonElement;
   const details = createComfyDialogElement('div.sugarcubes-default-review__details');
   details.hidden = true;
   for (const review of reviews) {

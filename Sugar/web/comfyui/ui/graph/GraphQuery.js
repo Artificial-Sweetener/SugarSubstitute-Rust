@@ -45,6 +45,29 @@ export function getGraphNodes(graph) {
         return graph.nodes;
     return [];
 }
+/** Bind a required root lookup, resolving the installed method again for every mutation. */
+export function requireGraphNodeReader(graph) {
+    return requireLiveGraphMethod(graph, 'getNodeById');
+}
+/** Read a native node by its supplied identity, then search the live collection in order. */
+export function findComfyGraphNode(graph, id, methodRead) {
+    if (id == null)
+        return null;
+    const captured = graph.getNodeById;
+    if (typeof captured === 'function') {
+        // Boundary traversal checks the descriptor, then invokes the current value, including a replacement.
+        const current = methodRead === 'recheck' ? graph.getNodeById : captured;
+        const found = current.call(graph, id);
+        if (isRecord(found))
+            return found;
+    }
+    return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(id)) ?? null;
+}
+/** Capture the page graph's optional reader, preserving its receiver and opaque lookup result. */
+export function captureGraphNodeReader(graph) {
+    const find = graph?.getNodeById;
+    return typeof find === 'function' ? (id) => Reflect.apply(find, graph, [id]) : null;
+}
 /** Read Comfy's live group array first and otherwise return its public collection as supplied. */
 export function graphGroupCollection(graph) {
     return Array.isArray(graph?._groups) ? graph._groups : graph?.groups;

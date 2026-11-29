@@ -3,6 +3,7 @@
     "documented frontend call api.fetchApi",
     "dynamic member extensions",
     "dynamic member name",
+    "extension request path POST /sugarcubes/self-update/page-load",
     "host member app.registerExtension",
     "host module export /scripts/api.js#api",
     "host module export /scripts/app.js#app",
@@ -17,11 +18,8 @@
   "frontend/comfyui/ui.ts": [
     "documented frontend call api.fetchApi",
     "host member app.registerExtension",
-    "host member appRef.canvas",
-    "host member appRef.canvas?.graph",
     "host member appRef.graph",
     "host member appRef?.canvas",
-    "host member appRef?.canvas?.graph",
     "host member appRef?.canvas?.setDirty",
     "host member appRef?.clean",
     "host member appRef?.graph",
@@ -46,7 +44,6 @@
     "registered extension hook SugarCubes.UI.registerCustomNodes",
     "registered extension hook SugarCubes.UI.setup",
     "typed host member ComfyApp.registerExtension",
-    "typed host member ComfyCanvas.graph",
     "typed host member ComfyCanvas.setDirty"
   ],
   "frontend/comfyui/ui/SugarCubesCommands.ts": [
@@ -277,6 +274,16 @@
   "frontend/comfyui/ui/core/ComfyApplicationGraph.ts": [
     "host application root graph rootGraph",
     "host member app.rootGraph"
+  ],
+  "frontend/comfyui/ui/core/ComfyControlClasses.ts": [
+    "host control class p-button",
+    "host control class p-button-danger",
+    "host control class p-button-primary",
+    "host control class p-button-secondary",
+    "host control class p-button-text",
+    "host control class p-component",
+    "host control class p-inputtext",
+    "host control class p-inputtextarea"
   ],
   "frontend/comfyui/ui/core/ComfyExtensionManager.ts": [
     "host extension registry extensionManager",
@@ -608,6 +615,36 @@
     "host member variant.canvas.setAttribute"
   ],
   "frontend/comfyui/ui/core/CubeLibraryApi.ts": [
+    "extension request path * /sugarcubes/identity_policy",
+    "extension request path * /sugarcubes/list",
+    "extension request path * /sugarcubes/load",
+    "extension request path * /sugarcubes/load_revision",
+    "extension request path * /sugarcubes/local_flavors",
+    "extension request path * /sugarcubes/local_flavors/migrate",
+    "extension request path * /sugarcubes/local_flavors/reconcile",
+    "extension request path * /sugarcubes/local_flavors/select",
+    "extension request path * /sugarcubes/local_flavors?cube_id={}",
+    "extension request path * /sugarcubes/packs/check",
+    "extension request path * /sugarcubes/packs/check_all",
+    "extension request path * /sugarcubes/picker_catalog",
+    "extension request path * /sugarcubes/repos",
+    "extension request path * /sugarcubes/repos/authoring",
+    "extension request path * /sugarcubes/repos/preflight",
+    "extension request path * /sugarcubes/repos/sync",
+    "extension request path * /sugarcubes/repos/sync_all",
+    "extension request path * /sugarcubes/save_authored_flavor",
+    "extension request path * /sugarcubes/save_implementation",
+    "extension request path * /sugarcubes/save_implementation/preview",
+    "extension request path * /sugarcubes/save_many",
+    "extension request path * /sugarcubes/status",
+    "extension request path * /sugarcubes/v2/cubes/captured",
+    "extension request path * /sugarcubes/v2/cubes/classify-workflow",
+    "extension request path * /sugarcubes/v2/cubes/forks",
+    "extension request path * /sugarcubes/v2/cubes/sync-source",
+    "extension request path DELETE /sugarcubes/repos",
+    "extension request path DELETE /sugarcubes/repos?{}",
+    "extension request path GET /sugarcubes/preview?cube_id={}",
+    "extension request path GET /sugarcubes/revisions?cube_id={}",
     "host member api.fetchApi",
     "host member api?.fetchApi",
     "typed host member ComfyHostApi.fetchApi"
@@ -653,27 +690,23 @@
     "module, endpoint or setting /userdata?"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": [
-    "host adapter member canvas.updateSelectedItems",
-    "host member options.canvas.graph"
+    "host adapter member canvas.updateSelectedItems"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": [
     "host member slot?.type",
     "typed host member ComfyOutput.type"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": [
-    "host member activeGraph.convertToSubgraph",
     "host member app.canvas",
     "host member app.dragOverNode",
     "host member app.getPreviewFormatParam",
     "host member app.getRandParam",
     "host member app.graph",
-    "host member canvas.graph",
     "host member canvas.processSelect",
     "host member canvas.updateSelectedItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
-    "module, endpoint or setting LiteGraph.createNode",
-    "typed host member ComfyGraph.convertToSubgraph"
+    "module, endpoint or setting LiteGraph.createNode"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": [
     "host member canvas.drawNode",
@@ -687,24 +720,16 @@
   ],
   "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": [
     "dynamic member storeUserData",
-    "host member options.app?.canvas",
-    "host member options.app?.canvas?.graph",
     "host member options.app?.graph",
     "host member options.promptQueue.install",
-    "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyCanvas.graph"
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": [
     "frontend type import /scripts/app.js",
     "host member comfyApp.graph",
-    "host member options.app?.canvas",
-    "host member options.app?.canvas?.graph",
     "host member options.app?.graph",
     "typed host member ComfyApp.graph",
-    "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyCanvas.graph"
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": [
     "host member node.outputs[index]?.name",
@@ -753,6 +778,7 @@
     "typed host member ComfyHostApi.clientId"
   ],
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
+    "extension request path POST /sugarcubes/v2/executions/queue",
     "host member this.api.fetchApi",
     "host transport fetchApi /sugarcubes/v2/executions/queue",
     "typed host member ComfyHostApi.fetchApi"
@@ -785,7 +811,6 @@
     "host type removal unregisterNodeType"
   ],
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
-    "host member graph.getNodeById",
     "host member input.name",
     "host member inputNode?.inputs",
     "host member leaf.inputs",
@@ -838,51 +863,28 @@
     "host module export /scripts/ui.js#$el",
     "module, endpoint or setting /scripts/ui.js"
   ],
+  "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts": [
+    "host dialog class p-dialog",
+    "host dialog class p-dialog-content",
+    "host dialog class p-dialog-footer",
+    "host dialog class p-dialog-header",
+    "host dialog class p-dialog-title",
+    "host selector or token .p-dialog-content",
+    "host selector or token .p-dialog-footer",
+    "host selector or token .p-dialog-header",
+    "host selector or token .p-dialog-title"
+  ],
   "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts": [
     "host member app?.canvas",
     "host member canvas?.ds",
     "host member canvas?.setDirty",
     "host member canvas?.zoom_speed"
   ],
-  "frontend/comfyui/ui/dialogs/CubeAuthoringModal.ts": [
-    "host selector or token .p-component",
-    "host selector or token .p-inputtext",
-    "host selector or token .p-inputtextarea"
-  ],
-  "frontend/comfyui/ui/dialogs/CubeDefaultChangesModal.ts": [
-    "host selector or token .p-button",
-    "host selector or token .p-button-text",
-    "host selector or token .p-component"
-  ],
   "frontend/comfyui/ui/dialogs/DialogStyles.ts": [
     "host selector or token .p-autocomplete-overlay",
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header",
     "host selector or token .p-select-overlay"
   ],
-  "frontend/comfyui/ui/dialogs/FormModal.ts": [
-    "host selector or token .p-component",
-    "host selector or token .p-inputtext"
-  ],
-  "frontend/comfyui/ui/dialogs/HistoricalVersionSaveModal.ts": [
-    "host selector or token .p-button",
-    "host selector or token .p-button-secondary",
-    "host selector or token .p-button-text",
-    "host selector or token .p-component"
-  ],
-  "frontend/comfyui/ui/dialogs/InputModal.ts": [
-    "host selector or token .p-component",
-    "host selector or token .p-inputtext"
-  ],
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": [
-    "host selector or token .p-button",
-    "host selector or token .p-button-primary",
-    "host selector or token .p-button-secondary",
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header",
-    "host selector or token .p-dialog-title",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --font-family",
@@ -945,16 +947,6 @@
   "frontend/comfyui/ui/dialogs/ModalLayer.ts": [
     "DOM lookup '[role=\"dialog\"],dialog[open]'",
     "DOM probe [role=\"dialog\"],dialog[open]"
-  ],
-  "frontend/comfyui/ui/dialogs/ModalShell.ts": [
-    "host selector or token .p-button",
-    "host selector or token .p-button-secondary",
-    "host selector or token .p-button-text",
-    "host selector or token .p-component",
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header",
-    "host selector or token .p-dialog-title"
   ],
   "frontend/comfyui/ui/dialogs/SelectionModal.ts": [
     "DOM lookup 'input[type=\"radio\"]'",
@@ -1046,6 +1038,7 @@
     "host member context.canvas.label"
   ],
   "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": [
+    "extension request path POST /sugarcubes/output-saving/run-images",
     "host transport fetchApi /sugarcubes/output-saving/run-images"
   ],
   "frontend/comfyui/ui/flavors/FlavorCommands.ts": [
@@ -1114,6 +1107,15 @@
     "typed host member ComfyGroup.size",
     "typed host member ComfyNode._collapsed_width",
     "typed host member ComfyNode.flags"
+  ],
+  "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": [
+    "host active graph selection canvas before fallback",
+    "host active graph selection validated canvas graph",
+    "host member app?.canvas",
+    "host member app?.graph",
+    "host member canvas.graph",
+    "typed host member ComfyApplication.canvas",
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
     "host canvas selection selectedItems"
@@ -1332,15 +1334,18 @@
   ],
   "frontend/comfyui/ui/graph/GraphQuery.ts": [
     "host graph hook getLink",
+    "host graph node lookup getNodeById",
     "host member entry.id",
     "host member existing.type",
     "host member graph._groups",
     "host member graph._links",
     "host member graph.getLink",
+    "host member graph.getNodeById",
     "host member graph.links",
     "host member graph.nodes",
     "host member graph?._groups",
     "host member graph?._nodes",
+    "host member graph?.getNodeById",
     "host member graph?.groups",
     "host member graph?.nodes",
     "host member input?.type",
@@ -1352,6 +1357,7 @@
     "host private member _nodes",
     "typed host member ComfyGraph._links",
     "typed host member ComfyGraph.getLink",
+    "typed host member ComfyGraph.getNodeById",
     "typed host member ComfyGraph.links",
     "typed host member ComfyInput.type",
     "typed host member ComfyLink.id",
@@ -1638,6 +1644,10 @@
     "DOM probe textarea, input",
     "DOM selector declaration [data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^=\"SugarCubes.\"]"
   ],
+  "frontend/comfyui/ui/model_library/CivitaiCredentialClient.ts": [
+    "extension request path GET /sugarcubes/v1/models/credentials/civitai",
+    "extension request path PUT /sugarcubes/v1/models/credentials/civitai"
+  ],
   "frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts": [
     "DOM lookup 'a[href],input:not(:disabled),button:not(:disabled)'",
     "DOM probe a[href],input:not(:disabled),button:not(:disabled)"
@@ -1687,22 +1697,49 @@
   "frontend/comfyui/ui/model_library/ModelBusyRingStyles.ts": [
     "product CSS custom property --sc-brand-border"
   ],
+  "frontend/comfyui/ui/model_library/ModelCatalogClient.ts": [
+    "extension request path * /sugarcubes/v1/models",
+    "extension request path GET /sugarcubes/v1/models/download-preferences",
+    "extension request path GET /sugarcubes/v1/models/{}/versions",
+    "extension request path POST /sugarcubes/v1/models/metadata/prioritize",
+    "extension request path POST /sugarcubes/v1/models/refresh",
+    "extension request path POST /sugarcubes/v1/models/{}/acquire",
+    "extension request path POST /sugarcubes/v1/models/{}/metadata/refresh",
+    "extension request path PUT /sugarcubes/v1/models/download-preferences",
+    "extension request path PUT /sugarcubes/v1/models/{}/content",
+    "extension request path PUT /sugarcubes/v1/models/{}/thumbnail"
+  ],
+  "frontend/comfyui/ui/model_library/ModelCatalogSubscription.ts": [
+    "extension request path GET /sugarcubes/v1/models/changes?afterRevision={}"
+  ],
+  "frontend/comfyui/ui/model_library/ModelDetectorClient.ts": [
+    "extension request path GET /sugarcubes/v1/models/detectors/library",
+    "extension request path POST /sugarcubes/v1/models/detectors/resolve",
+    "extension request path PUT /sugarcubes/v1/models/detectors/association"
+  ],
+  "frontend/comfyui/ui/model_library/ModelDiscoveryClient.ts": [
+    "extension request path DELETE /sugarcubes/v1/models/discovery/{}",
+    "extension request path POST /sugarcubes/v1/models/discovery",
+    "extension request path POST /sugarcubes/v1/models/discovery/context",
+    "extension request path POST /sugarcubes/v1/models/discovery/{}/acquire"
+  ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": [
-    "DOM lookup '.p-dialog-header'",
     "DOM lookup 'a'",
     "DOM lookup 'button'",
+    "DOM lookup COMFY_DIALOG_PARTS.header",
     "DOM probe .p-dialog-header",
     "DOM probe a",
-    "DOM probe button",
-    "host selector or token .p-dialog-header"
+    "DOM probe button"
   ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryStyles.ts": [
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-brand-fill",
     "product CSS custom property --sc-danger-text",
     "product CSS custom property --sc-text-on-accent"
+  ],
+  "frontend/comfyui/ui/model_library/ModelJobClient.ts": [
+    "extension request path DELETE /sugarcubes/v1/models/jobs/{}",
+    "extension request path GET /sugarcubes/v1/models/jobs/{}"
   ],
   "frontend/comfyui/ui/model_library/ModelPickerHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -1711,9 +1748,6 @@
     "DOM probe .sc-model-mount,[data-sc-floating-surface]"
   ],
   "frontend/comfyui/ui/model_library/ModelPickerStyles.ts": [
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --component-node-foreground",
     "native CSS consumer --component-node-foreground-secondary",
@@ -1761,6 +1795,23 @@
     "product CSS custom property --sc-text-muted",
     "product CSS custom property --sc-text-on-accent",
     "product CSS custom property --sc-text-secondary"
+  ],
+  "frontend/comfyui/ui/model_library/ModelProviderCacheClient.ts": [
+    "extension request path GET /sugarcubes/v1/models/cache/civitai",
+    "extension request path POST /sugarcubes/v1/models/cache/civitai/{}"
+  ],
+  "frontend/comfyui/ui/model_library/ModelProviderPreferences.ts": [
+    "extension request path * /sugarcubes/v1/models/preferences"
+  ],
+  "frontend/comfyui/ui/model_library/ModelRootClient.ts": [
+    "extension request path * /sugarcubes/v1/models/root"
+  ],
+  "frontend/comfyui/ui/model_library/ModelUpdateClient.ts": [
+    "extension request path GET /sugarcubes/v1/models/updates",
+    "extension request path POST /sugarcubes/v1/models/updates/check",
+    "extension request path POST /sugarcubes/v1/models/{}/updates/check",
+    "extension request path POST /sugarcubes/v1/models/{}/updates/{}",
+    "extension request path PUT /sugarcubes/v1/models/updates"
   ],
   "frontend/comfyui/ui/model_library/ModelVersionDialog.ts": [
     "DOM lookup '.sc-model-version-overlay.is-visible'",
@@ -1958,6 +2009,14 @@
     "DOM probe [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]",
     "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]"
   ],
+  "frontend/comfyui/ui/output_saving/OutputSavingCapabilitiesClient.ts": [
+    "extension request path GET /sugarcubes/output-saving/capabilities"
+  ],
+  "frontend/comfyui/ui/output_saving/OutputSavingClient.ts": [
+    "extension request path * /sugarcubes/output-saving/import",
+    "extension request path * /sugarcubes/output-saving/preview",
+    "extension request path * /sugarcubes/output-saving/settings"
+  ],
   "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
     "host member group.title",
     "host member liteGraph?.LGraphGroup",
@@ -2049,9 +2108,6 @@
     "host member app?.canvas",
     "host member app?.canvas?.graph",
     "host member app?.canvas?.setDirty",
-    "host member app?.graph",
-    "host member this.adapter?.getApp?.()?.canvas",
-    "host member this.adapter?.getApp?.()?.canvas?.graph",
     "host member this.adapter?.getApp?.()?.graph",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
@@ -2104,9 +2160,7 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM probe .graph-canvas-container",
     "DOM probe .lg-node[data-node-id]",
-    "host member graph.getNodeById",
-    "native selector consumer .graph-canvas-container",
-    "typed host member ComfyGraph.getNodeById"
+    "native selector consumer .graph-canvas-container"
   ],
   "frontend/comfyui/ui/picker/ComfyCubeAddMenuPresenter.ts": [
     "product CSS custom property --sc-border-subtle",
@@ -2165,10 +2219,6 @@
   "frontend/comfyui/ui/picker/CubeStackCartStyles.ts": [
     "ARIA landmark Cube cart",
     "ARIA landmark Cube library",
-    "host selector or token .p-dialog-content",
-    "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header",
-    "host selector or token .p-dialog-title",
     "product CSS custom property --sc-font-family",
     "product CSS custom property --sc-stack-border",
     "product CSS custom property --sc-stack-muted",
@@ -2551,9 +2601,11 @@
   ],
   "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
     "documented frontend call api.fetchApi",
+    "extension request path GET /sugarcubes/status",
     "host module export /scripts/api.js#api",
     "module, endpoint or setting /scripts/api.js",
-    "module, endpoint or setting /system_stats"
+    "module, endpoint or setting /system_stats",
+    "native request path GET /system_stats"
   ],
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
     "DOM lookup '[data-testid=\"settings-dialog\"] [data-nav-id]'",
@@ -2644,6 +2696,10 @@
   "frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.ts": [
     "dynamic member run_id",
     "dynamic member source_node_id"
+  ],
+  "frontend/comfyui/ui/sugarscript/SugarScriptAuthoringApi.ts": [
+    "extension request path POST /sugarcubes/v2/sugarscript/compile",
+    "extension request path POST /sugarcubes/v2/sugarscript/render"
   ],
   "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": [
     "host adapter member canvas.graph",
@@ -3084,7 +3140,6 @@
     "host selector or token .lg-node-slots",
     "host selector or token .lg-node-widget",
     "host selector or token .lg-slot",
-    "host selector or token .p-inputtext",
     "host selector or token .p-toggleswitch",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
     "native CSS consumer --bg-color",
@@ -4529,7 +4584,6 @@
   ],
   "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": [
     "host selector or token .comfy-markdown",
-    "host selector or token .p-dialog-content",
     "host selector or token .p-toast-message-content"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": [
@@ -4644,7 +4698,6 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM probe .lg-node[data-node-id]",
     "host member app.ui",
-    "host member canvas.graph",
     "host member canvas.setDirty",
     "host member canvas.visible_area",
     "module, endpoint or setting Comfy.Node.Opacity"
@@ -4823,8 +4876,17 @@
     "DOM lookup this.element.activeid",
     "product CSS custom property --sc-tab-cutout-x"
   ],
+  "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts": [
+    "host job route /jobs",
+    "native request path GET /jobs/{}",
+    "native request path GET /jobs?status=completed,failed,cancelled&limit=64&offset=0",
+    "native request path GET /jobs?status=in_progress,pending&limit=200&offset=0",
+    "native request path POST /jobs/cancel",
+    "native request path POST /jobs/{}/cancel"
+  ],
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": [
     "dynamic member LiteGraph",
+    "extension request path POST /sugarcubes/v2/queue/order",
     "host member canvas.visible_area",
     "host member this.app.canvas",
     "host member this.app.graph",
@@ -4832,7 +4894,10 @@
     "module, endpoint or setting /queue",
     "module, endpoint or setting /settings/",
     "module, endpoint or setting Comfy.Queue.QPOV2",
-    "module, endpoint or setting Comfy.Queue.ShowRunProgressBar"
+    "module, endpoint or setting Comfy.Queue.ShowRunProgressBar",
+    "native request path GET /settings/{}",
+    "native request path POST /history",
+    "native request path POST /queue"
   ],
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": [
     "dynamic member detail",
@@ -4852,13 +4917,13 @@
     "host transport removeEventListener progress_state",
     "host transport removeEventListener reconnected",
     "host transport removeEventListener status",
-    "module, endpoint or setting /queue"
+    "module, endpoint or setting /queue",
+    "native request path GET /queue"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [
     "DOM lookup \"button[data-sc-generation-queue]\"",
     "DOM probe button[data-sc-generation-queue]",
     "DOM selector declaration button[data-sc-generation-queue]",
-    "host member graph.getNodeById",
     "host member this.options.app.graph"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": [
@@ -5086,6 +5151,9 @@
   ],
   "frontend/comfyui/ui/workflow/ImportedScriptState.ts": [
     "dynamic member extra"
+  ],
+  "frontend/comfyui/ui/workflow/LegacyWorkflowAuthoringApi.ts": [
+    "extension request path POST /sugarcubes/v2/workflows/compile-legacy"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopCapture.ts": [
     "host member this.options.canvas.capture"
@@ -5421,6 +5489,27 @@
   "integrations/gimp/companion/src/infrastructure/probe.rs": [
     "native wire route /system_stats"
   ],
+  "integrations/gimp/native/identity.py": [
+    "dynamic attribute getattr(library, 'CloseHandle')",
+    "dynamic attribute getattr(library, 'GetProcessTimes')",
+    "dynamic attribute getattr(library, 'OpenProcess')",
+    "dynamic attribute setattr(closing, 'argtypes', [wintypes.HANDLE])",
+    "dynamic attribute setattr(closing, 'restype', wintypes.BOOL)",
+    "dynamic attribute setattr(opening, 'argtypes', [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD])",
+    "dynamic attribute setattr(opening, 'restype', wintypes.HANDLE)",
+    "dynamic attribute setattr(reading, 'argtypes', [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4])",
+    "dynamic attribute setattr(reading, 'restype', wintypes.BOOL)"
+  ],
+  "integrations/gimp/native/plugin.py": [
+    "dynamic attribute getattr(plugin, '__gtype__', None)"
+  ],
+  "integrations/gimp/native/sdk.py": [
+    "dynamic attribute getattr(gi, 'require_version', None)",
+    "dynamic attribute getattr(import_module('gi.repository.Gimp'), 'getpid', None)",
+    "dynamic attribute getattr(import_module('gi.repository.Gimp'), 'progress_get_window_handle', None)",
+    "dynamic attribute getattr(value, 'get_data', None)",
+    "dynamic attribute getattr(value, 'get_size', None)"
+  ],
   "integrations/gimp/src/infrastructure/TauriInvocation.ts": [
     "dynamic member __TAURI__"
   ],
@@ -5500,13 +5589,33 @@
   "integrations/shared/conformance/HostConformance.ts": [
     "host member HOST_PROTOCOLS.canvas.name"
   ],
+  "load_model_roots.py": [
+    "dynamic attribute getattr(existing, 'MODEL_ROOT_API_VERSION', None)"
+  ],
   "prestartup_script.py": [
     "dynamic host import folder_paths",
     "host import target folder_paths",
     "host startup handoff folder_paths"
   ],
+  "sugarcubes/authoring/native_workflow_normalization.py": [
+    "dynamic attribute getattr(definition, 'cube_id')",
+    "dynamic attribute getattr(definition, 'cube_version')",
+    "dynamic attribute getattr(definition, 'definition_id')",
+    "dynamic attribute getattr(definition, 'document')"
+  ],
   "sugarcubes/backend/comfy_node_registry.py": [
     "dynamic attribute getattr(module, '__file__', None)"
+  ],
+  "sugarcubes/backend/pack_install/filesystem.py": [
+    "dynamic attribute getattr(status, 'st_file_attributes', 0)"
+  ],
+  "sugarcubes/backend/queue_order_routes.py": [
+    "dynamic attribute getattr(mutex, '__enter__', None)",
+    "dynamic attribute getattr(mutex, '__exit__', None)",
+    "dynamic attribute getattr(queue, 'mutex', None)",
+    "dynamic attribute getattr(queue, 'queue', None)",
+    "dynamic attribute getattr(queue, 'server', None)",
+    "dynamic attribute getattr(server, 'queue_updated', None)"
   ],
   "sugarcubes/backend/self_update/comfy_start.py": [
     "dynamic attribute getattr(server, 'start_multi_address', None)",
@@ -5516,6 +5625,19 @@
     "dynamic attribute getattr(server, 'send_sync', None)",
     "host server message sender send_sync",
     "host websocket publication sugarcubes.self_update"
+  ],
+  "sugarcubes/backend/services/cube_load_service.py": [
+    "dynamic attribute getattr(prepared, 'boundaries', None)"
+  ],
+  "sugarcubes/backend/services/cube_revision_loader.py": [
+    "dynamic attribute getattr(prepared, 'boundaries', None)"
+  ],
+  "sugarcubes/backend/services/repository_network.py": [
+    "dynamic attribute getattr(subprocess, 'CREATE_NO_WINDOW', 0)"
+  ],
+  "sugarcubes/backend/validation/request_parsers.py": [
+    "dynamic attribute getattr(request, 'can_read_body', None)",
+    "dynamic attribute getattr(request, 'content_length', None)"
   ],
   "sugarcubes/comfy/folder_registry.py": [
     "dynamic host import folder_paths",
@@ -5546,6 +5668,9 @@
     "host server binding instance"
   ],
   "sugarcubes/comfy/media_directories.py": [
+    "computed Python attribute getattr(self._registry, _GETTERS['input'], None)",
+    "computed Python attribute getattr(self._registry, _GETTERS[directory])",
+    "computed Python attribute getattr(self._registry, name, None)",
     "dynamic attribute getattr(self._registry, 'annotated_filepath', None)",
     "host directory getter get_input_directory",
     "host directory getter get_output_directory",
@@ -5554,6 +5679,10 @@
     "host import target folder_paths.annotated_filepath"
   ],
   "sugarcubes/comfy/node_registry.py": [
+    "computed Python attribute getattr(importlib.import_module('nodes'), _CLASSES, None)",
+    "computed Python attribute getattr(module, _CLASSES)",
+    "computed Python attribute getattr(module, _CLASSES, None)",
+    "computed Python attribute hasattr(module, _CLASSES)",
     "dynamic attribute getattr(module, 'NODE_DISPLAY_NAME_MAPPINGS', {})",
     "dynamic host import nodes",
     "host import target nodes",
@@ -5576,6 +5705,13 @@
     "host protocol _LegacyNode.INPUT_TYPES(self)",
     "node schema member INPUT_TYPES"
   ],
+  "sugarcubes/comfy/queue_methods.py": [
+    "computed Python attribute getattr(queue, name, None)",
+    "computed Python attribute getattr(self._queue, self._name, None)",
+    "computed Python attribute setattr(self._queue, self._name, self.original)",
+    "computed Python attribute setattr(self._queue, self._name, wrapper)",
+    "host queue method replacement native method slot"
+  ],
   "sugarcubes/comfy/server_http.py": [
     "dynamic attribute getattr(prompt_server, 'app', None)",
     "dynamic attribute getattr(prompt_server, 'routes')",
@@ -5596,6 +5732,9 @@
     "host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)",
     "host server resource user_manager",
     "host user file operation get_request_user_filepath"
+  ],
+  "sugarcubes/cube_model/surface_value_policy.py": [
+    "computed Python attribute getattr(control, key, None)"
   ],
   "sugarcubes/execution/comfy_execution_port.py": [
     "host member self._execution.SENSITIVE_EXTRA_DATA_KEYS",
@@ -5618,18 +5757,50 @@
     "host protocol SpatialNativeQueue.get_current_queue(self)",
     "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"
   ],
+  "sugarcubes/execution/prepared_input_values.py": [
+    "computed Python attribute getattr(self, name)"
+  ],
+  "sugarcubes/execution/spatial_measurement_node.py": [
+    "dynamic attribute getattr(value, 'shape', None)"
+  ],
+  "sugarcubes/execution/spatial_probe_http.py": [
+    "computed Python attribute getattr(queue, name, None)"
+  ],
+  "sugarcubes/execution/spatial_probe_registry.py": [
+    "dynamic attribute getattr(node, '__module__', None)"
+  ],
   "sugarcubes/execution/spatial_probe_service.py": [
     "host member self._execution.run"
+  ],
+  "sugarcubes/exporter/definition_snapshot.py": [
+    "dynamic attribute getattr(obj_class, 'API_NODE', None)",
+    "dynamic attribute getattr(obj_class, 'CATEGORY', 'sd')",
+    "dynamic attribute getattr(obj_class, 'DEPRECATED', False)",
+    "dynamic attribute getattr(obj_class, 'DESCRIPTION', '')",
+    "dynamic attribute getattr(obj_class, 'EXPERIMENTAL', False)",
+    "dynamic attribute getattr(obj_class, 'OUTPUT_IS_LIST', None)",
+    "dynamic attribute getattr(obj_class, 'RELATIVE_PYTHON_MODULE', getattr(obj_class, '__module__', 'nodes'))",
+    "dynamic attribute getattr(obj_class, 'RETURN_NAMES', None)",
+    "dynamic attribute getattr(obj_class, '__module__', 'nodes')"
+  ],
+  "sugarcubes/importer/boundary_projection.py": [
+    "dynamic attribute getattr(node, 'class_type', '')",
+    "dynamic attribute getattr(spec, 'source_slot', 0)",
+    "dynamic attribute getattr(spec, 'source_symbol', '')",
+    "dynamic attribute getattr(spec, 'targets', ())"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": [
     "dynamic attribute getattr(loader, 'load_image', None)",
     "host protocol _ImageLoader.load_image(self, image: str)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py": [
+    "computed Python attribute getattr(candidate, function, None)",
     "dynamic attribute getattr(candidate, 'FUNCTION', None)",
     "dynamic attribute getattr(candidate, 'INPUT_IS_LIST', False)",
     "dynamic attribute getattr(result, 'expand', None)",
-    "dynamic attribute getattr(result, 'result', None)"
+    "dynamic attribute getattr(result, 'result', None)",
+    "host node schema FUNCTION",
+    "host node schema INPUT_IS_LIST"
   ],
   "sugarcubes/input_canvas/infrastructure/native_preview_tensor.py": [
     "dynamic attribute getattr(import_module('torch'), 'Tensor', None)",
@@ -5640,6 +5811,10 @@
     "host protocol _DecodedPreviewTensor.float(self)",
     "host protocol _DecodedPreviewTensor.numpy(self)",
     "host protocol _DecodedPreviewTensor.shape(self)"
+  ],
+  "sugarcubes/model_library/infrastructure/catalog_database.py": [
+    "dynamic attribute getattr(self._operation, 'advanced', False)",
+    "dynamic attribute getattr(self._operation, 'open', False)"
   ],
   "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": [
     "host import from comfy import model_detection",
@@ -5664,13 +5839,8 @@
     "dynamic attribute getattr(module, 'get_system_user_directory', None)",
     "host directory getter get_system_user_directory"
   ],
-  "sugarcubes/model_library/infrastructure/comfy_model_usage.py": [
-    "dynamic attribute getattr(queue, 'put', None)",
-    "dynamic attribute getattr(self.queue, 'put', None)",
-    "dynamic attribute setattr(queue, 'put', put)",
-    "dynamic attribute setattr(self.queue, 'put', self.original)"
-  ],
   "sugarcubes/model_library/infrastructure/comfy_roots.py": [
+    "computed Python attribute getattr(module, name, None)",
     "dynamic attribute getattr(module, 'filename_list_cache', None)",
     "dynamic attribute getattr(module, 'folder_names_and_paths', None)",
     "dynamic attribute getattr(module, 'models_dir', None)",
@@ -5690,15 +5860,35 @@
     "host import target comfy_execution.utils.get_executing_context",
     "host module call comfy_execution.utils.get_executing_context()"
   ],
+  "sugarcubes/output_saving/infrastructure/artifact_files.py": [
+    "dynamic attribute getattr(info, 'st_file_attributes', 0)"
+  ],
+  "sugarcubes/output_saving/infrastructure/artifact_metadata.py": [
+    "dynamic attribute getattr(image, 'custom_mimetype', None)"
+  ],
   "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": [
+    "computed Python attribute getattr(module, name, None)",
     "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)"
+  ],
+  "sugarcubes/output_saving/infrastructure/contained_files.py": [
+    "dynamic attribute getattr(info, 'st_file_attributes', 0)",
+    "dynamic attribute getattr(os, 'O_DIRECTORY')",
+    "dynamic attribute getattr(os, 'O_NOFOLLOW')"
   ],
   "sugarcubes/output_saving/infrastructure/http_routes.py": [
     "host media handler route /api/view",
     "host media handler route /view"
   ],
+  "sugarcubes/output_saving/infrastructure/queue_lifecycle.py": [
+    "dynamic attribute getattr(self._queue, 'get_current_queue', None)",
+    "dynamic attribute getattr(self._queue, 'get_current_queue_volatile', None)"
+  ],
   "sugarcubes/output_saving/integration.py": [
     "dynamic attribute getattr(instance, 'add_on_prompt_handler', None)"
+  ],
+  "sugarcubes/runtime/cube_output_events.py": [
+    "dynamic attribute getattr(module, 'event_bus', None)",
+    "dynamic attribute setattr(module, 'event_bus', bus)"
   ],
   "sugarcubes/runtime/cube_output_images.py": [
     "host import target folder_paths.get_save_image_path"
@@ -5721,7 +5911,15 @@
     "host protocol _ModelTensor.numpy(self)",
     "host protocol _ModelTensor.shape(self)"
   ],
+  "sugarcubes/workflow_analysis.py": [
+    "dynamic attribute getattr(instance, 'instance_id', '')",
+    "dynamic attribute getattr(instance, 'payload', None)",
+    "dynamic attribute getattr(topology, 'edges')",
+    "dynamic attribute getattr(topology, 'instances')",
+    "dynamic attribute getattr(topology, 'topological_order')"
+  ],
   "sugarcubes_model_roots/host_registry.py": [
+    "computed Python attribute getattr(registry, name, None)",
     "dynamic attribute getattr(getattr(registry, name, None), 'clear', None)",
     "dynamic attribute getattr(registry, 'base_path', None)",
     "dynamic attribute getattr(registry, 'models_dir', None)",

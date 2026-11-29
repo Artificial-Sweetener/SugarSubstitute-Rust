@@ -25,6 +25,8 @@ from collections import defaultdict
 from copy import copy
 from pathlib import Path
 
+from .upstream_routes import native_request_definitions
+
 
 def prompt_server_bindings(
     tree: ast.Module, requested: set[str]
@@ -169,6 +171,12 @@ def python_definitions(
         for name in provider["protocols"]
     }
     readiness = "GET /system_stats"
+    job_handlers = {
+        "GET /api/jobs",
+        "GET /api/jobs/{job_id}",
+        "POST /api/jobs/cancel",
+        "POST /api/jobs/{job_id}/cancel",
+    }
     for path, values in entries.items():
         if any(
             value
@@ -181,6 +189,10 @@ def python_definitions(
         ):
             requested["server"].add(readiness)
             consumers[readiness].add(path)
+        if "host job route /jobs" in values:
+            requested["server"].update(job_handlers)
+            for handler_key in job_handlers:
+                consumers[handler_key].add(path)
         media_routes = {
             value.rsplit(" ", 1)[-1]
             for value in values
@@ -332,8 +344,10 @@ def python_definitions(
                     "sugarSources": sorted(consumers[qualified]),
                 }
         if module == "server":
-            get_routes = attributes.intersection({readiness, "GET /view"})
-            if get_routes:
+            server_routes = attributes.intersection(
+                {readiness, "GET /view", *job_handlers}
+            )
+            if server_routes:
                 for handler in ast.walk(tree):
                     if not isinstance(handler, (ast.AsyncFunctionDef, ast.FunctionDef)):
                         continue
@@ -341,12 +355,16 @@ def python_definitions(
                         if (
                             isinstance(decorator, ast.Call)
                             and isinstance(decorator.func, ast.Attribute)
-                            and decorator.func.attr == "get"
+                            and decorator.func.attr in {"get", "post"}
                             and decorator.args
                             and isinstance(decorator.args[0], ast.Constant)
                             and isinstance(decorator.args[0].value, str)
-                            and (route := "GET " + decorator.args[0].value)
-                            in get_routes
+                            and (
+                                route := decorator.func.attr.upper()
+                                + " "
+                                + decorator.args[0].value
+                            )
+                            in server_routes
                         ):
                             record(route, handler)
                             definitions[route]["line"] = decorator.lineno
@@ -462,4 +480,12 @@ def python_definitions(
                 and function.name in attributes
             ):
                 record(f"{module}.{function.name}", function)
+    route_signatures, route_definitions = native_request_definitions(core, entries)
+    for key, evidence in route_definitions.items():
+        if key in definitions:
+            callers = evidence["sugarSources"]
+            if isinstance(callers, list):
+                evidence["sugarSources"] = sorted(consumers[key].union(callers))
+        definitions[key] = evidence
+        signatures[key] = route_signatures[key]
     return signatures, definitions

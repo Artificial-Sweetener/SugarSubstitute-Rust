@@ -259,6 +259,14 @@ for (const form of callForms) {
       body: JSON.stringify(measured, null, 2),
       contentType: 'application/json',
     });
+    // Source locations and signatures diagnose a rejection. Acceptance of the pack's actual call is the contract.
+    await test.info().attach('measured-host-outcome', {
+      body: JSON.stringify({
+        call: form.case,
+        accepted: measured && typeof measured === 'object' && Reflect.get(measured, 'accepted'),
+      }),
+      contentType: 'application/json',
+    });
     expect(measured).toMatchObject(form);
     expect(
       measured,
@@ -351,4 +359,30 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
     await feed.evaluate(({ reader }) => reader.close());
     await feed.dispose();
   }
+});
+
+test('installed queue observers retain running saves, retire exact prompt IDs and release native methods', async ({
+  request,
+}) => {
+  const response = await request.post('/sugar-test-host/queue-observers');
+  await expect(response).toBeOK();
+  const observed: unknown = await response.json();
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed).toEqual({
+    accepted: [['running'], ['cancel'], ['clear']],
+    retired: ['cancel', 'clear', 'running'],
+    running: 'running',
+    beforeCancel: ['cancel', 'clear', 'running'],
+    cancelResult: true,
+    afterCancel: ['clear', 'running'],
+    afterClear: ['running'],
+    afterCompletion: [],
+    history: ['running'],
+    laterExtensionRetained: true,
+    completionRestored: true,
+    afterRelease: ['after-release'],
+  });
 });

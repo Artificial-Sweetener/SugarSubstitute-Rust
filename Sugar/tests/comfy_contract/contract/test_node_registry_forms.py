@@ -267,3 +267,70 @@ def test_legacy_schema_consumers_keep_their_own_output_defaults_and_boolean_rule
     node.OUTPUT_NODE = True
     assert saver.image_output_class("Custom")
     assert saver.qualified_class("Custom") is None
+
+
+@pytest.mark.parametrize(
+    "container",
+    [
+        "tuple",
+        "list",
+        "mapping",
+        "object",
+        "mapping-expands",
+        "object-expands",
+        "missing-mask",
+        "missing-method",
+    ],
+)
+def test_native_mask_method_keeps_batch_depth_async_results_and_expansion_policy(
+    monkeypatch: pytest.MonkeyPatch,
+    container: str,
+) -> None:
+    """The native node chooses its bound method, input list depth, result container and MASK slot."""
+    sample = object()
+    deliveries: list[tuple[object, object]] = []
+
+    class Loader:
+        INPUT_IS_LIST = 1
+        RETURN_TYPES = ("IMAGE", "MASK")
+        FUNCTION = "custom_decode" if container != "missing-method" else "removed"
+
+        def INPUT_TYPES(self) -> dict[str, object]:
+            return {
+                "required": {
+                    "image": ("COMBO", {"image_upload": True, "allow_batch": True}),
+                    "level": ("INT", {}),
+                }
+            }
+
+        async def custom_decode(self, image: object, level: object) -> object:
+            deliveries.append((image, level))
+            pair = (object(), sample)
+            if container == "tuple":
+                return pair
+            if container == "list":
+                return list(pair)
+            if container == "missing-mask":
+                return pair[:1]
+            if container.startswith("mapping"):
+                return {"expand": container.endswith("expands"), "result": pair}
+            return SimpleNamespace(expand=container.endswith("expands"), result=pair)
+
+    monkeypatch.setitem(
+        sys.modules, "nodes", SimpleNamespace(NODE_CLASS_MAPPINGS={"Loader": Loader})
+    )
+    settings = InputPreviewSettings("mask", "Loader", "image", {"level": 2})
+    if container.endswith("expands"):
+        with pytest.raises(ValueError, match="Graph-expanding mask loaders"):
+            load_native_mask("input.png", settings)
+    elif container == "missing-mask":
+        with pytest.raises(RuntimeError, match="no effective mask"):
+            load_native_mask("input.png", settings)
+    elif container == "missing-method":
+        with pytest.raises(ValueError, match="execution function is unavailable"):
+            load_native_mask("input.png", settings)
+    else:
+        assert load_native_mask("input.png", settings) is sample
+    assert deliveries == (
+        [] if container == "missing-method" else [([["input.png"]], [2])]
+    )

@@ -17,6 +17,7 @@
  * Own the SugarCubes host integration layer in `frontend/comfyui/ui.js`.
  */
 
+import { activeComfyGraph } from './ui/graph/ComfyActiveGraph.js';
 import { app } from '/scripts/app.js';
 import type { SugarCubesExtension, SugarCubesHostApp } from './ui/types/extension.js';
 import { api } from '/scripts/api.js';
@@ -200,7 +201,7 @@ const cubeAffordanceController = new CubeHostAffordanceController({
   prepareGraphClear: () => appRef?.clean?.(),
   markGraphDirty: () => {
     appRef?.canvas?.setDirty?.(true, true);
-    const graph = appRef?.canvas?.graph ?? appRef?.graph;
+    const graph = activeComfyGraph(appRef);
     ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
   },
   announceGraphCleared: () => notifyComfyGraphCleared(api, logger),
@@ -245,9 +246,7 @@ function createCubeRuntime(): ComfyCubeRuntime {
     presentationChanges: ui.workflowLibraryState,
     resolveIdentitySource: (metadata) => ui.workflowLibraryPresentation.resolveSource(metadata),
     onBoundaryGeometryChange: () =>
-      overlayManager.proximity.schedulePreview({
-        graph: appRef.canvas?.graph ?? appRef.graph,
-      }),
+      overlayManager.proximity.schedulePreview({ graph: activeComfyGraph(appRef) }),
     getPreviewLinks: () =>
       projectCubeProximityPreviewLinks(
         overlayManager.proximity.settings.enabled,

@@ -1,0 +1,179 @@
+[
+  {
+    "name": "Close dialog",
+    "classes": [
+      "p-button",
+      "p-component",
+      "sugarcubes-modal__close"
+    ],
+    "box": [
+      463,
+      25,
+      32,
+      32
+    ],
+    "color": "rgb(234, 234, 234)",
+    "background": "rgb(69, 69, 69)",
+    "border": "1px solid rgb(57, 57, 57)",
+    "radius": "3px",
+    "font": [
+      "\"PhotoPro Source Sans 3\", \"Segoe UI\", sans-serif",
+      "14px",
+      "400"
+    ],
+    "padding": "0px"
+  },
+  {
+    "name": "INPUT",
+    "classes": [
+      "p-component",
+      "p-inputtext",
+      "sugarcubes-modal__text-input"
+    ],
+    "box": [
+      25,
+      101,
+      470,
+      32
+    ],
+    "color": "rgb(234, 234, 234)",
+    "background": "rgb(69, 69, 69)",
+    "border": "",
+    "radius": "2px",
+    "font": [
+      "\"PhotoPro Source Sans 3\", \"Segoe UI\", sans-serif",
+      "14px",
+      "400"
+    ],
+    "padding": "5px 10px"
+  },
+  {
+    "name": "Cancel",
+    "classes": [
+      "p-button",
+      "p-button-secondary",
+      "p-button-text",
+      "p-component"
+    ],
+    "box": [
+      328,
+      181,
+      65,
+      32
+    ],
+    "color": "rgb(234, 234, 234)",
+    "background": "rgb(69, 69, 69)",
+    "border": "1px solid rgb(57, 57, 57)",
+    "radius": "3px",
+    "font": [
+      "\"PhotoPro Source Sans 3\", \"Segoe UI\", sans-serif",
+      "14px",
+      "400"
+    ],
+    "padding": "5px 12px"
+  },
+  {
+    "name": "Save preset",
+    "classes": [
+      "p-button",
+      "p-button-primary",
+      "p-component"
+    ],
+    "box": [
+      401,
+      181,
+      94,
+      32
+    ],
+    "color": "rgb(0, 0, 0)",
+    "background": "rgb(103, 179, 255)",
+    "border": "1px solid rgba(0, 0, 0, 0)",
+    "radius": "3px",
+    "font": [
+      "\"PhotoPro Source Sans 3\", \"Segoe UI\", sans-serif",
+      "14px",
+      "400"
+    ],
+    "padding": "5px 12px"
+  },
+  {
+    "name": "Previous scroll step",
+    "classes": [],
+    "box": [
+      -460,
+      -331,
+      0,
+      0
+    ],
+    "color": "rgb(251, 251, 254)",
+    "background": "rgb(43, 42, 51)",
+    "border": "2px outset rgb(143, 143, 157)",
+    "radius": "0px",
+    "font": [
+      "MS Shell Dlg \\32 ",
+      "13.3281px",
+      "400"
+    ],
+    "padding": "1px 4px"
+  },
+  {
+    "name": "Next scroll step",
+    "classes": [],
+    "box": [
+      -460,
+      -331,
+      0,
+      0
+    ],
+    "color": "rgb(251, 251, 254)",
+    "background": "rgb(43, 42, 51)",
+    "border": "2px outset rgb(143, 143, 157)",
+    "radius": "0px",
+    "font": [
+      "MS Shell Dlg \\32 ",
+      "13.3281px",
+      "400"
+    ],
+    "padding": "1px 4px"
+  },
+  {
+    "name": "Previous scroll step",
+    "classes": [],
+    "box": [
+      -460,
+      -331,
+      0,
+      0
+    ],
+    "color": "rgb(251, 251, 254)",
+    "background": "rgb(43, 42, 51)",
+    "border": "2px outset rgb(143, 143, 157)",
+    "radius": "0px",
+    "font": [
+      "MS Shell Dlg \\32 ",
+      "13.3281px",
+      "400"
+    ],
+    "padding": "1px 4px"
+  },
+  {
+    "name": "Next scroll step",
+    "classes": [],
+    "box": [
+      -460,
+      -331,
+      0,
+      0
+    ],
+    "color": "rgb(251, 251, 254)",
+    "background": "rgb(43, 42, 51)",
+    "border": "2px outset rgb(143, 143, 157)",
+    "radius": "0px",
+    "font": [
+      "MS Shell Dlg \\32 ",
+      "13.3281px",
+      "400"
+    ],
+    "padding": "1px 4px"
+  }
+]

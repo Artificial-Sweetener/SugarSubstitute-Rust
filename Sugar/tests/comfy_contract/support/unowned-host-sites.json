@@ -1,6 +1,5 @@
 {
   "frontend/comfyui/ui.ts": {
-    "typed host member ComfyCanvas.graph": 2,
     "typed host member ComfyCanvas.setDirty": 1
   },
   "frontend/comfyui/ui/SugarCubesUI.ts": {
@@ -77,22 +76,14 @@
     "typed host member ComfyOutput.type": 1
   },
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
-    "module, endpoint or setting LiteGraph.createNode": 1,
-    "typed host member ComfyGraph.convertToSubgraph": 1
+    "module, endpoint or setting LiteGraph.createNode": 1
   },
   "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": {
     "typed host member ComfyInput.type": 1
   },
-  "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": {
-    "typed host member ComfyApplication.canvas": 1,
-    "typed host member ComfyApplication.graph": 1,
-    "typed host member ComfyCanvas.graph": 1
-  },
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": {
     "typed host member ComfyApp.graph": 1,
-    "typed host member ComfyApplication.canvas": 1,
-    "typed host member ComfyApplication.graph": 1,
-    "typed host member ComfyCanvas.graph": 1
+    "typed host member ComfyApplication.graph": 1
   },
   "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": {
     "typed host member ComfyOutput.name": 3,
@@ -139,59 +130,13 @@
   "frontend/comfyui/ui/debug/SugarCubesDebugApi.ts": {
     "typed host member ComfyApplication.graph": 3
   },
-  "frontend/comfyui/ui/dialogs/CubeAuthoringModal.ts": {
-    "host selector or token .p-component": 2,
-    "host selector or token .p-inputtext": 2,
-    "host selector or token .p-inputtextarea": 1
-  },
-  "frontend/comfyui/ui/dialogs/CubeDefaultChangesModal.ts": {
-    "host selector or token .p-button": 1,
-    "host selector or token .p-button-text": 1,
-    "host selector or token .p-component": 1
-  },
   "frontend/comfyui/ui/dialogs/DialogStyles.ts": {
     "host selector or token .p-autocomplete-overlay": 1,
-    "host selector or token .p-dialog-content": 2,
-    "host selector or token .p-dialog-footer": 1,
-    "host selector or token .p-dialog-header": 1,
     "host selector or token .p-select-overlay": 1
-  },
-  "frontend/comfyui/ui/dialogs/FormModal.ts": {
-    "host selector or token .p-component": 1,
-    "host selector or token .p-inputtext": 1
-  },
-  "frontend/comfyui/ui/dialogs/HistoricalVersionSaveModal.ts": {
-    "host selector or token .p-button": 1,
-    "host selector or token .p-button-secondary": 1,
-    "host selector or token .p-button-text": 1,
-    "host selector or token .p-component": 1
-  },
-  "frontend/comfyui/ui/dialogs/InputModal.ts": {
-    "host selector or token .p-component": 1,
-    "host selector or token .p-inputtext": 1
-  },
-  "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": {
-    "host selector or token .p-button": 14,
-    "host selector or token .p-button-primary": 3,
-    "host selector or token .p-button-secondary": 4,
-    "host selector or token .p-dialog-content": 1,
-    "host selector or token .p-dialog-footer": 2,
-    "host selector or token .p-dialog-header": 3,
-    "host selector or token .p-dialog-title": 3
   },
   "frontend/comfyui/ui/dialogs/ModalDismissal.ts": {
     "host selector or token .p-autocomplete-overlay": 1,
     "host selector or token .p-select-overlay": 1
-  },
-  "frontend/comfyui/ui/dialogs/ModalShell.ts": {
-    "host selector or token .p-button": 3,
-    "host selector or token .p-button-secondary": 1,
-    "host selector or token .p-button-text": 1,
-    "host selector or token .p-component": 3,
-    "host selector or token .p-dialog-content": 1,
-    "host selector or token .p-dialog-footer": 1,
-    "host selector or token .p-dialog-header": 1,
-    "host selector or token .p-dialog-title": 1
   },
   "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": {
     "typed host member ComfyHostApi.fetchApi": 2
@@ -374,18 +319,6 @@
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
     "host selector or token [data-testid=\"widget-select-default-trigger\"]": 1
   },
-  "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": {
-    "host selector or token .p-dialog-header": 1
-  },
-  "frontend/comfyui/ui/model_library/ModelDiscoveryStyles.ts": {
-    "host selector or token .p-dialog-content": 1,
-    "host selector or token .p-dialog-footer": 1
-  },
-  "frontend/comfyui/ui/model_library/ModelPickerStyles.ts": {
-    "host selector or token .p-dialog-content": 2,
-    "host selector or token .p-dialog-footer": 2,
-    "host selector or token .p-dialog-header": 1
-  },
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": {
     "host selector or token [data-testid=\"selection-toolbox\"]": 1
   },
@@ -438,9 +371,9 @@
     "typed host member ComfyNode.graph": 2
   },
   "frontend/comfyui/ui/overlays/ProximityOverlay.ts": {
-    "typed host member ComfyApplication.canvas": 7,
-    "typed host member ComfyApplication.graph": 6,
-    "typed host member ComfyCanvas.graph": 6,
+    "typed host member ComfyApplication.canvas": 2,
+    "typed host member ComfyApplication.graph": 1,
+    "typed host member ComfyCanvas.graph": 1,
     "typed host member ComfyCanvas.setDirty": 1
   },
   "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
@@ -449,9 +382,6 @@
     "typed host member ComfyNode.inputs": 1,
     "typed host member ComfyNode.outputs": 1,
     "typed host member ComfyOutput.type": 1
-  },
-  "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": {
-    "typed host member ComfyGraph.getNodeById": 1
   },
   "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": {
     "host adapter member app.publishNodeDefs": 2,
@@ -462,12 +392,6 @@
   },
   "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": {
     "typed host member ComfyOutput.type": 1
-  },
-  "frontend/comfyui/ui/picker/CubeStackCartStyles.ts": {
-    "host selector or token .p-dialog-content": 2,
-    "host selector or token .p-dialog-footer": 1,
-    "host selector or token .p-dialog-header": 1,
-    "host selector or token .p-dialog-title": 1
   },
   "frontend/comfyui/ui/projects/ProjectComposition.ts": {
     "module, endpoint or setting Comfy.ExportWorkflow": 1
@@ -494,11 +418,8 @@
     "host selector or token .lg-node-widget": 1
   },
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
-    "typed host member ComfyApplication.graph": 5,
+    "typed host member ComfyApplication.graph": 2,
     "typed host member ComfyGraph.serialize": 1
-  },
-  "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": {
-    "typed host member ComfyApplication.graph": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": {
     "typed host member ComfyWidget.options": 1,
@@ -717,7 +638,6 @@
     "host selector or token .lg-node-slots": 1,
     "host selector or token .lg-node-widget": 1,
     "host selector or token .lg-slot": 3,
-    "host selector or token .p-inputtext": 2,
     "host selector or token .p-toggleswitch": 1,
     "host selector or token [data-testid=\"slot-connection-dot\"]": 3
   },
@@ -728,7 +648,7 @@
   },
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": {
     "typed host member ComfyWidget.element": 1,
-    "typed host member ComfyWidget.value": 6
+    "typed host member ComfyWidget.value": 5
   },
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": {
     "typed host member ComfyGraph.id": 2,
@@ -827,7 +747,6 @@
   },
   "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": {
     "host selector or token .comfy-markdown": 1,
-    "host selector or token .p-dialog-content": 1,
     "host selector or token .p-toast-message-content": 1
   },
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": {

@@ -72,6 +72,36 @@ export function getGraphNodes(graph: unknown): ComfyNode[] {
   return [];
 }
 
+/** Bind a required root lookup, resolving the installed method again for every mutation. */
+export function requireGraphNodeReader(graph: ComfyGraph): (id: GraphId) => unknown {
+  return requireLiveGraphMethod(graph, 'getNodeById');
+}
+
+/** Read a native node by its supplied identity, then search the live collection in order. */
+export function findComfyGraphNode(
+  graph: ComfyGraph,
+  id: GraphId | null | undefined,
+  methodRead: 'capture' | 'recheck',
+): ComfyNode | null {
+  if (id == null) return null;
+  const captured = graph.getNodeById;
+  if (typeof captured === 'function') {
+    // Boundary traversal checks the descriptor, then invokes the current value, including a replacement.
+    const current = methodRead === 'recheck' ? (graph.getNodeById as typeof captured) : captured;
+    const found: unknown = current.call(graph, id);
+    if (isRecord(found)) return found as ComfyNode;
+  }
+  return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(id)) ?? null;
+}
+
+/** Capture the page graph's optional reader, preserving its receiver and opaque lookup result. */
+export function captureGraphNodeReader(
+  graph: ComfyGraph | null,
+): ((id: GraphId) => unknown) | null {
+  const find = graph?.getNodeById;
+  return typeof find === 'function' ? (id) => Reflect.apply(find, graph, [id]) : null;
+}
+
 /** Read Comfy's live group array first and otherwise return its public collection as supplied. */
 export function graphGroupCollection<T>(
   graph: { _groups?: T; groups?: T } | null | undefined,

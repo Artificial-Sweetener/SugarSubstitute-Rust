@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match the actual desktop cart geometry with scoped Fluent and Comfy appearance rules. */
+import { COMFY_DIALOG_PARTS } from '../dialogs/ComfyDialogParts.js';
+
 import { ensureCubeStackStyles } from '../surface/stack/CubeStackStyles.js';
 
 /** Install trusted static dialog and pane rules once without affecting unrelated native surfaces. */
@@ -24,13 +26,13 @@ export function ensureCubeStackCartStyles(document: Document): void {
   style.id = 'sc-cube-stack-cart-styles';
   style.textContent = `
     .sugarcubes-modal.sc-cube-stack-cart-dialog { width:528px; max-width:calc(100vw - 32px); height:653px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; }
-    .sc-cube-stack-cart-dialog > .p-dialog-header { flex:0 0 auto; }
-    .sugarcubes-modal.sc-cube-stack-cart-dialog > .p-dialog-content { flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:0 24px 20px; }
-    .sc-cube-stack-cart-dialog > .p-dialog-footer { flex:0 0 auto; }
+    .sc-cube-stack-cart-dialog > ${COMFY_DIALOG_PARTS.header} { flex:0 0 auto; }
+    .sugarcubes-modal.sc-cube-stack-cart-dialog > ${COMFY_DIALOG_PARTS.content} { flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:0 24px 20px; }
+    .sc-cube-stack-cart-dialog > ${COMFY_DIALOG_PARTS.footer} { flex:0 0 auto; }
     .sc-cube-stack-cart { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:8px; width:100%; min-height:0; height:100%; flex:1; }
     .sc-cube-stack-cart__header { grid-column:1 / -1; }
     .sc-cube-stack-cart__library-label { font-size:14px; margin:0 0 5px; }
-    .sugarcubes-modal.sc-cube-stack-cart-dialog .p-dialog-title { font-size:28px; line-height:36px; font-weight:400; }
+    .sugarcubes-modal.sc-cube-stack-cart-dialog ${COMFY_DIALOG_PARTS.title} { font-size:28px; line-height:36px; font-weight:400; }
     .sc-cube-stack-cart .sc-cube-stack__rows { box-sizing:border-box; width:224px; max-width:100%; }
     .sc-cube-stack-cart [aria-label="Cube library"] .sc-cube-stack__rows { width:212px; padding:0; }
     .sc-cube-stack-cart__pane { width:100%; min-width:0; min-height:0; display:flex; flex-direction:column; }
@@ -50,7 +52,7 @@ export function ensureCubeStackCartStyles(document: Document): void {
     .sc-cube-stack-cart-dialog .sc-cube-stack-cart-refresh { margin-left:auto; margin-right:8px; }
     .sc-cube-stack-cart-reset { margin-right:auto; }
     .sc-cube-stack-cart-dialog .sugarcubes-modal__footer-actions { width:100%; justify-content:flex-end; }
-    @media (max-width:480px) { .sugarcubes-modal.sc-cube-stack-cart-dialog > .p-dialog-content { padding-left:12px; padding-right:12px; } }
+    @media (max-width:480px) { .sugarcubes-modal.sc-cube-stack-cart-dialog > ${COMFY_DIALOG_PARTS.content} { padding-left:12px; padding-right:12px; } }
   `;
   document.head.append(style);
 }

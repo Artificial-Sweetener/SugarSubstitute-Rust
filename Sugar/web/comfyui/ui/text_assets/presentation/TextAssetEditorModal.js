@@ -19,6 +19,7 @@
  * right. Edits are kept per file while others are opened; Save writes one file, Apply writes them
  * all and closes. Closing with unsaved edits asks first.
  */
+import { comfyButton, comfyControlClass } from '../../core/ComfyControlClasses.js';
 import { ModalShell } from '../../dialogs/ModalShell.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
@@ -89,7 +90,7 @@ export class TextAssetEditorModal {
             body,
             confirmLabel: 'Apply',
             cancelLabel: 'Discard',
-            confirmClassName: 'p-button-primary',
+            confirmClassName: comfyControlClass.primary,
             allowOverlayClose: false,
             onConfirm: () => void this.#apply(),
             beforeCancel: () => this.#mayDiscard(),
@@ -313,7 +314,7 @@ function element(document, tag, className) {
 function textButton(document, label, icon, run) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'p-button p-component p-button-secondary sc-text-assets__create';
+    button.className = `${comfyButton.classes} ${comfyControlClass.secondary} sc-text-assets__create`;
     button.append(createFluentIcon(document, icon), document.createTextNode(label));
     button.addEventListener('click', run);
     return button;
@@ -321,7 +322,7 @@ function textButton(document, label, icon, run) {
 function iconButton(document, icon, label, run) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'p-button p-component p-button-text sc-text-assets__tool';
+    button.className = `${comfyButton.classes} ${comfyControlClass.text} sc-text-assets__tool`;
     button.title = label;
     button.setAttribute('aria-label', label);
     button.append(createFluentIcon(document, icon));

@@ -27,6 +27,12 @@ from types import MethodDescriptorType, WrapperDescriptorType
 from typing import Any
 
 
+def installed_module_identity(module: str) -> str:
+    """Preserve the custom node's package and module across disposable installation roots."""
+    _, marker, installed = module.replace("\\", "/").rpartition("/custom_nodes/")
+    return installed if marker else module
+
+
 def installed_call(
     server: object, form: dict[str, Any], core_root: Path | None
 ) -> dict[str, Any]:
@@ -98,7 +104,9 @@ def check_call(
         else raw
     )
     if inspect.isfunction(definition):
-        result["nativeSymbol"] = f"{definition.__module__}.{definition.__qualname__}"
+        result["nativeSymbol"] = (
+            f"{installed_module_identity(definition.__module__)}.{definition.__qualname__}"
+        )
         filename = Path(definition.__code__.co_filename)
         if core_root and filename.is_absolute() and filename.is_relative_to(core_root):
             result["nativeDefinition"] = (

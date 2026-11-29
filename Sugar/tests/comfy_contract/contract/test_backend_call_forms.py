@@ -86,6 +86,30 @@ def test_native_method_binding_distinguishes_compatible_defaults_from_removed_ke
     assert check_call(None, form)["reason"] == "provider unavailable"
 
 
+def test_installation_root_is_independent_of_the_native_wrapper_identity() -> None:
+    """Keep pack, module and method identity across disposable Windows and CI checkouts."""
+
+    class Queue:
+        def put(self, job: object) -> None:
+            raise AssertionError("Only inspect the method")
+
+    form = {"member": "put", "positional": 1, "keywords": []}
+    for separator in ("/", "\\"):
+        root = separator.join(("scratch", "host", "custom_nodes", ""))
+        Queue.put.__module__ = root + "SugarCubes.sugarcubes.observer"
+        result = check_call(Queue(), form)
+        assert (
+            result["nativeSymbol"]
+            == f"SugarCubes.sugarcubes.observer.{Queue.put.__qualname__}"
+        )
+        assert result["accepted"]
+    Queue.put.__module__ = "execution"
+    assert (
+        check_call(Queue(), form)["nativeSymbol"]
+        == f"execution.{Queue.put.__qualname__}"
+    )
+
+
 def test_unavailable_optional_provider_does_not_hide_another_native_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

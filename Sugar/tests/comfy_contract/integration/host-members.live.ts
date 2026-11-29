@@ -367,6 +367,10 @@ test('native proximity sockets retain their graph coordinates through renderer t
     output: output.map((coordinate) => Math.round(coordinate * 10) / 10),
     input: input.map((coordinate) => Math.round(coordinate * 10) / 10),
   }));
+  await test.info().attach('measured-host-outcome', {
+    body: JSON.stringify(reference),
+    contentType: 'application/json',
+  });
   expect(JSON.stringify(reference, null, 2)).toMatchSnapshot('native-proximity-sockets.json');
 });
 
@@ -679,15 +683,23 @@ test('Cube placement uses the mounted drawing element for the viewport center be
   await expect(pane).toBeHidden();
   const drawing = page.locator('#graph-canvas');
   const closedWidth = await drawing.evaluate((element) => element.getBoundingClientRect().width);
+  const panel = page.locator('.graph-canvas-panel');
   try {
     for (const paneOpen of [false, true]) {
       if (paneOpen) {
         await command(page, 'SugarCubes.ToggleOutputCanvas');
         await expect(pane).toBeVisible();
-        const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
         await expect
           .poll(() => drawing.evaluate((element) => element.getBoundingClientRect().width))
-          .toBe(closedWidth - paneWidth);
+          .toBeLessThan(closedWidth);
+        await expect
+          .poll(() =>
+            drawing.evaluate((element) => {
+              const root = document.getElementById('graph-canvas-container');
+              return element.getBoundingClientRect().width === root?.getBoundingClientRect().width;
+            }),
+          )
+          .toBe(true);
       }
       const measured = await page.evaluate(async () => {
         const { app } = await import('/scripts/app.js');
@@ -725,14 +737,23 @@ test('Cube placement uses the mounted drawing element for the viewport center be
           calls,
         };
       });
+      const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
+      const panelWidth = await panel.evaluate((element) => element.getBoundingClientRect().width);
+      const drawingWidth = measured.center[0] * 2;
       await test.info().attach('measured-host-state', {
-        body: JSON.stringify({ paneOpen, ...measured }),
+        body: JSON.stringify({ paneOpen, paneWidth, panelWidth, drawingWidth, ...measured }),
         contentType: 'application/json',
       });
       expect(measured.mounted).toBe(true);
       expect(measured.center.every((value) => value > 0)).toBe(true);
       expect(measured.calls).toEqual([measured.center]);
       expect(measured.placed).toEqual(measured.expected);
+      expect
+        .soft(drawingWidth, 'Mounted drawing element must span the visible graph panel')
+        .toBe(panelWidth);
+      expect
+        .soft(drawingWidth, 'Output pane must reserve its full width from the drawing element')
+        .toBe(closedWidth - paneWidth);
     }
   } finally {
     await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
@@ -833,4 +854,64 @@ test('a linked width socket removes only its bound Cube control and disconnectin
     widthControl: true,
     heightControl: true,
   });
+});
+
+test('Cube root lookup returns the loaded node and invokes the current native method on its graph', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  await expect(page.locator('.lg-node[data-node-id="1"]')).toBeVisible();
+  const observed = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const graph = (app as unknown as { graph: ComfyGraph }).graph;
+    const path = '/extensions/SugarCubes/comfyui/ui/cube/ComfyCubeRootMutationAdapter.js';
+    const {
+      ComfyCubeRootMutationAdapter,
+    }: typeof import('../../../frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.js') =
+      await import(path);
+    const reader = new ComfyCubeRootMutationAdapter(graph);
+    const queryPath = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
+    const { getGraphNodes }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+      await import(queryPath);
+    const nodes = getGraphNodes(graph);
+    const loaded = nodes.find((node) => String(node.id) === '1');
+    const numeric = reader.getNodeById(1);
+    const text = reader.getNodeById('1');
+    const absent = reader.getNodeById('missing-sugarcubes-lookup');
+    const original = Object.getOwnPropertyDescriptor(graph, 'getNodeById');
+    const calls: unknown[] = [];
+    const sentinel = {};
+    try {
+      Object.defineProperty(graph, 'getNodeById', {
+        configurable: true,
+        value(this: unknown, id: unknown) {
+          calls.push({ receiver: this === graph, id });
+          return sentinel;
+        },
+      });
+      return {
+        loaded: !!loaded,
+        nodes: nodes.map(({ id, type }) => ({ id, type })),
+        numericIsLoaded: numeric === loaded,
+        textIsLoaded: text === loaded,
+        absent: absent === null ? 'null' : typeof absent,
+        replaced: reader.getNodeById('02') === sentinel,
+        calls,
+      };
+    } finally {
+      if (original) Object.defineProperty(graph, 'getNodeById', original);
+      else Reflect.deleteProperty(graph, 'getNodeById');
+    }
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed).toMatchObject({
+    loaded: true,
+    numericIsLoaded: true,
+    replaced: true,
+    calls: [{ receiver: true, id: '02' }],
+  });
+  expect(['null', 'undefined']).toContain(observed.absent);
 });

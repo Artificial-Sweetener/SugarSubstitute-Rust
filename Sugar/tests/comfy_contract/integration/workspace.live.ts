@@ -391,6 +391,28 @@ test('native dialog elements preserve confirmation appearance, text, focus and c
   await expect(dialog.getByRole('button', { name: 'Keep copy' })).toBeVisible();
   expect(await confirm.evaluate((button) => button.matches(':focus-visible'))).toBe(false);
   await expectAppearance(dialog, 'native-confirm-dialog');
+  const parts = await dialog.evaluate((root) => {
+    const bounds = root.getBoundingClientRect();
+    return ['header', 'title', 'content', 'footer'].map((part) => {
+      const element = root.querySelector('.p-dialog-' + part);
+      if (!element) return { part, mounted: false };
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        part,
+        tag: element.localName,
+        parent: element.parentElement === root ? 'dialog' : element.parentElement?.className,
+        box: [rect.x - bounds.x, rect.y - bounds.y, rect.width, rect.height].map(Math.round),
+        padding: style.padding,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+      };
+    });
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(parts),
+    contentType: 'application/json',
+  });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   expect(await state.evaluate(({ outcome }) => outcome)).toBe(false);
@@ -403,4 +425,87 @@ test('native dialog elements preserve confirmation appearance, text, focus and c
   expect(await state.evaluate(({ outcome }) => outcome)).toBe(true);
   await expect(dialog).toBeHidden();
   await state.dispose();
+  expect(JSON.stringify(parts, null, 2)).toMatchSnapshot('confirmation-dialog-parts.json');
+});
+
+test('the open form keeps its input and buttons across all five appearance styles', async ({
+  loaded: page,
+}) => {
+  const pending = await page.evaluateHandle(async () => {
+    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/FormModal.js';
+    const { FormModal }: typeof import('../../../frontend/comfyui/ui/dialogs/FormModal.js') =
+      await import(url);
+    const form = new FormModal({
+      adapter: { getDocument: () => document, getWindow: () => window },
+    });
+    return {
+      result: form.open({
+        title: 'Name the preset',
+        fields: [{ key: 'name', label: 'Preset name', required: true }],
+        confirmLabel: 'Save preset',
+        cancelLabel: 'Cancel',
+      }),
+    };
+  });
+  const dialog = page.getByRole('dialog', { name: 'Name the preset' });
+  const input = dialog.getByRole('textbox');
+  const save = dialog.getByRole('button', { name: 'Save preset' });
+  const retained = await input.elementHandle();
+  await save.click();
+  await expect(dialog.getByText('Preset name is required.', { exact: true }).first()).toBeVisible();
+  await input.fill('Portrait');
+  await page.mouse.move(0, 0);
+  try {
+    for (const style of ['comfy', 'fluent', 'spectrum', 'photopro', 'gimp'] as const) {
+      await setting(page, 'SugarCubes.Appearance.VisualStyle', style);
+      await expect(page.locator('.sugarcubes-modal-overlay:visible')).toHaveAttribute(
+        'data-sc-modal-appearance',
+        style === 'comfy' ? 'fluent' : style,
+      );
+      await expect(input).toHaveValue('Portrait');
+      expect(await input.evaluate((current, original) => current === original, retained)).toBe(
+        true,
+      );
+      const controls = await dialog.evaluate(async (element) => {
+        await document.fonts.ready;
+        await Promise.all(
+          element
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation instanceof CSSTransition)
+            .map((animation) => animation.finished.catch(() => undefined)),
+        );
+        const box = element.getBoundingClientRect();
+        return [...element.querySelectorAll('input,button')].map((control) => {
+          const css = getComputedStyle(control);
+          const rect = control.getBoundingClientRect();
+          return {
+            name:
+              control.getAttribute('aria-label') || control.textContent?.trim() || control.tagName,
+            classes: [...control.classList].sort(),
+            box: [rect.x - box.x, rect.y - box.y, rect.width, rect.height].map(Math.round),
+            color: css.color,
+            background: css.backgroundColor,
+            border: css.border,
+            radius: css.borderRadius,
+            font: [css.fontFamily, css.fontSize, css.fontWeight],
+            padding: css.padding,
+          };
+        });
+      });
+      await test.info().attach('measured-host-state', {
+        body: JSON.stringify({ style, controls }),
+        contentType: 'application/json',
+      });
+      expect
+        .soft(JSON.stringify(controls, null, 2))
+        .toMatchSnapshot('form-controls-' + style + '.json');
+      await expectAppearance(dialog, 'preset-form-' + style);
+    }
+    await save.click();
+    expect(await pending.evaluate(({ result }) => result)).toEqual({ name: 'Portrait' });
+    await expect(dialog).toBeHidden();
+  } finally {
+    await pending.dispose();
+    await retained.dispose();
+  }
 });

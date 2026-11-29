@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Record the runtime exports SugarCubes imports or re-exports from the installed frontend. */
 import ts from 'typescript';
+import type { HostRequestRoutes } from './host-request-routes.js';
 
 /** Use the upstream export name even when a consumer aliases it locally. */
 export function hostModuleBindings(node: ts.Node): string[] {
@@ -96,7 +97,7 @@ function isInstalledApi(
 }
 
 /** Trace a transport invocation independently from the named route or event it consumes. */
-export function transportOperation(
+function transportOperation(
   checker: ts.TypeChecker,
   access: ts.PropertyAccessExpression | ts.ElementAccessExpression,
   key: string,
@@ -108,7 +109,22 @@ export function transportOperation(
   )
     return;
   const imported = isInstalledApi(checker, access.expression);
-  if (!imported && !/(?:api|promptServer)$/i.test(access.expression.getText())) return;
+  const declared =
+    key === 'fetchApi' &&
+    checker
+      .getNonNullableType(checker.getTypeAtLocation(access.expression))
+      .getProperty(key)
+      ?.declarations?.some((decl) => {
+        if (!ts.isInterfaceDeclaration(decl.parent)) return false;
+        const path = '/' + decl.getSourceFile().fileName.replaceAll('\\\\', '/');
+        return (
+          (decl.parent.name.text === 'ComfyQueueApi' &&
+            path.endsWith('/frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts')) ||
+          (decl.parent.name.text === 'ComfyHostApi' &&
+            path.endsWith('/frontend/comfyui/ui/types/graph.ts'))
+        );
+      });
+  if (!imported && !declared && !/(?:api|promptServer)$/i.test(access.expression.getText())) return;
   const publicCall =
     imported && (key === 'fetchApi' || key === 'addEventListener') ? 'api.' + key : undefined;
   const argument = access.parent.arguments[0];
@@ -146,4 +162,52 @@ export function nativeLogOperation(
         declaration.parent.name.text === 'LogApi',
     );
   return declared || isInstalledApi(checker, receiver) ? 'host terminal feed method' : undefined;
+}
+
+/** Attribute a documented client operation and each independently consumed private route or event. */
+export function recordTransport(
+  checker: ts.TypeChecker,
+  node: ts.PropertyAccessExpression | ts.ElementAccessExpression,
+  key: string,
+  requestRoutes: HostRequestRoutes,
+  record: (
+    node: ts.Node,
+    kind: string,
+    assumption: string,
+    origin?: { public_call?: string },
+  ) => void,
+): string | undefined {
+  const transport = transportOperation(checker, node, key);
+  const publicCall = transport?.publicCall;
+  if (publicCall) record(node, 'documented frontend call', publicCall, { public_call: publicCall });
+  if (transport && key === 'fetchApi' && ts.isCallExpression(node.parent)) {
+    const [argument, options] = node.parent.arguments;
+    if (argument) {
+      for (const source of requestRoutes.requests(argument, options)) {
+        if (!/^\/(?!\/)/.test(source.path)) {
+          record(
+            source.node,
+            'unresolved native request path',
+            source.method + ' ' + source.node.getText(),
+          );
+          continue;
+        }
+        record(
+          source.node,
+          source.path.startsWith('/sugarcubes/') ? 'extension request path' : 'native request path',
+          source.method + ' ' + source.path,
+        );
+      }
+    }
+  }
+  for (const target of transport?.targets ?? []) {
+    const productRequest = publicCall === 'api.fetchApi' && target.startsWith('/sugarcubes/');
+    record(
+      node.parent,
+      'host transport',
+      key + ' ' + target,
+      productRequest ? { public_call: publicCall } : undefined,
+    );
+  }
+  return publicCall;
 }

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -93,6 +94,24 @@ def write_interface_report(
     destination.write_text(json.dumps(interface_report, indent=2), encoding="utf-8")
 
 
+def recorded_product_routes() -> set[str]:
+    """Use the backend route tables recorded from the installed pack in both browser lanes."""
+    references = (
+        Path(__file__).resolve().parents[2]
+        / "tests/comfy_contract/support/reference-images"
+    )
+    routes = [
+        {
+            re.sub(r"\{[^}]+\}", "{}", route)
+            for route in json.loads(
+                (references / browser / "backend-contract.json").read_bytes()
+            )["routes"]
+        }
+        for browser in ("chromium", "firefox")
+    ]
+    return routes[0] & routes[1]
+
+
 def write_scope_review(
     destination: Path,
     scope: Sequence[str],
@@ -109,6 +128,8 @@ def write_scope_review(
     direct_calls = 0
     direct_reads = 0
     product_properties = 0
+    product_requests = 0
+    routes = recorded_product_routes()
     public_imports: dict[str, dict[str, set[int]]] = defaultdict(
         lambda: defaultdict(set)
     )
@@ -131,6 +152,11 @@ def write_scope_review(
                 "product theme role",
             }:
                 product_properties += 1
+            elif (
+                entry.kind == "extension request path"
+                and re.split(r"[?#]", entry.assumption, maxsplit=1)[0] in routes
+            ):
+                product_requests += 1
             elif documented_call(entry):
                 direct_calls += 1
             elif documented_read(entry):
@@ -165,6 +191,7 @@ def write_scope_review(
         "direct_documented_call_observations": direct_calls,
         "direct_documented_read_observations": direct_reads,
         "product_css_observations": product_properties,
+        "installed_product_route_observations": product_requests,
         "remaining_observations_for_review": pending,
         "remaining_expressions_for_review": len(groups),
         "documented_import_sites": {

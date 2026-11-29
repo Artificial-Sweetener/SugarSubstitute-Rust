@@ -125,6 +125,7 @@ export interface ComfyGraph {
   convertToSubgraph?(items: Set<unknown>): unknown;
   afterChange?(): void;
   beforeChange?(): void;
+  getNodeById?: unknown;
   getLink?(id: GraphId): ComfyLink | null;
   setDirtyCanvas?(foreground?: boolean, background?: boolean): void;
   serialize?(): unknown;

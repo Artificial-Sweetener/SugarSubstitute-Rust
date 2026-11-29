@@ -50,6 +50,12 @@ SUPPORT = ROOT / "tests" / "comfy_contract" / "support"
 PRODUCT_CSS_PREFIXES: tuple[str, ...] = tuple(
     json.loads((SUPPORT / "product-css-prefixes.json").read_bytes())
 )
+NATIVE_CONTROL_PATTERNS = {
+    kind: re.compile(pattern, re.ASCII)
+    for kind, pattern in json.loads(
+        (SUPPORT / "native-control-patterns.json").read_bytes()
+    ).items()
+}
 SCRIPT_SUFFIXES = frozenset(
     {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
 )
@@ -106,6 +112,18 @@ def native_edges(path: str) -> list[Touch]:
     entries: list[Touch] = []
     contents = (ROOT / path).read_text(encoding="utf-8-sig")
     if path.endswith((".css", ".html")):
+        for kind, pattern in NATIVE_CONTROL_PATTERNS.items():
+            for part in pattern.finditer(contents):
+                entries.append(
+                    Touch(
+                        path,
+                        contents.count("\n", 0, part.start()) + 1,
+                        kind,
+                        part[0],
+                        "PrimeVue control structure consumed by SugarCubes.",
+                        column=part.start() - contents.rfind("\n", 0, part.start()),
+                    )
+                )
         for landmark in re.finditer(
             r"(?<![\w-])graph-canvas-(?:container|panel)(?![\w-])", contents
         ):

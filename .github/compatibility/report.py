@@ -50,7 +50,7 @@ from execution_paths import (
     execution_deltas,
     repair_execution_excerpt,
 )
-from host_state import measurement_excerpt
+from host_state import first_measurement_change, measurement_excerpt
 from host_errors import sugar_tracebacks
 
 MARKER = "<!-- sugarcubes-upstream-compatibility -->"
@@ -71,6 +71,15 @@ class Check:
     browser_errors: tuple[BrowserError, ...] = ()
     measured_browser_errors: bool = False
     host_states: tuple[Any, ...] = ()
+    measured_outcomes: tuple[Any, ...] = ()
+
+    @property
+    def comparable_states(self) -> tuple[Any, ...]:
+        """Use the scenario's declared outcome precision while retaining the complete native measurements."""
+        return self.measured_outcomes or self.host_states
+
+
+MEASURED_DRIFT = "Measured outcome changed with passing assertions"
 
 
 def setup_incomplete(check: Check) -> bool:
@@ -99,6 +108,10 @@ def outcome_comparison(lane: str, check: Check, control: Check | None) -> str:
             else "Control setup incomplete"
         )
     if not check.error:
+        if not control.error and first_measurement_change(
+            control.comparable_states, check.comparable_states
+        ):
+            return MEASURED_DRIFT
         return "Recovered" if control.error else "Also passed on the control"
     if not control.error:
         return "New divergence"
@@ -189,6 +202,8 @@ class InterruptedChecks(ValueError):
                     "browserErrors": [asdict(error) for error in check.browser_errors],
                     "measuredBrowserErrors": check.measured_browser_errors,
                     "controlHostStates": before.host_states if before else None,
+                    "controlOutcomes": before.comparable_states if before else None,
+                    "observedOutcomes": check.comparable_states,
                     "browser": check.browser,
                     "status": "failed" if check.error else "passed",
                     "assertions": check.assertions,
@@ -232,7 +247,15 @@ class InterruptedChecks(ValueError):
         ]
         for message in self.messages[:2]:
             lines.extend([message.partition("\n")[0][:350], ""])
-        for row in failed[:4]:
+        drift = [row for row in rows if row["comparison"] == MEASURED_DRIFT]
+        if drift:
+            lines.extend(
+                [
+                    f"{len(drift)} completed passing checks changed their measured outcome.",
+                    "",
+                ]
+            )
+        for row in (failed + drift)[:4]:
             lines.append(
                 f"**{row['comparison']}** · {row['browser']} · {row['scenario']} · `{row['source']}`"
             )
@@ -242,7 +265,7 @@ class InterruptedChecks(ValueError):
                 lines.append(f"- `{location}` {observation}")
             if row["controlHostStates"] is not None:
                 lines.extend(
-                    measurement_excerpt(row["controlHostStates"], row["hostStates"])
+                    measurement_excerpt(row["controlOutcomes"], row["observedOutcomes"])
                 )
             if row["repair"]:
                 lines.append(str(row["repair"]))
@@ -258,6 +281,7 @@ def checks(
     outcomes = {}
     seen: set[tuple[str, str]] = set()
     unfinished = []
+    evidence_errors = []
     for spec in specs(report["suites"]):
         for test in spec["tests"]:
             key = (spec["title"], test["projectName"])
@@ -321,6 +345,7 @@ def checks(
             attachments = results[-1].get("attachments", [])
             browser_errors: tuple[BrowserError, ...] = ()
             host_states = []
+            measured_outcomes = []
             measured_errors = False
             trace = None
             for attachment in attachments:
@@ -331,8 +356,16 @@ def checks(
                         )
                     )
                     measured_errors = True
-                if attachment.get("name") == "measured-host-state":
-                    host_states.append(
+                if attachment.get("name") in {
+                    "measured-host-state",
+                    "measured-host-outcome",
+                }:
+                    captures = (
+                        host_states
+                        if attachment["name"] == "measured-host-state"
+                        else measured_outcomes
+                    )
+                    captures.append(
                         json.loads(base64.b64decode(attachment["body"], validate=True))
                     )
                 raw = attachment.get("path", "").replace("\\", "/")
@@ -378,6 +411,24 @@ def checks(
                             + "\n"
                             + error
                         )
+            if measured_outcomes and len(measured_outcomes) != len(host_states):
+                message = (
+                    f"{key}: observed {len(measured_outcomes)} outcome projections and "
+                    f"{len(host_states)} raw measurements. Attach each projection with its corresponding raw state."
+                )
+                evidence_errors.append({"message": message})
+                unfinished.append(
+                    {
+                        "scenario": key[0],
+                        "browser": key[1],
+                        "status": "invalid measurement",
+                        "reason": message,
+                    }
+                )
+                if not error:
+                    continue
+                # A missing measurement cannot erase a terminal assertion that already failed.
+                measured_outcomes.clear()
             outcomes[key] = Check(
                 *key,
                 "Sugar/tests/comfy_contract/integration/"
@@ -389,9 +440,11 @@ def checks(
                 browser_errors,
                 measured_errors,
                 tuple(host_states),
+                tuple(measured_outcomes),
             )
-    if unfinished or report.get("errors"):
-        raise InterruptedChecks(outcomes, unfinished, report.get("errors", []))
+    runner_errors = [*report.get("errors", []), *evidence_errors]
+    if unfinished or runner_errors:
+        raise InterruptedChecks(outcomes, unfinished, runner_errors)
     if not outcomes:
         raise ValueError("No compatibility outcomes were recorded")
     return outcomes
@@ -1300,7 +1353,13 @@ def summarize(
                     "",
                 ]
             )
-        for check in failures:
+        incidents = failures + [
+            check
+            for key, check in outcomes.items()
+            if not check.error
+            and outcome_comparison(name, check, baseline.get(key)) == MEASURED_DRIFT
+        ]
+        for check in incidents:
             control = baseline.get((check.name, check.browser))
             classification = outcome_comparison(name, check, control)
             if setup_incomplete(check) or (control and setup_incomplete(control)):
@@ -1312,10 +1371,16 @@ def summarize(
                 and (check.name, check.browser) not in fully_attributed
             ):
                 failed_contracts.add(contract["id"])
-            if classification == "New divergence":
+            if classification in {"New divergence", MEASURED_DRIFT} and control:
                 observation = (
                     check.name,
-                    observed_difference(check.error),
+                    (
+                        observed_difference(check.error)
+                        if check.error
+                        else first_measurement_change(
+                            control.comparable_states, check.comparable_states
+                        )
+                    ),
                     f"{check.source}:{check.line}",
                 )
                 regressions.setdefault(observation, set()).add(
@@ -1343,6 +1408,15 @@ def summarize(
                         "classification": classification,
                         "control": prior_states,
                         "observed": check.host_states,
+                        **(
+                            {
+                                "comparedControl": control.comparable_states,
+                                "comparedObserved": check.comparable_states,
+                            }
+                            if control
+                            and (control.measured_outcomes or check.measured_outcomes)
+                            else {}
+                        ),
                     }
                 )
             filter_expression = re.escape(check.name).replace("'", "''")
@@ -1360,9 +1434,15 @@ def summarize(
                         else []
                     ),
                     *(
-                        measurement_excerpt(prior_states, check.host_states)
-                        if name != "control"
-                        else []
+                        measurement_excerpt(
+                            control.comparable_states, check.comparable_states
+                        )
+                        if classification == MEASURED_DRIFT and control
+                        else (
+                            measurement_excerpt(prior_states, check.host_states)
+                            if name != "control"
+                            else []
+                        )
                     ),
                     *repair_execution_excerpt(
                         execution_changes,
@@ -1393,10 +1473,22 @@ def summarize(
                     "",
                     f"Single-check replay from Sugar with PowerShell: `python -m tools.compatibility.host --comfy $comfy --python $python --output $output -- --project {check.browser} --grep '{filter_expression}'`",
                     "",
+                    *(
+                        [
+                            observation_marker(
+                                [control.comparable_states, check.comparable_states]
+                            )
+                        ]
+                        if classification == MEASURED_DRIFT and control
+                        else []
+                    ),
                     *[f"- `{location.name}/{file}`" for file in check.attachments],
                     "",
                     "````text",
-                    check.error[:2200].replace("````", "''''"),
+                    (
+                        check.error
+                        or "Playwright assertions passed. Compare the captured outcomes above."
+                    )[:2200].replace("````", "''''"),
                     "````",
                     "",
                 ]
@@ -1416,7 +1508,7 @@ def summarize(
                         "",
                     ]
                 )
-        if failures:
+        if incidents:
             failed = True
             lines.extend(
                 [

@@ -316,9 +316,9 @@ repair = "Compare the reported notification arguments with the captured, seriali
 id = "native-dialog-elements"
 test = "native dialog elements preserve confirmation appearance"
 appearance_states = ["native-confirm-dialog", "native-confirm-dialog-keyboard"]
-owners = ["frontend/comfyui/ui/dialogs/ConfirmDialog.ts", "frontend/comfyui/ui/dialogs/ModalShell.ts", "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts"]
+owners = ["frontend/comfyui/ui/dialogs/ConfirmDialog.ts", "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts", "frontend/comfyui/ui/dialogs/ModalShell.ts", "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts"]
 assumption = "The legacy Comfy element factory constructs the native DOM nodes and classes requested by SugarCubes. A two-paragraph confirmation displays its labels and expected appearance, focuses the confirm button, resolves false on Escape and resolves true after reopening and confirming."
-repair = "Inspect the installed /scripts/ui.js export and the dialog element interface for tag/class parsing, children, attributes and callbacks. Compare the browser-specific image and first failed role, text, focus or result assertion."
+repair = "Inspect the installed /scripts/ui.js export and the dialog element interface for tag/class parsing, children, attributes and callbacks. Compare the browser-specific image, header/title/content/footer hierarchy, measured boxes and typography, and the first failing role, text, focus or result assertion."
 
 [[contract]]
 id = "native-frontend-exports"
@@ -582,3 +582,32 @@ test = "a linked width socket removes only its bound Cube control and disconnect
 owners = ["frontend/comfyui/ui/graph/ComfyInputWidget.ts", "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts", "frontend/comfyui/ui/graph/ComfySocketLinks.ts"]
 assumption = "A PrimitiveInt connected to EmptyImage width owns the value of that field. A Cube face keeps height editable and suppresses width. Saving and reopening preserves the binding and the controls. Disconnecting the native input exposes width again."
 repair = "Compare widthSlot, binding, linked and the two control flags before saving, after reopening and after disconnect. Inspect the input's widget name and its link in Comfy's serialized and live graph, then the consumed-widget rule in CubeFaceWidgetPolicy."
+
+[[contract]]
+id = "native-queue-observers"
+test = "installed queue observers retain running saves"
+owners = ["sugarcubes/comfy/queue_methods.py", "sugarcubes/model_library/infrastructure/comfy_model_usage.py", "sugarcubes/output_saving/infrastructure/queue_lifecycle.py"]
+assumption = "A successful native insertion records only compiled input values. Canceling and clearing pending jobs each retires the corresponding saving policy, while the running job remains active until completion. Closing both observers preserves a later extension's insertion wrapper and stops subsequent delivery."
+repair = "Use the first differing accepted value, live ID set or retirement event to locate the change. Inspect PromptQueue.put, get, delete_queue_item, wipe_queue, task_done and its snapshot in the reported Comfy checkout. Preserve call receivers, native return values and restoration of only the methods SugarCubes still owns."
+
+[[contract]]
+id = "native-graph-node-lookup"
+test = "Cube root lookup returns the loaded node and invokes the current native method on its graph"
+owners = ["frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.ts", "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts", "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts", "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"]
+assumption = "Looking up a loaded numeric node returns that exact object. The root reader invokes the currently installed graph method with its original receiver and ID. Textual IDs and missing results remain separately observable."
+repair = "Compare numericIsLoaded, textIsLoaded, absent, replaced and calls. Inspect LGraph.getNodeById on the loaded and traversed subgraphs. Retain each feature's capture or reread timing and its original string/number handling. A missing optional lookup in traversal searches the live graph's nodes. Queue labels use only the available native reader."
+
+[[contract]]
+id = "form-control-appearance"
+appearance_states = ["preset-form-comfy", "preset-form-fluent", "preset-form-spectrum", "preset-form-photopro", "preset-form-gimp"]
+test = "the open form keeps its input and buttons across all five appearance styles"
+owners = ["frontend/comfyui/ui/core/ComfyControlClasses.ts", "frontend/comfyui/ui/dialogs/FormModal.ts", "frontend/comfyui/ui/dialogs/ModalShell.ts", "frontend/comfyui/ui/dialogs/ModalAppearance.ts", "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts"]
+assumption = "The same mounted input retains its text and identity as the user switches appearance. Save validates an empty required field, then returns the typed preset. The standalone form uses Fluent controls for the Comfy preference. Each style paints and sizes the close button, text input, secondary Cancel and primary Save controls as recorded on the original host."
+repair = "Compare the browser's preset-form image and form-controls JSON for the named style. Each control records its native classes, position relative to the dialog, foreground, fill, border, radius, font and padding. Inspect the shell's class assignment, provider tokens and native styles for that specific control. Keep an open form's entered value while the palette changes."
+
+[[contract]]
+id = "native-job-actions"
+test = "native job detail and both cancel actions preserve a completed workflow"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "After an owned prompt completes, detail returns its complete submitted workflow. Both cancellation routes accept an already finished job and preserve its completed row and workflow. The two successful requests each notify once and an empty batch stays idle."
+repair = "Compare native GET /api/jobs and GET /api/jobs/{job_id} with the returned history entry and its workflow.extra_data.extra_pnginfo.workflow. Inspect POST /api/jobs/{job_id}/cancel and POST /api/jobs/cancel for status and idempotence before changing the corresponding action."

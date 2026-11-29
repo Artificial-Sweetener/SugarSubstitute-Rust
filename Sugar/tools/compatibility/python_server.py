@@ -27,6 +27,7 @@ from .python_ast import (
     function_scopes,
     literal_attribute,
     scope_children,
+    source_column,
 )
 
 
@@ -94,7 +95,7 @@ _SERVER_ACCESSORS = {
 
 
 def server_resource_contacts(
-    path: str, tree: ast.Module, class_names: set[str]
+    path: str, tree: ast.Module, class_names: set[str], lines: list[str]
 ) -> Iterator[Touch]:
     """Follow native instance and manager aliases and keep unrelated application attributes separate."""
     modules = {
@@ -276,10 +277,34 @@ def server_resource_contacts(
             receiver, field = attribute
             role = origin(receiver)
             if role == "server" and field == "start_multi_address":
-                yield Touch(path, node.lineno, "host server startup hook", field)
+                yield Touch(
+                    path,
+                    node.lineno,
+                    "host server startup hook",
+                    field,
+                    column=source_column(lines, node),
+                )
             elif role == "server" and field == "send_sync":
-                yield Touch(path, node.lineno, "host server message sender", field)
+                yield Touch(
+                    path,
+                    node.lineno,
+                    "host server message sender",
+                    field,
+                    column=source_column(lines, node),
+                )
             elif role == "server" and field in _SERVER_FIELDS:
-                yield Touch(path, node.lineno, "host server resource", field)
+                yield Touch(
+                    path,
+                    node.lineno,
+                    "host server resource",
+                    field,
+                    column=source_column(lines, node),
+                )
             elif role == "user files" and field == "get_request_user_filepath":
-                yield Touch(path, node.lineno, "host user file operation", field)
+                yield Touch(
+                    path,
+                    node.lineno,
+                    "host user file operation",
+                    field,
+                    column=source_column(lines, node),
+                )

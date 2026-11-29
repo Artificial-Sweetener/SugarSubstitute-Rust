@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { comfyRecordCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
 import { comfyFileViewPath } from '../core/ComfyFileView.js';
 
 import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
@@ -23,7 +24,6 @@ import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
-import type { ComfyGraph } from '../types/graph.js';
 import {
   ComfyCubeAuthoringAdapter,
   type CubeAuthoringCanvas,
@@ -309,7 +309,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     document: options.document,
     nodes,
     graphChanges: canvasGraphChanges,
-    getCurrentGraph: () => (isRecord(canvas.graph) ? canvas.graph : null),
+    getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
     getRenderer: () => resolveComfyRendererMode(app, liteGraph, options.document),
     scheduler: {
       schedule: (callback, delayMs) =>
@@ -337,7 +337,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
       restoreSelection: (items) => canvasSelection.restore(items),
     },
     rootGraph: graph,
-    getCurrentGraph: () => (isRecord(canvas.graph) ? canvas.graph : null),
+    getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
     nodes,
     contexts,
     graphChanges: canvasGraphChanges,
@@ -347,7 +347,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     document: options.document,
     ...buildCubeRuntimeEditorBindings(options, (node) => editorNavigation.open(node)),
     rootGraph: graph,
-    getCurrentGraph: () => (isRecord(canvas.graph) ? canvas.graph : null),
+    getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
     nodes,
     setDirtyCanvas: (foreground, background) => history.setDirtyCanvas?.(foreground, background),
     setDropTarget: (node) => {
@@ -474,7 +474,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     graph,
     subgraphs: runtimeGraph.subgraphs,
     convertToSubgraph(items) {
-      const activeGraph = readActiveGraph(canvas, graph);
+      const activeGraph = comfyRecordCanvasGraphOr(canvas, graph);
       const convert = requireFunction(activeGraph.convertToSubgraph, 'LGraph.convertToSubgraph');
       return convert.call(activeGraph, items);
     },
@@ -574,11 +574,6 @@ function createUuid(): string {
     return globalThis.crypto.randomUUID();
   }
   return `sugarcube-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
-/** Read the graph currently displayed by Comfy's canvas, falling back to the workflow root. */
-function readActiveGraph(canvas: UnknownRecord, fallback: ComfyGraph): ComfyGraph {
-  return isRecord(canvas.graph) ? (canvas.graph as ComfyGraph) : fallback;
 }
 
 /** Read one finite graph-space point from Comfy's mutable coordinate vector. */

@@ -16,6 +16,7 @@
 /**
  * Own multi-field form modal behavior in `frontend/comfyui/ui/dialogs/FormModal.js`.
  */
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 function normalizeFieldValue(field, rawValue) {
@@ -39,7 +40,7 @@ export class FormModal {
         });
         this.fieldElements = new Map();
     }
-    open({ title = 'Form', message = [], fields = [], confirmLabel = 'Save', cancelLabel = 'Cancel', confirmClassName = 'p-button-primary', } = {}) {
+    open({ title = 'Form', message = [], fields = [], confirmLabel = 'Save', cancelLabel = 'Cancel', confirmClassName = comfyControlClass.primary, } = {}) {
         this.fieldElements.clear();
         const form = createComfyDialogElement('form.sugarcubes-modal__form');
         for (const field of Array.isArray(fields) ? fields : []) {
@@ -67,7 +68,7 @@ export class FormModal {
                 const labelEl = createComfyDialogElement('span.sugarcubes-modal__field-label', {
                     textContent: field.label || key,
                 });
-                input = createComfyDialogElement('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
+                input = createComfyDialogElement(`input${comfyTextInput.selector}.sugarcubes-modal__text-input`, {
                     type: field?.type === 'url' ? 'url' : 'text',
                     value: typeof field.initialValue === 'string' ? field.initialValue : '',
                     placeholder: field.placeholder || '',

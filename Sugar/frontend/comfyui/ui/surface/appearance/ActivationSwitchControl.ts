@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Normalize activation chrome while the card-state service owns node enablement. */
+import { comfyControlClass } from '../../core/ComfyControlClasses.js';
 import { ensureCubeFaceActivationStyles } from '../CubeFaceActivationStyles.js';
 import { activationSwitchGeometry } from './ActivationSwitchGeometry.js';
 
@@ -48,7 +49,7 @@ export function createNativeActivationSwitch(document: Document): ActivationSwit
   const state = document.createElement('span');
   state.className = 'sugarcubes-cube-face__activation-label';
   const trackRoot = document.createElement('div');
-  trackRoot.className = 'p-toggleswitch p-component';
+  trackRoot.className = `p-toggleswitch ${comfyControlClass.component}`;
   trackRoot.style.position = 'relative';
   trackRoot.setAttribute('data-pc-name', 'toggleswitch');
   trackRoot.setAttribute('data-pc-section', 'root');

@@ -16,6 +16,7 @@
 /**
  * Own single-field input modal behavior in `frontend/comfyui/ui/dialogs/InputModal.js`.
  */
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 /**
@@ -32,12 +33,12 @@ export class InputModal {
         });
         this.elements = {};
     }
-    open({ title = 'Input', message = [], label = 'Value', helperText = '', placeholder = '', initialValue = '', confirmLabel = 'Save', cancelLabel = 'Cancel', confirmClassName = 'p-button-primary', normalizeValue = (value) => value, validate = null, allowEmpty = false, } = {}) {
+    open({ title = 'Input', message = [], label = 'Value', helperText = '', placeholder = '', initialValue = '', confirmLabel = 'Save', cancelLabel = 'Cancel', confirmClassName = comfyControlClass.primary, normalizeValue = (value) => value, validate = null, allowEmpty = false, } = {}) {
         const field = createComfyDialogElement('label.sugarcubes-modal__field');
         const labelEl = createComfyDialogElement('span.sugarcubes-modal__field-label', {
             textContent: label,
         });
-        const input = createComfyDialogElement('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
+        const input = createComfyDialogElement(`input${comfyTextInput.selector}.sugarcubes-modal__text-input`, {
             type: 'text',
             value: typeof initialValue === 'string' ? initialValue : '',
             placeholder: placeholder || '',

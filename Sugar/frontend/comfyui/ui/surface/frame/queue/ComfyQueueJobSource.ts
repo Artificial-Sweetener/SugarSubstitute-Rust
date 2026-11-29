@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's jobs, the running job's progress and each job's workflow name. */
+import { ACTIVE_COMFY_JOBS, FINISHED_COMFY_JOBS, comfyJobPath } from './ComfyJobRoutes.js';
 import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
 import { isRecord } from '../../../types/common.js';
 import {
@@ -36,9 +37,6 @@ export interface QueueSnapshot {
   readonly progress: QueueProgress;
 }
 
-const ACTIVE = '/jobs?status=in_progress,pending&limit=200&offset=0';
-const HISTORY_LIMIT = 64;
-const HISTORY = `/jobs?status=completed,failed,cancelled&limit=${String(HISTORY_LIMIT)}&offset=0`;
 /** ComfyUI's events after which its job lists may have changed. */
 const REFRESH_EVENTS = [
   'status',
@@ -120,7 +118,10 @@ export class ComfyQueueJobSource {
     try {
       do {
         this.#again = false;
-        const [active, history] = await Promise.all([this.#list(ACTIVE), this.#list(HISTORY)]);
+        const [active, history] = await Promise.all([
+          this.#list(ACTIVE_COMFY_JOBS),
+          this.#list(FINISHED_COMFY_JOBS),
+        ]);
         const records = [...active, ...history];
         await this.#learnNames(records);
         const jobs = records.flatMap((record) => this.#job(record));
@@ -170,7 +171,7 @@ export class ComfyQueueJobSource {
         .map(async (record) => {
           const id = record.id as string;
           try {
-            const detail = await this.#json(`/jobs/${encodeURIComponent(id)}`);
+            const detail = await this.#json(comfyJobPath(id));
             const workflow = isRecord(detail) && isRecord(detail.workflow) ? detail.workflow : null;
             this.#names.set(id, workflowName(workflow?.extra_data));
           } catch (error: unknown) {

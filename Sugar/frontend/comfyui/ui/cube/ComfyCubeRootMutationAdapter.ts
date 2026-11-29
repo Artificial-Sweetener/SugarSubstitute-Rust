@@ -15,9 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
 
-import { requireGraphLinkReader } from '../graph/GraphQuery.js';
+import { requireGraphLinkReader, requireGraphNodeReader } from '../graph/GraphQuery.js';
 import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
-import { requireLiveGraphMethod } from '../graph/ComfyGraphMethod.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyLink, GraphId } from '../types/graph.js';
 import type { CubeNode } from './node/ComfyCubeNodeFactory.js';
@@ -26,7 +25,7 @@ import type { CubeNode } from './node/ComfyCubeNodeFactory.js';
 export class ComfyCubeRootMutationAdapter {
   readonly #add: (...args: unknown[]) => unknown;
   readonly #remove: (...args: unknown[]) => unknown;
-  readonly #getNodeById: (...args: unknown[]) => unknown;
+  readonly #getNodeById: (id: GraphId) => unknown;
   readonly #getLink: (id: GraphId) => ComfyLink | null;
 
   /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
@@ -34,7 +33,7 @@ export class ComfyCubeRootMutationAdapter {
     const topology = bindNativeGraphTopology(graph);
     this.#add = topology.add;
     this.#remove = topology.remove;
-    this.#getNodeById = requireLiveGraphMethod(graph, 'getNodeById');
+    this.#getNodeById = requireGraphNodeReader(graph);
     this.#getLink = requireGraphLinkReader(graph);
   }
 

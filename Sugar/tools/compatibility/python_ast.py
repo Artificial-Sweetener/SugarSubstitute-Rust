@@ -33,14 +33,16 @@ def scope_children(scope: ast.AST) -> Iterator[ast.AST]:
             pending.extend(ast.iter_child_nodes(node))
 
 
-def function_scopes(tree: ast.Module) -> Iterator[tuple[ast.AST, ast.AST | None]]:
+def function_scopes(
+    tree: ast.Module, *, include_classes: bool = False
+) -> Iterator[tuple[ast.AST, ast.AST | None]]:
     """Visit outer scopes before closures, which inherit bindings unless a parameter or assignment shadows them."""
     pending: list[tuple[ast.AST, ast.AST | None]] = [(tree, None)]
     while pending:
         node, parent = pending.pop()
         if isinstance(
             node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
-        ):
+        ) or (include_classes and isinstance(node, ast.ClassDef)):
             yield node, parent
             parent = node
         pending.extend((child, parent) for child in ast.iter_child_nodes(node))

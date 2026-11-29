@@ -24,6 +24,83 @@ import type {
   ComfyQueueJobSource,
 } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
 
+import type { ComfyQueueActions } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.js';
+
+test('native job detail and both cancel actions preserve a completed workflow', async ({
+  loaded: page,
+  request,
+}) => {
+  const workflow: unknown = JSON.parse(
+    await readFile(new URL('../support/solid-image-workflow.json', import.meta.url), 'utf8'),
+  );
+  const queued = await request.post('/prompt', {
+    data: {
+      prompt: {
+        '1': {
+          class_type: 'EmptyImage',
+          inputs: { width: 16, height: 16, batch_size: 1, color: 0 },
+        },
+        '2': { class_type: 'PreviewImage', inputs: { images: ['1', 0] } },
+      },
+      extra_data: { extra_pnginfo: { workflow } },
+    },
+  });
+  await expect(queued).toBeOK();
+  const receipt: unknown = await queued.json();
+  if (!isRecord(receipt) || typeof receipt.prompt_id !== 'string')
+    throw new Error('Missing owned prompt ID');
+  const id = receipt.prompt_id;
+  await expect
+    .poll(async () => {
+      const response = await request.get('/history/' + encodeURIComponent(id));
+      await expect(response).toBeOK();
+      const history: unknown = await response.json();
+      return isRecord(history) && Object.hasOwn(history, id);
+    })
+    .toBe(true);
+  const result = await page.evaluate(async (id) => {
+    const actionModule =
+      '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueActions.js';
+    const sourceModule =
+      '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
+    const clientModule = '/scripts/api.js';
+    const { ComfyQueueActions: Actions }: { ComfyQueueActions: typeof ComfyQueueActions } =
+      await import(actionModule);
+    const { ComfyQueueJobSource: Source }: { ComfyQueueJobSource: typeof ComfyQueueJobSource } =
+      await import(sourceModule);
+    const { api }: { api: ComfyQueueApi } = await import(clientModule);
+    let changes = 0;
+    const errors: string[] = [];
+    const actions = new Actions(api, null, () => {
+      changes++;
+    });
+    const source = new Source(api, (error) => errors.push(String(error)));
+    const before = await actions.workflow(id);
+    await actions.cancel(id);
+    await actions.cancelAll([id]);
+    await actions.cancelAll([]);
+    await source.refresh();
+    return {
+      before,
+      after: await actions.workflow(id),
+      status: source.snapshot.jobs.find((row) => row.id === id)?.status,
+      changes,
+      errors,
+    };
+  }, id);
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(result),
+  });
+  expect(result).toEqual({
+    before: workflow,
+    after: workflow,
+    status: 'completed',
+    changes: 2,
+    errors: [],
+  });
+});
+
 test('generation queue observes the browser client execution events and restores the job workflow name', async ({
   loaded: page,
 }) => {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Collect a preset name and save scope through the shared SugarCubes modal shell. */
+import { comfyTextInput } from '../../core/ComfyControlClasses.js';
 import { ModalShell } from '../../dialogs/ModalShell.js';
 import type { PresetAssociation } from '../domain/UserPreset.js';
 export interface NodePresetSave {
@@ -38,10 +39,10 @@ export class SaveNodePresetDialog {
     const form = this.#document.createElement('form');
     form.className = 'sugarcubes-modal__form';
     const name = this.#document.createElement('input');
-    name.className = 'p-inputtext p-component sugarcubes-modal__text-input';
+    name.className = `${comfyTextInput.classes} sugarcubes-modal__text-input`;
     name.type = 'text';
     const select = this.#document.createElement('select');
-    select.className = 'p-inputtext p-component sugarcubes-modal__text-input';
+    select.className = `${comfyTextInput.classes} sugarcubes-modal__text-input`;
     for (const [index, scope] of scopes.entries()) {
       const option = this.#document.createElement('option');
       option.value = String(index);

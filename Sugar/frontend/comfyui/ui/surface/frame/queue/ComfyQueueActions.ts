@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { CANCEL_COMFY_JOBS, cancelComfyJobPath, comfyJobPath } from './ComfyJobRoutes.js';
 import { nativeNodeFactory } from '../../../graph/ComfyNodeFactoryHost.js';
 import { assignComfyWidgetValue } from '../../../graph/ComfyWidgetValue.js';
 import { comfyExtensionManagerValue } from '../../../core/ComfyExtensionManager.js';
@@ -51,14 +52,14 @@ export class ComfyQueueActions {
 
   /** Stop one job that is waiting or running. */
   async cancel(jobId: string): Promise<void> {
-    await this.#post(`/jobs/${encodeURIComponent(jobId)}/cancel`);
+    await this.#post(cancelComfyJobPath(jobId));
     this.changed();
   }
 
   /** Stop every job that is running. */
   async cancelAll(jobIds: readonly string[]): Promise<void> {
     if (jobIds.length === 0) return;
-    await this.#post('/jobs/cancel', { job_ids: jobIds });
+    await this.#post(CANCEL_COMFY_JOBS, { job_ids: jobIds });
     this.changed();
   }
 
@@ -91,7 +92,7 @@ export class ComfyQueueActions {
 
   /** Read the workflow a finished job ran, or null when ComfyUI kept none. */
   async workflow(jobId: string): Promise<unknown> {
-    const response = await this.api.fetchApi(`/jobs/${encodeURIComponent(jobId)}`);
+    const response = await this.api.fetchApi(comfyJobPath(jobId));
     if (!response.ok) throw new Error(`ComfyUI answered ${String(response.status)} for the job`);
     const detail: unknown = await response.json();
     const workflow = isRecord(detail) && isRecord(detail.workflow) ? detail.workflow : null;

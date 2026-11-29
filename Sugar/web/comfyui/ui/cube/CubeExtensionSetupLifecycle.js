@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own asynchronous SugarCubes extension setup orchestration. */
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import { CubeBlueprintPersistenceGuard } from '../affordance/CubeBlueprintPersistenceGuard.js';
 /** Install host bridges and schedule initial graph-owned refreshes. */
 export class CubeExtensionSetupLifecycle {
@@ -38,7 +39,7 @@ export class CubeExtensionSetupLifecycle {
             options.execution.install();
             options.promptQueue.install();
             await options.settings.refresh({ checkForUpdates: false });
-            const graph = options.app?.canvas?.graph ?? options.app?.graph;
+            const graph = activeComfyGraph(options.app, () => options.app?.graph);
             options.ui.overlayManager.proximity.refreshOverlayState({
                 recompute: true,
                 ...(graph ? { graph } : {}),

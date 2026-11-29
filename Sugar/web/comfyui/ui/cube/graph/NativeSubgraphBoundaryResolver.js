@@ -19,8 +19,7 @@ import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
 import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph, recheckedNativeSubgraphMatch, } from '../../graph/ComfyNodeSubgraph.js';
-import { getGraphNodes, resolveBoundaryLink } from '../../graph/GraphQuery.js';
-import { isRecord } from '../../types/common.js';
+import { findComfyGraphNode, resolveBoundaryLink } from '../../graph/GraphQuery.js';
 /** Own the one recursive translation from surface slots to prompt endpoints. */
 export class NativeSubgraphBoundaryResolver {
     #logger;
@@ -139,8 +138,8 @@ function resolveConnection(graph, linkId) {
     const link = resolveBoundaryLink(graph, linkId);
     if (!link)
         return null;
-    const inputNode = readGraphNode(graph, comfyLinkTargetId(link));
-    const outputNode = readGraphNode(graph, comfyLinkOriginId(link));
+    const inputNode = findComfyGraphNode(graph, comfyLinkTargetId(link), 'recheck');
+    const outputNode = findComfyGraphNode(graph, comfyLinkOriginId(link), 'recheck');
     const inputSlot = Number(comfyLinkTargetSlot(link));
     const outputSlot = Number(comfyLinkOriginSlot(link));
     const input = inputNode?.inputs?.[inputSlot];
@@ -152,17 +151,6 @@ function resolveConnection(graph, linkId) {
         ...(outputNode ? { outputNode } : {}),
         ...(output ? { output } : {}),
     };
-}
-/** Read one real graph node without assuming a concrete LGraph implementation. */
-function readGraphNode(graph, id) {
-    if (id == null)
-        return null;
-    if (typeof graph.getNodeById === 'function') {
-        const value = graph.getNodeById.call(graph, id);
-        if (isRecord(value))
-            return value;
-    }
-    return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(id)) ?? null;
 }
 /** Identify a real Comfy subgraph host without depending on its concrete class. */
 function isTraversableSubgraphNode(node) {

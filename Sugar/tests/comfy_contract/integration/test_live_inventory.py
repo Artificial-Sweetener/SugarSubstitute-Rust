@@ -779,6 +779,69 @@ def test_public_transport_provenance_keeps_host_routes_and_events_reviewable(
     } == {(8, "getRawLogs"), (8, "subscribeLogs")}
 
 
+def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches(
+    tmp_path: Path,
+) -> None:
+    """Report the actual route origin even when a public client is hidden behind local helpers."""
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    host = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+    (tmp_path / host).parent.mkdir(parents=True)
+    (tmp_path / host).write_text(
+        "export interface ComfyQueueApi { fetchApi(path:string,init?:any):unknown }"
+    )
+    (tmp_path / "client.ts").write_text(
+        "import type {ComfyQueueApi} from './frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource';\n"
+        "declare const client:ComfyQueueApi, extra:any, flag:boolean, id:string;\n"
+        "function read(target:string){client.fetchApi(target, {headers:{}})}\n"
+        "function relay(path:string){read(path)}\n"
+        "relay(flag ? '/fresh' : externalAddress());\n"
+        "client.fetchApi(`/api/items/${id}`, {...extra, method:'post'});\n"
+        "client.fetchApi('/dynamic', {method:'post', ...extra});\n"
+        "const fake={fetchApi(p:string){}}; fake.fetchApi('/local');\n"
+        "client.fetchApi('/safe-spread',{method:'post', ...(flag ? {} : {body:id})});\n"
+        "function endpoint(prefix:string){return prefix + '/detail'}\n"
+        "endpoint('/unused'); client.fetchApi(endpoint('/selected'));\n"
+        "class Area {readonly #send:(s:string)=>void; constructor(f:(s:string)=>void){this.#send=f} run(){this.#send('/injected')}}\n"
+        "new Area(route => client.fetchApi(route));\n"
+        "class Local {constructor(private send:(s:string)=>void){} run(){this.send('/owned-local')}}\n"
+        "new Local(() => {});\n"
+        "function dispatch(p:string, init?:any){client.fetchApi(p,init)}\n"
+        "dispatch('/left',{method:'PUT'}); dispatch('/right');\n"
+    )
+    rows = [
+        Touch(**row)
+        for row in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps([host, "client.ts"]),
+                text=True,
+            )
+        )
+    ]
+    assert {
+        (r.line, r.assumption) for r in rows if r.kind == "native request path"
+    } == {
+        (5, "GET /fresh"),
+        (6, "POST /api/items/{}"),
+        (7, "* /dynamic"),
+        (9, "POST /safe-spread"),
+        (10, "GET /selected/detail"),
+        (12, "GET /injected"),
+        (17, "PUT /left"),
+        (17, "GET /right"),
+    }
+    assert [
+        (r.line, r.assumption)
+        for r in rows
+        if r.kind == "unresolved native request path"
+    ] == [(5, "GET externalAddress()")]
+
+
 def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     tmp_path: Path,
 ) -> None:
@@ -804,6 +867,7 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
         "namespace feature { interface ComfyWidget {value:unknown}; declare const widget:ComfyWidget; const data=widget.value; }\n"
         "declare const canvas:import('./frontend/comfyui/ui/types/graph.js').ComfyCanvas;\n"
         "const legacy=canvas.selected_nodes; const hovered=canvas.node_over; const mutable=canvas.selectedItems;\n"
+        "const read=() => widget.value; const compare=() => widget.value===42;\n"
     )
     contacts = [
         Touch(**row)
@@ -826,6 +890,7 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
         (4, "ComfyWidget.options"),
         (11, "ComfyCanvas.selected_nodes"),
         (11, "ComfyCanvas.node_over"),
+        (12, "ComfyWidget.value"),
     }
     assert all(not documented_read(e) for e in typed if e.line in {5, 6, 7, 8, 9})
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
@@ -1325,6 +1390,47 @@ def test_native_card_landmarks_in_markup_and_styles_preserve_exact_and_prefixed_
     }
 
 
+def test_dialog_structure_is_discovered_in_markup_and_css_without_matching_prefixed_classes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    for path, contents in {
+        "modal.html": '<section class="p-dialog"><header class="p-dialog-header"><b class="p-dialog-title"></b></header></section>',
+        "modal.css": ".p-dialog-footer,.p-dialog-content {}\n.sc-p-dialog-header,.p-dialog-title-extra {color:var(--p-dialog-content)}",
+    }.items():
+        (tmp_path / path).write_text(contents)
+    assert {
+        (touch.path, touch.line, touch.assumption)
+        for path in ("modal.css", "modal.html")
+        for touch in inventory.native_edges(path)
+        if touch.kind == "host dialog class"
+    } == {
+        ("modal.html", 1, "p-dialog"),
+        ("modal.html", 1, "p-dialog-header"),
+        ("modal.html", 1, "p-dialog-title"),
+        ("modal.css", 1, "p-dialog-footer"),
+        ("modal.css", 1, "p-dialog-content"),
+    }
+    (tmp_path / "controls.css").write_text(
+        ".p-button.p-component,textarea.p-inputtextarea.p-inputtext,.p-button-rounded {}\n"
+        ".sc-p-button,.p-component-alternate {color:var(--p-button-primary-background)}"
+    )
+    assert [
+        (r.line, r.assumption)
+        for r in inventory.native_edges("controls.css")
+        if r.kind == "host control class"
+    ] == [
+        (1, key)
+        for key in (
+            "p-button",
+            "p-component",
+            "p-inputtextarea",
+            "p-inputtext",
+            "p-button-rounded",
+        )
+    ]
+
+
 def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1541,11 +1647,15 @@ def test_nested_graph_comparisons_follow_native_fields_through_aliases(
     types = "frontend/comfyui/ui/types/graph.ts"
     (tmp_path / types).parent.mkdir(parents=True)
     (tmp_path / types).write_text(
+        "export interface ComfyGraph { getNodeById?: unknown };\n"
         "export interface ComfyCanvas { graph?: object }\n"
         "export interface ComfyApplication { canvas?: ComfyCanvas; graph?: object }\n"
     )
     (tmp_path / "tsconfig.json").write_text(
         '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / types).with_name("common.ts").write_text(
+        "export function isRecord(v: unknown): v is object { return !!v && typeof v === 'object' }"
     )
     (tmp_path / "caller.ts").write_text(
         "import type { ComfyApplication } from './frontend/comfyui/ui/types/graph';\n"
@@ -1556,6 +1666,19 @@ def test_nested_graph_comparisons_follow_native_fields_through_aliases(
         "void (root !== host.graph); void host.canvas?.graph;\n"
         "const local = {canvas:{graph:{}}, graph:{}};void (local.canvas.graph !== local.graph);\n"
         "void Object.is(host.graph, shown);\n"
+        "void (host.canvas?.graph ?? host.graph); void (shown ?? root);\n"
+        "void (root ?? host.canvas?.graph ?? host.graph);\n"
+        "void (Reflect.get(canvas!, 'graph') ?? root);\n"
+        "void (local.canvas.graph ?? local.graph); void (host.graph ?? shown);\n"
+        "import {isRecord as valid} from './frontend/comfyui/ui/types/common';\n"
+        "void (valid(host.canvas?.graph) ? local.canvas.graph : root);\n"
+        "function active(canvas: Record<string, unknown>) {const alias=canvas; "
+        "return valid(alias['graph']) ? alias.graph : null}\n"
+        "void (valid(local.canvas.graph) ? local.canvas.graph : root);\n"
+        "declare const nested: import('./frontend/comfyui/ui/types/graph').ComfyGraph;\n"
+        "const source = nested; void source.getNodeById; void Reflect.get(source, 'getNodeById');\n"
+        "const { getNodeById: current } = source;\n"
+        "declare const product: {getNodeById(id:string):unknown}; void product.getNodeById;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1590,6 +1713,30 @@ def test_nested_graph_comparisons_follow_native_fields_through_aliases(
         (3, "ComfyApplication.graph"),
         (3, "ComfyCanvas.graph"),
         (8, "ComfyApplication.graph"),
+    }
+
+    assert [
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host active graph selection"
+    ] == [
+        (9, "canvas before fallback"),
+        (9, "canvas before fallback"),
+        (10, "canvas before fallback"),
+        (11, "canvas before fallback"),
+        (15, "validated canvas graph"),
+    ]
+
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host graph node lookup"
+    } == {
+        (line, "getNodeById")
+        for line, text in enumerate(
+            (tmp_path / "caller.ts").read_text().splitlines(), 1
+        )
+        if "const source = nested;" in text or "const { getNodeById:" in text
     }
 
 
@@ -2769,3 +2916,148 @@ def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
     assert [
         row["line"] for row in rows if row["kind"] == "host application canvas"
     ] == [20]
+
+
+def test_dynamic_python_roles_follow_the_exact_probe_on_a_shared_line() -> None:
+    """A reviewed native instance read cannot bless a sibling object's identically named field."""
+    rows = python_observations(
+        "feature.py",
+        "from server import PromptServer as Native\n"
+        "def install(other):\n"
+        "    label='é'; return getattr(Native, 'instance', None), getattr(other, 'instance', None)\n",
+    )
+    probes = [row for row in rows if row.kind == "dynamic attribute"]
+    assert sorted((row.column, row.native_dependency) for row in probes) == [
+        (23, "host server binding instance"),
+        (58, ""),
+    ]
+    assert (
+        next(row for row in rows if row.kind == "host import").native_dependency
+        == "host import target server"
+    )
+
+
+def test_injected_python_reflection_is_inventoried_without_native_names_or_imports() -> (
+    None
+):
+    """A generic filename, injected receiver or computed method name must not hide a host interception."""
+    rows = python_observations(
+        "pipeline.py",
+        "from builtins import setattr as replace\n"
+        "def attach(resource, key, replacement):\n"
+        "    lookup = getattr\n"
+        "    original = lookup(resource, key, None)\n"
+        "    replace(resource, key, replacement)\n"
+        "    return lambda: delattr(resource, 'retired')\n"
+        "def unrelated(getattr, obj):\n"
+        "    return getattr(obj, 'ours', None)\n",
+    )
+    assert sorted(
+        (r.line, r.kind, r.assumption) for r in rows if "attribute" in r.kind
+    ) == [
+        (4, "computed Python attribute", "lookup(resource, key, None)"),
+        (5, "computed Python attribute", "replace(resource, key, replacement)"),
+        (6, "dynamic attribute", "delattr(resource, 'retired')"),
+    ]
+
+
+def test_native_queue_interception_tracks_factories_aliases_and_dynamic_method_names() -> (
+    None
+):
+    """Both direct writes and reflective release follow the queue object supplied by Comfy."""
+    rows = python_observations(
+        "adapter.py",
+        "from sugarcubes.comfy.server_queue import required_prompt_queue as acquire\n"
+        "from builtins import setattr as assign\n"
+        "def attach(server, method, wrapper, independent):\n"
+        "    current = acquire(server); alias = current\n"
+        "    alias.put = wrapper\n"
+        "    assign(current, method, wrapper)\n"
+        "    independent.put = wrapper\n"
+        "    assign(independent, 'put', wrapper)\n"
+        "    assign(current, 'label', 'ours')\n"
+        "    del current.task_done\n",
+    )
+    assert sorted(
+        r.line for r in rows if r.kind == "host queue method replacement"
+    ) == [5, 6, 10]
+    assert [
+        (r.line, r.assumption) for r in rows if r.kind == "host queue attribute write"
+    ] == [(9, "label")]
+    computed = next(
+        r for r in rows if r.line == 6 and r.kind == "computed Python attribute"
+    )
+    assert (
+        computed.native_dependency == "host queue method replacement native method slot"
+    )
+
+
+def test_stored_native_queue_is_known_before_the_constructor_declaration() -> None:
+    """A cleanup method may precede its initializer, while a similarly named unrelated class remains separate."""
+    rows = python_observations(
+        "feature.py",
+        "class HostObserver:\n"
+        "    def restore(self, method, original): setattr(self._queue, method, original)\n"
+        "    def __init__(self, queue: object): self._queue = queue\n"
+        "class OwnWork:\n"
+        "    def change(self, value): self._queue.put = value\n"
+        "    def __init__(self, queue: LocalQueue): self._queue = queue\n",
+    )
+    assert [r.line for r in rows if r.kind == "host queue method replacement"] == [2]
+
+
+def test_unrelated_queue_fields_and_local_rebinding_do_not_inherit_native_ownership() -> (
+    None
+):
+    """Follow the active receiver through a native assignment and a later application binding."""
+    source = """from sugarcubes.comfy.server_queue import required_prompt_queue
+from server import PromptServer
+pending = required_prompt_queue(PromptServer.instance)
+def apply(local: LocalServer, server: NativeQueueServer[PromptQueue], handler):
+    local.prompt_queue.put = handler
+    server.prompt_queue.put = handler
+    pending = local.prompt_queue
+    pending.put = handler
+    pending = required_prompt_queue(server); pending.task_done = handler
+    pending = local.prompt_queue; pending.task_done = handler
+"""
+    assert sorted(
+        r.line
+        for r in python_observations("feature.py", source)
+        if r.kind == "host queue method replacement"
+    ) == [6, 9]
+
+
+def test_node_execution_declarations_and_native_adapter_introspection_are_distinct() -> (
+    None
+):
+    """A custom node may declare its own list policy and method without going through an adapter."""
+    rows = python_observations(
+        "custom.py",
+        "class Source:\n    INPUT_IS_LIST = True\n    FUNCTION = 'process'\n"
+        "def inspect(native):\n    return getattr(native, 'INPUT_IS_LIST', False), getattr(native, 'FUNCTION', None)\n",
+    )
+    assert sorted(
+        (r.line, r.assumption) for r in rows if r.kind == "host node schema"
+    ) == [(5, "FUNCTION"), (5, "INPUT_IS_LIST")]
+
+
+def test_only_proven_product_endpoints_are_accounted_as_extension_routes(
+    tmp_path: Path,
+) -> None:
+    """A product-looking prefix, opaque method or wrong verb still requires review."""
+    destination = tmp_path / "review.json"
+    paths = [
+        "GET /sugarcubes/status?refresh=1",
+        "POST /sugarcubes/status",
+        "GET /sugarcubes/new",
+        "* /sugarcubes/status",
+    ]
+    entries = [
+        Touch("client.ts", n, "extension request path", value, "read")
+        for n, value in enumerate(paths, 1)
+    ]
+    write_scope_review(destination, ["client.ts"], entries, {})
+    report = json.loads(destination.read_bytes())
+    assert report["installed_product_route_observations"] == 1
+    assert {v["expression"] for v in report["review"]} == set(paths[1:])

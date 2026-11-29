@@ -17,10 +17,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import logging
-from typing import cast
 
+from ...comfy.queue_methods import QUEUE_INSERT, NativeQueueMethod
 from ..application.queued_model_usage import QueuedModelUsageRecorder
 
 _logger = logging.getLogger(__name__)
@@ -31,26 +30,22 @@ class ComfyModelUsageObserver:
 
     def __init__(self, queue: object, recorder: QueuedModelUsageRecorder) -> None:
         """Adapt Comfy's instance queue method without changing validation or queue contents."""
-        original: object = getattr(queue, "put", None)
-        if not callable(original):
-            raise RuntimeError(
-                "Comfy's prompt queue insertion boundary is unavailable."
-            )
-        self.queue = queue
+        method = NativeQueueMethod(
+            queue,
+            QUEUE_INSERT,
+            "Comfy's prompt queue insertion boundary is unavailable.",
+        )
         self.recorder = recorder
-        # Comfy's put(item) method is dynamically supplied by the host, not a typed package API.
-        self.original = cast(Callable[[object], object], original)
         self.active = True
 
         def put(item: object) -> object:
             """Delegate before observation so rejected insertions never count as usage."""
-            result = self.original(item)
+            result = method.original(item)
             if self.active:
                 self._observe_accepted(item)
             return result
 
-        self.installed = put
-        setattr(queue, "put", put)
+        self._release = method.replace(put)
 
     def _observe_accepted(self, item: object) -> None:
         """Contain and diagnose optional observer faults after irreversible host acceptance."""
@@ -65,8 +60,7 @@ class ComfyModelUsageObserver:
     def close(self) -> None:
         """Deactivate retained wrapper chains and restore only the method this adapter still owns."""
         self.active = False
-        if getattr(self.queue, "put", None) is self.installed:
-            setattr(self.queue, "put", self.original)
+        self._release()
 
 
 def _queued_values(item: object) -> frozenset[str]:

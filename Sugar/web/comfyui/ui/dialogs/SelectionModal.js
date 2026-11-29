@@ -16,6 +16,7 @@
 /**
  * Own item-selection modal behavior in `frontend/comfyui/ui/dialogs/SelectionModal.js`.
  */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 /**
@@ -79,7 +80,7 @@ export class SelectionModal {
             body: list,
             confirmLabel,
             cancelLabel,
-            confirmClassName: 'p-button-danger',
+            confirmClassName: comfyControlClass.danger,
             cancelResult: null,
             onConfirm: handleConfirm,
             initialFocus: () => list.querySelector('input[type="radio"]'),

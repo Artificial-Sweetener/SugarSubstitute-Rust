@@ -16,6 +16,7 @@
 /**
  * Own historical-version save choice dialog behavior.
  */
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 /**
@@ -33,7 +34,7 @@ export class HistoricalVersionSaveModal {
     open({ entries = [] } = {}) {
         const staleEntries = Array.isArray(entries) ? entries.filter(Boolean) : [];
         const message = buildHistoricalSaveMessage(staleEntries);
-        const forkButton = createComfyDialogElement('button.p-button.p-component.p-button-text.p-button-secondary', {
+        const forkButton = createComfyDialogElement(`button${comfyButton.selector}.${comfyControlClass.text}.${comfyControlClass.secondary}`, {
             type: 'button',
             textContent: 'Fork instead',
         });

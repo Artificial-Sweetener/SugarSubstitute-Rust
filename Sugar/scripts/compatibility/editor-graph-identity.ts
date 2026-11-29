@@ -25,6 +25,14 @@ function graphOrigin(checker: ts.TypeChecker, receiver: ts.Expression): GraphOri
     if (!ts.isInterfaceDeclaration(parent)) continue;
     const name = parent.name.text;
     if (
+      name === 'CubeAuthoringCanvas' &&
+      declaration
+        .getSourceFile()
+        .fileName.replaceAll('\\', '/')
+        .endsWith('/frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts')
+    )
+      return 'ComfyCanvas';
+    if (
       (name === 'ComfyCanvas' || name === 'ComfyApplication') &&
       declaration
         .getSourceFile()
@@ -56,6 +64,25 @@ function readGraph(
     return key.isStringLiteral() && key.value === 'graph'
       ? graphOrigin(checker, operand.expression)
       : undefined;
+  }
+  if (ts.isCallExpression(operand) && operand.arguments.length >= 2) {
+    const method = checker.getResolvedSignature(operand)?.declaration;
+    const space = method?.parent;
+    if (
+      method &&
+      ts.isFunctionDeclaration(method) &&
+      method.name?.text === 'get' &&
+      method.getSourceFile().hasNoDefaultLib &&
+      space &&
+      ts.isModuleBlock(space) &&
+      ts.isModuleDeclaration(space.parent) &&
+      space.parent.name.text === 'Reflect'
+    ) {
+      const [target, field] = operand.arguments;
+      const key = field && checker.getTypeAtLocation(field);
+      if (target && key?.isStringLiteral() && key.value === 'graph')
+        return graphOrigin(checker, target);
+    }
   }
   if (!ts.isIdentifier(operand)) return;
   const binding = checker.getSymbolAtLocation(operand)?.valueDeclaration;
@@ -170,4 +197,88 @@ export function editorGraphComparison(
       markGraphRead(checker, guard, reads);
   }
   return false;
+}
+
+/** Locate the canvas fallback even when the caller supplied an explicit graph first. */
+export function usesCanvasGraphFallback(checker: ts.TypeChecker, node: ts.Node): boolean {
+  if (
+    !ts.isBinaryExpression(node) ||
+    node.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken
+  )
+    return false;
+  let candidate = node.left;
+  while (
+    ts.isBinaryExpression(candidate) &&
+    candidate.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+  )
+    candidate = candidate.right;
+  return readGraph(checker, candidate) === 'ComfyCanvas';
+}
+
+/** Trace a canvas record through a local alias when its host supplies no declared graph type. */
+function dynamicCanvas(
+  checker: ts.TypeChecker,
+  receiver: ts.Expression,
+  seen = new Set<ts.Node>(),
+): boolean {
+  if (graphOrigin(checker, receiver) === 'ComfyCanvas') return true;
+  if (!ts.isIdentifier(receiver) || seen.has(receiver)) return false;
+  seen.add(receiver);
+  const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+  if (type.getProperty('graph') || !type.getStringIndexType()) return false;
+  if (receiver.text === 'canvas') return true;
+  const declaration = checker.getSymbolAtLocation(receiver)?.valueDeclaration;
+  return (
+    !!declaration &&
+    ts.isVariableDeclaration(declaration) &&
+    !!declaration.initializer &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    !!(declaration.parent.flags & ts.NodeFlags.Const) &&
+    dynamicCanvas(checker, declaration.initializer, seen)
+  );
+}
+
+/** Unwrap the record read before comparing its receiver with the validated receiver. */
+function graphReceiver(checker: ts.TypeChecker, read: ts.Expression): ts.Expression | undefined {
+  while (
+    ts.isParenthesizedExpression(read) ||
+    ts.isAsExpression(read) ||
+    ts.isNonNullExpression(read)
+  )
+    read = read.expression;
+  if (ts.isPropertyAccessExpression(read) && read.name.text === 'graph') return read.expression;
+  if (ts.isElementAccessExpression(read)) {
+    const key = checker.getTypeAtLocation(read.argumentExpression);
+    if (key.isStringLiteral() && key.value === 'graph') return read.expression;
+  }
+}
+
+/** Identify a native canvas graph that the adapter validates then reads again. */
+export function validatesCanvasGraph(
+  checker: ts.TypeChecker,
+  node: ts.ConditionalExpression,
+): boolean {
+  const guard = node.condition;
+  if (!ts.isCallExpression(guard) || guard.arguments.length !== 1) return false;
+  const method = checker.getResolvedSignature(guard)?.declaration;
+  if (
+    !method ||
+    !ts.isFunctionDeclaration(method) ||
+    method.name?.text !== 'isRecord' ||
+    !method
+      .getSourceFile()
+      .fileName.replaceAll('\\', '/')
+      .endsWith('/frontend/comfyui/ui/types/common.ts')
+  )
+    return false;
+  const candidate = guard.arguments[0];
+  if (!candidate) return false;
+  const receiver = graphReceiver(checker, candidate);
+  const returned = graphReceiver(checker, node.whenTrue);
+  return (
+    !!receiver &&
+    !!returned &&
+    receiver.getText() === returned.getText() &&
+    dynamicCanvas(checker, receiver)
+  );
 }

@@ -23,6 +23,7 @@
  * everything beneath a card, lower values let it through in proportion, as in Comfy, which also
  * fades the card itself by the same setting.
  */
+import { comfyRecordCanvasGraphOr } from '../../graph/ComfyActiveGraph.js';
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { rawComfyUiSettings } from '../../core/ComfyUiSettings.js';
@@ -81,7 +82,7 @@ export class DesktopGraphNodeOcclusion {
     };
     let stacked: HTMLElement[] = [];
     const removePainter = addGraphForegroundPainter(canvas, (context) => {
-      const graph = isRecord(canvas.graph) ? canvas.graph : null;
+      const graph = comfyRecordCanvasGraphOr(canvas, null);
       const nodes: unknown[] = graph && hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : [];
       const strength = occlusionStrength(readSetting(app));
       eraseUnderNodes(context, nodes, readBounds(canvas.visible_area), strength);

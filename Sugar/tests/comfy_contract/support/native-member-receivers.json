@@ -31,6 +31,7 @@
     "classifications": [
       "graph history",
       "graph hook",
+      "graph node lookup",
       "graph redraw",
       "graph topology probe",
       "workflow persistence hook"

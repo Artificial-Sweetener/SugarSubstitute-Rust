@@ -114,11 +114,27 @@ export function nativeGraphTopologyChecks(
 }
 
 /** Classify direct mutation members independently of wrapped hook slots and Sugar's domain graph ports. */
-export function nativeGraphMutationMember(
+export function nativeGraphMethodKind(
   checker: ts.TypeChecker,
   receiver: ts.Node,
   key: string,
 ): string | null {
+  if (key === 'getNodeById') {
+    const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+    return type
+      .getProperty(key)
+      ?.declarations?.some(
+        (declaration) =>
+          ts.isInterfaceDeclaration(declaration.parent) &&
+          declaration.parent.name.text === 'ComfyGraph' &&
+          declaration
+            .getSourceFile()
+            .fileName.replaceAll('\\', '/')
+            .endsWith('/frontend/comfyui/ui/types/graph.ts'),
+      )
+      ? 'host graph node lookup'
+      : null;
+  }
   return (key === 'add' || key === 'remove') && nativeGraphTopologyReceiver(checker, receiver)
     ? 'host graph topology method'
     : null;

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply Substitute's compact banner and justified-wall presentation to picker-owned surfaces. */
+import { COMFY_DIALOG_PARTS } from '../dialogs/ComfyDialogParts.js';
+
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 const findIcon = new URL('../../../icons/model/download.svg', import.meta.url).href;
 const showAllIcon = new URL('../../../icons/model/eye.svg', import.meta.url).href;
@@ -137,16 +139,16 @@ span.sc-model-provider-icon { background:currentColor; mask:var(--sc-model-provi
 .sc-model-version-overlay { z-index:14000; }
 .sc-model-detector-overlay { z-index:14000; }
 .sugarcubes-modal.sc-model-detector-modal { display:flex; flex-direction:column; width:min(880px,calc(100vw - 32px)); max-width:880px; height:min(650px,calc(100vh - 32px)); max-height:calc(100vh - 32px); overflow:hidden; }
-.sc-model-detector-modal .p-dialog-header { flex:none; }
-.sc-model-detector-modal .p-dialog-footer { flex:none; box-sizing:border-box; height:81px; }
+.sc-model-detector-modal ${COMFY_DIALOG_PARTS.header} { flex:none; }
+.sc-model-detector-modal ${COMFY_DIALOG_PARTS.footer} { flex:none; box-sizing:border-box; height:81px; }
 .sc-model-detector-modal .sugarcubes-modal__footer-meta { display:none; }
 .sc-model-detector-modal .sugarcubes-modal__footer-actions { display:flex; justify-content:flex-end; width:100%; }
 .sc-model-detector-modal .sugarcubes-modal__footer-actions button:not([hidden]) { width:50%; }
-.sc-model-detector-modal .p-dialog-content { flex:1; min-height:0; display:flex; padding:0 24px 24px; }
+.sc-model-detector-modal ${COMFY_DIALOG_PARTS.content} { flex:1; min-height:0; display:flex; padding:0 24px 24px; }
 .sc-model-detector-body,.sc-model-detector-wall { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; outline:0; }
 .sugarcubes-modal.sc-model-version-modal { display:flex; flex-direction:column; width:fit-content; min-width:min(480px,calc(100vw - 32px)); max-width:min(1040px,calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:hidden; }
-.sugarcubes-modal.sc-model-version-modal .p-dialog-content { padding:0 24px; }
-.sugarcubes-modal.sc-model-version-modal .p-dialog-footer { padding:8px 24px 20px; }
+.sugarcubes-modal.sc-model-version-modal ${COMFY_DIALOG_PARTS.content} { padding:0 24px; }
+.sugarcubes-modal.sc-model-version-modal ${COMFY_DIALOG_PARTS.footer} { padding:8px 24px 20px; }
 .sc-model-key-overlay { z-index:15000; }
 .sc-model-key-dialog .sc-model-key-explanation { margin:0 0 16px; line-height:1.5; }
 .sc-model-key-dialog .sugarcubes-modal__field { display:flex; flex-direction:column; gap:8px; }

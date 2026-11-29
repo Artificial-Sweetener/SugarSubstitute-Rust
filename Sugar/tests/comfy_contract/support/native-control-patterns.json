@@ -1,0 +1,4 @@
+{
+  "host dialog class": "(?<![\\w-])p-dialog(?:-(?:header|title|content|footer))?(?![\\w-])",
+  "host control class": "(?<![\\w-])p-(?:button(?:-[\\w-]+)?|component|inputtext(?:area)?)(?![\\w-])"
+}

@@ -30,6 +30,7 @@ from uuid import uuid4
 
 from aiohttp import web
 
+from .host_protocol_binding import installed_module_identity
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
 
@@ -180,7 +181,7 @@ def startup_hook(instance: Any) -> dict[str, object]:
         parameters = None
     module = getattr(active, "__module__", None)
     if isinstance(module, str):
-        module = module.replace("\\", "/").rsplit("/custom_nodes/", 1)[-1]
+        module = installed_module_identity(module)
     return {
         "nativeCoroutine": inspect.iscoroutinefunction(native),
         "nativeParameters": parameters,
@@ -273,6 +274,16 @@ def install() -> None:
         raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")
 
     server.routes.get("/sugar-test-host/protocol-calls")(protocol_calls)
+
+    async def observe_queue_methods(request: web.Request) -> web.Response:
+        """Run native insertion and retirement transitions independently of the active worker."""
+        from .host_queue_fixture import queue_observations
+
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
+        return web.json_response(queue_observations(server, package))
+
+    server.routes.post("/sugar-test-host/queue-observers")(observe_queue_methods)
 
     async def publish_update_sample(request: web.Request) -> web.Response:
         """Publish one isolated updater snapshot from a worker through the installed emitter."""

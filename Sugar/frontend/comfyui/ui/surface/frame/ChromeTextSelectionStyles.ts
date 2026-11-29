@@ -19,6 +19,7 @@
  * in a native window. Text the user edits, or reads as content to copy, stays selectable: fields and
  * editors, the console's output, dialog and modal content, notifications, markdown and code.
  */
+import { COMFY_DIALOG_PARTS } from '../../dialogs/ComfyDialogParts.js';
 
 /** Surfaces whose text is content rather than chrome. */
 export const SELECTABLE_CONTENT = [
@@ -27,7 +28,7 @@ export const SELECTABLE_CONTENT = [
   '[contenteditable]:not([contenteditable="false"])',
   '.cm-editor',
   '.sc-console__output',
-  '.p-dialog-content',
+  COMFY_DIALOG_PARTS.content,
   '.sugarcubes-modal__panel',
   '.p-toast-message-content',
   '.comfy-markdown',

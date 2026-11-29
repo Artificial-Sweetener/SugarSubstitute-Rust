@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Collect the persisted metadata required when saving a SugarCube. */
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { DEFAULT_TARGET_MODEL, defaultSupportedModelsForTarget, normalizeSupportedModels, normalizeTargetModel, } from '../core/ModelTargets.js';
 import { normalizeDefaultAliasTitle } from '../core/CubeId.js';
@@ -83,7 +84,7 @@ export class CubeAuthoringModal {
             ...(onCreateDestination ? { onCreateDestination } : {}),
             onError: (message) => this.shell.setError(message),
         });
-        const descriptionInput = createComfyDialogElement('textarea.p-inputtextarea.p-inputtext.p-component.sugarcubes-create-cube__description', {
+        const descriptionInput = createComfyDialogElement(`textarea.${comfyControlClass.textarea}${comfyTextInput.selector}.sugarcubes-create-cube__description`, {
             value: candidate?.description || '',
             placeholder: 'Describe what this cube does.',
         });
@@ -153,7 +154,7 @@ export class CubeAuthoringModal {
             body: form,
             confirmLabel: 'Save Cube',
             cancelLabel: 'Cancel',
-            confirmClassName: 'p-button-primary',
+            confirmClassName: comfyControlClass.primary,
             cancelResult: null,
             onConfirm: () => {
                 const name = normalizeDefaultAliasTitle(nameInput.value);
@@ -195,7 +196,7 @@ export class CubeAuthoringModal {
         });
     }
     createInput(value, placeholder) {
-        return createComfyDialogElement('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
+        return createComfyDialogElement(`input${comfyTextInput.selector}.sugarcubes-modal__text-input`, {
             type: 'text',
             value,
             placeholder,

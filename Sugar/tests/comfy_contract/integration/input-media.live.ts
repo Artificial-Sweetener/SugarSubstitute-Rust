@@ -51,20 +51,35 @@ async function decodedPreview(request: APIRequestContext, kind: 'image' | 'mask'
   return UPNG.decode(Uint8Array.from(await result.body()).buffer);
 }
 
+/** Retain the decoded frame even when the first mismatching dimension or sample fails. */
+async function capturePreview(image: ReturnType<typeof UPNG.decode>) {
+  const observed = {
+    width: image.width,
+    height: image.height,
+    rgba: Array.from(new Uint8Array(UPNG.toRGBA8(image)[0]!)),
+  };
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  return observed;
+}
+
 for (const kind of ['image', 'mask'] as const) {
   test(`native ${kind} preview preserves the selected channel and dimensions after upload`, async ({
     request,
   }) => {
-    const samples = new Uint8Array([10, 20, 30, 127, 40, 50, 60, 255]);
+    const samples = [10, 20, 30, 127, 40, 50, 60, 255];
     const decoded = await decodedPreview(
       request,
       kind,
       new URL('../support/translucent-source.png', import.meta.url),
     );
-    expect([decoded.width, decoded.height]).toEqual([2, 1]);
-    expect(new Uint8Array(UPNG.toRGBA8(decoded)[0]!)).toEqual(
-      kind === 'image' ? samples : new Uint8Array([20, 20, 20, 255, 50, 50, 50, 255]),
-    );
+    expect(await capturePreview(decoded)).toEqual({
+      width: 2,
+      height: 1,
+      rgba: kind === 'image' ? samples : [20, 20, 20, 255, 50, 50, 50, 255],
+    });
   });
 }
 
@@ -76,10 +91,11 @@ test('an opaque source keeps every RGB pixel and full alpha after native decodin
     'image',
     new URL('../support/opaque-source.png', import.meta.url),
   );
-  expect([decoded.width, decoded.height]).toEqual([2, 1]);
-  expect(Array.from(new Uint8Array(UPNG.toRGBA8(decoded)[0]!))).toEqual([
-    10, 20, 30, 255, 40, 50, 60, 255,
-  ]);
+  expect(await capturePreview(decoded)).toEqual({
+    width: 2,
+    height: 1,
+    rgba: [10, 20, 30, 255, 40, 50, 60, 255],
+  });
 });
 
 test('an output with reserved URL characters opens at full resolution and keeps its original file bytes', async ({

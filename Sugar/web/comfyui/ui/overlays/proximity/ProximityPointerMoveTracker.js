@@ -19,9 +19,8 @@ import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
 import { coordinateOrZero } from '../../graph/VectorUtils.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
-import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
-import { getGraphNodes } from '../../graph/GraphQuery.js';
+import { findComfyGraphNode, getGraphNodes } from '../../graph/GraphQuery.js';
 /** Own the DOM movement signal that LiteGraph canvas callbacks do not receive. */
 export class ProximityPointerMoveTracker {
     #proximity;
@@ -105,7 +104,7 @@ function resolveMovedNodes(event, surface) {
     if (target instanceof Element) {
         const nodeRoot = target.closest(COMFY_IDENTIFIED_NODE_CARD);
         const nodeId = nodeRoot ? comfyCardNodeId(nodeRoot) : undefined;
-        const node = nodeId ? findNode(surface.graph, nodeId) : null;
+        const node = nodeId ? findComfyGraphNode(surface.graph, nodeId, 'capture') : null;
         if (node)
             return [node];
     }
@@ -115,16 +114,6 @@ function resolveMovedNodes(event, surface) {
     const selectedItems = new Set(comfySelectedItems(surface)?.values() ?? []);
     const selectedNodes = graphNodes.filter((node) => selectedItems.has(node));
     return selectedNodes.length > 0 ? selectedNodes : graphNodes;
-}
-/** Find one node without assuming Comfy's concrete graph implementation. */
-function findNode(graph, nodeId) {
-    const getNodeById = graph.getNodeById;
-    if (typeof getNodeById === 'function') {
-        const node = getNodeById.call(graph, nodeId);
-        if (node && typeof node === 'object')
-            return node;
-    }
-    return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(nodeId)) ?? null;
 }
 /** Normalize external vector values into a stable comparison record. */
 function readGeometry(node) {

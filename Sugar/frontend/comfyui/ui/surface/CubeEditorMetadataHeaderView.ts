@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render the metadata card's shared model title and compact editing actions. */
+import { comfyButton } from '../core/ComfyControlClasses.js';
 import type { CubeModelTitlePresentation } from '../cube/CubeModelTitlePresentation.js';
 import { presentCubeModelTitle } from './CubeModelPillDomRenderer.js';
 import { createCubeUnsavedIndicator } from './CubeUnsavedIndicator.js';
@@ -58,7 +59,7 @@ export class CubeEditorMetadataHeaderView {
   #createSave(document: Document, options: CubeEditorMetadataHeaderOptions): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'p-button p-component sugarcubes-cube-editor-metadata__save';
+    button.className = `${comfyButton.classes} sugarcubes-cube-editor-metadata__save`;
     button.setAttribute('aria-label', 'Save');
     button.title = 'Save Cube';
     button.append(createComfyPrimeIconElement(document, 'save'));
@@ -74,7 +75,7 @@ export class CubeEditorMetadataHeaderView {
   #createCollapse(document: Document, options: CubeEditorMetadataHeaderOptions): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'p-button p-component sugarcubes-cube-editor-metadata__collapse';
+    button.className = `${comfyButton.classes} sugarcubes-cube-editor-metadata__collapse`;
     const label = options.collapsed ? 'Expand' : 'Minimize';
     button.setAttribute('aria-label', label);
     button.title = label;

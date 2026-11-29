@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+from itertools import islice
 from collections.abc import Iterator
 from typing import Any
 
@@ -51,6 +52,27 @@ def _value(value: Any) -> str:
     return text if len(text) <= 220 else text[:219] + "…"
 
 
+def _changed_fields(
+    control: tuple[Any, ...], candidate: tuple[Any, ...]
+) -> Iterator[str]:
+    """Format changes within capture points that both installations reached."""
+    shared = min(len(control), len(candidate))
+    for path, before, after in _differences(
+        list(control[:shared]), list(candidate[:shared]), ""
+    ):
+        yield f"{path}  {_value(before)} → {_value(after)}".replace("````", "----")
+
+
+def first_measurement_change(
+    control: tuple[Any, ...], candidate: tuple[Any, ...]
+) -> str:
+    """Identify the first divergent field or missing measurement in the issue summary."""
+    field = next(_changed_fields(control, candidate), "")
+    if not field and len(control) != len(candidate):
+        return f"Captured measurement points: control {len(control)}, candidate {len(candidate)}"
+    return field
+
+
 def measurement_excerpt(
     control: tuple[Any, ...], candidate: tuple[Any, ...]
 ) -> list[str]:
@@ -63,16 +85,7 @@ def measurement_excerpt(
             f"Captured measurement points: control {len(control)}, candidate {len(candidate)}. The artifact contains the available values.",
             "",
         ]
-    shared = min(len(control), len(candidate))
-    lines = []
-    for path, before, after in _differences(
-        list(control[:shared]), list(candidate[:shared]), ""
-    ):
-        lines.append(
-            f"{path}  {_value(before)} → {_value(after)}".replace("````", "----")
-        )
-        if len(lines) == 6:
-            break
+    lines = list(islice(_changed_fields(control, candidate), 6))
     return counts + (
         [
             "Observed host fields (control → candidate, indexed by capture order):",

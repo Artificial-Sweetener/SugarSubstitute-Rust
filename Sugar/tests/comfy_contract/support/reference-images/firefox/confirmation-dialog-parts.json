@@ -1,0 +1,58 @@
+[
+  {
+    "part": "header",
+    "tag": "div",
+    "parent": "dialog",
+    "box": [
+      1,
+      1,
+      518,
+      72
+    ],
+    "padding": "24px 24px 16px",
+    "fontSize": "14px",
+    "lineHeight": "19.6px"
+  },
+  {
+    "part": "title",
+    "tag": "span",
+    "parent": "p-dialog-header",
+    "box": [
+      25,
+      25,
+      422,
+      28
+    ],
+    "padding": "0px",
+    "fontSize": "20px",
+    "lineHeight": "28px"
+  },
+  {
+    "part": "content",
+    "tag": "div",
+    "parent": "dialog",
+    "box": [
+      1,
+      73,
+      518,
+      105
+    ],
+    "padding": "0px 24px 24px",
+    "fontSize": "14px",
+    "lineHeight": "19.6px"
+  },
+  {
+    "part": "footer",
+    "tag": "div",
+    "parent": "dialog",
+    "box": [
+      1,
+      178,
+      518,
+      72
+    ],
+    "padding": "16px 24px 24px",
+    "fontSize": "14px",
+    "lineHeight": "19.6px"
+  }
+]

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Collect the persisted metadata required when saving a SugarCube. */
 
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { createComfyDialogElement } from './ComfyDialogElement.js';
 import {
   DEFAULT_TARGET_MODEL,
@@ -129,7 +130,7 @@ export class CubeAuthoringModal {
       onError: (message) => this.shell.setError(message),
     });
     const descriptionInput = createComfyDialogElement(
-      'textarea.p-inputtextarea.p-inputtext.p-component.sugarcubes-create-cube__description',
+      `textarea.${comfyControlClass.textarea}${comfyTextInput.selector}.sugarcubes-create-cube__description`,
       {
         value: candidate?.description || '',
         placeholder: 'Describe what this cube does.',
@@ -222,7 +223,7 @@ export class CubeAuthoringModal {
       body: form,
       confirmLabel: 'Save Cube',
       cancelLabel: 'Cancel',
-      confirmClassName: 'p-button-primary',
+      confirmClassName: comfyControlClass.primary,
       cancelResult: null,
       onConfirm: () => {
         const name = normalizeDefaultAliasTitle(nameInput.value);
@@ -268,11 +269,14 @@ export class CubeAuthoringModal {
   }
 
   private createInput(value: string, placeholder: string): HTMLInputElement {
-    return createComfyDialogElement('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
-      type: 'text',
-      value,
-      placeholder,
-    }) as HTMLInputElement;
+    return createComfyDialogElement(
+      `input${comfyTextInput.selector}.sugarcubes-modal__text-input`,
+      {
+        type: 'text',
+        value,
+        placeholder,
+      },
+    ) as HTMLInputElement;
   }
 
   private tryNormalizeTargetModel(value: unknown): string {

@@ -23,10 +23,15 @@ from dataclasses import replace
 from pathlib import Path
 
 from .observation import Touch
-from .python_schema import schema_observations
+from .python_schema import (
+    SCHEMA_MEMBERS,
+    direct_schema_observations,
+    reflected_attributes,
+)
 from .python_module_calls import module_calls
 from .python_ast import literal_attribute, source_column
 from .python_preview_tensor import preview_tensor_contacts
+from .python_queue import queue_replacements
 from .python_server import (
     is_server_binding,
     prompt_server_names,
@@ -167,7 +172,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
     loaders, caches = module_access_names(tree)
     result.extend(preview_tensor_contacts(path, tree, loaders, lines))
     server_names = prompt_server_names(tree)
-    result.extend(server_resource_contacts(path, tree, server_names))
+    result.extend(server_resource_contacts(path, tree, server_names, lines))
     exports: set[ast.AST] = {
         element
         for assignment in tree.body
@@ -179,7 +184,36 @@ def python_observations(path: str, source: str) -> list[Touch]:
         and isinstance(assignment.value, (ast.Tuple, ast.List))
         for element in assignment.value.elts
     }
-    result.extend(schema_observations(path, tree))
+    result.extend(direct_schema_observations(path, tree, lines))
+    reflections = list(reflected_attributes(tree))
+    queue_writes = {
+        (row.line, row.column): row
+        for row in queue_replacements(
+            path,
+            tree,
+            lines,
+            {
+                (r.line, r.column)
+                for r in result
+                if r.kind == "host server resource"
+                and r.assumption == "prompt_queue"
+                and r.column is not None
+            },
+            {call: (operations, keys) for call, operations, keys in reflections},
+        )
+    }
+    result.extend(queue_writes.values())
+    for call, _, keys in reflections:
+        for key in keys & SCHEMA_MEMBERS:
+            result.append(
+                Touch(
+                    path,
+                    call.lineno,
+                    "host node schema",
+                    key,
+                    column=source_column(lines, call),
+                )
+            )
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and node.value in ("/view", "/api/view"):
             result.append(
@@ -207,9 +241,19 @@ def python_observations(path: str, source: str) -> list[Touch]:
             if key == "PromptServer" or (
                 key == "instance" and is_server_binding(receiver, server_names)
             ):
-                result.append(Touch(path, node.lineno, "host server binding", key))
-        if reference := named_host_setting(path, node, exports):
-            result.append(reference)
+                result.append(
+                    Touch(
+                        path,
+                        node.lineno,
+                        "host server binding",
+                        key,
+                        column=source_column(lines, node),
+                    )
+                )
+        if isinstance(node, (ast.Attribute, ast.alias, ast.Constant)) and (
+            reference := named_host_setting(path, node, exports)
+        ):
+            result.append(replace(reference, column=source_column(lines, node)))
         if (
             isinstance(node, ast.ImportFrom)
             and not node.level
@@ -227,7 +271,16 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         f"{node.module}.{alias.name}",
                     )
                 )
-            result.append(Touch(path, node.lineno, "host import", ast.unparse(node)))
+            result.append(
+                Touch(
+                    path,
+                    node.lineno,
+                    "host import",
+                    ast.unparse(node),
+                    native_dependency=f"host import target {node.module}",
+                    column=source_column(lines, node),
+                )
+            )
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.split(".")[0] in HOST_MODULES:
@@ -302,6 +355,34 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         column=column,
                     )
                 )
+    attribute_roles = {
+        (
+            entry.line,
+            entry.column,
+            entry.assumption.rsplit(".", 1)[-1],
+        ): f"{entry.kind} {entry.assumption}"
+        for entry in result
+        if entry.column
+        and entry.kind
+        in {
+            "host CLI setting",
+            "host directory getter",
+            "host import target",
+            "host model-root registry",
+            "host node registry",
+            "host node schema",
+            "host server binding",
+            "host server resource",
+            "host server startup hook",
+            "host user file operation",
+            "host server message sender",
+        }
+    }
+
+    def attribute_role(node: ast.expr, field: str) -> str:
+        """Only associate the raw Python expression with a role at that exact syntax location."""
+        return attribute_roles.get((node.lineno, source_column(lines, node), field), "")
+
     touches_host = (
         bool(result)
         or "comfy" in Path(path).stem
@@ -349,27 +430,43 @@ def python_observations(path: str, source: str) -> list[Touch]:
             parts = ast.unparse(node).split(".")
             if any(p in names for p in parts[:-1]):
                 result.append(
-                    Touch(path, node.lineno, "host member", ast.unparse(node))
-                )
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id in {"getattr", "setattr", "hasattr"}
-        ):
-            if (
-                len(node.args) >= 2
-                and isinstance(node.args[1], ast.Constant)
-                and isinstance(node.args[1].value, str)
-            ):
-                if touches_host:
-                    result.append(
-                        Touch(
-                            path,
-                            node.lineno,
-                            "dynamic attribute",
-                            ast.unparse(node)[:260],
-                        )
+                    Touch(
+                        path,
+                        node.lineno,
+                        "host member",
+                        ast.unparse(node),
+                        column=source_column(lines, node),
+                        native_dependency=attribute_role(node, node.attr),
                     )
+                )
+    for call, _, keys in reflections:
+        literal = isinstance(call.args[1], ast.Constant) and isinstance(
+            call.args[1].value, str
+        )
+        field = next(iter(keys)) if len(keys) == 1 else ""
+        column = source_column(lines, call)
+        swap = queue_writes.get((call.lineno, column))
+        result.append(
+            Touch(
+                path,
+                call.lineno,
+                "dynamic attribute" if literal else "computed Python attribute",
+                ast.unparse(call),
+                column=column,
+                native_dependency=(
+                    f"{swap.kind} {swap.assumption}"
+                    if swap
+                    else (
+                        (
+                            attribute_role(call, field)
+                            or attribute_role(call.args[1], field)
+                        )
+                        if field
+                        else ""
+                    )
+                ),
+            )
+        )
     # The installed node pack and the standalone versioned prestartup API load independently.
     if path.startswith("sugarcubes/"):
         result.extend(

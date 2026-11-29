@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a Comfy-styled tooltip for one SugarCubes-owned toolbox action. */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 const TOOLTIP_ATTRIBUTE = 'data-sugarcubes-toolbox-tooltip';
 /** Own hover, focus, positioning, and cleanup for one portalled action tooltip. */
 export class ComfyToolboxTooltipPresenter {
@@ -60,7 +61,7 @@ export class ComfyToolboxTooltipPresenter {
         const tooltip = this.#document.createElement('div');
         tooltip.setAttribute(TOOLTIP_ATTRIBUTE, '');
         tooltip.setAttribute('role', 'tooltip');
-        tooltip.className = 'p-tooltip p-component p-tooltip-top';
+        tooltip.className = `p-tooltip ${comfyControlClass.component} p-tooltip-top`;
         tooltip.style.position = 'fixed';
         tooltip.style.display = 'block';
         tooltip.style.zIndex = '110000';

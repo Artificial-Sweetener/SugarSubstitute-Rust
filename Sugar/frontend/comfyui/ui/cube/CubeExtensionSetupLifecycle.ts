@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own asynchronous SugarCubes extension setup orchestration. */
 
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import { CubeBlueprintPersistenceGuard } from '../affordance/CubeBlueprintPersistenceGuard.js';
 import type { ComfyWorkflowExecutionRuntime } from '../execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
@@ -58,7 +59,7 @@ export class CubeExtensionSetupLifecycle {
       options.execution.install();
       options.promptQueue.install();
       await options.settings.refresh({ checkForUpdates: false });
-      const graph = options.app?.canvas?.graph ?? options.app?.graph;
+      const graph = activeComfyGraph(options.app, () => options.app?.graph);
       options.ui.overlayManager.proximity.refreshOverlayState({
         recompute: true,
         ...(graph ? { graph } : {}),

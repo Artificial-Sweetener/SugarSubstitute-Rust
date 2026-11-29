@@ -14,9 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
-import { requireGraphLinkReader } from '../graph/GraphQuery.js';
+import { requireGraphLinkReader, requireGraphNodeReader } from '../graph/GraphQuery.js';
 import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
-import { requireLiveGraphMethod } from '../graph/ComfyGraphMethod.js';
 /** Centralize validated root insertion, removal, node lookup, and link lookup. */
 export class ComfyCubeRootMutationAdapter {
     #add;
@@ -28,7 +27,7 @@ export class ComfyCubeRootMutationAdapter {
         const topology = bindNativeGraphTopology(graph);
         this.#add = topology.add;
         this.#remove = topology.remove;
-        this.#getNodeById = requireLiveGraphMethod(graph, 'getNodeById');
+        this.#getNodeById = requireGraphNodeReader(graph);
         this.#getLink = requireGraphLinkReader(graph);
     }
     /** Insert one native Cube node into the authoritative root graph. */
