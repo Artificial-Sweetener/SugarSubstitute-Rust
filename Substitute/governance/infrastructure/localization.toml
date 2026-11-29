@@ -696,7 +696,7 @@ rationale = "Native placement fixture uses fixed caption labels only to construc
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_session_contract/tests.rs"
-source_sha256 = "sha256:c7ee0ca1ae68b296fbee0cd5adf3955b94ff475681636f669a27d6abaa47bf1f"
+source_sha256 = "sha256:d6e89be831652d3c539478959b3a8d8e24cba1e2e7eb4006b15c252653097e5a"
 kind = "fixture"
 rationale = "Session admission fixture uses fixed caption labels while testing exact scope, profile and bridge rejection."
 

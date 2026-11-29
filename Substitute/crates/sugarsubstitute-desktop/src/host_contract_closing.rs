@@ -14,18 +14,27 @@ pub(crate) enum ClosingAdmission {
     Refuse,
 }
 impl DesktopStartupCommand {
-    /// Classify this command once the native session began closing. A page message produced by
-    /// work that finished as the window closed, such as a workspace save's outcome, is dropped.
+    /// Classify this command once the native session began closing. A message for the page
+    /// produced by work that finished or changed as the window closed, such as a workspace save's
+    /// outcome or an update check failing, is dropped: the page is leaving.
     pub(crate) const fn while_closing(&self) -> ClosingAdmission {
         match self {
             Self::Close
             | Self::RetireMain { .. }
             | Self::ConfirmMainAbsent(_)
             | Self::ProcessUiChallenge(_) => ClosingAdmission::Run,
-            Self::SendSurfacePresentation(_)
-            | Self::SendCanvasNotification(_)
+            Self::SendPanel(_)
             | Self::SendSession(_)
-            | Self::SendSessionMedia(_) => ClosingAdmission::Drop,
+            | Self::SendSessionMedia(_)
+            | Self::SendMemory(_)
+            | Self::SendUpdates(_)
+            | Self::SendReleaseNotes(_)
+            | Self::SendCanvasRenderer(_)
+            | Self::SendSessionNotice(_)
+            | Self::SendCanvasNative(_)
+            | Self::SendCanvasNotification(_)
+            | Self::SendSurface(_)
+            | Self::SendSurfacePresentation(_) => ClosingAdmission::Drop,
             _ => ClosingAdmission::Refuse,
         }
     }
