@@ -171,6 +171,7 @@ jobs:
             compatibility-report.md
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
+            evidence/*/scenario-execution-changes.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
@@ -214,6 +215,7 @@ jobs:
             compatibility-report.md
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
+            evidence/*/scenario-execution-changes.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json

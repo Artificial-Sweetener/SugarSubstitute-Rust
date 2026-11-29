@@ -593,6 +593,10 @@ def test_vendor_chunk_prefixes_are_protected_outside_the_original_loader(
         "const copied = /Vendor-Vue-Core-|vendor-primevue-/i;\n"
         "const assembled = new RegExp('vendor-vue-core-' + '[^/]+');\n"
         "const local = 'vendor-sugarcubes-';\n"
+        "const lookup = /function\\s+useNodeLayout/;\n"
+        "const release = `${owner}.cleanupNodeRef(${id})`;\n"
+        "const shared = '.getNodeLayoutRef(';\n"
+        "const product = 'sugar_getNodeLayoutRef';\n"
     )
     entries = json.loads(
         subprocess.check_output(
@@ -611,6 +615,11 @@ def test_vendor_chunk_prefixes_are_protected_outside_the_original_loader(
         for entry in entries
         if entry["kind"] == "host vendor chunk prefix"
     } == {(1, "vendor-vue-core-"), (1, "vendor-primevue-"), (2, "vendor-vue-core-")}
+    assert {
+        (entry["line"], entry["assumption"])
+        for entry in entries
+        if entry["kind"] == "host layout source symbol"
+    } == {(4, "useNodeLayout"), (5, "cleanupNodeRef"), (6, "getNodeLayoutRef")}
 
 
 def test_named_public_imports_are_direct_and_private_operations_still_require_ownership(
@@ -691,6 +700,7 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     graph.parent.mkdir(parents=True)
     graph.write_text(
         "export interface ComfyWidget { value:unknown; options:object; callback():void; last_value:unknown }\n"
+        "export interface ComfyCanvas { selected_nodes:object; node_over:unknown; selectedItems:Set<unknown> }\n"
     )
     (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
     (tmp_path / "fixture.ts").write_text(
@@ -703,6 +713,8 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
         "const previous=widget.last_value;\n"
         "const compared=widget.value===42;\n"
         "namespace feature { interface ComfyWidget {value:unknown}; declare const widget:ComfyWidget; const data=widget.value; }\n"
+        "declare const canvas:import('./frontend/comfyui/ui/types/graph.js').ComfyCanvas;\n"
+        "const legacy=canvas.selected_nodes; const hovered=canvas.node_over; const mutable=canvas.selectedItems;\n"
     )
     contacts = [
         Touch(**row)
@@ -723,6 +735,8 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     assert {(e.line, e.assumption) for e in typed if documented_read(e)} == {
         (3, "ComfyWidget.value"),
         (4, "ComfyWidget.options"),
+        (11, "ComfyCanvas.selected_nodes"),
+        (11, "ComfyCanvas.node_over"),
     }
     assert all(not documented_read(e) for e in typed if e.line in {5, 6, 7, 8, 9})
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
@@ -1821,6 +1835,9 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         "declare const app:Record<string,unknown>; declare function requireRecord(value:unknown,label:string):Record<string,unknown>;\n"
         "const actual=requireRecord(app.canvas, 'Comfy canvas'); actual.openSubgraph;\n"
         "port.openSubgraph({},{});\n"
+        "const {selectedItems:items}=renamed; Reflect.get(actual,'getCanvasMenuOptions');\n"
+        "const method='getNodeMenuOptions'; renamed[method];\n"
+        "const product={selectedItems:[],getCanvasMenuOptions(){}}; product.selectedItems; product.getCanvasMenuOptions();\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1845,6 +1862,15 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         (7, "setGraph"),
         (9, "openSubgraph"),
         (11, "openSubgraph"),
+    }
+    assert {
+        (row["line"], row["kind"], row["assumption"])
+        for row in rows
+        if row["kind"] in {"host canvas selection", "host canvas final menu"}
+    } == {
+        (13, "host canvas selection", "selectedItems"),
+        (13, "host canvas final menu", "getCanvasMenuOptions"),
+        (14, "host canvas final menu", "getNodeMenuOptions"),
     }
 
 
@@ -2237,6 +2263,34 @@ def test_native_server_startup_hook_tracks_the_running_instance_and_its_aliases(
     assert "comms_messages" in api_status(senders[0])
 
 
+def test_websocket_publication_identifies_only_the_native_sender_and_resolved_event() -> (
+    None
+):
+    """Allow independent public events while tracking the updater payload through its captured sender."""
+    source = (
+        "from server import PromptServer as Native\n"
+        "EVENT = 'sugarcubes.self_update'\n"
+        "def install(prompt_server, local):\n"
+        "    sender = getattr(prompt_server, 'send_sync', None)\n"
+        "    callback = lambda value: sender(EVENT, value)\n"
+        "    Native.instance.send_sync(event='another.event', data={})\n"
+        "    local.send_sync(EVENT, {})\n"
+        "    def shadow(sender): sender(EVENT, {})\n"
+        "    def variable(EVENT): sender(EVENT, {})\n"
+        "    ambiguous = EVENT\n"
+        "    ambiguous = local.event\n"
+        "    sender(ambiguous, {})\n"
+        "    probe = hasattr(prompt_server, 'send_sync')\n"
+        "    probe(EVENT, {})\n"
+    )
+    publications = [
+        (entry.line, entry.assumption)
+        for entry in python_observations("feature.py", source)
+        if entry.kind == "host websocket publication"
+    ]
+    assert sorted(publications) == [(5, "sugarcubes.self_update"), (6, "another.event")]
+
+
 def test_python_server_resources_follow_instance_and_manager_aliases() -> None:
     """Detect direct and reflective bypasses while excluding a different object's similarly named fields."""
     source = (
@@ -2458,7 +2512,9 @@ def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
         "function data(widget: ComfyWidget, node: ComfyNode, input: HTMLInputElement) {\n"
         "widget.value = 1; Reflect.set(widget, 'value', 2); input.value = '3';\n"
         "Object.defineProperty(widget, 'value', {}); Reflect.getOwnPropertyDescriptor(widget, 'value');\n"
-        "delete widget['value']; input.value++; node['graph']?.canvas; node.graph['canvas']; }"
+        "delete widget['value']; input.value++; node['graph']?.canvas; node.graph['canvas']; }\n"
+        "interface ComfyApplication { graph?: {canvas: unknown} }\n"
+        "function view(app: ComfyApplication, chart: {graph:{canvas: unknown}}) { const alias=app; alias.graph?.canvas; chart.graph.canvas; }"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -2499,3 +2555,6 @@ def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
         row["line"] for row in rows if row["kind"] == "host widget value descriptor"
     ) == [17, 17, 18]
     assert sum(row["kind"] == "host node canvas" for row in rows) == 2
+    assert [
+        row["line"] for row in rows if row["kind"] == "host application canvas"
+    ] == [20]

@@ -278,6 +278,19 @@ def test_subgraph_recognition_widget_root_and_link_sockets_retain_upstream_sourc
     assert anchors == set(consumers)
 
 
+def test_projected_layout_source_anchors_identify_native_ownership_and_disposal() -> (
+    None
+):
+    """Look up all three names in the installed frontend source map when projection teardown changes."""
+    owner = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+    names = {"useNodeLayout", "getNodeLayoutRef", "cleanupNodeRef"}
+    consumers, anchors = frontend_consumers(
+        {owner: [f"host layout source symbol {name}" for name in names]}
+    )
+    assert anchors == names
+    assert consumers == {name: {owner} for name in names}
+
+
 def test_native_editor_root_identity_points_to_both_canvas_navigation_methods() -> None:
     """Locate the LiteGraph operations that change the graph displayed by the canvas."""
     assert frontend_names(

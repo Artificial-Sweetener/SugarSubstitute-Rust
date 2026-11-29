@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { requireComfySelectionSet } from '../graph/ComfyCanvasSelection.js';
 import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
 import { isRecord } from '../types/common.js';
@@ -80,7 +81,7 @@ export function createComfyCubeRuntime(options) {
     const canvas = requireRecord(app.canvas, 'Comfy canvas');
     const createNodeFunction = requireFunction(liteGraph.createNode, 'LiteGraph.createNode');
     const createSubgraphFunction = requireFunction(graph.createSubgraph, 'LGraph.createSubgraph');
-    const selectedItems = requireSet(canvas.selectedItems, 'LGraphCanvas.selectedItems');
+    const selectedItems = requireComfySelectionSet(canvas);
     const processSelectFunction = requireFunction(canvas.processSelect, 'LGraphCanvas.processSelect');
     const updateSelectedItemsFunction = typeof canvas.updateSelectedItems === 'function' ? canvas.updateSelectedItems : null;
     const apiUrlFunction = requireFunction(api.apiURL, 'Comfy API.apiURL');
@@ -451,12 +452,6 @@ function requireRecord(value, name) {
 /** Require one callable host capability. */
 function requireFunction(value, name) {
     if (typeof value !== 'function')
-        throw new TypeError(`${name} is unavailable.`);
-    return value;
-}
-/** Require the host-owned selection set used by native graph conversion. */
-function requireSet(value, name) {
-    if (!(value instanceof Set))
         throw new TypeError(`${name} is unavailable.`);
     return value;
 }

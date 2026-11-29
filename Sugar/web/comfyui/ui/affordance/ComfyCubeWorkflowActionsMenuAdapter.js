@@ -107,6 +107,6 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     }
     /** Resolve a label from the renderer-independent policy. */
     #label(actionId) {
-        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas.selectedItems), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))).label;
+        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))).label;
     }
 }

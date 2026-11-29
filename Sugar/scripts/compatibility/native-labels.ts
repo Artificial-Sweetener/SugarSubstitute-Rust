@@ -182,3 +182,18 @@ export function retainedFunctionName(checker: ts.TypeChecker, node: ts.Node): st
   const type = checker.getTypeAtLocation(node);
   if (type.isStringLiteral() && (type.value === 'render' || type.value === 'h')) return type.value;
 }
+
+/** Find retained native layout symbols in checks and rewrites of the installed GraphView source. */
+export function projectedLayoutSymbols(node: ts.Node): string[] {
+  if (
+    !ts.isStringLiteralLike(node) &&
+    !ts.isRegularExpressionLiteral(node) &&
+    !ts.isTemplateHead(node) &&
+    !ts.isTemplateMiddle(node) &&
+    !ts.isTemplateTail(node)
+  )
+    return [];
+  return [
+    ...node.text.matchAll(/(?<![\w$])(?:useNodeLayout|getNodeLayoutRef|cleanupNodeRef)(?![\w$])/g),
+  ].map((match) => match[0]);
+}

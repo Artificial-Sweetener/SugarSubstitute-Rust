@@ -16,6 +16,7 @@
 /**
  * Own installation and watchdog lifecycle for canvas overlay draw hooks.
  */
+import { currentComfyApplicationCanvas, } from '../core/ComfyApplicationCanvas.js';
 import { paintGraphForeground } from './GraphForegroundPainters.js';
 /** Maintain the active host canvas draw hook across renderer replacement. */
 export class OverlayDrawHookLifecycle {
@@ -57,7 +58,7 @@ export class OverlayDrawHookLifecycle {
     }
     ensureOverlayHook(attempt = 0) {
         const appRef = this.adapter?.getApp?.() || null;
-        const canvas = (appRef?.canvas ?? appRef?.graph?.canvas ?? null);
+        const canvas = currentComfyApplicationCanvas(appRef);
         const MAX_RETRIES = 60;
         const RETRY_DELAY_MS = 250;
         if (!canvas) {
@@ -152,7 +153,7 @@ export class OverlayDrawHookLifecycle {
             this.overlayWatchdog.attempts += 1;
             this.ensureOverlayHook();
             const appRef = this.adapter?.getApp?.() || null;
-            const canvas = (appRef?.canvas ?? appRef?.graph?.canvas ?? null);
+            const canvas = currentComfyApplicationCanvas(appRef);
             if (canvas && this.isOverlayHookActive(canvas)) {
                 windowRef.clearInterval(this.overlayWatchdog.timerId ?? undefined);
                 this.overlayWatchdog.timerId = null;

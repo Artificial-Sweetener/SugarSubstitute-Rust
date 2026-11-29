@@ -151,7 +151,7 @@ export class ComfyCubeCommandAdapter {
     }
     /** Read the current renderer-independent selection classification. */
     #selection() {
-        return this.#contexts.resolveSelection(this.#canvas.selectedItems);
+        return this.#contexts.resolveSelection(this.#canvas);
     }
     /** Limit editor-command overrides to the root of a Cube definition. */
     #isCubeRoot() {

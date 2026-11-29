@@ -46,6 +46,7 @@ _FRONTEND_OBJECTS = (
     "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
 )
 _DIRECT_DATA = {
+    "ComfyCanvas": {"selected_nodes", "node_over"},
     "ComfyApplication": {"canvas", "canvasEl", "graph", "runningNodeId", "ui"},
     "ComfyNode": {
         "bgcolor",
@@ -150,6 +151,7 @@ def api_status(entry: Touch) -> str:
     }:
         return "Native member or structural assumption. No documented stability guarantee recorded."
     if entry.kind in {
+        "host layout source symbol",
         "bundle discovery",
         "native component",
         "native component consumer",

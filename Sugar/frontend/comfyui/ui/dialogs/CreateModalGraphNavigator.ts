@@ -17,12 +17,16 @@
  * Own read-only graph navigation for the create-cube modal backdrop.
  */
 
+import {
+  comfyRootGraphCanvas,
+  type ComfyApplicationCanvasHost,
+} from '../core/ComfyApplicationCanvas.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyCanvas } from '../types/graph.js';
 
 interface GraphNavigationAdapter {
-  getApp?(): ComfyApplication | null;
+  getApp?(): ComfyApplicationCanvasHost | null;
   getWindow?(): Window | null;
   getCanvas?(): ComfyCanvas | null;
 }
@@ -303,7 +307,7 @@ export class CreateModalGraphNavigator {
     const candidates = [
       this.adapter?.getCanvas?.(),
       app?.canvas,
-      app?.graph?.canvas,
+      comfyRootGraphCanvas(app),
       windowCanvasHost.active_canvas,
       globalCanvasHost.active_canvas,
     ];

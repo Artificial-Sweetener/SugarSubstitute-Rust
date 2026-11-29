@@ -89,10 +89,10 @@ export function nativeStorageOperation(
 type MemberAccess = ts.PropertyAccessExpression | ts.ElementAccessExpression;
 
 /** Recognize the canvas supplied by a widget's owning node, including literal bracket access. */
-export function nodeCanvasAccess(
+export function canvasAttachment(
   checker: ts.TypeChecker,
   access: MemberAccess,
-): MemberAccess | undefined {
+): { graph: MemberAccess; owner: 'node' | 'application' } | undefined {
   function key(member: MemberAccess): string | undefined {
     if (ts.isPropertyAccessExpression(member)) return member.name.text;
     const type = checker.getTypeAtLocation(member.argumentExpression);
@@ -105,12 +105,14 @@ export function nodeCanvasAccess(
     key(graph) !== 'graph'
   )
     return undefined;
-  const node = checker.getNonNullableType(checker.getTypeAtLocation(graph.expression));
-  return (node.isUnionOrIntersection() ? node.types : [node]).some((t) =>
-    receiverNames(t).has('ComfyNode'),
-  )
-    ? graph
-    : undefined;
+  const source = checker.getNonNullableType(checker.getTypeAtLocation(graph.expression));
+  for (const type of source.isUnionOrIntersection() ? source.types : [source]) {
+    const names = receiverNames(type);
+    if (names.has('ComfyNode')) return { graph, owner: 'node' };
+    if (names.has('ComfyApplication') || names.has('ComfyApplicationCanvasHost'))
+      return { graph, owner: 'application' };
+  }
+  return undefined;
 }
 
 /** Attribute each read in a native widget's nullish storage fallback to that single operation. */

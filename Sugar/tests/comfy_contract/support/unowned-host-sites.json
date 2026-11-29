@@ -12,7 +12,6 @@
     "typed host member LiteGraphHost.createNode": 1
   },
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": {
-    "host adapter member canvas.selectedItems": 1,
     "module, endpoint or setting Comfy.ClearWorkflow": 1,
     "module, endpoint or setting Comfy.Graph.ConvertToSubgraph": 1,
     "module, endpoint or setting Comfy.Graph.EditSubgraphWidgets": 1,
@@ -24,7 +23,6 @@
     "module, endpoint or setting Comfy.Subgraph.SetSearchAliases": 1
   },
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
-    "host adapter member canvas.selectedItems": 1,
     "host selector or token .p-breadcrumb-item-label": 1,
     "host selector or token .p-menu-item-label": 1,
     "host selector or token .p-menu-submenu-label": 1,
@@ -34,16 +32,10 @@
     "host selector or token [data-testid=\"subgraph-editor-toggle\"]": 2,
     "host selector or token [data-testid^=\"subgraph-breadcrumb\"]": 1
   },
-  "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": {
-    "host adapter member canvas.getCanvasMenuOptions": 3,
-    "host adapter member canvas.getNodeMenuOptions": 3,
-    "host adapter member canvas.selectedItems": 1
-  },
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": {
     "host selector or token .p-contextmenu": 1
   },
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts": {
-    "host adapter member canvas.selectedItems": 1,
     "host selector or token .p-contextmenu": 1,
     "host selector or token [data-testid=\"selection-toolbox\"]": 1
   },
@@ -54,9 +46,6 @@
   },
   "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": {
     "host selector or token [data-testid=\"color-picker-button\"]": 1
-  },
-  "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts": {
-    "host adapter member canvas.selectedItems": 1
   },
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts": {
     "host selector or token .p-tooltip-arrow": 1
@@ -77,9 +66,7 @@
     "host transport removeEventListener logs": 1
   },
   "frontend/comfyui/ui/core/ComfyAdapter.ts": {
-    "typed host member ComfyApplication.canvas": 1,
-    "typed host member ComfyApplication.graph": 2,
-    "typed host member ComfyGraph.canvas": 1
+    "typed host member ComfyApplication.graph": 1
   },
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": {
     "host selector or token [data-node-id]": 1
@@ -95,7 +82,6 @@
     "module, endpoint or setting /userdata?": 1
   },
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": {
-    "host adapter member canvas.selectedItems": 7,
     "host adapter member canvas.updateSelectedItems": 1
   },
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": {
@@ -168,11 +154,6 @@
   },
   "frontend/comfyui/ui/debug/SugarCubesDebugApi.ts": {
     "typed host member ComfyApplication.graph": 3
-  },
-  "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts": {
-    "typed host member ComfyApplication.canvas": 1,
-    "typed host member ComfyApplication.graph": 1,
-    "typed host member ComfyGraph.canvas": 1
   },
   "frontend/comfyui/ui/dialogs/CubeAuthoringModal.ts": {
     "host selector or token .p-component": 2,
@@ -488,7 +469,6 @@
     "typed host member ComfyGroup.font_size": 1
   },
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
-    "typed host member ComfyGraph.canvas": 2,
     "typed host member LiteGraphHost.LGraphCanvas": 2
   },
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
@@ -1062,21 +1042,5 @@
   },
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
     "module, endpoint or setting Comfy.Workflow.DraftIndex.": 1
-  },
-  "sugarcubes/comfy/image_metadata.py": {
-    "dynamic host import comfy.cli_args": 1
-  },
-  "sugarcubes/comfy/installed_runtime.py": {
-    "dynamic host import execution": 1,
-    "dynamic host import server": 1
-  },
-  "sugarcubes/comfy/node_registry.py": {
-    "dynamic host import nodes": 3
-  },
-  "sugarcubes/comfy/node_schema.py": {
-    "dynamic host import comfy_api.internal": 1
-  },
-  "sugarcubes/runtime/model_output_preview.py": {
-    "dynamic host import comfy_extras.nodes_save_3d": 1
   }
 }

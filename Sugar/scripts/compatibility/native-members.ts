@@ -75,7 +75,7 @@ function fromComfyApp(checker: ts.TypeChecker, node: ts.Node, seen: Set<ts.Node>
 }
 
 /** Follow the native app's canvas or UI object through local aliases and common record guards. */
-function fromComfyField(
+export function fromComfyField(
   checker: ts.TypeChecker,
   node: ts.Node,
   field: 'ui' | 'canvas',

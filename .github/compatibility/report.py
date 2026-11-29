@@ -44,6 +44,12 @@ from presentation import (
     theme_snapshot_changes,
 )
 from members import MemberChange, changed_members
+from execution_paths import (
+    Samples,
+    execution_samples,
+    execution_deltas,
+    repair_execution_excerpt,
+)
 from host_errors import sugar_tracebacks
 
 MARKER = "<!-- sugarcubes-upstream-compatibility -->"
@@ -415,6 +421,7 @@ def summarize(
     control_exceptions: set[tuple[str, tuple[str, ...]]] | None = None
     control_coverage: dict[str, Any] = {}
     control_digest: dict[str, str] = {}
+    control_execution: Samples = {}
     control_appearance: AppearanceStates = {}
     control_presentation: dict[tuple[str, str], dict[str, list[str]]] = {}
     inventory = json.loads(
@@ -464,6 +471,9 @@ def summarize(
     for lane in matrix["include"]:
         name = lane["name"]
         location = evidence / name
+        execution_artifact = location / "scenario-execution-changes.json"
+        execution_artifact.unlink(missing_ok=True)
+        execution_changes = []
         presentation_artifact = location / "presentation-changes.json"
         presentation_artifact.unlink(missing_ok=True)
         theme_artifact = location / "theme-role-changes.json"
@@ -559,6 +569,14 @@ def summarize(
                     ]
                 )
                 complete, failed = False, True
+            if stamp.exists() and control_digest:
+                measured_execution = execution_samples(location, set(inventory))
+                if name == "control":
+                    control_execution = measured_execution
+                else:
+                    execution_changes = execution_deltas(
+                        control_execution, measured_execution, set(outcomes)
+                    )
             scene = presentation(location)
             appearance = appearance_states(location)
             if appearance or require_ci_stages or control_appearance:
@@ -641,6 +659,16 @@ def summarize(
             lines.append("")
             failed = True
         browser_evidence = []
+        if execution_changes:
+            execution_artifact.write_text(
+                json.dumps(execution_changes, separators=(",", ":")), encoding="utf-8"
+            )
+            lines.extend(
+                [
+                    f"Paired runtime measurements differed in {len(execution_changes)} scenario/browser/runtime combinations. `{name}/scenario-execution-changes.json` lists the exact JavaScript functions and Python lines seen only on each host.",
+                    "",
+                ]
+            )
         for check_key, check in outcomes.items():
             control = baseline.get(check_key)
             if (
@@ -1144,6 +1172,12 @@ def summarize(
                     f"**{classification} · {check.browser} · {check.name}**",
                     "",
                     *repair,
+                    *repair_execution_excerpt(
+                        execution_changes,
+                        check.name,
+                        check.browser,
+                        contract["owners"] if contract else [],
+                    ),
                     *[
                         f"- Browser {problem.kind} · {problem.message[:400]} · `{problem.location or 'source unavailable'}`"
                         for problem in check.browser_errors

@@ -193,6 +193,73 @@ test('masonry opens under Nodes 2.0 and restores the graph view when closed', as
   await expect(page.locator('#graph-canvas')).toBeVisible();
 });
 
+test('closing projected masonry keeps the native graph card moving with its saved node', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const graph = page.locator('.lg-node[data-node-id="1"]');
+  const masonry = page.locator('.sugarcubes-workflow-masonry');
+  const positions = [];
+  for (let visit = 0; visit < 2; visit++) {
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(
+      masonry.getByTestId('node-widget').first(),
+      'The loose node mounts its projected controls',
+    ).toBeVisible();
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(masonry).toBeHidden();
+    const header = graph.getByTestId('node-header-1');
+    await expect(header).toBeVisible();
+    const measure = async () => {
+      const rendered = await header.boundingBox();
+      if (!rendered) throw new Error('The graph node header lost its layout');
+      const native = await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as {
+          graph: { serialize(): { nodes: { id: number; pos: ArrayLike<number> }[] } };
+          canvas: { ds: { scale: number } };
+        };
+        const node = host.graph.serialize().nodes.find((entry) => entry.id === 1);
+        if (!node) throw new Error('Graph serialization omitted native node 1');
+        return { x: Number(node.pos[0]), y: Number(node.pos[1]), zoom: host.canvas.ds.scale };
+      });
+      return { x: rendered.x, y: rendered.y, native };
+    };
+    const before = await measure();
+    const headerBox = await header.boundingBox();
+    if (!headerBox) throw new Error('Cannot drag the restored graph header');
+    const start = { x: headerBox.x + headerBox.width / 2, y: headerBox.y + headerBox.height / 2 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 48, start.y + 32, { steps: 10 });
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await measure()).native.x - before.native.x, {
+        message: 'Dragging the restored header moves its serialized graph node',
+      })
+      .toBeGreaterThan(10);
+    const after = await measure();
+    positions.push({ visit, before, after });
+    await test.info().attach('native-layout-visit-' + visit, {
+      body: JSON.stringify({ before, after }),
+      contentType: 'application/json',
+    });
+    expect(after.native.y - before.native.y).toBeGreaterThan(5);
+    for (const axis of ['x', 'y'] as const) {
+      const expected = (after.native[axis] - before.native[axis]) * before.native.zoom;
+      expect(
+        Math.abs(after[axis] - before[axis] - expected),
+        'Rendered and serialized ' + axis + ' displacement agree within one CSS pixel',
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(positions),
+    contentType: 'application/json',
+  });
+});
+
 test('Substitute console opens within the frame and releases its dock on close', async ({
   loaded: page,
 }) => {

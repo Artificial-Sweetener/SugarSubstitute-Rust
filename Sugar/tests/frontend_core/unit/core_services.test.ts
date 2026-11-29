@@ -86,6 +86,35 @@ describe('core services', () => {
     expect(browserAlert).not.toHaveBeenCalled();
   });
 
+  test('the primary canvas skips the root graph getter until the application canvas is absent', () => {
+    const primary = { id: 'primary' };
+    const fallback = { id: 'graph-canvas' };
+    let current: typeof primary | undefined = primary;
+    const reads: string[] = [];
+    const app = {
+      get canvas() {
+        reads.push('canvas');
+        return current;
+      },
+      get graph() {
+        reads.push('graph');
+        return {
+          get canvas() {
+            reads.push('graph canvas');
+            return fallback;
+          },
+        };
+      },
+    } as ComfyApplication;
+    const adapter = new ComfyAdapter({ app });
+    expect(adapter.getCanvas()).toBe(primary);
+    expect(reads).toEqual(['canvas']);
+    current = undefined;
+    reads.length = 0;
+    expect(adapter.getCanvas()).toBe(fallback);
+    expect(reads).toEqual(['canvas', 'graph', 'graph canvas']);
+  });
+
   test('ComfyAdapter resolves app and api after construction', () => {
     const hostWindow = window as HostWindow;
     const adapter = new ComfyAdapter({ window: hostWindow });

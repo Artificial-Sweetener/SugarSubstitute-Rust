@@ -246,7 +246,7 @@ export class ComfyCubeEditorChromeAdapter {
     }
     /** Resolve one product decision from the shared renderer-independent policy. */
     #decision(actionId) {
-        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas.selectedItems), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)));
+        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)));
     }
     /** Restore host chrome exactly when leaving Cube-owned context. */
     #restoreMutations() {

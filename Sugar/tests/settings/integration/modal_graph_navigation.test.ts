@@ -18,6 +18,43 @@ import { expect, jest, test } from '@jest/globals';
 import { ModalShell } from '../../../frontend/comfyui/ui/dialogs/ModalShell.js';
 import { CreateModalGraphNavigator } from '../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
 
+test('modal navigation reads all canvas candidates and gives the first valid viewport precedence', () => {
+  const reads: string[] = [];
+  const adapterCanvas = { id: 'adapter' };
+  const graphCanvas = { id: 'graph' };
+  let mounted = true;
+  const app = {
+    get canvas() {
+      reads.push('application');
+      return null;
+    },
+    get graph() {
+      reads.push('graph');
+      return {
+        get canvas() {
+          reads.push('graph canvas');
+          return graphCanvas;
+        },
+      };
+    },
+  };
+  const navigator = new CreateModalGraphNavigator({
+    adapter: {
+      getApp: () => app,
+      getCanvas: () => {
+        reads.push('adapter');
+        return mounted ? adapterCanvas : null;
+      },
+    },
+  });
+  expect(navigator.resolveCanvas()).toBe(adapterCanvas);
+  expect(reads).toEqual(['adapter', 'application', 'graph', 'graph canvas']);
+  reads.length = 0;
+  mounted = false;
+  expect(navigator.resolveCanvas()).toBe(graphCanvas);
+  expect(reads).toEqual(['adapter', 'application', 'graph', 'graph canvas']);
+});
+
 test('backdrop drag and wheel change only the viewport and preserve the modal', async () => {
   const canvas = {
     ds: { scale: 2, offset: [10, 20], changeScale: jest.fn() },

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
 
+import { comfySelectedItems } from '../../graph/ComfyCanvasSelection.js';
 import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
 import { coordinateOrZero } from '../../graph/VectorUtils.js';
@@ -141,7 +142,7 @@ function resolveMovedNodes(event: Event, surface: GraphSurface): ComfyNode[] {
   }
   if (surface.state?.draggingItems !== true) return [];
   const graphNodes = getGraphNodes(surface.graph);
-  const selectedItems = new Set(surface.selectedItems?.values() ?? []);
+  const selectedItems = new Set(comfySelectedItems(surface)?.values() ?? []);
   const selectedNodes = graphNodes.filter((node) => selectedItems.has(node));
   return selectedNodes.length > 0 ? selectedNodes : graphNodes;
 }

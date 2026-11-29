@@ -228,7 +228,15 @@ def python_observations(path: str, source: str) -> list[Touch]:
                     result.append(
                         Touch(path, node.lineno, "host import target", alias.name)
                     )
-                    result.append(Touch(path, node.lineno, "host import", alias.name))
+                    result.append(
+                        Touch(
+                            path,
+                            node.lineno,
+                            "host import",
+                            alias.name,
+                            native_dependency=f"host import target {alias.name}",
+                        )
+                    )
         if isinstance(node, (ast.Call, ast.Subscript)) and (
             module := dynamic_host_module(node, loaders, caches)
         ):
@@ -265,7 +273,15 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         node.lineno,
                         kind,
                         module,
-                        native_dependency=dependency,
+                        native_dependency=(
+                            dependency
+                            or (
+                                f"host import target {module}"
+                                if kind == "dynamic host import"
+                                and module != "folder_paths"
+                                else ""
+                            )
+                        ),
                         column=column,
                     )
                 )

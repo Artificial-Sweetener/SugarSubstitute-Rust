@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
+import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph, recheckedNativeSubgraphMatch, } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -37,8 +38,8 @@ export class CubeEditorContextResolver {
         return null;
     }
     /** Classify a host selection without relying on renderer-specific constructors. */
-    resolveSelection(items) {
-        const selected = [...items];
+    resolveSelection(canvas) {
+        const selected = [...comfySelectedItems(canvas)];
         const cubeNodes = selected.filter(isCubeNode);
         const ordinarySubgraphNodes = selected.filter((item) => !isCubeNode(item) && isNativeSubgraphNode(item));
         return {

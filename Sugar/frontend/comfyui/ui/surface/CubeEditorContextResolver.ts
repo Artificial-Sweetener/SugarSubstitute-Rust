@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
 
+import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import {
   hasNativeNodeSubgraph,
   nativeNodeSubgraph,
@@ -67,8 +68,8 @@ export class CubeEditorContextResolver {
   }
 
   /** Classify a host selection without relying on renderer-specific constructors. */
-  resolveSelection(items: Iterable<unknown>): CubeSelectionContext {
-    const selected = [...items];
+  resolveSelection(canvas: ComfyCanvasSelection<Iterable<unknown>>): CubeSelectionContext {
+    const selected = [...comfySelectedItems(canvas)];
     const cubeNodes = selected.filter(isCubeNode);
     const ordinarySubgraphNodes = selected.filter(
       (item): item is object => !isCubeNode(item) && isNativeSubgraphNode(item),

@@ -42,6 +42,11 @@ from report import (
     summarize,
     verify_contract_cases,
 )
+from execution_paths import (
+    execution_samples,
+    execution_deltas,
+    repair_execution_excerpt,
+)
 from drill import inject_fault, rename_native_user_file_keyword
 from releases import CORE, resolve
 from members import change_sites, changed_members
@@ -49,6 +54,108 @@ from members import change_sites, changed_members
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_runtime_paths_compare_paired_scenarios_and_preserve_exact_calls_and_lines(
+        self,
+    ) -> None:
+        """An active file can skip its feature's call in one replay while a different case still reaches it."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for side in ("control", "new"):
+                directory = root / side / "source-coverage"
+                directory.mkdir(parents=True)
+                samples = [
+                    (
+                        "edit",
+                        "chromium",
+                        "javascript",
+                        {
+                            "ui.ts": (
+                                ["setup", "apply"] if side == "control" else ["setup"]
+                            ),
+                            "external.ts": ["other"],
+                        },
+                    ),
+                    ("open", "chromium", "javascript", {"ui.ts": ["apply"]}),
+                    (
+                        "edit",
+                        "firefox",
+                        "python",
+                        {"host.py": [3, 7, 8] if side == "control" else [3, 9]},
+                    ),
+                ]
+                if side == "control":
+                    samples.append(("open", "firefox", "python", {"host.py": [99]}))
+                for index, (scenario, browser, runtime, observed) in enumerate(samples):
+                    (directory / f"{index}.json").write_text(
+                        json.dumps(
+                            dict(
+                                scenario=scenario,
+                                browser=browser,
+                                runtime=runtime,
+                                observed=observed,
+                            )
+                        )
+                    )
+            indexed = {"ui.ts", "host.py"}
+            cases = {
+                (case, browser)
+                for case in ("edit", "open")
+                for browser in ("chromium", "firefox")
+            }
+            changes = execution_deltas(
+                execution_samples(root / "control", indexed),
+                execution_samples(root / "new", indexed),
+                cases,
+            )
+            self.assertEqual(
+                [(row["scenario"], row["browser"], row["sources"]) for row in changes],
+                [
+                    (
+                        "edit",
+                        "chromium",
+                        [
+                            {
+                                "source": "ui.ts",
+                                "control_only": ["apply"],
+                                "candidate_only": [],
+                            }
+                        ],
+                    ),
+                    (
+                        "edit",
+                        "firefox",
+                        [
+                            {
+                                "source": "host.py",
+                                "control_only": [7, 8],
+                                "candidate_only": [9],
+                            }
+                        ],
+                    ),
+                ],
+            )
+            self.assertIn(
+                "control only: 7, 8",
+                repair_execution_excerpt(changes, "edit", "firefox", ["host.py"])[0],
+            )
+            self.assertEqual(
+                repair_execution_excerpt(changes, "edit", "chromium", ["host.py"]), []
+            )
+            (root / "new/source-coverage/0.json").write_text(
+                json.dumps(
+                    dict(
+                        scenario="edit",
+                        browser="firefox",
+                        runtime="python",
+                        observed={"host.py": [True]},
+                    )
+                )
+            )
+            with self.assertRaisesRegex(
+                ValueError, "Invalid python source measurement"
+            ):
+                execution_samples(root / "new", indexed)
 
     def test_browser_sources_distinguish_pack_exceptions_resources_and_unrelated_noise(
         self,

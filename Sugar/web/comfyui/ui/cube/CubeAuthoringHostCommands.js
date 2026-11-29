@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Cube authoring to Comfy's command contract. */
+import { iterableComfySelection } from '../graph/ComfyCanvasSelection.js';
 import { capturedNativeSubgraphMatch } from '../graph/ComfyNodeSubgraph.js';
 import { isCubeNode } from './node/ComfyCubeNodeFactory.js';
 /** Own the host-visible entry points for creating and promoting native Cubes. */
@@ -33,7 +34,7 @@ export class CubeAuthoringHostCommands {
     getCanvasMenuItems(canvas) {
         if (!this.#canAuthor())
             return [];
-        const selectedItems = readSelectedItems(canvas);
+        const selectedItems = iterableComfySelection(canvas);
         const selectedCount = selectedItems.length;
         const options = [
             {
@@ -55,16 +56,6 @@ export class CubeAuthoringHostCommands {
         }
         return options;
     }
-}
-/** Read only the selected-item count exposed by Comfy's untyped canvas host. */
-function readSelectedItems(canvas) {
-    if (!canvas || typeof canvas !== 'object')
-        return [];
-    const selectedItems = Reflect.get(canvas, 'selectedItems');
-    if (!selectedItems || typeof selectedItems !== 'object')
-        return [];
-    const iterator = Reflect.get(selectedItems, Symbol.iterator);
-    return typeof iterator === 'function' ? Array.from(selectedItems) : [];
 }
 /** Accept one native Subgraph only when it has not already become a Cube. */
 function isOrdinarySubgraphNode(value) {

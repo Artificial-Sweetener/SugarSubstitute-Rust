@@ -17,6 +17,7 @@
  * Own the SugarCubes core UI service layer in `frontend/comfyui/ui/core/ComfyAdapter.js`.
  */
 
+import { currentComfyApplicationCanvas } from './ComfyApplicationCanvas.js';
 import { rawComfyExtensionManager } from './ComfyExtensionManager.js';
 import type { ComfyApplication, ComfyCanvas, ComfyGraph, ComfyHostApi } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
@@ -155,8 +156,7 @@ export class ComfyAdapter {
   }
 
   getCanvas(): ComfyCanvas | null {
-    const appRef = this.getApp();
-    return appRef?.canvas ?? appRef?.graph?.canvas ?? null;
+    return currentComfyApplicationCanvas(this.getApp());
   }
 
   getGraph(): ComfyGraph | null {

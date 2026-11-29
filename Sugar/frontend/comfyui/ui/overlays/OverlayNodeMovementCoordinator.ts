@@ -17,6 +17,7 @@
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
 
+import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
@@ -130,7 +131,7 @@ export class OverlayNodeMovementCoordinator {
       }
     };
 
-    const selectedItems = canvas?.selectedItems;
+    const selectedItems = comfySelectedItems(canvas);
     if (selectedItems?.values && typeof selectedItems.values === 'function') {
       for (const item of selectedItems.values()) {
         addNode(item);

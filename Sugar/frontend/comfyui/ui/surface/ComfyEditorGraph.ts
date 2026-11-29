@@ -14,13 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the displayed native graph for Cube commands and root-only workflow surfaces. */
+import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import type { ComfyApplication } from '../types/graph.js';
 
 /** Native editor canvas used by commands, chrome and workflow menus in either renderer. */
-export interface ComfyEditorCanvas {
+export interface ComfyEditorCanvas extends ComfyCanvasSelection {
   graph?: object;
   subgraph?: object;
-  selectedItems: Set<unknown>;
 }
 
 /** Use the displayed nested graph before the root and read each host getter only as needed. */

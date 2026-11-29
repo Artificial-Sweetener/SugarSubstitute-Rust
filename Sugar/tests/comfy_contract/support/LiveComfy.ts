@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { measuredBrowserSources } from './BrowserSourceCoverage.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { observePresentation, presentationQueries } from './PresentationProbes.js';
@@ -149,17 +150,7 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
       await attachDiagnostics(info);
       if (measure && !page.isClosed()) {
         const coverage = await page.coverage.stopJSCoverage();
-        const observed: Record<string, string[]> = {};
-        for (const script of coverage) {
-          const file = script.url.split('/extensions/SugarCubes/')[1];
-          if (!file || !file.endsWith('.js') || file.startsWith('third_party/')) continue;
-          const names = script.functions
-            .filter((fn) => fn.functionName && fn.ranges[0]?.count)
-            .map((fn) => fn.functionName);
-          if (names.length)
-            observed['frontend/' + file.slice(0, -3) + '.ts'] = [...new Set(names)].sort();
-        }
-        await record(info, 'javascript', observed);
+        await record(info, 'javascript', measuredBrowserSources(coverage));
       }
     }
   },

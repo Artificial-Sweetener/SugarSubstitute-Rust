@@ -18,12 +18,15 @@
 import { isCubeNode, isDraftCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
-import { isRecord } from '../types/common.js';
 import { CubeAffordancePolicy } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
 import { ComfyCubeCommandAdapter } from './ComfyCubeCommandAdapter.js';
 import { ComfyCubeEditorChromeAdapter } from './ComfyCubeEditorChromeAdapter.js';
-import { ComfyCubeNativeMenuAdapter } from './ComfyCubeNativeMenuAdapter.js';
+import {
+  ComfyCubeNativeMenuAdapter,
+  requireNativeMenuCanvas,
+  type NativeMenuCanvas,
+} from './ComfyCubeNativeMenuAdapter.js';
 import { ComfyCubeSaveButtonPresenter } from './ComfyCubeSaveButtonPresenter.js';
 import { ComfyCubeSelectionSurfaceAdapter } from './ComfyCubeSelectionSurfaceAdapter.js';
 import { ComfyCubeSelectionToolboxAdapter } from './ComfyCubeSelectionToolboxAdapter.js';
@@ -40,14 +43,6 @@ import { CubeVersionToolboxController } from './CubeVersionToolboxController.js'
 import { ComfyToolboxCheckMenuPresenter } from './ComfyToolboxCheckMenuPresenter.js';
 import type { CubeWorkflowLibraryActions } from '../workflow/CubeWorkflowLibraryActions.js';
 
-interface AffordanceCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
-  getNodeMenuOptions(node: unknown): unknown[];
-  getCanvasMenuOptions(): unknown[];
-}
-
 /** Describe one extension-provided LiteGraph menu item. */
 export interface CubeAffordanceMenuItem {
   content: string;
@@ -57,7 +52,7 @@ export interface CubeAffordanceMenuItem {
 /** Keep lifecycle composition separate from each renderer or action responsibility. */
 export class CubeAffordanceHostIntegration {
   readonly #document: Document;
-  readonly #canvas: AffordanceCanvas;
+  readonly #canvas: NativeMenuCanvas;
   readonly #controller: CubeHostAffordanceController;
   readonly #logger: Pick<Console, 'error' | 'warn'>;
   readonly #libraryActions: CubeWorkflowLibraryActions | null;
@@ -81,7 +76,10 @@ export class CubeAffordanceHostIntegration {
     libraryActions?: CubeWorkflowLibraryActions | null;
   }) {
     this.#document = options.document;
-    this.#canvas = requireAffordanceCanvas(options.canvas);
+    this.#canvas = requireNativeMenuCanvas(
+      options.canvas,
+      'Comfy Cube affordance canvas integration is unavailable.',
+    );
     this.#controller = options.controller;
     this.#logger = options.logger;
     this.#libraryActions = options.libraryActions ?? null;
@@ -265,17 +263,4 @@ function buildReadOnlyLibraryMenu(
     });
   }
   return items;
-}
-
-/** Validate the smallest stable canvas surface shared by both Comfy renderers. */
-function requireAffordanceCanvas(value: unknown): AffordanceCanvas {
-  if (
-    !isRecord(value) ||
-    !(value.selectedItems instanceof Set) ||
-    typeof value.getNodeMenuOptions !== 'function' ||
-    typeof value.getCanvasMenuOptions !== 'function'
-  ) {
-    throw new TypeError('Comfy Cube affordance canvas integration is unavailable.');
-  }
-  return value as unknown as AffordanceCanvas;
 }

@@ -263,3 +263,18 @@ class Local:
         ),
         (7, "host module call", "comfy.model_detection.detect_unet_config(_, _)"),
     ]
+
+
+def test_runtime_module_access_retains_the_exclusive_target_and_call_site() -> None:
+    source = (
+        "import sys\nimport execution as queued\nserver = sys.modules.get('server')\n"
+    )
+    observations = python_observations("sugarcubes/consumer.py", source)
+    assert [
+        (r.line, r.assumption, r.native_dependency)
+        for r in observations
+        if r.kind in {"host import", "dynamic host import"}
+    ] == [
+        (2, "execution", "host import target execution"),
+        (3, "server", "host import target server"),
+    ]

@@ -16,11 +16,10 @@
 /** Compose focused Cube affordance adapters around one graph-bound runtime. */
 import { isCubeNode, isDraftCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
-import { isRecord } from '../types/common.js';
 import { CubeAffordancePolicy } from './CubeAffordancePolicy.js';
 import { ComfyCubeCommandAdapter } from './ComfyCubeCommandAdapter.js';
 import { ComfyCubeEditorChromeAdapter } from './ComfyCubeEditorChromeAdapter.js';
-import { ComfyCubeNativeMenuAdapter } from './ComfyCubeNativeMenuAdapter.js';
+import { ComfyCubeNativeMenuAdapter, requireNativeMenuCanvas, } from './ComfyCubeNativeMenuAdapter.js';
 import { ComfyCubeSaveButtonPresenter } from './ComfyCubeSaveButtonPresenter.js';
 import { ComfyCubeSelectionSurfaceAdapter } from './ComfyCubeSelectionSurfaceAdapter.js';
 import { ComfyCubeSelectionToolboxAdapter } from './ComfyCubeSelectionToolboxAdapter.js';
@@ -55,7 +54,7 @@ export class CubeAffordanceHostIntegration {
     /** Bind stable host surfaces; graph-specific collaborators arrive through attach. */
     constructor(options) {
         this.#document = options.document;
-        this.#canvas = requireAffordanceCanvas(options.canvas);
+        this.#canvas = requireNativeMenuCanvas(options.canvas, 'Comfy Cube affordance canvas integration is unavailable.');
         this.#controller = options.controller;
         this.#logger = options.logger;
         this.#libraryActions = options.libraryActions ?? null;
@@ -227,14 +226,4 @@ function buildReadOnlyLibraryMenu(actions, instanceId, permitted) {
         });
     }
     return items;
-}
-/** Validate the smallest stable canvas surface shared by both Comfy renderers. */
-function requireAffordanceCanvas(value) {
-    if (!isRecord(value) ||
-        !(value.selectedItems instanceof Set) ||
-        typeof value.getNodeMenuOptions !== 'function' ||
-        typeof value.getCanvasMenuOptions !== 'function') {
-        throw new TypeError('Comfy Cube affordance canvas integration is unavailable.');
-    }
-    return value;
 }

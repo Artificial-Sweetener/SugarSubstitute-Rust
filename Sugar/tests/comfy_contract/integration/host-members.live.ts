@@ -18,7 +18,11 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 
 import { LINKED_IMAGES_WORKFLOW, loadWorkflow, setting } from '../support/NativeWorkflow.js';
-import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
+import type {
+  ComfyApplication,
+  ComfyGraph,
+  ComfyNode,
+} from '../../../frontend/comfyui/ui/types/graph.js';
 
 import { nativeMemberRequests } from '../support/NativeMemberRequests.js';
 
@@ -518,4 +522,62 @@ test('native graph observers deliver insertion and removal once and release the 
     observations,
     'One batch must preserve native node identity and insertion/removal order. A released observer stays silent.',
   ).toEqual([['add', 'remove']]);
+});
+
+test('modal backdrop panning moves the native viewport by the drag distance at its current zoom', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const state = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const base = '/extensions/SugarCubes/comfyui/ui/';
+    const { ComfyAdapter }: typeof import('../../../frontend/comfyui/ui/core/ComfyAdapter.js') =
+      await import(base + 'core/ComfyAdapter.js');
+    const {
+      CreateModalGraphNavigator,
+    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+      await import(base + 'dialogs/CreateModalGraphNavigator.js');
+    const host = app as unknown as ComfyApplication;
+    const adapter = new ComfyAdapter({ app: host });
+    const navigator = new CreateModalGraphNavigator({ adapter });
+    const canvas = navigator.resolveCanvas();
+    const ds = canvas?.ds;
+    if (!canvas || !ds || typeof ds.scale !== 'number' || !ds.offset || ds.offset.length < 2)
+      throw new Error('The native viewport must expose a scale and two offsets');
+    const [x, y] = ds.offset;
+    if (x === undefined || y === undefined) throw new Error('Missing native viewport coordinates');
+    const zoom = ds.scale;
+    try {
+      navigator.panBy(24, -12);
+      return {
+        primary: canvas === host.canvas,
+        core: canvas === adapter.getCanvas(),
+        zoom,
+        storage: Object.prototype.toString.call(ds.offset),
+        before: [x, y],
+        after: [ds.offset[0], ds.offset[1]],
+      };
+    } finally {
+      ds.offset[0] = x;
+      ds.offset[1] = y;
+      canvas.setDirty?.(true, true);
+    }
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(state),
+    contentType: 'application/json',
+  });
+  expect(state.core).toBe(true);
+  const [x, y] = state.before;
+  const [pannedX, pannedY] = state.after;
+  if (x === undefined || y === undefined || pannedX === undefined || pannedY === undefined)
+    throw new Error('Missing viewport offsets');
+  expect(pannedX, 'Horizontal viewport offset after a 24 px drag on ' + state.storage).toBeCloseTo(
+    x + 24 / state.zoom,
+    3,
+  );
+  expect(pannedY, 'Vertical viewport offset after a -12 px drag on ' + state.storage).toBeCloseTo(
+    y - 12 / state.zoom,
+    3,
+  );
 });

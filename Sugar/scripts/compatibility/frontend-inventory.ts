@@ -17,10 +17,11 @@
 import {
   nativeStorageOperation,
   nativeWidgetStorageReads,
-  nodeCanvasAccess,
+  canvasAttachment,
 } from './native-storage-access.js';
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
+import { nativeCanvasInteraction } from './native-canvas-selection.js';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
 import { editorGraphComparison } from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';
@@ -35,7 +36,12 @@ import {
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
-import { NativeLabels, componentLookup, retainedFunctionName } from './native-labels.js';
+import {
+  NativeLabels,
+  componentLookup,
+  projectedLayoutSymbols,
+  retainedFunctionName,
+} from './native-labels.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -141,7 +147,8 @@ for (const source of program.getSourceFiles()) {
     if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
     const kind =
       receiver &&
-      (nativeGraphMutationMember(checker, receiver, key) ??
+      (nativeCanvasInteraction(checker, receiver, key) ??
+        nativeGraphMutationMember(checker, receiver, key) ??
         nativeStorageOperation(checker, receiver, key, node) ??
         nativeMemberKind(checker, receiver, key));
     if (kind) record(node, kind, key);
@@ -211,12 +218,13 @@ for (const source of program.getSourceFiles()) {
         recordMember(node, member.text, node.parent);
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      const graph = nodeCanvasAccess(checker, node);
-      if (graph) {
-        const attachment = 'host node canvas attached canvas';
-        record(node, 'host node canvas', 'attached canvas');
-        nativeAccesses.set(node, attachment);
-        nativeAccesses.set(graph, attachment);
+      const attached = canvasAttachment(checker, node);
+      if (attached) {
+        const kind = attached.owner === 'node' ? 'host node canvas' : 'host application canvas';
+        const dependency = kind + ' attached canvas';
+        record(node, kind, 'attached canvas');
+        nativeAccesses.set(node, dependency);
+        nativeAccesses.set(attached.graph, dependency);
       }
       const receiver = node.expression;
       const dependency = ts.isElementAccessExpression(node)
@@ -480,6 +488,8 @@ for (const source of program.getSourceFiles()) {
     ) {
       record(node, 'bundle discovery', node.initializer.getText(source));
     }
+    for (const symbol of projectedLayoutSymbols(node))
+      record(node, 'host layout source symbol', symbol);
     const functionName = retainedFunctionName(checker, node);
     if (functionName) record(node, 'host runtime function', functionName);
     if (ts.isPropertyAssignment(node) && /^Widget[A-Z]/.test(node.name.getText(source)))

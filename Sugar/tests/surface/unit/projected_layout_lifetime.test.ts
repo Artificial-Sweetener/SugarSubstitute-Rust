@@ -122,3 +122,16 @@ test('rejects changed native layout cleanup instead of silently breaking graph g
     NativeRendererCompatibilityError,
   );
 });
+
+test('rejects duplicate projected cleanup and a cleanup bound to a different layout handle', () => {
+  const disposal = 'onUnmounted(()=>{store.cleanupNodeRef(t)});';
+  for (const changed of [
+    nativeLayoutSource.replace(disposal, disposal + disposal),
+    nativeLayoutSource.replace('store.getNodeLayoutRef(t)', 'otherStore.getNodeLayoutRef(t)'),
+    nativeLayoutSource.replace('store.getNodeLayoutRef(t)', 'store.getNodeLayoutRef(otherId)'),
+  ]) {
+    expect(() => buildNativeNodeComponentModule(changed, graphViewUrl)).toThrow(
+      'Comfy native layout teardown changed',
+    );
+  }
+});

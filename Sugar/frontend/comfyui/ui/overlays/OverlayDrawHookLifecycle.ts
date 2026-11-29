@@ -17,6 +17,10 @@
  * Own installation and watchdog lifecycle for canvas overlay draw hooks.
  */
 
+import {
+  currentComfyApplicationCanvas,
+  type ComfyApplicationCanvasHost,
+} from '../core/ComfyApplicationCanvas.js';
 import type { ProximityOverlay } from './ProximityOverlay.js';
 import type { CubeChromeOverlay } from './CubeChromeOverlay.js';
 import type { ProximityGraphMutationTracker } from './proximity/ProximityGraphMutationTracker.js';
@@ -25,7 +29,7 @@ import type { UnknownRecord } from '../types/common.js';
 import { paintGraphForeground } from './GraphForegroundPainters.js';
 
 interface DrawHookAdapter {
-  getApp?(): { canvas?: ComfyCanvas | null; graph?: ComfyGraph | null } | null;
+  getApp?(): ComfyApplicationCanvasHost | null;
   getWindow?(): Window | null;
   getLiteGraph?(): LiteGraphHost | null;
   getConsole?(): Console | null;
@@ -94,7 +98,7 @@ export class OverlayDrawHookLifecycle {
 
   ensureOverlayHook(attempt = 0): void {
     const appRef = this.adapter?.getApp?.() || null;
-    const canvas = (appRef?.canvas ?? appRef?.graph?.canvas ?? null) as DrawHookCanvas | null;
+    const canvas = currentComfyApplicationCanvas(appRef) as DrawHookCanvas | null;
     const MAX_RETRIES = 60;
     const RETRY_DELAY_MS = 250;
     if (!canvas) {
@@ -199,7 +203,7 @@ export class OverlayDrawHookLifecycle {
       this.overlayWatchdog.attempts += 1;
       this.ensureOverlayHook();
       const appRef = this.adapter?.getApp?.() || null;
-      const canvas = (appRef?.canvas ?? appRef?.graph?.canvas ?? null) as DrawHookCanvas | null;
+      const canvas = currentComfyApplicationCanvas(appRef) as DrawHookCanvas | null;
       if (canvas && this.isOverlayHookActive(canvas)) {
         windowRef.clearInterval(this.overlayWatchdog.timerId ?? undefined);
         this.overlayWatchdog.timerId = null;

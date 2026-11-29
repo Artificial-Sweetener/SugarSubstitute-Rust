@@ -16,6 +16,7 @@
 /**
  * Own read-only graph navigation for the create-cube modal backdrop.
  */
+import { comfyRootGraphCanvas, } from '../core/ComfyApplicationCanvas.js';
 import { isRecord } from '../types/common.js';
 function isFiniteNumber(value) {
     return Number.isFinite(Number(value));
@@ -249,7 +250,7 @@ export class CreateModalGraphNavigator {
         const candidates = [
             this.adapter?.getCanvas?.(),
             app?.canvas,
-            app?.graph?.canvas,
+            comfyRootGraphCanvas(app),
             windowCanvasHost.active_canvas,
             globalCanvasHost.active_canvas,
         ];

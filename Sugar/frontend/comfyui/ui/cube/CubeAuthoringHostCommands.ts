@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Cube authoring to Comfy's command contract. */
 
+import { iterableComfySelection } from '../graph/ComfyCanvasSelection.js';
 import { capturedNativeSubgraphMatch } from '../graph/ComfyNodeSubgraph.js';
 import { isCubeNode } from './node/ComfyCubeNodeFactory.js';
 
@@ -49,7 +50,7 @@ export class CubeAuthoringHostCommands {
   /** Build graph-authoring actions for Comfy's native canvas context menu. */
   getCanvasMenuItems(canvas: unknown): CubeAuthoringCanvasMenuItem[] {
     if (!this.#canAuthor()) return [];
-    const selectedItems = readSelectedItems(canvas);
+    const selectedItems = iterableComfySelection(canvas);
     const selectedCount = selectedItems.length;
     const options: CubeAuthoringCanvasMenuItem[] = [
       {
@@ -71,15 +72,6 @@ export class CubeAuthoringHostCommands {
     }
     return options;
   }
-}
-
-/** Read only the selected-item count exposed by Comfy's untyped canvas host. */
-function readSelectedItems(canvas: unknown): unknown[] {
-  if (!canvas || typeof canvas !== 'object') return [];
-  const selectedItems = Reflect.get(canvas, 'selectedItems');
-  if (!selectedItems || typeof selectedItems !== 'object') return [];
-  const iterator = Reflect.get(selectedItems, Symbol.iterator);
-  return typeof iterator === 'function' ? Array.from(selectedItems as Iterable<unknown>) : [];
 }
 
 /** Accept one native Subgraph only when it has not already become a Cube. */

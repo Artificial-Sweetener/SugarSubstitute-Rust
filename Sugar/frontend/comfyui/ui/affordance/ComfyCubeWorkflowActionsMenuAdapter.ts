@@ -134,7 +134,7 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
   #label(actionId: CubeHostActionId): string {
     return this.#policy.decide(
       actionId,
-      this.#contexts.resolveSelection(this.#canvas.selectedItems),
+      this.#contexts.resolveSelection(this.#canvas),
       this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     ).label;
   }

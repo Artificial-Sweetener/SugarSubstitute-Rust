@@ -65,7 +65,6 @@
     "DOM probe button"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": [
-    "host adapter member canvas.selectedItems",
     "module, endpoint or setting Comfy.ClearWorkflow",
     "module, endpoint or setting Comfy.Graph.ConvertToSubgraph",
     "module, endpoint or setting Comfy.Graph.EditSubgraphWidgets",
@@ -104,7 +103,6 @@
     "DOM probe [data-testid=\"subgraph-editor-toggle\"]",
     "DOM probe li",
     "dynamic member id",
-    "host adapter member canvas.selectedItems",
     "host selector or token .p-breadcrumb-item-label",
     "host selector or token .p-menu-item-label",
     "host selector or token .p-menu-submenu-label",
@@ -117,10 +115,8 @@
   "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": [
     "host adapter member canvas.getCanvasMenuOptions",
     "host adapter member canvas.getNodeMenuOptions",
-    "host adapter member canvas.selectedItems",
-    "host member canvas.getCanvasMenuOptions",
-    "host member canvas.getNodeMenuOptions",
-    "host member canvas.selectedItems"
+    "host canvas final menu getCanvasMenuOptions",
+    "host canvas final menu getNodeMenuOptions"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": [
     "native CSS consumer --comfy-menu-bg"
@@ -140,7 +136,6 @@
     "host selector or token .p-contextmenu"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts": [
-    "host adapter member canvas.selectedItems",
     "host selector or token .p-contextmenu",
     "host selector or token [data-testid=\"selection-toolbox\"]"
   ],
@@ -170,8 +165,7 @@
     "DOM lookup iconSelector",
     "DOM probe [role=\"menu\"][data-reka-menu-content][data-state=\"open\"]",
     "DOM probe [role=\"menuitem\"]",
-    "DOM probe span.flex-1",
-    "host adapter member canvas.selectedItems"
+    "DOM probe span.flex-1"
   ],
   "frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.ts": [
     "host API event dispatcher dispatchCustomEvent"
@@ -267,13 +261,15 @@
     "native CSS consumer --shadow-lg"
   ],
   "frontend/comfyui/ui/core/ComfyAdapter.ts": [
-    "host member appRef?.canvas",
-    "host member appRef?.graph",
-    "host member appRef?.graph?.canvas",
     "host member this.getApp()?.graph",
     "host member this.windowRef?.comfyAPI?.vueApp",
-    "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
+    "typed host member ComfyApplication.graph"
+  ],
+  "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": [
+    "host application canvas attached canvas",
+    "host member app?.canvas",
+    "host member app?.graph",
+    "host member app?.graph?.canvas",
     "typed host member ComfyGraph.canvas"
   ],
   "frontend/comfyui/ui/core/ComfyExtensionManager.ts": [
@@ -635,7 +631,6 @@
     "module, endpoint or setting /userdata?"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": [
-    "host adapter member canvas.selectedItems",
     "host adapter member canvas.updateSelectedItems",
     "host member options.canvas.graph"
   ],
@@ -652,7 +647,6 @@
     "host member app.graph",
     "host member canvas.graph",
     "host member canvas.processSelect",
-    "host member canvas.selectedItems",
     "host member canvas.updateSelectedItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
@@ -667,9 +661,6 @@
     "host member canvas.graph_mouse",
     "host member canvas.processWidgetClick",
     "host member graph.subgraphs"
-  ],
-  "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": [
-    "dynamic member selectedItems"
   ],
   "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": [
     "host member slot.type",
@@ -831,14 +822,9 @@
   ],
   "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts": [
     "host member app?.canvas",
-    "host member app?.graph",
-    "host member app?.graph?.canvas",
     "host member canvas?.ds",
     "host member canvas?.setDirty",
-    "host member canvas?.zoom_speed",
-    "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyGraph.canvas"
+    "host member canvas?.zoom_speed"
   ],
   "frontend/comfyui/ui/dialogs/CubeAuthoringModal.ts": [
     "host selector or token .p-component",
@@ -1097,6 +1083,9 @@
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
     "typed host member ComfyGroup.size"
+  ],
+  "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
+    "host canvas selection selectedItems"
   ],
   "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": [
     "host graph history afterChange",
@@ -2001,15 +1990,11 @@
     "typed host member ComfyGroup.font_size"
   ],
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
-    "host member appRef?.canvas",
-    "host member appRef?.graph",
-    "host member appRef?.graph?.canvas",
     "host member canvas.onDrawBackground",
     "host member canvas.onDrawForeground",
     "host member liteGraph?.LGraphCanvas",
     "host member liteGraph?.LGraphCanvas?.prototype",
     "host prototype member LGraphCanvas.drawForeground",
-    "typed host member ComfyGraph.canvas",
     "typed host member LiteGraphHost.LGraphCanvas"
   ],
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
@@ -2042,7 +2027,6 @@
     "typed host member ComfyGroup.properties"
   ],
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": [
-    "host member canvas?.selectedItems",
     "host member canvas?.selected_nodes",
     "host member node.flags",
     "host member node?.graph",
@@ -2815,6 +2799,9 @@
     "bundle discovery 'sugarcubesNativeNodeComponent'",
     "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'])\\.\\/([^\"'`]+)\\2/g",
     "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g",
+    "host layout source symbol cleanupNodeRef",
+    "host layout source symbol getNodeLayoutRef",
+    "host layout source symbol useNodeLayout",
     "native component consumer AutoComplete",
     "native component consumer LGraphNode",
     "native component consumer Select",
@@ -5533,7 +5520,8 @@
   ],
   "sugarcubes/backend/self_update_routes.py": [
     "dynamic attribute getattr(server, 'send_sync', None)",
-    "host server message sender send_sync"
+    "host server message sender send_sync",
+    "host websocket publication sugarcubes.self_update"
   ],
   "sugarcubes/comfy/folder_registry.py": [
     "dynamic host import folder_paths",

@@ -77,4 +77,32 @@ describe('CubeAuthoringHostCommands', () => {
 
     expect(adapter.getCanvasMenuItems({ selectedItems: new Set([{}]) })).toEqual([]);
   });
+
+  test('reads the current iterable when the authoring menu opens and ignores a values-only collection', () => {
+    const adapter = new CubeAuthoringHostCommands({
+      canAuthor: () => true,
+      createCubeFromSelection: jest.fn(),
+      createCubeFromSubgraph: jest.fn(),
+      createEmptyCube: jest.fn(),
+    });
+    let selected: unknown = {
+      *[Symbol.iterator]() {
+        yield {};
+      },
+    };
+    let reads = 0;
+    const canvas = {
+      get selectedItems() {
+        reads++;
+        return selected;
+      },
+    };
+    const actions = () => adapter.getCanvasMenuItems(canvas).map((item) => item.content);
+    expect(actions()).toEqual(['Create Empty SugarCube', 'Create SugarCube from Selection']);
+    selected = { values: () => [{}] };
+    expect(actions()).toEqual(['Create Empty SugarCube']);
+    selected = null;
+    expect(actions()).toEqual(['Create Empty SugarCube']);
+    expect(reads).toBe(3);
+  });
 });

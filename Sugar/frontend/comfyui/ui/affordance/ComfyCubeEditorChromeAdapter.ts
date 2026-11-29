@@ -279,7 +279,7 @@ export class ComfyCubeEditorChromeAdapter {
   #decision(actionId: CubeHostActionId): CubeAffordanceDecision {
     return this.#policy.decide(
       actionId,
-      this.#contexts.resolveSelection(this.#canvas.selectedItems),
+      this.#contexts.resolveSelection(this.#canvas),
       this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     );
   }

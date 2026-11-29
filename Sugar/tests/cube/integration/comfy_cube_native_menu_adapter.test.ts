@@ -71,3 +71,56 @@ function cubeNode(): CubeNode {
     serialize: () => ({}),
   };
 }
+
+test('the native menu reads a replaced selection after the captured host callback returns', () => {
+  const cube = cubeNode();
+  const calls: unknown[] = [];
+  const nativeOptions = [{ content: 'Convert to Subgraph' }, { content: 'Keep' }];
+  const canvas = {
+    selectedItems: new Set<unknown>(),
+    getNodeMenuOptions() {
+      calls.push(this);
+      return nativeOptions;
+    },
+    getCanvasMenuOptions() {
+      calls.push(this);
+      this.selectedItems = new Set([cube]);
+      return nativeOptions;
+    },
+  };
+  const originalNodeMenu = canvas.getNodeMenuOptions;
+  const originalCanvasMenu = canvas.getCanvasMenuOptions;
+  const adapter = new ComfyCubeNativeMenuAdapter(canvas);
+  adapter.install();
+  adapter.install();
+  expect(canvas.getNodeMenuOptions()).toBe(nativeOptions);
+  expect(canvas.getCanvasMenuOptions()).toEqual([{ content: 'Keep' }]);
+  expect(calls).toEqual([canvas, canvas]);
+  adapter.dispose();
+  expect(canvas.getCanvasMenuOptions).toBe(originalCanvasMenu);
+  expect(canvas.getNodeMenuOptions).toBe(originalNodeMenu);
+});
+
+test('native menu acquisition stops at the first unavailable capability', () => {
+  for (const unavailable of ['selectedItems', 'getNodeMenuOptions', 'getCanvasMenuOptions']) {
+    const reads: string[] = [];
+    const canvas = new Proxy(
+      {
+        selectedItems: new Set(),
+        getNodeMenuOptions: () => [],
+        getCanvasMenuOptions: () => [],
+      },
+      {
+        get(target, key, receiver) {
+          reads.push(String(key));
+          return key === unavailable ? undefined : Reflect.get(target, key, receiver);
+        },
+      },
+    );
+    expect(() => new ComfyCubeNativeMenuAdapter(canvas)).toThrow(
+      'Comfy native menu integration is unavailable.',
+    );
+    const order = ['selectedItems', 'getNodeMenuOptions', 'getCanvasMenuOptions'];
+    expect(reads).toEqual(order.slice(0, order.indexOf(unavailable) + 1));
+  }
+});

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from collections.abc import Iterator
 
 from .observation import Touch
@@ -177,6 +178,8 @@ def server_resource_contacts(
 
         def origin(node: ast.AST) -> str | None:
             """Resolve the native role of a receiver observed in this scope."""
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                return f"literal:{node.value}"
             if isinstance(node, ast.Name):
                 return resources.get(node.id)
             if isinstance(node, ast.Call):
@@ -191,6 +194,19 @@ def server_resource_contacts(
                     field == "instance" and is_server_binding(receiver, class_names)
                 ):
                     return "server"
+                if (
+                    field == "send_sync"
+                    and (
+                        isinstance(node, ast.Attribute)
+                        or (
+                            isinstance(node, ast.Call)
+                            and isinstance(node.func, ast.Name)
+                            and node.func.id == "getattr"
+                        )
+                    )
+                    and origin(receiver) == "server"
+                ):
+                    return "websocket sender"
                 if field == "user_manager" and origin(receiver) == "server":
                     return "user files"
             return None
@@ -216,14 +232,43 @@ def server_resource_contacts(
             )
             if isinstance(target, ast.Name)
         ]
+        writes = Counter(
+            node.id
+            for node in nodes
+            if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))
+        )
         while additions := {
             name: role
             for name, value in assignments
-            if name not in resources and (role := origin(value))
+            if name not in resources
+            and (role := origin(value))
+            and (
+                writes[name] == 1
+                or not (role.startswith("literal:") or role == "websocket sender")
+            )
         }:
             resources.update(additions)
         inherited[scope] = resources
         for node in nodes:
+            if isinstance(node, ast.Call) and origin(node.func) == "websocket sender":
+                event = (
+                    node.args[0]
+                    if node.args
+                    else next(
+                        (kw.value for kw in node.keywords if kw.arg == "event"), None
+                    )
+                )
+                if (
+                    event is not None
+                    and (binding := origin(event))
+                    and binding.startswith("literal:")
+                ):
+                    yield Touch(
+                        path,
+                        node.lineno,
+                        "host websocket publication",
+                        binding.removeprefix("literal:"),
+                    )
             if not isinstance(node, ast.expr) or not (
                 attribute := literal_attribute(node)
             ):

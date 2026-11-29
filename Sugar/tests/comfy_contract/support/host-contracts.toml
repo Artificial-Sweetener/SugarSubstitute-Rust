@@ -482,3 +482,24 @@ test = "the projected prompt keeps a blank line editable"
 owners = ["frontend/sugarprompt/editor/src/editor-theme.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts"]
 assumption = "The real PromptStudio Cube shows three equally spaced rows for top, a blank line and bottom. One Up keystroke from the beginning of the last line puts typed text on the blank line. The saved document retains all three lines after the masonry editor remounts."
 repair = "Compare the measured row heights and positions. If the blank row collapses, inspect the installed host rules applied to CodeMirror's widget buffer and content line heights. For a correctly sized row that skips text, check focus and keyboard handling. If the edit disappears only after remount, inspect the native prompt widget binding."
+
+[[contract]]
+id = "modal-viewport-pan"
+test = "modal backdrop panning moves the native viewport"
+owners = ["frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts", "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts"]
+assumption = "The modal and the core adapter resolve the same live canvas. A drag of 24 pixels right and 12 pixels up changes its offsets by those distances divided by the current zoom."
+repair = "Inspect the selected canvas, scale, offset storage type and before/after coordinates in measured-host-state. If the selected canvas is correct but the offsets stay fixed, compare the installed drag-scale vector with the guard in CreateModalGraphNavigator.panBy. Preserve the application and root graph lookup forms."
+
+[[contract]]
+id = "projected-layout-lifetime"
+test = "closing projected masonry keeps the native graph card moving"
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
+assumption = "Closing a projected loose node releases its own renderer. The native graph card continues to follow the serialized node position during dragging, across repeated projection mounts."
+repair = "Compare each drag's serialized coordinates, zoom and visible header bounds. Inspect the installed useNodeLayout body. The graph owns disposal of its shared getNodeLayoutRef handle. In the projection remove only the corresponding cleanupNodeRef call. Exercise the older body without cleanup and the ambiguous-body rejection in projected_layout_lifetime.test.ts."
+
+[[contract]]
+id = "canvas-selection-actions"
+test = "selecting and clearing a native card changes the registered Cube authoring actions"
+owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts", "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts"]
+assumption = "Selecting an ordinary native card enables Create SugarCube from Selection beside Create Empty SugarCube. Clearing selection leaves only the empty-Cube action."
+repair = "Check the measured selected node IDs and menu labels. Compare the canvas selectedItems getter and iteration contract with the installed graph. Re-run the iterable, replaced-set and ordinary-subgraph fixtures before changing selection discovery."

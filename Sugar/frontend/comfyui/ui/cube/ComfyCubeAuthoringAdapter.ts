@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import {
   insertNativeGraphItem,
   supportsNativeGraphInsertion,
@@ -81,9 +82,8 @@ interface NativeSubgraphNode extends NativeConversionNode {
   isSubgraphNode(): boolean;
 }
 
-export interface CubeAuthoringCanvas {
+export interface CubeAuthoringCanvas extends ComfyCanvasSelection {
   graph?: ComfyGraph;
-  selectedItems: Set<unknown>;
   updateSelectedItems?(): void;
 }
 
@@ -146,17 +146,17 @@ export class ComfyCubeAuthoringAdapter {
 
   /** Return the current native selection count. */
   selectedCount(): number {
-    return this.#canvas.selectedItems.size;
+    return comfySelectedItems(this.#canvas).size;
   }
 
   /** Require a non-empty native node selection before graph mutation. */
   validateSelection(): void {
     this.#graphScope.assertCurrentRoot('created');
-    if (this.#canvas.selectedItems.size === 0) {
+    if (comfySelectedItems(this.#canvas).size === 0) {
       throw new Error('Select at least one node to create a SugarCube.');
     }
     const selectedIds = new Set<string>();
-    for (const item of this.#canvas.selectedItems) {
+    for (const item of comfySelectedItems(this.#canvas)) {
       if (!isRecord(item) || item.id == null) {
         throw new Error('Select graph nodes only to create a SugarCube.');
       }
@@ -197,7 +197,7 @@ export class ComfyCubeAuthoringAdapter {
   createDraftFromSelection(identity: CubeDraftIdentity): AuthoredCubeDraft {
     this.validateSelection();
     const converted = readConversionResult(
-      this.#convertToSubgraph(new Set(this.#canvas.selectedItems)),
+      this.#convertToSubgraph(new Set(comfySelectedItems(this.#canvas))),
     );
     return this.#finalizeDraft(converted.node, identity);
   }
@@ -205,13 +205,13 @@ export class ComfyCubeAuthoringAdapter {
   /** Require exactly one unconverted native subgraph. */
   validateSelectedSubgraph(): void {
     this.#graphScope.assertCurrentRoot('converted');
-    readSelectedSubgraphNode(this.#canvas.selectedItems);
+    readSelectedSubgraphNode(comfySelectedItems(this.#canvas));
   }
 
   /** Mark one existing native subgraph as a graph-only draft without changing its interface. */
   createDraftFromSelectedSubgraph(identity: CubeDraftIdentity): AuthoredCubeDraft {
     this.#graphScope.assertCurrentRoot('converted');
-    const node = readSelectedSubgraphNode(this.#canvas.selectedItems);
+    const node = readSelectedSubgraphNode(comfySelectedItems(this.#canvas));
     return this.#finalizeDraft(node, identity);
   }
 
@@ -288,7 +288,7 @@ export class ComfyCubeAuthoringAdapter {
 
     this.#subgraphs.set(nativeNodeSubgraph(nativeNode).id, nativeNodeSubgraph(nativeNode));
     this.#catalog.add(node);
-    this.#canvas.selectedItems.clear();
+    comfySelectedItems(this.#canvas).clear();
     this.#canvas.updateSelectedItems?.();
     return { node, subgraph: nativeNodeSubgraph(nativeNode), identity };
   }

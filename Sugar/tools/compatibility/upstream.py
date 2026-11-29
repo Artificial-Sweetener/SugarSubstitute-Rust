@@ -105,6 +105,9 @@ def frontend_names(entry: str) -> set[str]:
         return {entry.removeprefix("host Vue mount landmark ").strip("[]")}
     if entry.startswith(
         (
+            "host canvas selection ",
+            "host canvas final menu ",
+            "host layout source symbol ",
             "dynamic member ",
             "native component ",
             "host private member ",
@@ -257,6 +260,9 @@ def frontend_consumers(
                                 "host Vue mount landmark ",
                                 "host node landmark ",
                                 "native component ",
+                                "host canvas selection ",
+                                "host canvas final menu ",
+                                "host layout source symbol ",
                                 "bundle discovery ",
                                 "host runtime function ",
                                 "native function consumer ",

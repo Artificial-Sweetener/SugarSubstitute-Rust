@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve Cube definition identity while Comfy edits a graph-local instance title. */
+import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import { closestComfyHeaderNodeId } from '../core/ComfyNodeCardLandmarks.js';
 
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -21,10 +22,6 @@ import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
-
-interface RenameCanvas {
-  selectedItems: Set<unknown>;
-}
 
 interface RenameSession {
   node: CubeNode;
@@ -36,7 +33,7 @@ interface RenameSession {
 /** Guard the stable native title editor rather than changing Subgraph structural identity. */
 export class CubeInstanceRenameGuard {
   readonly #document: Document;
-  readonly #canvas: RenameCanvas;
+  readonly #canvas: ComfyCanvasSelection;
   readonly #nodes: CubeNodeCatalog;
   readonly #contexts: CubeEditorContextResolver;
   readonly #sessions = new Map<HTMLInputElement, RenameSession>();
@@ -47,7 +44,7 @@ export class CubeInstanceRenameGuard {
   /** Bind both renderer title editors through Comfy's shared stable test id. */
   constructor(options: {
     document: Document;
-    canvas: RenameCanvas;
+    canvas: ComfyCanvasSelection;
     nodes: CubeNodeCatalog;
     contexts: CubeEditorContextResolver;
   }) {
@@ -130,7 +127,7 @@ export class CubeInstanceRenameGuard {
     if (headerId) {
       return this.#nodes.list().find((node) => String(comfyNodeId(node)) === headerId) ?? null;
     }
-    const selection = this.#contexts.resolveSelection(this.#canvas.selectedItems);
+    const selection = this.#contexts.resolveSelection(this.#canvas);
     return selection.cubeNodes.length === 1 && selection.ordinarySubgraphNodes.length === 0
       ? (selection.cubeNodes[0] ?? null)
       : null;

@@ -32,6 +32,51 @@ for (const vue of [false, true]) {
   });
 }
 
+test('selecting and clearing a native card changes the registered Cube authoring actions', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const header = page.getByTestId('node-header-1');
+  await expect(header).toBeVisible();
+  const selection = () =>
+    page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        canvas: { selectedItems: Set<{ id?: number | string }> };
+        extensions: { name: string; getCanvasMenuItems?(canvas: object): { content: string }[] }[];
+      };
+      const extension = host.extensions.find((entry) => entry.name === 'SugarCubes.UI');
+      if (!extension?.getCanvasMenuItems)
+        throw new Error('SugarCubes.UI has no registered canvas menu hook');
+      return {
+        nodes: [...host.canvas.selectedItems].map((item) => String(item.id)),
+        actions: extension.getCanvasMenuItems(host.canvas).map((item) => item.content),
+      };
+    });
+  const empty = { nodes: [], actions: ['Create Empty SugarCube'] };
+  await expect
+    .poll(selection, { message: 'Initial graph selection and registered actions' })
+    .toEqual(empty);
+  await header.click();
+  const active = {
+    nodes: ['1'],
+    actions: ['Create Empty SugarCube', 'Create SugarCube from Selection'],
+  };
+  await expect
+    .poll(selection, { message: 'The selected ordinary node enables Cube creation' })
+    .toEqual(active);
+  const observed = await selection();
+  await page.locator('#graph-canvas').click({ position: { x: 90, y: 460 } });
+  await expect
+    .poll(selection, { message: 'Clearing the graph selection removes only the selection action' })
+    .toEqual(empty);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({ selected: observed, cleared: await selection() }),
+    contentType: 'application/json',
+  });
+});
+
 test('projected dimension menu swaps both native field values as one user action', async ({
   loaded: page,
 }) => {
