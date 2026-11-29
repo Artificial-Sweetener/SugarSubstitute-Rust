@@ -14,17 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose root placement policy, inventory, and defensive Comfy mutation integration. */
-import { isRecord } from '../../types/common.js';
 import { CubeGraphInventory } from '../node/CubeGraphInventory.js';
 import { ComfyCubeGraphScope } from './ComfyCubeGraphScope.js';
-import { ComfyCubeHostMutationGuard, } from './ComfyCubeHostMutationGuard.js';
+import { ComfyCubeHostMutationGuard, requireGuardedPlacementCanvas, } from './ComfyCubeHostMutationGuard.js';
 /** Validate dynamic host capabilities and return focused graph-bound owners. */
 export function createComfyCubePlacementRuntime(options) {
     const graphScope = new ComfyCubeGraphScope(options.rootGraph, () => options.canvas.graph);
     const graphInventory = new CubeGraphInventory(options.rootGraph);
     const hostPlacementGuard = new ComfyCubeHostMutationGuard({
         rootGraph: requirePlacementGraph(options.rootGraph),
-        canvas: requirePlacementCanvas(options.canvas),
+        canvas: requireGuardedPlacementCanvas(options.canvas),
         policy: graphScope.policy(),
         reportError(summary, detail) {
             options.logger.warn('SugarCubes rejected a non-root Cube placement.', { summary, detail });
@@ -37,12 +36,5 @@ export function createComfyCubePlacementRuntime(options) {
 function requirePlacementGraph(value) {
     if (typeof value.add !== 'function')
         throw new TypeError('Comfy LGraph.add is unavailable.');
-    return value;
-}
-/** Require the clipboard mutation seam shared by native paste and clone operations. */
-function requirePlacementCanvas(value) {
-    if (!isRecord(value) || typeof value._deserializeItems !== 'function') {
-        throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
-    }
     return value;
 }

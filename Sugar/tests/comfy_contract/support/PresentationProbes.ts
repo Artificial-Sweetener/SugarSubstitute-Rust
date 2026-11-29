@@ -110,6 +110,20 @@ export function observePresentation(
         (value: string, prefix: string, origin: string) =>
           origin === location.origin ? prefix + '/' : value,
       );
+  const boundarySelector =
+    '.lg-node[data-sugarcube-node="true"] [data-sugarcube-boundary-direction][data-sugarcube-boundary-index]';
+  const boundaryPositions = [
+    ...(surface ?? document).querySelectorAll<HTMLElement>(boundarySelector),
+  ]
+    .map((slot) => {
+      const node = slot.closest('[data-node-id]')?.getAttribute('data-node-id');
+      const direction = slot.dataset.sugarcubeBoundaryDirection;
+      const index = slot.dataset.sugarcubeBoundaryIndex;
+      const resolved = propertyValue(getComputedStyle(slot), '--sugarcube-boundary-position');
+      return resolved ? `node ${node ?? '?'} ${direction} ${index}: ${resolved}` : '';
+    })
+    .filter(Boolean)
+    .sort();
   const result: Record<string, string[]> = {};
   const queries = new Set(selectors);
   if (surface) {
@@ -129,6 +143,7 @@ export function observePresentation(
         const resolved = propertyValue(style, selector);
         if (resolved) values.push(name + ': ' + resolved);
       }
+      if (selector === '--sugarcube-boundary-position') values.push(...boundaryPositions);
       if (values.length) result[selector] = values;
     } else {
       try {

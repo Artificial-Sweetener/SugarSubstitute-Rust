@@ -793,7 +793,8 @@
     "dynamic member configure"
   ],
   "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": [
-    "host adapter member canvas._deserializeItems"
+    "host adapter member canvas._deserializeItems",
+    "host clipboard deserializer _deserializeItems"
   ],
   "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": [
     "host member options.canvas.graph"
@@ -1074,15 +1075,22 @@
     "typed host member ComfyGroup.__sugarcubes_imported"
   ],
   "frontend/comfyui/ui/graph/Bounds.ts": [
+    "host collapsed layout width _collapsed_width",
     "host member group._bounding",
     "host member group.pos",
     "host member group.size",
     "host member group?.pos",
     "host member group?.size",
+    "host member liteGraph?.[name]",
+    "host member node.flags",
+    "host member node?._collapsed_width",
+    "host member node?.flags",
     "host private member _bounding",
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
-    "typed host member ComfyGroup.size"
+    "typed host member ComfyGroup.size",
+    "typed host member ComfyNode._collapsed_width",
+    "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
     "host canvas selection selectedItems"
@@ -1251,13 +1259,7 @@
   "frontend/comfyui/ui/graph/CubeBounds.ts": [
     "host member group.properties",
     "host member group?.properties",
-    "host member host?.[name]",
-    "host member node.flags",
-    "host member node?._collapsed_width",
-    "host member node?.flags",
-    "typed host member ComfyGroup.properties",
-    "typed host member ComfyNode._collapsed_width",
-    "typed host member ComfyNode.flags"
+    "typed host member ComfyGroup.properties"
   ],
   "frontend/comfyui/ui/graph/CubeMarkers.ts": [
     "host member node.properties",
@@ -1567,14 +1569,6 @@
     "host member this.canvas.hidden",
     "host member this.canvas.setAttribute",
     "product CSS custom property --sc-mask-color"
-  ],
-  "frontend/comfyui/ui/layout/CubeContainmentService.ts": [
-    "host member liteGraph?.[name]",
-    "host member node.flags",
-    "host member node?._collapsed_width",
-    "host member node?.flags",
-    "typed host member ComfyNode._collapsed_width",
-    "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/layout/CubeLayoutService.ts": [
     "host member adapter?.getApp?.()?.graph",
@@ -2814,7 +2808,6 @@
     "host member canvas?.openSubgraph"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": [
-    "CSS custom property --sugarcube-boundary-position",
     "DOM lookup \".lg-node\"",
     "DOM lookup '.lg-slot'",
     "DOM lookup '.lg-slot--input'",
@@ -2835,6 +2828,7 @@
     "host selector or token .lg-slot",
     "host selector or token .lg-slot--input",
     "host selector or token .lg-slot--output",
+    "product CSS custom property --sugarcube-boundary-position",
     "typed host member ComfyInput.type",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.outputs",
@@ -3113,7 +3107,6 @@
     "product CSS custom property --sugarcubes-cube-preview-row-gap"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
-    "CSS custom property --sugarcube-boundary-position",
     "host selector or token .lg-node-slots",
     "host selector or token .lg-node-widget",
     "host selector or token .lg-slot",
@@ -3147,6 +3140,7 @@
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid=\"subgraph-enter-button\"]",
     "native selector consumer [data-testid^=\"node-inner-wrapper\"]",
+    "product CSS custom property --sugarcube-boundary-position",
     "product CSS custom property --sugarcubes-cube-backdrop",
     "product CSS custom property --sugarcubes-cube-editor-metadata-left",
     "product CSS custom property --sugarcubes-cube-editor-metadata-top",

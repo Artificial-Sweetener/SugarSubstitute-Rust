@@ -36,6 +36,21 @@ export interface GuardedCubePlacementCanvas {
   _deserializeItems: HostDeserialize;
 }
 
+/** Validate the clipboard capability before startup installs any graph mutation hooks. */
+export function requireGuardedPlacementCanvas(value: unknown): GuardedCubePlacementCanvas {
+  readClipboardDeserializer(value);
+  return value as GuardedCubePlacementCanvas;
+}
+
+/** Acquire the current native callable at each installation stage, retaining its receiver for invocation. */
+function readClipboardDeserializer(canvas: unknown): HostDeserialize {
+  const host = isRecord(canvas) ? (canvas as Partial<GuardedCubePlacementCanvas>) : null;
+  const deserialize = host?._deserializeItems;
+  if (typeof deserialize !== 'function')
+    throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
+  return deserialize;
+}
+
 interface AddWrapperState {
   namespace: 'SugarCubes.RootOnlyAdd';
   owner: object;
@@ -171,10 +186,7 @@ export class ComfyCubeHostMutationGuard {
 
   /** Preflight clone and paste before Comfy registers copied Subgraph definitions. */
   #installDeserializeGuard(): void {
-    const current = this.#canvas._deserializeItems;
-    if (typeof current !== 'function') {
-      throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
-    }
+    const current = readClipboardDeserializer(this.#canvas);
     const existing = readDeserializeState(Reflect.get(current, DESERIALIZE_MARKER));
     if (existing) {
       existing.owner = this.#owner;

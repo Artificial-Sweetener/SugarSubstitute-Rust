@@ -13,11 +13,12 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Trace private graph selection storage and final-menu methods to the installed canvas. */
+/** Trace private selection, clipboard and menu operations to the installed graph canvas. */
 import ts from 'typescript';
 import { fromComfyField } from './native-members.js';
 
 const ownerByKey = new Map([
+  ['_deserializeItems', 'frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts'],
   ['selectedItems', 'frontend/comfyui/ui/graph/ComfyCanvasSelection.ts'],
   ['getNodeMenuOptions', 'frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts'],
   ['getCanvasMenuOptions', 'frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts'],
@@ -39,5 +40,6 @@ export function nativeCanvasInteraction(
       .endsWith('/' + owner),
   );
   if (!declared && !fromComfyField(checker, receiver, 'canvas')) return null;
+  if (key === '_deserializeItems') return 'host clipboard deserializer';
   return key === 'selectedItems' ? 'host canvas selection' : 'host canvas final menu';
 }

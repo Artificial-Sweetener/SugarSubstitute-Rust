@@ -95,6 +95,38 @@ describe('cube bounds', () => {
     }
   });
 
+  test('collapsed layout preserves measured, cached, stored and default native widths', () => {
+    const node = {
+      pos: new Float64Array([12, 50]),
+      size: new Float32Array([320, 250]),
+      flags: { collapsed: true },
+      _collapsed_width: 113,
+      getBounding() {
+        throw new Error('no native measurement');
+      },
+    };
+    const bounds = (source: typeof node) => computeInstanceBounds([source], []);
+    expect(bounds(node)).toEqual({ minX: 12, minY: 20, maxX: 125, maxY: 50 });
+    expect(bounds({ ...node, _collapsed_width: Number.NaN })).toEqual({
+      minX: 12,
+      minY: 20,
+      maxX: 332,
+      maxY: 50,
+    });
+    expect(bounds({ ...node, _collapsed_width: Number.NaN, size: new Float32Array() })).toEqual({
+      minX: 12,
+      minY: 20,
+      maxX: 92,
+      maxY: 50,
+    });
+    expect(computeInstanceBounds([{ ...node, getBounding: () => [900, 900, 0, 0] }], [])).toEqual({
+      minX: 12,
+      minY: 20,
+      maxX: 12,
+      maxY: 20,
+    });
+  });
+
   test('inflateInstanceBounds uses padding and header defaults', () => {
     const inflated = inflateInstanceBounds({ minX: 0, minY: 0, maxX: 100, maxY: 50 });
     const padX = CUBE_INSTANCE_PADDING.x;

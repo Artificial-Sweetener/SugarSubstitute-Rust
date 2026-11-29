@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Open a Cube's native editor from masonry and return to its original workflow. */
-import { test, expect } from '../support/LiveComfy.js';
+import { test, expect, recordAppearance } from '../support/LiveComfy.js';
 import {
   command,
   setting,
@@ -107,4 +107,96 @@ test('an imported Cube qualifies for placement and editing while an ordinary ima
     imported: [{ eligibleForPlacement: true, editableCube: true }],
     ordinary: { eligibleForPlacement: false, editableCube: false },
   });
+});
+
+test('the imported Cube positions its input and output sockets on opposite edges after a renderer remount', async ({
+  loaded: page,
+}) => {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
+  const cube = page.locator('.lg-node[data-sugarcube-node="true"]');
+  const slots = cube.locator('[data-sugarcube-boundary-direction]');
+  const captures = [];
+  for (const remounted of [false, true]) {
+    if (remounted) {
+      await setting(page, 'Comfy.VueNodes.Enabled', false);
+      await expect(cube).toHaveCount(0);
+      await setting(page, 'Comfy.VueNodes.Enabled', true);
+    }
+    await expect(cube).toBeVisible();
+    await expect(
+      slots,
+      'The imported Invert Cube exposes its image input and image output',
+    ).toHaveCount(2);
+    let previous = '';
+    let unchangedSince = 0;
+    await expect
+      .poll(
+        async () => {
+          const signature = await slots.evaluateAll((elements) =>
+            elements
+              .map((slot) =>
+                getComputedStyle(slot).getPropertyValue('--sugarcube-boundary-position'),
+              )
+              .join('|'),
+          );
+          if (signature !== previous) {
+            previous = signature;
+            unchangedSince = Date.now();
+          }
+          return Date.now() - unchangedSince;
+        },
+        {
+          message: 'Wait for both native Cube port position animations to finish',
+          intervals: [60, 100, 160],
+        },
+      )
+      .toBeGreaterThan(350);
+    await recordAppearance(
+      cube,
+      remounted ? 'cube-ports-remounted' : 'cube-ports-initial',
+      remounted ? 'remounted' : 'initial',
+    );
+    const measured = await slots.evaluateAll((elements) =>
+      elements
+        .map((slot) => {
+          const style = getComputedStyle(slot);
+          const row = slot.closest('[data-sugarcube-boundary-row]')?.getBoundingClientRect();
+          const rect = slot.getBoundingClientRect();
+          return {
+            direction: slot.getAttribute('data-sugarcube-boundary-direction'),
+            index: slot.getAttribute('data-sugarcube-boundary-index'),
+            position: style.getPropertyValue('--sugarcube-boundary-position').trim(),
+            top: style.top,
+            left: style.left,
+            right: style.right,
+            pointer: style.pointerEvents,
+            edgeOffset: row
+              ? slot.getAttribute('data-sugarcube-boundary-direction') === 'input'
+                ? rect.left - row.left
+                : row.right - rect.right
+              : null,
+          };
+        })
+        .sort((a, b) => String(a.direction).localeCompare(String(b.direction))),
+    );
+    captures.push(measured);
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ remounted, sockets: measured }),
+      contentType: 'application/json',
+    });
+    expect(measured.map((slot) => [slot.direction, slot.index])).toEqual([
+      ['input', '0'],
+      ['output', '0'],
+    ]);
+    for (const slot of measured) {
+      expect(slot.position).toMatch(/^[-\d.]+px$/);
+      expect(Number.parseFloat(slot.top)).toBeCloseTo(Number.parseFloat(slot.position), 1);
+      expect(slot.pointer).toBe('auto');
+      expect(slot.edgeOffset).not.toBeNull();
+      expect(Math.abs(slot.edgeOffset!)).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(captures[1]).toEqual(captures[0]);
 });

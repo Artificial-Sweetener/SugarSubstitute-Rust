@@ -177,6 +177,84 @@ test('prompt relations expose only earlier compatible Cubes and restore independ
   await expect(editors).toHaveCount(2);
 });
 
+test('native paste adds an ordinary node and rejects a buried Cube before changing the workflow', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const result = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    interface SavedNode {
+      id: number;
+      type: string;
+      pos: number[];
+      widgets_values: unknown[];
+    }
+    const host = app as unknown as {
+      graph: {
+        serialize(): { nodes: SavedNode[]; definitions?: { subgraphs?: { id: string }[] } };
+      };
+      canvas: { _deserializeItems(data: unknown, options: { position: number[] }): unknown };
+    };
+    const source = host.graph.serialize().nodes.find((node) => node.id === 1);
+    if (!source) throw new Error('Missing native EmptyImage clipboard source');
+    const options = { position: [540, 320] };
+    host.canvas._deserializeItems({ nodes: [structuredClone(source)] }, options);
+    const graph = host.graph.serialize();
+    const copy = graph.nodes.find((node) => node.id !== source.id);
+    const graphState = () => {
+      const workflow = host.graph.serialize();
+      return {
+        nodes: workflow.nodes.map((node) => node.id),
+        definitions: workflow.definitions?.subgraphs?.map((def) => def.id) ?? [],
+      };
+    };
+    const before = graphState();
+    let rejection: string | null = null;
+    try {
+      host.canvas._deserializeItems(
+        {
+          nodes: [structuredClone(source)],
+          subgraphs: [
+            {
+              id: '7cf06158-a09a-4c9c-b57d-d60b3836663f',
+              nodes: [{ type: 'test-cube', properties: { sugarcubes_kind: 'cube' } }],
+            },
+          ],
+        },
+        options,
+      );
+    } catch (error: unknown) {
+      rejection = error instanceof Error ? error.message : String(error);
+    }
+    return {
+      count: graph.nodes.length,
+      copied: copy && {
+        type: copy.type,
+        position: Array.from(copy.pos),
+        widgets: copy.widgets_values,
+      },
+      before,
+      after: graphState(),
+      rejection,
+    };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(result),
+    contentType: 'application/json',
+  });
+  expect(result.count).toBe(2);
+  expect(result.copied).toEqual({
+    type: 'EmptyImage',
+    position: [540, 320],
+    widgets: [32, 16, 1, 16711680],
+  });
+  expect(result.rejection).toContain('contains a SugarCube nested inside a Subgraph');
+  expect(
+    result.after,
+    'Refusing the copied definition must preserve both existing nodes and every registered subgraph',
+  ).toEqual(result.before);
+});
+
 test('editing a projected Cube field in masonry persists the change when the card remounts', async ({
   loaded: page,
 }) => {

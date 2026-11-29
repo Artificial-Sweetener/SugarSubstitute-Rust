@@ -341,10 +341,10 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "read(field, 'advanced'); const {hidden: notShown} = field;\n"
         "Object.getOwnPropertyDescriptor(field, 'disabled');\n"
         "const button = {hidden: false, disabled: false}; read(button, 'hidden');\n"
-        "interface ComfyNode { pos?: number[]; size?: number[]; setSize?(v: number[]): void }\n"
-        "read(wrapper, 'pos'); const {size: nativeSize} = wrapper;\n"
-        "Object.getOwnPropertyDescriptor(wrapper, 'setSize');\n"
-        "const documentNode = {pos: [1, 2], size: [3, 4]}; read(documentNode, 'pos');\n"
+        "interface ComfyNode { _collapsed_width?: number; pos?: number[]; size?: number[]; setSize?(v: number[]): void }\n"
+        "read(wrapper, 'pos'); const {size: nativeSize, _collapsed_width: cached} = wrapper;\n"
+        "Object.getOwnPropertyDescriptor(wrapper, 'setSize'); read(wrapper, '_collapsed_width');\n"
+        "const documentNode = {pos: [1, 2], size: [3, 4], _collapsed_width: 12}; read(documentNode, 'pos'); documentNode._collapsed_width;\n"
         "interface PanelNode extends Wrapper {pos: number[]; size: number[]}\n"
         "declare const panelNode: PanelNode; read(panelNode, 'pos'); panelNode.size;\n"
         "interface ComfyWidget {last_value?: unknown}\n"
@@ -519,9 +519,12 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
     assert {
         (item["line"], item["kind"], item["assumption"])
         for item in json.loads(result)
-        if item["kind"] in {"host node position", "host node size"}
+        if item["kind"]
+        in {"host node position", "host node size", "host collapsed layout width"}
     } == {
         (76, "host node position", "pos"),
+        (76, "host collapsed layout width", "_collapsed_width"),
+        (77, "host collapsed layout width", "_collapsed_width"),
         (76, "host node size", "size"),
         (77, "host node size", "setSize"),
         (80, "host node position", "pos"),
@@ -1127,7 +1130,7 @@ def test_native_theme_properties_cannot_be_reintroduced_in_standalone_styles_or_
 ) -> None:
     monkeypatch.setattr(inventory, "ROOT", tmp_path)
     (tmp_path / "panel.css").write_text(
-        "span {color: var(\n --fg-color, var(--sugarcubes-fallback)); --interface-stroke: red; --sp-local:var(--sugarprompt-content-inset)}"
+        "span {color: var(\n --fg-color, var(--sugarcubes-fallback)); --interface-stroke: red; --sp-local:var(--sugarprompt-content-inset); top:var(--sugarcube-boundary-position)}"
     )
     (tmp_path / "panel.html").write_text(
         '<script>style.getPropertyValue("--fg-color")</script>'
@@ -1136,7 +1139,12 @@ def test_native_theme_properties_cannot_be_reintroduced_in_standalone_styles_or_
         t.assumption
         for t in inventory.native_edges("panel.css")
         if t.kind == "product CSS custom property"
-    } == {"--sugarcubes-fallback", "--sp-local", "--sugarprompt-content-inset"}
+    } == {
+        "--sugarcubes-fallback",
+        "--sp-local",
+        "--sugarprompt-content-inset",
+        "--sugarcube-boundary-position",
+    }
     contacts = [
         touch
         for path in ("panel.css", "panel.html")
@@ -1836,7 +1844,7 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         "const actual=requireRecord(app.canvas, 'Comfy canvas'); actual.openSubgraph;\n"
         "port.openSubgraph({},{});\n"
         "const {selectedItems:items}=renamed; Reflect.get(actual,'getCanvasMenuOptions');\n"
-        "const method='getNodeMenuOptions'; renamed[method];\n"
+        "const method='getNodeMenuOptions'; renamed[method]; Reflect.get(actual,'_deserializeItems');\n"
         "const product={selectedItems:[],getCanvasMenuOptions(){}}; product.selectedItems; product.getCanvasMenuOptions();\n"
     )
     rows = json.loads(
@@ -1866,11 +1874,17 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
     assert {
         (row["line"], row["kind"], row["assumption"])
         for row in rows
-        if row["kind"] in {"host canvas selection", "host canvas final menu"}
+        if row["kind"]
+        in {
+            "host canvas selection",
+            "host canvas final menu",
+            "host clipboard deserializer",
+        }
     } == {
         (13, "host canvas selection", "selectedItems"),
         (13, "host canvas final menu", "getCanvasMenuOptions"),
         (14, "host canvas final menu", "getNodeMenuOptions"),
+        (14, "host clipboard deserializer", "_deserializeItems"),
     }
 
 

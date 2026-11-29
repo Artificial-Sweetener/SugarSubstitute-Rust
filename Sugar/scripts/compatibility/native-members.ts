@@ -33,6 +33,7 @@ const settingOperations = new Set([
   'settingsValues',
 ]);
 const nodeGeometryFields = new Set([
+  '_collapsed_width',
   'pos',
   'setPos',
   'size',
@@ -418,8 +419,10 @@ export function nativeMemberKind(
       continue;
     }
     if (nodeGeometryFields.has(name)) {
-      if ([...declarations].some((owner) => nativeGraphNodeTypes.has(owner)))
+      if ([...declarations].some((owner) => nativeGraphNodeTypes.has(owner))) {
+        if (name === '_collapsed_width') return 'host collapsed layout width';
         return name === 'pos' || name === 'setPos' ? 'host node position' : 'host node size';
+      }
       continue;
     }
     if (widgetPresentationFlags.has(name)) {

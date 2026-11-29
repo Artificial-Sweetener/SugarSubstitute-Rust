@@ -144,9 +144,6 @@
   "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts": {
     "typed host member ComfyOutput.name": 1
   },
-  "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": {
-    "host adapter member canvas._deserializeItems": 4
-  },
   "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": {
     "host adapter member graph.add": 1,
     "host adapter member graph.remove": 1,
@@ -267,13 +264,14 @@
   "frontend/comfyui/ui/graph/AliasAllocator.ts": {
     "typed host member ComfyGroup.__sugarcubes_imported": 1
   },
+  "frontend/comfyui/ui/graph/Bounds.ts": {
+    "typed host member ComfyNode.flags": 2
+  },
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": {
     "typed host member ComfyNode.graph": 1
   },
   "frontend/comfyui/ui/graph/CubeBounds.ts": {
-    "typed host member ComfyGroup.properties": 5,
-    "typed host member ComfyNode._collapsed_width": 1,
-    "typed host member ComfyNode.flags": 2
+    "typed host member ComfyGroup.properties": 5
   },
   "frontend/comfyui/ui/graph/CubeMarkers.ts": {
     "typed host member ComfyNode.properties": 10
@@ -390,10 +388,6 @@
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/MasonryInputHost.ts": {
     "typed host member ComfyNode.flags": 1
-  },
-  "frontend/comfyui/ui/layout/CubeContainmentService.ts": {
-    "typed host member ComfyNode._collapsed_width": 1,
-    "typed host member ComfyNode.flags": 2
   },
   "frontend/comfyui/ui/layout/CubeLayoutService.ts": {
     "typed host member ComfyApplication.graph": 1

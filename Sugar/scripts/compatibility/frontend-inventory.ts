@@ -21,7 +21,7 @@ import {
 } from './native-storage-access.js';
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
-import { nativeCanvasInteraction } from './native-canvas-selection.js';
+import { nativeCanvasInteraction } from './native-canvas-members.js';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
 import { editorGraphComparison } from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';

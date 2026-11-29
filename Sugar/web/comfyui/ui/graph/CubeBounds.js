@@ -16,9 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeBounds.js`.
  */
-import { comfyNodePosition } from './ComfyNodePosition.js';
-import { comfyNodeSize } from './ComfyNodeSize.js';
-import { readGroupBounds, readNodeBounds, writeGroupBounds } from './Bounds.js';
+import { readGroupBounds, readNodeBounds, readNodeLayoutRect, writeGroupBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
 /**
  * Expose the cube instance padding constant.
@@ -44,56 +42,6 @@ export const CUBE_INSTANCE_AUTO_MIN_MARGINS = Object.freeze({
 const LEGACY_CUBE_INSTANCE_PADDING = Object.freeze({ x: 12, y: 12, top_extra: 12 });
 function isFiniteNumber(value) {
     return Number.isFinite(Number(value));
-}
-function isCollapsedNode(node) {
-    return isRecord(node?.flags) && node.flags.collapsed === true;
-}
-function readLiteGraphNumber(name, fallback) {
-    const host = typeof LiteGraph !== 'undefined' ? LiteGraph : null;
-    const value = Number(host?.[name]);
-    return Number.isFinite(value) ? value : fallback;
-}
-function readNodeLayoutBounds(node) {
-    if (!node) {
-        return null;
-    }
-    const pos = node == null ? undefined : comfyNodePosition(node);
-    const size = node == null ? undefined : comfyNodeSize(node);
-    const posReadable = (Array.isArray(pos) || ArrayBuffer.isView(pos)) && (pos?.length || 0) >= 2;
-    const sizeReadable = (Array.isArray(size) || ArrayBuffer.isView(size)) && (size?.length || 0) >= 2;
-    if (isCollapsedNode(node) && posReadable) {
-        const x = Number(pos[0]);
-        const yPos = Number(pos[1]);
-        if (Number.isFinite(x) && Number.isFinite(yPos)) {
-            const measured = readNodeBounds(node);
-            const measuredW = Number(measured?.[2]);
-            const measuredH = Number(measured?.[3]);
-            const collapsedW = Number(node?._collapsed_width);
-            const sizeW = Number(size?.[0]);
-            const width = Number.isFinite(measuredW)
-                ? measuredW
-                : Number.isFinite(collapsedW)
-                    ? collapsedW
-                    : Number.isFinite(sizeW)
-                        ? sizeW
-                        : readLiteGraphNumber('NODE_COLLAPSED_WIDTH', 80);
-            const height = Number.isFinite(measuredH)
-                ? measuredH
-                : readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
-            const anchorY = readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
-            return [x, yPos - anchorY, width, height];
-        }
-    }
-    if (posReadable && sizeReadable) {
-        const x = Number(pos[0]);
-        const y = Number(pos[1]);
-        const w = Number(size[0]);
-        const h = Number(size[1]);
-        if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) {
-            return [x, y, w, h];
-        }
-    }
-    return readNodeBounds(node);
 }
 function isValidBounds(bounds) {
     return (isRecord(bounds) &&
@@ -179,11 +127,11 @@ export function computeInstanceBounds(nodes, markers) {
     let maxX = -Infinity;
     let maxY = -Infinity;
     for (const node of entries) {
-        const bounds = readNodeLayoutBounds(node);
+        const bounds = readNodeLayoutRect(node);
         if (!bounds) {
             continue;
         }
-        const [x, y, w, h] = bounds;
+        const { x, y, w, h } = bounds;
         minX = Math.min(minX, x);
         minY = Math.min(minY, y);
         maxX = Math.max(maxX, x + w);

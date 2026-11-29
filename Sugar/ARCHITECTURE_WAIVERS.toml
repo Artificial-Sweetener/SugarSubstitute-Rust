@@ -21,16 +21,6 @@ review_by = 2026-11-30
 max_lines = 510
 
 [[waiver]]
-id = "SC-WAIVER-009"
-kind = "structural"
-rule = "STRUCT003"
-path = "frontend/comfyui/ui/graph/CubeBounds.ts"
-owner = "SugarCubes graph geometry"
-justification = "The module is the cohesive pure geometry policy for canonical Cube bounds, margins, and containment."
-review_by = 2026-11-30
-max_lines = 560
-
-[[waiver]]
 id = "SC-WAIVER-011"
 kind = "structural"
 rule = "STRUCT003"

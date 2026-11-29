@@ -20,9 +20,94 @@
 import { comfyNodeSize } from './ComfyNodeSize.js';
 import { comfyNodePosition } from './ComfyNodePosition.js';
 import type { Bounds, RectBounds, Vec2 } from '../types/common.js';
-import type { ComfyGroup } from '../types/graph.js';
+import type { ComfyGroup, ComfyNode } from '../types/graph.js';
 import { coordinateOrZero } from './VectorUtils.js';
 import { isRecord } from '../types/common.js';
+
+/** The visible layout rectangle and its offset from the position serialized by LiteGraph. */
+export interface ComfyNodeLayoutRect extends RectBounds {
+  anchorX: number;
+  anchorY: number;
+}
+
+function isCollapsedNode(node: ComfyNode | null | undefined): boolean {
+  return isRecord(node?.flags) && node.flags.collapsed === true;
+}
+
+function readLiteGraphNumber(
+  name: 'NODE_COLLAPSED_WIDTH' | 'NODE_TITLE_HEIGHT',
+  fallback: number,
+): number {
+  const liteGraph = typeof LiteGraph !== 'undefined' ? LiteGraph : null;
+  const value = Number(liteGraph?.[name]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/** Accept native array and typed-array coordinates that contain the requested entries. */
+export function isNodeLayoutVector(
+  value: unknown,
+  minimumLength: number,
+): value is { readonly length: number; [index: number]: number } {
+  return (
+    (Array.isArray(value) || ArrayBuffer.isView(value)) &&
+    Number((value as { length?: unknown }).length) >= minimumLength
+  );
+}
+
+/** Resolve live layout and the position anchor used when moving a collapsed graph node. */
+export function readNodeLayoutRect(node: ComfyNode | null | undefined): ComfyNodeLayoutRect | null {
+  const pos = node == null ? undefined : comfyNodePosition(node);
+  const size = node == null ? undefined : comfyNodeSize(node);
+  const posReadable = isNodeLayoutVector(pos, 2);
+  const sizeReadable = isNodeLayoutVector(size, 2);
+  if (isCollapsedNode(node)) {
+    if (posReadable) {
+      const x = Number(pos[0]);
+      const yPos = Number(pos[1]);
+      if (Number.isFinite(x) && Number.isFinite(yPos)) {
+        const bounds = readNodeBounds(node);
+        const measuredW = Number(bounds?.[2]);
+        const measuredH = Number(bounds?.[3]);
+        const collapsedW = Number(node?._collapsed_width);
+        const sizeW = Number(size?.[0]);
+        const width = Number.isFinite(measuredW)
+          ? measuredW
+          : Number.isFinite(collapsedW)
+            ? collapsedW
+            : Number.isFinite(sizeW)
+              ? sizeW
+              : readLiteGraphNumber('NODE_COLLAPSED_WIDTH', 80);
+        const height = Number.isFinite(measuredH)
+          ? measuredH
+          : readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
+        const anchorY = readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
+        return {
+          x,
+          y: yPos - anchorY,
+          w: width,
+          h: height,
+          anchorX: 0,
+          anchorY,
+        };
+      }
+    }
+  }
+  if (posReadable && sizeReadable) {
+    const x = Number(pos[0]);
+    const y = Number(pos[1]);
+    const w = Number(size[0]);
+    const h = Number(size[1]);
+    if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) {
+      return { x, y, w, h, anchorX: 0, anchorY: 0 };
+    }
+  }
+  const bounds = readNodeBounds(node);
+  if (!bounds) {
+    return null;
+  }
+  const [x, y, w, h] = bounds;
+  return { x, y, w, h, anchorX: 0, anchorY: 0 };
+}
 
 function isNumericSequence(value: unknown, minimumLength: number): value is ArrayLike<number> {
   if (Array.isArray(value)) {

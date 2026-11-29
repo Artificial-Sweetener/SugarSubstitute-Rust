@@ -581,3 +581,79 @@ test('modal backdrop panning moves the native viewport by the drag distance at i
     3,
   );
 });
+
+test('collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers', async ({
+  loaded: page,
+}) => {
+  await page.evaluate(async (workflow) => {
+    const { app } = await import('/scripts/app.js');
+    await (app as unknown as { loadGraphData(data: unknown): Promise<void> }).loadGraphData(
+      workflow,
+    );
+  }, LINKED_IMAGES_WORKFLOW);
+  const card = page.locator('.lg-node[data-node-id="1"]');
+  for (const vue of [true, false, true]) {
+    await setting(page, 'Comfy.VueNodes.Enabled', vue);
+    if (vue) await expect(card).toBeVisible();
+    else await expect(card).toHaveCount(0);
+    const { expanded, collapsed, restored, titleHeight } = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const module = '/extensions/SugarCubes/comfyui/ui/graph/CubeBounds.js';
+      const {
+        computeInstanceBounds,
+      }: typeof import('../../../frontend/comfyui/ui/graph/CubeBounds.js') = await import(module);
+      type NativeNode = ComfyNode & {
+        pos: ArrayLike<number>;
+        size: ArrayLike<number>;
+        collapse(force?: boolean): void;
+        getBounding(): ArrayLike<number>;
+      };
+      const node = (app.graph as unknown as { getNodeById(id: number): NativeNode }).getNodeById(1);
+      const titleHeight = Number(LiteGraph.NODE_TITLE_HEIGHT);
+      const measure = () => ({
+        collapsed: node.flags?.collapsed === true,
+        vectorPosition: Array.isArray(node.pos) || ArrayBuffer.isView(node.pos),
+        vectorSize: Array.isArray(node.size) || ArrayBuffer.isView(node.size),
+        nativePosition: Array.from(node.pos),
+        nativeSize: Array.from(node.size),
+        nativeBounds: Array.from(node.getBounding()),
+        frame: computeInstanceBounds([node], []),
+      });
+      const expanded = measure();
+      node.collapse();
+      let collapsed;
+      try {
+        collapsed = measure();
+      } finally {
+        node.collapse();
+      }
+      return {
+        titleHeight: Number.isFinite(titleHeight) ? titleHeight : 30,
+        expanded,
+        collapsed,
+        restored: measure(),
+      };
+    });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ vue, expanded, collapsed, restored, titleHeight }),
+      contentType: 'application/json',
+    });
+    expect([expanded.collapsed, collapsed.collapsed, restored.collapsed]).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    for (const state of [expanded, collapsed]) {
+      const usePosition = state.vectorPosition && (state.collapsed || state.vectorSize);
+      const [x, y] = (usePosition ? state.nativePosition : state.nativeBounds) as [number, number];
+      const top = usePosition && state.collapsed ? y - titleHeight : y;
+      const [w, h] = (
+        usePosition && !state.collapsed ? state.nativeSize : state.nativeBounds.slice(2)
+      ) as [number, number];
+      expect(w).toBeGreaterThan(0);
+      expect(h).toBeGreaterThan(0);
+      expect(state.frame).toEqual({ minX: x, minY: top, maxX: x + w, maxY: top + h });
+    }
+    expect(restored.frame).toEqual(expanded.frame);
+  }
+});

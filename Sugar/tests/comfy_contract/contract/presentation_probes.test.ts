@@ -121,3 +121,34 @@ test('a projected prompt records generated paint values on its content, line and
     editor.remove();
   }
 });
+
+test('measures each native Cube port position on its own card and slot', async () => {
+  const root = document.createElement('div');
+  root.innerHTML = [1, 2]
+    .map(
+      (id) =>
+        `<div class="lg-node" data-node-id="${id}" data-sugarcube-node="true">
+      <i data-sugarcube-boundary-direction="input" data-sugarcube-boundary-index="0" style="--sugarcube-boundary-position:${id * 12}px"></i>
+      <i data-sugarcube-boundary-direction="output" data-sugarcube-boundary-index="1" style="--sugarcube-boundary-position:${id * 25}px"></i>
+    </div>`,
+    )
+    .join('');
+  document.body.append(root);
+  try {
+    const queries = await presentationQueries();
+    const property = '--sugarcube-boundary-position';
+    expect(queries.selectors).toContain(property);
+    expect(observePresentation(document.documentElement, queries)[property]).toEqual([
+      'node 1 input 0: 12px',
+      'node 1 output 1: 25px',
+      'node 2 input 0: 24px',
+      'node 2 output 1: 50px',
+    ]);
+    expect(observePresentation(root.firstElementChild!, queries)[property]).toEqual([
+      'node 1 input 0: 12px',
+      'node 1 output 1: 25px',
+    ]);
+  } finally {
+    root.remove();
+  }
+});

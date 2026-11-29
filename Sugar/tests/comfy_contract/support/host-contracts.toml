@@ -503,3 +503,24 @@ test = "selecting and clearing a native card changes the registered Cube authori
 owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts", "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts"]
 assumption = "Selecting an ordinary native card enables Create SugarCube from Selection beside Create Empty SugarCube. Clearing selection leaves only the empty-Cube action."
 repair = "Check the measured selected node IDs and menu labels. Compare the canvas selectedItems getter and iteration contract with the installed graph. Re-run the iterable, replaced-set and ordinary-subgraph fixtures before changing selection discovery."
+
+[[contract]]
+id = "native-clipboard-placement"
+test = "native paste adds an ordinary node and rejects a buried Cube before changing the workflow"
+owners = ["frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts", "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts", "frontend/comfyui/ui/cube/placement/CubeClipboardPlacementPreflight.ts"]
+assumption = "The installed paste operation places an ordinary EmptyImage with its original widget values at the requested graph position. A Cube buried inside a copied Subgraph must be rejected before native paste registers a definition or adds any nodes."
+repair = "Inspect the installed LGraphCanvas._deserializeItems receiver, parsed nodes and subgraphs, and position option. Compare the recorded workflow node and definition identities before and after rejection. The real clipboard wrapper must inspect the serialized payload before invoking the captured native method."
+
+[[contract]]
+id = "native-collapsed-layout"
+test = "collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers"
+owners = ["frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/layout/CubeContainmentService.ts"]
+assumption = "For native array vectors the expanded frame follows stored position and size. Native coordinate objects fall back to the measured bounding box including the title. Collapsing keeps the native x position and places the top a title height above the stored y. Expanding again restores the layout in each renderer."
+repair = "Compare measured visible bounds with the recorded native bounding box, position, size and title height for the failing renderer. Restore the historical priority of measured dimensions, cached collapsed width, stored width and LiteGraph defaults in the shared rectangle reader."
+
+[[contract]]
+id = "projected-cube-port-layout"
+test = "the imported Cube positions its input and output sockets on opposite edges after a renderer remount"
+owners = ["frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
+assumption = "The imported Invert Cube exposes its image input at the left edge and its image output at the right edge. Each slot uses its own measured CSS position, accepts pointer events and regains the same coordinates after switching renderers."
+repair = "Compare each slot direction, native index, computed top, resolved --sugarcube-boundary-position and measured edge offset before and after remount. Check the native slot row and attachment points before adjusting the Cube boundary host or its CSS."
