@@ -41,7 +41,7 @@ fn prepared() -> Result<(Box<ParentLifecycle>, WireHeader, WireHeader, usize, Le
             false,
         )
         .map_err(|e| e as Box<dyn Error>)?;
-    assert_eq!(budget.started, Moment::from_nanos(180_000_000_000));
+    assert_eq!(budget.started, Moment::from_nanos(165_000_000_000));
     Ok((parent, h, settlement, index, lease))
 }
 

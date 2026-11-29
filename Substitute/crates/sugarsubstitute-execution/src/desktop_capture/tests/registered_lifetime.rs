@@ -115,7 +115,7 @@ impl RegisteredOwner {
             return Err("Original cleanup not latched".into());
         };
         assert_eq!(budget.graceful_until.checked_duration_since(budget.started)?.as_secs(), 10);
-        assert_eq!(budget.settle_until.checked_duration_since(budget.started)?.as_secs(), 15);
+        assert_eq!(budget.settle_until.checked_duration_since(budget.started)?.as_secs(), 30);
         self.active.progress(&self.core, budget.started, true);
         assert!(self.active.completed());
         assert_eq!(

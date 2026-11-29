@@ -82,7 +82,7 @@ fn actual_provider_scope_cancel_vetoes_capture_issue_and_keeps_custody_until_che
         return Err("Original scope cleanup did not latch".into());
     };
     assert_eq!(budget.graceful_until, Moment::from_nanos(10_000_000_000));
-    assert_eq!(budget.settle_until, Moment::from_nanos(15_000_000_000));
+    assert_eq!(budget.settle_until, Moment::from_nanos(30_000_000_000));
     boundary.settle()?;
     let (completion, causes) = completion(&rig, &mut job)?;
     assert!(matches!(completion.outcome, JobOutcome::Cancelled));
@@ -146,7 +146,7 @@ fn actual_provider_original_attach_equality_expires_without_issue_or_budget_rene
         return Err("Original timeout cleanup was not latched".into());
     };
     assert_eq!(budget.graceful_until, Moment::from_nanos(70_000_000_000));
-    assert_eq!(budget.settle_until, Moment::from_nanos(75_000_000_000));
+    assert_eq!(budget.settle_until, Moment::from_nanos(90_000_000_000));
     boundary.settle()?;
     let (completion, causes) = completion(&rig, &mut job)?;
     assert!(matches!(completion.outcome, JobOutcome::TimedOut));

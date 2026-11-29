@@ -81,6 +81,7 @@ pub(super) fn retained_record(until: Moment) -> Result<RetainedRecord> {
                 Some(until),
             )),
             restart: restart::RestartState::new(),
+            family_stop: None,
         }),
         _storage: crate::production::coordinator_backend::tests::storage_tests::claim(size_of::<
             Record,
@@ -195,7 +196,7 @@ fn activity_arming_selects_unchanged_total_after_due_grace_without_renewing_or_m
     assert_eq!(activation.next_wake, anchor.checked_add(Duration::from_secs(10)));
     clock.0.store(moment(30).as_nanos(), Ordering::Release);
     activation.arm_next_wake(&client, anchor)?;
-    assert_eq!(activation.next_wake, anchor.checked_add(Duration::from_secs(5)));
+    assert_eq!(activation.next_wake, anchor.checked_add(Duration::from_secs(20)));
     assert_eq!(
         activation
             .backend
@@ -207,7 +208,7 @@ fn activity_arming_selects_unchanged_total_after_due_grace_without_renewing_or_m
         before
     );
     // The due owner still owes its finite force turn; selection alone changes no actor state.
-    clock.0.store(moment(35).as_nanos(), Ordering::Release);
+    clock.0.store(moment(50).as_nanos(), Ordering::Release);
     activation.arm_next_wake(&client, anchor)?;
     assert_eq!(activation.next_wake, None);
     assert_eq!(

@@ -110,11 +110,11 @@ fn first_private_cleanup_deadlines_do_not_renew_and_expiry_retains_partial_nativ
             .get(&session.control.shared.job_id)
             .and_then(|record| record.native_deadlines)
             .is_some_and(
-                |slots| slots.handshake_deadline() == Some(Moment::from_nanos(15_000_000_000))
+                |slots| slots.handshake_deadline() == Some(Moment::from_nanos(30_000_000_000))
             )
     );
-    rig.clock.advance(5_000_000_000);
-    active.progress(&core, Moment::from_nanos(15_000_000_000), true);
+    rig.clock.advance(20_000_000_000);
+    active.progress(&core, Moment::from_nanos(30_000_000_000), true);
     assert!(
         lock(&core.state)
             .jobs
@@ -138,11 +138,11 @@ fn first_private_cleanup_deadlines_do_not_renew_and_expiry_retains_partial_nativ
         failures.push(error);
     }
     session.control.close();
-    active.progress(&core, Moment::from_nanos(15_000_000_000), true);
+    active.progress(&core, Moment::from_nanos(30_000_000_000), true);
     assert!(!active.completed());
     assert_eq!(boundary.drops.load(Ordering::Acquire), 0);
     drop(release);
-    active.progress(&core, Moment::from_nanos(15_000_000_000), true);
+    active.progress(&core, Moment::from_nanos(30_000_000_000), true);
     assert!(active.completed());
     let completion = session.completion.try_take_completion().ok_or("Actual terminal missing")?;
     assert!(

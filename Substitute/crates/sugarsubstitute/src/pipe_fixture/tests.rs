@@ -164,17 +164,17 @@ fn negative_disconnect_is_exact_native_stage_code_without_fatal_facts() {
 }
 
 #[test]
-fn stop_uses_canonical_ten_fifteen_budget_once_and_late_cleanup_is_not_success() -> Result<()> {
+fn stop_uses_canonical_budget_once_and_late_cleanup_is_not_success() -> Result<()> {
     let native = anchor();
     let mut stop = evidence::Stop::new(ShutdownId::new(1)?, Moment::from_nanos(0), native)?;
     assert_eq!(stop.next_deadline(), native.checked_add(Duration::from_secs(10)));
     assert_eq!(stop.due(Moment::from_nanos(9_999_999_999), false), (false, false));
     assert_eq!(stop.due(Moment::from_nanos(10_000_000_000), false), (true, false));
-    assert_eq!(stop.next_deadline(), native.checked_add(Duration::from_secs(15)));
-    assert_eq!(stop.due(Moment::from_nanos(15_000_000_000), false), (true, true));
-    assert_eq!(stop.due(Moment::from_nanos(20_000_000_000), true), (false, false));
+    assert_eq!(stop.next_deadline(), native.checked_add(Duration::from_secs(30)));
+    assert_eq!(stop.due(Moment::from_nanos(30_000_000_000), false), (true, true));
+    assert_eq!(stop.due(Moment::from_nanos(35_000_000_000), true), (false, false));
     assert_eq!(stop.next_deadline(), None);
-    assert_eq!(stop.budget.settle_until.as_nanos(), 15_000_000_000);
+    assert_eq!(stop.budget.settle_until.as_nanos(), 30_000_000_000);
     Ok(())
 }
 

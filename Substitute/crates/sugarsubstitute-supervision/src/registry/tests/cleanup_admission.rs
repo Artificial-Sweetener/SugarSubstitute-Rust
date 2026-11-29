@@ -48,10 +48,10 @@ fn dependent_cleanup_phase_preserves_total_and_does_not_force_early() -> TestRes
     let original = ShutdownBudget::new(Moment::from_nanos(0))?;
     let budget = ShutdownBudget { graceful_until: Moment::from_nanos(12_000_000_000), ..original };
     let mut extended = budget;
-    extended.settle_until = Moment::from_nanos(16_000_000_000);
+    extended.settle_until = Moment::from_nanos(31_000_000_000);
     assert!(h.registry.begin_stop(ticket.process(), ShutdownId::new(1)?, extended).is_err());
     let mut reversed = budget;
-    reversed.graceful_until = Moment::from_nanos(16_000_000_000);
+    reversed.graceful_until = Moment::from_nanos(31_000_000_000);
     assert!(h.registry.begin_stop(ticket.process(), ShutdownId::new(1)?, reversed).is_err());
     h.registry.begin_stop(ticket.process(), ShutdownId::new(1)?, budget)?;
     assert!(h.registry.begin_stop(ticket.process(), ShutdownId::new(1)?, original).is_err());

@@ -24,12 +24,12 @@ fn first_private_budget_expiry_is_reported_once_without_renewal() -> Result<(), 
     );
     assert_eq!(
         cleanup.deadline(Moment::from_nanos(10_000_000_007), true),
-        Some(Moment::from_nanos(15_000_000_007))
+        Some(Moment::from_nanos(30_000_000_007))
     );
-    assert!(cleanup.take_expiry(Moment::from_nanos(15_000_000_007), true));
-    assert!(!cleanup.take_expiry(Moment::from_nanos(30_000_000_007), true));
-    cleanup.begin(false, Moment::from_nanos(30_000_000_007), true)?;
-    assert_eq!(cleanup.deadline(Moment::from_nanos(30_000_000_007), true), None);
+    assert!(cleanup.take_expiry(Moment::from_nanos(30_000_000_007), true));
+    assert!(!cleanup.take_expiry(Moment::from_nanos(60_000_000_007), true));
+    cleanup.begin(false, Moment::from_nanos(60_000_000_007), true)?;
+    assert_eq!(cleanup.deadline(Moment::from_nanos(60_000_000_007), true), None);
     Ok(())
 }
 #[test]

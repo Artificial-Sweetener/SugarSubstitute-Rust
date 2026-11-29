@@ -80,9 +80,9 @@ fn late_grant_cancellation_intention_waits_native_retirement_and_its_exact_check
 -> Result<()> {
     let (mut parent, h, lease) = unwritten_grant()?;
     complete_acquisition_write(parent.acquisition.as_mut().ok_or("Missing")?, h)?;
-    let until = Moment::from_nanos(20_000_000_000);
+    let until = Moment::from_nanos(35_000_000_000);
     let cleanup =
-        WireHeader { request: Some(RequestId::new(4)?), deadline_qpc: 20_000_000_000, ..h };
+        WireHeader { request: Some(RequestId::new(4)?), deadline_qpc: 35_000_000_000, ..h };
     let (index, _) = parent.requests.admit(cleanup, b"original cleanup intention")?;
     parent
         .prepare_attempt_cleanup(

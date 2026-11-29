@@ -123,7 +123,7 @@ fn cancelled_actual_success_exposes_first_shutdown_and_actual_cleanup_deadlines(
     h.campaign.cancel(ShutdownBudget::new(h.now())?);
     h.campaign.cancel(ShutdownBudget::new(Moment::from_nanos(40_000_000_000))?);
     assert!(!h.campaign.settled());
-    assert_eq!(h.campaign.next_deadline(), Some(Moment::from_nanos(16_000_000_000)));
+    assert_eq!(h.campaign.next_deadline(), Some(Moment::from_nanos(31_000_000_000)));
     h.submit_close(Moment::from_nanos(5_000_000_000))?;
     assert_eq!(h.campaign.next_deadline(), Some(Moment::from_nanos(5_000_000_000)));
     assert_eq!(h.campaign.consume(&empty_batch(), h.now())?, CampaignStep::Waiting);

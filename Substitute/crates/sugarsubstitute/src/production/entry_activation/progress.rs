@@ -109,17 +109,7 @@ impl ProductionActivation {
             }))
             // A closing window family is forced at its grace and, at coordinator close, handed to
             // the custody helper on time even when nothing else wakes: its pipe may be gone.
-            .chain(self.records.iter().flatten().flat_map(|held| {
-                let record = &held.record;
-                let closing_family = !record.closed
-                    && record.retired.is_none()
-                    && record.start.as_ref().is_some_and(|start| start.ticket.is_some());
-                record
-                    .parent
-                    .iter()
-                    .filter(move |_| closing_family)
-                    .flat_map(|parent| parent.family_deadlines())
-            }))
+            .chain(self.records.iter().flatten().flat_map(|held| held.record.family_deadlines()))
             .chain(self.recovery_pending.iter().flat_map(|pending| pending.deadlines()))
             .chain(self.incidents.reporting.deadlines())
             .chain(self.incidents.recovery_deadline())

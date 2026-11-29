@@ -171,7 +171,7 @@ fn whole_close_intent_waits_for_actual_registration_but_not_capture_clock_measur
         request: Some(RequestId::new(1)?),
         deadline_qpc: 300,
     };
-    let control_until = Moment::from_nanos(30_000_000_000);
+    let control_until = Moment::from_nanos(45_000_000_000);
     state.pending = Some(Pending {
         header,
         original: control_until,

@@ -21,26 +21,35 @@ impl CaptureCleanupCounterBudget {
     fn from_total(
         total: sugarsubstitute_contracts::execution::CounterDeadline,
     ) -> Result<Self, NativeObservationError> {
+        use sugarsubstitute_contracts::lifecycle::ShutdownBudget;
         let frequency = total.frequency();
-        let fifteen = frequency.checked_mul(15).ok_or_else(counter_overflow)?;
-        let ten = frequency.checked_mul(10).ok_or_else(counter_overflow)?;
+        let whole = frequency
+            .checked_mul(
+                i64::try_from(ShutdownBudget::TOTAL.as_secs()).map_err(|_| counter_overflow())?,
+            )
+            .ok_or_else(counter_overflow)?;
+        let grace = frequency
+            .checked_mul(
+                i64::try_from(ShutdownBudget::GRACE.as_secs()).map_err(|_| counter_overflow())?,
+            )
+            .ok_or_else(counter_overflow)?;
         let started = total
             .ticks()
-            .checked_sub(fifteen)
+            .checked_sub(whole)
             .filter(|value| *value > 0)
             .ok_or_else(counter_overflow)?;
-        let graceful = started.checked_add(ten).ok_or_else(counter_overflow)?;
+        let graceful = started.checked_add(grace).ok_or_else(counter_overflow)?;
         Ok(Self { started, graceful, total: total.ticks(), frequency })
     }
     /// Return conservative original native start ticks, never a new clock observation.
     pub const fn started_counter(self) -> i64 {
         self.started
     }
-    /// Return the exact native ten-second graceful deadline.
+    /// Return the exact native graceful deadline.
     pub const fn graceful_counter(self) -> i64 {
         self.graceful
     }
-    /// Return the exact native fifteen-second total deadline.
+    /// Return the exact native total deadline.
     pub const fn total_counter(self) -> i64 {
         self.total
     }

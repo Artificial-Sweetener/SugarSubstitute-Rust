@@ -319,7 +319,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/capture_attach/control.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:f71f7d3bf21669dc0fbe4b06b5f09a05b823474928b826eae6f895dee1adad26"
+source_sha256 = "sha256:285e213cbed3bd601c9a213b9c94fc1da7a04cfc84821d071c77b256a37f043e"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Retain one actual cleanup transaction through sampling, delivery and native retirement. This receiver does not inspect filesystem state."
@@ -328,7 +328,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/capture_attach/issue_tests.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:7670ba8b74cde76bb3d8bdbf0e9e6f117e4bbdc09c9d01fae1e590e5ae9e25ca"
+source_sha256 = "sha256:e9963bda5a4712587984f22639b46babaccaeb5c114103a24e9780daa1c06396"
 capabilities = ["method metadata"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Reenter actual capture controls from external clock observations without mutex contention gates. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -467,7 +467,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/desktop_capture/tests/registered.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:0fb5a2b13450f18fe9c32f984ed487ce505473462bd3c80df94b768fd7c5be57"
+source_sha256 = "sha256:ec8823ea98f643ef9fc5217849183350f90b009d5cece513cb8625929c4c61de"
 capabilities = ["method metadata"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Drive actual successful registration, temporary settlement and permanent charge transfer. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -475,7 +475,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Dri
 [[records]]
 path = "crates/sugarsubstitute-execution/src/desktop_capture/tests/registered_lifetime.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:895f730847563e2ed177a40c5902ac1be01239105a78740e9565a3a6a74e7304"
+source_sha256 = "sha256:30cedd2d647a0d405f734ad03ed04eb64a0f5e506d30fce6596c78f2f6bdf6a8"
 capabilities = ["method metadata"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Exercise finite registration and persistent custody through the actual admitted worker. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

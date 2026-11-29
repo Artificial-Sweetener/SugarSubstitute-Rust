@@ -157,15 +157,15 @@ fn a_worker_that_never_returns_cannot_keep_the_launcher_from_exiting() -> Result
     let hold = stuck(&mut launcher)?;
     launcher.request_shutdown()?;
     assert!(!launcher.poll_shutdown()?);
-    clock.0.store(seconds(16), Ordering::SeqCst);
+    clock.0.store(seconds(31), Ordering::SeqCst);
     assert!(launcher.poll_shutdown().is_err(), "the cleanup cutoff is reported once");
     assert!(launcher.cutoff_reported);
     let wake_at = launcher.next_deadline();
     assert!(wake_at.is_some(), "the exit grace wakes the pump without a completion");
-    clock.0.store(seconds(21) - 1, Ordering::SeqCst);
+    clock.0.store(seconds(36) - 1, Ordering::SeqCst);
     assert!(!launcher.poll_shutdown()?);
     assert_eq!(launcher.next_deadline(), wake_at, "the exit moment never renews");
-    clock.0.store(seconds(21), Ordering::SeqCst);
+    clock.0.store(seconds(36), Ordering::SeqCst);
     assert!(launcher.poll_shutdown()?, "the pump can exit");
     assert!(launcher.abandoned);
     assert!(launcher.next_deadline().is_none());

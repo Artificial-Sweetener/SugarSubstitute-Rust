@@ -105,7 +105,7 @@ fn scope_cancel_returns_requested_while_original_sampling_retains_pin_and_deadli
         return Err("Actual timer registration did not retain original sampled budget".into());
     };
     assert_eq!(original.graceful_until, Moment::from_nanos(3_610_000_000_000));
-    assert_eq!(original.settle_until, Moment::from_nanos(3_615_000_000_000));
+    assert_eq!(original.settle_until, Moment::from_nanos(3_630_000_000_000));
     assert!(matches!(
         completion(&client, &wake, &mut cancellation)?.outcome,
         JobOutcome::Success(())

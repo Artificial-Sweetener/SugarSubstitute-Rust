@@ -22,7 +22,7 @@ fn fixed_record_normal_retry_narrows_without_renewal_or_authority_transfer() -> 
         let deadline = match phase {
             1 => 100,
             3 => 95,
-            6 => 16_000_000_000,
+            6 => 31_000_000_000,
             9 => 91,
             _ => 90,
         };

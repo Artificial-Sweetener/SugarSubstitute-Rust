@@ -8,7 +8,7 @@ use boundary::{Event, Fixture};
 #[path = "sequence/profile.rs"]
 mod profile;
 /// Dependents that never settle cannot hold the helper past the final exchange bound,
-/// one second before the original fifteen-second total.
+/// one second before the original fixed total.
 #[test]
 fn missing_profile_receipt_cannot_veto_helper_force_at_the_final_exchange_bound() -> TestResult {
     let mut fixture = Fixture::new(None)?;
@@ -16,14 +16,14 @@ fn missing_profile_receipt_cannot_veto_helper_force_at_the_final_exchange_bound(
     let mut owner = Retirement::default();
     owner.advance(budget, true, false, budget.started, key()?, &mut fixture.port)?;
     assert_eq!(fixture.port.events, vec![Event::Observe]);
-    fixture.clock.set(Moment::from_nanos(13_999_000_000));
+    fixture.clock.set(Moment::from_nanos(28_999_000_000));
     owner.advance(budget, true, false, fixture.client.now()?, key()?, &mut fixture.port)?;
     assert_eq!(fixture.port.events, vec![Event::Observe, Event::Observe]);
     assert_eq!(
         owner.deadlines().into_iter().flatten().min(),
-        Some(Moment::from_nanos(14_000_000_000))
+        Some(Moment::from_nanos(29_000_000_000))
     );
-    fixture.clock.set(Moment::from_nanos(14_000_000_000));
+    fixture.clock.set(Moment::from_nanos(29_000_000_000));
     owner.advance(budget, true, false, fixture.client.now()?, key()?, &mut fixture.port)?;
     assert_eq!(
         fixture.port.events,
@@ -31,7 +31,7 @@ fn missing_profile_receipt_cannot_veto_helper_force_at_the_final_exchange_bound(
     );
     assert_eq!(
         fixture.port.original,
-        Some(ShutdownBudget { graceful_until: Moment::from_nanos(14_000_000_000), ..budget })
+        Some(ShutdownBudget { graceful_until: Moment::from_nanos(29_000_000_000), ..budget })
     );
     assert!(!owner.finish_received && !owner.settled && !owner.pipe_closed);
     Ok(())
@@ -59,7 +59,7 @@ fn slow_dependent_settlement_still_receives_finish_before_the_bound() -> TestRes
     assert!(owner.finish_received);
     assert_eq!(
         fixture.port.original,
-        Some(ShutdownBudget { graceful_until: Moment::from_nanos(14_000_000_000), ..budget })
+        Some(ShutdownBudget { graceful_until: Moment::from_nanos(14_500_000_000), ..budget })
     );
     Ok(())
 }
@@ -141,7 +141,7 @@ fn backend_force_waits_for_release_before_the_first_finish_exchange() -> TestRes
     assert_eq!(fixture.port.events, vec![Event::Observe]);
     assert_eq!(
         owner.deadlines().into_iter().flatten().min(),
-        Some(Moment::from_nanos(14_000_000_000))
+        Some(Moment::from_nanos(29_000_000_000))
     );
     fixture.clock.set(Moment::from_nanos(10_100_000_000));
     fixture.port.finished = true;

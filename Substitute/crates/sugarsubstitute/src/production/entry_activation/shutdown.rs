@@ -158,18 +158,17 @@ impl ProductionActivation {
                 resources.authority.registry_mut().ok_or("Actual process registry missing")?;
             let actual = registry.snapshot(ticket.process())?;
             if !actual.settled {
+                let now = resources.client.now()?;
+                let family =
+                    super::record::fixed_family_stop(&mut record.family_stop, budget, now)?;
                 registry.begin_stop(
                     ticket.process(),
                     ShutdownId::new(record.run.instance.get())?,
-                    budget,
+                    family,
                 )?;
-                let now = resources.client.now()?;
                 if coordinator_closing
                     && actual.forced
-                    && record
-                        .parent
-                        .as_ref()
-                        .and_then(|parent| parent.family_handoff_at())
+                    && super::record::family_handoff_at(family)
                         .is_some_and(|handoff_at| now >= handoff_at)
                 {
                     if start.profile.custody_handoff_acknowledged() {

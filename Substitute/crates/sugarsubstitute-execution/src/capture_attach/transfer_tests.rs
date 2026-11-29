@@ -47,7 +47,7 @@ fn acknowledged_pin_survives_job_cancel_and_drop_while_untaken_pin_still_cleans_
         return Err("Original scope cleanup did not latch".into());
     };
     assert_eq!(budget.graceful_until, Moment::from_nanos(10_000_000_000));
-    assert_eq!(budget.settle_until, Moment::from_nanos(15_000_000_000));
+    assert_eq!(budget.settle_until, Moment::from_nanos(30_000_000_000));
     let mut retirement = pin.release();
     boundary.retiring.wait()?;
     assert!(retirement.try_take_report().is_none());

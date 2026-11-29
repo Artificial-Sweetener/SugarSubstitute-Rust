@@ -42,7 +42,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/child/retirement/tests.rs"
-source_sha256 = "sha256:9849961905d54a87587232cda37328cfde4e594d28faab4e63b9ad830b63eeaa"
+source_sha256 = "sha256:3545bc0e3b8e05a12283c4f8ee10f02b793d3d084af173d7cda6e6b168d07aeb"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Verify the real transaction queue and immutable cleanup budget without native authority fakes."
 

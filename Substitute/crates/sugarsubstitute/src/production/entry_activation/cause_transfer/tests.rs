@@ -67,6 +67,7 @@ fn record(generation: u64) -> Result<Record> {
         failed_family_adopted: false,
         pending_desktop_failure: None,
         restart: restart::RestartState::new(),
+        family_stop: None,
     })
 }
 #[test]

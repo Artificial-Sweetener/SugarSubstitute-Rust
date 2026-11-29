@@ -3,8 +3,6 @@
 //! Borrow the actual registered desktop's deliberate close request without settlement inference.
 use super::ParentLifecycle;
 pub(crate) use sugarsubstitute_application::supervision::DesktopCloseRequest;
-/// How long a force-terminated window family may keep exiting before the helper takes it.
-const FAMILY_HANDOFF_AFTER_FORCE: std::time::Duration = std::time::Duration::from_secs(1);
 
 impl ParentLifecycle {
     /// Constrain authenticated cleanup controls to the original role transaction without changing their header.
@@ -30,23 +28,6 @@ impl ParentLifecycle {
     /// This inert command argument neither renews the global deadline nor admits native cleanup.
     pub(crate) fn cleanup_budget(&self, global: super::ShutdownBudget) -> super::ShutdownBudget {
         self.cleanup.unwrap_or(global)
-    }
-    /// When a force-terminated window family that is still exiting goes to the custody
-    /// helper: one second after this role's force at `graceful_until`. A forced family
-    /// normally ends within milliseconds; one still running has disk I/O to drain.
-    pub(crate) fn family_handoff_at(&self) -> Option<sugarsubstitute_contracts::execution::Moment> {
-        self.cleanup
-            .and_then(|budget| budget.graceful_until.checked_add(FAMILY_HANDOFF_AFTER_FORCE).ok())
-    }
-    /// When this role's closing window family must be revisited: its force at `graceful_until`
-    /// and its hand-off. These hold after the parent's own handshake has ended, because a
-    /// window that finished its close can still fail to exit.
-    pub(crate) fn family_deadlines(
-        &self,
-    ) -> impl Iterator<Item = sugarsubstitute_contracts::execution::Moment> {
-        [self.cleanup.map(|budget| budget.graceful_until), self.family_handoff_at()]
-            .into_iter()
-            .flatten()
     }
     /// Keep the existing exact-repeat cleanup admission rule before any native operation.
     pub(super) fn validate_cleanup_budget(

@@ -42,26 +42,6 @@ fn authenticated_live_desktop_accepts_reactivation_until_close_begins() -> Resul
     assert!(!parent.accepts_reactivation());
     Ok(())
 }
-/// A window that finished its close handshake but never exits is still forced at grace, and
-/// handed to the custody helper one second later, from the role's own cleanup budget.
-#[test]
-fn closing_family_is_revisited_at_its_force_and_hand_off_from_the_role_budget() -> Result<()> {
-    let mut parent = actor()?;
-    assert_eq!(parent.family_deadlines().count(), 0, "no cleanup, nothing to revisit");
-    intent_at(&mut parent, CompletionIntent::Normal, Moment::from_nanos(1_000_000_000))?;
-    let budget = parent.cleanup.ok_or("Original close budget missing")?;
-    let deadlines: Vec<Moment> = parent.family_deadlines().collect();
-    assert_eq!(
-        deadlines,
-        [
-            budget.graceful_until,
-            budget.graceful_until.checked_add(std::time::Duration::from_secs(1))?
-        ]
-    );
-    assert_eq!(parent.family_handoff_at(), Some(deadlines[1]));
-    assert!(deadlines[1] < budget.settle_until, "the hand-off leaves time to close");
-    Ok(())
-}
 fn intent(parent: &mut ParentLifecycle, kind: CompletionIntent) -> Result<ProcessKey> {
     intent_at(parent, kind, Moment::from_nanos(1))
 }

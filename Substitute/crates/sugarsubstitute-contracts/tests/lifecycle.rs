@@ -22,7 +22,7 @@ fn one_shutdown_budget_uses_exact_grace_and_total_intervals_and_rejects_overflow
 -> Result<(), LifecycleRejection> {
     let budget = ShutdownBudget::new(Moment::from_nanos(7))?;
     assert_eq!(budget.graceful_until.as_nanos(), 10_000_000_007);
-    assert_eq!(budget.settle_until.as_nanos(), 15_000_000_007);
+    assert_eq!(budget.settle_until.as_nanos(), 30_000_000_007);
     assert_eq!(
         ShutdownBudget::new(Moment::from_nanos(u64::MAX)),
         Err(LifecycleRejection::InvalidClock)
