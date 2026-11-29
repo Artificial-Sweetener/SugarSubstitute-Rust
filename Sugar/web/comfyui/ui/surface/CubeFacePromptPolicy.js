@@ -16,7 +16,7 @@
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 import { comfyNodeType, comfyNodeClassType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
-import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyLinkTargetId, comfyLinkTargetSlot } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveGraphLink, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
@@ -95,7 +95,7 @@ function resolveDownstreamPromptRole(node) {
             const target = nodes.get(String(comfyLinkTargetId(link)));
             if (!target)
                 continue;
-            const input = target.inputs?.[numericSlot(link.target_slot)];
+            const input = target.inputs?.[numericSlot(comfyLinkTargetSlot(link))];
             const role = input ? roleForInput(input.name ?? input.label ?? '') : null;
             if (role) {
                 if (discovered && discovered !== role)

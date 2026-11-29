@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
-import { comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
@@ -63,7 +63,7 @@ export class ComfyCubePreviewCatalog {
         const effectiveLinks = indexEffectiveLinks(this.#host.getEffectiveLinks?.() ?? []);
         let frontier = [
             ...(links.outgoing.get(String(comfyNodeId(cube))) ?? [])
-                .filter((link) => readSlot(link.origin_slot) === outputSlot)
+                .filter((link) => readSlot(comfyLinkOriginSlot(link)) === outputSlot)
                 .map((link) => readNodeId(comfyLinkTargetId(link))),
             ...(effectiveLinks.get(String(comfyNodeId(cube))) ?? [])
                 .filter((link) => link.originSlot === outputSlot)

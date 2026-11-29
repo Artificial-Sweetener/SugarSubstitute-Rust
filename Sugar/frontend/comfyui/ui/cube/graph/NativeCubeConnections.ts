@@ -14,7 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
-import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
+import {
+  comfyLinkOriginId,
+  comfyLinkTargetId,
+  comfyLinkOriginSlot,
+  comfyLinkTargetSlot,
+} from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyLink, ComfyNode, GraphId } from '../../types/graph.js';
@@ -54,8 +59,8 @@ export function readNativeCubeConnection(
   return {
     source: requireEndpoint(graph.getNodeById(sourceId)),
     target: requireEndpoint(graph.getNodeById(targetId)),
-    sourceSlot: requireSlot(link.origin_slot),
-    targetSlot: requireSlot(link.target_slot),
+    sourceSlot: requireSlot(comfyLinkOriginSlot(link)),
+    targetSlot: requireSlot(comfyLinkTargetSlot(link)),
   };
 }
 
@@ -84,7 +89,7 @@ export function restoreNativeCubeConnections(
     if (
       current &&
       comfyLinkOriginId(current) === comfyNodeId(connection.source) &&
-      current.origin_slot === connection.sourceSlot
+      comfyLinkOriginSlot(current) === connection.sourceSlot
     )
       continue;
     connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
@@ -94,9 +99,9 @@ export function restoreNativeCubeConnections(
     if (
       !restored ||
       comfyLinkOriginId(restored) !== comfyNodeId(connection.source) ||
-      restored.origin_slot !== connection.sourceSlot ||
+      comfyLinkOriginSlot(restored) !== connection.sourceSlot ||
       comfyLinkTargetId(restored) !== comfyNodeId(connection.target) ||
-      restored.target_slot !== connection.targetSlot
+      comfyLinkTargetSlot(restored) !== connection.targetSlot
     )
       throw new Error('Native Cube connection could not be restored.');
   }

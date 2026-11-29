@@ -20,7 +20,12 @@
 import { comfyNodePosition } from './ComfyNodePosition.js';
 import { comfyNodeType } from './ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
-import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
+import {
+  comfyLinkOriginId,
+  comfyLinkTargetId,
+  comfyLinkOriginSlot,
+  comfyLinkTargetSlot,
+} from './ComfyLinkEndpoints.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
 import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
@@ -51,6 +56,12 @@ interface LinkSnapshot extends UnknownRecord {
   target: string;
   target_slot: unknown;
   type: string;
+}
+
+function compareSnapshotLinks(left: LinkSnapshot, right: LinkSnapshot): number {
+  const key = (link: LinkSnapshot) =>
+    `${link.origin}:${link.origin_slot}->${link.target}:${link.target_slot}`;
+  return key(left).localeCompare(key(right));
 }
 
 export interface GraphSnapshot extends UnknownRecord {
@@ -322,13 +333,8 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       type: '',
     });
   }
-  links.sort((a, b) => {
-    const keyA = `${a.origin}:${a.origin_slot}->${a.target}:${a.target_slot}`;
-    const keyB = `${b.origin}:${b.origin_slot}->${b.target}:${b.target_slot}`;
-    return keyA.localeCompare(keyB);
-  });
-  const payload = { nodes, links, group: null };
-  return payload;
+  links.sort(compareSnapshotLinks);
+  return { nodes, links, group: null };
 }
 
 function stripSugarcubesProperties(value: unknown): unknown {
@@ -414,7 +420,7 @@ function snapshotLinks(
     if (!idSet.has(originKey) || !idSet.has(targetKey)) {
       continue;
     }
-    const targetSlot = link.target_slot ?? 0;
+    const targetSlot = comfyLinkTargetSlot(link) ?? 0;
     let targetValue: unknown = targetSlot;
     if (useInputNames) {
       const node = nodeById?.get(targetKey);
@@ -424,17 +430,13 @@ function snapshotLinks(
     }
     entries.push({
       origin: idLookup?.get(originKey) || originKey,
-      origin_slot: link.origin_slot ?? 0,
+      origin_slot: comfyLinkOriginSlot(link) ?? 0,
       target: idLookup?.get(targetKey) || targetKey,
       target_slot: targetValue,
       type: '',
     });
   }
-  entries.sort((a, b) => {
-    const keyA = `${a.origin}:${a.origin_slot}->${a.target}:${a.target_slot}`;
-    const keyB = `${b.origin}:${b.origin_slot}->${b.target}:${b.target_slot}`;
-    return keyA.localeCompare(keyB);
-  });
+  entries.sort(compareSnapshotLinks);
   return entries;
 }
 
@@ -553,6 +555,5 @@ export function snapshotInstance(
     }
   }
   const links = snapshotLinks(graph, ids, symbolLookup, options.useInputNames, nodeById);
-  const payload = { nodes, links, group: groupSnapshot || null };
-  return payload;
+  return { nodes, links, group: groupSnapshot || null };
 }

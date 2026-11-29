@@ -16,7 +16,12 @@
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
 import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
-import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
+import {
+  comfyLinkOriginId,
+  comfyLinkTargetId,
+  comfyLinkOriginSlot,
+  comfyLinkTargetSlot,
+} from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import {
   hasNativeNodeSubgraph,
@@ -151,8 +156,9 @@ export class NativeSubgraphBoundaryResolver {
     nextVisited.add(node);
     const resolved = resolveSubgraphOutput(node, slot);
     const outputNode = resolved?.outputNode;
+    const outputLink = resolved?.link;
     const outputSlot = readLinkSlot(
-      resolved?.link?.origin_slot,
+      outputLink == null ? undefined : comfyLinkOriginSlot(outputLink),
       outputNode?.outputs,
       resolved?.output,
     );
@@ -196,7 +202,12 @@ export class NativeSubgraphBoundaryResolver {
     const targets: ResolvedNativeInput[] = [];
     for (const resolved of resolveSubgraphInputs(node, slot)) {
       const inputNode = resolved.inputNode;
-      const inputSlot = readLinkSlot(resolved.link?.target_slot, inputNode?.inputs, resolved.input);
+      const inputLink = resolved.link;
+      const inputSlot = readLinkSlot(
+        inputLink == null ? undefined : comfyLinkTargetSlot(inputLink),
+        inputNode?.inputs,
+        resolved.input,
+      );
       if (!inputNode || inputSlot < 0 || !hasComfyNodeId(inputNode)) continue;
       targets.push(
         ...this.#resolveInputTargets(
@@ -246,8 +257,8 @@ function resolveConnection(
   if (!link) return null;
   const inputNode = readGraphNode(graph, comfyLinkTargetId(link));
   const outputNode = readGraphNode(graph, comfyLinkOriginId(link));
-  const inputSlot = Number(link.target_slot);
-  const outputSlot = Number(link.origin_slot);
+  const inputSlot = Number(comfyLinkTargetSlot(link));
+  const outputSlot = Number(comfyLinkOriginSlot(link));
   const input = inputNode?.inputs?.[inputSlot];
   const output = outputNode?.outputs?.[outputSlot];
   return {

@@ -16,7 +16,14 @@
 /** Classify host property reads across direct access, destructuring and reflected keys. */
 import ts from 'typescript';
 
-const linkEndpointFields = new Set(['origin_id', 'target_id', 'origin', 'target']);
+const linkEndpointFields = new Set([
+  'origin_id',
+  'target_id',
+  'origin_slot',
+  'target_slot',
+  'origin',
+  'target',
+]);
 const settingOperations = new Set([
   'getSettingValue',
   'setSettingValue',
@@ -332,7 +339,10 @@ export function nativeMemberKind(
     for (const owner of owners) declarations.add(owner);
     if (linkEndpointFields.has(name)) {
       const rawEndpoint =
-        (name === 'origin_id' || name === 'target_id') &&
+        (name === 'origin_id' ||
+          name === 'target_id' ||
+          name === 'origin_slot' ||
+          name === 'target_slot') &&
         !property &&
         (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown));
       if (rawEndpoint || [...declarations].some((owner) => nativeLinkTypes.has(owner)))

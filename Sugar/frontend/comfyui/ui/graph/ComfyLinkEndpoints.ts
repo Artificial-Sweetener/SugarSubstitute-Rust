@@ -13,10 +13,12 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve the node IDs at each end of a native Comfy graph link. */
+/** Read and update the node and slot at each end of a native Comfy graph link. */
 import type { ComfyLink, GraphId } from '../types/graph.js';
 
 interface ComfyLinkEndpointRecord {
+  origin_slot?: unknown;
+  target_slot?: unknown;
   origin_id?: unknown;
   target_id?: unknown;
 }
@@ -59,4 +61,52 @@ export function setCanonicalLinkTargetId<Link extends ComfyLinkEndpointRecord>(
   value: Link['target_id'],
 ): void {
   link.target_id = value;
+}
+
+/** Read the current origin socket index without coercing a missing or malformed value. */
+export function comfyLinkOriginSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+): Link['origin_slot'] {
+  return link.origin_slot;
+}
+
+/** Narrow a live socket index while leaving the caller's subsequent read observable. */
+export function hasNumericLinkOriginSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+  accepts?: (value: number) => boolean,
+): link is Link & { origin_slot: number } {
+  const slot = comfyLinkOriginSlot(link);
+  return typeof slot === 'number' && (accepts === undefined || accepts(slot));
+}
+
+/** Assign the origin socket on a reconstructed host link without touching its other endpoint. */
+export function setComfyLinkOriginSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+  slot: Link['origin_slot'],
+): void {
+  link.origin_slot = slot;
+}
+
+/** Read the current target socket index without coercing a missing or malformed value. */
+export function comfyLinkTargetSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+): Link['target_slot'] {
+  return link.target_slot;
+}
+
+/** Narrow a live socket index while leaving the caller's subsequent read observable. */
+export function hasNumericLinkTargetSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+  accepts?: (value: number) => boolean,
+): link is Link & { target_slot: number } {
+  const slot = comfyLinkTargetSlot(link);
+  return typeof slot === 'number' && (accepts === undefined || accepts(slot));
+}
+
+/** Assign the target socket on a reconstructed host link without touching its other endpoint. */
+export function setComfyLinkTargetSlot<Link extends ComfyLinkEndpointRecord>(
+  link: Link,
+  slot: Link['target_slot'],
+): void {
+  link.target_slot = slot;
 }

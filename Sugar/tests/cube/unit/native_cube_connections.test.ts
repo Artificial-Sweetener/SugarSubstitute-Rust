@@ -38,6 +38,29 @@ test('captures a link between two removed Cubes once and reconnects original end
   expect(f.connect).toHaveBeenCalledTimes(1);
 });
 
+test('capture reads the source slot first and leaves the target getter untouched on failure', () => {
+  const f = fixture();
+  const targetSlot = jest.fn(() => 0);
+  const sourceSlot = jest.fn(() => -1);
+  const link = Object.defineProperties(
+    { origin_id: 'source', target_id: 'target' },
+    {
+      origin_slot: { get: sourceSlot },
+      target_slot: { get: targetSlot },
+    },
+  );
+  f.links.set('original-link', link);
+  expect(() => captureNativeCubeConnections(f.graph, [f.target])).toThrow('invalid native slot');
+  expect(sourceSlot).toHaveBeenCalledTimes(1);
+  expect(targetSlot).not.toHaveBeenCalled();
+  sourceSlot.mockReturnValue(2);
+  expect(captureNativeCubeConnections(f.graph, [f.target])).toMatchObject([
+    { sourceSlot: 2, targetSlot: 0 },
+  ]);
+  expect(sourceSlot).toHaveBeenCalledTimes(2);
+  expect(targetSlot).toHaveBeenCalledTimes(1);
+});
+
 test('reports a native connect that declines restoration instead of silently losing an edge', () => {
   const f = fixture();
   const connections = captureNativeCubeConnections(f.graph, [f.target]);

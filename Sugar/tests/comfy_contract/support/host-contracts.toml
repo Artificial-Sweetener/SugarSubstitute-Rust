@@ -382,3 +382,10 @@ test = "an imported Cube qualifies for placement and editing while an ordinary i
 owners = ["frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"]
 assumption = "Importing Swatch creates one native graph node. SugarCubes recognizes that node as eligible for placement and Cube editing. Both decisions reject a plain EmptyImage."
 repair = "Read the two decisions in measured-host-state. Check the mounted subgraph predicate and its receiver, the Cube marker on the definition or instance, and the configured geometry, slots and methods required by the editor."
+
+[[contract]]
+id = "persisted-cube-boundary-links"
+test = "reopening an exported Cube restores its input and output connections from saved boundary links"
+owners = ["frontend/comfyui/ui/cube/CubeWorkflowPreconfiguration.ts", "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts", "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts", "frontend/comfyui/ui/graph/ComfyLinkTuple.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
+assumption = "Saving Swatch retains one width input and one image output with their native link IDs. Removing boundary linkIds reproduces the historical image workflow format. Reopening rebuilds both lists. Repairing the same saved links in positional format returns the same connections."
+repair = "Compare original, tuplePorts and reopened in measured-host-state. Inspect the source/target socket indices, special input/output node IDs and the beforeConfigureGraph repair path for lost linkIds."

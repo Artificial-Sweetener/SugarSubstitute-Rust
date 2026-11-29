@@ -16,7 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
-import { canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, } from './ComfyLinkEndpoints.js';
+import { canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, setComfyLinkOriginSlot, setComfyLinkTargetSlot, } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
@@ -113,9 +113,9 @@ function buildLinkKey(link) {
         return `id:${id}`;
     }
     const origin = normalizeLinkId(comfyLinkOriginId(link));
-    const originSlot = normalizeLinkId(link.origin_slot);
+    const originSlot = normalizeLinkId(comfyLinkOriginSlot(link));
     const target = normalizeLinkId(comfyLinkTargetId(link));
-    const targetSlot = normalizeLinkId(link.target_slot);
+    const targetSlot = normalizeLinkId(comfyLinkTargetSlot(link));
     if (!origin || !target) {
         return '';
     }
@@ -190,8 +190,8 @@ function collectLinksFromSlots(graph) {
                 if (canonicalLinkOriginId(existing) == null) {
                     setCanonicalLinkOriginId(existing, comfyNodeId(node));
                 }
-                if (existing.origin_slot == null) {
-                    existing.origin_slot = slotIndex;
+                if (comfyLinkOriginSlot(existing) == null) {
+                    setComfyLinkOriginSlot(existing, slotIndex);
                 }
                 if (!existing.type && output?.type) {
                     existing.type = output.type;
@@ -200,7 +200,7 @@ function collectLinksFromSlots(graph) {
                 if (Array.isArray(targets) && targets.length) {
                     const [target] = targets;
                     setCanonicalLinkTargetId(existing, target?.targetNodeId ?? null);
-                    existing.target_slot = target?.targetSlot ?? null;
+                    setComfyLinkTargetSlot(existing, target?.targetSlot ?? null);
                     if (!existing.type && target?.type) {
                         existing.type = target.type;
                     }

@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve editable Cube-boundary controls without moving their value ownership. */
-import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
+import {
+  canonicalLinkOriginId,
+  comfyLinkOriginSlot,
+  hasNumericLinkOriginSlot,
+} from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { readNativeGraphLink } from '../graph/GraphQuery.js';
@@ -50,8 +54,8 @@ export function resolveCubeCardWidgetSources(
         String(comfyNodeId(nativeNodeSubgraph(cube).inputNode))
     )
       continue;
-    if (typeof link.origin_slot !== 'number') continue;
-    const boundary = cube.inputs?.[link.origin_slot];
+    if (!hasNumericLinkOriginSlot(link)) continue;
+    const boundary = cube.inputs?.[comfyLinkOriginSlot(link)];
     const name = boundary?.widget?.name;
     if (!name || boundary.link != null || (boundary.links?.length ?? 0) > 0) continue;
     sources.push({ node: cube, name, targetName: input.widget.name });

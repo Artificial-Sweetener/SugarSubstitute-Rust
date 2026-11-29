@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Clone serialized native contents with isolated runtime node identities and unchanged Cube symbols. */
+import { linkTupleField, setLinkTupleEndpoint } from '../../graph/ComfyLinkTuple.js';
 import {
   canonicalLinkOriginId,
   canonicalLinkTargetId,
@@ -54,8 +55,11 @@ export function cloneNativeCubeDefinition(
   }
   for (const link of Array.isArray(data.links) ? data.links : []) {
     if (Array.isArray(link)) {
-      link[1] = ids.get(String(link[1])) ?? link[1];
-      link[3] = ids.get(String(link[3])) ?? link[3];
+      for (const field of ['originId', 'targetId'] as const) {
+        const replacement =
+          ids.get(String(linkTupleField(link, field))) ?? linkTupleField(link, field);
+        setLinkTupleEndpoint(link, field, replacement);
+      }
     } else if (isRecord(link)) {
       setCanonicalLinkOriginId(
         link,

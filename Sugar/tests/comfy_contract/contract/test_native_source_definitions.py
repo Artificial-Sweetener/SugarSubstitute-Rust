@@ -246,6 +246,31 @@ def test_ui_registry_repair_points_at_the_native_constructor_call(
     assert control["sha256"] != candidate["sha256"]
 
 
+def test_subgraph_recognition_widget_root_and_link_sockets_retain_upstream_source_locations() -> (
+    None
+):
+    """An owned interaction must still identify the native source when its typed callers disappear."""
+    contacts = {
+        "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
+            "host subgraph predicate isSubgraphNode"
+        ],
+        "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
+            "host node root graph rootGraph"
+        ],
+        "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": [
+            "host link endpoint origin_slot",
+            "host link endpoint target_slot",
+        ],
+    }
+    consumers, anchors = frontend_consumers(contacts)
+    assert consumers == {
+        entry.rsplit(" ", 1)[-1]: {source}
+        for source, entries in contacts.items()
+        for entry in entries
+    }
+    assert anchors == set(consumers)
+
+
 def test_native_editor_root_identity_points_to_both_canvas_navigation_methods() -> None:
     """Locate the LiteGraph operations that change the graph displayed by the canvas."""
     assert frontend_names(

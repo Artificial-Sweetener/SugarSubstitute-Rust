@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
-import { comfyLinkOriginId } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes, collectGraphLinks, readNativeGraphLink, } from '../../graph/GraphQuery.js';
 /** Cache connection inventories for one topology discovery operation. */
@@ -40,12 +40,15 @@ export class NativeRelationIdentity {
                 links.find((link) => String(link.id) === String(input.link));
             const sourceId = link == null ? undefined : comfyLinkOriginId(link);
             const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(comfyNodeId(candidate)) === String(sourceId));
-            if (!source || typeof link?.origin_slot !== 'number' || !Number.isInteger(link.origin_slot))
+            if (!source ||
+                link == null ||
+                !hasNumericLinkOriginSlot(link) ||
+                !Number.isInteger(comfyLinkOriginSlot(link)))
                 return null;
             const sourceSymbol = typeof source.properties?.sugarcubes_symbol === 'string'
                 ? source.properties.sugarcubes_symbol
                 : String(comfyNodeId(source));
-            signature.push([input.name ?? '', sourceSymbol, link.origin_slot]);
+            signature.push([input.name ?? '', sourceSymbol, comfyLinkOriginSlot(link)]);
         }
         signature.sort((left, right) => left[0].localeCompare(right[0]));
         return JSON.stringify([symbol, signature]);

@@ -16,7 +16,7 @@
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
 import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
-import { canonicalLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
+import { canonicalLinkTargetId, comfyLinkTargetSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativePromotedInputLinks, hasNativeGraphNodes, nativeGraphNodes, } from '../../graph/GraphQuery.js';
@@ -148,9 +148,9 @@ export function resolveNativeSeedOwner(node, name, seen = new Set()) {
         if (!isRecord(link) || !hasNativeGraphNodes(graph))
             continue;
         const target = nativeGraphNodes(graph).find((value) => isRecord(value) && String(comfyNodeId(value)) === String(canonicalLinkTargetId(link)));
-        if (!isRecord(target) || !Array.isArray(target.inputs) || typeof link.target_slot !== 'number')
+        if (!isRecord(target) || !Array.isArray(target.inputs) || !hasNumericLinkTargetSlot(link))
             continue;
-        const input = target.inputs[link.target_slot];
+        const input = target.inputs[comfyLinkTargetSlot(link)];
         const binding = isRecord(input) && isRecord(input.widget) ? input.widget : {};
         if (typeof binding.name !== 'string')
             continue;

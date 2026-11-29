@@ -22,3 +22,29 @@ export function setCanonicalLinkOriginId(link, value) {
 export function setCanonicalLinkTargetId(link, value) {
     link.target_id = value;
 }
+/** Read the current origin socket index without coercing a missing or malformed value. */
+export function comfyLinkOriginSlot(link) {
+    return link.origin_slot;
+}
+/** Narrow a live socket index while leaving the caller's subsequent read observable. */
+export function hasNumericLinkOriginSlot(link, accepts) {
+    const slot = comfyLinkOriginSlot(link);
+    return typeof slot === 'number' && (accepts === undefined || accepts(slot));
+}
+/** Assign the origin socket on a reconstructed host link without touching its other endpoint. */
+export function setComfyLinkOriginSlot(link, slot) {
+    link.origin_slot = slot;
+}
+/** Read the current target socket index without coercing a missing or malformed value. */
+export function comfyLinkTargetSlot(link) {
+    return link.target_slot;
+}
+/** Narrow a live socket index while leaving the caller's subsequent read observable. */
+export function hasNumericLinkTargetSlot(link, accepts) {
+    const slot = comfyLinkTargetSlot(link);
+    return typeof slot === 'number' && (accepts === undefined || accepts(slot));
+}
+/** Assign the target socket on a reconstructed host link without touching its other endpoint. */
+export function setComfyLinkTargetSlot(link, slot) {
+    link.target_slot = slot;
+}

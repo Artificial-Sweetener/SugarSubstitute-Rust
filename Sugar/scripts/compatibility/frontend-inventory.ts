@@ -16,6 +16,7 @@
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
+import { serializedLinkTupleUse } from './serialized-link-tuples.js';
 import { editorGraphComparison } from './editor-graph-identity.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
@@ -179,6 +180,8 @@ for (const source of program.getSourceFiles()) {
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
   const visit = (node: ts.Node): void => {
+    if (serializedLinkTupleUse(checker, node))
+      record(node, 'host serialized link', 'positional tuple');
     if (ts.isObjectLiteralExpression(node)) {
       for (const property of themeRoleProperties(checker, node))
         record(property, 'product theme role', '--sc-' + property.text);

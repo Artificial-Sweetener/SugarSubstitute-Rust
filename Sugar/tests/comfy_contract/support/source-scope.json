@@ -400,6 +400,7 @@
   "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
   "frontend/comfyui/ui/graph/ComfyHistoryMethod.ts",
   "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
+  "frontend/comfyui/ui/graph/ComfyLinkTuple.ts",
   "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
   "frontend/comfyui/ui/graph/ComfyNodePosition.ts",
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",

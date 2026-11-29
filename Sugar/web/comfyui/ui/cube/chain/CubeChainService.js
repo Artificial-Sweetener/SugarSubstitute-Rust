@@ -23,7 +23,7 @@
  */
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
-import { comfyLinkOriginId } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { resolveGraphLink } from '../../graph/GraphQuery.js';
@@ -211,11 +211,11 @@ export class CubeChainService {
                     ? null
                     : resolveGraphLink(this.#options.graph, input.link);
                 const origin = link ? byNodeId.get(String(comfyLinkOriginId(link))) : undefined;
-                if (!link || !origin || typeof link.origin_slot !== 'number')
+                if (!link || !origin || !hasNumericLinkOriginSlot(link))
                     continue;
                 links.push({
                     sourceInstance: readInstanceId(origin),
-                    sourceSlot: link.origin_slot,
+                    sourceSlot: comfyLinkOriginSlot(link),
                     targetInstance: readInstanceId(node),
                     targetSlot,
                 });

@@ -16,7 +16,7 @@
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
-import { comfyLinkOriginId, comfyLinkTargetId } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, hasNumericLinkOriginSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { collectGraphLinks, getGraphNodes } from '../../graph/GraphQuery.js';
@@ -108,15 +108,18 @@ export class ComfyInputAssociationGraph {
         const edges = [];
         for (const link of collectGraphLinks(graph)) {
             const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
-            if (!provider || !consumer || !validSlot(link.origin_slot) || !validSlot(link.target_slot))
+            if (!provider ||
+                !consumer ||
+                !hasNumericLinkOriginSlot(link, validSlot) ||
+                !hasNumericLinkTargetSlot(link, validSlot))
                 continue;
-            const origin = this.#boundaries.resolveOutput(provider, link.origin_slot);
+            const origin = this.#boundaries.resolveOutput(provider, comfyLinkOriginSlot(link));
             const sourceKey = origin ? scope.prefix + String(origin.nodeId) : null;
             const source = sourceKey ? this.#paths.get(sourceKey) : null;
             if (!origin || !sourceKey || !source)
                 continue;
             const type = source.outputs?.[origin.slot]?.type;
-            for (const target of this.#boundaries.resolveInputTargets(consumer, link.target_slot)) {
+            for (const target of this.#boundaries.resolveInputTargets(consumer, comfyLinkTargetSlot(link))) {
                 const targetKey = scope.prefix + String(target.nodeId);
                 const node = this.#paths.get(targetKey);
                 if (!node)
@@ -188,7 +191,7 @@ export class ComfyInputAssociationGraph {
         const inputs = [];
         for (const link of collectGraphLinks(graph)) {
             const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
-            const output = link.origin_slot, input = link.target_slot;
+            const output = comfyLinkOriginSlot(link), input = comfyLinkTargetSlot(link);
             if (!provider || !consumer || !validSlot(output) || !validSlot(input))
                 continue;
             const nativeInput = consumer.inputs?.[input];

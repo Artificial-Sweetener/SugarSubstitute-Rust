@@ -17,6 +17,40 @@
 
 import { LegacyCubeWorkflowExtractor } from '../../../frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.js';
 
+test('marker-era link migration reads nullish tuple fields by name and postpones type until the endpoints validate', () => {
+  const reads: string[] = [];
+  const tuple = Object.assign([1, 'source', null, 'target', '0', null], {
+    [Symbol.iterator]() {
+      throw new Error('migration must read indexed fields');
+    },
+  });
+  Object.defineProperties(tuple, {
+    origin_slot: {
+      get() {
+        reads.push('origin_slot');
+        return '3';
+      },
+    },
+    target_slot: {
+      get() {
+        throw new Error('a present positional slot wins');
+      },
+    },
+    type: {
+      get() {
+        reads.push('type');
+        return 'IMAGE';
+      },
+    },
+  });
+  const extractor = new LegacyCubeWorkflowExtractor();
+  extractor.extractInPlace({ links: [tuple] });
+  expect(reads).toEqual(['origin_slot', 'type']);
+  tuple[3] = null;
+  extractor.extractInPlace({ links: [tuple] });
+  expect(reads).toEqual(['origin_slot', 'type', 'origin_slot']);
+});
+
 describe('LegacyCubeWorkflowExtractor', () => {
   test('extracts a managed group without allowing its nodes or markers to configure', () => {
     const workflow = {

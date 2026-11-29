@@ -107,6 +107,8 @@ def frontend_names(entry: str) -> set[str]:
             "host private member ",
             "host node landmark ",
             "host node attachment ",
+            "host node root graph ",
+            "host subgraph predicate ",
             "host widget change hook ",
             "host previous widget value ",
             "host slot position ",
@@ -261,6 +263,10 @@ def frontend_consumers(
                     in {
                         "host link endpoint origin_id",
                         "host link endpoint target_id",
+                        "host link endpoint origin_slot",
+                        "host link endpoint target_slot",
+                        "host node root graph rootGraph",
+                        "host subgraph predicate isSubgraphNode",
                     }
                     or (
                         entry

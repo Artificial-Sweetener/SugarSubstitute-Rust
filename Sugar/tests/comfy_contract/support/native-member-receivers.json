@@ -42,9 +42,11 @@
       "node class",
       "node identity",
       "node position",
+      "node root graph",
       "node size",
       "node widget list",
       "slot position",
+      "subgraph predicate",
       "widget change hook"
     ]
   },

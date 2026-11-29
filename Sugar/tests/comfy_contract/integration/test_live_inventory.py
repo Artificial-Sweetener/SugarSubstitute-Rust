@@ -1343,6 +1343,78 @@ def delayed(node):
     }
 
 
+def test_serialized_link_tuple_access_requires_one_owner(tmp_path: Path) -> None:
+    """Identify graph-derived tuples and preserve unrelated feature arrays with their own links."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "type ComfyLinkTuple = readonly unknown[]; declare const tuple:ComfyLinkTuple;\n"
+        "const other=tuple; const source=other[1];\n"
+        "const [id,origin]=tuple;\n"
+        "for(const field of tuple) {void field;}\n"
+        "function parseLegacyLink(value: unknown) {const raw=Array.isArray(value)?value:null; return raw?.[3];}\n"
+        "declare const data:Record<string,unknown>; for (const item of Array.isArray(data.links)?data.links:[]) {\n"
+        "if(Array.isArray(item)) Reflect.get(item,2);}\n"
+        "const navigation={links:[['home','about']]}; const words=navigation.links[0]; words[1];\n"
+        "const coords:[number,number]=[1,2]; const [x,y]=coords;\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {r["line"] for r in rows if r["kind"] == "host serialized link"} == {
+        2,
+        3,
+        4,
+        5,
+        7,
+    }
+
+
+def test_link_slots_recognize_native_links_and_dynamic_records(
+    tmp_path: Path,
+) -> None:
+    """Identify live link socket access through native types and raw records while preserving local DTO fields."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyLink {origin_slot?:number;target_slot?:number}; interface Snapshot {origin_slot:string};\n"
+        "declare const native:ComfyLink, raw:Record<string,unknown>, local:Snapshot;\n"
+        "native.origin_slot;\nconst {target_slot:slot}=native;\n"
+        "Reflect.get(raw,'origin_slot');\nraw['target_slot'];\nlocal.origin_slot;\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        (r["line"], r["assumption"]) for r in rows if r["kind"] == "host link endpoint"
+    } == {
+        (3, "origin_slot"),
+        (4, "target_slot"),
+        (5, "origin_slot"),
+        (6, "target_slot"),
+    }
+
+
 def test_subgraph_predicate_recognizes_native_nodes_and_record_probes_while_feature_predicates_remain_local(
     tmp_path: Path,
 ) -> None:
