@@ -38,6 +38,16 @@ impl ParentLifecycle {
         self.cleanup
             .and_then(|budget| budget.graceful_until.checked_add(FAMILY_HANDOFF_AFTER_FORCE).ok())
     }
+    /// When this role's closing window family must be revisited: its force at `graceful_until`
+    /// and its hand-off. These hold after the parent's own handshake has ended, because a
+    /// window that finished its close can still fail to exit.
+    pub(crate) fn family_deadlines(
+        &self,
+    ) -> impl Iterator<Item = sugarsubstitute_contracts::execution::Moment> {
+        [self.cleanup.map(|budget| budget.graceful_until), self.family_handoff_at()]
+            .into_iter()
+            .flatten()
+    }
     /// Keep the existing exact-repeat cleanup admission rule before any native operation.
     pub(super) fn validate_cleanup_budget(
         &self,
