@@ -70,6 +70,7 @@ impl<const N: usize> HeldFile<N> {
         phase: &mut NativePhase<'_>,
     ) -> Result<(), ClaimError> {
         phase.check_budget(&budget)?;
+        let _timed = sugarsubstitute_execution::slow_call::SlowCall::start("held_file_acquire");
         if retained.is_some() || !(16..=1024).contains(&N) {
             return Err(phase.invalid("exclusion_storage_state"));
         }

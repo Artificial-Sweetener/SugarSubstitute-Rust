@@ -106,6 +106,7 @@ pub(super) fn write<const N: usize>(
     check: &mut dyn FnMut() -> Result<(), ClaimError>,
 ) -> Result<(), ClaimError> {
     let mut written = 0;
+    let _timed = sugarsubstitute_execution::slow_call::SlowCall::start("claim_record_write_flush");
     check()?;
     // SAFETY: Retained writable stage stays armed through bounded synchronous IO.
     unsafe {

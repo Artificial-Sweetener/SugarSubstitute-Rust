@@ -605,7 +605,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/native_worker.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:81e600c695f30927c741103eadcdc2ebcf0e89a0b9f785a47a425f96c4d9ddf8"
+source_sha256 = "sha256:39558db83072c729713cf7609acd45a48158d4c01a98339d89746f218c209c6c"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Own one bounded process-registration retirement thread through its actual join. This receiver does not inspect filesystem state."
@@ -820,7 +820,7 @@ boundary = "native_ipc"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/windows_coordinator_entry/security.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:d9dbe970fd127fd0344c48d5357b1eba6dd995659fd766aeb209c4b66e097f82"
+source_sha256 = "sha256:6189469a28fe625c94fcf3b9759445ff9d780f36943e320e986f97bc9ad75e86"
 capabilities = ["CreateFileW", "GetFileInformationByHandleEx", "windows::Win32::Storage::FileSystem::*"]
 disposition = "boundary"
 rationale = "Execution-owned native pipe, shared section, process or handle lifetime: Pin actual peer processes, primary/message tokens and installed executable identities. Native object custody and original queue, memory and shutdown limits remain with the execution owner."
@@ -1252,7 +1252,7 @@ rationale = "Durable filesystem owner: Protect the DACL of trust storage again i
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/exclusion.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:70a3ec70f725805640c138beffe41cea6c98acfbe351690b08e4f6be03c3dd78"
+source_sha256 = "sha256:4a4013084c3c275ebc7db80d8d4c6b54f3d7429fab4e95cfc18f924b8eed8dad"
 capabilities = ["CreateFileW", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain stable exclusion files independently of each owner's record policy. Native access and its adversarial qualification remain within this owner."
@@ -1324,7 +1324,7 @@ rationale = "Durable filesystem owner: Exercise the actual combined producer and
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a684e2b5bf43c2b0e3c1086086518087b36c3a99cbf2d71ead888c9aca4836a8"
+source_sha256 = "sha256:f1d91d9fc9ad3b0b4d1cb51a446e8b752e2486ccdabaa1230df9ad47bea6640d"
 capabilities = ["FlushFileBuffers", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Implement fixed-record primitives with adopted Windows handles and bounded bytes. Native access and its adversarial qualification remain within this owner."
@@ -1348,7 +1348,7 @@ rationale = "Durable filesystem owner: Read protected fixed bytes through retain
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/stage.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8b9e0dcf10b3e0e1480da074056d7305d9742226c7b8a833293efc0503878461"
+source_sha256 = "sha256:0533ffb98c67b02dd5622684a504009c122d9cc3ca0195f503f7ad6907d1dbf2"
 capabilities = ["CreateFileW", "FlushFileBuffers", "SetEndOfFile", "SetFilePointerEx", "WriteFile"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Adopt writable stage outputs before every native validation or activation check. Native access and its adversarial qualification remain within this owner."

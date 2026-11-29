@@ -57,6 +57,7 @@ impl ProcessActive {
             if let Some(reason) = task::stop_reason_at(&self.context, now) {
                 self.outcome = Some(task::stopped_outcome(reason));
             } else if let Some(lease) = &mut self.lease {
+                let _timed = crate::slow_call::SlowCall::start("process_watch_start");
                 if let Err(error) = lease.start(self.work.correlation, self.signal.clone()) {
                     self.outcome = Some(JobOutcome::Failure(error));
                 }
@@ -86,6 +87,7 @@ impl ProcessActive {
         if self.outcome.is_none() {
             return;
         }
+        let retire_timed = crate::slow_call::SlowCall::start("process_watch_retire");
         if let Some(lease) = &mut self.lease
             && let Err(error) = lease.retire()
         {
@@ -99,6 +101,7 @@ impl ProcessActive {
         }
         // Only a successful retire permits destroying the callback/handle owner.
         drop(self.lease.take());
+        drop(retire_timed);
         // Observe the end after synchronous retirement actually returns. A clock
         // panic here is caught with this Active and its outcome still retained.
         let ended = if clock_available { core.clock.now() } else { now };
@@ -110,6 +113,7 @@ impl ProcessActive {
             watched_ms = ended.as_nanos().saturating_sub(self.started.as_nanos()) / 1_000_000,
             "A native process watch finished on the native worker"
         );
+        let _timed = crate::slow_call::SlowCall::start("process_watch_finish");
         if let Some(outcome) = self.outcome.take() {
             self.work.job.finish_in_custody_at(&self.context, Some(self.started), ended, outcome);
         }
