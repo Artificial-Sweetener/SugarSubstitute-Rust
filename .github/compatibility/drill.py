@@ -60,6 +60,13 @@ def inject_fault(frontend: Path, fault: str) -> tuple[str, str, tuple[str, ...]]
             "fluent native node survives",
             ("--sc-motion-fast", "150ms", "471ms"),
         )
+    elif fault == "prompt-paint":
+        rule = ".sugarprompt-editor .sp-reorder-chip{--sp-reorder-native-0-0-outline:rgb(211,11,44)!important}"
+        outcome = (
+            "deliberate-prompt-chip-property",
+            "projected prompt edits survive canvas shortcuts",
+            ("--sp-reorder-native-0-0-outline", "prompt chip: rgb(211,11,44)"),
+        )
     else:
         rule = "[data-sc-substitute-toolbar-line]{min-height:52px!important}"
         outcome = ("deliberate-52px", "44px toolbar", ("44px", "52px"))
@@ -92,7 +99,13 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--fault",
-        choices=("toolbar", "module-export", "theme-role", "python-keyword"),
+        choices=(
+            "toolbar",
+            "module-export",
+            "theme-role",
+            "python-keyword",
+            "prompt-paint",
+        ),
         default="toolbar",
     )
     args = parser.parse_args()
@@ -171,11 +184,17 @@ def main() -> int:
                 (target / "versions.json").read_text(encoding="utf-8")
             )
             matrix.append({"name": name, **versions})
-            if (run.returncode == 0) != (name == "control"):
+            if (
+                name == "control"
+                and run.returncode
+                or name != "control"
+                and run.returncode == 0
+                and args.fault != "prompt-paint"
+            ):
                 raise RuntimeError(
                     f"Unexpected {name} exit {run.returncode}; inspect {target}"
                 )
-    if args.fault in {"module-export", "theme-role"}:
+    if args.fault in {"module-export", "theme-role", "prompt-paint"}:
         subprocess.run(
             [
                 sys.executable,
@@ -192,12 +211,33 @@ def main() -> int:
     if not (
         complete
         and failed
-        and "New divergence" in body
+        and (
+            "native selector or CSS changes require review"
+            if args.fault == "prompt-paint"
+            else "New divergence"
+        )
+        in body
         and all(detail in body for detail in expected)
     ):
         raise RuntimeError(
             f"The alert did not identify the injected {args.fault} change: {expected}"
         )
+    if args.fault == "prompt-paint":
+        changes = json.loads(
+            (evidence / broken / "presentation-changes.json").read_bytes()
+        )
+        chip = next(
+            row
+            for row in changes
+            if row["selector"] == "--sp-reorder-native-0-0-outline"
+            and row["state"] == "projected-prompt"
+        )
+        if not any(
+            "reorder-native-recipe.ts:" in path for path in chip["sugarLocations"]
+        ) or not any("reorder-preview.ts:" in path for path in chip["sugarLocations"]):
+            raise RuntimeError(
+                "The prompt paint incident must locate the reader and producer of this indexed property"
+            )
     if args.fault == "module-export":
         changes = json.loads(
             (evidence / broken / "native-member-changes.json").read_bytes()

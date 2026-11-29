@@ -64,6 +64,7 @@ def reviewed_selectors(
         "CSS custom property ",
         "product CSS custom property ",
         "product theme role ",
+        "product CSS property pattern ",
         "host selector or token ",
     ):
         if dependency.startswith(prefix):
@@ -214,6 +215,23 @@ def presentation_sources(
                 if path not in sources_for_selector:
                     sources_for_selector.append(path)
     return selectors, visual_sites
+
+
+def generated_css_locations(
+    selectors: dict[str, list[str]], visual_sites: dict[str, set[tuple[str, int]]]
+) -> list[tuple[re.Pattern[str], list[str], set[tuple[str, int]]]]:
+    """Match measured property names to the exact numeric slots and suffixes built by the editor."""
+    slots = {"{number}": r"-?[0-9]+", "{number|null}": r"(?:-?[0-9]+|null)"}
+    patterns = []
+    for name, paths in selectors.items():
+        if not name.startswith("--") or not any(slot in name for slot in slots):
+            continue
+        parts = re.split(r"(\{number(?:\|null)?\})", name)
+        pattern = re.compile(
+            "".join(slots.get(part, re.escape(part)) for part in parts)
+        )
+        patterns.append((pattern, paths, visual_sites.get(name, set())))
+    return patterns
 
 
 def theme_snapshot_changes(

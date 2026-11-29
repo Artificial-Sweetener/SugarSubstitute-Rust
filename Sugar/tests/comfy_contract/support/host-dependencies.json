@@ -2253,10 +2253,10 @@
     "dynamic member type"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/PromptDocumentMode.ts": [
-    "CSS custom property --sugarprompt-line-active",
-    "CSS custom property --sugarprompt-line-alternate",
     "product CSS custom property --sc-accent-indicator",
-    "product CSS custom property --sc-brand-border"
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sugarprompt-line-active",
+    "product CSS custom property --sugarprompt-line-alternate"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts": [
     "DOM lookup '.cm-content'",
@@ -2267,14 +2267,14 @@
     "DOM probe .cm-scroller"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": [
-    "CSS custom property --sugarprompt-content-inset",
-    "CSS custom property --sugarprompt-selection-background",
     "host selector or token .lg-node-widget",
     "product CSS custom property --sc-accent-indicator",
     "product CSS custom property --sc-accent-selection",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-editor-content-padding",
-    "product CSS custom property --sc-editor-content-padding-left"
+    "product CSS custom property --sc-editor-content-padding-left",
+    "product CSS custom property --sugarprompt-content-inset",
+    "product CSS custom property --sugarprompt-selection-background"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
     "DOM lookup '[role=\"listbox\"],.sc-field-relation,.sc-model-popup'",
@@ -5156,12 +5156,12 @@
     "DOM probe .cm-line"
   ],
   "frontend/sugarprompt/editor/src/completion-space.ts": [
-    "CSS custom property --sp-completion-inner-height",
-    "CSS custom property --sp-completion-outer-height"
+    "product CSS custom property --sp-completion-inner-height",
+    "product CSS custom property --sp-completion-outer-height"
   ],
   "frontend/sugarprompt/editor/src/completion-theme.ts": [
-    "CSS custom property --sp-completion-inner-height",
-    "CSS custom property --sp-completion-outer-height"
+    "product CSS custom property --sp-completion-inner-height",
+    "product CSS custom property --sp-completion-outer-height"
   ],
   "frontend/sugarprompt/editor/src/completion-tooltip.ts": [
     "DOM lookup '[role=option]'",
@@ -5174,20 +5174,20 @@
     "DOM probe input,textarea"
   ],
   "frontend/sugarprompt/editor/src/drawn-selection.ts": [
-    "CSS custom property --sugarprompt-caret-width",
-    "CSS custom property --sugarprompt-selection-background",
     "DOM lookup '.sp-lora-chip'",
-    "DOM probe .sp-lora-chip"
+    "DOM probe .sp-lora-chip",
+    "product CSS custom property --sugarprompt-caret-width",
+    "product CSS custom property --sugarprompt-selection-background"
   ],
   "frontend/sugarprompt/editor/src/editor-theme.ts": [
-    "CSS custom property --sp-scene-fill",
-    "CSS custom property --sugarprompt-content-inset",
-    "CSS custom property --sugarprompt-error-foreground",
-    "CSS custom property --sugarprompt-line-active",
-    "CSS custom property --sugarprompt-line-alternate"
+    "product CSS custom property --sp-scene-fill",
+    "product CSS custom property --sugarprompt-content-inset",
+    "product CSS custom property --sugarprompt-error-foreground",
+    "product CSS custom property --sugarprompt-line-active",
+    "product CSS custom property --sugarprompt-line-alternate"
   ],
   "frontend/sugarprompt/editor/src/exact-weight-input.ts": [
-    "CSS custom property --sp-weight-cell-padding"
+    "product CSS custom property --sp-weight-cell-padding"
   ],
   "frontend/sugarprompt/editor/src/exact-weight.ts": [
     "DOM lookup \".sp-emphasis-weight, .sp-lora-weight\"",
@@ -5205,12 +5205,12 @@
     "host member canvas.width"
   ],
   "frontend/sugarprompt/editor/src/lora-theme.ts": [
-    "CSS custom property --sp-lora-accent",
-    "CSS custom property --sp-lora-height",
-    "CSS custom property --sp-lora-taper",
-    "CSS custom property --sp-weight-cell-padding",
-    "CSS custom property --sugarprompt-error-foreground",
-    "CSS custom property --sugarprompt-lora-surface"
+    "product CSS custom property --sp-lora-accent",
+    "product CSS custom property --sp-lora-height",
+    "product CSS custom property --sp-lora-taper",
+    "product CSS custom property --sp-weight-cell-padding",
+    "product CSS custom property --sugarprompt-error-foreground",
+    "product CSS custom property --sugarprompt-lora-surface"
   ],
   "frontend/sugarprompt/editor/src/lora-widget.ts": [
     "DOM lookup '.sp-lora-media'",
@@ -5241,7 +5241,7 @@
     "host member canvas.width"
   ],
   "frontend/sugarprompt/editor/src/region-draft.ts": [
-    "CSS custom property --sp-region-title-width"
+    "product CSS custom property --sp-region-title-width"
   ],
   "frontend/sugarprompt/editor/src/region-hover.ts": [
     "DOM lookup '.sp-region-separator'",
@@ -5255,15 +5255,15 @@
     "DOM probe .sp-region-separator"
   ],
   "frontend/sugarprompt/editor/src/region-projection.ts": [
-    "CSS custom property --sp-region-color",
-    "CSS custom property --sp-region-hover-color"
+    "product CSS custom property --sp-region-color",
+    "product CSS custom property --sp-region-hover-color"
   ],
   "frontend/sugarprompt/editor/src/region-theme.ts": [
-    "CSS custom property --sp-region-color",
-    "CSS custom property --sp-region-hover-color",
-    "CSS custom property --sp-region-rail-width",
-    "CSS custom property --sp-region-rule-width",
-    "CSS custom property --sp-region-title-width"
+    "product CSS custom property --sp-region-color",
+    "product CSS custom property --sp-region-hover-color",
+    "product CSS custom property --sp-region-rail-width",
+    "product CSS custom property --sp-region-rule-width",
+    "product CSS custom property --sp-region-title-width"
   ],
   "frontend/sugarprompt/editor/src/reorder-base-context.ts": [
     "DOM lookup '.cm-line'",
@@ -5324,33 +5324,39 @@
     "DOM probe .cm-line"
   ],
   "frontend/sugarprompt/editor/src/reorder-native-recipe.ts": [
-    "CSS custom property --sp-native-active-fill",
-    "CSS custom property --sp-native-active-outline",
-    "CSS custom property --sp-native-background",
-    "CSS custom property --sp-native-cursor",
-    "CSS custom property --sp-native-hover-background",
-    "CSS custom property --sp-native-outline",
-    "CSS custom property --sp-native-visibility",
-    "CSS custom property --sp-reorder-native-"
+    "product CSS custom property --sp-native-active-fill",
+    "product CSS custom property --sp-native-active-outline",
+    "product CSS custom property --sp-native-background",
+    "product CSS custom property --sp-native-cursor",
+    "product CSS custom property --sp-native-hover-background",
+    "product CSS custom property --sp-native-outline",
+    "product CSS custom property --sp-native-visibility",
+    "product CSS property pattern --sp-reorder-native-{number}-cursor",
+    "product CSS property pattern --sp-reorder-native-{number}-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-hover-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-outline",
+    "product CSS property pattern --sp-reorder-native-{number}-{number|null}-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-{number|null}-outline",
+    "product CSS property pattern --sp-reorder-native-{number}-{number|null}-visibility"
   ],
   "frontend/sugarprompt/editor/src/reorder-native-targets.ts": [
-    "CSS custom property --sp-reorder-native-"
+    "product CSS custom property --sp-reorder-native-"
   ],
   "frontend/sugarprompt/editor/src/reorder-paint-style.ts": [
-    "CSS custom property --sp-lora-accent",
-    "CSS custom property --sp-lora-height",
-    "CSS custom property --sp-lora-taper",
-    "CSS custom property --sp-region-color",
-    "CSS custom property --sp-region-hover-color",
-    "CSS custom property --sp-region-rail-width",
-    "CSS custom property --sp-region-rule-width",
-    "CSS custom property --sp-region-title-width",
-    "CSS custom property --sp-weight-cell-padding",
-    "CSS custom property --sugarprompt-content-inset",
-    "CSS custom property --sugarprompt-error-foreground",
-    "CSS custom property --sugarprompt-line-active",
-    "CSS custom property --sugarprompt-line-alternate",
-    "CSS custom property --sugarprompt-lora-surface"
+    "product CSS custom property --sp-lora-accent",
+    "product CSS custom property --sp-lora-height",
+    "product CSS custom property --sp-lora-taper",
+    "product CSS custom property --sp-region-color",
+    "product CSS custom property --sp-region-hover-color",
+    "product CSS custom property --sp-region-rail-width",
+    "product CSS custom property --sp-region-rule-width",
+    "product CSS custom property --sp-region-title-width",
+    "product CSS custom property --sp-weight-cell-padding",
+    "product CSS custom property --sugarprompt-content-inset",
+    "product CSS custom property --sugarprompt-error-foreground",
+    "product CSS custom property --sugarprompt-line-active",
+    "product CSS custom property --sugarprompt-line-alternate",
+    "product CSS custom property --sugarprompt-lora-surface"
   ],
   "frontend/sugarprompt/editor/src/reorder-passive-context.ts": [
     "DOM lookup '.cm-line'",
@@ -5361,29 +5367,38 @@
     "DOM probe .cm-line"
   ],
   "frontend/sugarprompt/editor/src/reorder-pointer-feedback.ts": [
-    "CSS custom property --sugarprompt-error-foreground",
-    "CSS custom property --sugarprompt-lora-surface"
+    "product CSS custom property --sugarprompt-error-foreground",
+    "product CSS custom property --sugarprompt-lora-surface"
   ],
   "frontend/sugarprompt/editor/src/reorder-pointer-target.ts": [
     "DOM lookup '[data-reorder-chip]'",
     "DOM probe [data-reorder-chip]"
   ],
   "frontend/sugarprompt/editor/src/reorder-preview.ts": [
-    "CSS custom property --sp-native-active-fill",
-    "CSS custom property --sp-native-active-outline",
-    "CSS custom property --sp-native-background",
-    "CSS custom property --sp-native-cursor",
-    "CSS custom property --sp-native-hover-background",
-    "CSS custom property --sp-native-outline",
-    "CSS custom property --sp-native-visibility",
-    "CSS custom property --sp-reorder-native-"
+    "product CSS custom property --sp-native-active-fill",
+    "product CSS custom property --sp-native-active-outline",
+    "product CSS custom property --sp-native-background",
+    "product CSS custom property --sp-native-cursor",
+    "product CSS custom property --sp-native-hover-background",
+    "product CSS custom property --sp-native-outline",
+    "product CSS custom property --sp-native-visibility",
+    "product CSS property pattern --sp-reorder-native-{number}-cursor",
+    "product CSS property pattern --sp-reorder-native-{number}-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-hover-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-outline",
+    "product CSS property pattern --sp-reorder-native-{number}-target-display",
+    "product CSS property pattern --sp-reorder-native-{number}-target-events",
+    "product CSS property pattern --sp-reorder-native-{number}-target-visibility",
+    "product CSS property pattern --sp-reorder-native-{number}-{number}-fill",
+    "product CSS property pattern --sp-reorder-native-{number}-{number}-outline",
+    "product CSS property pattern --sp-reorder-native-{number}-{number}-visibility"
   ],
   "frontend/sugarprompt/editor/src/reorder-sparse-grab-paint.ts": [
     "DOM lookup '.cm-line'",
     "DOM probe .cm-line"
   ],
   "frontend/sugarprompt/editor/src/source-lines.ts": [
-    "CSS custom property --sugarprompt-content-inset"
+    "product CSS custom property --sugarprompt-content-inset"
   ],
   "frontend/sugarprompt/editor/src/tooltip-parent.ts": [
     "DOM lookup ':popover-open'",
@@ -5404,7 +5419,7 @@
     "DOM probe .sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']"
   ],
   "frontend/sugarprompt/editor/src/weight-preview-view.ts": [
-    "CSS custom property --sugarprompt-preview-halo"
+    "product CSS custom property --sugarprompt-preview-halo"
   ],
   "frontend/sugarprompt/editor/src/weight-target.ts": [
     "DOM selector declaration .sp-emphasis-weight, .sp-lora-weight",

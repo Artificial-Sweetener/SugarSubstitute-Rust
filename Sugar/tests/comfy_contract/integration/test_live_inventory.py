@@ -769,9 +769,17 @@ def test_styles_in_multiline_templates_identify_each_authored_declaration_line(
         "const light = {border:'gray'};\n"
         "const dark = {border:'black'};\n"
         "const official:ThemeTokens={text:'blue', ...(Math.random() ? light : dark)};\n"
-        "namespace local { interface ThemeTokens { text:string }; const own:ThemeTokens={text:'red'}; }"
+        "namespace local { interface ThemeTokens { text:string }; const own:ThemeTokens={text:'red'}; }\n"
+        "const css = `p {--sp-region-color:red; color:var(--sugarprompt-error-foreground)}`\n"
+        "function paint(key:number, slot:number, arbitrary:string) {\n"
+        "const chip = '--sp-reorder-native-' + String(key) + '-' + slot + '-outline:red';\n"
+        "const target = `var(--sp-reorder-native-${key}-visibility,none)`;\n"
+        "const dynamic = '--sp-unqualified-' + arbitrary + '-x'; }\n"
+        "function gap(id: number | null) { return '--sp-cursor-' + String(id) + '-fill'; }"
     )
-    (tmp_path / "tsconfig.json").write_text('{"files":["theme.ts"]}')
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":["theme.ts"],"compilerOptions":{"strictNullChecks":true}}'
+    )
     rows = json.loads(
         subprocess.check_output(
             [
@@ -795,6 +803,19 @@ def test_styles_in_multiline_templates_identify_each_authored_declaration_line(
         (6, "product theme role", "--sc-border"),
         (7, "product theme role", "--sc-border"),
         (8, "product theme role", "--sc-text"),
+        (10, "product CSS custom property", "--sp-region-color"),
+        (10, "product CSS custom property", "--sugarprompt-error-foreground"),
+        (14, "product CSS custom property", "--sp-unqualified-"),
+    }
+
+    assert {
+        (r["line"], r["assumption"])
+        for r in rows
+        if r["kind"] == "product CSS property pattern"
+    } == {
+        (12, "--sp-reorder-native-{number}-{number}-outline"),
+        (13, "--sp-reorder-native-{number}-visibility"),
+        (15, "--sp-cursor-{number|null}-fill"),
     }
 
 
@@ -1092,11 +1113,16 @@ def test_native_theme_properties_cannot_be_reintroduced_in_standalone_styles_or_
 ) -> None:
     monkeypatch.setattr(inventory, "ROOT", tmp_path)
     (tmp_path / "panel.css").write_text(
-        "span {color: var(\n --fg-color, var(--sugarcubes-fallback)); --interface-stroke: red}"
+        "span {color: var(\n --fg-color, var(--sugarcubes-fallback)); --interface-stroke: red; --sp-local:var(--sugarprompt-content-inset)}"
     )
     (tmp_path / "panel.html").write_text(
         '<script>style.getPropertyValue("--fg-color")</script>'
     )
+    assert {
+        t.assumption
+        for t in inventory.native_edges("panel.css")
+        if t.kind == "product CSS custom property"
+    } == {"--sugarcubes-fallback", "--sp-local", "--sugarprompt-content-inset"}
     contacts = [
         touch
         for path in ("panel.css", "panel.html")

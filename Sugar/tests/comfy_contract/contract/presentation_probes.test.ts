@@ -28,7 +28,7 @@ test('checks every resolved semantic role supplied by a complete theme provider'
     .map((role) => '--sc-' + role)
     .sort();
   expect(await themeRoleNames()).toEqual(roles);
-  expect(await presentationQueries()).toEqual(expect.arrayContaining(roles));
+  expect((await presentationQueries()).selectors).toEqual(expect.arrayContaining(roles));
 });
 
 test('distinguishes native ID and selector lookups and confines an open dialog to its own surface', () => {
@@ -38,7 +38,10 @@ test('distinguishes native ID and selector lookups and confines an open dialog t
   const outside = document.createElement('button');
   document.body.replaceChildren(dialog, outside);
   try {
-    const queries = ['button', 'ID=button', 'ID=native.search', '[data-testid="a.b"]', 'section'];
+    const queries = {
+      selectors: ['button', 'ID=button', 'ID=native.search', '[data-testid="a.b"]', 'section'],
+      productCssPrefixes: [],
+    };
     const scoped = observePresentation(dialog, queries);
     expect(scoped).toEqual({
       'ID=button': ['span'],
@@ -57,7 +60,7 @@ test('distinguishes native ID and selector lookups and confines an open dialog t
 
 test('collects authored theme dependencies and resolved SugarCubes roles on the mounted surface', async () => {
   const queries = await presentationQueries();
-  expect(queries).toEqual(
+  expect(queries.selectors).toEqual(
     expect.arrayContaining([
       '--spectrum-gray-900',
       '--mod-checkbox-checkmark-color',
@@ -67,6 +70,8 @@ test('collects authored theme dependencies and resolved SugarCubes roles on the 
   const card = document.createElement('div');
   card.style.setProperty('--spectrum-gray-900', '#fafafa');
   card.style.setProperty('--sc-generated-role', '7px');
+  card.style.setProperty('--sp-reorder-native-part-1-outline', 'red');
+  card.style.setProperty('--sugarprompt-content-inset', '4px');
   card.style.setProperty(
     '--sc-own-asset',
     'url("' + location.origin + '/extensions/SugarCubes/copy.svg")',
@@ -74,14 +79,45 @@ test('collects authored theme dependencies and resolved SugarCubes roles on the 
   card.style.setProperty('--sc-external-asset', 'url("https://assets.example.org/icon.svg")');
   document.body.append(card);
   try {
-    const measured = observePresentation(card, ['--spectrum-gray-900', '--unavailable']);
+    const measured = observePresentation(card, {
+      ...queries,
+      selectors: ['--spectrum-gray-900', '--unavailable'],
+    });
     expect(measured).toEqual({
       '--spectrum-gray-900': ['#fafafa'],
       '--sc-generated-role': ['7px'],
+      '--sp-reorder-native-part-1-outline': ['red'],
+      '--sugarprompt-content-inset': ['4px'],
       '--sc-own-asset': ['url("/extensions/SugarCubes/copy.svg")'],
       '--sc-external-asset': ['url("https://assets.example.org/icon.svg")'],
     });
   } finally {
     card.remove();
+  }
+});
+
+test('a projected prompt records generated paint values on its content, line and reorder chip', async () => {
+  const editor = document.createElement('div');
+  editor.className = 'cm-editor';
+  editor.innerHTML =
+    '<div class="cm-content"><div class="cm-line"><span class="sp-reorder-chip"></span></div></div>';
+  const content = editor.querySelector<HTMLElement>('.cm-content');
+  const line = editor.querySelector<HTMLElement>('.cm-line');
+  const chip = editor.querySelector<HTMLElement>('.sp-reorder-chip');
+  if (!content || !line || !chip) throw new Error('Missing prompt test surface');
+  content.style.setProperty('--sugarprompt-content-inset', '4px');
+  line.style.setProperty('--sp-scene-fill', 'blue');
+  chip.style.setProperty('--sp-reorder-native-0-2-outline', 'red');
+  document.body.append(editor);
+  try {
+    const observed = observePresentation(editor, {
+      ...(await presentationQueries()),
+      selectors: [],
+    });
+    expect(observed['--sugarprompt-content-inset']).toContain('prompt content: 4px');
+    expect(observed['--sp-scene-fill']).toContain('prompt line: blue');
+    expect(observed['--sp-reorder-native-0-2-outline']).toEqual(['prompt chip: red']);
+  } finally {
+    editor.remove();
   }
 });

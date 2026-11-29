@@ -15,17 +15,89 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Locate the authored CSS names and semantic theme roles observed by the installed-host suite. */
 import ts from 'typescript';
+import productCssPrefixes from '../../tests/comfy_contract/support/product-css-prefixes.json' with { type: 'json' };
 
 interface StyleProperty {
-  kind: 'product CSS custom property' | 'CSS custom property';
+  kind: 'product CSS custom property' | 'CSS custom property' | 'product CSS property pattern';
   name: string;
   position?: number;
+}
+
+/** Recover the complete property name when an editor inserts numeric indices into a CSS string. */
+function indexedProperty(
+  node: ts.StringLiteralLike | ts.TemplateLiteralToken,
+  checker: ts.TypeChecker,
+): string | undefined {
+  const prefix = /(--[a-z][\w-]*-)$/.exec(node.text)?.[1];
+  if (!prefix || !productCssPrefixes.some((name) => prefix.startsWith(name))) return undefined;
+  let pattern = prefix;
+  function appendIndex(expression: ts.Expression): boolean {
+    let index = expression;
+    if (
+      ts.isCallExpression(expression) &&
+      ts.isIdentifier(expression.expression) &&
+      expression.expression.text === 'String'
+    ) {
+      if (expression.arguments.length !== 1 || !expression.arguments[0]) return false;
+      const conversion = checker.getResolvedSignature(expression)?.declaration;
+      if (
+        !conversion ||
+        !ts.isInterfaceDeclaration(conversion.parent) ||
+        conversion.parent.name.text !== 'StringConstructor'
+      )
+        return false;
+      index = expression.arguments[0];
+    }
+    const type = checker.getTypeAtLocation(index);
+    const alternatives = type.isUnion() ? type.types : [type];
+    if (
+      !alternatives.some((item) => item.flags & ts.TypeFlags.NumberLike) ||
+      !alternatives.every((item) => item.flags & (ts.TypeFlags.NumberLike | ts.TypeFlags.Null))
+    )
+      return false;
+    pattern += alternatives.some((item) => item.flags & ts.TypeFlags.Null)
+      ? '{number|null}'
+      : '{number}';
+    return true;
+  }
+  function appendText(text: string): boolean {
+    const part = /^[\w-]*/.exec(text)?.[0] ?? '';
+    pattern += part;
+    return part.length === text.length;
+  }
+  if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node)) {
+    const template = ts.isTemplateHead(node) ? node.parent : node.parent.parent;
+    if (!ts.isTemplateExpression(template)) return undefined;
+    const start = ts.isTemplateHead(node)
+      ? 0
+      : template.templateSpans.findIndex((span) => span.literal === node) + 1;
+    for (const span of template.templateSpans.slice(start)) {
+      if (!appendIndex(span.expression)) return undefined;
+      if (!appendText(span.literal.text)) break;
+    }
+  } else {
+    let part: ts.Node = node;
+    while (
+      ts.isBinaryExpression(part.parent) &&
+      part.parent.operatorToken.kind === ts.SyntaxKind.PlusToken
+    ) {
+      const next = part.parent;
+      if (next.left === part) {
+        if (ts.isStringLiteralLike(next.right)) {
+          if (!appendText(next.right.text)) break;
+        } else if (!appendIndex(next.right)) return undefined;
+      }
+      part = next;
+    }
+  }
+  return pattern.includes('{number') ? pattern : undefined;
 }
 
 /** Read CSS declarations, var references and whole-name literals at their original source positions. */
 export function* literalStyleProperties(
   node: ts.StringLiteralLike | ts.TemplateLiteralToken,
   source: ts.SourceFile,
+  checker: ts.TypeChecker,
 ): Iterable<StyleProperty> {
   const properties = new Set(
     Array.from(
@@ -34,9 +106,19 @@ export function* literalStyleProperties(
     ).filter((name): name is string => name !== undefined),
   );
   if (/^--[a-z][\w-]*$/i.test(node.text)) properties.add(node.text);
+  const pattern = indexedProperty(node, checker);
+  if (pattern) {
+    const prefix = pattern.split('{')[0] ?? '';
+    properties.delete(prefix);
+    yield {
+      kind: 'product CSS property pattern',
+      name: pattern,
+      position: node.getStart(source) + node.getText(source).lastIndexOf(prefix),
+    };
+  }
   if (!properties.size) return;
   const kind = (name: string) =>
-    name.startsWith('--sc-') || name.startsWith('--sugarcubes-')
+    productCssPrefixes.some((prefix) => name.startsWith(prefix))
       ? ('product CSS custom property' as const)
       : ('CSS custom property' as const);
   const located = new Set<string>();

@@ -122,7 +122,11 @@ def write_scope_review(
             delegated += int(interaction.owner != entry.path)
         else:
             unassigned[entry.kind, entry.assumption][entry.path].add(entry.line)
-            if entry.kind in {"product CSS custom property", "product theme role"}:
+            if entry.kind in {
+                "product CSS custom property",
+                "product CSS property pattern",
+                "product theme role",
+            }:
                 product_properties += 1
             if documented_read(entry):
                 direct_reads += 1

@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure authored native selectors and style properties in the document or the visible screenshot surface. */
 import { readFile } from 'node:fs/promises';
+import productCssPrefixes from './product-css-prefixes.json' with { type: 'json' };
+
+interface PresentationQueries {
+  selectors: string[];
+  productCssPrefixes: string[];
+}
 
 /** Load the same compiler ledger used to locate each observation in a repair report. */
 async function styleInventory(): Promise<Record<string, string[]>> {
@@ -36,7 +42,7 @@ export async function themeRoleNames(): Promise<string[]> {
 }
 
 /** Read the exact browser queries resolved by the compiler, including selectors with quoted attributes. */
-export async function presentationQueries(): Promise<string[]> {
+export async function presentationQueries(): Promise<PresentationQueries> {
   const inventory = await styleInventory();
   const owner = 'frontend/comfyui/ui/core/ComfyStyleProperties.ts';
   const nativeProperties = inventory[owner]
@@ -67,26 +73,33 @@ export async function presentationQueries(): Promise<string[]> {
       }
     }
   }
-  return [...expressions].sort();
+  return { selectors: [...expressions].sort(), productCssPrefixes };
 }
 
 /** Execute in the browser. Preserve ID lookup semantics when tag names or CSS punctuation overlap. */
 export function observePresentation(
   target: Element,
-  selectors: string[],
+  { selectors, productCssPrefixes }: PresentationQueries,
 ): Record<string, string[]> {
   const surface = target === document.documentElement ? null : target;
   const style = getComputedStyle(surface ?? document.documentElement);
   const surfaces: Record<string, CSSStyleDeclaration> = {};
-  if (!surface) {
-    for (const [name, target] of [
-      ['node 1', '.lg-node[data-node-id="1"]'],
-      ['graph canvas', '#graph-canvas'],
-      ['Substitute frame', 'header.sc-substitute-frame'],
-    ] as const) {
-      const element = document.querySelector(target);
-      if (element) surfaces[name] = getComputedStyle(element);
-    }
+  const samples = !surface
+    ? ([
+        ['node 1', '.lg-node[data-node-id="1"]'],
+        ['graph canvas', '#graph-canvas'],
+        ['Substitute frame', 'header.sc-substitute-frame'],
+      ] as const)
+    : surface.matches('.cm-editor')
+      ? ([
+          ['prompt content', '.cm-content'],
+          ['prompt line', '.cm-line'],
+          ['prompt chip', '.sp-reorder-chip'],
+        ] as const)
+      : [];
+  for (const [name, selector] of samples) {
+    const element = (surface ?? document).querySelector(selector);
+    if (element) surfaces[name] = getComputedStyle(element);
   }
   const propertyValue = (computed: CSSStyleDeclaration, name: string) =>
     computed
@@ -101,9 +114,11 @@ export function observePresentation(
   const queries = new Set(selectors);
   if (surface) {
     // Theme providers also generate named properties from semantic roles at runtime.
-    for (let index = 0; index < style.length; index++) {
-      const name = style.item(index);
-      if (name.startsWith('--sc-') || name.startsWith('--sugarcubes-')) queries.add(name);
+    for (const sample of [style, ...Object.values(surfaces)]) {
+      for (let index = 0; index < sample.length; index++) {
+        const name = sample.item(index);
+        if (productCssPrefixes.some((prefix) => name.startsWith(prefix))) queries.add(name);
+      }
     }
   }
   for (const selector of queries) {

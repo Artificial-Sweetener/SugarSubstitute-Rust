@@ -40,6 +40,7 @@ from presentation import (
     presentation_differences,
     presentation_owners,
     presentation_sources,
+    generated_css_locations,
     theme_snapshot_changes,
 )
 from members import MemberChange, changed_members
@@ -453,6 +454,7 @@ def summarize(
             complete, failed = False, True
     style_rules = presentation_owners(rules, inventory, delegated_probes)
     selectors, visual_sites = presentation_sources(inventory, sites, delegated_probes)
+    generated_css = generated_css_locations(selectors, visual_sites)
     provider_sites: dict[str, list[str]] = {}
     for (source, expression), line_numbers in sorted(sites.items()):
         if expression.startswith("product theme role "):
@@ -765,9 +767,15 @@ def summarize(
             if differences:
                 for change in differences:
                     property_name = str(change["selector"])
+                    locations = visual_sites.setdefault(property_name, set())
+                    property_sources = set(selectors.get(property_name, []))
+                    for pattern, paths, uses in generated_css:
+                        if pattern.fullmatch(property_name):
+                            property_sources.update(paths)
+                            locations.update(uses)
+                    change["sugarSources"] = sorted(property_sources)
                     change["sugarLocations"] = [
-                        f"{path}:{line}"
-                        for path, line in sorted(visual_sites.get(property_name, set()))
+                        f"{path}:{line}" for path, line in sorted(locations)
                     ]
                     if rule := style_rules.get(property_name):
                         changed_interfaces.setdefault(rule["name"], set()).add(

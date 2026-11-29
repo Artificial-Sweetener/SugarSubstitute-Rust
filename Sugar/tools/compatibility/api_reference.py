@@ -100,7 +100,11 @@ def api_status(entry: Touch) -> str:
         return "Documented server message API. Check the event payload, delivery thread and subscription lifetime at the consuming feature. https://docs.comfy.org/development/comfyui-server/comms_messages"
     if documented_read(entry):
         return f"Direct read of documented frontend data {entry.plain_read}. {_FRONTEND_OBJECTS}"
-    if entry.kind in {"product CSS custom property", "product theme role"}:
+    if entry.kind in {
+        "product CSS custom property",
+        "product CSS property pattern",
+        "product theme role",
+    }:
         return "SugarCubes presentation property measured on the installed host."
     if entry.kind == "frontend type import":
         return "TypeScript declaration import erased before the extension loads."

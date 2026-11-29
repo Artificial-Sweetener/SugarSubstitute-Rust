@@ -337,7 +337,7 @@ for (const source of program.getSourceFiles()) {
         record(node, 'host Vue mount landmark', '[data-v-app]');
       for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
         if (match[1]) record(node, 'ARIA landmark', match[1]);
-      for (const property of literalStyleProperties(node, source))
+      for (const property of literalStyleProperties(node, source, checker))
         record(node, property.kind, property.name, undefined, property.position);
       const literal = node.getText(source);
       let offset = 0;

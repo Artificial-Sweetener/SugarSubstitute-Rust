@@ -47,6 +47,9 @@ from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORT = ROOT / "tests" / "comfy_contract" / "support"
+PRODUCT_CSS_PREFIXES: tuple[str, ...] = tuple(
+    json.loads((SUPPORT / "product-css-prefixes.json").read_bytes())
+)
 SCRIPT_SUFFIXES = frozenset(
     {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
 )
@@ -134,7 +137,7 @@ def native_edges(path: str) -> list[Touch]:
             property_name = match[1]
             kind = (
                 "product CSS custom property"
-                if property_name.startswith(("--sc-", "--sugarcubes-"))
+                if property_name.startswith(PRODUCT_CSS_PREFIXES)
                 else "CSS custom property"
             )
             entries.append(

@@ -30,6 +30,7 @@ from presentation import (
     presentation_differences,
     presentation_owners,
     presentation_sources,
+    generated_css_locations,
 )
 from report import (
     Check,
@@ -177,6 +178,38 @@ class FailureEvidence(unittest.TestCase):
             [(own, ["#000"], ["#111"]), (key, ["#f0f0f0"], ["#aaa"])],
         )
         self.assertEqual(set(sources[key]), {"theme.ts", "panel.css"})
+
+    def test_generated_prompt_paint_names_resolve_their_own_index_count_and_suffix(
+        self,
+    ) -> None:
+        first = "--sp-reorder-native-{number}-outline"
+        active = "--sp-reorder-native-{number}-{number|null}-outline"
+        fill = "--sp-reorder-native-{number}-{number}-fill"
+        names = {first: ["target.ts"], active: ["paint.ts"], fill: ["other.ts"]}
+        locations = {key: {(name[0], 17)} for key, name in names.items()}
+        families = generated_css_locations(names, locations)
+        self.assertEqual(
+            [
+                (sources, sites)
+                for pattern, sources, sites in families
+                if pattern.fullmatch("--sp-reorder-native-4-18-outline")
+            ],
+            [(["paint.ts"], {("paint.ts", 17)})],
+        )
+        self.assertEqual(
+            [
+                sites
+                for pattern, _, sites in families
+                if pattern.fullmatch("--sp-reorder-native-4-null-outline")
+            ],
+            [{("paint.ts", 17)}],
+        )
+        self.assertFalse(
+            any(
+                p.fullmatch("--sp-reorder-native-test-18-outline")
+                for p, _, _ in families
+            )
+        )
 
     def test_mounted_states_compare_browser_specific_appearance_after_a_dialog_opens(
         self,
