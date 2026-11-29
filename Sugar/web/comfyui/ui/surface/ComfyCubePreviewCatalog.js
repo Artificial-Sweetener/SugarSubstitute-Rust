@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
+import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -243,7 +244,7 @@ function stabilizeComfyViewUrl(value) {
     const base = 'http://sugarcubes.invalid';
     try {
         const url = new URL(value, base);
-        if (url.pathname !== '/view' && url.pathname !== '/api/view')
+        if (!isComfyFileViewPath(url.pathname, 'both'))
             return value;
         url.searchParams.delete('rand');
         return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : url.href;

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
 
+import { hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import {
   clearComfySocketLink,
   comfySocketLink,
@@ -180,7 +181,7 @@ function assertSavedWidgetIdentities(node: UnknownRecord): void {
   if (readOriginalSubgraphId(properties) || !Array.isArray(node.widgets_values)) return;
   if (node.widgets_values.length === 0) return;
   const names = Array.isArray(node.inputs)
-    ? node.inputs.filter(isRecord).filter((input) => isRecord(input.widget))
+    ? node.inputs.filter(isRecord).filter(hasComfyInputWidget)
     : [];
   if (names.length === 0) {
     throw new Error(

@@ -16,7 +16,11 @@
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  comfyCardNodeId,
+  COMFY_IDENTIFIED_NODE_CARD,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
@@ -73,7 +77,7 @@ export function workflowMasonryGraphCards(
       ...root.querySelectorAll<HTMLElement>(
         `${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`,
       ),
-    ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]),
+    ].map((element) => [comfyCardNodeId(element) ?? element.dataset.scMasonryGraphNode, element]),
   );
   const cards = new Map<string, HTMLElement>();
   for (const section of sections) {

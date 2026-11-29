@@ -323,8 +323,18 @@ test('spatial scale discovery measures native image sizes and removes only its o
     const run = await request.post(capture + '/measure', { data: { output: '2/images' } });
     await expect(run).toBeOK();
     const result: unknown = await run.json();
+    const after = await history();
+    await test.info().attach('native-queue-history', {
+      body: JSON.stringify({ before, after }),
+      contentType: 'application/json',
+    });
     await test.info().attach('measured-host-state', {
-      body: JSON.stringify({ result, before, after: await history() }),
+      body: JSON.stringify({
+        result,
+        unrelatedRetained: after.includes(unrelatedId),
+        removed: before.filter((id) => !after.includes(id)),
+        added: after.filter((id) => !before.includes(id)),
+      }),
       contentType: 'application/json',
     });
     expect(result).toEqual({

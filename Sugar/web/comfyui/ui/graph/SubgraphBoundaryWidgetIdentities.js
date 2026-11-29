@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
+import { comfyInputWidgetName } from './ComfyInputWidget.js';
 import { comfySocketLink } from './ComfySocketLinks.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId } from './ComfyNodeIdentity.js';
@@ -53,7 +54,7 @@ function boundaryLinkTargets(links) {
 }
 /** Read one widget's stable identity from its adjacent serialized input. */
 function readWidgetName(input) {
-    const widgetName = input.widget?.name;
+    const widgetName = comfyInputWidgetName(input);
     const rawName = typeof widgetName === 'string' ? widgetName : input.name;
     return typeof rawName === 'string' ? rawName.trim() : '';
 }

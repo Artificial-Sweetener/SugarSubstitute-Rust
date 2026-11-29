@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
+import {
+  hasTextInputWidgetName,
+  comfyInputWidget,
+  comfyInputWidgetName,
+  optionalComfyInputWidgetName,
+} from './ComfyInputWidget.js';
 import { optionalComfySocketLink } from './ComfySocketLinks.js';
 import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
 import {
@@ -230,8 +236,8 @@ function readSerializedInputWidgetNames(node: ComfyNode): string[] {
   const names: string[] = [];
   for (const input of Array.isArray(node?.inputs) ? node.inputs : []) {
     const name =
-      typeof input?.widget?.name === 'string' && input.widget.name.trim()
-        ? input.widget.name.trim()
+      input != null && hasTextInputWidgetName(input) && comfyInputWidget(input).name.trim()
+        ? comfyInputWidget(input).name.trim()
         : '';
     if (!name) {
       continue;
@@ -255,7 +261,9 @@ function filterLinkedWidgetNames(
   const names = uniqueWidgetNames(node, historicalNames);
   const inputs = Array.isArray(node.inputs) ? node.inputs : [];
   return names.filter((name) => {
-    const linkedInput = inputs.find((input) => input?.widget?.name?.trim() === name);
+    const linkedInput = inputs.find(
+      (input) => optionalComfyInputWidgetName(input)?.trim() === name,
+    );
     return optionalComfySocketLink(linkedInput) == null || includedLinkedNames.has(name);
   });
 }
@@ -313,7 +321,7 @@ function linkedWidgetNames(node: ComfyNode): Set<string> {
   return new Set(
     (Array.isArray(node.inputs) ? node.inputs : [])
       .filter((input) => optionalComfySocketLink(input) != null)
-      .map((input) => input.widget?.name?.trim() ?? '')
+      .map((input) => comfyInputWidgetName(input)?.trim() ?? '')
       .filter(Boolean),
   );
 }

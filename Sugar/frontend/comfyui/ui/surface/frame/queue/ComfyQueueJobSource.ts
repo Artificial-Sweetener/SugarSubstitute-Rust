@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's jobs, the running job's progress and each job's workflow name. */
+import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
 import { isRecord } from '../../../types/common.js';
 import {
   NO_QUEUE_PROGRESS,
@@ -284,7 +285,7 @@ function previewUrl(preview: Record<string, unknown> | null): string | null {
   const query = new URLSearchParams({ filename: preview.filename });
   if (typeof preview.type === 'string') query.set('type', preview.type);
   if (typeof preview.subfolder === 'string') query.set('subfolder', preview.subfolder);
-  return `/api/view?${query.toString()}`;
+  return comfyFileViewPath(query, 'api');
 }
 
 /** Name the kind of media a job produced, as ComfyUI labels its preview. */

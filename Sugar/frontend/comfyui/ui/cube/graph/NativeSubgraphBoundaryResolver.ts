@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
+import {
+  comfyInputWidgetName,
+  optionalComfyInputWidgetName,
+} from '../../graph/ComfyInputWidget.js';
 import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
 import {
   comfyLinkOriginId,
@@ -116,7 +120,7 @@ export class NativeSubgraphBoundaryResolver {
     const origins = this.resolveWidgetTargets(node, name).map(
       ({ node: leaf, inputSlot, inputName }) => ({
         classType: comfyNodeTypeText(leaf),
-        inputName: leaf.inputs?.[inputSlot]?.widget?.name ?? inputName,
+        inputName: optionalComfyInputWidgetName(leaf.inputs?.[inputSlot]) ?? inputName,
       }),
     );
     return origins.filter(
@@ -130,7 +134,9 @@ export class NativeSubgraphBoundaryResolver {
   /** Return exact leaf owners only for a widget explicitly exposed through the native facade. */
   resolveWidgetTargets(node: ComfyNode, name: string): ResolvedNativeInput[] {
     const slot =
-      node.inputs?.findIndex((input) => input.widget?.name === name || input.name === name) ?? -1;
+      node.inputs?.findIndex(
+        (input) => comfyInputWidgetName(input) === name || input.name === name,
+      ) ?? -1;
     if (slot < 0 || !hasComfyNodeId(node)) return [];
     return this.#resolveInputTargets(node, slot, [comfyNodeId(node)], new Set());
   }

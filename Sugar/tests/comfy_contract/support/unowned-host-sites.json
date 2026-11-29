@@ -60,9 +60,6 @@
   "frontend/comfyui/ui/core/ComfyAdapter.ts": {
     "typed host member ComfyApplication.graph": 1
   },
-  "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": {
-    "host selector or token [data-node-id]": 1
-  },
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": {
     "module, endpoint or setting Comfy.VueNodes.Enabled": 1
   },
@@ -80,7 +77,6 @@
     "typed host member ComfyOutput.type": 1
   },
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
-    "module, endpoint or setting /view?": 1,
     "module, endpoint or setting LiteGraph.createNode": 1,
     "typed host member ComfyGraph.convertToSubgraph": 1
   },
@@ -129,7 +125,6 @@
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": {
     "typed host member ComfyInput.label": 1,
     "typed host member ComfyInput.name": 2,
-    "typed host member ComfyInput.widget": 2,
     "typed host member ComfyNode.inputs": 5,
     "typed host member ComfyNode.outputs": 2
   },
@@ -204,9 +199,6 @@
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts": {
     "module, endpoint or setting /userdata/sugar%2Fpresets.json": 1
   },
-  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": {
-    "host selector or token .lg-node-header": 1
-  },
   "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": {
     "host adapter member api.fetchApi": 4,
     "module, endpoint or setting /prompt": 1
@@ -243,7 +235,6 @@
     "typed host member ComfyCanvas.setDirty": 1
   },
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": {
-    "host selector or token [data-node-id]": 1,
     "typed host member ComfyNode.flags": 4
   },
   "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts": {
@@ -258,6 +249,9 @@
   },
   "frontend/comfyui/ui/graph/Bounds.ts": {
     "typed host member ComfyNode.flags": 2
+  },
+  "frontend/comfyui/ui/graph/ComfyInputWidget.ts": {
+    "typed host member ComfyInput.name": 1
   },
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": {
     "typed host member ComfyNode.graph": 1
@@ -297,12 +291,10 @@
   },
   "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts": {
     "typed host member ComfyInput.name": 1,
-    "typed host member ComfyInput.widget": 1,
     "typed host member ComfyLink.id": 1,
     "typed host member ComfyNode.inputs": 1
   },
   "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": {
-    "typed host member ComfyInput.widget": 5,
     "typed host member ComfyNode.inputs": 6,
     "typed host member ComfyNode.widgets_values": 4,
     "typed host member ComfyWidget.options": 2,
@@ -310,7 +302,6 @@
   },
   "frontend/comfyui/ui/graph/SurfaceNodeResolver.ts": {
     "typed host member ComfyInput.name": 1,
-    "typed host member ComfyInput.widget": 1,
     "typed host member ComfyNode.inputs": 2,
     "typed host member ComfyNode.properties": 2
   },
@@ -328,11 +319,7 @@
     "typed host member ComfyOutput.name": 1
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.ts": {
-    "module, endpoint or setting /upload/image": 1,
-    "module, endpoint or setting /view?": 1
-  },
-  "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts": {
-    "module, endpoint or setting /view?": 1
+    "module, endpoint or setting /upload/image": 1
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": {
     "typed host member ComfyInput.name": 1,
@@ -387,15 +374,6 @@
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
     "host selector or token [data-testid=\"widget-select-default-trigger\"]": 1
   },
-  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": {
-    "host selector or token [data-node-id]": 1
-  },
-  "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts": {
-    "module, endpoint or setting /view": 1
-  },
-  "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts": {
-    "module, endpoint or setting /view": 1
-  },
   "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": {
     "host selector or token .p-dialog-header": 1
   },
@@ -415,24 +393,11 @@
     "host selector or token #graph-canvas": 1,
     "host selector or token .comfyui-body": 1
   },
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasMedia.ts": {
-    "module, endpoint or setting /view": 1
-  },
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": {
     "host selector or token [data-testid=\"queue-overlay-toggle\"]": 1
   },
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": {
-    "host selector or token [data-node-id]": 1,
     "host selector or token [data-testid=\"image-grid\"]": 1
-  },
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealTarget.ts": {
-    "module, endpoint or setting /view": 1
-  },
-  "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": {
-    "host selector or token [data-node-id]": 3
-  },
-  "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": {
-    "module, endpoint or setting /view": 1
   },
   "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": {
     "typed host member ComfyGroup.title": 1,
@@ -511,7 +476,6 @@
     "module, endpoint or setting /upload/image": 1,
     "module, endpoint or setting /userdata/": 1,
     "module, endpoint or setting /userdata?": 1,
-    "module, endpoint or setting /view?": 1,
     "module, endpoint or setting Comfy.NewBlankWorkflow": 1
   },
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
@@ -552,7 +516,6 @@
     "typed host member ComfyGraph.extra": 2
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
-    "host selector or token .lg-node-header": 1,
     "typed host member ComfyApplication.canvas": 2,
     "typed host member ComfyCanvas.ds": 1
   },
@@ -560,13 +523,11 @@
     "host selector or token .p-splitterpanel": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": {
-    "host selector or token .lg-node-header": 1,
     "typed host member ComfyWidget.last_y": 1,
     "typed host member ComfyWidget.y": 2
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts": {
     "typed host member ComfyInput.name": 1,
-    "typed host member ComfyInput.widget": 1,
     "typed host member ComfyNode.inputs": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": {
@@ -576,7 +537,6 @@
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": {
     "typed host member ComfyInput.type": 2,
-    "typed host member ComfyInput.widget": 2,
     "typed host member ComfyNode.graph": 1,
     "typed host member ComfyNode.inputs": 3,
     "typed host member ComfyNode.mode": 5,
@@ -604,14 +564,8 @@
   "frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.ts": {
     "host selector or token [data-testid=\"widget-select-default-trigger\"]": 1
   },
-  "frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.ts": {
-    "host selector or token .lg-node-header": 1
-  },
   "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts": {
     "host selector or token .p-splitterpanel": 1
-  },
-  "frontend/comfyui/ui/relations/presentation/RelationStyles.ts": {
-    "host selector or token .lg-node-header": 1
   },
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": {
     "typed host member ComfyApplication.graphToPrompt": 1
@@ -646,9 +600,6 @@
   },
   "frontend/comfyui/ui/surface/ComfyCanvasViewStateAdapter.ts": {
     "host adapter member canvas.ds": 4
-  },
-  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts": {
-    "module, endpoint or setting /view": 1
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": {
     "typed host member LiteGraphHost.NODE_SLOT_HEIGHT": 1
@@ -698,15 +649,13 @@
     "typed host member ComfyNode.properties": 2
   },
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts": {
-    "host selector or token .lg-slot": 2,
-    "host selector or token [data-node-id]": 2,
-    "host selector or token [data-testid=\"slot-connection-dot\"]": 2
+    "host selector or token .lg-slot": 1,
+    "host selector or token [data-testid=\"slot-connection-dot\"]": 1
   },
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": {
     "typed host member ComfyNode.showAdvanced": 1
   },
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts": {
-    "typed host member ComfyInput.widget": 2,
     "typed host member ComfyNode.inputs": 2
   },
   "frontend/comfyui/ui/surface/CubeDomBoundaryGeometry.ts": {
@@ -756,7 +705,6 @@
     "typed host member ComfyNode.mode": 2
   },
   "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts": {
-    "typed host member ComfyInput.widget": 2,
     "typed host member ComfyNode.flags": 3,
     "typed host member ComfyNode.inputs": 1,
     "typed host member ComfyNode.isWidgetVisible": 1,
@@ -805,9 +753,6 @@
     "typed host member ComfyNode.collapsible": 1,
     "typed host member ComfyNode.flags": 2,
     "typed host member ComfyNode.graph": 2
-  },
-  "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts": {
-    "host selector or token .lg-node-header": 1
   },
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
     "typed host member ComfyWidget.element": 1
@@ -888,7 +833,6 @@
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": {
     "host adapter member app.graph": 1,
     "host adapter member app.loadGraphData": 1,
-    "host adapter member app.rootGraph": 2,
     "host adapter member workflow.$subscribe": 1,
     "host adapter member workflow.openWorkflows": 1,
     "host adapter member workflow.reorderWorkflows": 1
@@ -1017,7 +961,6 @@
   },
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts": {
     "host adapter member app.canvas": 2,
-    "host adapter member app.rootGraph": 1,
     "host adapter member workflow.openWorkflows": 1,
     "host adapter member workflow.reorderWorkflows": 1
   },

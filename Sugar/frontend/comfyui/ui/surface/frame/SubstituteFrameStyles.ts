@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope the reference shell geometry to the explicitly selected Substitute visual mode. */
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import {
@@ -127,7 +128,7 @@ export const substituteFrameCss = `
   ${SPACED_MASONRY_ROOT}[data-sc-substitute-frame] .sc-cube-stack-host { top:6px; bottom:6px; }
   :root[data-sc-substitute-frame] .sc-cube-stack-host { left:0; padding:0; outline:0; border-radius:0;
     background:transparent; box-shadow:none; scrollbar-width:none; }
-  :root[data-sc-substitute-frame] .splitter-overlay-bottom:has(> .graph-canvas-panel) { margin-left:0; margin-right:0; margin-bottom:0; }
+  :root[data-sc-substitute-frame] .splitter-overlay-bottom:has(> ${COMFY_GRAPH_CANVAS_PANEL}) { margin-left:0; margin-right:0; margin-bottom:0; }
   :root[data-sc-substitute-frame] .sc-cube-stack-host::-webkit-scrollbar { display:none; }
   :root[data-sc-substitute-frame] .sc-cube-stack[data-kind='rail'] .sc-cube-stack__toolbar { display:none; }
   ${SPACED_MASONRY_ROOT}[data-sc-substitute-frame] .sc-cube-stack-row { border-radius:4px; }

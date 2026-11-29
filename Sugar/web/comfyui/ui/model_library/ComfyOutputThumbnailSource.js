@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt completed Comfy outputs to the shared model-thumbnail choice contract. */
+import { comfyApplicationRootGraph } from '../core/ComfyApplicationGraph.js';
+import { comfyFileViewUrl } from '../core/ComfyFileView.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
@@ -59,7 +61,14 @@ export class ComfyOutputThumbnailSource {
         const app = isRecord(this.#app) ? this.#app : {};
         const result = [];
         const seenImages = new Map();
-        const pending = [{ graph: app.rootGraph ?? app.graph, path: [], title: '', ancestors: new Set() }];
+        const pending = [
+            {
+                graph: comfyApplicationRootGraph(app) ?? app.graph,
+                path: [],
+                title: '',
+                ancestors: new Set(),
+            },
+        ];
         while (pending.length) {
             const next = pending.shift();
             if (!next || !isRecord(next.graph) || next.ancestors.has(next.graph) || next.path.length > 32)
@@ -104,7 +113,7 @@ export class ComfyOutputThumbnailSource {
                         const index = item.batchIndex;
                         if (item.mediaKind !== 'image' || (image.type !== 'output' && image.type !== 'temp'))
                             return;
-                        const url = new URL('/view', this.#document.baseURI);
+                        const url = comfyFileViewUrl(this.#document.baseURI);
                         url.searchParams.set('filename', image.filename);
                         url.searchParams.set('type', image.type);
                         url.searchParams.set('subfolder', typeof image.subfolder === 'string' ? image.subfolder : '');

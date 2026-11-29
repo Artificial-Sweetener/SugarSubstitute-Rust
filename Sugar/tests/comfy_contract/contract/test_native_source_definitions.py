@@ -610,6 +610,35 @@ def test_readiness_diagnosis_traces_the_registered_get_route_and_each_consumer(
     assert "GET /system_stats" not in trace()
 
 
+def test_media_diagnosis_distinguishes_the_file_handler_from_its_api_alias(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "server.py"
+    original = (
+        "class PromptServer:\n"
+        "    def __init__(self):\n"
+        '        @routes.get("/view")\n'
+        "        async def media(request): return request.query\n"
+        "    def add_routes(self): return self.routes\n"
+    )
+    source.write_text(original)
+    entries = {
+        "browser.ts": ["host file view route /api/view"],
+        "middleware.py": ["host media handler route /view"],
+    }
+    before = python_definitions(tmp_path, entries)[1]
+    assert before["GET /view"]["sugarSources"] == ["browser.ts", "middleware.py"]
+    assert before["GET /view"]["line"] == 3
+    alias = "server.PromptServer.add_routes"
+    assert before[alias]["sugarSources"] == ["browser.ts"]
+    source.write_text(original.replace("return self.routes", "return None"))
+    after = python_definitions(tmp_path, entries)[1]
+    assert after[alias]["sha256"] != before[alias]["sha256"]
+    assert after["GET /view"] == before["GET /view"]
+    source.write_text(original.replace("@routes.get", "@routes.post"))
+    assert "GET /view" not in python_definitions(tmp_path, entries)[1]
+
+
 def test_node_schema_factory_is_fingerprinted_at_each_upstream_implementation(
     tmp_path: Path,
 ) -> None:

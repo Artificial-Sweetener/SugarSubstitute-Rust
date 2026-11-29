@@ -210,3 +210,26 @@ test('command delegation preserves asynchronous failures for the frame error bou
   expect(execute).toHaveBeenCalledWith('Comfy.ShowSettingsDialog');
   await expect(adapter.command('Comfy.SaveWorkflow')).rejects.toThrow('save failed');
 });
+
+test('closing the active tab serializes the current root after checking it and falls back for a primitive', async () => {
+  const workflow = { filename: 'Draft' };
+  const store = { openWorkflows: [workflow], activeWorkflow: workflow };
+  const displayed = { serialize: () => ({ view: 'displayed' }) };
+  const root = { serialize: () => ({ view: 'root' }) };
+  const reads: unknown[] = [{}, root, false];
+  const adapter = new ComfyFrameWorkflowAdapter(
+    {
+      extensionManager: { workflow: store },
+      get rootGraph() {
+        return reads.shift();
+      },
+      graph: displayed,
+    },
+    document.createElement('div'),
+    async () => null,
+  );
+  expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"root"}');
+  expect(reads).toEqual([false]);
+  expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"displayed"}');
+  expect(reads).toEqual([]);
+});

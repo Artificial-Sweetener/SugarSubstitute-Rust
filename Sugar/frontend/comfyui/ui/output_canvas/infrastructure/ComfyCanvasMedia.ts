@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve full-fidelity workflow files through the same-origin Comfy media boundary. */
+import { comfyFileViewUrl } from '../../core/ComfyFileView.js';
 
 import { parseSessionJson, isSessionBinding } from '../../core/embedded/SessionRuntime.js';
 import type { WorkflowOutputItem } from '../../execution/domain/WorkflowOutput.js';
@@ -51,7 +52,7 @@ export function comfyCanvasMediaUrl(origin: string, item: WorkflowOutputItem): s
       throw new TypeError('Retained canvas media escaped its admitted current-page origin.');
     return retained.href;
   }
-  const url = new URL('/view', origin);
+  const url = comfyFileViewUrl(origin);
   if (!['http:', 'https:'].includes(url.protocol))
     throw new TypeError('Canvas media origin is unsupported.');
   url.search = new URLSearchParams({

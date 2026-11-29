@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's mounted workflow action surface without reimplementing workflow policies. */
+import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
@@ -171,7 +172,9 @@ export class ComfyFrameWorkflowAdapter {
     /** Read one workflow's current document: the live graph when shown, else its tracked state. */
     #document(workflow) {
         if (workflow === activeComfyWorkflow(this.#workflow)) {
-            const root = isRecord(this.#app.rootGraph) ? this.#app.rootGraph : this.#app.graph;
+            const root = isRecord(comfyApplicationRootGraph(this.#app))
+                ? comfyApplicationRootGraph(this.#app)
+                : this.#app.graph;
             if (isRecord(root) && typeof root.serialize === 'function')
                 return root.serialize();
         }

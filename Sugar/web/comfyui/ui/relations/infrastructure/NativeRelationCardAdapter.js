@@ -16,7 +16,7 @@
 /** Identify native field rows without using mounted DOM as the candidate inventory. */
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_HEADER_CLASS, comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
 import { readNativeNodeCard } from '../../surface/NativeNodeCardBoundary.js';
@@ -34,7 +34,7 @@ export function nativeRelationCards(document, node, cubeId) {
         ? cells
         : [
             ...cells,
-            ...[...document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((root) => root.dataset.nodeId === String(comfyNodeId(node))),
+            ...[...document.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((root) => comfyCardNodeId(root) === String(comfyNodeId(node))),
         ];
     const projection = Reflect.get(node, CUBE_FACE_PROJECTION_SYMBOL);
     if (isRecord(projection) &&
@@ -67,7 +67,7 @@ export function nativeRelationCards(document, node, cubeId) {
             ? root
             : root.querySelector(COMFY_NODE_CARD);
         const canvas = root.querySelector('canvas[data-cube-face-native="nodes-1"]');
-        const header = card?.querySelector('.lg-node-header') ?? null;
+        const header = card?.querySelector(COMFY_NODE_HEADER_CLASS) ?? null;
         const rows = nativeNodeFieldRows(root);
         const aspect = canvas?.style.aspectRatio.split('/').map((value) => Number.parseFloat(value));
         const width = aspect?.[0] ?? (canvas ? root.clientWidth : 0);

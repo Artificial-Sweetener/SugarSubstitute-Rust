@@ -19,7 +19,7 @@ import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -183,9 +183,9 @@ export class ComfyVueNodeCardRenderer {
                 const identity = comfyNodeIdText(node);
                 if (nativeRoot.dataset.presentationNodeId !== identity)
                     nativeRoot.dataset.presentationNodeId = identity;
-                nativeRoot.removeAttribute('data-node-id');
-                for (const grid of nativeRoot.querySelectorAll('[data-widgets-grid-node-id]')) {
-                    grid.removeAttribute('data-widgets-grid-node-id');
+                nativeRoot.removeAttribute(COMFY_NODE_ID_ATTRIBUTE);
+                for (const grid of nativeRoot.querySelectorAll(COMFY_WIDGET_GRID_ID_SELECTOR)) {
+                    grid.removeAttribute(COMFY_WIDGET_GRID_ID_ATTRIBUTE);
                 }
             }
             if (nativeRoot.dataset.cubeFacePresentation !== 'true')

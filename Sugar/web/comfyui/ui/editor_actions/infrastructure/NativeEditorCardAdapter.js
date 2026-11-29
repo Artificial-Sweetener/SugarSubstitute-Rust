@@ -18,7 +18,7 @@ import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 import { hasComfyWidgetCallback, invokeComfyWidgetValueCallback, } from '../../graph/ComfyWidgetChange.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
-import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_ACTIONS, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -74,7 +74,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         : [];
     fields.sort((left, right) => names.indexOf(left.name) - names.indexOf(right.name));
     const own = (selector) => [...root.querySelectorAll(selector)].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
-    const header = own('.lg-node-header');
+    const header = own(COMFY_NODE_HEADER_CLASS);
     return {
         root,
         nodeType: data.type,

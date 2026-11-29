@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Animate a loose node's existing graph presentation without publishing temporary graph bounds. */
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, comfyCardNodeId, } from '../../core/ComfyNodeCardLandmarks.js';
 /** Retain the real graph layout while it blends into its native masonry presentation during travel. */
 export class NativeGraphCardAssembly {
     source;
@@ -17,8 +34,8 @@ export class NativeGraphCardAssembly {
         };
         this.#identities = [
             element,
-            ...element.querySelectorAll('[data-widgets-grid-node-id]'),
-        ].flatMap((target) => ['data-node-id', 'data-widgets-grid-node-id'].flatMap((name) => {
+            ...element.querySelectorAll(COMFY_WIDGET_GRID_ID_SELECTOR),
+        ].flatMap((target) => [COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE].flatMap((name) => {
             const value = target.getAttribute(name);
             return value === null ? [] : [{ element: target, name, value }];
         }));
@@ -57,7 +74,7 @@ export class NativeGraphCardAssembly {
             return;
         this.#attached = true;
         const element = this.source.element;
-        element.dataset.scMasonryGraphNode = element.dataset.nodeId ?? '';
+        element.dataset.scMasonryGraphNode = comfyCardNodeId(element) ?? '';
         element.style.setProperty('transform-origin', '0 0');
         // Comfy's shared ResizeObserver resolves canonical node bounds through these DOM attributes.
         for (const identity of this.#identities)

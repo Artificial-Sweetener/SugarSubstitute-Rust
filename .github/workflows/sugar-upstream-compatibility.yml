@@ -66,10 +66,12 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    timeout-minutes: 70
+    timeout-minutes: 95
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+      matrix:
+        host: ${{ fromJSON(needs.discover.outputs.matrix).include }}
+        browser: [chromium, firefox]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -77,7 +79,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: Comfy-Org/ComfyUI
-          ref: ${{ matrix.core }}
+          ref: ${{ matrix.host.core }}
           path: upstream
           persist-credentials: false
       - uses: actions/setup-python@v6
@@ -89,7 +91,7 @@ jobs:
           cache: npm
           cache-dependency-path: Sugar/package-lock.json
       - working-directory: Sugar
-        run: npm ci && npx playwright install --with-deps chromium firefox
+        run: npm ci && npx playwright install --with-deps ${{ matrix.browser }}
       - name: Install the GIMP companion's pinned Rust toolchain
         run: rustup toolchain install 1.93.1 --profile minimal
       - name: Build the GIMP readiness probe and verify its historical responses
@@ -98,7 +100,7 @@ jobs:
       - name: Install the release's CPU host
         id: install
         env:
-          FRONTEND: ${{ matrix.frontend }}
+          FRONTEND: ${{ matrix.host.frontend }}
         run: |
           python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -108,10 +110,10 @@ jobs:
       - name: Exercise the installed pack
         id: runtime
         working-directory: Sugar
-        run: python -m tools.compatibility.host --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence"
+        run: python -m tools.compatibility.host --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }}
       - name: Verify control alerts for appearance, exports and Python calling conventions
         id: drill
-        if: always() && steps.install.outcome == 'success' && matrix.name == 'control' && github.event_name != 'schedule'
+        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && github.event_name != 'schedule'
         run: |
           python -m unittest discover -s .github/compatibility -p "test_*.py"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -124,7 +126,7 @@ jobs:
           python .github/compatibility/drill.py --fault python-keyword --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/python-drill"
       - name: Record source locations, intent, local assertions and live contract ownership
         id: inventory
-        if: always() && matrix.name == 'control'
+        if: always() && matrix.host.name == 'control' && matrix.browser == 'chromium'
         working-directory: Sugar
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/evidence" | Out-Null
@@ -142,7 +144,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.name }}
+          name: ${{ matrix.browser }}-${{ matrix.host.name }}
           path: ${{ runner.temp }}/evidence
           retention-days: 14
           if-no-files-found: warn
@@ -162,7 +164,7 @@ jobs:
         if: always() && !cancelled()
         env:
           MATRIX: ${{ needs.discover.outputs.matrix }}
-        run: python .github/compatibility/report.py --matrix "$MATRIX" --evidence evidence
+        run: python .github/compatibility/report.py --browser-artifacts --matrix "$MATRIX" --evidence evidence
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
@@ -172,13 +174,14 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/scenario-execution-changes.json
+            evidence/*/partial-outcomes.json
             evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json
-            evidence/control/host-interfaces.json
-            evidence/control/ownership-review.json
+            evidence/chromium-control/host-interfaces.json
+            evidence/chromium-control/ownership-review.json
       - if: steps.result.outputs.failed == 'true'
         run: exit 1
 
@@ -206,7 +209,7 @@ jobs:
         run: |
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
-          python .github/compatibility/report.py --matrix "$MATRIX" --evidence evidence "${args[@]}"
+          python .github/compatibility/report.py --browser-artifacts --matrix "$MATRIX" --evidence evidence "${args[@]}"
       - id: comparison_artifact
         uses: actions/upload-artifact@v4
         if: always() && !cancelled()
@@ -217,13 +220,14 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/scenario-execution-changes.json
+            evidence/*/partial-outcomes.json
             evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json
-            evidence/control/host-interfaces.json
-            evidence/control/ownership-review.json
+            evidence/chromium-control/host-interfaces.json
+            evidence/chromium-control/ownership-review.json
       - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
         run: touch .compatibility-complete
       - uses: actions/cache/save@v4

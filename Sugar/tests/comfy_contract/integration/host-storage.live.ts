@@ -244,3 +244,63 @@ test('opening a SugarCubes project selects its native tab and discarding it remo
             : 'another unlisted workflow';
   expect(selected).toMatchSnapshot('native-selection-after-project-discard.txt');
 });
+
+test('switching the saved workflow view updates its root document and keeps native undo depth', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const measured = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const module =
+      '/extensions/SugarCubes/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.js';
+    const {
+      ComfyWorkflowChangeTracker,
+    }: typeof import('../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.js') =
+      await import(module);
+    const host = app as typeof app & {
+      rootGraph: { serialize(): { extra?: { sugarcubes_view?: string } } };
+      extensionManager: {
+        workflow: {
+          activeWorkflow: {
+            changeTracker: {
+              undoQueue: unknown[];
+              redoQueue: unknown[];
+              activeState: { extra?: { sugarcubes_view?: string } };
+            };
+          };
+        };
+      };
+    };
+    const tracker = host.extensionManager.workflow.activeWorkflow.changeTracker;
+    const depths = () => [tracker.undoQueue?.length, tracker.redoQueue?.length];
+    const errors: string[] = [];
+    const writer = new ComfyWorkflowChangeTracker(app, window, (error) =>
+      errors.push(String(error)),
+    );
+    const before = depths();
+    const phases = (['masonry', 'graph'] as const).map((view) => {
+      const accepted = writer.recordView(view);
+      return {
+        accepted,
+        saved: host.rootGraph.serialize().extra?.sugarcubes_view,
+        tracked: tracker.activeState.extra?.sugarcubes_view,
+        depths: depths(),
+      };
+    });
+    return { before, phases, errors };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect(measured.errors).toEqual([]);
+  expect(measured.before).toEqual([expect.any(Number), expect.any(Number)]);
+  expect(measured.phases).toEqual(
+    ['masonry', 'graph'].map((view) => ({
+      accepted: true,
+      saved: view,
+      tracked: view,
+      depths: measured.before,
+    })),
+  );
+});

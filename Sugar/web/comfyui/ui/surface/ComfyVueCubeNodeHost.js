@@ -18,7 +18,7 @@ import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
-import { COMFY_CARD_FIELDS, COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader, } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_ID_SELECTOR, comfyCardNodeId, COMFY_CARD_FIELDS, COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader, } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
@@ -256,7 +256,7 @@ function requiresNativeHostReconcile(record, mount) {
 function findNativeNodeRoot(documentRef, node) {
     const identity = String(comfyNodeId(node));
     for (const element of documentRef.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)) {
-        if (element.dataset.nodeId === identity)
+        if (comfyCardNodeId(element) === identity)
             return element;
     }
     return null;
@@ -328,8 +328,8 @@ function ownsNativeHeader(element, nativeHeader) {
 }
 /** Retain the Nodes 2.0 slot components used for native noodle interaction. */
 function containsNativeSlot(element) {
-    return (element.matches('.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]') ||
-        element.querySelector('.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]') !== null);
+    const slots = `.lg-slot, [data-testid="slot-connection-dot"], ${COMFY_NODE_ID_SELECTOR}[data-slot-index], [data-slot-index]`;
+    return element.matches(slots) || element.querySelector(slots) !== null;
 }
 /** Hide one host-owned element while retaining its prior state for restoration. */
 function hideElement(element, hidden) {

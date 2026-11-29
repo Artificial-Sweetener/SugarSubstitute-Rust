@@ -20,6 +20,8 @@ import {
   hostTypes,
   cssAtom,
   hostLiteral,
+  nativeGraphLandmarks,
+  productDomLookup,
 } from './frontend-host-signatures.js';
 import {
   nativeStorageOperation,
@@ -321,6 +323,8 @@ for (const source of program.getSourceFiles()) {
         node.parent.initializer === node
       )
         record(node, 'native component', node.text);
+      const viewPath = /^(\/(?:api\/)?view)(?:[?#]|$)/.exec(node.text)?.[1];
+      if (viewPath) record(node, 'host file view route', viewPath);
       if (hostLiteral.test(node.text)) {
         const declaration = staticHostModule(node);
         if (declaration?.typeOnly) {
@@ -330,25 +334,14 @@ for (const source of program.getSourceFiles()) {
           const binding = bindings?.length === 1 ? bindings[0] : undefined;
           const origin = binding
             ? { native_dependency: 'host module export ' + binding }
-            : undefined;
+            : viewPath
+              ? { native_dependency: 'host file view route ' + viewPath }
+              : undefined;
           record(node, 'module, endpoint or setting', node.text, origin);
           if (bindings?.length === 0) record(node, 'host module activation', node.text);
         }
       }
-      if (/(?<![\w-])graph-canvas-container(?![\w-])/.test(node.text))
-        record(node, 'host graph container landmark', 'graph-canvas-container');
-      for (const match of node.text.matchAll(
-        /(?<![\w-])(widget-layout-field-label|node-inner-wrapper|node-collapse-button|advanced-inputs-button|subgraph-enter-button)(?![\w-])|(?<![\w-])(node-body-)[\w-]*/g,
-      )) {
-        const landmark = match[1] ?? match[2];
-        if (landmark) record(node, 'host node landmark', landmark);
-      }
-      if (node.text.includes('node-header-')) record(node, 'host node landmark', 'node-header-');
-      if (
-        node.text === 'node-title' ||
-        /\[\s*data-testid\s*=\s*["']?node-title["']?\s*\]/.test(node.text)
-      )
-        record(node, 'host node landmark', 'node-title');
+      for (const [kind, landmark] of nativeGraphLandmarks(node.text)) record(node, kind, landmark);
       if (node.text === 'vue-app' || node.text.includes('#vue-app'))
         record(node, 'host Vue mount landmark', 'vue-app');
       if (node.text.includes('[data-v-app]'))
@@ -441,10 +434,7 @@ for (const source of program.getSourceFiles()) {
         )
       ) {
         const type = checker.getTypeAtLocation(argument);
-        const ownedId =
-          method === 'getElementById' &&
-          type.isStringLiteral() &&
-          /^(?:sugarcubes-|sc-)/.test(type.value);
+        const possibilities = type.isUnion() ? type.types : [type];
         const declaration = type.isStringLiteral()
           ? labels.selectorDeclaration(checker, argument)
           : undefined;
@@ -452,13 +442,20 @@ for (const source of program.getSourceFiles()) {
           (ts.isIdentifier(argument) || declaration) && type.isStringLiteral()
             ? JSON.stringify(type.value)
             : argument.getText(source);
-        if (!ownedId && !/^[`'"](?:[.#](?:sc-|sugarcubes-)|\[data-sc-)/.test(selector)) {
+        if (
+          !possibilities.every(
+            (value) =>
+              value.isStringLiteral() && productDomLookup(value.value, method === 'getElementById'),
+          )
+        ) {
           const owner =
             declaration &&
             relative(process.cwd(), declaration.getSourceFile().fileName).replaceAll('\\', '/');
-          const possibilities = type.isUnion() ? type.types : [type];
           for (const value of possibilities) {
-            if (value.isStringLiteral())
+            if (
+              value.isStringLiteral() &&
+              !productDomLookup(value.value, method === 'getElementById')
+            )
               record(
                 argument,
                 'DOM probe',

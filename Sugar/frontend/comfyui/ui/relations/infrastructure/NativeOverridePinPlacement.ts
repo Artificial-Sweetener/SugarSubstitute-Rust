@@ -17,7 +17,7 @@
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_HEADER_CLASS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyApplication, ComfyNode } from '../../types/graph.js';
 
@@ -33,7 +33,7 @@ export function placeNativeOverridePin(
   const bounds = root.getBoundingClientRect();
   if (!pin || root.offsetWidth <= 0 || bounds.width <= 0) return;
   const scale = bounds.width / root.offsetWidth;
-  const header = root.closest(COMFY_NODE_CARD)?.querySelector<HTMLElement>('.lg-node-header');
+  const header = root.closest(COMFY_NODE_CARD)?.querySelector<HTMLElement>(COMFY_NODE_HEADER_CLASS);
   let center: number;
   let right: number;
   if (header) {

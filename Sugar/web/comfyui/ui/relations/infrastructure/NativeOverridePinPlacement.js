@@ -17,7 +17,7 @@
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_HEADER_CLASS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 /** Translate settled host title geometry into the DOM widget's local coordinates. */
 export function placeNativeOverridePin(root, node, app, runtime) {
@@ -28,7 +28,7 @@ export function placeNativeOverridePin(root, node, app, runtime) {
     if (!pin || root.offsetWidth <= 0 || bounds.width <= 0)
         return;
     const scale = bounds.width / root.offsetWidth;
-    const header = root.closest(COMFY_NODE_CARD)?.querySelector('.lg-node-header');
+    const header = root.closest(COMFY_NODE_CARD)?.querySelector(COMFY_NODE_HEADER_CLASS);
     let center;
     let right;
     if (header) {

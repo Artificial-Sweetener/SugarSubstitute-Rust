@@ -25,13 +25,13 @@
 import { COMFY_GRAPH_CONTAINER } from './ComfyGraphContainer.js';
 
 /** The panel only ComfyUI's chrome layer holds. */
-const GRAPH_CANVAS_PANEL = '.graph-canvas-panel';
+export const COMFY_GRAPH_CANVAS_PANEL = '.graph-canvas-panel';
 
 /** Whether `element` is the chrome layer: a direct child of the graph container holding the panel. */
 export function isGraphChromeLayer(element: Element): boolean {
   return (
     element.parentElement?.id === COMFY_GRAPH_CONTAINER.id &&
-    element.querySelector(GRAPH_CANVAS_PANEL) !== null
+    element.querySelector(COMFY_GRAPH_CANVAS_PANEL) !== null
   );
 }
 

@@ -107,7 +107,7 @@ def native_edges(path: str) -> list[Touch]:
     contents = (ROOT / path).read_text(encoding="utf-8-sig")
     if path.endswith((".css", ".html")):
         for landmark in re.finditer(
-            r"(?<![\w-])graph-canvas-container(?![\w-])", contents
+            r"(?<![\w-])graph-canvas-(?:container|panel)(?![\w-])", contents
         ):
             entries.append(
                 Touch(
@@ -116,6 +116,19 @@ def native_edges(path: str) -> list[Touch]:
                     "host graph container landmark",
                     landmark[0],
                     "Native graph container in authored markup or stylesheet.",
+                )
+            )
+        for card in re.finditer(
+            r"(?<![\w-])(?:data-node-id|data-widgets-grid-node-id|lg-node-header)(?![\w-])",
+            contents,
+        ):
+            entries.append(
+                Touch(
+                    path,
+                    contents.count("\n", 0, card.start()) + 1,
+                    "host node landmark",
+                    card[0],
+                    "Native card identity or header in markup or stylesheet.",
                 )
             )
         for component in re.finditer(

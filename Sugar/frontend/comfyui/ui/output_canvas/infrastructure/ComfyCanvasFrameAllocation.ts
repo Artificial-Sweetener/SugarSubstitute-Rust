@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate the native graph viewport beneath chrome while retaining its mounted render layers. */
 import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
-import { graphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
+import { COMFY_GRAPH_CANVAS_PANEL, graphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 
 /**
  * Carry the DOM-widget layer clip from the graph root to the stylesheet rule that applies it. The
@@ -63,7 +63,7 @@ export class ComfyCanvasFrameAllocation {
     const splitter = panel.parentElement;
     if (
       root.id !== COMFY_GRAPH_CONTAINER.id ||
-      !panel.matches('.graph-canvas-panel') ||
+      !panel.matches(COMFY_GRAPH_CANVAS_PANEL) ||
       !chrome?.contains(panel) ||
       !splitter ||
       splitter === chrome ||

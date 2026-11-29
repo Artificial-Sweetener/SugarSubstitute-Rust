@@ -181,6 +181,16 @@ def python_observations(path: str, source: str) -> list[Touch]:
     }
     result.extend(schema_observations(path, tree))
     for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and node.value in ("/view", "/api/view"):
+            result.append(
+                Touch(
+                    path,
+                    node.lineno,
+                    "host media handler route",
+                    node.value,
+                    lines[node.lineno - 1].strip(),
+                )
+            )
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)

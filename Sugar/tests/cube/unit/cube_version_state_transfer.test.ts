@@ -60,10 +60,16 @@ describe('Cube version state transfer', () => {
       gap: 16,
       preview: { visible: true, width: 400, selected_output: 'image' },
     });
-    const target = cube([targetNode], {});
+    const surface = { obsolete: 'previous definition' };
+    const observer = {};
+    Object.defineProperty(surface, 'observer', { value: observer });
+    const target = cube([targetNode], surface);
 
     transferCubeInstanceState(source, target);
 
+    expect(target.properties.sugarcubes_surface).toBe(surface);
+    expect(surface).not.toHaveProperty('obsolete');
+    expect(Object.getOwnPropertyDescriptor(surface, 'observer')?.value).toBe(observer);
     expect(targetNode.widgets?.map((widget) => widget.value)).toEqual([768, 'target']);
     expect(target.properties.sugarcubes_surface).toMatchObject({
       node_order: ['new-a'],

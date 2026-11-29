@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
@@ -180,7 +181,7 @@ export function resolveNativeSeedOwner(
     if (!isRecord(target) || !Array.isArray(target.inputs) || !hasNumericLinkTargetSlot(link))
       continue;
     const input: unknown = target.inputs[comfyLinkTargetSlot(link)];
-    const binding = isRecord(input) && isRecord(input.widget) ? input.widget : {};
+    const binding = isRecord(input) && hasComfyInputWidget(input) ? comfyInputWidget(input) : {};
     if (typeof binding.name !== 'string') continue;
     const resolved = resolveNativeSeedOwner(target, binding.name, seen);
     if (resolved) return resolved;

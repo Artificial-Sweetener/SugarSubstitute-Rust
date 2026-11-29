@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover legacy nested-subgraph values from their co-persisted definition clone. */
+import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import { canonicalLinkOriginId, canonicalLinkTargetId, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 const CONTROL_AFTER_GENERATE_VALUES = new Set(['fixed', 'increment', 'decrement', 'randomize']);
@@ -71,7 +72,7 @@ function resolveBoundaryTargetValue(linkId, nodes, links) {
     const targetSlot = Number(comfyLinkTargetSlot(link));
     const inputs = target ? readRecords(target.inputs) : [];
     const input = Number.isInteger(targetSlot) && targetSlot >= 0 ? inputs[targetSlot] : undefined;
-    const widget = input && isRecord(input.widget) ? input.widget : null;
+    const widget = input && hasComfyInputWidget(input) ? comfyInputWidget(input) : null;
     const inputName = readString(widget?.name) || readString(input?.name);
     if (!target || !widget || !inputName)
         return { found: false };
@@ -81,8 +82,8 @@ function resolveBoundaryTargetValue(linkId, nodes, links) {
 /** Decode one saved widget array using only adjacent saved input identities. */
 function decodeSavedWidgetValues(node) {
     const names = readRecords(node.inputs)
-        .filter((input) => isRecord(input.widget))
-        .map((input) => readString(input.widget.name) || readString(input.name))
+        .filter(hasComfyInputWidget)
+        .map((input) => readString(comfyInputWidget(input).name) || readString(input.name))
         .filter(Boolean);
     if (new Set(names).size !== names.length) {
         throw new Error(`Serialized node '${String(node.id ?? '')}' has duplicate widget identities.`);

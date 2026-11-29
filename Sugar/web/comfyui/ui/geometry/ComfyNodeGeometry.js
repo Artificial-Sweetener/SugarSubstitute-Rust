@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_NODE_ID_SELECTOR } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeRenderingSize, comfyNodeSize, writeComfyNodeSize, } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition, writeComfyPresentationOrigin } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -86,9 +87,9 @@ function readMountedNodeSize(node, documentRef) {
     if (!documentRef || comfyNodeId(node) == null)
         return null;
     const identity = String(comfyNodeId(node));
-    const elements = documentRef.querySelectorAll('[data-node-id]');
+    const elements = documentRef.querySelectorAll(COMFY_NODE_ID_SELECTOR);
     for (const element of elements) {
-        if (element.getAttribute('data-node-id') !== identity)
+        if (element.getAttribute(COMFY_NODE_ID_ATTRIBUTE) !== identity)
             continue;
         const width = Number(element.offsetWidth);
         const height = Number(element.offsetHeight);

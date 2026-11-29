@@ -13,6 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Style the Comfy plugin toolbar and its graph panel. */
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 /**
  * Comfy's properties-panel toggle inside the plugin toolbar, matched by its icon.
  *
@@ -23,7 +25,7 @@ export const pluginToolbarPropertiesToggle = '[data-sc-plugin-toolbar] > :has(bu
 /** Paint Plugin Mode's existing toolbar and remove orb-dependent frame geometry. */
 export const pluginFrameCss = `
   :root[data-sc-plugin-mode] { --sc-generation-top-radius:6px; }
-  :root[data-sc-plugin-mode] .splitter-overlay-bottom:has(> .graph-canvas-panel) { margin-bottom:0; }
+  :root[data-sc-plugin-mode] .splitter-overlay-bottom:has(> ${COMFY_GRAPH_CANVAS_PANEL}) { margin-bottom:0; }
   .sc-substitute-frame[data-plugin-mode] { padding-left:0; }
   .sc-substitute-frame[data-plugin-mode][data-generation-strip] { padding-right:calc(var(--sc-native-caption-width,0px) + var(--sc-console-caption-width,0px)); }
   :root[data-sc-plugin-mode] [data-sc-substitute-toolbar-line] { padding-left:0; }

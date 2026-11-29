@@ -59,7 +59,8 @@ def test_native_view_channels_and_settings_requests_use_registered_sources(
             """Expose a distinguishable native handler for delegation assertions."""
             return web.Response(text="native handler")
 
-        routes.get("/view")(native_view)
+        for route in ("/view", "/api/view"):
+            routes.get(route)(native_view)
         application.add_routes(routes)
         async with TestClient(TestServer(application)) as client:
             params = {
@@ -67,31 +68,36 @@ def test_native_view_channels_and_settings_requests_use_registered_sources(
                 "subfolder": ref.subfolder,
                 "type": "output",
             }
-            response = await client.get("/view", params=params)
-            assert response.status == 200
-            assert await response.read() == path.read_bytes()
-            response = await client.get("/view", params={**params, "channel": "a"})
-            with Image.open(BytesIO(await response.read())) as alpha:
-                assert alpha.getpixel((0, 0)) == (0, 0, 0, 128)
-            response = await client.get("/view", params={**params, "channel": "rgb"})
-            with Image.open(BytesIO(await response.read())) as rgb:
-                assert rgb.mode == "RGB"
-                assert rgb.getpixel((0, 0)) == (10, 20, 30)
-            response = await client.get(
-                "/view", params={**params, "preview": "jpeg;80"}
-            )
-            assert response.content_type == "image/jpeg"
-            assert (
-                await client.get(
-                    "/view", params={**params, "filename": "different.png"}
+            for route in ("/view", "/api/view"):
+                response = await client.get(route, params=params)
+                assert response.status == 200
+                assert await response.read() == path.read_bytes()
+                response = await client.get(route, params={**params, "channel": "a"})
+                with Image.open(BytesIO(await response.read())) as alpha:
+                    assert alpha.getpixel((0, 0)) == (0, 0, 0, 128)
+                response = await client.get(route, params={**params, "channel": "rgb"})
+                with Image.open(BytesIO(await response.read())) as rgb:
+                    assert rgb.mode == "RGB"
+                    assert rgb.getpixel((0, 0)) == (10, 20, 30)
+                response = await client.get(
+                    route, params={**params, "preview": "jpeg;80"}
                 )
-            ).status == 404
-            assert (
-                await (
-                    await client.get("/view", params={"filename": "ordinary.png"})
-                ).text()
-                == "native handler"
-            )
+                assert response.content_type == "image/jpeg"
+                assert (
+                    await client.get(
+                        route, params={**params, "filename": "different.png"}
+                    )
+                ).status == 404
+                assert (
+                    await (
+                        await client.get(route, params={"filename": "ordinary.png"})
+                    ).text()
+                    == "native handler"
+                )
+                head = await client.head(route, params=params)
+                assert head.status == 200
+                assert head.content_type == "image/png"
+                assert await head.read() == b""
             response = await client.get("/sugarcubes/output-saving/settings")
             data: object = await response.json()
             assert isinstance(data, dict)

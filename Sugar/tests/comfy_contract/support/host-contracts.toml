@@ -165,7 +165,7 @@ repair = "Compare /upload/image with the decoded preview. Inspect the object-inf
 id = "output-canvas-allocation"
 test = "output canvas stays flush with the graph panel"
 appearance_states = ["output-pane"]
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts"]
 assumption = "The graph panel and output pane meet at the same x coordinate, including after resizing."
 repair = "Compare the panel and pane bounding boxes and trace the native splitter, graph chrome, and root containers used by the allocation owner. If the accessibility status region never mounts, inspect BrowserCanvasAttachment and the Vue overlay initialization before comparing the pane screenshot."
 
@@ -500,7 +500,7 @@ repair = "Inspect the selected canvas, scale, offset storage type and before/aft
 [[contract]]
 id = "projected-layout-lifetime"
 test = "closing projected masonry keeps the native graph card moving"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
 assumption = "Closing a projected loose node releases its own renderer. The native graph card continues to follow the serialized node position during dragging, across repeated projection mounts."
 repair = "Compare each drag's serialized coordinates, zoom and visible header bounds. Inspect the installed useNodeLayout body. The graph owns disposal of its shared getNodeLayoutRef handle. In the projection remove only the corresponding cleanupNodeRef call. Exercise the older body without cleanup and the ambiguous-body rejection in projected_layout_lifetime.test.ts."
 
@@ -538,7 +538,7 @@ repair = "Compare each slot direction, native index, computed top, resolved --su
 id = "native-viewport-drop-origin"
 test = "Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"
 owners = ["frontend/comfyui/ui/graph/ComfyDrawingSurface.ts", "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts"]
-assumption = "Without a recorded pointer the placement operation reads the mounted graph canvas dimensions, converts its viewport center to graph coordinates, and uses that graph point for the drop."
+assumption = "With the output pane closed and open, placement without a recorded pointer reads the mounted graph canvas dimensions, converts its viewport center to graph coordinates, and uses that graph point for the drop."
 repair = "Compare the DOM drawing element, measured viewport center and arguments to the native coordinate converter. Preserve pointer priority and native transform or offset fallbacks when a host has no drawing element."
 
 [[contract]]
@@ -561,3 +561,24 @@ test = "refreshing the picker unregisters a removed Cube type and restores it"
 owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts", "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts", "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts", "frontend/comfyui/ui/picker/CubePickerCatalogRegistry.ts"]
 assumption = "Removing Invert from a catalog refresh unregisters its native node type. Refreshing the original catalog registers it again. EmptyImage stays registered throughout the transition."
 repair = "Check the catalog revision and descriptor set, then compare LiteGraph's registered_node_types after each refresh. Verify stale-type removal uses the current native receiver and that a new definition reaches Comfy's registration and Vue publication."
+
+[[contract]]
+id = "native-file-view"
+test = "an output with reserved URL characters opens at full resolution and keeps its original file bytes"
+owners = ["frontend/comfyui/ui/core/ComfyFileView.ts", "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts", "frontend/comfyui/ui/output_saving/OutputTransferClient.ts", "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts"]
+assumption = "An uploaded PNG with spaces, plus, percent, ampersand and hash characters keeps its literal name and nested subfolder. The input canvas decodes it at 2 by 1 pixels. The output transfer and both Comfy route forms return the original PNG bytes."
+repair = "Compare the query's filename, subfolder and type with the upload receipt, the decoded dimensions, downloaded name, MIME type and original bytes. Inspect the GET /view handler and the registration of its /api prefix in PromptServer.add_routes. Keep the model thumbnail download's same-origin root-only admission and the queue's API-prefixed request."
+
+[[contract]]
+id = "native-workflow-view-history"
+test = "switching the saved workflow view updates its root document and keeps native undo depth"
+owners = ["frontend/comfyui/ui/core/ComfyApplicationGraph.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts"]
+assumption = "Changing a loaded workflow to masonry and then graph records each view in the serialized root and active tracker state. Both native undo and redo queues retain their depths."
+repair = "Check which workflow is active, which root is serialized, the change tracker's activeState and history arrays and the updateModified method. Keep the saved view on the root document and its history copies while preserving the opened baseline."
+
+[[contract]]
+id = "converted-socket-widget-identity"
+test = "a linked width socket removes only its bound Cube control and disconnecting restores it"
+owners = ["frontend/comfyui/ui/graph/ComfyInputWidget.ts", "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts", "frontend/comfyui/ui/graph/ComfySocketLinks.ts"]
+assumption = "A PrimitiveInt connected to EmptyImage width owns the value of that field. A Cube face keeps height editable and suppresses width. Saving and reopening preserves the binding and the controls. Disconnecting the native input exposes width again."
+repair = "Compare widthSlot, binding, linked and the two control flags before saving, after reopening and after disconnect. Inspect the input's widget name and its link in Comfy's serialized and live graph, then the consumed-widget rule in CubeFaceWidgetPolicy."

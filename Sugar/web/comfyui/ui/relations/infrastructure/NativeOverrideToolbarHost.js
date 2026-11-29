@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's Run strip and workflow panel without moving native controls. */
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import { findComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { findComfyActionBar, findComfyWorkflowActions } from '../../core/ComfyToolbarLandmarks.js';
 import { NativeRunStripContentVisibility } from './NativeRunStripContentVisibility.js';
@@ -172,7 +173,7 @@ export class NativeOverrideToolbarHost {
         const canvas = findComfyGraphContainer(this.document);
         const actionbar = findComfyActionBar(canvas);
         const panel = actionbar?.closest('.p-splitterpanel');
-        if (!actionbar || !panel?.querySelector('.graph-canvas-panel'))
+        if (!actionbar || !panel?.querySelector(COMFY_GRAPH_CANVAS_PANEL))
             return null;
         let runRow = actionbar;
         while (runRow.parentElement && runRow.parentElement !== panel)

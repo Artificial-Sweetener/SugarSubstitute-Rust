@@ -5,7 +5,11 @@
   },
   "app": {
     "aliases": ["app", "apprecord", "appref", "comfyapp", "comfyapplication"],
-    "classifications": ["application canvas attached", "extension registry"]
+    "classifications": [
+      "application canvas attached",
+      "application root graph",
+      "extension registry"
+    ]
   },
   "canvas": {
     "aliases": ["canvas", "comfycanvas", "graphcanvas"],
@@ -38,7 +42,7 @@
   },
   "input": {
     "aliases": ["comfyinput", "input"],
-    "classifications": ["socket link field"]
+    "classifications": ["socket link field", "socket widget binding"]
   },
   "link": {
     "aliases": ["comfylink", "link"],

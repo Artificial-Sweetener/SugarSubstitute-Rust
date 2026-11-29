@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read Comfy input file sizes through the browser's image decoder. */
+import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import type { CanvasSurfaceFileReference } from '../../../../../integrations/contracts/CanvasSurfaceProtocol.generated.js';
 import type { WorkflowFileDimensions } from '../application/WorkflowSurfaceProvisioning.js';
 
@@ -26,13 +27,11 @@ export class BrowserWorkflowFileDimensions implements WorkflowFileDimensions {
   async read(file: CanvasSurfaceFileReference): Promise<{ width: number; height: number } | null> {
     const image = this.document.createElement('img');
     image.decoding = 'async';
-    image.src =
-      '/view?' +
-      new URLSearchParams({
-        filename: file.filename,
-        subfolder: file.subfolder,
-        type: file.type,
-      }).toString();
+    image.src = comfyFileViewPath({
+      filename: file.filename,
+      subfolder: file.subfolder,
+      type: file.type,
+    });
     const decoded = await image.decode().then(
       () => true,
       // A missing or undecodable file has no verifiable size; callers report null as unverified.

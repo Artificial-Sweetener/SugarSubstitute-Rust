@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
+import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { SESSION_DOCUMENT_BYTES, sessionGraph, sessionJsonScalars, utf8Bytes, isSessionDocument, } from '../../core/embedded/SessionRuntime.js';
@@ -150,7 +151,7 @@ export class ComfyDesktopDocuments {
             throw new Error('Comfy workflow occurrence is unavailable.');
         const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
         const active = snapshot.active?.sessionId === context.sessionId;
-        const root = this.#app.rootGraph;
+        const root = comfyApplicationRootGraph(this.#app);
         let graph = tracker?.activeState;
         if (active)
             graph = invoke(root, 'serialize');

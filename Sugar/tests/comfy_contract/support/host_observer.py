@@ -178,11 +178,14 @@ def startup_hook(instance: Any) -> dict[str, object]:
         )
     except (TypeError, ValueError):
         parameters = None
+    module = getattr(active, "__module__", None)
+    if isinstance(module, str):
+        module = module.replace("\\", "/").rsplit("/custom_nodes/", 1)[-1]
     return {
         "nativeCoroutine": inspect.iscoroutinefunction(native),
         "nativeParameters": parameters,
         "installedCoroutine": inspect.iscoroutinefunction(active),
-        "observerModule": getattr(active, "__module__", None),
+        "observerModule": module,
         "observer": getattr(active, "__qualname__", None),
     }
 

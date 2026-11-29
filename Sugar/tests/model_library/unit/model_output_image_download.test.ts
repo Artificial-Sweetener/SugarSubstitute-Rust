@@ -61,6 +61,14 @@ test('preserves original image bytes and limits the request to the local Comfy e
   await expect(
     readComfyOutputImage('/view?type=input', 'test.png', new AbortController().signal, request),
   ).rejects.toThrow('not a completed Comfy output');
+  await expect(
+    readComfyOutputImage(
+      '/api/view?type=output',
+      'test.png',
+      new AbortController().signal,
+      request,
+    ),
+  ).rejects.toThrow('not a completed Comfy output');
   expect(request).toHaveBeenCalledTimes(1);
 });
 

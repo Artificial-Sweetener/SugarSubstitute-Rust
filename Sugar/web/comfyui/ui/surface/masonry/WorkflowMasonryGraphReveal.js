@@ -17,7 +17,7 @@
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 /** Own suppression for unprojected native nodes and graph navigation on the masonry timeline. */
 export class WorkflowMasonryGraphReveal {
     #surfaces = new Map();
@@ -31,7 +31,7 @@ export class WorkflowMasonryGraphReveal {
                 .map((card) => String(comfyNodeId(card.node)))));
         const root = closestComfyGraphContainer(container) ?? container;
         const nodes = new Set([...root.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((element) => !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
-            !participating.has(element.dataset.nodeId ?? '')));
+            !participating.has(comfyCardNodeId(element) ?? '')));
         for (const control of root.querySelectorAll(COMFY_CANVAS_NAVIGATION))
             nodes.add(control);
         for (const [element, saved] of this.#surfaces)

@@ -20,7 +20,7 @@ import {
 } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
-import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
+import { COMFY_GRAPH_CANVAS_PANEL, isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { MASONRY_SURFACE_Z_INDEX } from '../../core/OverlayStacking.js';
 import {
@@ -181,7 +181,7 @@ export function markMasonryGraphHidden(
     root,
     new HostSurfaceObserver(
       root,
-      `${COMFY_GRAPH_CONTAINER.byId} > *, .graph-canvas-panel`,
+      `${COMFY_GRAPH_CONTAINER.byId} > *, ${COMFY_GRAPH_CANVAS_PANEL}`,
       (changes) => {
         if (changes.some((change) => change.kind !== 'content')) reconcile();
       },

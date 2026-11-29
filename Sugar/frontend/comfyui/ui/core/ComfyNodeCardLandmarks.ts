@@ -15,8 +15,29 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify a native Comfy Vue node card within the caller's renderer and search root. */
 export const COMFY_NODE_CARD = '.lg-node';
+/** Native observer attribute for the canonical graph node. */
+export const COMFY_NODE_ID_ATTRIBUTE = 'data-node-id';
+/** Select an element carrying a native graph node identity. */
+export const COMFY_NODE_ID_SELECTOR = `[${COMFY_NODE_ID_ATTRIBUTE}]`;
+/** Native resize observer key for the node’s widget grid. */
+export const COMFY_WIDGET_GRID_ID_ATTRIBUTE = 'data-widgets-grid-node-id';
+/** Select mounted widget grids whose native identities may need suspension. */
+export const COMFY_WIDGET_GRID_ID_SELECTOR = `[${COMFY_WIDGET_GRID_ID_ATTRIBUTE}]`;
+/** Native header class used for title interaction and toolbar placement. */
+export const COMFY_NODE_HEADER_CLASS = '.lg-node-header';
+
+/** Read the live identity exposed by the native card's DOM dataset. */
+export function comfyCardNodeId(element: HTMLElement): string | undefined {
+  return element.dataset.nodeId;
+}
+
+/** Return the nearest identified element's exact attribute, including an empty value. */
+export function closestComfyNodeIdAttribute(element: Element): string | null | undefined {
+  return element.closest(COMFY_NODE_ID_SELECTOR)?.getAttribute(COMFY_NODE_ID_ATTRIBUTE);
+}
+
 /** Require Comfy's mounted node identity when resolving a live card to a graph node. */
-export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}[data-node-id]`;
+export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}${COMFY_NODE_ID_SELECTOR}`;
 
 /** Identify a native Nodes 2 header in both interaction and appearance rules. */
 export const COMFY_NODE_HEADER = '[data-testid^="node-header-"]';
@@ -57,7 +78,7 @@ export function closestComfyHeaderNodeId(element: Element): string | undefined {
 /** Match the exact native ID within a card even when a projected child header comes first. */
 export function findComfyNodeHeader(
   root: HTMLElement,
-  id = root.dataset.nodeId ?? '',
+  id = comfyCardNodeId(root) ?? '',
 ): HTMLElement | null {
   const expected = comfyNodeHeaderTestId(id);
   for (const header of root.querySelectorAll<HTMLElement>(COMFY_NODE_HEADER)) {

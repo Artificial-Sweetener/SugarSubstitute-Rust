@@ -16,7 +16,7 @@
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 /** Read actual loose-node and exposed Cube-face bounds in one shared screen coordinate space. */
 export function measureWorkflowMasonryGraph(container, sections) {
@@ -46,7 +46,7 @@ export function workflowMasonryGraphCards(container, sections) {
     const root = closestComfyGraphContainer(container) ?? container;
     const roots = new Map([
         ...root.querySelectorAll(`${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`),
-    ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]));
+    ].map((element) => [comfyCardNodeId(element) ?? element.dataset.scMasonryGraphNode, element]));
     const cards = new Map();
     for (const section of sections) {
         const cubeRoot = section.cube ? roots.get(String(comfyNodeId(section.cube))) : undefined;

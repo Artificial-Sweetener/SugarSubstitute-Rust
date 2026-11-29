@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
+import { hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import { clearComfySocketLink, comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, setComfySocketLinks, } from '../../graph/ComfySocketLinks.js';
 import { isRecord } from '../../types/common.js';
 import { reconcileLegacySubgraphInstance } from './LegacySubgraphInstanceReconciler.js';
@@ -144,7 +145,7 @@ function assertSavedWidgetIdentities(node) {
     if (node.widgets_values.length === 0)
         return;
     const names = Array.isArray(node.inputs)
-        ? node.inputs.filter(isRecord).filter((input) => isRecord(input.widget))
+        ? node.inputs.filter(isRecord).filter(hasComfyInputWidget)
         : [];
     if (names.length === 0) {
         throw new Error(`Node '${String(properties.sugarcubes_symbol ?? node.title ?? node.type ?? node.id)}' ` +

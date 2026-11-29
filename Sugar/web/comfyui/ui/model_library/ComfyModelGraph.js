@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve exact graph-node ownership independently of a node's temporary presentation. */
+import { COMFY_NODE_ID_SELECTOR, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
@@ -25,7 +26,8 @@ export function locateModelGraph(app, binding) {
         return null;
     const locator = binding.anchor.closest('[data-cube-node-locator]')?.dataset.cubeNodeLocator ??
         binding.nodeLocator;
-    const nodeId = binding.anchor.closest('[data-node-id]')?.dataset.nodeId;
+    const identified = binding.anchor.closest(COMFY_NODE_ID_SELECTOR);
+    const nodeId = identified ? comfyCardNodeId(identified) : undefined;
     const matches = [];
     for (const scope of graphScopes(app.graph, new Set()))
         for (const node of scope.nodes)

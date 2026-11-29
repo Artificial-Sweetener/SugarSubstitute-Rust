@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore instance-specific promoted values after Comfy creates durable widget identities. */
+import { comfyInputWidget, hasNamedSerializedInputWidget } from '../graph/ComfyInputWidget.js';
 import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { comfyWidgetName, optionalComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -36,8 +37,8 @@ export class CubeNestedWidgetRestoration {
             if (!Array.isArray(node.widgets_values))
                 continue;
             const values = new Map();
-            const names = (Array.isArray(node.inputs) ? node.inputs : []).flatMap((input) => isRecord(input) && isRecord(input.widget) && typeof input.widget.name === 'string'
-                ? [input.widget.name]
+            const names = (Array.isArray(node.inputs) ? node.inputs : []).flatMap((input) => isRecord(input) && hasNamedSerializedInputWidget(input)
+                ? [comfyInputWidget(input).name]
                 : []);
             if (names.length === node.widgets_values.length && new Set(names).size === names.length) {
                 for (const [index, name] of names.entries())

@@ -976,6 +976,10 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         "const exact = '[data-testid=\"a.b\"]'; document.querySelector(exact);\n"
         "document.getElementById('a.b'); document.querySelector('button');\n"
         "declare const which: 'button' | 'article'; document.querySelector(which);\n"
+        "document.querySelector('.sc-panel > .plugin-slot');\n"
+        "document.querySelector('[data-sc-row], [aria-label=Toolbar]');\n"
+        "document.querySelector('.sc-panel'); document.querySelector('[data-sc-row]');\n"
+        "declare const target: '.sc-alone' | '.outside'; document.querySelector(target);\n"
     )
     data = json.loads(
         subprocess.check_output(
@@ -1000,6 +1004,9 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         (7, "button"),
         (8, "article"),
         (8, "button"),
+        (9, ".sc-panel > .plugin-slot"),
+        (10, "[data-sc-row], [aria-label=Toolbar]"),
+        (12, ".outside"),
     }
     lookups = [
         entry for entry in entries if entry.kind == "DOM lookup" and entry.line <= 5
@@ -1296,6 +1303,8 @@ def test_native_card_landmarks_in_markup_and_styles_preserve_exact_and_prefixed_
     (tmp_path / "view.html").write_text(
         '<div data-testid="node-inner-wrapper"><div data-testid="node-body-42"></div></div>'
         '<button data-testid="subgraph-enter-button"></button>'
+        '<i class="lg-node-header-preview" data-node-id-copy="x"></i>\n'
+        '<i class="lg-node-header" data-node-id="x" data-widgets-grid-node-id="x"></i>'
     )
     assert {
         (e.path, e.line, e.assumption)
@@ -1310,6 +1319,9 @@ def test_native_card_landmarks_in_markup_and_styles_preserve_exact_and_prefixed_
         ("view.html", 1, "subgraph-enter-button"),
         ("view.html", 1, "node-inner-wrapper"),
         ("view.html", 1, "node-body-"),
+        ("view.html", 2, "lg-node-header"),
+        ("view.html", 2, "data-node-id"),
+        ("view.html", 2, "data-widgets-grid-node-id"),
     }
 
 
@@ -1343,6 +1355,60 @@ def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
             policy,
             [Touch("root.ts", 1, contacts[0].kind, contacts[0].assumption), *contacts],
         )
+
+
+def test_media_routes_and_card_landmarks_identify_exact_literals_and_declared_receivers(
+    tmp_path: Path,
+) -> None:
+    """Cover ordinary fields, URL suffixes, merged selectors and app aliases."""
+    (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
+    (tmp_path / "fixture.ts").write_text(
+        "declare const element: HTMLElement; const data = element.dataset; data['nodeId'];\n"
+        "const local = {nodeId: 2}; local.nodeId;\n"
+        "declare const app: Record<string, unknown>; const alias = app; alias['rootGraph'];\n"
+        "const state = {rootGraph: 2}; state.rootGraph;\n"
+        "fetch('/view?' + search); fetch(`/api/view?${search}`); fetch('/viewer');\n"
+        "element.closest('.graph-canvas-panel'); element.closest('.graph-canvas-panel-preview');\n"
+        "element.closest('.lg-node-header[data-node-id]');\n"
+        "namespace Product { export interface DOMStringMap {nodeId: string}; declare const d: DOMStringMap; d.nodeId; }\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["fixture.ts"]),
+            text=True,
+        )
+    )
+    kinds = {
+        "host application root graph",
+        "host card dataset",
+        "host file view route",
+        "host graph container landmark",
+        "host node landmark",
+    }
+    assert {
+        (row["line"], row["kind"], row["assumption"])
+        for row in rows
+        if row["kind"] in kinds
+    } == {
+        (1, "host card dataset", "nodeId"),
+        (3, "host application root graph", "rootGraph"),
+        (5, "host file view route", "/view"),
+        (5, "host file view route", "/api/view"),
+        (6, "host graph container landmark", "graph-canvas-panel"),
+        (7, "host node landmark", "data-node-id"),
+        (7, "host node landmark", "lg-node-header"),
+    }
+    assert {
+        row["assumption"]
+        for row in rows
+        if row["line"] == 6 and row["kind"] == "host selector or token"
+    } == {".graph-canvas-panel"}
 
 
 def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claiming_local_classes(
@@ -1681,7 +1747,7 @@ def test_socket_links_are_owned_across_native_port_types_and_legacy_records(
         '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
     )
     (tmp_path / "fixture.ts").write_text(
-        """interface ComfyInput {link?:number}; interface ComfyOutput {links?:number[]};
+        """interface ComfyInput {link?:number;widget?:object}; interface ComfyOutput {links?:number[]};
 declare const input:ComfyInput, output:ComfyOutput, socket:ComfyInput|ComfyOutput;
 declare const legacy:{inputs:Record<string,unknown>[]}, graph:{links:object};
 const next=input; next.link; next.link;
@@ -1689,6 +1755,8 @@ const {links}=output;
 const key='links'; Reflect.get(socket,key);
 const raw=legacy.inputs[0]; raw['link'];
 graph.links; const dto={link:'href',links:['next']}; dto.link; Reflect.get(dto,key);
+const binding=next; binding.widget; const {widget}=next; Reflect.get(raw,'widget');
+const decoration={widget:{}}; decoration.widget;
 """
     )
     rows = json.loads(
@@ -1703,6 +1771,11 @@ graph.links; const dto={link:'href',links:['next']}; dto.link; Reflect.get(dto,k
             text=True,
         )
     )
+    assert {
+        (row["line"], row["column"])
+        for row in rows
+        if row["kind"] == "host socket widget binding"
+    } == {(9, 21), (9, 44), (9, 74)}
     assert [
         row["column"]
         for row in rows

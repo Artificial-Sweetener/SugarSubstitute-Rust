@@ -17,7 +17,12 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 
-import { LINKED_IMAGES_WORKFLOW, loadWorkflow, setting } from '../support/NativeWorkflow.js';
+import {
+  LINKED_IMAGES_WORKFLOW,
+  command,
+  loadWorkflow,
+  setting,
+} from '../support/NativeWorkflow.js';
 import type {
   ComfyApplication,
   ComfyGraph,
@@ -667,48 +672,165 @@ test('collapsed native nodes keep their title anchor and regain their expanded C
 test('Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded', async ({
   loaded: page,
 }) => {
-  const measured = await page.evaluate(async () => {
+  await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
+  await loadWorkflow(page);
+  const pane = page.locator('.sc-output-workspace-pane');
+  await expect(pane).toBeAttached();
+  await expect(pane).toBeHidden();
+  const drawing = page.locator('#graph-canvas');
+  const closedWidth = await drawing.evaluate((element) => element.getBoundingClientRect().width);
+  try {
+    for (const paneOpen of [false, true]) {
+      if (paneOpen) {
+        await command(page, 'SugarCubes.ToggleOutputCanvas');
+        await expect(pane).toBeVisible();
+        const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
+        await expect
+          .poll(() => drawing.evaluate((element) => element.getBoundingClientRect().width))
+          .toBe(closedWidth - paneWidth);
+      }
+      const measured = await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const url = '/extensions/SugarCubes/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js';
+        const {
+          ComfyCanvasDropOriginAdapter,
+        }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
+          await import(url);
+        const host = app as unknown as {
+          canvas: {
+            canvas: HTMLCanvasElement;
+            convertCanvasToOffset(point: [number, number]): [number, number];
+          };
+        };
+        const native = host.canvas;
+        const element = native.canvas;
+        const rect = element.getBoundingClientRect();
+        const center: [number, number] = [rect.width / 2, rect.height / 2];
+        const calls: [number, number][] = [];
+        const placement = new ComfyCanvasDropOriginAdapter({
+          getCanvas: () => ({
+            canvas: element,
+            convertCanvasToOffset(point) {
+              calls.push([...point]);
+              return native.convertCanvasToOffset(point);
+            },
+          }),
+          logger: console,
+        });
+        return {
+          mounted: element === document.getElementById('graph-canvas'),
+          center,
+          expected: Array.from(native.convertCanvasToOffset(center)),
+          placed: placement.compute(),
+          calls,
+        };
+      });
+      await test.info().attach('measured-host-state', {
+        body: JSON.stringify({ paneOpen, ...measured }),
+        contentType: 'application/json',
+      });
+      expect(measured.mounted).toBe(true);
+      expect(measured.center.every((value) => value > 0)).toBe(true);
+      expect(measured.calls).toEqual([measured.center]);
+      expect(measured.placed).toEqual(measured.expected);
+    }
+  } finally {
+    await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
+  }
+});
+
+test('a linked width socket removes only its bound Cube control and disconnecting restores it', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const captures = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    const url = '/extensions/SugarCubes/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js';
+    const url = '/extensions/SugarCubes/comfyui/ui/surface/CubeFaceWidgetPolicy.js';
     const {
-      ComfyCanvasDropOriginAdapter,
-    }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
-      await import(url);
+      cubeFaceUnconsumedWidgets,
+    }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.js') = await import(
+      url
+    );
+    interface SavedSocket {
+      name: string;
+      type: string;
+      link?: number | null;
+      widget?: { name: string };
+    }
+    interface SavedNode {
+      id: number;
+      type: string;
+      inputs: SavedSocket[];
+    }
     const host = app as unknown as {
-      canvas: {
-        canvas: HTMLCanvasElement;
-        convertCanvasToOffset(point: [number, number]): [number, number];
+      graph: {
+        serialize(): {
+          nodes: SavedNode[];
+          links: unknown[];
+          last_node_id: number;
+          last_link_id: number;
+        };
+        getNodeById(id: number): ComfyNode & { disconnectInput(slot: number): void };
+      };
+      loadGraphData(data: unknown): Promise<void>;
+    };
+    const saved = structuredClone(host.graph.serialize());
+    const image = saved.nodes.find((node) => node.id === 1);
+    if (!image) throw new Error('EmptyImage is missing from the saved graph');
+    let slot = image.inputs.findIndex((input) => input.name === 'width');
+    if (slot < 0) slot = image.inputs.length;
+    image.inputs[slot] = { name: 'width', type: 'INT', link: 1, widget: { name: 'width' } };
+    const integer = {
+      id: 2,
+      type: 'PrimitiveInt',
+      pos: [20, 20],
+      size: [160, 100],
+      flags: {},
+      order: 0,
+      mode: 0,
+      inputs: [],
+      outputs: [{ name: 'INT', type: 'INT', links: [1] }],
+      properties: {},
+      widgets_values: [32, 'fixed'],
+    };
+    saved.nodes.push(integer);
+    saved.links = [[1, 2, 0, 1, slot, 'INT']];
+    saved.last_node_id = 2;
+    saved.last_link_id = 1;
+    await host.loadGraphData(saved);
+    const read = () => {
+      const node = host.graph.getNodeById(1);
+      const widthSlot = node.inputs?.findIndex((input) => input.widget?.name === 'width') ?? -1;
+      const width = node.inputs?.[widthSlot];
+      const controls = cubeFaceUnconsumedWidgets(node).map((widget) => widget.name);
+      return {
+        widthSlot,
+        binding: width?.widget?.name,
+        linked: width?.link != null,
+        widthControl: controls.includes('width'),
+        heightControl: controls.includes('height'),
       };
     };
-    const native = host.canvas;
-    const element = native.canvas;
-    const rect = element.getBoundingClientRect();
-    const center: [number, number] = [rect.width / 2, rect.height / 2];
-    const calls: [number, number][] = [];
-    const placement = new ComfyCanvasDropOriginAdapter({
-      getCanvas: () => ({
-        canvas: element,
-        convertCanvasToOffset(point) {
-          calls.push([...point]);
-          return native.convertCanvasToOffset(point);
-        },
-      }),
-      logger: console,
-    });
-    return {
-      mounted: element === document.getElementById('graph-canvas'),
-      center,
-      expected: Array.from(native.convertCanvasToOffset(center)),
-      placed: placement.compute(),
-      calls,
-    };
+    const connected = read();
+    await host.loadGraphData(structuredClone(host.graph.serialize()));
+    const reopened = read();
+    if (reopened.widthSlot >= 0) host.graph.getNodeById(1).disconnectInput(reopened.widthSlot);
+    return { connected, reopened, disconnected: read() };
   });
   await test.info().attach('measured-host-state', {
-    body: JSON.stringify(measured),
+    body: JSON.stringify(captures),
     contentType: 'application/json',
   });
-  expect(measured.mounted).toBe(true);
-  expect(measured.center.every((value) => value > 0)).toBe(true);
-  expect(measured.calls).toEqual([measured.center]);
-  expect(measured.placed).toEqual(measured.expected);
+  expect(captures.connected).toMatchObject({
+    binding: 'width',
+    linked: true,
+    widthControl: false,
+    heightControl: true,
+  });
+  expect(captures.reopened).toEqual(captures.connected);
+  expect(captures.disconnected).toMatchObject({
+    linked: false,
+    widthControl: true,
+    heightControl: true,
+  });
 });

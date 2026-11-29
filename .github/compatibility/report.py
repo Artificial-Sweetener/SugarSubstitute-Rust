@@ -27,7 +27,7 @@ import os
 import re
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -54,6 +54,7 @@ from host_state import measurement_excerpt
 from host_errors import sugar_tracebacks
 
 MARKER = "<!-- sugarcubes-upstream-compatibility -->"
+BROWSERS = ("chromium", "firefox")
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,31 @@ def setup_incomplete(check: Check) -> bool:
             check.error.partition("\n\n")[0],
         )
     )
+
+
+def outcome_comparison(lane: str, check: Check, control: Check | None) -> str:
+    """Classify a terminal observation against the same scenario and browser on the control."""
+    if setup_incomplete(check):
+        return "Browser or host setup incomplete"
+    if lane == "control":
+        return "Control failure" if check.error else "Control observation"
+    if control is None:
+        return "Control unavailable"
+    if setup_incomplete(control):
+        return (
+            "Candidate assertion failed with control setup incomplete"
+            if check.error
+            else "Control setup incomplete"
+        )
+    if not check.error:
+        return "Recovered" if control.error else "Also passed on the control"
+    if not control.error:
+        return "New divergence"
+    if [value for _, value in control.assertions] == [
+        value for _, value in check.assertions
+    ] and observed_difference(control.error) == observed_difference(check.error):
+        return "Also fails on the control"
+    return "Different failure on the candidate and control"
 
 
 def member_measurements(
@@ -121,23 +147,137 @@ def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
         yield from specs(suite.get("suites", []))
 
 
+class InterruptedChecks(ValueError):
+    """Carry terminal observations and the identities that the runner never finished."""
+
+    def __init__(
+        self,
+        outcomes: dict[tuple[str, str], Check],
+        unfinished: list[dict[str, str]],
+        errors: list[dict[str, Any]],
+    ) -> None:
+        self.outcomes = outcomes
+        self.unfinished = unfinished
+        self.messages = [
+            re.sub(
+                r"\x1b\[[0-9;]*m",
+                "",
+                str(item.get("message") or item.get("value") or item),
+            ).strip()
+            for item in errors
+        ]
+        super().__init__("Playwright stopped before qualification completed")
+
+    def evidence(
+        self,
+        lane: Path,
+        contracts: list[dict[str, Any]],
+        baseline: dict[tuple[str, str], Check] | None = None,
+        lane_name: str | None = None,
+    ) -> list[str]:
+        """Keep every completed assertion while identifying unobserved behavior for retry."""
+        rows = []
+        for check in self.outcomes.values():
+            rule = next((c for c in contracts if c["test"] in check.name), {})
+            before = (baseline or {}).get((check.name, check.browser))
+            comparison = outcome_comparison(lane_name or lane.name, check, before)
+            rows.append(
+                {
+                    "scenario": check.name,
+                    "comparison": comparison,
+                    "controlAssertions": before.assertions if before else None,
+                    "browserErrors": [asdict(error) for error in check.browser_errors],
+                    "measuredBrowserErrors": check.measured_browser_errors,
+                    "controlHostStates": before.host_states if before else None,
+                    "browser": check.browser,
+                    "status": "failed" if check.error else "passed",
+                    "assertions": check.assertions,
+                    "error": check.error,
+                    "source": f"{check.source}:{check.line}",
+                    "hostStates": check.host_states,
+                    "intendedBehavior": rule.get("assumption"),
+                    "repair": rule.get("repair"),
+                    "owners": rule.get("owners", []),
+                    "attachments": check.attachments,
+                }
+            )
+        failed = [row for row in rows if row["status"] == "failed"]
+        (lane / "partial-outcomes.json").write_text(
+            json.dumps(
+                {
+                    "runnerErrors": self.messages,
+                    "completed": rows,
+                    "unfinished": self.unfinished,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        lines = [
+            f"Recorded outcomes include {len(rows) - len(failed)} passed, {len(failed)} failed and "
+            f"{len(self.unfinished)} unfinished. See `{lane.name}/partial-outcomes.json` for every check.",
+            observation_marker(
+                [
+                    sorted(
+                        (row["browser"], row["scenario"], row["assertions"])
+                        for row in failed
+                    ),
+                    sorted(
+                        (row["browser"], row["scenario"], row["status"])
+                        for row in self.unfinished
+                    ),
+                ]
+            ),
+            "",
+        ]
+        for message in self.messages[:2]:
+            lines.extend([message.partition("\n")[0][:350], ""])
+        for row in failed[:4]:
+            lines.append(
+                f"**{row['comparison']}** · {row['browser']} · {row['scenario']} · `{row['source']}`"
+            )
+            if row["intendedBehavior"]:
+                lines.extend(["", str(row["intendedBehavior"]), ""])
+            for location, observation in row["assertions"][:2]:
+                lines.append(f"- `{location}` {observation}")
+            if row["controlHostStates"] is not None:
+                lines.extend(
+                    measurement_excerpt(row["controlHostStates"], row["hostStates"])
+                )
+            if row["repair"]:
+                lines.append(str(row["repair"]))
+            lines.append("")
+        return lines
+
+
 def checks(
     path: Path, *, require_browser_errors: bool = False
 ) -> dict[tuple[str, str], Check]:
     """Require a terminal result for each scheduled behavior and browser."""
     report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("errors"):
-        raise ValueError("Playwright reported a runner error")
     outcomes = {}
+    seen: set[tuple[str, str]] = set()
+    unfinished = []
     for spec in specs(report["suites"]):
         for test in spec["tests"]:
+            key = (spec["title"], test["projectName"])
+            if key in seen:
+                raise ValueError(f"Duplicate check identity: {key}")
+            seen.add(key)
             results = test["results"]
             if not results or results[-1]["status"] not in {
                 "passed",
                 "failed",
                 "timedOut",
             }:
-                raise ValueError(f"Incomplete check: {spec['title']}")
+                unfinished.append(
+                    {
+                        "scenario": spec["title"],
+                        "browser": test["projectName"],
+                        "status": results[-1]["status"] if results else "unstarted",
+                    }
+                )
+                continue
             error = ""
             assertions: list[tuple[str, str]] = []
             if results[-1]["status"] != "passed":
@@ -177,9 +317,6 @@ def checks(
                     str(item.get("message") or results[-1]["status"]) for item in errors
                 )
                 error = re.sub(r"\x1b\[[0-9;]*m", "", error)
-            key = (spec["title"], test["projectName"])
-            if key in outcomes:
-                raise ValueError(f"Duplicate check identity: {key}")
             files = []
             attachments = results[-1].get("attachments", [])
             browser_errors: tuple[BrowserError, ...] = ()
@@ -253,13 +390,17 @@ def checks(
                 measured_errors,
                 tuple(host_states),
             )
+    if unfinished or report.get("errors"):
+        raise InterruptedChecks(outcomes, unfinished, report.get("errors", []))
     if not outcomes:
         raise ValueError("No compatibility outcomes were recorded")
     return outcomes
 
 
 def verify_contract_cases(
-    contracts: list[dict[str, Any]], outcomes: dict[tuple[str, str], Check]
+    contracts: list[dict[str, Any]],
+    outcomes: dict[tuple[str, str], Check],
+    browsers: tuple[str, ...] = BROWSERS,
 ) -> None:
     """Require the same named case for each declared renderer, transport or source in both browsers."""
     for contract in contracts:
@@ -294,7 +435,7 @@ def verify_contract_cases(
             if name in expected:
                 raise ValueError(f"Overlapping real-host case prefixes for {name}")
             expected.add(name)
-            for browser in ("chromium", "firefox"):
+            for browser in browsers:
                 if (name, browser) not in outcomes:
                     raise ValueError(f"Missing real-host proof for {name} ({browser})")
         if extra := names - expected:
@@ -394,6 +535,7 @@ def summarize(
     *,
     require_full_suite: bool = False,
     require_ci_stages: bool = False,
+    browser_project: str | None = None,
 ) -> tuple[str, bool, bool]:
     """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown."""
     repository = Path(__file__).resolve().parents[2]
@@ -409,6 +551,7 @@ def summarize(
         "",
     ]
     baseline: dict[tuple[str, str], Check] = {}
+    planned_control: set[tuple[str, str]] = set()
     overview = ["| Host | Passed | Failed |", "| --- | ---: | ---: |"]
     regressions: dict[tuple[str, str, str], set[str]] = {}
     browser_divergences: dict[BrowserError, set[str]] = {}
@@ -444,7 +587,11 @@ def summarize(
     fixture_evidence: dict[tuple[str, str, str], set[str]] = {}
     sites: dict[tuple[str, str], list[int]] = {}
     delegated_probes: dict[str, set[str]] = {}
-    ledger = evidence / "control/touch-points.json"
+    shared_control = evidence / ("chromium-control" if browser_project else "control")
+    runtime_control = evidence / (
+        f"{browser_project}-control" if browser_project else "control"
+    )
+    ledger = shared_control / "touch-points.json"
     if ledger.is_file():
         try:
             for site in json.loads(ledger.read_text(encoding="utf-8")):
@@ -469,7 +616,8 @@ def summarize(
             ).extend(f"{source}:{line}" for line in sorted(set(line_numbers)))
     for lane in matrix["include"]:
         name = lane["name"]
-        location = evidence / name
+        location = evidence / (f"{browser_project}-{name}" if browser_project else name)
+        (location / "partial-outcomes.json").unlink(missing_ok=True)
         execution_artifact = location / "scenario-execution-changes.json"
         execution_artifact.unlink(missing_ok=True)
         execution_changes = []
@@ -500,7 +648,11 @@ def summarize(
                 if (
                     stages.get("install") != "success"
                     or stages.get("drill") == "failure"
-                    or (name == "control" and stages.get("inventory") != "success")
+                    or (
+                        name == "control"
+                        and browser_project != "firefox"
+                        and stages.get("inventory") != "success"
+                    )
                 ):
                     lines.extend(
                         [
@@ -509,23 +661,6 @@ def summarize(
                         ]
                     )
                     complete, failed = False, True
-            coverage_file = location / "coverage-index.json"
-            coverage = None
-            if coverage_file.exists() or require_full_suite:
-                coverage = json.loads(coverage_file.read_text(encoding="utf-8"))
-                if (
-                    not isinstance(coverage, dict)
-                    or not coverage
-                    or any(
-                        not isinstance(row, dict)
-                        or not isinstance(row.get("reached"), list)
-                        or not isinstance(row.get("assertions"), list)
-                        for row in coverage.values()
-                    )
-                ):
-                    raise ValueError(
-                        "Runtime source measurements unavailable or malformed"
-                    )
             actual = json.loads(
                 (location / "versions.json").read_text(encoding="utf-8")
             )
@@ -545,6 +680,29 @@ def summarize(
             outcomes = checks(
                 location / "checks.json", require_browser_errors=require_ci_stages
             )
+            if browser_project and any(
+                project != browser_project for _, project in outcomes
+            ):
+                raise ValueError(
+                    f"Unexpected browser in {location.name}: expected {browser_project}"
+                )
+            coverage_file = location / "coverage-index.json"
+            coverage = None
+            if coverage_file.exists() or require_full_suite:
+                coverage = json.loads(coverage_file.read_text(encoding="utf-8"))
+                if (
+                    not isinstance(coverage, dict)
+                    or not coverage
+                    or any(
+                        not isinstance(row, dict)
+                        or not isinstance(row.get("reached"), list)
+                        or not isinstance(row.get("assertions"), list)
+                        for row in coverage.values()
+                    )
+                ):
+                    raise ValueError(
+                        "Runtime source measurements unavailable or malformed"
+                    )
             theme_changes = [
                 row
                 for check in outcomes.values()
@@ -598,7 +756,11 @@ def summarize(
             if require_full_suite and not scene:
                 raise ValueError("Native selector and CSS measurements unavailable")
             if require_full_suite:
-                verify_contract_cases(contracts, outcomes)
+                verify_contract_cases(
+                    contracts,
+                    outcomes,
+                    (browser_project,) if browser_project else BROWSERS,
+                )
             sources = json.loads(
                 (location / "upstream.json").read_text(encoding="utf-8")
             )
@@ -606,15 +768,41 @@ def summarize(
             if name == "control":
                 control_exceptions = set(host_exceptions)
                 baseline = outcomes
+                planned_control = set(outcomes)
                 control_sources = sources
                 control_presentation = scene
                 control_appearance = appearance
                 if any(check.error for check in outcomes.values()):
                     complete = False
-            elif baseline and outcomes.keys() != baseline.keys():
+            elif planned_control and outcomes.keys() != planned_control:
                 raise ValueError("Control and candidate collected different checks")
         except (OSError, KeyError, ValueError) as error:
             lines.extend([f"**Run incomplete.** {error}", ""])
+            if isinstance(error, InterruptedChecks):
+                if browser_project and (
+                    any(project != browser_project for _, project in error.outcomes)
+                    or any(
+                        row["browser"] != browser_project for row in error.unfinished
+                    )
+                ):
+                    lines.append(
+                        f"Unexpected browser in {location.name}: expected {browser_project}."
+                    )
+                    overview.append(f"| {name} | incomplete | incomplete |")
+                    complete, failed = False, True
+                    continue
+                lines.extend(error.evidence(location, contracts, baseline, name))
+                if name == "control":
+                    baseline = error.outcomes
+                    planned_control = set(baseline) | {
+                        (item["scenario"], item["browser"]) for item in error.unfinished
+                    }
+                elif planned_control and planned_control != set(error.outcomes) | {
+                    (item["scenario"], item["browser"]) for item in error.unfinished
+                }:
+                    lines.extend(
+                        ["**Control and candidate collected different checks.**", ""]
+                    )
             overview.append(f"| {name} | incomplete | incomplete |")
             complete = False
             failed = True
@@ -641,7 +829,7 @@ def summarize(
                             for row in theme_changes
                         ]
                     ),
-                    f"**{len(theme_changes)} theme measurements differ from the checked-in reference.** Values, matching CSS declarations and authored provider locations is in `{name}/theme-role-changes.json`.",
+                    f"**{len(theme_changes)} theme measurements differ from the checked-in reference.** The values, matching CSS declarations and authored provider locations are in `{location.name}/theme-role-changes.json`.",
                     "",
                 ]
             )
@@ -667,7 +855,7 @@ def summarize(
             )
             lines.extend(
                 [
-                    f"Paired runtime measurements differed in {len(execution_changes)} scenario/browser/runtime combinations. `{name}/scenario-execution-changes.json` lists the exact JavaScript functions and Python lines seen only on each host.",
+                    f"Paired runtime measurements differed in {len(execution_changes)} scenario/browser/runtime combinations. `{location.name}/scenario-execution-changes.json` lists the exact JavaScript functions and Python lines seen only on each host.",
                     "",
                 ]
             )
@@ -729,7 +917,7 @@ def summarize(
             )
             lines.extend(
                 [
-                    f"Browser exceptions, emitting sources, affected checks and intended outcomes are in `{name}/browser-errors.json`.",
+                    f"Browser exceptions, emitting sources, affected checks and intended outcomes are in `{location.name}/browser-errors.json`.",
                     "",
                 ]
             )
@@ -752,7 +940,7 @@ def summarize(
                     "",
                     "- **Traceback locations** · "
                     + " → ".join(f"`{frame}`" for frame in frames),
-                    f"Inspect `{name}/comfy.log:{log_line}` and replay the host with the reported core and frontend. The server raised this exception while running the pack.",
+                    f"Inspect `{location.name}/comfy.log:{log_line}` and replay the host with the reported core and frontend. The server raised this exception while running the pack.",
                     "",
                 ]
             )
@@ -817,7 +1005,7 @@ def summarize(
                 )
                 lines.extend(
                     [
-                        f"**{len(differences)} native selector or CSS changes require review.** Every entry in `{name}/presentation-changes.json` names the scene, browser, SugarCubes consumers and expected and actual native state.",
+                        f"**{len(differences)} native selector or CSS changes require review.** Every entry in `{location.name}/presentation-changes.json` names the scene, browser, SugarCubes consumers and expected and actual native state.",
                         "",
                     ]
                 )
@@ -844,7 +1032,7 @@ def summarize(
             direct = {path for path, row in coverage.items() if row["assertions"]}
             lines.extend(
                 [
-                    f"Runtime measurements reached {len(reachable)} of {len(coverage)} indexed source files. {len(direct)} have an explicitly assigned outcome assertion. `{name}/coverage-index.json` lists every file, scenario, and coverage gap.",
+                    f"Runtime measurements reached {len(reachable)} of {len(coverage)} indexed source files. {len(direct)} have an explicitly assigned outcome assertion. `{location.name}/coverage-index.json` lists every file, scenario, and coverage gap.",
                     "",
                 ]
             )
@@ -875,7 +1063,7 @@ def summarize(
                     )
                     lines.extend(
                         [
-                            f"{len(lost)} previously exercised files had no measured calls on this host. See `{name}/coverage-changes.json` for the control scenarios that reached each file.",
+                            f"{len(lost)} previously exercised files had no measured calls on this host. See `{location.name}/coverage-changes.json` for the control scenarios that reached each file.",
                             "",
                         ]
                     )
@@ -963,7 +1151,7 @@ def summarize(
                 )
                 lines.extend(
                     [
-                        f"**{len(review)} upstream source definitions containing SugarCubes dependencies changed.** See `{name}/upstream-review.json` for the files, hashes, native selectors, callables and SugarCubes consumers.",
+                        f"**{len(review)} upstream source definitions containing SugarCubes dependencies changed.** See `{location.name}/upstream-review.json` for the files, hashes, native selectors, callables and SugarCubes consumers.",
                         "",
                     ]
                 )
@@ -1026,7 +1214,7 @@ def summarize(
             measurements = member_measurements(
                 previous,
                 check,
-                evidence / "control",
+                runtime_control,
                 location,
                 contracts_file.parent / "reference-images",
             )
@@ -1108,42 +1296,15 @@ def summarize(
             lines.extend(
                 [
                     "",
-                    f"Every matched SugarCubes expression and available line number is in `{name}/native-member-changes.json`.",
+                    f"Every matched SugarCubes expression and available line number is in `{location.name}/native-member-changes.json`.",
                     "",
                 ]
             )
         for check in failures:
             control = baseline.get((check.name, check.browser))
-            classification = (
-                "Control failure"
-                if name == "control"
-                else (
-                    "New divergence"
-                    if control and not control.error
-                    else (
-                        "Also fails on the control"
-                        if control
-                        else "Control unavailable"
-                    )
-                )
-            )
-            if setup_incomplete(check):
-                classification = "Browser or host setup incomplete"
+            classification = outcome_comparison(name, check, control)
+            if setup_incomplete(check) or (control and setup_incomplete(control)):
                 complete = False
-            elif name != "control" and control and setup_incomplete(control):
-                classification = (
-                    "Candidate assertion failed with control setup incomplete"
-                )
-                complete = False
-            previous_failure = ""
-            if classification == "Also fails on the control" and control:
-                previous_failure = "\n".join(value for _, value in control.assertions)
-                if previous_failure != "\n".join(
-                    value for _, value in check.assertions
-                ) or observed_difference(control.error) != observed_difference(
-                    check.error
-                ):
-                    classification = "Different failure on the candidate and control"
             contract = next((c for c in contracts if c["test"] in check.name), None)
             if (
                 contract
@@ -1192,7 +1353,7 @@ def summarize(
                     *repair,
                     *(
                         [
-                            f"Complete captured host state: `{name}/scenario-host-states.json`.",
+                            f"Complete captured host state: `{location.name}/scenario-host-states.json`.",
                             "",
                         ]
                         if prior_states or check.host_states
@@ -1232,7 +1393,7 @@ def summarize(
                     "",
                     f"Single-check replay from Sugar with PowerShell: `python -m tools.compatibility.host --comfy $comfy --python $python --output $output -- --project {check.browser} --grep '{filter_expression}'`",
                     "",
-                    *[f"- `{name}/{file}`" for file in check.attachments],
+                    *[f"- `{location.name}/{file}`" for file in check.attachments],
                     "",
                     "````text",
                     check.error[:2200].replace("````", "''''"),
@@ -1240,7 +1401,11 @@ def summarize(
                     "",
                 ]
             )
-            if classification == "Different failure on the candidate and control":
+            if (
+                classification == "Different failure on the candidate and control"
+                and control
+            ):
+                previous_failure = "\n".join(value for _, value in control.assertions)
                 lines.extend(
                     [
                         "Control observation:",
@@ -1332,7 +1497,7 @@ def summarize(
                     "",
                 ]
             )
-    interface_file = evidence / "control/host-interfaces.json"
+    interface_file = shared_control / "host-interfaces.json"
     if interface_file.exists() or require_ci_stages:
         try:
             interfaces = json.loads(interface_file.read_text(encoding="utf-8"))
@@ -1374,6 +1539,61 @@ def summarize(
     return "\n".join(lines), failed, complete
 
 
+def summarize_browser_runs(
+    matrix: dict[str, Any],
+    evidence: Path,
+    url: str,
+    *,
+    require_full_suite: bool,
+    require_ci_stages: bool,
+) -> tuple[str, bool, bool]:
+    """Compare each isolated browser to its own control, preserving independent acquisition failures."""
+    reports = [
+        summarize(
+            matrix,
+            evidence,
+            url,
+            require_full_suite=require_full_suite,
+            require_ci_stages=require_ci_stages,
+            browser_project=browser,
+        )
+        for browser in BROWSERS
+    ]
+    parts = [
+        MARKER,
+        "## SugarCubes upstream compatibility",
+        "",
+        f"[Run and failure artifacts]({url})",
+        "",
+    ]
+    consistent = True
+    for lane in matrix["include"]:
+        paths = [
+            evidence / f"{browser}-{lane['name']}" / "pack-source.json"
+            for browser in BROWSERS
+        ]
+        if all(path.is_file() for path in paths):
+            try:
+                stamps = [json.loads(path.read_bytes()) for path in paths]
+                if stamps[0] != stamps[1]:
+                    raise ValueError("installed product or suite digests differ")
+            except (OSError, ValueError) as error:
+                parts.extend(
+                    [
+                        f"**Browser jobs used inconsistent source evidence for {lane['name']}.** {error}",
+                        "",
+                    ]
+                )
+                consistent = False
+    for browser, (report, _, _) in zip(BROWSERS, reports, strict=True):
+        parts.extend([f"## {browser.capitalize()}", "", report.split("\n", 5)[5]])
+    return (
+        "\n".join(parts),
+        not consistent or any(failed for _, failed, _ in reports),
+        consistent and all(complete for _, _, complete in reports),
+    )
+
+
 def gh(*arguments: str) -> str:
     """Run the issue API in the reporting job only."""
     return subprocess.check_output(
@@ -1405,6 +1625,32 @@ def notify_issue_change(repo: str, number: int, signature: str, body: str) -> No
     if run:
         message += f"\n\n{run}"
     gh("issue", "comment", str(number), "--repo", repo, "--body", message)
+
+
+def report_excerpt(body: str, limit: int) -> str:
+    """Keep both browsers visible in size-limited issue and job summaries."""
+    encoded = body.encode("utf-8")
+    if len(encoded) <= limit:
+        return body
+    chromium = "\n## Chromium\n"
+    firefox = "\n## Firefox\n"
+    prefix, separator, sections = body.partition(chromium)
+    left, other, right = sections.partition(firefox)
+    if not separator or not other:
+        return encoded[:limit].decode("utf-8", errors="ignore")
+    remaining = limit - len((prefix + chromium + firefox).encode("utf-8"))
+    if remaining < 0:
+        return encoded[:limit].decode("utf-8", errors="ignore")
+    left_bytes, right_bytes = left.encode("utf-8"), right.encode("utf-8")
+    left_budget = max(remaining // 2, remaining - len(right_bytes))
+    right_budget = remaining - min(left_budget, len(left_bytes))
+    return (
+        prefix
+        + chromium
+        + left_bytes[:left_budget].decode("utf-8", errors="ignore")
+        + firefox
+        + right_bytes[:right_budget].decode("utf-8", errors="ignore")
+    )
 
 
 def publish(body: str, failed: bool, repo: str) -> None:
@@ -1459,7 +1705,7 @@ def publish(body: str, failed: bool, repo: str) -> None:
     signature = hashlib.sha256(comparable.encode()).hexdigest()
     marker = f"<!-- report:{signature} -->"
     unchanged = bool(current and marker in current["body"])
-    clipped = body.encode("utf-8")[:61000].decode("utf-8", errors="ignore")
+    clipped = report_excerpt(body, 61000)
     if clipped != body:
         clipped += "\n\nFull comparison and every replay artifact are available from the run linked above."
     issue_body = clipped + "\n" + marker
@@ -1503,6 +1749,11 @@ def main() -> None:
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--publish", action="store_true")
     parser.add_argument(
+        "--browser-artifacts",
+        action="store_true",
+        help="Compare independently acquired chromium- and firefox-prefixed host artifacts",
+    )
+    parser.add_argument(
         "--focused",
         action="store_true",
         help="Compare an explicitly selected subset in a local replay",
@@ -1517,6 +1768,8 @@ def main() -> None:
         if ci
         else options.evidence.resolve().as_uri()
     )
+    if options.browser_artifacts and options.matrix is None:
+        parser.error("--browser-artifacts requires the scheduled host matrix")
     if options.matrix is None:
         targets = [
             options.evidence / "control",
@@ -1544,7 +1797,10 @@ def main() -> None:
             )
         options.matrix = json.dumps({"include": pairs})
     if options.matrix:
-        body, failed, complete = summarize(
+        compare_runs = (
+            summarize_browser_runs if options.browser_artifacts else summarize
+        )
+        body, failed, complete = compare_runs(
             json.loads(options.matrix),
             options.evidence,
             url,
@@ -1569,7 +1825,7 @@ def main() -> None:
         raise SystemExit(int(failed))
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
         output.write(
-            body[:60000]
+            report_excerpt(body, 60000)
             + (
                 "\n\nFull comparison in compatibility-report.md in the report artifact."
                 if len(body) > 60000

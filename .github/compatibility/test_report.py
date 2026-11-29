@@ -25,6 +25,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from browser_errors import observed_errors
+from compare_packs import compare
 from presentation import (
     appearance_differences,
     presentation_differences,
@@ -40,6 +41,8 @@ from report import (
     observed_difference,
     publish,
     summarize,
+    summarize_browser_runs,
+    report_excerpt,
     verify_contract_cases,
 )
 from execution_paths import (
@@ -54,6 +57,206 @@ from members import change_sites, changed_members
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_interruption_retains_finished_assertions_and_lists_unobserved_cases(
+        self,
+    ) -> None:
+        from report import checks, InterruptedChecks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "checks.json"
+
+            def case(name: str, result: list[dict[str, object]]) -> dict[str, object]:
+                return {
+                    "title": name,
+                    "file": "media.live.ts",
+                    "line": 27,
+                    "tests": [{"projectName": "firefox", "results": result}],
+                }
+
+            path.write_text(
+                json.dumps(
+                    {
+                        "errors": [
+                            {"message": "Timed out waiting for the test suite to run"}
+                        ],
+                        "suites": [
+                            {
+                                "specs": [
+                                    case("thumbnail decoded", [{"status": "passed"}]),
+                                    case(
+                                        "thumbnail position",
+                                        [
+                                            {
+                                                "status": "failed",
+                                                "errors": [
+                                                    {
+                                                        "message": "Expected: 12px\nReceived: 44px"
+                                                    }
+                                                ],
+                                            }
+                                        ],
+                                    ),
+                                    case(
+                                        "refreshed thumbnail",
+                                        [{"status": "interrupted"}],
+                                    ),
+                                    case("saved thumbnail", []),
+                                ]
+                            }
+                        ],
+                    }
+                )
+            )
+            with self.assertRaises(InterruptedChecks) as raised:
+                checks(path)
+            summary = "\n".join(
+                raised.exception.evidence(
+                    root,
+                    [
+                        {
+                            "test": "thumbnail position",
+                            "assumption": "12px from the edge",
+                            "repair": "Inspect the native row offset",
+                            "owners": ["Frame.ts"],
+                        }
+                    ],
+                )
+            )
+            self.assertIn("1 passed, 1 failed and 2 unfinished", summary)
+            self.assertIn("Inspect the native row offset", summary)
+            self.assertIn("12px from the edge", summary)
+            receipt = json.loads((root / "partial-outcomes.json").read_text())
+            self.assertEqual(
+                [x["status"] for x in receipt["unfinished"]],
+                ["interrupted", "unstarted"],
+            )
+            self.assertEqual(receipt["completed"][1]["owners"], ["Frame.ts"])
+            self.assertIn("44px", str(receipt["completed"][1]["assertions"]))
+
+    def test_same_host_pack_comparison_retains_changed_passing_values_and_rejects_different_hosts(
+        self,
+    ) -> None:
+        """Equal test counts can conceal a changed measurement or a missing browser."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original, candidate = root / "old", root / "new"
+            for label, directory in (("old", original), ("new", candidate)):
+                directory.mkdir()
+                (directory / "versions.json").write_text(
+                    json.dumps({"core_status": "", "core": "pin", "frontend": "one"})
+                )
+                (directory / "pack-source.json").write_text(
+                    json.dumps({"suite": "same", "product": label})
+                )
+                (directory / "packages.txt").write_text("dependency==1")
+                measured = base64.b64encode(
+                    json.dumps({"width": 12 if label == "old" else 44}).encode()
+                ).decode()
+                result = {
+                    "status": "passed",
+                    "attachments": [{"name": "measured-host-state", "body": measured}],
+                }
+                spec = {
+                    "file": "frame.live.ts",
+                    "line": 8,
+                    "title": "frame",
+                    "tests": [{"projectName": "chromium", "results": [result]}],
+                }
+                (directory / "checks.json").write_text(
+                    json.dumps(
+                        {"config": {"version": "same"}, "suites": [{"specs": [spec]}]}
+                    )
+                )
+            receipt = compare(original, candidate)
+            self.assertTrue(receipt["requiresReview"])
+            self.assertEqual(
+                receipt["checks"][0]["differences"]["hostStates"],
+                {"original": ({"width": 12},), "candidate": ({"width": 44},)},
+            )
+            (candidate / "checks.json").write_bytes(
+                (original / "checks.json").read_bytes()
+            )
+            self.assertFalse(compare(original, candidate)["requiresReview"])
+            (candidate / "packages.txt").write_text("dependency==2")
+            with self.assertRaisesRegex(ValueError, "Different packages"):
+                compare(original, candidate)
+
+    def test_browser_jobs_compare_only_their_own_control_and_keep_both_in_the_incident(
+        self,
+    ) -> None:
+        """A missing Firefox candidate cannot hide a separately observed Chromium regression."""
+        matrix = {
+            "include": [
+                {"name": name, "core": name, "frontend": "1"}
+                for name in ("control", "new")
+            ]
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for browser in ("chromium", "firefox"):
+                for lane in matrix["include"]:
+                    path = root / (browser + "-" + lane["name"])
+                    path.mkdir()
+                    (path / "versions.json").write_text(json.dumps(lane))
+                    (path / "upstream.json").write_text('{"core": {}, "frontend": {}}')
+                    (path / "comfy.log").touch()
+                    result = (
+                        {"status": "passed"}
+                        if lane["name"] == "control"
+                        else {
+                            "status": "failed",
+                            "errors": [{"message": "Expected: 12px\nReceived: 44px"}],
+                        }
+                    )
+                    spec = {
+                        "title": "fixture",
+                        "file": "frame.live.ts",
+                        "line": 4,
+                        "tests": [{"projectName": browser, "results": [result]}],
+                    }
+                    if path.name != "firefox-new":
+                        (path / "checks.json").write_text(
+                            json.dumps({"suites": [{"specs": [spec]}]})
+                        )
+            body, failed, complete = summarize_browser_runs(
+                matrix, root, "test", require_full_suite=False, require_ci_stages=False
+            )
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            chromium, firefox = body.split("## Firefox")
+            self.assertIn("New divergence", chromium)
+            self.assertIn("44px", chromium)
+            self.assertIn("Run incomplete", firefox)
+            self.assertNotIn("New divergence", firefox)
+            misplaced = root / "firefox-new/checks.json"
+            misplaced.write_bytes((root / "chromium-new/checks.json").read_bytes())
+            body, _, complete = summarize_browser_runs(
+                matrix, root, "test", require_full_suite=False, require_ci_stages=False
+            )
+            self.assertFalse(complete)
+            self.assertIn("Unexpected browser in firefox-new", body)
+            for browser in ("chromium", "firefox"):
+                (root / (browser + "-control") / "pack-source.json").write_text(
+                    json.dumps({"product": browser, "suite": "same"})
+                )
+            body, failed, complete = summarize_browser_runs(
+                matrix, root, "test", require_full_suite=False, require_ci_stages=False
+            )
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn("inconsistent source evidence for control", body)
+            long = (
+                "header\n## Chromium\nfirst failure "
+                + "a" * 1000
+                + "\n## Firefox\nsecond failure "
+                + "b" * 1000
+            )
+            excerpt = report_excerpt(long, 200)
+            self.assertLessEqual(len(excerpt.encode()), 200)
+            self.assertIn("first failure", excerpt)
+            self.assertIn("second failure", excerpt)
 
     def test_runtime_paths_compare_paired_scenarios_and_preserve_exact_calls_and_lines(
         self,
@@ -1499,6 +1702,25 @@ class Qualification(unittest.TestCase):
                     json.dumps({"suites": [{"specs": [spec]}]}), encoding="utf-8"
                 )
 
+            record("control", "passed")
+            record("new", "failed")
+            for name in ("control", "new"):
+                path = root / name / "checks.json"
+                data = json.loads(path.read_text())
+                data["errors"] = [{"message": "Interrupted after the toolbar check"}]
+                path.write_text(json.dumps(data))
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn("New divergence", body)
+            partial = json.loads((root / "new/partial-outcomes.json").read_bytes())
+            self.assertEqual(partial["completed"][0]["comparison"], "New divergence")
+            record("new", "failed")
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn("New divergence", body)
+            self.assertNotIn("Control unavailable", body)
             record("control", "timedOut", 'Test timeout while setting up "loaded".')
             record("new", "failed")
             body, failed, complete = summarize(matrix, root, "test-url")

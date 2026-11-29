@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { optionalComfyInputWidgetName } from '../../graph/ComfyInputWidget.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeType, registeredComfyClassName } from '../../graph/ComfyNodeType.js';
@@ -194,7 +195,8 @@ export class NativeRelationInventory {
       owner.node,
       comfyWidgetName(owner.widget),
     )) {
-      const name = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
+      const name =
+        optionalComfyInputWidgetName(target.node.inputs?.[target.inputSlot]) ?? target.inputName;
       const widget = findComfyNodeWidget(target.node, name);
       if (widget) writeNativeField(target.node, widget, value);
     }
@@ -222,7 +224,8 @@ export class NativeRelationInventory {
         ? this.#boundary.resolveWidgetTargets(face, name)
         : [];
     const domains = targets.map((target) => {
-      const inputName = target.node.inputs?.[target.inputSlot]?.widget?.name ?? target.inputName;
+      const inputName =
+        optionalComfyInputWidgetName(target.node.inputs?.[target.inputSlot]) ?? target.inputName;
       const leafWidget = findComfyNodeWidget(target.node, inputName);
       return leafWidget ? nativeFieldDomain(target.node, leafWidget, inputName) : null;
     });

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own effective widget visibility for projected Cube-face node cards. */
+import { hasTextInputWidgetName, comfyInputWidget } from '../graph/ComfyInputWidget.js';
 import { comfySocketLinks, hasComfySocketLink } from '../graph/ComfySocketLinks.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { nativePresentationWidgets } from './NativePresentationWidgets.js';
@@ -72,7 +73,7 @@ export function isCubeFaceWidgetConsumed(node, widget) {
 }
 /** Read the stable widget identity carried beside a converted input. */
 function inputWidgetName(input) {
-    return typeof input.widget?.name === 'string' ? input.widget.name.trim() : '';
+    return hasTextInputWidgetName(input) ? comfyInputWidget(input).name.trim() : '';
 }
 /** Recognize both singular and multi-link host input representations. */
 function inputHasConnection(input) {

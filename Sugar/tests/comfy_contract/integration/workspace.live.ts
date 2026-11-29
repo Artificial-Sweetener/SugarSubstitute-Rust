@@ -124,6 +124,26 @@ test('output canvas stays flush with the graph panel through a resize and releas
 }) => {
   const pane = page.locator('.sc-output-workspace-pane');
   const graph = page.locator('.graph-canvas-panel');
+  const measurements = [];
+  async function measure(viewport: number, state: string) {
+    const bounds = await graph.evaluate((panel) => {
+      const rect = panel.getBoundingClientRect();
+      const allocation = document.querySelector('.sc-output-workspace-pane');
+      const output = allocation?.getBoundingClientRect();
+      const root = document.getElementById('graph-canvas-container');
+      return {
+        graph: [rect.x, rect.y, rect.width, rect.height].map(Math.round),
+        output: output && [output.x, output.y, output.width, output.height].map(Math.round),
+        chromeLayers: root && [...root.children].filter((child) => child.contains(panel)).length,
+      };
+    });
+    const measurement = { viewport, state, ...bounds };
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(measurement),
+      contentType: 'application/json',
+    });
+    return measurement;
+  }
   await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
   await loadWorkflow(page);
   await expect(page.locator('.lg-node[data-node-id="1"]')).toContainText('Compatibility swatch');
@@ -136,7 +156,7 @@ test('output canvas stays flush with the graph panel through a resize and releas
       pointerAncestor: pointer?.localName ?? null,
     };
   });
-  await test.info().attach('measured-graph-container', {
+  await test.info().attach('measured-host-state', {
     body: JSON.stringify(graphLandmarks),
     contentType: 'application/json',
   });
@@ -169,10 +189,13 @@ test('output canvas stays flush with the graph panel through a resize and releas
       )
       .toBe(0);
     if (width === 1190) await expectAppearance(pane, 'output-pane');
+    measurements.push(await measure(width, 'open'));
   }
   await command(page, 'SugarCubes.ToggleOutputCanvas');
   await expect(pane).toBeHidden();
   await expect(graph).toBeVisible();
+  measurements.push(await measure(1190, 'closed'));
+  expect(JSON.stringify(measurements, null, 2)).toMatchSnapshot('output-workspace-layout.json');
 });
 
 test('masonry opens under Nodes 2.0 and restores the graph view when closed', async ({
@@ -207,6 +230,18 @@ test('closing projected masonry keeps the native graph card moving with its save
       masonry.getByTestId('node-widget').first(),
       'The loose node mounts its projected controls',
     ).toBeVisible();
+    const projected = masonry.locator('.lg-node[data-presentation-node-id="1"]');
+    await expect(projected).toBeVisible();
+    const identities = await projected.evaluate((card) => ({
+      presentation: card.getAttribute('data-presentation-node-id'),
+      graph: card.getAttribute('data-node-id'),
+      nativeWidgetGrids: card.querySelectorAll('[data-widgets-grid-node-id]').length,
+    }));
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ visit, identities }),
+      contentType: 'application/json',
+    });
+    expect(identities).toEqual({ presentation: '1', graph: null, nativeWidgetGrids: 0 });
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(masonry).toBeHidden();
     const header = graph.getByTestId('node-header-1');

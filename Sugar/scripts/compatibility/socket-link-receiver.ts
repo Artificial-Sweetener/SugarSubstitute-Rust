@@ -16,7 +16,12 @@
 /** Attribute socket link reads and writes without claiming graph registries and product-owned links. */
 import ts from 'typescript';
 
-const socketTypes = new Set(['ComfyInput', 'ComfyOutput', 'NativeSocketLinks']);
+const socketTypes = new Set([
+  'ComfyInput',
+  'ComfyOutput',
+  'NativeSocketLinks',
+  'NativeInputWidgetBinding',
+]);
 
 /** Recognize a declared native port or a structurally typed input/output record, through its aliases. */
 export function nativeSocketReceiver(

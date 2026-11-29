@@ -271,10 +271,29 @@ export function nativeMemberKind(
   receiver: ts.Node,
   name: string,
 ): string | null {
+  if (name === 'widget' && nativeSocketReceiver(checker, receiver, name))
+    return 'host socket widget binding';
   if (name === 'link' || name === 'links')
     return nativeSocketReceiver(checker, receiver, name) ? 'host socket link field' : null;
   if (name === 'beforeChange' || name === 'afterChange')
     return nativeGraphHistoryReceiver(checker, receiver) ? 'host graph history' : null;
+  if (name === 'nodeId') {
+    const symbol = checker.getNonNullableType(checker.getTypeAtLocation(receiver)).getSymbol();
+    if (
+      symbol?.name === 'DOMStringMap' &&
+      symbol.declarations?.some((decl) => decl.getSourceFile().hasNoDefaultLib)
+    )
+      return 'host card dataset';
+  }
+  if (name === 'rootGraph' && fromComfyApp(checker, receiver, new Set())) {
+    const appType = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+    if (
+      appType.getStringIndexType() ||
+      appType.getSymbol()?.name === 'ComfyApplication' ||
+      appType.flags & ts.TypeFlags.Any
+    )
+      return 'host application root graph';
+  }
   if (name === 'extensionManager' && fromComfyApp(checker, receiver, new Set()))
     return 'host extension registry';
   if (name === 'workflow' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))

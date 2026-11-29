@@ -256,3 +256,17 @@ test('restores native widgets when Comfy assigns through an in-place array sette
   withCubeFaceNodePresentation(node, () => expect(node.widgets).toEqual([editable]));
   expect(node.widgets).toEqual([consumed, editable]);
 });
+
+test('a converted socket hides its bound widget while preserving a distinct socket label', () => {
+  const bound = { name: 'strength' };
+  const label = { name: 'port' };
+  const node: ComfyNode = {
+    widgets: [bound, label],
+    inputs: [{ name: 'port', link: 0, widget: { name: ' strength ' } }],
+  };
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([label]);
+  node.inputs = [{ name: 'port', link: 0, widget: { name: '' } }];
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
+  node.inputs = [{ name: 'port', link: 0 }];
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
+});

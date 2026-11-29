@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, rawComfyWorkflowStore } from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
@@ -139,12 +140,11 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
 
   async get(inputName: string): Promise<Blob | null> {
     const response = await this.fetchApi(
-      '/view?' +
-        new URLSearchParams({
-          filename: maskLeaf(inputName),
-          subfolder: inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
-          type: 'input',
-        }).toString(),
+      comfyFileViewPath({
+        filename: maskLeaf(inputName),
+        subfolder: inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
+        type: 'input',
+      }),
     );
     if (response.status === 404 || response.status === 400) return null;
     if (!response.ok)

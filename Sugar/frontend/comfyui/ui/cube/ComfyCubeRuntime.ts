@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { comfyFileViewPath } from '../core/ComfyFileView.js';
 
 import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
@@ -370,7 +371,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
         if (type) params.set('type', type);
         const preview = callOptionalString(app.getPreviewFormatParam, app);
         const random = callOptionalString(app.getRandParam, app);
-        const path = `/view?${params.toString()}${preview}${random}`;
+        const path = comfyFileViewPath(params) + preview + random;
         const value = apiUrlFunction.call(api, path);
         return typeof value === 'string' ? value : null;
       },

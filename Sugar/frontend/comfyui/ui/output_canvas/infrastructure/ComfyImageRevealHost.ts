@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose scoped native thumbnail actions around cached workflow output membership. */
+import { closestComfyNodeIdAttribute } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -176,7 +177,7 @@ export class ComfyImageRevealHost {
 
   /** Resolve a mounted node identity against existing source handles, refusing ambiguous nested IDs. */
   #path(root: HTMLElement): string | null {
-    const id = root.closest('[data-node-id]')?.getAttribute('data-node-id');
+    const id = closestComfyNodeIdAttribute(root);
     if (!id) return null;
     const matches = this.options
       .sources()

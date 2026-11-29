@@ -181,6 +181,17 @@ def python_definitions(
         ):
             requested["server"].add(readiness)
             consumers[readiness].add(path)
+        media_routes = {
+            value.rsplit(" ", 1)[-1]
+            for value in values
+            if value.startswith(("host file view route ", "host media handler route "))
+        }
+        if media_routes:
+            requested["server"].add("GET /view")
+            consumers["GET /view"].add(path)
+        if "/api/view" in media_routes:
+            requested["server"].add("PromptServer.add_routes")
+            consumers["server.PromptServer.add_routes"].add(path)
         if not path.endswith(".py"):
             continue
         imports: set[str] = set()
@@ -321,7 +332,8 @@ def python_definitions(
                     "sugarSources": sorted(consumers[qualified]),
                 }
         if module == "server":
-            if readiness in attributes:
+            get_routes = attributes.intersection({readiness, "GET /view"})
+            if get_routes:
                 for handler in ast.walk(tree):
                     if not isinstance(handler, (ast.AsyncFunctionDef, ast.FunctionDef)):
                         continue
@@ -332,12 +344,14 @@ def python_definitions(
                             and decorator.func.attr == "get"
                             and decorator.args
                             and isinstance(decorator.args[0], ast.Constant)
-                            and decorator.args[0].value == "/system_stats"
+                            and isinstance(decorator.args[0].value, str)
+                            and (route := "GET " + decorator.args[0].value)
+                            in get_routes
                         ):
-                            record(readiness, handler)
-                            definitions[readiness]["line"] = decorator.lineno
-                            definitions[readiness]["sugarSources"] = sorted(
-                                consumers[readiness]
+                            record(route, handler)
+                            definitions[route]["line"] = decorator.lineno
+                            definitions[route]["sugarSources"] = sorted(
+                                consumers[route]
                             )
             for name, (line, shape) in prompt_server_bindings(tree, attributes).items():
                 if name in attributes:

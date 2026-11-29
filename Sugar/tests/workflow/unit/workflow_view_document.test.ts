@@ -96,3 +96,20 @@ test('a tracker of another shape keeps the view for this session only and is rep
   expect(owner.recordView('graph')).toBe(false);
   expect(report).toHaveBeenCalledTimes(1);
 });
+
+test('a missing workflow root leaves the displayed graph and its history untouched', () => {
+  const { app, tracker } = comfy();
+  const displayed = { extra: { sugarcubes_view: 'graph' } };
+  const active = tracker.activeState;
+  const report = jest.fn();
+  const owner = new ComfyWorkflowChangeTracker(
+    { ...app, rootGraph: null, graph: displayed },
+    window,
+    report,
+  );
+  expect(owner.recordView('masonry')).toBe(false);
+  expect(displayed.extra.sugarcubes_view).toBe('graph');
+  expect(tracker.activeState).toBe(active);
+  expect(tracker.updateModified).not.toHaveBeenCalled();
+  expect(report).toHaveBeenCalledTimes(1);
+});

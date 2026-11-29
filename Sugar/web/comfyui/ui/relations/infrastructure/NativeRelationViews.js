@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Retain mounted relation surfaces separately from the workflow's field inventory. */
+import { comfyCardNodeId } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeRelationCards } from './NativeRelationCardAdapter.js';
 import { readNativeNodeCard } from '../../surface/NativeNodeCardBoundary.js';
@@ -51,7 +52,7 @@ export class NativeRelationViews {
                     elements.some((element) => {
                         const boundary = readNativeNodeCard(element);
                         return ((boundary?.node === node && boundary.cubeId === cubeId) ||
-                            (cubeId === null && element.dataset.nodeId === String(comfyNodeId(node))));
+                            (cubeId === null && comfyCardNodeId(element) === String(comfyNodeId(node))));
                     }) ||
                     surfaces.some((surface) => !surface.root.isConnected ||
                         elements.some((element) => element.contains(surface.root) || surface.root.contains(element))))

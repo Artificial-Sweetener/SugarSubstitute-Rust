@@ -27,7 +27,7 @@ import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { rawComfyUiSettings } from '../../core/ComfyUiSettings.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { addGraphForegroundPainter } from '../../overlays/GraphForegroundPainters.js';
@@ -126,7 +126,7 @@ function stackedCards(canvas: Record<string, unknown>, nodes: readonly unknown[]
   if (!document) return [];
   const byId = new Map<string, HTMLElement>();
   for (const card of document.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD))
-    if (!card.closest('.sugarcubes-native-node-card')) byId.set(card.dataset.nodeId ?? '', card);
+    if (!card.closest('.sugarcubes-native-node-card')) byId.set(comfyCardNodeId(card) ?? '', card);
   const cards: StackedCard[] = [];
   nodes.forEach((node, index) => {
     if (!isRecord(node)) return;

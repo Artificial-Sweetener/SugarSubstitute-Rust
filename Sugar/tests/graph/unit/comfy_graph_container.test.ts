@@ -32,6 +32,11 @@ test('resolves chrome only under the native container ID and attaches pointer ev
   root.append(chrome, layer);
   layer.append(parent);
   parent.append(canvas);
+  for (const unrelated of ['graph-canvas', 'graph-canvas-panel-preview']) {
+    panel.className = unrelated;
+    expect(graphChromeLayer(root)).toBeNull();
+  }
+  panel.className = 'graph-canvas-panel';
   expect(graphChromeLayer(root)).toBe(chrome);
   root.removeAttribute('id');
   root.className = 'graph-canvas-container';

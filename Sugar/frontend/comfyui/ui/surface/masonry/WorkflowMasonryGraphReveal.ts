@@ -17,7 +17,11 @@
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  comfyCardNodeId,
+  COMFY_IDENTIFIED_NODE_CARD,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
 interface GraphSurfaceOpacity {
@@ -48,7 +52,7 @@ export class WorkflowMasonryGraphReveal {
       [...root.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)].filter(
         (element) =>
           !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
-          !participating.has(element.dataset.nodeId ?? ''),
+          !participating.has(comfyCardNodeId(element) ?? ''),
       ),
     );
     for (const control of root.querySelectorAll<HTMLElement>(COMFY_CANVAS_NAVIGATION))

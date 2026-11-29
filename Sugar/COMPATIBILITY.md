@@ -25,6 +25,18 @@ For an independently updated frontend, install the exact wheel in that environme
 
 For a failed scenario that captured host state, open `scenario-host-states.json` in the comparison artifact. Find the scenario title and browser. The record contains every measurement from the pinned control and the affected host, in capture order. The incident shows changed field paths when both runs reached the same number of measurement points. If a run stopped before a measurement, its capture count shows where the evidence ends.
 
+GitHub runs Chromium and Firefox on separate Windows runners and isolated Comfy profiles for each discovered host. Each browser has a one-hour scenario budget. The incident compares results with the same browser on the pinned control. The raw artifacts use browser and host names such as `firefox-control` and `chromium-v0.46.0`. The shared inventory and interface evidence are in `chromium-control`. An interruption retains the finished assertions and the identities of unfinished checks. Each browser's comparison remains available when the other runner fails.
+
+## Compare two SugarCubes builds on one host
+
+Run the same historical suite with each pack installed on the same clean Comfy checkout and frontend. From the repository root, compare their two evidence directories.
+
+```powershell
+python .github/compatibility/compare_packs.py --original $originalRun --candidate $refactorRun --output $receipt
+```
+
+The comparison checks the Comfy revision, frontend, Python package set, Playwright version and suite digest. It pairs observations by browser and scenario. The receipt preserves changed captured values even when assertions pass, changed actual screenshot or JSON hashes, browser errors, and the evidence from failures. An unchanged failure records an existing incompatibility. A difference or an unfinished run returns status 1 for review. Mismatched environments return status 2. A receipt describes the scenarios exercised in those two runs.
+
 ## Locate a dependency and its intended outcome
 
 [The source index](tests/comfy_contract/support/host-dependencies.json) lists host-facing expressions by production file. Generate the line-level ledger with `python -m tools.compatibility.inventory --output "$data\touch-points.json"`. Entries include source locations, surrounding intent where available, API classification, local test imports and directly assigned live contracts. An empty contracts list identifies a gap in direct live coverage. A local test import helps locate characterization tests. Run an area's existing tests with `npm run test:run -- <area>`. The inventory test detects changes in the source index. Review the changed dependencies before running `python -m tools.compatibility.inventory --write-index`.
@@ -60,6 +72,8 @@ Use `python -m tools.compatibility.inventory` from Sugar to run the same check a
 The control artifact's `ownership-review.json` reconciles every scanned source. It lists files with zero detected contacts and the expressions awaiting an ownership decision with their production paths and line numbers. Expressions shared by the most files appear first. Separate counts account for product styling, external editor APIs and proven public Comfy calls. The same report counts verified public import sites, direct calls on the imported API, plain reads of documented fields and erased type imports. SugarCubes can call the documented request and event registration methods directly. A Comfy-owned route or event name used by that call remains independently reviewable. [Custom routes](https://docs.comfy.org/development/comfyui-server/comms_routes) · [Server events](https://docs.comfy.org/development/comfyui-server/comms_messages) Its remaining review count identifies observations that still need a decision about ownership. When a new typed field access belongs to an existing operation, the PR check follows the compiler evidence for each occurrence. For example, a current widget value can participate in the historical storage fallback. The check inspects a second use of that field in the same new consumer independently. `host-interfaces.json` records the owner and executable behavior for interactions that have completed that review.
 
 ## Alerts and recovery
+
+If a browser suite reaches its time limit, Playwright writes the checks it finished before the host shuts down. The incident marks the lane incomplete. Its `partial-outcomes.json` records the passed and failed checks, measured states and assertions, and identifies the cases left unobserved. A later scheduled run retries the incomplete comparison.
 
 Each installed browser scenario that loads SugarCubes records console errors, unhandled exceptions and failed HTTP responses for extension assets. A new attributable error can trigger an alert even when the scenario otherwise passes. `browser-errors.json` lists the scene, browser, intended outcome, emitting asset, matching authored source and captured exception frame. Errors from an incomplete launch retain their evidence and comparison status.
 

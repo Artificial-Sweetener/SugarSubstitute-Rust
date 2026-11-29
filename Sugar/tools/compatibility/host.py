@@ -239,6 +239,8 @@ def main() -> int:
     )
     parser.add_argument("playwright_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.test_timeout < 1:
+        parser.error("--test-timeout must be a positive number of seconds")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     checkout, python = args.comfy.resolve(), args.python.resolve()
@@ -313,6 +315,8 @@ def main() -> int:
                     "test",
                     "--config",
                     "scripts/compatibility/playwright.config.ts",
+                    "--global-timeout",
+                    str(args.test_timeout * 1000),
                     *test_args,
                 ],
                 cwd=SUGAR,
@@ -325,7 +329,8 @@ def main() -> int:
                     "TMP": temporary,
                     "TMPDIR": temporary,
                 },
-                timeout=args.test_timeout,
+                # Let Playwright close its workers and flush outcomes after its own deadline.
+                timeout=args.test_timeout + 60,
                 check=False,
             )
             from tools.compatibility.coverage import record_coverage

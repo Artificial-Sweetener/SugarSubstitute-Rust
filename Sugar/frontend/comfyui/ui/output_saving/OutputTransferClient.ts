@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve portable output representations through the backend's shared transfer authority. */
+import { comfyFileViewUrl } from '../core/ComfyFileView.js';
 import type { OutputFileReference } from '../execution/domain/WorkflowOutput.js';
 import { isRecord } from '../types/common.js';
 
@@ -58,7 +59,7 @@ export class OutputTransferClient {
 
 /** Preserve full-fidelity file URLs without native lossy preview parameters. */
 export function outputFileUrl(origin: string, file: OutputFileReference): string {
-  const url = new URL('/view', origin);
+  const url = comfyFileViewUrl(origin);
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error('The image host is unavailable.');
   url.search = new URLSearchParams({ ...file }).toString();

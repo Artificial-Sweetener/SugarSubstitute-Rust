@@ -20,6 +20,8 @@ import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
 import {
+  COMFY_NODE_ID_SELECTOR,
+  comfyCardNodeId,
   COMFY_CARD_FIELDS,
   COMFY_IDENTIFIED_NODE_CARD,
   findComfyNodeHeader,
@@ -301,7 +303,7 @@ function requiresNativeHostReconcile(record: MutationRecord, mount: MountedCubeN
 function findNativeNodeRoot(documentRef: Document, node: CubeNode): HTMLElement | null {
   const identity = String(comfyNodeId(node));
   for (const element of documentRef.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)) {
-    if (element.dataset.nodeId === identity) return element;
+    if (comfyCardNodeId(element) === identity) return element;
   }
   return null;
 }
@@ -379,14 +381,8 @@ function ownsNativeHeader(element: HTMLElement, nativeHeader: HTMLElement | null
 
 /** Retain the Nodes 2.0 slot components used for native noodle interaction. */
 function containsNativeSlot(element: HTMLElement): boolean {
-  return (
-    element.matches(
-      '.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]',
-    ) ||
-    element.querySelector(
-      '.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]',
-    ) !== null
-  );
+  const slots = `.lg-slot, [data-testid="slot-connection-dot"], ${COMFY_NODE_ID_SELECTOR}[data-slot-index], [data-slot-index]`;
+  return element.matches(slots) || element.querySelector(slots) !== null;
 }
 
 /** Hide one host-owned element while retaining its prior state for restoration. */

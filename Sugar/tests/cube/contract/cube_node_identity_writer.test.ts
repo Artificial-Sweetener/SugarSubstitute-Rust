@@ -22,6 +22,11 @@ import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNode
 
 test('persists editable metadata fields including cleared target model', () => {
   const node = cubeNode();
+  const identity = node.properties.sugarcubes_cube;
+  const observer = Symbol('graph observer');
+  const listener = {};
+  Object.defineProperty(identity, observer, { value: listener });
+  Object.defineProperty(identity, 'revision', { value: 7, writable: true, enumerable: true });
   const changed = jest.fn();
   const catalog = new CubeNodeCatalog();
   catalog.add(node);
@@ -35,6 +40,12 @@ test('persists editable metadata fields including cleared target model', () => {
   });
 
   expect(updated).toBe(1);
+  expect(node.properties.sugarcubes_cube).toBe(identity);
+  expect(Object.getOwnPropertyDescriptor(identity, observer)?.value).toBe(listener);
+  expect(Object.getOwnPropertyDescriptor(identity, 'revision')).toMatchObject({
+    configurable: false,
+    value: 7,
+  });
   expect(node.title).toBe('Updated Cube');
   expect(node.properties.sugarcubes_cube).toEqual(
     expect.objectContaining({

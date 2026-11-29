@@ -20,6 +20,7 @@
  * from its outer edge and from the graph's bottom (`.sc-output-tabstrip`). Outside the frame the
  * toolbar is left exactly as ComfyUI draws it.
  */
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_MINIMAP } from '../../core/ComfyToolbarLandmarks.js';
 /** The tab bar's geometry the graph toolbar mirrors; a contract test pins it to the tab bar. */
@@ -32,8 +33,8 @@ export const GRAPH_TOOLBAR_MIRROR = { inset: 8, padding: 4, control: 30, radius:
 export const GRAPH_MINIMAP_WIDTH = 253;
 /** The gap between the toolbar's top and the minimap's bottom. */
 export const GRAPH_MINIMAP_GAP = 6;
-const MINIMAP = `:root[data-sc-substitute-frame] .graph-canvas-panel > ${COMFY_MINIMAP}`;
-const TOOLBAR = ':root[data-sc-substitute-frame] .graph-canvas-panel > .pointer-events-auto > [role="toolbar"][data-pc-name="buttongroup"]';
+const MINIMAP = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANEL} > ${COMFY_MINIMAP}`;
+const TOOLBAR = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANEL} > .pointer-events-auto > [role="toolbar"][data-pc-name="buttongroup"]`;
 /** Restyle ComfyUI's graph toolbar only under the SugarSubstitute frame. */
 export const graphToolbarCss = (() => {
     const { inset, padding, control, radius } = GRAPH_TOOLBAR_MIRROR;

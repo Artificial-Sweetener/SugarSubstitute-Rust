@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project resolved relation values into the existing outgoing Comfy queue candidate. */
+import { comfyInputWidgetName } from '../../graph/ComfyInputWidget.js';
 import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
@@ -52,7 +53,7 @@ export class NativeRelationExecution {
             const owner = this.inventory.owners.get(item.field.id);
             if (!owner)
                 continue;
-            const slot = owner.face.inputs?.findIndex((input) => input.widget?.name === item.field.name || input.name === item.field.name) ?? -1;
+            const slot = owner.face.inputs?.findIndex((input) => comfyInputWidgetName(input) === item.field.name || input.name === item.field.name) ?? -1;
             const subgraph = optionalNativeSubgraphFlag(owner.face) === true;
             const targets = subgraph && slot >= 0
                 ? this.#boundary.resolveInputTargets(owner.face, slot).map((target) => ({

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
 
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_NODE_ID_SELECTOR } from '../core/ComfyNodeCardLandmarks.js';
 import {
   comfyNodeRenderingSize,
   comfyNodeSize,
@@ -129,9 +130,9 @@ export function writeNodePresentationPosition(
 function readMountedNodeSize(node: ComfyNode, documentRef: Document | null): Vec2 | null {
   if (!documentRef || comfyNodeId(node) == null) return null;
   const identity = String(comfyNodeId(node));
-  const elements = documentRef.querySelectorAll<HTMLElement>('[data-node-id]');
+  const elements = documentRef.querySelectorAll<HTMLElement>(COMFY_NODE_ID_SELECTOR);
   for (const element of elements) {
-    if (element.getAttribute('data-node-id') !== identity) continue;
+    if (element.getAttribute(COMFY_NODE_ID_ATTRIBUTE) !== identity) continue;
     const width = Number(element.offsetWidth);
     const height = Number(element.offsetHeight);
     return width > 0 && height > 0 ? [width, height] : null;
