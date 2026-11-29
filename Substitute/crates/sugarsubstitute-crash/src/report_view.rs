@@ -30,6 +30,10 @@ pub struct ReportEvidence<'a> {
     pub log: Option<&'a FailureLog>,
     /// Every thread's call stack from the dump, crashing thread first, when it was walked.
     pub stacks: Option<&'a str>,
+    /// What the run was when nothing kept its log, as a background process that crashed with
+    /// nothing left to collect it: the reading process's own version and Windows, given only
+    /// for a run of the same build on this machine. A kept log's facts come first.
+    pub runtime: Option<&'a crate::incident::FailureRuntime>,
 }
 
 /// When an earlier run's failure happened and the time now, both in the reader's time zone, for

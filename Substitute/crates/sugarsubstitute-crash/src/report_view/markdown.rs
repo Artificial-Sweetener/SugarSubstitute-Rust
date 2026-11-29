@@ -46,7 +46,7 @@ fn document(
     root_capture_degraded: bool,
 ) -> FailureDocument {
     let facts = summary.facts();
-    let runtime = evidence.log.map(crate::incident::FailureLog::runtime);
+    let runtime = evidence.log.map(crate::incident::FailureLog::runtime).or(evidence.runtime);
     let mut sections = vec![
         ("Cause".to_owned(), cause_lines(evidence, summary.seed().key().subject())),
         ("Panic call stack".to_owned(), panic_stack(evidence)),

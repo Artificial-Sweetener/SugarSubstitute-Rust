@@ -78,6 +78,7 @@ fn reporting_actual_protected_passive_view_retains_first_cause_and_same_claim_ac
         operation,
         work: ReportingWork::View {
             occasion: ReportOccasion::Current,
+            reader_build: None,
             binding,
             locale: "en",
             root_capture_degraded: false,
@@ -217,6 +218,7 @@ fn reporting_actual_queued_cancellation_restores_protected_input_and_keeps_origi
         operation,
         work: ReportingWork::View {
             occasion: ReportOccasion::Current,
+            reader_build: None,
             binding,
             locale: "en",
             root_capture_degraded: false,

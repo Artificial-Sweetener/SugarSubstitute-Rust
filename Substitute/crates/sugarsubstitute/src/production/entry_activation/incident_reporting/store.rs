@@ -397,6 +397,7 @@ impl IncidentReporting {
                 .filter(|(incident, _)| *incident == binding.incident())
                 .map(|(_, text)| text.clone()),
             occasion: self.occasion,
+            reader_build: self.recovery_source.as_ref().and_then(|source| source.build.clone()),
         })
     }
 }

@@ -83,6 +83,9 @@ impl IncidentFlow {
                 record.record.run,
                 value.registered.clone(),
                 value.locale,
+                capture
+                    .and_then(sugarsubstitute_crash::CaptureRootSource::registration_build)
+                    .and_then(|build| build.as_str().ok().map(std::sync::Arc::from)),
             )?;
             let original = IncidentOperationBudget::new(resources.client.now()?)?;
             let scope = self.host.begin_recovery(original)?;

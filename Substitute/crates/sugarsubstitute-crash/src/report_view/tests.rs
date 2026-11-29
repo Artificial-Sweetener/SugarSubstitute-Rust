@@ -236,7 +236,7 @@ fn the_reported_error_and_the_log_explain_the_failure() -> Result<(), Box<dyn Er
     );
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: Some(&fact), log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: Some(&fact), log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     let text = report.text();
@@ -270,7 +270,7 @@ fn the_cause_is_what_the_failed_process_logged() -> Result<(), Box<dyn Error>> {
     );
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     let text = report.text();
@@ -304,7 +304,12 @@ fn every_threads_stack_is_shown_crashing_thread_first() -> Result<(), Box<dyn Er
     let log = log(&line.repeat(20));
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: Some(&stacks) },
+        ReportEvidence {
+            host_failure: None,
+            log: Some(&log),
+            stacks: Some(&stacks),
+            runtime: None,
+        },
         "en",
     )?;
     let text = report.text();
@@ -329,7 +334,7 @@ fn a_logged_error_names_the_failure_when_nothing_else_does() -> Result<(), Box<d
     );
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     assert!(
@@ -348,7 +353,7 @@ fn a_report_always_fits_a_github_issue() -> Result<(), Box<dyn Error>> {
     let log = log(&line.repeat(400));
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     assert!(report.text().len() <= super::document::BODY_BYTES, "{}", report.text().len());
@@ -371,14 +376,14 @@ fn a_failure_after_the_close_began_happened_while_closing() -> Result<(), Box<dy
     let closing = log(&format!("{begun}{failed}"));
     let report = view(
         &panicked,
-        ReportEvidence { host_failure: None, log: Some(&closing), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&closing), stacks: None, runtime: None },
         "en",
     )?;
     assert!(report.text().contains("hit an internal error while closing."), "{}", report.text());
     let after = log(&format!("{failed}{begun}"));
     let report = view(
         &panicked,
-        ReportEvidence { host_failure: None, log: Some(&after), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&after), stacks: None, runtime: None },
         "en",
     )?;
     assert!(!report.text().contains("while closing"), "{}", report.text());
@@ -397,7 +402,7 @@ fn a_panic_reports_its_message_and_location() -> Result<(), Box<dyn Error>> {
     )?;
     let report = view(
         &panicked,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     assert!(
@@ -428,7 +433,7 @@ fn a_log_holding_a_fence_cannot_close_its_section() -> Result<(), Box<dyn Error>
     let log = log("before\n```\nafter\n");
     let report = view(
         &summary()?,
-        ReportEvidence { host_failure: None, log: Some(&log), stacks: None },
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
         "en",
     )?;
     assert!(report.text().contains("````text\nbefore\n```\nafter\n````"), "{}", report.text());
@@ -522,3 +527,5 @@ fn bounded_writer_preserves_unicode_and_explicit_omission_inside_ceiling()
 mod degraded;
 
 mod capture_only;
+
+mod runtime;

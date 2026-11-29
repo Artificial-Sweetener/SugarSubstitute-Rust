@@ -63,6 +63,9 @@ pub(in crate::production) enum ReportingWork {
         root_capture_degraded: bool,
         stacks: Option<std::sync::Arc<str>>,
         occasion: ReportOccasion,
+        /// This coordinator's own build: a run of the same build that left no log is described
+        /// with this process's version and Windows.
+        reader_build: Option<std::sync::Arc<str>>,
     },
     /// Persist actual presentation from an original authenticated Presented frame, or failure.
     /// Host-observed native terminal failures need no incoming frame; the host supplies that fact.

@@ -94,14 +94,19 @@ impl ReportingOperation {
         let stored =
             StoredIncidentSummary::new(current.summary().clone(), current.payload_revision())?;
         let evictions = current.evictions();
-        let (stacks, occasion) = match self.input.as_ref().map(|input| &input.work) {
-            Some(ReportingWork::View { binding: original, stacks, occasion, .. })
-                if *original == binding =>
-            {
-                (stacks.as_deref(), *occasion)
-            }
-            _ => (None, ReportOccasion::Current),
+        let (stacks, occasion, reader_build) = match self.input.as_ref().map(|input| &input.work) {
+            Some(ReportingWork::View {
+                binding: original, stacks, occasion, reader_build, ..
+            }) if *original == binding => (stacks.as_deref(), *occasion, reader_build.as_deref()),
+            _ => (None, ReportOccasion::Current, None),
         };
+        // Only this process can vouch for the run, and only when it is that run's own build.
+        let reader = reader_build
+            .filter(|build| *build == stored.summary().seed().build().as_str())
+            .map(|_| sugarsubstitute_crash::incident::FailureRuntime {
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                windows: sugarsubstitute_crash::windows_version().unwrap_or_default(),
+            });
         let previous_run = (occasion == ReportOccasion::PreviousRun).then(|| {
             sugarsubstitute_crash::previous_run_time(
                 stored.summary().facts().retention().occurred(),
@@ -111,6 +116,7 @@ impl ReportingOperation {
             host_failure: self.host_failure.as_ref(),
             log: self.failure_log.as_ref(),
             stacks,
+            runtime: reader.as_ref(),
         };
         let view = ReportView::format(
             stored.summary(),

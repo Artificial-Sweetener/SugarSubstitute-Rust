@@ -67,6 +67,7 @@ fn committed_host_failure_is_reported_without_a_native_dump()
                     host_failure: Some(&restored),
                     log: None,
                     stacks: None,
+                    runtime: None,
                 },
                 locale.id,
                 context.memory(),

@@ -37,6 +37,7 @@ fn reporting_uninstalled_view_survives_failure_and_real_never_launched_parent_re
         operation,
         work: ReportingWork::View {
             occasion: ReportOccasion::Current,
+            reader_build: None,
             binding,
             locale: "en",
             root_capture_degraded: false,
