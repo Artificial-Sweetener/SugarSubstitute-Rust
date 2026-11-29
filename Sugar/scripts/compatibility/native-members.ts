@@ -311,6 +311,7 @@ export function nativeMemberKind(
       'id',
       'widgets',
       'name',
+      'rootGraph',
       'last_value',
       'onWidgetChanged',
       'type',
@@ -414,6 +415,7 @@ export function nativeMemberKind(
           (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))))
     )
       return 'host widget change hook';
+    if (name === 'rootGraph' && declarations.has('ComfyNode')) return 'host node root graph';
     if (name === 'last_value' && declarations.has('ComfyWidget'))
       return 'host previous widget value';
     if (name === 'name') {

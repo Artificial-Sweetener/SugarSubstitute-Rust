@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Commit copied native Vue controls to their owning widgets inside native history. */
+import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 /** Preserve extracted host metadata while replacing copy-only edits with authoritative writes. */
@@ -32,21 +33,12 @@ export function projectNativeWidgetEdits(node, widgets) {
             sugarcubesNativeWidgetOwner: () => ({ node, name: comfyWidgetName(owner) }),
             /** Capture the complete native value change before exposing its completed history state. */
             callback(value) {
-                const root = isRecord(node.rootGraph) ? node.rootGraph : node.graph;
-                const before = root?.beforeChange;
-                const after = root?.afterChange;
-                const transactional = typeof before === 'function' && typeof after === 'function';
-                if (transactional)
-                    before.call(root);
-                try {
+                const transaction = captureComfyWidgetTransaction(node);
+                transaction(() => {
                     owner.value = value;
                     if (typeof callback === 'function')
                         callback.call(projected, value);
-                }
-                finally {
-                    if (transactional)
-                        after.call(root);
-                }
+                });
             },
         };
     });

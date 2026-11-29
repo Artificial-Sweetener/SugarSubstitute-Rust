@@ -1297,6 +1297,41 @@ def test_nested_graph_comparisons_follow_native_fields_through_aliases(
     }
 
 
+def test_native_widget_root_drift_is_detected_across_property_access_forms(
+    tmp_path: Path,
+) -> None:
+    """Feature graph facades may expose their own root independent of a live native node."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyNode { [key:string]: unknown }; interface Workflow {rootGraph:object};\n"
+        "declare const node:ComfyNode, workflow:Workflow;\n"
+        "const alias=node; alias.rootGraph;\n"
+        "const {rootGraph:root}=node;\n"
+        "const key='rootGraph'; Reflect.get(alias,key);\n"
+        "alias[key];\n"
+        "workflow.rootGraph; Reflect.get(workflow,key);\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        (r["line"], r["assumption"])
+        for r in rows
+        if r["kind"] == "host node root graph"
+    } == {(3, "rootGraph"), (4, "rootGraph"), (5, "rootGraph"), (6, "rootGraph")}
+
+
 def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> None:
     """Read direct, computed, reflected and destructured host slots while leaving feature ports independent."""
     (tmp_path / "tsconfig.json").write_text(

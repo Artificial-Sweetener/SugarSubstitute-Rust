@@ -68,14 +68,14 @@ repair = "Inspect the serialized link tuple, flattened prompt references, synthe
 id = "projected-prompt"
 test = "projected prompt edits survive canvas shortcuts"
 appearance_states = ["projected-prompt"]
-owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
 assumption = "A labeled prompt Cube mounts one editable SugarPrompt field. Select-all and Unicode typing edit that document, and the persisted widget text returns when the card remounts."
 repair = "Check the native textarea and widget identity, the prompt role inferred from the Cube node label, key event ownership, and the value committed before the renderer unmounts."
 
 [[contract]]
 id = "projected-cube-edit"
 test = "editing a projected Cube field in masonry"
-owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts","frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
 assumption = "A projected native Empty Image card exposes the Cube's actual height. Editing 16 to 24 survives destruction and remount of the masonry view."
 repair = "Check native Vue component discovery, projected widget binding and the value written to the Cube member before the masonry view is disposed."
 

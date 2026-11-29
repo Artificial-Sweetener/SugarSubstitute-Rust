@@ -1226,6 +1226,13 @@
   "frontend/comfyui/ui/graph/ComfyWidgetChange.ts": [
     "host widget change hook onWidgetChanged"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
+    "host member node.graph",
+    "host member node.rootGraph",
+    "host node root graph rootGraph",
+    "typed host member ComfyNode.graph",
+    "typed host member ComfyNode.rootGraph"
+  ],
   "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": [
     "host member widget?.last_value",
     "host member widget?.options",
@@ -2317,13 +2324,11 @@
     "dynamic member value",
     "host member node.graph",
     "host member node.graph?.canvas",
-    "host member node.rootGraph",
     "host member this.#widget.value",
     "host member widget.callback",
     "host member widget.value",
     "typed host member ComfyGraph.canvas",
     "typed host member ComfyNode.graph",
-    "typed host member ComfyNode.rootGraph",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
@@ -3443,11 +3448,7 @@
     "host selector or token .lg-node-header"
   ],
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": [
-    "host member node.graph",
-    "host member node.rootGraph",
     "host member owner.value",
-    "typed host member ComfyNode.graph",
-    "typed host member ComfyNode.rootGraph",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [

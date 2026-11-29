@@ -14,10 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
+import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { notifyComfyWidgetChanged } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
-import { isRecord } from '../types/common.js';
 /** Observe programmatic widget replacement while preserving native accessors and callback ownership. */
 export class PromptWidgetBinding {
     #node;
@@ -73,27 +73,18 @@ export class PromptWidgetBinding {
             return;
         const node = this.#node;
         const widget = this.#widget;
-        const root = isRecord(node.rootGraph) ? node.rootGraph : node.graph;
-        const before = root?.beforeChange;
-        const after = root?.afterChange;
-        const transactional = typeof before === 'function' && typeof after === 'function';
+        const transaction = captureComfyWidgetTransaction(node);
         const previous = widget.value;
         const size = nodeSize(node);
         this.#writing = true;
         try {
-            if (transactional)
-                before.call(root);
-            try {
+            transaction(() => {
                 widget.value = source;
                 widget.callback?.call(widget, source, node, node.graph?.canvas);
                 notifyComfyWidgetChanged(node, widget, source, previous);
                 if (nodeSize(node) !== size)
                     redrawAttachedComfyGraph(node.graph);
-            }
-            finally {
-                if (transactional)
-                    after.call(root);
-            }
+            });
         }
         finally {
             this.#writing = false;
