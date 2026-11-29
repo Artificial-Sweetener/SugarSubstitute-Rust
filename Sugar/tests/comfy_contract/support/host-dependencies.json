@@ -2503,6 +2503,7 @@
   "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": [
     "host adapter member canvas.graph",
     "host adapter member canvas.setGraph",
+    "host canvas graph transition setGraph",
     "host member canvas.setGraph"
   ],
   "frontend/comfyui/ui/surface/ComfyCanvasGraphFocusAdapter.ts": [
@@ -2523,6 +2524,21 @@
     "module, endpoint or setting /api/view",
     "module, endpoint or setting /view",
     "typed host member ComfyLink.origin_slot"
+  ],
+  "frontend/comfyui/ui/surface/ComfyEditorGraph.ts": [
+    "host editor canvas graph",
+    "host editor canvas subgraph",
+    "host editor graph identity displayed graph against root",
+    "host member app.canvas",
+    "host member app.canvas.graph",
+    "host member app.graph",
+    "host member app?.canvas",
+    "host member app?.canvas?.graph",
+    "host member canvas.graph",
+    "host member canvas.subgraph",
+    "typed host member ComfyApplication.canvas",
+    "typed host member ComfyApplication.graph",
+    "typed host member ComfyCanvas.graph"
   ],
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
@@ -2778,10 +2794,6 @@
     "DOM probe [data-cube-preview-output-label]"
   ],
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts": [
-    "host editor canvas graph",
-    "host editor canvas subgraph",
-    "host member canvas.graph",
-    "host member canvas.subgraph",
     "host member graph.id"
   ],
   "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
@@ -3136,17 +3148,9 @@
     "DOM probe [data-testid=\"subgraph-breadcrumb-back\"]",
     "DOM probe [data-testid^=\"subgraph-breadcrumb-item-\"]",
     "DOM probe nav",
-    "host member app.canvas",
-    "host member app.canvas.graph",
-    "host member app.graph",
-    "host member app?.canvas",
-    "host member app?.canvas?.graph",
     "host selector or token .p-breadcrumb-item-label",
     "host selector or token [data-testid=\"subgraph-breadcrumb-back\"]",
-    "host selector or token [data-testid^=\"subgraph-breadcrumb-item-\"]",
-    "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyCanvas.graph"
+    "host selector or token [data-testid^=\"subgraph-breadcrumb-item-\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": [
     "DOM lookup 'button'",
@@ -3919,11 +3923,6 @@
     "DOM probe [aria-label=\"Canvas Toolbar\"], .minimap-main-container"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": [
-    "host member app.canvas",
-    "host member app.canvas.graph",
-    "host member app.graph",
-    "host member app?.canvas",
-    "host member app?.canvas?.graph",
     "host member canvas?.openSubgraph",
     "host member options.app?.canvas",
     "host member options.app?.graph",
@@ -3931,7 +3930,6 @@
     "host member this.#options.app?.graph",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
-    "typed host member ComfyCanvas.graph",
     "typed host member ComfyCanvas.openSubgraph"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts": [

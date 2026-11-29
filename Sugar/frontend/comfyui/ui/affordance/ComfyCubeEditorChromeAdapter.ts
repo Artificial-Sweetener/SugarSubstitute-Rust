@@ -23,11 +23,8 @@ import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
-import {
-  displayedEditorGraph,
-  type CubeEditorContextResolver,
-  type ComfyEditorCanvas,
-} from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
+import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
 import type {
   CubeAffordanceDecision,
   CubeAffordancePolicy,

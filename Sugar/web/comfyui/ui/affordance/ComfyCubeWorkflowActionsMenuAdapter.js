@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's portalled Workflow actions menu at the root of a Cube editor. */
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
-import { displayedEditorGraph, } from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 /** Own Cube language on the top-level Workflow actions menu. */
 export class ComfyCubeWorkflowActionsMenuAdapter {
     #document;

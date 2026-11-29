@@ -277,6 +277,7 @@ export function nativeMemberKind(
     !widgetPresentationFlags.has(name) &&
     !nodeGeometryFields.has(name) &&
     ![
+      'setGraph',
       'onConfigure',
       'onSerialize',
       'dispatchCustomEvent',
@@ -336,6 +337,11 @@ export function nativeMemberKind(
           (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)))
       )
         return 'host workflow persistence hook';
+      continue;
+    }
+    if (name === 'setGraph') {
+      if (declarations.has('ComfyNavigationCanvas') || declarations.has('ComfyCanvas'))
+        return 'host canvas graph transition';
       continue;
     }
     if (name === 'setDirtyCanvas') {

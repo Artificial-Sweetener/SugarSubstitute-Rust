@@ -16,7 +16,7 @@
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
-import { displayedEditorGraph, } from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 import { isRecord } from '../types/common.js';
 /** Own command and keybinding routing at Comfy's stable command-object boundary. */
 export class ComfyCubeCommandAdapter {

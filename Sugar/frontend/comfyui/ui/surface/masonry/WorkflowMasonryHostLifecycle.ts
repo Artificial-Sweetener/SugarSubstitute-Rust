@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
@@ -195,7 +196,7 @@ export class WorkflowMasonryHostLifecycle {
 
   /** Serve both the button and the registered Comfy command through the same use case. */
   toggle(): void {
-    if (this.#disposed || this.#insideEditor()) return;
+    if (this.#disposed || isInsideComfyEditor(this.#options.app)) return;
     if (!this.#isNodes2() || !this.#options.presentation.ready || this.#appMode) return;
     const desired = !this.#options.presentation.snapshot.masonry;
     const transition = this.#controller.toggle();
@@ -295,7 +296,7 @@ export class WorkflowMasonryHostLifecycle {
   /** Reflect transient presentation and subscribe only while masonry needs graph updates. */
   #refreshButton(): void {
     const active = this.#controller.active;
-    const nested = this.#insideEditor();
+    const nested = isInsideComfyEditor(this.#options.app);
     this.#toolbar.update(
       active,
       this.#isNodes2() && !this.#appMode && !nested,
@@ -361,17 +362,11 @@ export class WorkflowMasonryHostLifecycle {
     this.#onGraphReplaced();
   }
 
-  /** Keep editor availability independent from the persisted root workflow presentation. */
-  #insideEditor(): boolean {
-    const app = this.#options.app;
-    return !!app?.canvas?.graph && app.canvas.graph !== app.graph;
-  }
-
   /** Suspend the root presentation for every nested editor without changing saved view intent. */
   readonly #onGraphReplaced = (): void => {
     if (this.#disposed) return;
     void this.#controller
-      .setSuspended('subgraph', this.#insideEditor())
+      .setSuspended('subgraph', isInsideComfyEditor(this.#options.app))
       .catch((error: unknown) => this.#options.reportError(error));
     this.#refreshButton();
   };

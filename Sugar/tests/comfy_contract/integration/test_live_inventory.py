@@ -1052,6 +1052,99 @@ def test_local_vue_mounts_keep_real_comfy_and_unknown_app_members_visible(
     }
 
 
+def test_nested_graph_comparisons_follow_native_fields_through_aliases(
+    tmp_path: Path,
+) -> None:
+    """Guard canvas/root identity without treating every documented graph read as an override."""
+    types = "frontend/comfyui/ui/types/graph.ts"
+    (tmp_path / types).parent.mkdir(parents=True)
+    (tmp_path / types).write_text(
+        "export interface ComfyCanvas { graph?: object }\n"
+        "export interface ComfyApplication { canvas?: ComfyCanvas; graph?: object }\n"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "caller.ts").write_text(
+        "import type { ComfyApplication } from './frontend/comfyui/ui/types/graph';\n"
+        "declare const host: ComfyApplication;\n"
+        "void (host.canvas?.graph !== host.graph);\n"
+        "const {canvas,graph:root}=host; const shown=canvas?.['graph'];\n"
+        "void (root === shown);\n"
+        "void (root !== host.graph); void host.canvas?.graph;\n"
+        "const local = {canvas:{graph:{}}, graph:{}};void (local.canvas.graph !== local.graph);\n"
+        "void Object.is(host.graph, shown);\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps([types, "caller.ts"]),
+            text=True,
+        )
+    )
+    assert [
+        (entry["line"], entry["assumption"])
+        for entry in rows
+        if entry["kind"] == "host editor graph identity"
+    ] == [
+        (3, "displayed graph against root"),
+        (5, "displayed graph against root"),
+        (8, "displayed graph against root"),
+    ]
+
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "typed host member"
+        and row.get("native_dependency")
+        == "host editor graph identity displayed graph against root"
+    } == {
+        (3, "ComfyApplication.canvas"),
+        (3, "ComfyApplication.graph"),
+        (3, "ComfyCanvas.graph"),
+        (8, "ComfyApplication.graph"),
+    }
+
+
+def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> None:
+    """Read direct, computed, reflected and destructured host slots while leaving feature ports independent."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyCanvas { setGraph(graph:object):void }\n"
+        "interface EditorCommands { setGraph(graph:object):void }\n"
+        "declare const canvas:ComfyCanvas, port:EditorCommands;\n"
+        "canvas.setGraph({});\n"
+        "const renamed=canvas; renamed['setGraph']({});\n"
+        "const {setGraph:switchGraph}=canvas;\n"
+        "Reflect.get(canvas,'setGraph');\n"
+        "port.setGraph({});\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["fixture.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host canvas graph transition"
+    } == {(4, "setGraph"), (5, "setGraph"), (6, "setGraph"), (7, "setGraph")}
+
+
 def test_graph_container_aliases_keep_their_declaration_and_shadow_objects_stay_local(
     tmp_path: Path,
 ) -> None:

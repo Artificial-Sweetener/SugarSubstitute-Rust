@@ -47,14 +47,17 @@ def appearance_states(location: Path) -> AppearanceStates:
     return samples
 
 
-def reviewed_selectors(dependency: str, entries: list[str]) -> tuple[str, ...]:
+def reviewed_selectors(
+    dependency: str, entries: list[str], delegated: set[str]
+) -> tuple[str, ...]:
     """Keep ID queries distinct from tag names even when both use the same literal."""
     if dependency.startswith("DOM selector declaration "):
         value = dependency.removeprefix("DOM selector declaration ")
         return tuple(
             key
             for key in (value, "ID=" + value)
-            if f"DOM probe {key}" in entries
+            if key in delegated
+            or f"DOM probe {key}" in entries
             or (key == value and value.startswith(("#", ".", "[")))
         )
     for prefix in ("CSS custom property ", "host selector or token "):
@@ -64,14 +67,18 @@ def reviewed_selectors(dependency: str, entries: list[str]) -> tuple[str, ...]:
 
 
 def presentation_owners(
-    rules: list[dict[str, Any]], inventory: dict[str, list[str]]
+    rules: list[dict[str, Any]],
+    inventory: dict[str, list[str]],
+    delegated_probes: dict[str, set[str]],
 ) -> dict[str, dict[str, Any]]:
     """Resolve the browser's exact CSS or ID query to an unambiguous historical interface."""
     owners: dict[str, dict[str, dict[str, Any]]] = {}
     for rule in rules:
         entries = inventory.get(rule["owner"], [])
         for dependency in rule["dependencies"]:
-            for key in reviewed_selectors(dependency, entries):
+            for key in reviewed_selectors(
+                dependency, entries, delegated_probes.get(rule["owner"], set())
+            ):
                 owners.setdefault(key, {})[rule["name"]] = rule
     return {
         key: next(iter(matches.values()))
@@ -170,6 +177,7 @@ def presentation_sources(
     inventory: dict[str, list[str]],
     reviewed: set[tuple[str, str]],
     sites: dict[tuple[str, str], list[int]],
+    delegated_probes: dict[str, set[str]],
 ) -> tuple[dict[str, list[str]], dict[str, set[tuple[str, int]]]]:
     """Index selector declarations and uses by the exact query observed in the browser."""
     selectors: dict[str, list[str]] = {}
@@ -177,7 +185,9 @@ def presentation_sources(
     for path, entries in inventory.items():
         decoded_probes = any(entry.startswith("DOM probe ") for entry in entries)
         for entry in entries:
-            if declaration := reviewed_selectors(entry, entries):
+            if declaration := reviewed_selectors(
+                entry, entries, delegated_probes.get(path, set())
+            ):
                 if (
                     entry.startswith("CSS custom property ")
                     and (path, entry) not in reviewed

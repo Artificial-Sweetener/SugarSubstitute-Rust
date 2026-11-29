@@ -17,11 +17,8 @@
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
-import {
-  displayedEditorGraph,
-  type CubeEditorContextResolver,
-  type ComfyEditorCanvas,
-} from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
+import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
 
 /** Own Cube language on the top-level Workflow actions menu. */
 export class ComfyCubeWorkflowActionsMenuAdapter {

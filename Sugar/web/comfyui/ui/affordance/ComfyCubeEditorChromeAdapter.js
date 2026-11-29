@@ -21,7 +21,7 @@ import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
-import { displayedEditorGraph, } from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 /** Own DOM presentation and event interception for Cube editor workspace chrome. */
 export class ComfyCubeEditorChromeAdapter {
     #document;

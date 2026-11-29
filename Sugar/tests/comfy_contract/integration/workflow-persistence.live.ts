@@ -56,7 +56,7 @@ test('Plugin Mode saves Overrides placement without adding its presentation node
       contentType: 'application/json',
     });
     expect.soft(measured.nodes).toEqual([{ id: 1, type: 'EmptyImage' }]);
-    expect.soft(measured.placement).toMatchObject({ x: 320, y: 480, width: expect.any(Number) });
+    expect.soft(measured.placement).toEqual({ x: 320, y: 480, width: 400 });
     expect.soft(measured.retained).toBe('keep');
     await setting(page, 'SugarCubes.Appearance.PluginMode', false);
     await expect(card).toHaveCount(0);

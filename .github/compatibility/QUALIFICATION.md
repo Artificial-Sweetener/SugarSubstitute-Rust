@@ -179,3 +179,11 @@ The pinned original host exposes writable, configurable group configure, draw an
 ## Full installed-host comparison
 
 On the pinned host the original production tree and the refactored production tree each passed 99 of the same 100 checks. Both failed the Firefox settings-focus assertion. On ComfyUI 0.45.0 and 0.46.0 each production build passed 64 of 100 checks per release. Within each release the same 36 browser and scenario pairs failed. These runs used the same suite digest and host revisions within each pair. The scoped graph-clear, redraw, graph-container and pristine-prototype checks above were qualified separately.
+
+## Workflow persistence on four installed hosts
+
+On the pinned host and ComfyUI 0.44.0, 0.45.0 and 0.46.0, Chromium and Firefox each saved the virtual Overrides card at x=320 and y=480 with a width of 400. All 16 observations across the original and refactored builds retained the unrelated workflow metadata, saved the EmptyImage node alone and restored the preceding serialization callback when Plugin Mode closed. The same browsers and host versions preserved managed group bounds and metadata through native configuration, retained the ordinary group when reopening and removed the orphaned managed group. [Overrides scenario](../../Sugar/tests/comfy_contract/integration/workflow-persistence.live.ts) · [Group scenario](../../Sugar/tests/comfy_contract/integration/prototypes.live.ts)
+
+## Nested editor navigation
+
+On the pinned original and refactored builds, Chromium and Firefox opened Swatch from its Fluent masonry card. Comfy kept the root graph object, displayed a different native graph and showed Compatibility as the current breadcrumb. Back restored the original root and its Swatch card. Both browsers also matched the five pristine native method descriptors with SugarCubes JavaScript excluded only for that measurement. [Installed editor round trip](../../Sugar/tests/comfy_contract/integration/editor-navigation.live.ts) · [Native graph identity](../../Sugar/frontend/comfyui/ui/surface/ComfyEditorGraph.ts)

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
+import { isInsideComfyEditor } from './ComfyEditorGraph.js';
 import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { workflowEditorNavigationCss } from './WorkflowEditorNavigationStyles.js';
@@ -74,7 +75,7 @@ export class WorkflowEditorNavigationHost {
         if (this.#disposed)
             return;
         const { document, app } = this.options;
-        const nested = !!app?.canvas?.graph && app.canvas.graph !== app.graph;
+        const nested = isInsideComfyEditor(app);
         this.options.suspendOverrides(nested);
         this.#updatePin(nested
             ? document.querySelector('.sc-orb-actions [aria-label="Set Global Override"]')

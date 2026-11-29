@@ -9,7 +9,7 @@
   },
   "canvas": {
     "aliases": ["canvas", "comfycanvas", "graphcanvas"],
-    "classifications": ["editor canvas"]
+    "classifications": ["canvas graph transition", "editor canvas"]
   },
   "extensionmanager": {
     "aliases": ["extensionmanager"],

@@ -64,13 +64,33 @@ class FailureEvidence(unittest.TestCase):
                 "dependencies": ["host selector or token .shared"],
             },
         ]
-        mapped = presentation_owners(rules, {"layout.ts": ["DOM probe ID=main"]})
+        mapped = presentation_owners(rules, {"layout.ts": ["DOM probe ID=main"]}, {})
         self.assertEqual(mapped, {"ID=main": rules[0], "#main": rules[0]})
         mapped = presentation_owners(
-            rules, {"layout.ts": ["DOM probe main", "DOM probe ID=main"]}
+            rules, {"layout.ts": ["DOM probe main", "DOM probe ID=main"]}, {}
         )
         self.assertEqual(
             mapped, {"main": rules[0], "ID=main": rules[0], "#main": rules[0]}
+        )
+
+    def test_imported_selector_keeps_the_owner_of_the_exact_query(self) -> None:
+        """A consuming file can query an exported selector without the declaring file mounting the control."""
+        value = 'button[aria-label="Cancel current run"]'
+        rule = {
+            "name": "native queue controls",
+            "owner": "landmarks.ts",
+            "dependencies": ["DOM selector declaration " + value],
+        }
+        inventory = {
+            "landmarks.ts": rule["dependencies"],
+            "queue.ts": ["DOM probe " + value],
+        }
+        self.assertEqual(
+            presentation_owners([rule], inventory, {"unrelated.ts": {value}}), {}
+        )
+        self.assertEqual(
+            presentation_owners([rule], inventory, {"landmarks.ts": {value}}),
+            {value: rule},
         )
 
     def test_mounted_states_compare_browser_specific_appearance_after_a_dialog_opens(
@@ -943,6 +963,15 @@ class Qualification(unittest.TestCase):
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)
             self.assertIn("Browser or host setup incomplete", body)
+            record(
+                "new",
+                "timedOut",
+                'Test timeout exceeded while setting up "unpatchedHost".',
+            )
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and not complete)
+            self.assertIn("Browser or host setup incomplete", body)
+
             self.assertNotIn("New divergence", body)
             record("new", "failed")
             record("control", "failed")

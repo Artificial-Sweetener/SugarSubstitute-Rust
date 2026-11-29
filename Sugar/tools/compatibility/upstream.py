@@ -34,6 +34,8 @@ def frontend_names(entry: str) -> set[str]:
     category, _, value = entry.partition(" ")
     if entry.startswith("host module export "):
         return {entry.removeprefix("host module export ")}
+    if entry == "host editor graph identity displayed graph against root":
+        return {"setGraph", "openSubgraph"}
     if entry == "host extension registry extensionManager":
         return {"extensionManager"}
     if entry in {
@@ -107,6 +109,7 @@ def frontend_names(entry: str) -> set[str]:
             "host graph hook ",
             "host graph redraw ",
             "host editor canvas ",
+            "host canvas graph transition ",
         )
     ):
         return {entry.rsplit(" ", 1)[-1]}
@@ -265,6 +268,11 @@ def frontend_consumers(
                         entry.startswith("host widget flag ")
                         and symbol == "isWidgetVisible"
                     )
+                    or entry
+                    in {
+                        "host editor graph identity displayed graph against root",
+                        "host canvas graph transition setGraph",
+                    }
                     or (entry.startswith("host node position ") and symbol == "setPos")
                     or (entry.startswith("host node size ") and symbol == "setSize")
                     or (

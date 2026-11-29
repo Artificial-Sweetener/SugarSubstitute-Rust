@@ -18,10 +18,6 @@ import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSub
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
-/** Use the displayed nested graph before the root and read each host getter only as needed. */
-export function displayedEditorGraph(canvas) {
-    return canvas.subgraph ?? canvas.graph ?? null;
-}
 /** Own graph traversal and operand classification for Cube-aware host integration. */
 export class CubeEditorContextResolver {
     #nodes;

@@ -78,3 +78,34 @@ test('delegates same-graph undo view restoration without publishing another navi
   expect(changed).toHaveBeenCalledTimes(1);
   adapter.dispose();
 });
+
+test('native navigation keeps the captured receiver, return value and later hook ownership', () => {
+  const root = { id: 'root' };
+  const nested = { id: 'nested' };
+  const option = { preserveSelection: true };
+  const acknowledgement = { completed: true };
+  const native = jest.fn(function (this: { graph: object }, next: object, _option: object) {
+    this.graph = next;
+    return acknowledgement;
+  });
+  const canvas = { graph: root, setGraph: native as (next: object, option: object) => object };
+  const adapter = new ComfyCanvasGraphChangeAdapter(canvas);
+  const observed: object[] = [];
+  const unsubscribe = adapter.subscribe(() => observed.push(canvas.graph));
+  const foreign = { graph: root };
+  expect(canvas.setGraph.call(foreign, nested, option)).toBe(acknowledgement);
+  expect(native.mock.contexts).toEqual([canvas]);
+  expect(native.mock.calls).toEqual([[nested, option]]);
+  expect(foreign.graph).toBe(root);
+  expect(observed).toEqual([nested]);
+  canvas.setGraph(nested, option);
+  expect(observed).toEqual([nested]);
+  unsubscribe();
+  canvas.setGraph(root, option);
+  expect(observed).toEqual([nested]);
+  const successor = () => root;
+  canvas.setGraph = successor;
+  adapter.dispose();
+  adapter.dispose();
+  expect(canvas.setGraph).toBe(successor);
+});

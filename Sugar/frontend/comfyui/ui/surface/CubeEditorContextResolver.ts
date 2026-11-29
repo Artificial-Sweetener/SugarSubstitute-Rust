@@ -22,18 +22,6 @@ import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import { isRecord } from '../types/common.js';
 
-/** Native editor canvas used by commands, chrome and workflow menus in either renderer. */
-export interface ComfyEditorCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
-}
-
-/** Use the displayed nested graph before the root and read each host getter only as needed. */
-export function displayedEditorGraph(canvas: ComfyEditorCanvas): object | null {
-  return canvas.subgraph ?? canvas.graph ?? null;
-}
-
 /** Describe the active graph's position within one Cube definition hierarchy. */
 export interface CubeEditorContext {
   node: CubeNode;

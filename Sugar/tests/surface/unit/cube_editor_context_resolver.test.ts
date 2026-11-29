@@ -15,10 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify shared Cube editor and selection context resolution. */
 
-import {
-  CubeEditorContextResolver,
-  displayedEditorGraph,
-} from '../../../frontend/comfyui/ui/surface/CubeEditorContextResolver.js';
+import { CubeEditorContextResolver } from '../../../frontend/comfyui/ui/surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph } from '../../../frontend/comfyui/ui/surface/ComfyEditorGraph.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.js';

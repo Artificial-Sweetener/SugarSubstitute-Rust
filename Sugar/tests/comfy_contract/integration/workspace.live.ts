@@ -199,7 +199,43 @@ test('Substitute console opens within the frame and releases its dock on close',
   await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
   await command(page, 'SugarCubes.ToggleConsole');
   await expect(page.locator('.sc-console__output')).toBeVisible();
-  await expectAppearance(page.locator('.sc-console__header'), 'console-header');
+  const header = page.locator('.sc-console__header');
+  const icons = await header.locator('[data-sc-fluent-icon]').evaluateAll(async (elements) =>
+    Promise.all(
+      elements.map(async (icon) => {
+        const mask = getComputedStyle(icon).maskImage;
+        const url = /^url\(["']?(.*?)["']?\)$/.exec(mask)?.[1];
+        const image = new Image();
+        let decoded: boolean | string = false;
+        if (url) {
+          image.src = url;
+          try {
+            await image.decode();
+            decoded = true;
+          } catch (error: unknown) {
+            decoded = error instanceof Error ? error.message : String(error);
+          }
+        }
+        const { width, height } = icon.getBoundingClientRect();
+        return {
+          button: icon.closest('button')?.getAttribute('aria-label'),
+          asset: url && new URL(url, document.baseURI).pathname.split('/').slice(-2).join('/'),
+          width,
+          height,
+          decoded,
+        };
+      }),
+    ),
+  );
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({ consoleIcons: icons }),
+    contentType: 'application/json',
+  });
+  expect.soft(icons, 'The mounted console buttons paint both 16-unit Fluent icon masks').toEqual([
+    { button: 'Copy all output', asset: 'action/copy.svg', width: 16, height: 16, decoded: true },
+    { button: 'Clear output', asset: 'action/broom.svg', width: 16, height: 16, decoded: true },
+  ]);
+  await expectAppearance(header, 'console-header');
   await command(page, 'SugarCubes.ToggleConsole');
   await expect(page.locator('.sc-console')).toBeHidden();
 });

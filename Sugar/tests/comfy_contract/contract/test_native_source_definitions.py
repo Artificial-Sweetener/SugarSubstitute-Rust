@@ -222,6 +222,16 @@ def test_ui_registry_repair_points_at_the_native_constructor_call(
     assert control["sha256"] != candidate["sha256"]
 
 
+def test_native_editor_root_identity_points_to_both_canvas_navigation_methods() -> None:
+    """Locate the LiteGraph operations that change the graph displayed by the canvas."""
+    assert frontend_names(
+        "host editor graph identity displayed graph against root"
+    ) == {
+        "setGraph",
+        "openSubgraph",
+    }
+
+
 def test_native_widget_lists_point_to_the_litegraph_registration_method() -> None:
     """A changed list setter leads to the LGraphNode source that constructs its widgets."""
     assert frontend_names("host node widget list widgets") == {

@@ -19,11 +19,8 @@ import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
-import {
-  displayedEditorGraph,
-  type CubeEditorContextResolver,
-  type ComfyEditorCanvas,
-} from '../surface/CubeEditorContextResolver.js';
+import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
+import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
 import { isRecord } from '../types/common.js';
 
 type DynamicText = string | (() => string) | undefined;

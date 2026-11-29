@@ -336,7 +336,6 @@ def summarize(
         for rule in rules
         for dependency in rule["dependencies"]
     }
-    style_rules = presentation_owners(rules, inventory)
     component_rules = {
         dependency.removeprefix("native component "): rule
         for rule in rules
@@ -346,18 +345,24 @@ def summarize(
     changed_interfaces: dict[str, set[str]] = {}
     fixture_evidence: dict[tuple[str, str, str], set[str]] = {}
     sites: dict[tuple[str, str], list[int]] = {}
+    delegated_probes: dict[str, set[str]] = {}
     ledger = evidence / "control/touch-points.json"
     if ledger.is_file():
         try:
             for site in json.loads(ledger.read_text(encoding="utf-8")):
+                if site["kind"] == "DOM probe" and (
+                    owner := site.get("declaration_owner")
+                ):
+                    delegated_probes.setdefault(owner, set()).add(site["assumption"])
                 sites.setdefault(
                     (site["path"], site["kind"] + " " + site["assumption"]), []
                 ).append(site["line"])
         except (OSError, ValueError, TypeError, KeyError) as error:
             lines.extend([f"**Source location inventory unavailable.** {error}", ""])
             complete, failed = False, True
+    style_rules = presentation_owners(rules, inventory, delegated_probes)
     selectors, visual_sites = presentation_sources(
-        inventory, set(repair_by_expression), sites
+        inventory, set(repair_by_expression), sites, delegated_probes
     )
     for lane in matrix["include"]:
         name = lane["name"]
@@ -882,7 +887,7 @@ def summarize(
             )
             first_error = check.error.partition("\n\n")[0]
             if re.search(
-                r'while setting up "(?:loaded|page|context|browser|backendMeasurement)"'
+                r'while setting up "(?:loaded|unpatchedHost|page|context|browser|backendMeasurement)"'
                 r'|Tearing down "(?:context|browser)" exceeded|browserType\.launch:',
                 first_error,
             ):

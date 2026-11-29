@@ -17,10 +17,36 @@
 import { readFile } from 'node:fs/promises';
 import { LINKED_IMAGES_WORKFLOW, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import type { ComfyGraph, ComfyGroup } from '../../../frontend/comfyui/ui/types/graph.js';
-import { test, expect } from '../support/LiveComfy.js';
+import type { Page } from '@playwright/test';
+import { test as installed, expect } from '../support/LiveComfy.js';
+
+/** Isolate one native canvas from extension scripts while Comfy loads its real host modules. */
+const test = installed.extend<{ unpatchedHost: Page }>({
+  unpatchedHost: async ({ page }, use, info) => {
+    const scripts = '**/extensions/SugarCubes/**';
+    const extensionScript = (url: URL) =>
+      url.pathname.startsWith('/extensions/SugarCubes/') && url.pathname.endsWith('.js');
+    await page.route(scripts, (route) =>
+      extensionScript(new URL(route.request().url()))
+        ? route.fulfill({ contentType: 'text/javascript', body: 'export {};' })
+        : route.continue(),
+    );
+    try {
+      await Promise.all([
+        page.waitForRequest((request) => extensionScript(new URL(request.url())), {
+          timeout: info.timeout,
+        }),
+        page.goto('/', { waitUntil: 'domcontentloaded' }),
+      ]);
+      await use(page);
+    } finally {
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+  },
+});
 
 test('upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks', async ({
-  page,
+  unpatchedHost: page,
 }) => {
   const ledger: Record<string, string[]> = JSON.parse(
     await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
@@ -43,65 +69,44 @@ test('upstream LiteGraph prototypes retain their native descriptors before Sugar
       'LGraphCanvas.drawForeground',
     ]),
   );
-  let releaseImports!: () => void;
-  const measured = new Promise<void>((resolve) => {
-    releaseImports = resolve;
-  });
-  const extensionScript = (url: URL) =>
-    url.pathname.startsWith('/extensions/SugarCubes/') && url.pathname.endsWith('.js');
-  await page.route(extensionScript, async (route) => {
-    await measured;
-    await route.continue();
-  });
-  try {
-    await Promise.all([
-      page.waitForRequest((request) => extensionScript(new URL(request.url())), {
-        timeout: test.info().timeout,
-      }),
-      page.goto('/', { waitUntil: 'commit' }),
-    ]);
-    const descriptors = await page.evaluate((members) => {
-      const result: Record<string, Record<string, string>> = {};
-      for (const member of members) {
-        const [name, key] = member.split('.') as [string, string];
-        const root = window.LiteGraph;
-        const constructor: unknown = root && Reflect.get(root, name);
-        const prototype: unknown = typeof constructor === 'function' ? constructor.prototype : null;
-        const observations = (result[name] ??= {});
-        if (!prototype || typeof prototype !== 'object') {
-          observations[key] = 'absent prototype';
-          continue;
-        }
-        let holder: object | null = prototype;
-        let descriptor: PropertyDescriptor | undefined;
-        while (holder && !(descriptor = Object.getOwnPropertyDescriptor(holder, key)))
-          holder = Object.getPrototypeOf(holder) as object | null;
-        if (!descriptor) {
-          observations[key] = 'absent member';
-          continue;
-        }
-        const shape =
-          'value' in descriptor
-            ? [typeof descriptor.value, descriptor.writable ? 'writable' : 'readonly']
-            : ['accessor', 'get=' + typeof descriptor.get, 'set=' + typeof descriptor.set];
-        observations[key] = [
-          holder === prototype ? 'own' : 'inherited',
-          ...shape,
-          descriptor.configurable ? 'configurable' : 'nonconfigurable',
-          descriptor.enumerable ? 'enumerable' : 'nonenumerable',
-        ].join(' ');
+  const descriptors = await page.evaluate((members) => {
+    const result: Record<string, Record<string, string>> = {};
+    for (const member of members) {
+      const [name, key] = member.split('.') as [string, string];
+      const root = window.LiteGraph;
+      const constructor: unknown = root && Reflect.get(root, name);
+      const prototype: unknown = typeof constructor === 'function' ? constructor.prototype : null;
+      const observations = (result[name] ??= {});
+      if (!prototype || typeof prototype !== 'object') {
+        observations[key] = 'absent prototype';
+        continue;
       }
-      return result;
-    }, members);
-    await test.info().attach('measured-host-state', {
-      body: JSON.stringify(descriptors),
-      contentType: 'application/json',
-    });
-    expect(JSON.stringify(descriptors, null, 2)).toMatchSnapshot('native-prototypes.json');
-  } finally {
-    releaseImports();
-    await page.unrouteAll({ behavior: 'wait' });
-  }
+      let holder: object | null = prototype;
+      let descriptor: PropertyDescriptor | undefined;
+      while (holder && !(descriptor = Object.getOwnPropertyDescriptor(holder, key)))
+        holder = Object.getPrototypeOf(holder) as object | null;
+      if (!descriptor) {
+        observations[key] = 'absent member';
+        continue;
+      }
+      const shape =
+        'value' in descriptor
+          ? [typeof descriptor.value, descriptor.writable ? 'writable' : 'readonly']
+          : ['accessor', 'get=' + typeof descriptor.get, 'set=' + typeof descriptor.set];
+      observations[key] = [
+        holder === prototype ? 'own' : 'inherited',
+        ...shape,
+        descriptor.configurable ? 'configurable' : 'nonconfigurable',
+        descriptor.enumerable ? 'enumerable' : 'nonenumerable',
+      ].join(' ');
+    }
+    return result;
+  }, members);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(descriptors),
+    contentType: 'application/json',
+  });
+  expect(JSON.stringify(descriptors, null, 2)).toMatchSnapshot('native-prototypes.json');
 });
 
 test('group metadata round-trips through native configuration and reopening reconciles orphaned managed groups', async ({

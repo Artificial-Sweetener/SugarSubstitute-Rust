@@ -223,6 +223,58 @@ test('changes the active provider without changing the native ancestry or sendin
   f.host.dispose();
 });
 
+test('editor navigation rereads the displayed graph before comparing native root identity', () => {
+  const f = fixture();
+  const reads: string[] = [];
+  const root = { id: 'same' };
+  let displayed: typeof root | null = null;
+  let replacement: typeof root | null = null;
+  let graphReads = 0;
+  const canvas = {
+    get graph() {
+      reads.push('display');
+      return graphReads++ === 0 ? displayed : replacement;
+    },
+  };
+  let mounted: typeof canvas | null = null;
+  Object.defineProperties(f.app, {
+    canvas: {
+      get: () => {
+        reads.push('canvas');
+        return mounted;
+      },
+    },
+    graph: {
+      get: () => {
+        reads.push('root');
+        return root;
+      },
+    },
+  });
+  try {
+    f.appearance.update('spectrum', true);
+    expect(reads.splice(0)).toEqual(['canvas']);
+    expect(f.suspendOverrides).toHaveBeenLastCalledWith(false);
+    mounted = canvas;
+    f.appearance.update('fluent', false);
+    expect(reads.splice(0)).toEqual(['canvas', 'display']);
+    expect(f.suspendOverrides).toHaveBeenLastCalledWith(false);
+    graphReads = 0;
+    displayed = { ...root };
+    replacement = root;
+    f.appearance.update('spectrum', true);
+    expect(reads.splice(0)).toEqual(['canvas', 'display', 'canvas', 'display', 'root']);
+    expect(f.suspendOverrides).toHaveBeenLastCalledWith(false);
+    graphReads = 0;
+    replacement = { ...root };
+    f.appearance.update('fluent', false);
+    expect(reads).toEqual(['canvas', 'display', 'canvas', 'display', 'root']);
+    expect(f.suspendOverrides).toHaveBeenLastCalledWith(true);
+  } finally {
+    f.host.dispose();
+  }
+});
+
 test('unrelated popup activity does not refresh navigation or touch override presentation', async () => {
   const f = fixture();
   f.render(1);

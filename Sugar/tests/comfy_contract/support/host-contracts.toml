@@ -176,9 +176,9 @@ repair = "Inspect command dispatch, the render mode setting, graph container dis
 id = "console"
 test = "Substitute console opens within the frame"
 appearance_states = ["console-header"]
-owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/SugarCubesCommands.ts"]
-assumption = "The frame's Console command docks the live output and releases the reserved area when closed."
-repair = "Follow the command to the active frame's dock and Comfy log subscription, then compare the mounted panel and close behavior."
+owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ConsolePanel.ts", "frontend/comfyui/ui/console/ConsoleStyles.ts", "frontend/comfyui/ui/core/FluentIcons.ts", "frontend/comfyui/ui/SugarCubesCommands.ts"]
+assumption = "The frame's Console command docks the live output. Its header paints 16-unit Fluent Copy and Clear icons. Closing the console releases the reserved area."
+repair = "Follow the command to the active frame's dock and Comfy log subscription. Compare the measured header icon assets, decoded state and dimensions with the reference, then check the released dock on close."
 
 [[contract]]
 id = "native-components"
@@ -348,5 +348,12 @@ repair = "Compare the serialized group with the reopened group's metadata in mea
 id = "plugin-override-persistence"
 test = "Plugin Mode saves Overrides placement without adding its presentation node to the workflow"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts", "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts", "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts"]
-assumption = "Enabling Plugin Mode mounts the native virtual Overrides card. Saving a graph with that card retains executable nodes and unrelated workflow metadata, stores its placement, and omits the presentation node. Leaving Plugin Mode restores the preceding serializer."
+assumption = "Enabling Plugin Mode mounts the native virtual Overrides card. Saving a graph with that card retains executable nodes and unrelated workflow metadata, stores the card at x=320 and y=480 with its 400-unit width, and omits the presentation node. Leaving Plugin Mode restores the preceding serializer."
 repair = "Compare the live card's native presence with the nodes and extra fields in measured-host-state. Inspect how the graph changes on Plugin Mode entry and exit, the callback installed at onSerialize, and ownership of the preceding callback when the card detaches."
+
+[[contract]]
+id = "native-editor-roundtrip"
+test = "opening a masonry Cube suspends root presentation and Back restores the same native workflow"
+owners = ["frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts"]
+assumption = "The Open action on the Swatch card enters its native Cube graph, keeps the original root graph alive, hides masonry, names Compatibility as the current breadcrumb and exposes Back to parent graph. Back restores that same root object and its Swatch card."
+repair = "Trace the named card action to the native openSubgraph call, compare app.canvas.graph with the retained app.graph, and follow the parent button to Comfy's breadcrumb. Check the saved root masonry choice after the return."

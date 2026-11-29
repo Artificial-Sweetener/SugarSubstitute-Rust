@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import ts from 'typescript';
+import { editorGraphComparison } from './editor-graph-identity.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import { hostModuleBindings } from './host-module-bindings.js';
@@ -173,10 +174,13 @@ for (const source of program.getSourceFiles()) {
     return undefined;
   };
   const storageReads = new Set<ts.Node>();
+  const editorGraphReads = new Set<ts.Node>();
   const visit = (node: ts.Node): void => {
     if (ts.isBinaryExpression(node)) {
       for (const read of nativeWidgetStorageReads(checker, node)) storageReads.add(read);
     }
+    if (editorGraphComparison(program, checker, node, editorGraphReads))
+      record(node, 'host editor graph identity', 'displayed graph against root');
     for (const binding of hostModuleBindings(node)) record(node, 'host module export', binding);
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword)
       recordPrivateKey(node.left, node.right);
@@ -193,7 +197,10 @@ for (const source of program.getSourceFiles()) {
         : recordMember(node, node.name.text, receiver);
       const operation =
         dependency ??
-        (storageReads.has(node) ? 'host previous widget value last_value' : undefined);
+        (storageReads.has(node) ? 'host previous widget value last_value' : undefined) ??
+        (editorGraphReads.has(node)
+          ? 'host editor graph identity displayed graph against root'
+          : undefined);
       const origin = operation ? { native_dependency: operation } : undefined;
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
