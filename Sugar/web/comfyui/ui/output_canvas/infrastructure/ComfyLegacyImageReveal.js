@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place an accessible hover action above Nodes 1 image widgets without changing their drawing or pointer behavior. */
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { checkedComfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
@@ -71,7 +72,7 @@ export class ComfyLegacyImageReveal {
     /** Position at most one button over the pointer's actual completed native image. */
     #draw(node, path) {
         const canvas = this.canvas();
-        const element = canvas?.canvas;
+        const element = comfyDrawingElement(canvas);
         const ds = isRecord(canvas?.ds) ? canvas.ds : null;
         if (!(element instanceof HTMLCanvasElement) || !ds || typeof ds.scale !== 'number') {
             this.#clear(node);

@@ -207,6 +207,13 @@ assumption = "The installed extension opens the graph's Cube stack alongside the
 repair = "Inspect the picker catalog response, the graph captured for the stack, and the dialog mount and action roles."
 
 [[contract]]
+id = "native-picker-node-creation"
+test = "the native picker creates a detached Invert Cube"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts", "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts", "frontend/comfyui/ui/picker/CubePickerPlacementAdapter.ts", "frontend/comfyui/ui/picker/CubePickerCatalogRegistry.ts", "frontend/comfyui/ui/picker/ComfyCubeNodeDefProjector.ts", "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"]
+assumption = "Comfy's synchronous node factory delegates ordinary EmptyImage creation and returns the native Invert subgraph instance for the reserved catalog type. The Cube retains its authored identity, image input and output, requested position and title. The caller owns graph insertion."
+repair = "Trace the Invert descriptor from picker_catalog through definition registration and the installed LiteGraph.createNode wrapper. Check the detached object's native subgraph, sockets, title, position and Sugar identity before graph insertion."
+
+[[contract]]
 id = "host-browser-members"
 test = "live host members consumed by SugarCubes remain reachable"
 owners = ["types/comfyui/app.d.ts", "frontend/comfyui/ui/types/graph.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
@@ -515,12 +522,42 @@ repair = "Inspect the installed LGraphCanvas._deserializeItems receiver, parsed 
 id = "native-collapsed-layout"
 test = "collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers"
 owners = ["frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/layout/CubeContainmentService.ts"]
-assumption = "For native array vectors the expanded frame follows stored position and size. Native coordinate objects fall back to the measured bounding box including the title. Collapsing keeps the native x position and places the top a title height above the stored y. Expanding again restores the layout in each renderer."
+assumption = "For native array vectors the expanded frame follows stored position and size. Native coordinate objects fall back to the measured bounding box including the title. Collapsing keeps the native x position and places the top a title height above the stored y. The pinned EmptyImage frame extends from (100,70) to (370,246) before collapse, immediately after toggling the flag and after expansion in each renderer."
 repair = "Compare measured visible bounds with the recorded native bounding box, position, size and title height for the failing renderer. Restore the historical priority of measured dimensions, cached collapsed width, stored width and LiteGraph defaults in the shared rectangle reader."
 
 [[contract]]
 id = "projected-cube-port-layout"
+appearance_states = ["initial", "remounted"]
+appearance_reference = "invert-cube-graph-ports"
 test = "the imported Cube positions its input and output sockets on opposite edges after a renderer remount"
 owners = ["frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
-assumption = "The imported Invert Cube exposes its image input at the left edge and its image output at the right edge. Each slot uses its own measured CSS position, accepts pointer events and regains the same coordinates after switching renderers."
+assumption = "The imported Invert Cube exposes its image input at the left edge and its image output at the right edge. After the animation settles, input 0 is 12 CSS pixels from the row top and output 0 is 20 pixels from it. Each accepts pointer events and regains its coordinates after switching renderers."
 repair = "Compare each slot direction, native index, computed top, resolved --sugarcube-boundary-position and measured edge offset before and after remount. Check the native slot row and attachment points before adjusting the Cube boundary host or its CSS."
+
+[[contract]]
+id = "native-viewport-drop-origin"
+test = "Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"
+owners = ["frontend/comfyui/ui/graph/ComfyDrawingSurface.ts", "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts"]
+assumption = "Without a recorded pointer the placement operation reads the mounted graph canvas dimensions, converts its viewport center to graph coordinates, and uses that graph point for the drop."
+repair = "Compare the DOM drawing element, measured viewport center and arguments to the native coordinate converter. Preserve pointer priority and native transform or offset fallbacks when a host has no drawing element."
+
+[[contract]]
+id = "native-console-log-feed"
+test = "the Comfy console replays kept lines and streams new lines only to its current listener"
+owners = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/console/WorkspaceConsole.ts"]
+assumption = "Opening the console replays retained stdout lines in order. New multiline writes arrive once over the active subscription. Closing the console detaches its listener even if another console subsequently opens its own subscription."
+repair = "Check the installed frontend getRawLogs and subscribeLogs methods, the internal log history and subscription handlers, and the entries[].m field of the logs WebSocket event. Replay the history, live delivery and close/reopen phases separately."
+
+[[contract]]
+id = "queue-native-progress-preview"
+test = "the generation queue shows the running node percentage and the pixels of its native preview"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/surface/frame/queue/GenerationQueueRows.ts"]
+assumption = "Comfy's executing node reports value 5 of 10. The queue shows 50 percent for both its running node and its single-node job. A native binary preview decodes to the original two opaque blue pixels. The completed job clears the running thumbnail."
+repair = "Trace the progress bar through the installed progress_state and b_preview_with_metadata websocket messages, then inspect node lookup, share calculation, blob creation and final refresh from the jobs endpoint."
+
+[[contract]]
+id = "native-picker-registry-refresh"
+test = "refreshing the picker unregisters a removed Cube type and restores it"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts", "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts", "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts", "frontend/comfyui/ui/picker/CubePickerCatalogRegistry.ts"]
+assumption = "Removing Invert from a catalog refresh unregisters its native node type. Refreshing the original catalog registers it again. EmptyImage stays registered throughout the transition."
+repair = "Check the catalog revision and descriptor set, then compare LiteGraph's registered_node_types after each refresh. Verify stale-type removal uses the current native receiver and that a new definition reaches Comfy's registration and Vue publication."

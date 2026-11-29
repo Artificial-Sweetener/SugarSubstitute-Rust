@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
 
+import { comfyDrawingElement, type ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
@@ -27,8 +28,7 @@ import { CubePromptDomWidgetSizingHost } from './CubePromptDomWidgetSizingHost.j
 import { mountLiteGraphCanvasOverlay } from './ComfyLiteGraphCanvasOverlay.js';
 import { presentCubeCardNode } from './CubeCardWidgetSources.js';
 
-export interface LiteGraphCubeDomWidgetCanvas {
-  canvas: HTMLCanvasElement;
+export interface LiteGraphCubeDomWidgetCanvas extends ComfyDrawingSurface {
   ds?: {
     scale?: number;
     offset?: ArrayLike<number>;
@@ -193,7 +193,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
     const scale = Math.max(0.01, finiteNumber(this.#canvas.ds?.scale) ?? 1);
     const offset = this.#canvas.ds?.offset;
-    const bounds = this.#canvas.canvas.getBoundingClientRect();
+    const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const graphX = card.rect.x + margin;
     const graphY = card.rect.y + titleHeight + widgetY + margin;
     return {
@@ -276,7 +276,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
       root.style.overflow = 'hidden';
       this.#root = root;
     }
-    mountLiteGraphCanvasOverlay(this.#canvas.canvas, root);
+    mountLiteGraphCanvasOverlay(comfyDrawingElement(this.#canvas), root);
     return root;
   }
 

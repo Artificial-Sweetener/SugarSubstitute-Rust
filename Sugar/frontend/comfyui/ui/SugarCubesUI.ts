@@ -17,6 +17,7 @@
  * Own the SugarCubes UI orchestration layer in `frontend/comfyui/ui/SugarCubesUI.js`.
  */
 
+import { createLiveComfyNode } from './graph/ComfyNodeFactoryHost.js';
 import { ComfyAdapter } from './core/ComfyAdapter.js';
 import type { ComfyAdapterOptions } from './core/ComfyAdapter.js';
 import { EventBus } from './core/EventBus.js';
@@ -171,7 +172,7 @@ export class SugarCubesUI {
       this.definitionStore,
       this.workflowLibraryState,
       new CubeSerializedWidgetRehydrator(
-        (type) => this.adapter.getLiteGraph()?.createNode(type) ?? null,
+        (type) => createLiveComfyNode(this.adapter.getLiteGraph(), type),
         (node, field) => isCanvasSuppliedField(node.properties, field),
       ),
     );

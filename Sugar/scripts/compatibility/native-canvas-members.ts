@@ -18,6 +18,7 @@ import ts from 'typescript';
 import { fromComfyField } from './native-members.js';
 
 const ownerByKey = new Map([
+  ['canvas', 'frontend/comfyui/ui/graph/ComfyDrawingSurface.ts'],
   ['_deserializeItems', 'frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts'],
   ['selectedItems', 'frontend/comfyui/ui/graph/ComfyCanvasSelection.ts'],
   ['getNodeMenuOptions', 'frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts'],
@@ -40,6 +41,7 @@ export function nativeCanvasInteraction(
       .endsWith('/' + owner),
   );
   if (!declared && !fromComfyField(checker, receiver, 'canvas')) return null;
+  if (key === 'canvas') return 'host graph drawing element';
   if (key === '_deserializeItems') return 'host clipboard deserializer';
   return key === 'selectedItems' ? 'host canvas selection' : 'host canvas final menu';
 }

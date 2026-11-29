@@ -93,12 +93,24 @@ _DOCUMENTED_METHODS = {
 }
 
 
+def documented_call(entry: Touch) -> str | None:
+    """Verify a direct invocation on the documented imported API receiver."""
+    if entry.native_dependency:
+        return None
+    return {
+        "api.fetchApi": "https://docs.comfy.org/development/comfyui-server/comms_routes",
+        "api.addEventListener": "https://docs.comfy.org/development/comfyui-server/comms_messages",
+    }.get(entry.public_call)
+
+
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
     if entry.kind == "editor application member":
         return "The application receiver originates in the Photoshop module. Exercise this field through the editor integration."
     if entry.kind == "host server message sender" and entry.assumption == "send_sync":
         return "Documented server message API. Check the event payload, delivery thread and subscription lifetime at the consuming feature. https://docs.comfy.org/development/comfyui-server/comms_messages"
+    if source := documented_call(entry):
+        return f"Direct invocation of documented {entry.public_call}. {source}"
     if documented_read(entry):
         return f"Direct read of documented frontend data {entry.plain_read}. {_FRONTEND_OBJECTS}"
     if entry.kind in {

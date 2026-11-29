@@ -770,6 +770,10 @@ class IssueLifecycle(unittest.TestCase):
         issues: list[dict[str, object]] = []
         events: list[str] = []
 
+        comments: list[str] = []
+        fail_edit = False
+        fail_comment = False
+
         def github(*args: str) -> str:
             if args[:2] == ("issue", "list"):
                 return json.dumps(issues)
@@ -783,7 +787,16 @@ class IssueLifecycle(unittest.TestCase):
                     }
                 )
                 events.append("create")
+            elif args[:2] == ("api", "--paginate"):
+                return "\n".join(comments)
+            elif args[:2] == ("issue", "comment"):
+                if fail_comment:
+                    raise RuntimeError("comment unavailable")
+                comments.append(args[-1].splitlines()[0])
+                events.append("comment")
             elif args[0] == "api":
+                if fail_edit:
+                    raise RuntimeError("edit unavailable")
                 issues[0]["body"] = Path(args[-1].removeprefix("body=@")).read_text(
                     encoding="utf-8"
                 )
@@ -801,6 +814,13 @@ class IssueLifecycle(unittest.TestCase):
             publish(first, True, "test/repo")
             publish(first, True, "test/repo")
             publish(first.replace("`old`", "`next`"), True, "test/repo")
+            fail_comment = True
+            with self.assertRaisesRegex(RuntimeError, "comment unavailable"):
+                publish(changed, True, "test/repo")
+            fail_comment, fail_edit = False, True
+            with self.assertRaisesRegex(RuntimeError, "edit unavailable"):
+                publish(changed, True, "test/repo")
+            fail_edit = False
             publish(changed, True, "test/repo")
             member = (
                 changed
@@ -816,12 +836,12 @@ class IssueLifecycle(unittest.TestCase):
             [
                 "create",
                 "edit",
-                "edit",
                 "comment",
                 "edit",
                 "comment",
                 "edit",
                 "comment",
+                "edit",
                 "edit",
                 "close",
             ],
@@ -1354,6 +1374,89 @@ class Qualification(unittest.TestCase):
         self.assertEqual(change["expected"], ["#333", "node 1: #666"])
         self.assertEqual(change["actual"], ["#333", "node 1: #999"])
 
+    def test_failed_scenario_retains_all_capture_points_from_both_hosts(self) -> None:
+        """Show exact changed fields, preserve raw values, and distinguish a missing capture."""
+        matrix = {
+            "include": [
+                {"name": name, "core": "a", "frontend": "1"}
+                for name in ("control", "new")
+            ]
+        }
+        checks = {}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for lane in matrix["include"]:
+                folder = root / lane["name"]
+                folder.mkdir()
+                (folder / "comfy.log").touch()
+                (folder / "versions.json").write_text(json.dumps(lane))
+                (folder / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                before = lane["name"] == "control"
+                values = [
+                    {"event": "press", "captured": True},
+                    {
+                        "node": {"a/b": None} if before else {"enabled": False},
+                        "state": "x" * 2400,
+                    },
+                ]
+                result = {
+                    "status": "passed" if before else "failed",
+                    "errors": (
+                        [] if before else [{"message": "The node lost its field"}]
+                    ),
+                    "attachments": [
+                        {
+                            "name": "measured-host-state",
+                            "body": base64.b64encode(
+                                json.dumps(value).encode()
+                            ).decode(),
+                        }
+                        for value in values
+                    ],
+                }
+                spec = {
+                    "title": "native field press",
+                    "file": "native.live.ts",
+                    "line": 4,
+                    "tests": [{"projectName": "chromium", "results": [result]}],
+                }
+                checks[lane["name"]] = spec
+                (folder / "checks.json").write_text(
+                    json.dumps({"suites": [{"specs": [spec]}]})
+                )
+            report, failed, _ = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertIn("/1/node/a~1b  null → <absent>", report)
+            self.assertIn("/1/node/enabled  <absent> → false", report)
+            artifact = root / "new/scenario-host-states.json"
+            row = json.loads(artifact.read_bytes())[0]
+            self.assertEqual(row["control"][0], row["observed"][0])
+            self.assertEqual(row["control"][1]["state"], "x" * 2400)
+            original = checks["control"]["tests"][0]["results"][0]
+            original["attachments"].append(original["attachments"][0])
+            (root / "control/checks.json").write_text(
+                json.dumps({"suites": [{"specs": [checks["control"]]}]})
+            )
+            partial, _, _ = summarize(matrix, root, "test-url")
+            self.assertIn("control 3, candidate 2", partial)
+            self.assertIn("/1/node/a~1b  null → <absent>", partial)
+            self.assertNotIn("/2  ", partial)
+            spec = checks["new"]
+            result = spec["tests"][0]["results"][0]
+            result["attachments"].clear()
+            (root / "new/checks.json").write_text(
+                json.dumps({"suites": [{"specs": [spec]}]})
+            )
+            report, _, _ = summarize(matrix, root, "test-url")
+            self.assertIn("control 3, candidate 0", report)
+            result["status"] = "passed"
+            result["errors"].clear()
+            (root / "new/checks.json").write_text(
+                json.dumps({"suites": [{"specs": [spec]}]})
+            )
+            self.assertFalse(summarize(matrix, root, "test-url")[1])
+            self.assertFalse(artifact.exists())
+
     def test_classifies_candidate_control_and_missing_results(self) -> None:
         """Never classify a missing control or runtime artifact as a passing comparison."""
         matrix = {
@@ -1396,6 +1499,15 @@ class Qualification(unittest.TestCase):
                     json.dumps({"suites": [{"specs": [spec]}]}), encoding="utf-8"
                 )
 
+            record("control", "timedOut", 'Test timeout while setting up "loaded".')
+            record("new", "failed")
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn(
+                "Candidate assertion failed with control setup incomplete", body
+            )
+            self.assertNotIn("Different failure on the candidate and control", body)
             record("control", "passed")
             record("new", "passed")
             self.assertEqual(summarize(matrix, root, "test-url")[1:], (False, True))

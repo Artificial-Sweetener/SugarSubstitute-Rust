@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define ComfyUI graph contracts consumed by SugarCubes. */
 
+import type { ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import type { Bounds, UnknownRecord, Vec2 } from './common.js';
 
 export type GraphId = string | number;
@@ -130,9 +131,8 @@ export interface ComfyGraph {
   [key: string]: unknown;
 }
 
-export interface ComfyCanvas extends UnknownRecord {
+export interface ComfyCanvas extends UnknownRecord, Partial<ComfyDrawingSurface> {
   graph?: ComfyGraph;
-  canvas?: HTMLCanvasElement;
   selected_nodes?: Record<string, ComfyNode>;
   setDirty?(foreground?: boolean, background?: boolean): void;
   onDrawBackground?: ((ctx: CanvasRenderingContext2D, ...args: unknown[]) => void) | null;

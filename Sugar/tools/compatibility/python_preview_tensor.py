@@ -26,11 +26,12 @@ from .python_ast import (
     function_scopes,
     literal_attribute,
     scope_children,
+    source_column,
 )
 
 
 def preview_tensor_contacts(
-    path: str, tree: ast.Module, loaders: set[str]
+    path: str, tree: ast.Module, loaders: set[str], lines: list[str]
 ) -> Iterator[Touch]:
     """Follow the native class test and pixel conversion through local bindings."""
     if not path.startswith("sugarcubes/input_canvas/"):
@@ -112,6 +113,6 @@ def preview_tensor_contacts(
                         node.lineno,
                         "host input preview tensor",
                         operation,
-                        column=node.col_offset + 1,
+                        column=source_column(lines, node),
                     )
         environments[scope] = names

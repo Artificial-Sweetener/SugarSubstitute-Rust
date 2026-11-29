@@ -152,3 +152,24 @@ function drawPrimeIconAction(context, target, icon, color) {
     context.fillStyle = color;
     drawComfyPrimeIcon(context, icon, target.x + target.width / 2, target.y + target.height / 2);
 }
+/** Select Comfy's own SubgraphNode edit control from the preserved native buttons. */
+export function findNativeEditorButton(buttons) {
+    for (const button of buttons ?? []) {
+        if (!isNativeEditorButton(button) || button.name !== 'enter_subgraph')
+            continue;
+        return button;
+    }
+    return null;
+}
+/** Narrow the dynamic LiteGraph button surface required for exact native drawing. */
+function isNativeEditorButton(value) {
+    if (!value || typeof value !== 'object')
+        return false;
+    const button = value;
+    return (typeof button.getWidth === 'function' &&
+        typeof button.draw === 'function' &&
+        typeof button.height === 'number' &&
+        typeof button.visible === 'boolean' &&
+        typeof button.xOffset === 'number' &&
+        typeof button.yOffset === 'number');
+}

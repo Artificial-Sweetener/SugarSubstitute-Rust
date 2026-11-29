@@ -29,11 +29,11 @@ import {
 import { prepareGraphInsertionPayload, type ImportPayload } from '../import/PlacementPayload.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
 import type { CubePickerCatalogRegistry } from './CubePickerCatalogRegistry.js';
+import type { ComfyNodeFactorySlot } from '../graph/ComfyNodeFactoryHost.js';
+import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 import type { CubePickerDescriptor } from './CubePickerDescriptor.js';
 
-interface CubePickerPlacementHost extends RendererGeometryHost {
-  createNode?: unknown;
-}
+type CubePickerPlacementHost = RendererGeometryHost & ComfyNodeFactorySlot;
 
 export interface CubePickerPlacementAdapterOptions {
   registry: CubePickerCatalogRegistry;
@@ -100,7 +100,7 @@ export class CubePickerPlacementAdapter {
     const runtime = this.#getRuntime();
     runtime.graphScope.assertCurrentRoot('placed');
     const liteGraph = this.#getLiteGraph();
-    if (!liteGraph || typeof liteGraph.createNode !== 'function') {
+    if (!liteGraph || typeof nativeNodeFactory(liteGraph) !== 'function') {
       throw new Error('LiteGraph is unavailable for SugarCube placement.');
     }
     const isolated: unknown = JSON.parse(JSON.stringify(cached));

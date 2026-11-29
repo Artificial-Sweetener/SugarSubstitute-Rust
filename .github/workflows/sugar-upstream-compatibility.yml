@@ -172,6 +172,7 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/scenario-execution-changes.json
+            evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json
@@ -216,6 +217,7 @@ jobs:
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/scenario-execution-changes.json
+            evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
             evidence/*/native-member-changes.json

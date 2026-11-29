@@ -50,6 +50,7 @@ from execution_paths import (
     execution_deltas,
     repair_execution_excerpt,
 )
+from host_state import measurement_excerpt
 from host_errors import sugar_tracebacks
 
 MARKER = "<!-- sugarcubes-upstream-compatibility -->"
@@ -68,6 +69,7 @@ class Check:
     assertions: tuple[tuple[str, str], ...]
     browser_errors: tuple[BrowserError, ...] = ()
     measured_browser_errors: bool = False
+    host_states: tuple[Any, ...] = ()
 
 
 def setup_incomplete(check: Check) -> bool:
@@ -181,6 +183,7 @@ def checks(
             files = []
             attachments = results[-1].get("attachments", [])
             browser_errors: tuple[BrowserError, ...] = ()
+            host_states = []
             measured_errors = False
             trace = None
             for attachment in attachments:
@@ -191,15 +194,10 @@ def checks(
                         )
                     )
                     measured_errors = True
-                if (
-                    error
-                    and attachment.get("name") == "measured-host-state"
-                    and attachment.get("body")
-                ):
-                    measured = base64.b64decode(attachment["body"]).decode(
-                        "utf-8", errors="replace"
+                if attachment.get("name") == "measured-host-state":
+                    host_states.append(
+                        json.loads(base64.b64decode(attachment["body"], validate=True))
                     )
-                    error = error[:1000] + "\nMeasured host state:\n" + measured
                 raw = attachment.get("path", "").replace("\\", "/")
                 if "/artifacts/" in raw:
                     relative = Path("artifacts") / raw.split("/artifacts/", 1)[1]
@@ -253,6 +251,7 @@ def checks(
                 tuple(assertions),
                 browser_errors,
                 measured_errors,
+                tuple(host_states),
             )
     if not outcomes:
         raise ValueError("No compatibility outcomes were recorded")
@@ -474,6 +473,9 @@ def summarize(
         execution_artifact = location / "scenario-execution-changes.json"
         execution_artifact.unlink(missing_ok=True)
         execution_changes = []
+        state_artifact = location / "scenario-host-states.json"
+        state_artifact.unlink(missing_ok=True)
+        state_report = []
         presentation_artifact = location / "presentation-changes.json"
         presentation_artifact.unlink(missing_ok=True)
         theme_artifact = location / "theme-role-changes.json"
@@ -1128,6 +1130,11 @@ def summarize(
             if setup_incomplete(check):
                 classification = "Browser or host setup incomplete"
                 complete = False
+            elif name != "control" and control and setup_incomplete(control):
+                classification = (
+                    "Candidate assertion failed with control setup incomplete"
+                )
+                complete = False
             previous_failure = ""
             if classification == "Also fails on the control" and control:
                 previous_failure = "\n".join(value for _, value in control.assertions)
@@ -1166,12 +1173,36 @@ def summarize(
                 if contract
                 else []
             )
+            prior_states = control.host_states if control and name != "control" else ()
+            if check.host_states or prior_states:
+                state_report.append(
+                    {
+                        "scenario": check.name,
+                        "browser": check.browser,
+                        "classification": classification,
+                        "control": prior_states,
+                        "observed": check.host_states,
+                    }
+                )
             filter_expression = re.escape(check.name).replace("'", "''")
             lines.extend(
                 [
                     f"**{classification} · {check.browser} · {check.name}**",
                     "",
                     *repair,
+                    *(
+                        [
+                            f"Complete captured host state: `{name}/scenario-host-states.json`.",
+                            "",
+                        ]
+                        if prior_states or check.host_states
+                        else []
+                    ),
+                    *(
+                        measurement_excerpt(prior_states, check.host_states)
+                        if name != "control"
+                        else []
+                    ),
                     *repair_execution_excerpt(
                         execution_changes,
                         check.name,
@@ -1231,6 +1262,10 @@ def summarize(
                     "```",
                     "",
                 ]
+            )
+        if state_report:
+            state_artifact.write_text(
+                json.dumps(state_report, indent=2), encoding="utf-8"
             )
     highlights = []
     if changed_interfaces:
@@ -1346,6 +1381,32 @@ def gh(*arguments: str) -> str:
     )
 
 
+def notify_issue_change(repo: str, number: int, signature: str, body: str) -> None:
+    """Deliver a changed result once even if a previous run stopped before updating the issue."""
+    marker = f"<!-- sugarcubes-upstream-change:{signature} -->"
+    previous = gh(
+        "api",
+        "--paginate",
+        f"repos/{repo}/issues/{number}/comments?per_page=100",
+        "--jq",
+        r'.[] | select(.user.login == "github-actions[bot]") | .body | split("\n")[0] | select(startswith("<!-- sugarcubes-upstream-change:"))',
+    ).splitlines()
+    if previous[-1:] == [marker]:
+        return
+    run = next(
+        (
+            line
+            for line in body.splitlines()
+            if line.startswith("[Run and failure artifacts](")
+        ),
+        "",
+    )
+    message = f"{marker}\nThe upstream comparison changed. The run contains the latest failures and replay evidence."
+    if run:
+        message += f"\n\n{run}"
+    gh("issue", "comment", str(number), "--repo", repo, "--body", message)
+
+
 def publish(body: str, failed: bool, repo: str) -> None:
     """Update the one active incident, or resolve it after a fully green comparison."""
     title = "SugarCubes upstream compatibility needs attention"
@@ -1408,6 +1469,8 @@ def publish(body: str, failed: bool, repo: str) -> None:
         file = Path(temporary) / "issue.md"
         file.write_text(issue_body, encoding="utf-8")
         if current:
+            if failed and not unchanged:
+                notify_issue_change(repo, current["number"], signature, body)
             gh(
                 "api",
                 "--method",
@@ -1416,17 +1479,7 @@ def publish(body: str, failed: bool, repo: str) -> None:
                 "-F",
                 f"body=@{file}",
             )
-            if failed and not unchanged:
-                gh(
-                    "issue",
-                    "comment",
-                    str(current["number"]),
-                    "--repo",
-                    repo,
-                    "--body",
-                    "The upstream comparison changed. The issue description contains the latest failures and replay evidence.",
-                )
-            elif not failed:
+            if not failed:
                 gh("issue", "close", str(current["number"]), "--repo", repo)
         else:
             gh(

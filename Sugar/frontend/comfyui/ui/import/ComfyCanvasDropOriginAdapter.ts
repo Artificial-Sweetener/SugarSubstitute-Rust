@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy canvas coordinates into graph-space Cube placement origins. */
 
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import type { Vec2 } from '../types/common.js';
 import type { ComfyCanvas } from '../types/graph.js';
@@ -60,7 +61,7 @@ export class ComfyCanvasDropOriginAdapter {
       if (converted) return converted;
     }
     try {
-      const rect = canvas.canvas?.getBoundingClientRect?.();
+      const rect = comfyDrawingElement(canvas)?.getBoundingClientRect?.();
       if (rect) {
         const converted = this.#convert(canvas, [rect.width / 2, rect.height / 2]);
         if (converted) return converted;

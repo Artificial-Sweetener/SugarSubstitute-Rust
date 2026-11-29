@@ -1,15 +1,11 @@
 {
-  "frontend/comfyui/page_load_report.ts": {
-    "host transport fetchApi /sugarcubes/self-update/page-load": 1
-  },
   "frontend/comfyui/ui.ts": {
     "typed host member ComfyCanvas.graph": 2,
     "typed host member ComfyCanvas.setDirty": 1
   },
   "frontend/comfyui/ui/SugarCubesUI.ts": {
     "typed host member ComfyApplication.graph": 1,
-    "typed host member ComfyNode.properties": 1,
-    "typed host member LiteGraphHost.createNode": 1
+    "typed host member ComfyNode.properties": 1
   },
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": {
     "module, endpoint or setting Comfy.ClearWorkflow": 1,
@@ -59,11 +55,7 @@
   },
   "frontend/comfyui/ui/console/ComfyLogFeed.ts": {
     "host adapter member api.addEventListener": 1,
-    "host adapter member api.getRawLogs": 1,
-    "host adapter member api.removeEventListener": 1,
-    "host adapter member api.subscribeLogs": 2,
-    "host transport addEventListener logs": 1,
-    "host transport removeEventListener logs": 1
+    "host adapter member api.removeEventListener": 1
   },
   "frontend/comfyui/ui/core/ComfyAdapter.ts": {
     "typed host member ComfyApplication.graph": 1
@@ -562,7 +554,6 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
     "host selector or token .lg-node-header": 1,
     "typed host member ComfyApplication.canvas": 2,
-    "typed host member ComfyCanvas.canvas": 1,
     "typed host member ComfyCanvas.ds": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": {
@@ -663,7 +654,6 @@
     "typed host member LiteGraphHost.NODE_SLOT_HEIGHT": 1
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": {
-    "host adapter member canvas.canvas": 2,
     "host adapter member canvas.ds": 2,
     "host adapter member canvas.read_only": 2,
     "typed host member ComfyNode.isWidgetVisible": 1,
@@ -674,16 +664,13 @@
     "typed host member ComfyNode.onDragOver": 5
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeFaceProjectionHost.ts": {
-    "host adapter member canvas.canvas": 5,
     "host adapter member canvas.ds": 3
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts": {
-    "host adapter member canvas.canvas": 1,
     "host adapter member canvas.graph": 2,
     "host adapter member canvas.setDirty": 1
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": {
-    "host adapter member canvas.canvas": 17,
     "host adapter member canvas.convertCanvasToOffset": 1,
     "host adapter member canvas.ds": 2,
     "host adapter member canvas.setDirty": 1
@@ -983,15 +970,22 @@
     "module, endpoint or setting Comfy.Queue.ShowRunProgressBar": 1
   },
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
-    "host transport addEventListener b_preview_with_metadata": 1,
-    "host transport addEventListener progress_state": 1,
-    "host transport removeEventListener b_preview_with_metadata": 1,
-    "host transport removeEventListener progress_state": 1,
+    "host transport addEventListener execution_error": 1,
+    "host transport addEventListener execution_interrupted": 1,
+    "host transport addEventListener execution_start": 1,
+    "host transport addEventListener execution_success": 1,
+    "host transport addEventListener reconnected": 1,
+    "host transport addEventListener status": 1,
+    "host transport removeEventListener execution_error": 1,
+    "host transport removeEventListener execution_interrupted": 1,
+    "host transport removeEventListener execution_start": 1,
+    "host transport removeEventListener execution_success": 1,
+    "host transport removeEventListener reconnected": 1,
+    "host transport removeEventListener status": 1,
     "module, endpoint or setting /queue": 1
   },
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
     "typed host member ComfyCanvas.bgcanvas": 2,
-    "typed host member ComfyCanvas.canvas": 2,
     "typed host member ComfyCanvas.linkRenderer": 3
   },
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": {

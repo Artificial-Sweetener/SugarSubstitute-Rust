@@ -15,10 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
 
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import type { UnknownRecord } from '../types/common.js';
+import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -35,7 +36,10 @@ import {
   ComfyLiteGraphCubeRenderer,
   type LiteGraphCubeDrawHost,
 } from './ComfyLiteGraphCubeRenderer.js';
-import type { NativeLiteGraphTitleButton } from './CubeCanvasChromeRenderer.js';
+import {
+  findNativeEditorButton,
+  type NativeLiteGraphTitleButton,
+} from './CubeCanvasChromeRenderer.js';
 import { ComfyLiteGraphCubeBoundaryHost } from './ComfyLiteGraphCubeBoundaryHost.js';
 import { CubeIconResolver } from '../core/CubeIconResolver.js';
 import type { CubeCanvasImageStores } from './CubeCanvasImageStores.js';
@@ -296,7 +300,12 @@ export class ComfyLiteGraphCubeNodeHost {
     };
     const installedForeground: NonNullable<CubeDrawNode['onDrawForeground']> = (context) => {
       if (!this.#enabled || this.#canvas.graph !== this.#rootGraph) {
-        originalHooks.foreground?.call(drawNode, context, this.#canvas, this.#canvas.canvas);
+        originalHooks.foreground?.call(
+          drawNode,
+          context,
+          this.#canvas,
+          comfyDrawingElement(this.#canvas),
+        );
         return;
       }
       const item = this.#renderItem(node);
@@ -389,7 +398,7 @@ export class ComfyLiteGraphCubeNodeHost {
     });
     if (layout.preview && Math.abs(resizedPreviewWidth - layout.preview.width) >= 0.5) {
       state.preview.width = resizedPreviewWidth;
-      replaceRecord(requireCubeSurface(node), serializeCubeSurfaceState(state));
+      replaceRecordContents(requireCubeSurface(node), serializeCubeSurfaceState(state));
       layout = computeCubeCanvasLayout(
         node,
         state,
@@ -479,7 +488,7 @@ export class ComfyLiteGraphCubeNodeHost {
     const state = parseCubeSurfaceState(surface);
     this.#history.beforeChange?.();
     update(state);
-    replaceRecord(surface, serializeCubeSurfaceState(state));
+    replaceRecordContents(surface, serializeCubeSurfaceState(state));
     this.#nodes.changed(node);
     this.#history.setDirtyCanvas?.(true, true);
     this.#history.afterChange?.();
@@ -491,7 +500,7 @@ export class ComfyLiteGraphCubeNodeHost {
     const surface = requireCubeSurface(node);
     const state = parseCubeSurfaceState(surface);
     state.preview.width = width;
-    replaceRecord(surface, serializeCubeSurfaceState(state));
+    replaceRecordContents(surface, serializeCubeSurfaceState(state));
     this.#nodes.changed(node);
     this.#refresh();
   }
@@ -536,12 +545,6 @@ function ownsInstalledHooks(node: CubeDrawNode, hooks: MountedDrawHooks): boolea
   );
 }
 
-/** Replace persisted face state while retaining node-property ownership. */
-function replaceRecord(target: UnknownRecord, source: object): void {
-  for (const key of Object.keys(target)) Reflect.deleteProperty(target, key);
-  Object.assign(target, source);
-}
-
 /** Restore an optional host property without assigning explicit undefined. */
 function restoreOptional<T extends object, K extends keyof T>(
   target: T,
@@ -553,29 +556,4 @@ function restoreOptional<T extends object, K extends keyof T>(
     return;
   }
   target[key] = value;
-}
-
-/** Select Comfy's own SubgraphNode edit control from the preserved native buttons. */
-function findNativeEditorButton(
-  buttons: readonly unknown[] | undefined,
-): NativeLiteGraphTitleButton | null {
-  for (const button of buttons ?? []) {
-    if (!isNativeEditorButton(button) || button.name !== 'enter_subgraph') continue;
-    return button;
-  }
-  return null;
-}
-
-/** Narrow the dynamic LiteGraph button surface required for exact native drawing. */
-function isNativeEditorButton(value: unknown): value is NativeLiteGraphTitleButton {
-  if (!value || typeof value !== 'object') return false;
-  const button = value as Partial<NativeLiteGraphTitleButton>;
-  return (
-    typeof button.getWidth === 'function' &&
-    typeof button.draw === 'function' &&
-    typeof button.height === 'number' &&
-    typeof button.visible === 'boolean' &&
-    typeof button.xOffset === 'number' &&
-    typeof button.yOffset === 'number'
-  );
 }

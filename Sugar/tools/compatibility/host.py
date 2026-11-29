@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 from contextlib import contextmanager
+from http.client import HTTPException
 from math import prod
 from pathlib import Path
 from typing import Iterator
@@ -94,6 +95,34 @@ def loopback_port() -> int:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         return int(listener.getsockname()[1])
+
+
+def wait_for_host(process: subprocess.Popen[bytes], address: str) -> None:
+    """Wait for the launched core to answer, including transient malformed HTTP during startup."""
+    deadline = time.monotonic() + 600
+    retry_interval = 0.1
+    last_response = "no HTTP response"
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Host exited with {process.returncode}; see comfy.log")
+        try:
+            with urlopen(
+                f"{address}/system_stats",
+                timeout=min(2.0, max(0.1, deadline - time.monotonic())),
+            ) as response:
+                stats = json.load(response)
+            if isinstance(stats, dict) and "system" in stats:
+                return
+            last_response = "JSON response lacked the Comfy system field"
+        except (URLError, TimeoutError, HTTPException) as error:
+            last_response = f"{type(error).__name__}: {error}"
+        try:
+            process.wait(timeout=retry_interval)
+        except subprocess.TimeoutExpired:
+            retry_interval = min(retry_interval * 2, 1.0)
+    raise TimeoutError(
+        f"Host did not publish system_stats within 600 seconds. Last response: {last_response}"
+    )
 
 
 @contextmanager
@@ -185,31 +214,7 @@ def running_host(
             args, cwd=core, stdout=log, stderr=subprocess.STDOUT, env=environment
         )
         try:
-            deadline = time.monotonic() + 600
-            retry_interval = 0.1
-            while time.monotonic() < deadline:
-                if process.poll() is not None:
-                    raise RuntimeError(
-                        f"Host exited with {process.returncode}; see comfy.log"
-                    )
-                try:
-                    with urlopen(
-                        f"{address}/system_stats",
-                        timeout=min(2.0, max(0.1, deadline - time.monotonic())),
-                    ) as response:
-                        stats = json.load(response)
-                    if "system" in stats:
-                        break
-                except (URLError, TimeoutError):
-                    pass
-                try:
-                    process.wait(timeout=retry_interval)
-                except subprocess.TimeoutExpired:
-                    retry_interval = min(retry_interval * 2, 1.0)
-            else:
-                raise TimeoutError(
-                    "Host did not publish system_stats within 600 seconds"
-                )
+            wait_for_host(process, address)
             yield address
         finally:
             if process.poll() is None:

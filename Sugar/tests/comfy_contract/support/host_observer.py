@@ -26,14 +26,38 @@ from collections import defaultdict
 from importlib import import_module
 from types import CodeType, SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 from aiohttp import web
 
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
 
+
+class NativeProgressSample:
+    """Send a known progress update and lossless thumbnail through real Comfy execution."""
+
+    OUTPUT_NODE = True
+    RETURN_TYPES = ()
+    FUNCTION = "sample"
+    CATEGORY = "testing"
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        return {"required": {"sample_id": ("STRING", {})}}
+
+    def sample(self, sample_id: str) -> tuple[()]:
+        from PIL import Image
+
+        preview = Image.new("RGB", (2, 1), (17, 85, 204))
+        progress = import_module("comfy.utils").ProgressBar(10)
+        progress.update_absolute(5, preview=("PNG", preview, None))
+        return ()
+
+
 NODE_CLASS_MAPPINGS: dict[str, type[object]] = {
-    "SugarCompatibilityMeshSample": NativeMeshSample
+    "SugarCompatibilityMeshSample": NativeMeshSample,
+    "SugarCompatibilityProgressSample": NativeProgressSample,
 }
 
 
@@ -265,6 +289,15 @@ def install() -> None:
         return web.json_response({"subscriptions": 1})
 
     server.routes.post("/sugar-test-host/updater-sample")(publish_update_sample)
+
+    async def emit_console_sample(request: web.Request) -> web.Response:
+        """Write two uniquely identified stdout lines through the installed Comfy logger."""
+        lines = [f"SugarCubes compatibility console {uuid4().hex}"]
+        lines.append(lines[0] + " continuation")
+        print("\n".join(lines), flush=True)
+        return web.json_response(lines)
+
+    server.routes.post("/sugar-test-host/console-sample")(emit_console_sample)
 
     async def schema_consumers(request: web.Request) -> web.Response:
         """Exercise both installed SugarCubes readers on fixed legacy and current Comfy image nodes."""

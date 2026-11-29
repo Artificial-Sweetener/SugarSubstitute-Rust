@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { requireComfySelectionSet } from '../graph/ComfyCanvasSelection.js';
 import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
@@ -79,7 +81,7 @@ export function createComfyCubeRuntime(options) {
     });
     const graph = requireRecord(app.graph, 'Comfy root graph');
     const canvas = requireRecord(app.canvas, 'Comfy canvas');
-    const createNodeFunction = requireFunction(liteGraph.createNode, 'LiteGraph.createNode');
+    const createNodeFunction = requireFunction(nativeNodeFactory(liteGraph), 'LiteGraph.createNode');
     const createSubgraphFunction = requireFunction(graph.createSubgraph, 'LGraph.createSubgraph');
     const selectedItems = requireComfySelectionSet(canvas);
     const processSelectFunction = requireFunction(canvas.processSelect, 'LGraphCanvas.processSelect');
@@ -128,14 +130,14 @@ export function createComfyCubeRuntime(options) {
         graph: runtimeGraph,
         inventory: graphInventory,
         catalog: nodes,
-        events: legacyCanvas.canvas,
+        events: comfyDrawingElement(legacyCanvas),
         createInstanceId: createUuid,
         identitiesAssigned: options.reconcileCubeMembership,
         discardDefinition: (id) => discardNativeCubeDefinition(runtimeGraph, liteGraph, id),
         nodePackMetadata: options.nodePackMetadata,
         logger: options.logger,
     });
-    const outputSurfaceSynchronizer = new CubeOutputSurfaceSynchronizer(nodes, legacyCanvas.canvas);
+    const outputSurfaceSynchronizer = new CubeOutputSurfaceSynchronizer(nodes, comfyDrawingElement(legacyCanvas));
     const nodeFactory = new ComfyCubeNodeFactory({
         createNode,
         nodePackMetadata: options.nodePackMetadata,

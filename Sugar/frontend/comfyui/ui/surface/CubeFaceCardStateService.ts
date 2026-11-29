@@ -23,7 +23,7 @@ import {
   type CubeNode,
 } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
-import { isRecord } from '../types/common.js';
+import { isRecord, replaceRecordContents } from '../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import {
   resolveCubeFaceCardPresentation,
@@ -39,7 +39,6 @@ import {
   serializeCubeSurfaceState,
   type CubeSurfaceState,
 } from './CubeSurfaceState.js';
-import { replaceCubeSurfaceRecord } from './CubeSurfaceRecordHelpers.js';
 
 export type CubeFaceCardTarget = CubeNode | ComfyGraph;
 
@@ -117,7 +116,7 @@ export class CubeFaceCardStateService {
     change(state, node);
     const serialized = serializeCubeSurfaceState(state);
     if (isCubeNode(target)) {
-      replaceCubeSurfaceRecord(requireCubeSurface(target), serialized);
+      replaceRecordContents(requireCubeSurface(target), serialized);
       this.#nodes.changed(target);
     } else {
       const extra = isRecord(target.extra) ? target.extra : {};

@@ -23,3 +23,9 @@ export function readString(record, key) {
     const value = record[key];
     return typeof value === 'string' ? value.trim() : '';
 }
+/** Replace an existing record's enumerable fields while preserving its identity for live observers. */
+export function replaceRecordContents(target, source) {
+    for (const key of Object.keys(target))
+        Reflect.deleteProperty(target, key);
+    Object.assign(target, source);
+}

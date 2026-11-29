@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native component acquisition and the desktop's web-facing presentation contract. */
+import { createHash } from 'node:crypto';
+import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
@@ -238,6 +240,135 @@ test('Cube picker opens the real catalog and cancels without editing the graph',
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   expect(await graph()).toEqual(previous);
+});
+
+test('the native picker creates a detached Invert Cube and still delegates ordinary node creation', async ({
+  loaded: page,
+}) => {
+  await waitForWorkflowRestore(page);
+  const cubeId = 'Artificial-Sweetener/Base-Cubes/Invert.cube';
+  const type = 'SugarCubes.Cube.' + createHash('sha256').update(cubeId).digest('hex');
+  const state = await page.evaluate(async (pickerType) => {
+    const { app } = await import('/scripts/app.js');
+    interface GraphNode {
+      type: string;
+      title: string;
+      pos: ArrayLike<number>;
+      properties: { sugarcubes_kind?: string; sugarcubes_cube?: { cube_id?: string } };
+      inputs: { type: string }[];
+      outputs: { type: string }[];
+      isSubgraphNode?(): boolean;
+      subgraph?: { id: string };
+    }
+    const factory = window.LiteGraph as unknown as {
+      createNode(type: string, title?: string, options?: { pos: number[] }): GraphNode;
+    };
+    const host = app as unknown as { graph: { serialize(): { nodes: { id: unknown }[] } } };
+    const ids = () => host.graph.serialize().nodes.map((node) => node.id);
+    const before = ids();
+    const ordinary = factory.createNode('EmptyImage', 'Ordinary image');
+    const cube = factory.createNode(pickerType, 'Picker Invert', { pos: [360, 260] });
+    return {
+      ordinary: {
+        type: ordinary.type,
+        title: ordinary.title,
+        marked: !!ordinary.properties.sugarcubes_kind,
+      },
+      detached: JSON.stringify(ids()) === JSON.stringify(before),
+      title: cube.title,
+      position: Array.from(cube.pos),
+      cubeId: cube.properties.sugarcubes_cube?.cube_id,
+      kind: cube.properties.sugarcubes_kind,
+      nativeSubgraph:
+        cube.isSubgraphNode?.() === true && !!cube.subgraph && cube.type === cube.subgraph.id,
+      inputs: cube.inputs.map((slot) => slot.type),
+      outputs: cube.outputs.map((slot) => slot.type),
+    };
+  }, type);
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(state),
+  });
+  expect(state).toEqual({
+    ordinary: { type: 'EmptyImage', title: 'Ordinary image', marked: false },
+    detached: true,
+    title: 'Picker Invert',
+    position: [360, 260],
+    cubeId,
+    kind: 'cube',
+    nativeSubgraph: true,
+    inputs: ['IMAGE'],
+    outputs: ['IMAGE'],
+  });
+});
+
+test('refreshing the picker unregisters a removed Cube type and restores it without disturbing ordinary nodes', async ({
+  loaded: page,
+}) => {
+  await waitForWorkflowRestore(page);
+  const cubeId = 'Artificial-Sweetener/Base-Cubes/Invert.cube';
+  const pickerType = 'SugarCubes.Cube.' + createHash('sha256').update(cubeId).digest('hex');
+  const registry = () =>
+    page.evaluate((type) => {
+      const host = window.LiteGraph as unknown as {
+        registered_node_types: Record<string, unknown>;
+      };
+      return {
+        cube: typeof host.registered_node_types[type] === 'function',
+        ordinary: typeof host.registered_node_types.EmptyImage === 'function',
+      };
+    }, pickerType);
+  await expect.poll(registry).toEqual({ cube: true, ordinary: true });
+  await page.evaluate(() => {
+    void window.SugarCubes.openLibrary();
+  });
+  const dialog = page.locator('.sc-cube-stack-cart-dialog');
+  const refresh = dialog.getByRole('button', { name: 'Refresh' });
+  await expect(refresh).toBeVisible();
+  const endpoint = '**/sugarcubes/picker_catalog*';
+  let supplied = 0;
+  let removed = false;
+  await page.route(endpoint, async (route) => {
+    const response = await route.fetch();
+    const catalog = (await response.json()) as {
+      catalogRevision: string;
+      entries: { cubeId: string }[];
+    };
+    const entries = catalog.entries.filter((entry) => entry.cubeId !== cubeId);
+    removed = entries.length === catalog.entries.length - 1;
+    supplied++;
+    await route.fulfill({
+      response,
+      json: { ...catalog, catalogRevision: catalog.catalogRevision + '-without-invert', entries },
+    });
+  });
+  const captures = [];
+  try {
+    captures.push({ phase: 'registered', registry: await registry() });
+    await refresh.click();
+    await expect
+      .poll(registry, {
+        message: 'Removing Invert from the picker must unregister its native node constructor',
+      })
+      .toEqual({ cube: false, ordinary: true });
+    captures.push({ phase: 'removed', registry: await registry() });
+    await page.unroute(endpoint);
+    await refresh.click();
+    await expect
+      .poll(registry, {
+        message: 'Refreshing the original catalog must re-register Invert and retain EmptyImage',
+      })
+      .toEqual({ cube: true, ordinary: true });
+    captures.push({ phase: 'restored', registry: await registry() });
+    expect(removed).toBe(true);
+    expect(supplied).toBeGreaterThan(0);
+  } finally {
+    await page.unroute(endpoint);
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ captures, supplied, removed, current: await registry() }),
+    });
+  }
 });
 
 test('installed frontend modules expose every runtime binding imported by SugarCubes', async ({

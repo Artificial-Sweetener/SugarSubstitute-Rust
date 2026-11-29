@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Open a Cube's native editor from masonry and return to its original workflow. */
-import { test, expect, recordAppearance } from '../support/LiveComfy.js';
+import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import {
   command,
   setting,
@@ -115,6 +115,29 @@ test('the imported Cube positions its input and output sockets on opposite edges
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
+  await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    interface SavedGraph {
+      nodes: { pos: number[] }[];
+      extra?: Record<string, unknown>;
+    }
+    const host = app as unknown as {
+      graph: { serialize(): SavedGraph };
+      loadGraphData(data: SavedGraph): Promise<void>;
+    };
+    const workflow = structuredClone(host.graph.serialize());
+    for (const node of workflow.nodes) node.pos = [180, 140];
+    workflow.extra = { ...workflow.extra, ds: { scale: 1, offset: [0, 0] } };
+    await host.loadGraphData(workflow);
+    await document.fonts.ready;
+  });
+  const masonry = page.getByRole('button', { name: 'Toggle workflow masonry', exact: true });
+  await expect(masonry).toBeVisible();
+  if ((await masonry.getAttribute('aria-pressed')) === 'true') {
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(page.getByRole('region', { name: 'Workflow masonry' })).toBeHidden();
+  }
+  await page.mouse.move(5, 895);
   const cube = page.locator('.lg-node[data-sugarcube-node="true"]');
   const slots = cube.locator('[data-sugarcube-boundary-direction]');
   const captures = [];
@@ -153,11 +176,7 @@ test('the imported Cube positions its input and output sockets on opposite edges
         },
       )
       .toBeGreaterThan(350);
-    await recordAppearance(
-      cube,
-      remounted ? 'cube-ports-remounted' : 'cube-ports-initial',
-      remounted ? 'remounted' : 'initial',
-    );
+    await expectAppearance(cube, 'invert-cube-graph-ports', remounted ? 'remounted' : 'initial');
     const measured = await slots.evaluateAll((elements) =>
       elements
         .map((slot) => {
@@ -190,6 +209,10 @@ test('the imported Cube positions its input and output sockets on opposite edges
       ['input', '0'],
       ['output', '0'],
     ]);
+    expect(
+      measured.map((slot) => slot.position),
+      'Settled input and output positions of the Invert Cube on the pinned host',
+    ).toEqual(['12px', '20px']);
     for (const slot of measured) {
       expect(slot.position).toMatch(/^[-\d.]+px$/);
       expect(Number.parseFloat(slot.top)).toBeCloseTo(Number.parseFloat(slot.position), 1);

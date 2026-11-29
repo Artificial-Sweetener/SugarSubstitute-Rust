@@ -654,6 +654,61 @@ test('collapsed native nodes keep their title anchor and regain their expanded C
       expect(h).toBeGreaterThan(0);
       expect(state.frame).toEqual({ minX: x, minY: top, maxX: x + w, maxY: top + h });
     }
+    const reference = { minX: 100, minY: 70, maxX: 370, maxY: 246 };
+    expect(expanded.frame, 'Pinned EmptyImage frame including its native title').toEqual(reference);
+    expect(
+      collapsed.frame,
+      'Pinned immediate layout after toggling the native collapse flag',
+    ).toEqual(reference);
     expect(restored.frame).toEqual(expanded.frame);
   }
+});
+
+test('Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded', async ({
+  loaded: page,
+}) => {
+  const measured = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js';
+    const {
+      ComfyCanvasDropOriginAdapter,
+    }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
+      await import(url);
+    const host = app as unknown as {
+      canvas: {
+        canvas: HTMLCanvasElement;
+        convertCanvasToOffset(point: [number, number]): [number, number];
+      };
+    };
+    const native = host.canvas;
+    const element = native.canvas;
+    const rect = element.getBoundingClientRect();
+    const center: [number, number] = [rect.width / 2, rect.height / 2];
+    const calls: [number, number][] = [];
+    const placement = new ComfyCanvasDropOriginAdapter({
+      getCanvas: () => ({
+        canvas: element,
+        convertCanvasToOffset(point) {
+          calls.push([...point]);
+          return native.convertCanvasToOffset(point);
+        },
+      }),
+      logger: console,
+    });
+    return {
+      mounted: element === document.getElementById('graph-canvas'),
+      center,
+      expected: Array.from(native.convertCanvasToOffset(center)),
+      placed: placement.compute(),
+      calls,
+    };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect(measured.mounted).toBe(true);
+  expect(measured.center.every((value) => value > 0)).toBe(true);
+  expect(measured.calls).toEqual([measured.center]);
+  expect(measured.placed).toEqual(measured.expected);
 });

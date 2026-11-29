@@ -23,6 +23,7 @@
  * everything beneath a card, lower values let it through in proportion, as in Comfy, which also
  * fades the card itself by the same setting.
  */
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { rawComfyUiSettings } from '../../core/ComfyUiSettings.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -104,7 +105,7 @@ export class DesktopGraphNodeOcclusion {
 }
 /** The graph's node cards as Comfy stacks them: by z-index, then by their order in the graph. */
 function stackedCards(canvas, nodes) {
-    const element = canvas.canvas;
+    const element = comfyDrawingElement(canvas);
     const document = element instanceof HTMLElement ? element.ownerDocument : null;
     if (!document)
         return [];

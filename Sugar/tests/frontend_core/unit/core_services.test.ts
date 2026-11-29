@@ -13,6 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import { comfyDrawingElement } from '../../../frontend/comfyui/ui/graph/ComfyDrawingSurface.js';
 import { describe, expect, test, beforeEach, jest } from '@jest/globals';
 import { ComfyAdapter } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
 import type { HostToast, HostWindow } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
@@ -222,4 +223,24 @@ describe('core services', () => {
     expect(requests[1].url).toBe('/sugarcubes/load_revision');
     expect(requests[1]!.options?.method).toBe('POST');
   });
+});
+
+test('the drawing element follows native replacement and detachment on each read', () => {
+  const first = document.createElement('canvas');
+  const next = document.createElement('canvas');
+  let current: HTMLCanvasElement | undefined = first;
+  let reads = 0;
+  const host = {
+    get canvas() {
+      reads++;
+      return current;
+    },
+  };
+  expect(comfyDrawingElement(host)).toBe(first);
+  current = next;
+  expect(comfyDrawingElement(host)).toBe(next);
+  current = undefined;
+  expect(comfyDrawingElement(host)).toBeUndefined();
+  expect(comfyDrawingElement(null)).toBeUndefined();
+  expect(reads).toBe(3);
 });

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project embedded Nodes 1.0 node-local DOM affordances onto Cube-face cards. */
 
+import { comfyDrawingElement, type ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { CubeCanvasCard, CubeCanvasLayout } from './CubeCanvasLayout.js';
@@ -38,8 +39,7 @@ export interface CubeFaceProjection {
 }
 
 /** Provide the LiteGraph canvas transform required for DOM projection. */
-export interface LiteGraphCubeFaceProjectionCanvas {
-  canvas: HTMLCanvasElement;
+export interface LiteGraphCubeFaceProjectionCanvas extends ComfyDrawingSurface {
   ds?: {
     scale?: number;
     offset?: ArrayLike<number>;
@@ -76,7 +76,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
     this.#document = options.document;
     this.#canvas = options.canvas;
     this.#logger = options.logger ?? null;
-    this.#canvas.canvas.addEventListener('pointerdown', this.#suspend);
+    comfyDrawingElement(this.#canvas).addEventListener('pointerdown', this.#suspend);
     this.#document.addEventListener('pointerup', this.#resume, true);
     this.#document.addEventListener('pointercancel', this.#resume, true);
   }
@@ -102,7 +102,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
 
   /** Restore every node property and release the viewport host. */
   dispose(): void {
-    this.#canvas.canvas.removeEventListener('pointerdown', this.#suspend);
+    comfyDrawingElement(this.#canvas).removeEventListener('pointerdown', this.#suspend);
     this.#document.removeEventListener('pointerup', this.#resume, true);
     this.#document.removeEventListener('pointercancel', this.#resume, true);
     for (const mounted of [...this.#mounted.values()]) this.#unmount(mounted);
@@ -164,7 +164,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
   #position(mounted: MountedProjection): void {
     const { x, y, width, height } = mounted.card.rect;
     const scale = this.#scale();
-    const bounds = this.#canvas.canvas.getBoundingClientRect();
+    const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const offset = this.#canvas.ds?.offset;
     mounted.container.style.left = `${String(bounds.left + (x + vector(offset, 0)) * scale)}px`;
     mounted.container.style.top = `${String(bounds.top + (y + vector(offset, 1)) * scale)}px`;
@@ -181,7 +181,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
     const [left, top, width, height] = rect;
     const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
     const scale = this.#scale();
-    const bounds = this.#canvas.canvas.getBoundingClientRect();
+    const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const offset = this.#canvas.ds?.offset;
     return {
       left: bounds.left + (card.rect.x + left + vector(offset, 0)) * scale,
@@ -218,7 +218,7 @@ export class ComfyLiteGraphCubeFaceProjectionHost {
       root.hidden = this.#suspended;
       this.#root = root;
     }
-    mountLiteGraphCanvasOverlay(this.#canvas.canvas, root);
+    mountLiteGraphCanvasOverlay(comfyDrawingElement(this.#canvas), root);
     return root;
   }
 

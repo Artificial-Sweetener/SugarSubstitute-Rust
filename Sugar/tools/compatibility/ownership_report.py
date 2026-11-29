@@ -28,7 +28,7 @@ from tools.testing.model import TestPolicy
 from tools.testing.selection import select_paths
 
 from .consumers import reachable_modules
-from .api_reference import documented_import, documented_read
+from .api_reference import documented_call, documented_import, documented_read
 from .observation import Touch
 from .ownership import OwnedInteraction, interaction_for_touch
 
@@ -106,14 +106,17 @@ def write_scope_review(
     documented = 0
     editor = 0
     erased = 0
+    direct_calls = 0
     direct_reads = 0
     product_properties = 0
     public_imports: dict[str, dict[str, set[int]]] = defaultdict(
         lambda: defaultdict(set)
     )
-    unassigned: dict[tuple[str, str], dict[str, set[int]]] = defaultdict(
+    unassigned: dict[tuple[str, str], set[str]] = defaultdict(set)
+    pending_sites: dict[tuple[str, str], dict[str, set[int]]] = defaultdict(
         lambda: defaultdict(set)
     )
+    pending = 0
     for entry in entries:
         indexed.add(entry.path)
         interaction = interaction_for_touch(entry, interactions)
@@ -121,28 +124,33 @@ def write_scope_review(
             assigned += 1
             delegated += int(interaction.owner != entry.path)
         else:
-            unassigned[entry.kind, entry.assumption][entry.path].add(entry.line)
+            unassigned[entry.kind, entry.assumption].add(entry.path)
             if entry.kind in {
                 "product CSS custom property",
                 "product CSS property pattern",
                 "product theme role",
             }:
                 product_properties += 1
-            if documented_read(entry):
+            elif documented_call(entry):
+                direct_calls += 1
+            elif documented_read(entry):
                 direct_reads += 1
-            if entry.kind == "editor application member":
+            elif entry.kind == "editor application member":
                 editor += 1
-            if entry.kind == "frontend type import":
+            elif entry.kind == "frontend type import":
                 erased += 1
-            if public := documented_import(entry):
+            elif public := documented_import(entry):
                 documented += 1
                 public_imports[public[0]][entry.path].add(entry.line)
+            else:
+                pending += 1
+                pending_sites[entry.kind, entry.assumption][entry.path].add(entry.line)
     authored = set(scope)
     if outside := indexed - authored:
         raise ValueError(
             f"Host observations outside the reviewed source scope: {sorted(outside)}"
         )
-    groups = sorted(unassigned.items(), key=lambda item: (-len(item[1]), item[0]))
+    groups = sorted(pending_sites.items(), key=lambda item: (-len(item[1]), item[0]))
     result = {
         "authored_sources": len(authored),
         "sources_with_observations": len(indexed),
@@ -154,23 +162,19 @@ def write_scope_review(
         "direct_documented_import_observations": documented,
         "external_editor_application_observations": editor,
         "erased_type_import_observations": erased,
+        "direct_documented_call_observations": direct_calls,
         "direct_documented_read_observations": direct_reads,
         "product_css_observations": product_properties,
-        "remaining_observations_for_review": len(entries)
-        - assigned
-        - documented
-        - erased
-        - direct_reads
-        - editor
-        - product_properties,
+        "remaining_observations_for_review": pending,
+        "remaining_expressions_for_review": len(groups),
         "documented_import_sites": {
             binding: {path: sorted(lines) for path, lines in sorted(sites.items())}
             for binding, sites in sorted(public_imports.items())
         },
         "assigned_interactions": len(set(interactions.values())),
-        "unassigned_expressions": len(groups),
+        "unassigned_expressions": len(unassigned),
         "unassigned_expressions_in_multiple_sources": sum(
-            len(sites) > 1 for _, sites in groups
+            len(paths) > 1 for paths in unassigned.values()
         ),
         "review": [
             {

@@ -1,5 +1,6 @@
 {
   "frontend/comfyui/page_load_report.ts": [
+    "documented frontend call api.fetchApi",
     "dynamic member extensions",
     "dynamic member name",
     "host member app.registerExtension",
@@ -14,6 +15,7 @@
     "typed host member ComfyApp.registerExtension"
   ],
   "frontend/comfyui/ui.ts": [
+    "documented frontend call api.fetchApi",
     "host member app.registerExtension",
     "host member appRef.canvas",
     "host member appRef.canvas?.graph",
@@ -54,11 +56,9 @@
   ],
   "frontend/comfyui/ui/SugarCubesUI.ts": [
     "host member node.properties",
-    "host member this.adapter.getLiteGraph()?.createNode",
     "host member this.adapter?.getApp?.()?.graph",
     "typed host member ComfyApplication.graph",
-    "typed host member ComfyNode.properties",
-    "typed host member LiteGraphHost.createNode"
+    "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts": [
     "DOM lookup 'button'",
@@ -228,6 +228,8 @@
     "host adapter member api.getRawLogs",
     "host adapter member api.removeEventListener",
     "host adapter member api.subscribeLogs",
+    "host terminal feed method getRawLogs",
+    "host terminal feed method subscribeLogs",
     "host transport addEventListener logs",
     "host transport removeEventListener logs"
   ],
@@ -650,13 +652,11 @@
     "host member canvas.updateSelectedItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
-    "host member liteGraph.createNode",
     "module, endpoint or setting /view?",
     "module, endpoint or setting LiteGraph.createNode",
     "typed host member ComfyGraph.convertToSubgraph"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": [
-    "host member canvas.canvas",
     "host member canvas.drawNode",
     "host member canvas.graph_mouse",
     "host member canvas.processWidgetClick",
@@ -762,7 +762,8 @@
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": [
     "host member graph.subgraphs",
     "host member liteGraph.unregisterNodeType",
-    "host member liteGraph.unregisterNodeType.call"
+    "host member liteGraph.unregisterNodeType.call",
+    "host type removal unregisterNodeType"
   ],
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
     "host member graph.getNodeById",
@@ -1095,6 +1096,10 @@
   "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
     "host canvas selection selectedItems"
   ],
+  "frontend/comfyui/ui/graph/ComfyDrawingSurface.ts": [
+    "host graph drawing element canvas",
+    "host member canvas?.canvas"
+  ],
   "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": [
     "host graph history afterChange",
     "host graph history beforeChange",
@@ -1138,6 +1143,9 @@
   ],
   "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": [
     "host serialized link positional tuple"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts": [
+    "host node factory createNode"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts": [
     "host member node.id",
@@ -1390,8 +1398,6 @@
     "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]"
   ],
   "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": [
-    "host member canvas.canvas",
-    "host member canvas.canvas?.getBoundingClientRect",
     "host member canvas.convertCanvasToOffset",
     "host member canvas.ds",
     "host member canvas.last_mouse_position"
@@ -1880,7 +1886,6 @@
     "dynamic member 0",
     "dynamic member 1",
     "host member canvas.ds",
-    "host member canvas?.canvas",
     "host member canvas?.ds",
     "host member canvas?.graph_mouse"
   ],
@@ -1995,7 +2000,6 @@
     "host member appRef.clean",
     "host member appRef?.canvas",
     "host member appRef?.clean",
-    "host member canvas.canvas",
     "host member canvas.graph",
     "host member canvas.onAfterChange",
     "host member canvas.onNodeMoved",
@@ -2115,12 +2119,8 @@
     "product CSS custom property --sc-surface",
     "product CSS custom property --sc-text"
   ],
-  "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
-    "dynamic member unregisterNodeType"
-  ],
   "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": [
-    "dynamic member create",
-    "host member liteGraph.createNode"
+    "dynamic member create"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": [
     "host adapter member app.publishNodeDefs",
@@ -2152,9 +2152,6 @@
   "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": [
     "host member output.type",
     "typed host member ComfyOutput.type"
-  ],
-  "frontend/comfyui/ui/picker/CubePickerPlacementAdapter.ts": [
-    "host member liteGraph.createNode"
   ],
   "frontend/comfyui/ui/picker/CubeStackCartStyles.ts": [
     "ARIA landmark Cube cart",
@@ -2310,14 +2307,12 @@
     "DOM probe .lg-node",
     "DOM probe .lg-node-header",
     "host member app?.canvas",
-    "host member app?.canvas?.canvas",
     "host member app?.canvas?.ds",
     "host member canvas.getBoundingClientRect",
     "host selector or token .lg-node-header",
     "product CSS custom property --sc-overrides-pin-right",
     "product CSS custom property --sc-overrides-pin-top",
     "typed host member ComfyApplication.canvas",
-    "typed host member ComfyCanvas.canvas",
     "typed host member ComfyCanvas.ds"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
@@ -2552,6 +2547,7 @@
     "product CSS custom property --sc-search-mirror-ink"
   ],
   "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
+    "documented frontend call api.fetchApi",
     "host module export /scripts/api.js#api",
     "module, endpoint or setting /scripts/api.js",
     "module, endpoint or setting /system_stats"
@@ -2700,11 +2696,9 @@
     "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": [
-    "host adapter member canvas.canvas",
     "host adapter member canvas.ds",
     "host adapter member canvas.read_only",
     "host member node.isWidgetVisible",
-    "host member this.#canvas.canvas.getBoundingClientRect",
     "host member widget.element",
     "typed host member ComfyNode.isWidgetVisible",
     "typed host member ComfyWidget.element"
@@ -2718,32 +2712,18 @@
     "typed host member ComfyNode.onDragOver"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeFaceProjectionHost.ts": [
-    "host adapter member canvas.canvas",
-    "host adapter member canvas.ds",
-    "host member this.#canvas.canvas.addEventListener",
-    "host member this.#canvas.canvas.getBoundingClientRect",
-    "host member this.#canvas.canvas.removeEventListener"
+    "host adapter member canvas.ds"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts": [
-    "host adapter member canvas.canvas",
     "host adapter member canvas.graph",
     "host adapter member canvas.setDirty",
     "host member options.canvas.graph_mouse",
     "host member options.canvas.processWidgetClick"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": [
-    "host adapter member canvas.canvas",
     "host adapter member canvas.convertCanvasToOffset",
     "host adapter member canvas.ds",
-    "host adapter member canvas.setDirty",
-    "host member options.canvas.canvas",
-    "host member options.canvas.canvas.addEventListener",
-    "host member options.canvas.canvas.ownerDocument",
-    "host member this.#canvas.canvas.getBoundingClientRect",
-    "host member this.#canvas.canvas.releasePointerCapture",
-    "host member this.#canvas.canvas.removeEventListener",
-    "host member this.#canvas.canvas.setPointerCapture",
-    "host member this.#canvas.canvas.style"
+    "host adapter member canvas.setDirty"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": [
     "dynamic member drawTitleBox",
@@ -4641,7 +4621,6 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM probe .lg-node[data-node-id]",
     "host member app.ui",
-    "host member canvas.canvas",
     "host member canvas.graph",
     "host member canvas.setDirty",
     "host member canvas.visible_area",
@@ -4827,7 +4806,6 @@
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": [
     "dynamic member LiteGraph",
     "host member canvas.visible_area",
-    "host member litegraph.createNode",
     "host member this.app.canvas",
     "host member this.app.graph",
     "module, endpoint or setting /history",
@@ -4839,9 +4817,21 @@
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": [
     "dynamic member detail",
     "host transport addEventListener b_preview_with_metadata",
+    "host transport addEventListener execution_error",
+    "host transport addEventListener execution_interrupted",
+    "host transport addEventListener execution_start",
+    "host transport addEventListener execution_success",
     "host transport addEventListener progress_state",
+    "host transport addEventListener reconnected",
+    "host transport addEventListener status",
     "host transport removeEventListener b_preview_with_metadata",
+    "host transport removeEventListener execution_error",
+    "host transport removeEventListener execution_interrupted",
+    "host transport removeEventListener execution_start",
+    "host transport removeEventListener execution_success",
     "host transport removeEventListener progress_state",
+    "host transport removeEventListener reconnected",
+    "host transport removeEventListener status",
     "module, endpoint or setting /api/view?",
     "module, endpoint or setting /queue"
   ],
@@ -4890,13 +4880,10 @@
     "dynamic member drawLinkPath",
     "dynamic member stroke",
     "host member canvas.bgcanvas",
-    "host member canvas.canvas",
-    "host member canvas.canvas?.getBoundingClientRect",
     "host member canvas.linkRenderer",
     "host member context.canvas.height",
     "host member context.canvas.width",
     "typed host member ComfyCanvas.bgcanvas",
-    "typed host member ComfyCanvas.canvas",
     "typed host member ComfyCanvas.linkRenderer"
   ],
   "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts": [

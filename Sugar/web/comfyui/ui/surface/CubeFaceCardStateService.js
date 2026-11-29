@@ -18,11 +18,10 @@ import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
-import { isRecord } from '../types/common.js';
+import { isRecord, replaceRecordContents } from '../types/common.js';
 import { resolveCubeFaceCardPresentation, } from './CubeFaceCardPolicy.js';
 import { setCubeFaceCardRevealed, setCubeFaceNodeEnabled, setCubeFaceNodeExecutionMode, } from './CubeFaceCardStateController.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from './CubeSurfaceState.js';
-import { replaceCubeSurfaceRecord } from './CubeSurfaceRecordHelpers.js';
 /** Read the same presentation schema from a Cube or loose-node workflow without mutating it. */
 export function readCubeFaceCardState(target) {
     return parseCubeSurfaceState(isCubeNode(target)
@@ -78,7 +77,7 @@ export class CubeFaceCardStateService {
         change(state, node);
         const serialized = serializeCubeSurfaceState(state);
         if (isCubeNode(target)) {
-            replaceCubeSurfaceRecord(requireCubeSurface(target), serialized);
+            replaceRecordContents(requireCubeSurface(target), serialized);
             this.#nodes.changed(target);
         }
         else {

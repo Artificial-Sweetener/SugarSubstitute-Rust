@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify Comfy definition contribution, ordering, and dynamic reconciliation. */
 
+import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.js';
+import {
+  discardNativeCubeDefinition,
+  unregisterNativePickerType,
+} from '../../../frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.js';
 import { describe, expect, jest, test } from '@jest/globals';
 import { ComfyCubePickerDefinitionAdapter } from '../../../frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.js';
 import type { CubePickerCatalogRegistry } from '../../../frontend/comfyui/ui/picker/CubePickerCatalogRegistry.js';
@@ -39,7 +44,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
       app: {},
-      liteGraph: {},
+      removePickerType: jest.fn(),
     });
     const startupDefinitions: Record<string, UnknownRecord> = {
       Ordinary: { name: 'Ordinary' },
@@ -64,7 +69,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         definitions: () => projected,
       } as unknown as CubePickerCatalogRegistry,
       app: {},
-      liteGraph: {},
+      removePickerType: jest.fn(),
     });
     const definitions: UnknownRecord[] = [
       { name: 'KSampler', category: 'sampling' },
@@ -101,7 +106,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
       app: { registerNodeDef, publishNodeDefs },
-      liteGraph: { unregisterNodeType },
+      removePickerType: unregisterNodeType,
     });
     await adapter.contribute({ Ordinary: { name: 'Ordinary', input: { required: {} } } });
     current = [definition(typeB, 'Cube B')];
@@ -137,7 +142,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         definitions: () => projected,
       } as unknown as CubePickerCatalogRegistry,
       app: {},
-      liteGraph: {},
+      removePickerType: jest.fn(),
     });
 
     await expect(adapter.reconcile()).rejects.toThrow('registration is unavailable');
@@ -160,7 +165,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
       app: { registerNodeDef, publishNodeDefs },
-      liteGraph: {},
+      removePickerType: jest.fn(),
     });
     await adapter.contribute({});
     refresh.mockClear();
@@ -175,6 +180,31 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
     expect(registerNodeDef).toHaveBeenCalledWith(typeA, expect.anything());
     expect(publishNodeDefs).toHaveBeenCalledTimes(1);
   });
+});
+
+test('stale picker cleanup captures one removal method while graph cleanup reacquires it after deletion', () => {
+  const removals: string[] = [];
+  const subgraphs = new Map([[typeB, {} as NativeCubeSubgraph]]);
+  const seenAtLookup: boolean[] = [];
+  let reads = 0;
+  const registry = {
+    get unregisterNodeType() {
+      seenAtLookup.push(subgraphs.has(typeB));
+      const read = ++reads;
+      return function (this: unknown, id: string) {
+        expect(this).toBe(registry);
+        removals.push([read, id, subgraphs.has(id)].join(':'));
+      };
+    },
+  };
+  unregisterNativePickerType(registry, typeA);
+  expect(subgraphs.has(typeB)).toBe(true);
+  discardNativeCubeDefinition({ subgraphs }, registry, typeB);
+  expect(removals).toEqual(['1:' + typeA + ':false', '3:' + typeB + ':false']);
+  unregisterNativePickerType(null, typeA);
+  unregisterNativePickerType({ unregisterNodeType: 'unavailable' }, typeA);
+  expect(reads).toBe(3);
+  expect(seenAtLookup).toEqual([true, false, false]);
 });
 
 /** Build one complete V1 definition for the host adapter boundary. */

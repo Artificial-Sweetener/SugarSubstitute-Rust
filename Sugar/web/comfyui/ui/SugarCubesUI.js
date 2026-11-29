@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes UI orchestration layer in `frontend/comfyui/ui/SugarCubesUI.js`.
  */
+import { createLiveComfyNode } from './graph/ComfyNodeFactoryHost.js';
 import { ComfyAdapter } from './core/ComfyAdapter.js';
 import { EventBus } from './core/EventBus.js';
 import { Scheduler } from './core/Scheduler.js';
@@ -129,7 +130,7 @@ export class SugarCubesUI {
             logger: this.adapter?.getConsole?.(),
             onUpdate: (definitionKey, entry) => this.handleDefinitionUpdate(definitionKey, entry),
         });
-        this.workflowPreconfiguration = CubeWorkflowPreconfiguration.withEmbeddedDefinitions(this.definitionStore, this.workflowLibraryState, new CubeSerializedWidgetRehydrator((type) => this.adapter.getLiteGraph()?.createNode(type) ?? null, (node, field) => isCanvasSuppliedField(node.properties, field)));
+        this.workflowPreconfiguration = CubeWorkflowPreconfiguration.withEmbeddedDefinitions(this.definitionStore, this.workflowLibraryState, new CubeSerializedWidgetRehydrator((type) => createLiveComfyNode(this.adapter.getLiteGraph(), type), (node, field) => isCanvasSuppliedField(node.properties, field)));
         this.instanceManager = new InstanceManager({
             adapter: this.adapter,
             events: this.events,

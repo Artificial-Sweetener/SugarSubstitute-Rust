@@ -17,6 +17,7 @@
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
+import { replaceRecordContents } from '../types/common.js';
 import { requireCubeIdentity, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeIdentityPresentation, } from '../cube/CubeIdentityPresentation.js';
 import { buildCubeFaceChromeMetadata } from '../cube/node/CubeNodeAuthoringCandidate.js';
@@ -28,7 +29,7 @@ import { buildCubeSurfaceMountAttemptSignature, buildCubeSurfacePresentationSign
 import { CubeSurfaceChangeObserver } from './CubeSurfaceChangeObserver.js';
 import { ComfyLiteGraphCubeNodeHost, } from './ComfyLiteGraphCubeNodeHost.js';
 import { CUBE_INPUT_GUTTER_WIDTH } from './CubePortGutterLayout.js';
-import { replaceCubeSurfaceRecord, resolveCubeVueContentWidth, } from './CubeSurfaceRecordHelpers.js';
+import { resolveCubeVueContentWidth } from './CubeVueContentWidth.js';
 import { ComfyRendererPresenceObserver } from './ComfyRendererPresenceObserver.js';
 import { ComfyNativeSlotLayoutCoordinator } from './ComfyNativeSlotLayoutCoordinator.js';
 import { CubeRendererTransitionStabilizer } from './CubeRendererTransitionStabilizer.js';
@@ -317,7 +318,7 @@ export class CubeSurfacePresenter {
                 ...(this.#previewActions ? { previewActions: this.#previewActions } : {}),
                 getScale: this.#getScale,
                 onStateChange: (nextState) => {
-                    replaceCubeSurfaceRecord(surfaceState, serializeCubeSurfaceState(nextState));
+                    replaceRecordContents(surfaceState, serializeCubeSurfaceState(nextState));
                     this.#nodes.changed(node);
                     this.#setDirtyCanvas(true, true);
                 },

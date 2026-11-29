@@ -53,7 +53,10 @@ export async function recordAppearance(
     const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'appearance');
     await mkdir(directory, { recursive: true });
     await writeFile(
-      path.join(directory, info.testId + '-' + encodeURIComponent(name) + '.json'),
+      path.join(
+        directory,
+        info.testId + '-' + encodeURIComponent(name) + '-' + encodeURIComponent(state) + '.json',
+      ),
       JSON.stringify({
         scenario: info.title,
         browser: info.project.name,

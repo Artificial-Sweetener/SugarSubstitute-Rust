@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Isolate the current Comfy synchronous node-creation compatibility seam. */
 
+import { nativeNodeFactory, replaceNativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
+import type { ComfyNodeFactoryHost, NativeCreateNode } from '../graph/ComfyNodeFactoryHost.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -23,35 +25,29 @@ import type { CubePickerPlacementAdapter } from './CubePickerPlacementAdapter.js
 
 const INSTALLATION_MARKER = Symbol.for('SugarCubes.ComfyCubePickerCreationAdapter');
 
-type HostCreateNode = (type: string, title?: string, options?: UnknownRecord) => unknown;
-
 interface SugarCreationWrapperState {
   namespace: 'SugarCubes.Cube';
   owner: object;
   placement: CubePickerPlacementAdapter;
-  previous: HostCreateNode;
+  previous: NativeCreateNode;
   reportError(summary: string, detail: string): void;
 }
 
-export interface CubePickerLiteGraphHost extends UnknownRecord {
-  createNode: HostCreateNode;
-}
-
 export interface ComfyCubePickerCreationAdapterOptions {
-  getLiteGraph(): CubePickerLiteGraphHost | null;
+  getLiteGraph(): ComfyNodeFactoryHost | null;
   placement: CubePickerPlacementAdapter;
   reportError(summary: string, detail: string): void;
 }
 
 /** Claim only Sugar's reserved picker namespace at LiteGraph's shared factory boundary. */
 export class ComfyCubePickerCreationAdapter {
-  readonly #getLiteGraph: () => CubePickerLiteGraphHost | null;
+  readonly #getLiteGraph: () => ComfyNodeFactoryHost | null;
   readonly #placement: CubePickerPlacementAdapter;
   readonly #reportError: (summary: string, detail: string) => void;
   readonly #owner = {};
-  #installedWrapper: HostCreateNode | null = null;
-  #previousCreateNode: HostCreateNode | null = null;
-  #installedHost: CubePickerLiteGraphHost | null = null;
+  #installedWrapper: NativeCreateNode | null = null;
+  #previousCreateNode: NativeCreateNode | null = null;
+  #installedHost: ComfyNodeFactoryHost | null = null;
 
   /** Bind the compatibility host seam to detached Cube placement semantics. */
   constructor(options: ComfyCubePickerCreationAdapterOptions) {
@@ -64,7 +60,7 @@ export class ComfyCubePickerCreationAdapter {
   install(): void {
     const liteGraph = this.#getLiteGraph();
     if (!liteGraph) throw new Error('LiteGraph node creation is unavailable.');
-    const current = liteGraph.createNode;
+    const current = nativeNodeFactory(liteGraph);
     const existingState = readWrapperState(Reflect.get(current, INSTALLATION_MARKER));
     if (existingState) {
       existingState.owner = this.#owner;
@@ -82,7 +78,7 @@ export class ComfyCubePickerCreationAdapter {
       previous: current,
       reportError: this.#reportError,
     };
-    const wrapper: HostCreateNode = function (
+    const wrapper: NativeCreateNode = function (
       this: unknown,
       ...args: [type: string, title?: string, options?: UnknownRecord]
     ): unknown {
@@ -104,7 +100,7 @@ export class ComfyCubePickerCreationAdapter {
     this.#previousCreateNode = current;
     this.#installedWrapper = wrapper;
     this.#installedHost = liteGraph;
-    liteGraph.createNode = wrapper;
+    replaceNativeNodeFactory(liteGraph, wrapper);
   }
 
   /** Restore the captured host function only when this adapter still owns the seam. */
@@ -115,10 +111,11 @@ export class ComfyCubePickerCreationAdapter {
     if (
       this.#installedWrapper &&
       this.#previousCreateNode &&
-      this.#installedHost?.createNode === this.#installedWrapper &&
+      this.#installedHost &&
+      nativeNodeFactory(this.#installedHost) === this.#installedWrapper &&
       state?.owner === this.#owner
     ) {
-      this.#installedHost.createNode = this.#previousCreateNode;
+      replaceNativeNodeFactory(this.#installedHost, this.#previousCreateNode);
     }
     this.#installedWrapper = null;
     this.#previousCreateNode = null;

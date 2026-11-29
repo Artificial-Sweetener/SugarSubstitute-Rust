@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy canvas coordinates into graph-space Cube placement origins. */
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 /** Own fallback ordering for pointer, viewport-center, and transform origins. */
 export class ComfyCanvasDropOriginAdapter {
@@ -38,7 +39,7 @@ export class ComfyCanvasDropOriginAdapter {
                 return converted;
         }
         try {
-            const rect = canvas.canvas?.getBoundingClientRect?.();
+            const rect = comfyDrawingElement(canvas)?.getBoundingClientRect?.();
             if (rect) {
                 const converted = this.#convert(canvas, [rect.width / 2, rect.height / 2]);
                 if (converted)

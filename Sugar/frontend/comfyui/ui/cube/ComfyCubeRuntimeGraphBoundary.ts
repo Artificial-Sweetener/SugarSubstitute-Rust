@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { replaceComfyNodeProperties } from '../graph/ComfyNodeProperty.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import type { ComfyGraphPersistenceHooks } from '../graph/ComfyGraphPersistence.js';
@@ -79,7 +80,7 @@ export function isNumericVector(value: unknown): value is number[] | Float32Arra
 /** Require the exact host capabilities used by the Nodes 1.0 Cube node face. */
 export function requireLiteGraphCubeNodeCanvas(canvas: UnknownRecord): LiteGraphCubeNodeCanvas {
   if (
-    !(canvas.canvas instanceof HTMLCanvasElement) ||
+    !(comfyDrawingElement(canvas) instanceof HTMLCanvasElement) ||
     typeof canvas.drawNode !== 'function' ||
     typeof canvas.processWidgetClick !== 'function' ||
     !isNumericVector(canvas.graph_mouse)

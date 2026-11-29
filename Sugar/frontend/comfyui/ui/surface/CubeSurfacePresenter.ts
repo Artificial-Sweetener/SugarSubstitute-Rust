@@ -18,7 +18,7 @@
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
-import type { UnknownRecord } from '../types/common.js';
+import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -50,10 +50,7 @@ import type { LiteGraphCubeNodeInteractionHistory } from './ComfyLiteGraphCubeNo
 import type { CubeFaceChromeActions } from './CubeFaceChromeActions.js';
 import type { CubePortPresentationController } from '../cube/connection/CubePortPresentationController.js';
 import { CUBE_INPUT_GUTTER_WIDTH } from './CubePortGutterLayout.js';
-import {
-  replaceCubeSurfaceRecord,
-  resolveCubeVueContentWidth,
-} from './CubeSurfaceRecordHelpers.js';
+import { resolveCubeVueContentWidth } from './CubeVueContentWidth.js';
 import { ComfyRendererPresenceObserver } from './ComfyRendererPresenceObserver.js';
 import { ComfyNativeSlotLayoutCoordinator } from './ComfyNativeSlotLayoutCoordinator.js';
 import type { CanvasGraphChangeSource } from './ComfyCanvasGraphChangeAdapter.js';
@@ -396,7 +393,7 @@ export class CubeSurfacePresenter {
         ...(this.#previewActions ? { previewActions: this.#previewActions } : {}),
         getScale: this.#getScale,
         onStateChange: (nextState) => {
-          replaceCubeSurfaceRecord(surfaceState, serializeCubeSurfaceState(nextState));
+          replaceRecordContents(surfaceState, serializeCubeSurfaceState(nextState));
           this.#nodes.changed(node);
           this.#setDirtyCanvas(true, true);
         },

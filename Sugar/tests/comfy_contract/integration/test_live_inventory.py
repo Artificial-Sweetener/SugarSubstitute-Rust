@@ -92,7 +92,10 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
                 if contract["id"] == "renderer-styles"
                 else ""
             )
-            expected_images.add(f"{prefix}-{state}.png" if prefix else f"{state}.png")
+            reference = contract.get("appearance_reference", state)
+            expected_images.add(
+                f"{prefix}-{reference}.png" if prefix else f"{reference}.png"
+            )
     for browser in ("chromium", "firefox"):
         references = SUPPORT / "reference-images" / browser
         styles = next(
@@ -108,6 +111,33 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
         assert any(contract["test"] in title for title in titles), contract["id"]
         assert all((ROOT / owner).is_file() for owner in contract["owners"])
         assert contract["assumption"] and contract["repair"]
+
+
+def test_every_reviewed_native_member_stays_in_the_installed_probe_plan() -> None:
+    """Moving a read into a typed boundary must preserve each established browser measurement."""
+    script = """
+        import { readFileSync } from 'node:fs';
+        import { nativeMemberRequests } from './tests/comfy_contract/support/NativeMemberRequests.ts';
+        const inventory = JSON.parse(readFileSync('tests/comfy_contract/support/host-dependencies.json', 'utf8'));
+        console.log(JSON.stringify(nativeMemberRequests(inventory).map(({owner,key}) => owner + '.' + key)));
+    """
+    actual = set(
+        json.loads(
+            subprocess.check_output(
+                ["node", "--import", "tsx", "--input-type=module", "-e", script],
+                cwd=ROOT,
+                text=True,
+            )
+        )
+    )
+    for reference in (SUPPORT / "reference-images").glob("*/native-members.json"):
+        members = json.loads(reference.read_bytes())
+        missing = {
+            f"{owner}.{key}" for owner, fields in members.items() for key in fields
+        } - actual
+        assert (
+            not missing
+        ), f"{reference.parent.name}: restore the native receiver classifications for {sorted(missing)}"
 
 
 def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receiver() -> (
@@ -693,6 +723,62 @@ def test_named_public_imports_are_direct_and_private_operations_still_require_ow
     assert review["remaining_observations_for_review"] == len(contacts) - 7
 
 
+def test_public_transport_provenance_keeps_host_routes_and_events_reviewable(
+    tmp_path: Path,
+) -> None:
+    """Calling the public transport is supported, while the selected native route or event has its own contract."""
+    from tools.compatibility.api_reference import documented_call
+
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "transport.ts").write_text(
+        "import {api as upstream} from '/scripts/api.js';\n"
+        "const api=upstream; api.fetchApi('/sugarcubes/self-update/page-load');\n"
+        "const nativeRoute='/internal'; api['fetchApi'](nativeRoute);\n"
+        "api.addEventListener('logs',handler);\n"
+        "function shadow(api:any) { api.fetchApi('/sugarcubes/own'); }\n"
+        "const borrowed=api.fetchApi; borrowed('/sugarcubes/own');\n"
+        "api.fetchApi=replacement;\n"
+        "api.getRawLogs(); const {subscribeLogs:sub}=api; Reflect.get(api,'getRawLogs');\n"
+        "const local={getRawLogs(){}}; local.getRawLogs();\n"
+    )
+    contacts = [
+        Touch(**row)
+        for row in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps(["transport.ts"]),
+                text=True,
+            )
+        )
+    ]
+    assert {
+        (r.line, r.assumption)
+        for r in contacts
+        if r.kind == "documented frontend call" and documented_call(r)
+    } == {(2, "api.fetchApi"), (3, "api.fetchApi"), (4, "api.addEventListener")}
+    assert {
+        (r.line, r.assumption, bool(documented_call(r)))
+        for r in contacts
+        if r.kind == "host transport"
+    } == {
+        (2, "fetchApi /sugarcubes/self-update/page-load", True),
+        (3, "fetchApi /internal", False),
+        (4, "addEventListener logs", False),
+        (5, "fetchApi /sugarcubes/own", False),
+    }
+    assert not any(documented_call(r) for r in contacts if r.line >= 5)
+    assert {
+        (r.line, r.assumption)
+        for r in contacts
+        if r.kind == "host terminal feed method"
+    } == {(8, "getRawLogs"), (8, "subscribeLogs")}
+
+
 def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     tmp_path: Path,
 ) -> None:
@@ -1271,7 +1357,11 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
         "const ctor = root.LGraphGroup; const proto = ctor.prototype as any; proto.draw = replacement;\n"
         "const mixed = useGroup ? proto : root.LGraphNode.prototype; const {collapse} = mixed;\n"
         "Reflect.get(proto, 'configure'); proto[key]; }\n"
-        "function local(window: any) { window.LiteGraph.LGraphGroup.prototype.draw(); }"
+        "function local(window: any) { window.LiteGraph.LGraphGroup.prototype.draw(); window.LiteGraph.createNode(); }\n"
+        "function factory(root: LiteGraphHost) { const alias = root; const {createNode} = alias; alias['createNode']; alias.unregisterNodeType(); }\n"
+        "const installed = Reflect.get(globalThis, 'LiteGraph'); Reflect.set(installed, 'createNode', next);\n"
+        "function injected(service: {createNode(): void}) { service.createNode(); }\n"
+        "function shadow(Reflect: any) { Reflect.get(globalThis, 'LiteGraph').createNode(); }"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1285,6 +1375,10 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
             text=True,
         )
     )
+    assert [row["line"] for row in rows if row["kind"] == "host type removal"] == [7]
+    assert sorted(
+        row["line"] for row in rows if row["kind"] == "host node factory"
+    ) == [7, 7, 8]
     assert {
         (row["line"], row["kind"], row["assumption"])
         for row in rows
@@ -1844,8 +1938,8 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         "const actual=requireRecord(app.canvas, 'Comfy canvas'); actual.openSubgraph;\n"
         "port.openSubgraph({},{});\n"
         "const {selectedItems:items}=renamed; Reflect.get(actual,'getCanvasMenuOptions');\n"
-        "const method='getNodeMenuOptions'; renamed[method]; Reflect.get(actual,'_deserializeItems');\n"
-        "const product={selectedItems:[],getCanvasMenuOptions(){}}; product.selectedItems; product.getCanvasMenuOptions();\n"
+        "const method='getNodeMenuOptions'; renamed[method]; Reflect.get(actual,'_deserializeItems'); const {canvas: drawing}=renamed; Reflect.get(actual,'canvas');\n"
+        "const product={selectedItems:[],getCanvasMenuOptions(){}}; product.selectedItems; product.getCanvasMenuOptions(); const local={canvas:{}}; local.canvas;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1879,12 +1973,14 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
             "host canvas selection",
             "host canvas final menu",
             "host clipboard deserializer",
+            "host graph drawing element",
         }
     } == {
         (13, "host canvas selection", "selectedItems"),
         (13, "host canvas final menu", "getCanvasMenuOptions"),
         (14, "host canvas final menu", "getNodeMenuOptions"),
         (14, "host clipboard deserializer", "_deserializeItems"),
+        (14, "host graph drawing element", "canvas"),
     }
 
 
@@ -2182,6 +2278,31 @@ def test_node_pack_folder_registry_acquisition_requires_the_same_owner(
     assert not any(e.kind == "host runtime module" for e in startup)
 
 
+def test_native_source_locations_match_the_python_file_after_unicode_and_aliases() -> (
+    None
+):
+    """An incident points to the exact runtime acquisition or tensor operation on a shared source line."""
+    source = 'π="🌱"; import folder_paths as left, folder_paths as right'
+    observed = python_observations("sugarcubes/comfy/folder_registry.py", source)
+    for kind in ("host import", "host import target"):
+        sites = {
+            (row.column, row.native_dependency) for row in observed if row.kind == kind
+        }
+        assert sites == {
+            (source.index("folder_paths") + 1, "host runtime module folder_paths"),
+            (source.rindex("folder_paths") + 1, "host runtime module folder_paths"),
+        }
+    line = 'label="🌱"; isinstance(value, Tensor)'
+    preview = python_observations(
+        "sugarcubes/input_canvas/preview.py", "from torch import Tensor\n" + line
+    )
+    assert [
+        (row.line, row.column)
+        for row in preview
+        if row.kind == "host input preview tensor"
+    ] == [(2, line.index("isinstance") + 1)]
+
+
 def test_repeated_dynamic_host_imports_keep_each_source_column_and_startup_owner() -> (
     None
 ):
@@ -2236,6 +2357,9 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
     assert report["external_editor_application_observations"] == 1
     assert report["remaining_observations_for_review"] == 4
     assert report["assigned_interactions"] == 1
+    assert report["remaining_expressions_for_review"] == 2
+    assert len(report["review"]) == 2
+    assert all(item["kind"] != "editor application member" for item in report["review"])
     assert report["unassigned_expressions"] == 3
     assert report["unassigned_expressions_in_multiple_sources"] == 1
     assert report["review"][0] == {

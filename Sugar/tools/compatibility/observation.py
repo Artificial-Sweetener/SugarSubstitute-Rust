@@ -31,3 +31,4 @@ class Touch:
     native_dependency: str = ""
     plain_read: str = ""
     column: int = 0
+    public_call: str = ""

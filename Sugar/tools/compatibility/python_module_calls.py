@@ -20,6 +20,7 @@ from __future__ import annotations
 import ast
 from collections import defaultdict
 
+from .python_ast import source_column
 from .observation import Touch
 from .python_ast import LEXICAL_SCOPES
 
@@ -198,17 +199,13 @@ def module_calls(
             if not target or "." not in target:
                 continue
             kind, arguments = call_arguments(n)
-            column = (
-                len(lines[n.lineno - 1].encode("utf8")[: n.col_offset].decode("utf8"))
-                + 1
-            )
             result.append(
                 Touch(
                     path,
                     n.lineno,
                     kind,
                     f"{target}({arguments})",
-                    column=column,
+                    column=source_column(lines, n),
                 )
             )
         for name in bindings:

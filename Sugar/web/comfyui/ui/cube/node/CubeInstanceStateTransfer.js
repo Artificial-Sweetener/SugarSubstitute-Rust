@@ -19,7 +19,7 @@ import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { writeComfyInputValue } from '../../graph/ComfyNodeProperty.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
-import { isRecord } from '../../types/common.js';
+import { isRecord, replaceRecordContents } from '../../types/common.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from '../../surface/CubeSurfaceState.js';
 import { requireCubeSurface } from './ComfyCubeNodeFactory.js';
 /** Apply source live values and presentation state only where stable identities still match. */
@@ -35,7 +35,7 @@ export function transferCubeInstanceState(source, target) {
             targetNode.mode = sourceNode.mode;
     }
     const surface = transferSurfaceState(source, target, sourceBySymbol, targetBySymbol);
-    replaceRecord(requireCubeSurface(target), serializeCubeSurfaceState(surface));
+    replaceRecordContents(requireCubeSurface(target), serializeCubeSurfaceState(surface));
 }
 /** Transfer name-addressed serialized widget values without overwriting target-only defaults. */
 function transferNodeFields(source, target) {
@@ -93,12 +93,6 @@ function indexNodesBySymbol(node) {
         indexed.set(symbol, internal);
     }
     return indexed;
-}
-/** Replace one graph-owned record without changing its object identity. */
-function replaceRecord(target, source) {
-    for (const key of Object.keys(target))
-        Reflect.deleteProperty(target, key);
-    Object.assign(target, source);
 }
 /** Read a trimmed stable identifier. */
 function readString(value) {

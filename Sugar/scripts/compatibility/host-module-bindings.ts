@@ -63,3 +63,87 @@ export function staticHostModule(
     : declaration.isTypeOnly;
   return { typeOnly, bindings: [...new Set(hostModuleBindings(declaration))] };
 }
+
+/** Resolve named API imports and immutable local aliases without trusting a receiver's spelling. */
+function isInstalledApi(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  seen = new Set<ts.Node>(),
+): boolean {
+  if (!ts.isIdentifier(receiver) || seen.has(receiver)) return false;
+  seen.add(receiver);
+  const declarations = checker.getSymbolAtLocation(receiver)?.declarations;
+  if (declarations?.length !== 1 || !declarations[0]) return false;
+  const declaration = declarations[0];
+  if (ts.isImportSpecifier(declaration)) {
+    const clause = declaration.parent.parent;
+    const source = clause.parent.moduleSpecifier;
+    return (
+      !declaration.isTypeOnly &&
+      !clause.isTypeOnly &&
+      (declaration.propertyName ?? declaration.name).text === 'api' &&
+      ts.isStringLiteral(source) &&
+      source.text === '/scripts/api.js'
+    );
+  }
+  return (
+    ts.isVariableDeclaration(declaration) &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    !!(declaration.parent.flags & ts.NodeFlags.Const) &&
+    !!declaration.initializer &&
+    isInstalledApi(checker, declaration.initializer, seen)
+  );
+}
+
+/** Trace a transport invocation independently from the named route or event it consumes. */
+export function transportOperation(
+  checker: ts.TypeChecker,
+  access: ts.PropertyAccessExpression | ts.ElementAccessExpression,
+  key: string,
+): { publicCall: string | undefined; targets: string[] } | undefined {
+  if (
+    !['fetchApi', 'addEventListener', 'removeEventListener', 'dispatchCustomEvent'].includes(key) ||
+    !ts.isCallExpression(access.parent) ||
+    access.parent.expression !== access
+  )
+    return;
+  const imported = isInstalledApi(checker, access.expression);
+  if (!imported && !/(?:api|promptServer)$/i.test(access.expression.getText())) return;
+  const publicCall =
+    imported && (key === 'fetchApi' || key === 'addEventListener') ? 'api.' + key : undefined;
+  const argument = access.parent.arguments[0];
+  const type = argument && checker.getTypeAtLocation(argument);
+  const types = type?.isUnion() ? type.types : type ? [type] : [];
+  return {
+    publicCall,
+    targets: types.flatMap((value) => (value.isStringLiteral() ? [value.value] : [])),
+  };
+}
+
+/** Identify private terminal methods on the imported client or the checked native log interface. */
+export function nativeLogOperation(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  key: string,
+): string | undefined {
+  if (key !== 'subscribeLogs' && key !== 'getRawLogs') return;
+  if (
+    ts.isObjectBindingPattern(receiver) &&
+    ts.isVariableDeclaration(receiver.parent) &&
+    receiver.parent.initializer
+  )
+    receiver = receiver.parent.initializer;
+  const declared = checker
+    .getNonNullableType(checker.getTypeAtLocation(receiver))
+    .getProperty(key)
+    ?.declarations?.some(
+      (declaration) =>
+        declaration
+          .getSourceFile()
+          .fileName.replaceAll('\\', '/')
+          .endsWith('/frontend/comfyui/ui/console/ComfyLogFeed.ts') &&
+        ts.isInterfaceDeclaration(declaration.parent) &&
+        declaration.parent.name.text === 'LogApi',
+    );
+  return declared || isInstalledApi(checker, receiver) ? 'host terminal feed method' : undefined;
+}

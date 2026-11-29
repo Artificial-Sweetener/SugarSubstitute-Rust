@@ -16,6 +16,7 @@
 /**
  * Own application, graph, collapse, and pointer hook installation.
  */
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { isRecord } from '../types/common.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 /** Install host callbacks while delegating behavior to focused owners. */
@@ -118,7 +119,7 @@ export class OverlayGraphHookLifecycle {
         this.graphHooksWrapped = true;
         const manager = this.target;
         const lifecycle = this;
-        const canvasElement = canvas.canvas ?? null;
+        const canvasElement = comfyDrawingElement(canvas) ?? null;
         if (canvasElement)
             this.proximityPointerMoves.attach(canvasElement, canvas);
         if (canvasElement && !canvasElement.__sugarcubes_chrome_listener) {

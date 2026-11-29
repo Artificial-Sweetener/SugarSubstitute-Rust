@@ -16,6 +16,8 @@
 /** Compose the current Comfy picker adapters behind one focused integration. */
 import { isRecord } from '../types/common.js';
 import { ComfyCubePickerCreationAdapter } from './ComfyCubePickerCreationAdapter.js';
+import { unregisterNativePickerType } from '../cube/graph/NativeCubeDefinitionRegistry.js';
+import { comfyNodeFactoryHost } from '../graph/ComfyNodeFactoryHost.js';
 import { ComfyCubePickerDefinitionAdapter } from './ComfyCubePickerDefinitionAdapter.js';
 import { ComfyCubePickerResultPresenter } from './ComfyCubePickerResultPresenter.js';
 import { CubePickerCatalogRegistry } from './CubePickerCatalogRegistry.js';
@@ -32,7 +34,7 @@ import { CubeStackCartHost } from './CubeStackCartHost.js';
 /** Build one picker integration while isolating all dynamic Comfy capability checks. */
 export function createComfyCubePickerIntegration(options) {
     const app = readDefinitionHost(options.app);
-    const getLiteGraph = () => readLiteGraphHost(options.getLiteGraph());
+    const getLiteGraph = () => comfyNodeFactoryHost(options.getLiteGraph());
     const registry = new CubePickerCatalogRegistry({ api: options.api, logger: options.logger });
     const placement = new CubePickerPlacementAdapter({
         registry,
@@ -49,14 +51,7 @@ export function createComfyCubePickerIntegration(options) {
     const definitions = new ComfyCubePickerDefinitionAdapter({
         registry,
         app,
-        liteGraph: {
-            unregisterNodeType(type) {
-                const liteGraph = getLiteGraph();
-                const unregister = liteGraph ? Reflect.get(liteGraph, 'unregisterNodeType') : null;
-                if (typeof unregister === 'function')
-                    unregister.call(liteGraph, type);
-            },
-        },
+        removePickerType: (type) => unregisterNativePickerType(getLiteGraph(), type),
     });
     const results = new ComfyCubePickerResultPresenter({
         document: options.document,
@@ -125,10 +120,4 @@ function readDefinitionHost(value) {
         host.publishNodeDefs = (definitions) => updateVueAppNodeDefs.call(value, definitions);
     }
     return host;
-}
-/** Validate the mutable LiteGraph factory surface at its adapter boundary. */
-function readLiteGraphHost(value) {
-    if (!isRecord(value) || typeof value.createNode !== 'function')
-        return null;
-    return value;
 }

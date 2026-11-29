@@ -28,7 +28,7 @@ from typing import Sequence
 
 
 from .characterization import test_declarations
-from .api_reference import documented_import, documented_read
+from .api_reference import documented_call, documented_import, documented_read
 from .observation import Touch
 
 
@@ -144,6 +144,7 @@ def requires_owner(entry: Touch, interactions: dict[str, OwnedInteraction]) -> b
     """Use the exact published operation or declared host boundary to qualify a source site."""
     return (
         interaction_for_touch(entry, interactions) is None
+        and not documented_call(entry)
         and not documented_read(entry)
         and not documented_import(entry)
     )

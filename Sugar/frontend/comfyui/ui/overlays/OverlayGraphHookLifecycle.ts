@@ -17,6 +17,7 @@
  * Own application, graph, collapse, and pointer hook installation.
  */
 
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { isRecord } from '../types/common.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -208,7 +209,7 @@ export class OverlayGraphHookLifecycle {
     const manager = this.target;
     const lifecycle = this;
 
-    const canvasElement = (canvas.canvas as HookedCanvasElement | undefined) ?? null;
+    const canvasElement = (comfyDrawingElement(canvas) as HookedCanvasElement | undefined) ?? null;
     if (canvasElement) this.proximityPointerMoves.attach(canvasElement, canvas);
     if (canvasElement && !canvasElement.__sugarcubes_chrome_listener) {
       const handler = (event: MouseEvent | PointerEvent): boolean => {

@@ -25,7 +25,7 @@ from pathlib import Path
 from .observation import Touch
 from .python_schema import schema_observations
 from .python_module_calls import module_calls
-from .python_ast import literal_attribute
+from .python_ast import literal_attribute, source_column
 from .python_preview_tensor import preview_tensor_contacts
 from .python_server import (
     is_server_binding,
@@ -165,7 +165,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)
-    result.extend(preview_tensor_contacts(path, tree, loaders))
+    result.extend(preview_tensor_contacts(path, tree, loaders, lines))
     server_names = prompt_server_names(tree)
     result.extend(server_resource_contacts(path, tree, server_names))
     exports: set[ast.AST] = {
@@ -225,8 +225,21 @@ def python_observations(path: str, source: str) -> list[Touch]:
                     imported_modules[alias.asname or alias.name.split(".")[0]] = (
                         alias.name if alias.asname else alias.name.split(".")[0]
                     )
+                    dependency = (
+                        "host runtime module folder_paths"
+                        if alias.name == "folder_paths"
+                        and path.startswith("sugarcubes/")
+                        else ""
+                    )
                     result.append(
-                        Touch(path, node.lineno, "host import target", alias.name)
+                        Touch(
+                            path,
+                            alias.lineno,
+                            "host import target",
+                            alias.name,
+                            native_dependency=dependency,
+                            column=source_column(lines, alias),
+                        )
                     )
                     result.append(
                         Touch(
@@ -234,21 +247,15 @@ def python_observations(path: str, source: str) -> list[Touch]:
                             node.lineno,
                             "host import",
                             alias.name,
-                            native_dependency=f"host import target {alias.name}",
+                            native_dependency=dependency
+                            or f"host import target {alias.name}",
+                            column=source_column(lines, alias),
                         )
                     )
         if isinstance(node, (ast.Call, ast.Subscript)) and (
             module := dynamic_host_module(node, loaders, caches)
         ):
-            # AST offsets are UTF-8 bytes. Issue locations use one-based character columns.
-            column = (
-                len(
-                    lines[node.lineno - 1]
-                    .encode("utf-8")[: node.col_offset]
-                    .decode("utf-8")
-                )
-                + 1
-            )
+            column = source_column(lines, node)
             dependency = ""
             if module == "folder_paths":
                 if node in startup_registry_arguments:

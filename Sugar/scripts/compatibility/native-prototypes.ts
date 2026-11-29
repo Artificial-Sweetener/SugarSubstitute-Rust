@@ -31,6 +31,23 @@ export class NativePrototypes {
       .map((origin) => origin.slice(0, -'.prototype'.length));
   }
 
+  /** Separate the mutable LiteGraph registry from injected Sugar node-building services. */
+  registryMember(receiver: ts.Node, key: string): string | undefined {
+    const definition = key === 'unregisterNodeType';
+    if (!definition && key !== 'createNode') return undefined;
+    const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver));
+    const owner = definition
+      ? '/cube/graph/NativeCubeDefinitionRegistry.ts'
+      : '/graph/ComfyNodeFactoryHost.ts';
+    const declared = type
+      .getProperty(key)
+      ?.declarations?.some((declaration) =>
+        declaration.getSourceFile().fileName.replaceAll('\\', '/').endsWith(owner),
+      );
+    if (!declared && !this.#origins(receiver).includes('LiteGraph')) return undefined;
+    return definition ? 'host type removal' : 'host node factory';
+  }
+
   #origins(node: ts.Node): readonly string[] {
     const cached = this.#cache.get(node);
     if (cached) return cached;
@@ -89,6 +106,18 @@ export class NativePrototypes {
         .fileName.replaceAll('\\', '/');
       return file?.includes('/frontend/comfyui/') ? ['LiteGraph'] : [];
     }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      this.#global(node.expression.expression, 'Reflect') &&
+      node.expression.name.text === 'get' &&
+      node.arguments[0] &&
+      node.arguments[1] &&
+      ts.isStringLiteralLike(node.arguments[1]) &&
+      node.arguments[1].text === 'LiteGraph' &&
+      (this.#global(node.arguments[0], 'globalThis') || this.#global(node.arguments[0], 'window'))
+    )
+      return ['LiteGraph'];
     if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return [];
     const key = ts.isPropertyAccessExpression(node)
       ? node.name.text
@@ -97,20 +126,21 @@ export class NativePrototypes {
         : '';
     if (
       key === 'LiteGraph' &&
-      ts.isIdentifier(node.expression) &&
-      ['globalThis', 'window'].includes(node.expression.text)
-    ) {
-      const declarations = this.checker.getSymbolAtLocation(node.expression)?.declarations;
-      if (
-        !declarations?.length ||
-        declarations.every((declaration) => declaration.getSourceFile().isDeclarationFile)
-      )
-        return ['LiteGraph'];
-    }
+      (this.#global(node.expression, 'globalThis') || this.#global(node.expression, 'window'))
+    )
+      return ['LiteGraph'];
     if (key !== 'prototype' && !classes.has(key)) return [];
     const owners = this.#origins(node.expression);
     if (key === 'prototype')
       return owners.filter((owner) => classes.has(owner)).map((owner) => owner + '.prototype');
     return owners.includes('LiteGraph') ? [key] : [];
+  }
+  #global(node: ts.Node, name: string): boolean {
+    if (!ts.isIdentifier(node) || node.text !== name) return false;
+    const declarations = this.checker.getSymbolAtLocation(node)?.declarations;
+    return (
+      !declarations?.length ||
+      declarations.every((entry) => entry.getSourceFile().isDeclarationFile)
+    );
   }
 }

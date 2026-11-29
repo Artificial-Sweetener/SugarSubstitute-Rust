@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { nativeNodeFactory } from '../../../graph/ComfyNodeFactoryHost.js';
 import { assignComfyWidgetValue } from '../../../graph/ComfyWidgetValue.js';
 import { comfyExtensionManagerValue } from '../../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, rawComfyWorkflowStore } from '../../../core/ComfyWorkflowStore.js';
@@ -180,7 +181,7 @@ export class ComfyQueueActions {
     subfolder: string | null,
   ): boolean {
     const litegraph: unknown = Reflect.get(globalThis, 'LiteGraph');
-    const create = isRecord(litegraph) ? litegraph.createNode : null;
+    const create = isRecord(litegraph) ? nativeNodeFactory(litegraph) : null;
     const graph = isRecord(this.app) ? this.app.graph : null;
     if (typeof create !== 'function' || !isRecord(graph) || !supportsNativeGraphInsertion(graph))
       return false;

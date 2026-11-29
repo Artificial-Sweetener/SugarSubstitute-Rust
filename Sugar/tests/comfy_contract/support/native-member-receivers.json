@@ -1,15 +1,22 @@
 {
   "api": {
     "aliases": ["api", "comfyhostapi"],
-    "classifications": ["API event dispatcher"]
+    "classifications": ["API event dispatcher", "terminal feed method"]
   },
   "app": {
     "aliases": ["app", "apprecord", "appref", "comfyapp", "comfyapplication"],
-    "classifications": ["extension registry"]
+    "classifications": ["application canvas attached", "extension registry"]
   },
   "canvas": {
     "aliases": ["canvas", "comfycanvas", "graphcanvas"],
-    "classifications": ["canvas graph transition", "editor canvas"]
+    "classifications": [
+      "canvas final menu",
+      "canvas graph transition",
+      "canvas selection",
+      "clipboard deserializer",
+      "editor canvas",
+      "graph drawing element"
+    ]
   },
   "extensionmanager": {
     "aliases": ["extensionmanager"],
@@ -39,11 +46,12 @@
   },
   "litegraph": {
     "aliases": ["litegraph", "litegraphhost"],
-    "classifications": []
+    "classifications": ["node factory", "type removal"]
   },
   "node": {
     "aliases": ["comfynode", "node"],
     "classifications": [
+      "collapsed layout width",
       "node attachment",
       "node class",
       "node identity",

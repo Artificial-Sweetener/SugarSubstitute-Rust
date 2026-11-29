@@ -17,10 +17,23 @@
 import type { CubeRuntimeGraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import type { UnknownRecord } from '../../types/common.js';
 
+interface NativeTypeRegistry extends UnknownRecord {
+  unregisterNodeType?: unknown;
+}
+
+/** Remove a stale catalog type with the callable supplied by the current registry. */
+export function unregisterNativePickerType(
+  registry: NativeTypeRegistry | null,
+  type: string,
+): void {
+  const unregister = registry?.unregisterNodeType;
+  if (typeof unregister === 'function') unregister.call(registry, type);
+}
+
 /** Remove an allocated native definition and its registered node type together. */
 export function discardNativeCubeDefinition(
   graph: Pick<CubeRuntimeGraph, 'subgraphs'>,
-  liteGraph: UnknownRecord,
+  liteGraph: NativeTypeRegistry,
   id: string,
 ): void {
   graph.subgraphs.delete(id);

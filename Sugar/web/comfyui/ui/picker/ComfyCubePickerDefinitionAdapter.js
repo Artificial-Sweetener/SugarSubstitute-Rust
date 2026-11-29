@@ -20,7 +20,7 @@ import { isComfyCubePickerType } from './ComfyCubeNodeDefProjector.js';
 export class ComfyCubePickerDefinitionAdapter {
     #registry;
     #app;
-    #liteGraph;
+    #removePickerType;
     #registeredDefinitions = new Map();
     #hostDefinitions = {};
     #reconciling = null;
@@ -29,7 +29,7 @@ export class ComfyCubePickerDefinitionAdapter {
     constructor(options) {
         this.#registry = options.registry;
         this.#app = options.app;
-        this.#liteGraph = options.liteGraph;
+        this.#removePickerType = options.removePickerType;
     }
     /** Contribute placement-ready definitions through Comfy's official startup hook. */
     async contribute(definitions) {
@@ -90,7 +90,7 @@ export class ComfyCubePickerDefinitionAdapter {
             await registerNodeDef.call(this.#app, definition.name, toHostDefinition(definition));
         }
         for (const staleType of removed)
-            this.#liteGraph.unregisterNodeType?.(staleType);
+            this.#removePickerType(staleType);
         if (typeof this.#app.publishNodeDefs === 'function') {
             await this.#app.publishNodeDefs({
                 ...this.#hostDefinitions,

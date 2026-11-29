@@ -15,6 +15,13 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import {
+  hostPrivateMembers,
+  hostMember,
+  hostTypes,
+  cssAtom,
+  hostLiteral,
+} from './frontend-host-signatures.js';
+import {
   nativeStorageOperation,
   nativeWidgetStorageReads,
   canvasAttachment,
@@ -27,7 +34,12 @@ import { editorGraphComparison } from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
-import { hostModuleBindings, staticHostModule } from './host-module-bindings.js';
+import {
+  transportOperation,
+  hostModuleBindings,
+  nativeLogOperation,
+  staticHostModule,
+} from './host-module-bindings.js';
 import {
   nativeGraphTopologyChecks,
   nativeGraphObservationSlots,
@@ -55,6 +67,7 @@ interface Touch {
   declaration_owner?: string;
   native_dependency?: string;
   plain_read?: string;
+  public_call?: string;
 }
 
 const options = ts.readConfigFile('tsconfig.json', (file) => readFileSync(file, 'utf8'));
@@ -69,20 +82,6 @@ const program = ts.createProgram([...new Set([...config.fileNames, ...requested]
 });
 const checker = program.getTypeChecker();
 const prototypes = new NativePrototypes(checker);
-// Native preview state and Vue internals are also read on dynamically typed host objects.
-const hostPrivateMembers = new Set([
-  'imgs',
-  'animatedImages',
-  '_vnode',
-  '__vueParentComponent',
-  '__vue_app__',
-  '$pinia',
-  '_s',
-  '__name',
-  'subTree',
-  'ssContent',
-  'ssFallback',
-]);
 const labels = new NativeLabels(program);
 for (const source of program.getSourceFiles()) {
   if (!source.fileName.replaceAll('\\', '/').endsWith('frontend/comfyui/ui/types/graph.ts'))
@@ -97,15 +96,6 @@ for (const source of program.getSourceFiles()) {
 }
 
 const results: Touch[] = [];
-const hostMember =
-  /^(?:app(?:Ref|Record)?|comfyApp|litegraph|lgraphcanvas|lgraphnode|comfyAPI|graph|canvas|nodeType|nodeDef|nodeData|workflowStore|extensionManager|graphCanvas|promptQueue)$/i;
-const hostTypes =
-  /^(?:Comfy(?:App(?:lication)?|Graph|Group|Node(?:Definition|Constructor)?|Widget|Input|Output|Link|Canvas|HostApi)|LiteGraphHost|LGraph(?:Canvas|Node)?)$/;
-const cssAtom =
-  /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|minimap-main-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
-const hostLiteral =
-  /^(?:\/scripts\/|\/api\/(?!sugarcubes)|\/(?:system_stats|prompt|queue|object_info|history|view|upload|api|userdata|settings|embeddings)(?:[/?]|$)|Comfy\.|LiteGraph\.)/;
-
 for (const source of program.getSourceFiles()) {
   const path = relative(process.cwd(), source.fileName).replaceAll('\\', '/');
   if (!remaining.delete(path)) continue;
@@ -123,7 +113,10 @@ for (const source of program.getSourceFiles()) {
     node: ts.Node,
     kind: string,
     assumption: string,
-    originDetails?: Pick<Touch, 'declaration_owner' | 'native_dependency' | 'plain_read'>,
+    originDetails?: Pick<
+      Touch,
+      'declaration_owner' | 'native_dependency' | 'plain_read' | 'public_call'
+    >,
     position?: number,
   ): void => {
     const origin = node.getSourceFile();
@@ -147,7 +140,9 @@ for (const source of program.getSourceFiles()) {
     if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
     const kind =
       receiver &&
-      (nativeCanvasInteraction(checker, receiver, key) ??
+      (prototypes.registryMember(receiver, key) ??
+        nativeLogOperation(checker, receiver, key) ??
+        nativeCanvasInteraction(checker, receiver, key) ??
         nativeGraphMutationMember(checker, receiver, key) ??
         nativeStorageOperation(checker, receiver, key, node) ??
         nativeMemberKind(checker, receiver, key));
@@ -260,11 +255,26 @@ for (const source of program.getSourceFiles()) {
               'frontend/comfyui/ui/types/graph.ts',
           );
       const nativeDependency = operation ?? registrations.get(node);
+      const transport = transportOperation(checker, node, key);
+      const publicCall = transport?.publicCall;
+      if (publicCall)
+        record(node, 'documented frontend call', publicCall, { public_call: publicCall });
+      for (const target of transport?.targets ?? []) {
+        const productRequest = publicCall === 'api.fetchApi' && target.startsWith('/sugarcubes/');
+        record(
+          node.parent,
+          'host transport',
+          key + ' ' + target,
+          productRequest ? { public_call: publicCall } : undefined,
+        );
+      }
       const origin = nativeDependency
         ? { native_dependency: nativeDependency }
-        : plain
-          ? { plain_read: symbol + '.' + key }
-          : undefined;
+        : publicCall
+          ? { public_call: publicCall }
+          : plain
+            ? { plain_read: symbol + '.' + key }
+            : undefined;
       const receiverName = ts.isIdentifier(receiver)
         ? receiver.text
         : ts.isPropertyAccessExpression(receiver)
@@ -461,16 +471,6 @@ for (const source of program.getSourceFiles()) {
             record(argument, 'DOM lookup', selector, { declaration_owner: owner });
           } else record(argument, 'DOM lookup', selector);
         }
-      }
-      if (
-        argument &&
-        ['fetchApi', 'addEventListener', 'removeEventListener', 'dispatchCustomEvent'].includes(
-          method,
-        ) &&
-        /(?:api|promptServer)$/i.test(node.expression.expression.getText(source)) &&
-        ts.isStringLiteralLike(argument)
-      ) {
-        record(node, 'host transport', method + ' ' + argument.text);
       }
       if (
         node.expression.expression.getText(source) === 'Reflect' &&
