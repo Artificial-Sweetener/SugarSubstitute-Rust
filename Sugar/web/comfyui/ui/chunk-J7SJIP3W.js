@@ -1,7 +1,7 @@
 import {
   placeSegmentIndicator,
   segmentKeyTarget
-} from "./chunk-FDJMJIBE.js";
+} from "./chunk-LQYZZA4Q.js";
 import {
   defineComponent,
   h,

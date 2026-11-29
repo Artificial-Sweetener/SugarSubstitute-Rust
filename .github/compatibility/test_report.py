@@ -26,6 +26,7 @@ from unittest.mock import patch
 from report import (
     Check,
     MARKER,
+    live_fixture_results,
     member_measurements,
     observed_difference,
     presentation_differences,
@@ -38,6 +39,30 @@ from members import change_sites, changed_members
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_changed_interface_lists_only_exact_live_outcomes_for_the_recorded_browser(
+        self,
+    ) -> None:
+        source = "tests/comfy_contract/integration/host-storage.live.ts"
+        fixture = source + "::saved project"
+
+        def outcome(path: str, browser: str, error: str = "") -> Check:
+            return Check("saved project", browser, "Sugar/" + path, 10, error, (), ())
+
+        baseline = {("saved project", "chromium"): outcome(source, "chromium")}
+        candidate = {
+            ("saved project", "chromium"): outcome(source, "chromium", "file missing"),
+            ("saved project", "firefox"): outcome(source + ".wrong", "firefox"),
+        }
+        fixtures = [fixture, "tests/backend_api/unit/test_paths.py::saved project"]
+        self.assertEqual(
+            live_fixture_results(fixtures, "chromium", baseline, candidate),
+            [{"fixture": fixture, "control": "passed", "candidate": "failed"}],
+        )
+        self.assertEqual(
+            live_fixture_results(fixtures, "firefox", baseline, candidate),
+            [{"fixture": fixture, "control": "unmeasured", "candidate": "unmeasured"}],
+        )
 
     def test_backend_member_diff_uses_measured_control_even_when_both_checks_fail(
         self,
@@ -213,8 +238,19 @@ class FailureEvidence(unittest.TestCase):
             "graph.ts": ["host graph hook getLink", "typed host member ComfyGraph.id"],
             "link.ts": ["host link endpoint target_id"],
             "widget-list.ts": ["host node widget list widgets"],
-            "widget.ts": ["host widget identity name", "typed host member ComfyWidget.type"],
+            "widget.ts": [
+                "host widget identity name",
+                "typed host member ComfyWidget.type",
+            ],
             "class.ts": ["host node class type", "host node class class_type"],
+            "position.ts": ["host node position pos"],
+            "size.ts": ["host node size renderingSize"],
+            "serialized.ts": ["typed host member WorkflowNode.pos"],
+            "disclosure.ts": ["host widget flag advanced"],
+            "field.ts": ["host widget flag hidden"],
+            "http.py": ["host server resource app", "host server resource routes"],
+            "files.py": ["host user file operation get_request_user_filepath"],
+            "button.ts": ["typed host member HTMLButtonElement.hidden"],
             "prompt.ts": ["typed host member SerializedNode.class_type"],
             "ui.ts": ["host UI registry settings"],
             "registry.ts": ["host settings operation addSetting"],
@@ -233,8 +269,15 @@ class FailureEvidence(unittest.TestCase):
             ("node", "widgets", "widget-list.ts"),
             ("widget", "name", "widget.ts"),
             ("node", "type", "class.ts"),
+            ("node", "pos", "position.ts"),
+            ("node", "renderingSize", "size.ts"),
             ("node", "class_type", "class.ts"),
             ("widget", "type", "widget.ts"),
+            ("widget", "advanced", "disclosure.ts"),
+            ("widget", "hidden", "field.ts"),
+            ("server", "app", "http.py"),
+            ("server", "routes", "http.py"),
+            ("userFiles", "get_request_user_filepath", "files.py"),
             ("ui", "settings", "ui.ts"),
             ("settings", "addSetting", "registry.ts"),
             ("workflow", "settings", "workflow.ts"),
@@ -470,6 +513,32 @@ class Qualification(unittest.TestCase):
             ],
         )
 
+    def test_scoped_color_change_identifies_its_property_owner_and_specific_callers(
+        self,
+    ) -> None:
+        key = ("Cube on the graph", "chromium")
+        expected = {"--fg-color": ["#333", "node 1: #666"]}
+        control = {key: expected, (key[0], "firefox"): expected}
+        candidate = {key: {"--fg-color": ["#333", "node 1: #999"]}}
+        rule = {
+            "name": "graph theme",
+            "owner": "properties.ts",
+            "behavior": "inherit the graph foreground",
+            "fixtures": ["colors.ts::host accent"],
+        }
+        changes = presentation_differences(
+            control,
+            candidate,
+            {key},
+            {"--fg-color": ["properties.ts", "canvas.ts"]},
+            {"--fg-color": rule},
+        )
+        [change] = changes
+        self.assertEqual(change["repair"], rule)
+        self.assertEqual(change["sugarSources"], ["properties.ts", "canvas.ts"])
+        self.assertEqual(change["expected"], ["#333", "node 1: #666"])
+        self.assertEqual(change["actual"], ["#333", "node 1: #999"])
+
     def test_classifies_candidate_control_and_missing_results(self) -> None:
         """Never classify a missing control or runtime artifact as a passing comparison."""
         matrix = {
@@ -515,6 +584,26 @@ class Qualification(unittest.TestCase):
             record("control", "passed")
             record("new", "passed")
             self.assertEqual(summarize(matrix, root, "test-url")[1:], (False, True))
+            trace = root / "control/upstream.json"
+            original = trace.read_text()
+            sources = json.loads(original)
+            sources["frontend"] = {
+                "WidgetSelectDefault": ["src/components/WidgetSelectDefault.vue"]
+            }
+            sources["consumers"] = {
+                "WidgetSelectDefault": [
+                    "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts"
+                ]
+            }
+            trace.write_text(json.dumps(sources))
+            report_body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and complete)
+            self.assertIn("WidgetSelectDefault.vue", report_body)
+            self.assertIn("ComfyModelFieldAdapter.ts", report_body)
+            self.assertIn("ComfyVueComponents.ts", report_body)
+            self.assertIn("recognizes the original field layouts", report_body)
+            trace.write_text(original)
+
             pack_error = (
                 "Traceback (most recent call last):\n"
                 '  File "D:\\run\\comfy-aa\\profile\\custom_nodes\\SugarCubes\\models.py", line 15, in resolve\n'

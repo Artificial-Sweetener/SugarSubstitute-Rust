@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 /** Own link resolution and surface-slot positions at the Comfy adapter boundary. */
@@ -59,10 +61,10 @@ export class ComfyGraphGeometry {
                 error,
             });
         }
-        const x = Number(node.pos?.[0]) || 0;
-        const y = Number(node.pos?.[1]) || 0;
-        const width = Number(node.size?.[0]) || 0;
-        const height = Number(node.size?.[1]) || 0;
+        const x = Number(comfyNodePosition(node)?.[0]) || 0;
+        const y = Number(comfyNodePosition(node)?.[1]) || 0;
+        const width = Number(comfyNodeSize(node)?.[0]) || 0;
+        const height = Number(comfyNodeSize(node)?.[1]) || 0;
         return [isOutput ? x + width : x, y + height / 2];
     }
 }

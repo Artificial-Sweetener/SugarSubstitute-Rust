@@ -59,18 +59,29 @@ test('all contributed routes, node schemas and consumed backend members survive 
     .flat()
     .filter((entry) => entry.startsWith('host directory getter '))
     .map((entry) => entry.slice('host directory getter '.length));
+  const membersOf = (kind: string) =>
+    [
+      ...new Set(
+        Object.values(inventory)
+          .flat()
+          .filter((entry) => entry.startsWith(kind + ' '))
+          .map((entry) => entry.slice(kind.length + 1)),
+      ),
+    ].sort();
   const consumed: Record<string, string[]> = {
     execution: ['SENSITIVE_EXTRA_DATA_KEYS', 'validate_prompt'],
     server: [
-      'add_on_prompt_handler',
-      'instance',
-      'node_replace_manager',
-      'number',
-      'prompt_queue',
-      'queue_updated',
-      'routes',
-      'start_multi_address',
-    ],
+      ...new Set([
+        'add_on_prompt_handler',
+        'instance',
+        'node_replace_manager',
+        'number',
+        'queue_updated',
+        'start_multi_address',
+        ...membersOf('host server resource'),
+      ]),
+    ].sort(),
+    userFiles: membersOf('host user file operation'),
     queue: [
       'delete_history_item',
       'delete_queue_item',

@@ -14,10 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify project storage and the Comfy readiness response consumed by the editor companion. */
+import { loadWorkflow } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { createConnection } from 'node:net';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 import type { ComfyWildcardFiles } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
 
 test('project files preserve Unicode, bytes and move conflicts in native per-user storage', async ({
@@ -117,4 +121,101 @@ test('GIMP companion accepts the real loopback readiness response within its byt
   expect(headers).toMatch(/^HTTP\/1\.[01] 200 /);
   const facts: unknown = JSON.parse(body ?? '');
   expect(isRecord(facts) && isRecord(facts.system) && Array.isArray(facts.devices)).toBe(true);
+});
+
+test('the projects folder returned to the desktop contains the file saved by the active Comfy user', async ({
+  request,
+}) => {
+  const response = await request.get('/sugarcubes/projects/folder');
+  await expect(response).toBeOK();
+  const result: unknown = await response.json();
+  if (!isRecord(result) || typeof result.folder !== 'string' || !isAbsolute(result.folder))
+    throw new Error(
+      'The projects-folder endpoint must return an absolute folder for the requesting user.',
+    );
+  const name = 'native-user-' + randomUUID() + '.sugar';
+  const url = '/api/userdata/' + encodeURIComponent('projects/' + name);
+  const content = 'native folder proof Ω\n' + name;
+  const saved = await request.post(url, {
+    data: content,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+  await expect(saved).toBeOK();
+  try {
+    expect(await readFile(join(result.folder, name), 'utf8')).toBe(content);
+  } finally {
+    await expect(await request.delete(url)).toBeOK();
+  }
+});
+
+test('opening a SugarCubes project selects its native tab and discarding it removes only that tab', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const title = 'compat-project-' + randomUUID();
+  const result = await page.evaluate(async (name) => {
+    const { app } = await import('/scripts/app.js');
+    const modulePath = '/extensions/SugarCubes/comfyui/ui/projects/infrastructure/ComfyProjects.js';
+    const {
+      ComfyProjectWorkflows,
+    }: typeof import('../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js') =
+      await import(modulePath);
+    const host = app as typeof app & {
+      extensionManager: {
+        command: { execute(id: string): Promise<void> };
+        workflow: { activeWorkflow: unknown };
+      };
+    };
+    const adapter = new ComfyProjectWorkflows({
+      app,
+      command: (id) => host.extensionManager.command.execute(id),
+      checkScript: async () => {},
+      importScript: async () => {},
+      showCubes: () => {},
+      captureInputs: async (payload) => payload,
+    });
+    const before = host.extensionManager.workflow.activeWorkflow;
+    const priorName = adapter.activeName();
+    const priorTabs = adapter.openNames();
+    try {
+      await adapter.openEmpty(name);
+      return {
+        name: adapter.activeName(),
+        opened: adapter.openNames().includes(name),
+        distinct: host.extensionManager.workflow.activeWorkflow !== before,
+        priorName,
+        priorTabs,
+      };
+    } finally {
+      if (host.extensionManager.workflow.activeWorkflow !== before) await adapter.discardOpened();
+    }
+  }, title);
+  expect(result.name).toBe(title);
+  expect(result.opened).toBe(true);
+  expect(result.distinct).toBe(true);
+  const after = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as typeof app & {
+      extensionManager: {
+        workflow: { activeWorkflow?: { filename: string }; openWorkflows: { filename: string }[] };
+      };
+    };
+    const { activeWorkflow, openWorkflows } = host.extensionManager.workflow;
+    return {
+      name: activeWorkflow?.filename ?? null,
+      tabs: openWorkflows.map((item) => item.filename),
+    };
+  });
+  expect(after.tabs).toEqual(result.priorTabs);
+  const selected =
+    after.name === title
+      ? 'discarded project'
+      : after.name === result.priorName
+        ? 'prior workflow'
+        : after.name === null
+          ? 'no active workflow'
+          : after.tabs.includes(after.name)
+            ? 'another open workflow'
+            : 'another unlisted workflow';
+  expect(selected).toMatchSnapshot('native-selection-after-project-discard.txt');
 });

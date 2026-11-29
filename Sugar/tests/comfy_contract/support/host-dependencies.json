@@ -2,24 +2,16 @@
   "frontend/comfyui/page_load_report.ts": [
     "dynamic member extensions",
     "dynamic member name",
-    "extension hook setup",
     "host member app.registerExtension",
     "host transport fetchApi /sugarcubes/self-update/page-load",
     "module, endpoint or setting /scripts/api.js",
     "module, endpoint or setting /scripts/app.js",
+    "register host extension SugarCubes.PageLoadReport",
+    "registered extension field SugarCubes.PageLoadReport.name",
+    "registered extension hook SugarCubes.PageLoadReport.setup",
     "typed host member ComfyApp.registerExtension"
   ],
   "frontend/comfyui/ui.ts": [
-    "extension hook addCustomNodeDefs",
-    "extension hook afterConfigureGraph",
-    "extension hook beforeConfigureGraph",
-    "extension hook beforeRegisterVueAppNodeDefs",
-    "extension hook getCanvasMenuItems",
-    "extension hook getNodeMenuItems",
-    "extension hook loadedGraphNode",
-    "extension hook refreshComboInNodes",
-    "extension hook registerCustomNodes",
-    "extension hook setup",
     "host member app.registerExtension",
     "host member appRef.canvas",
     "host member appRef.canvas?.graph",
@@ -35,12 +27,26 @@
     "host member workflowWorkspace.canvas.reveal",
     "module, endpoint or setting /scripts/api.js",
     "module, endpoint or setting /scripts/app.js",
+    "register host extension SugarCubes.UI",
+    "registered extension field SugarCubes.UI.name",
+    "registered extension hook SugarCubes.UI.addCustomNodeDefs",
+    "registered extension hook SugarCubes.UI.afterConfigureGraph",
+    "registered extension hook SugarCubes.UI.beforeConfigureGraph",
+    "registered extension hook SugarCubes.UI.beforeRegisterVueAppNodeDefs",
+    "registered extension hook SugarCubes.UI.getCanvasMenuItems",
+    "registered extension hook SugarCubes.UI.getNodeMenuItems",
+    "registered extension hook SugarCubes.UI.loadedGraphNode",
+    "registered extension hook SugarCubes.UI.refreshComboInNodes",
+    "registered extension hook SugarCubes.UI.registerCustomNodes",
+    "registered extension hook SugarCubes.UI.setup",
     "typed host member ComfyApp.registerExtension",
     "typed host member ComfyCanvas.graph",
     "typed host member ComfyCanvas.setDirty"
   ],
   "frontend/comfyui/ui/SugarCubesCommands.ts": [
-    "host member owners.workspace.canvas.toggle"
+    "host member owners.workspace.canvas.toggle",
+    "registered extension field SugarCubes.UI.commands",
+    "registered extension field SugarCubes.UI.menuCommands"
   ],
   "frontend/comfyui/ui/SugarCubesUI.ts": [
     "host member node.properties",
@@ -102,8 +108,7 @@
     "host member canvas.selectedItems"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": [
-    "DOM lookup \"sugarcubes-save-cube-button-styles\"",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": [
     "DOM lookup '.p-contextmenu'",
@@ -165,7 +170,8 @@
     "host selector or token .p-tooltip-text"
   ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasBrushOptions.ts": [
-    "host selector or token --p-primary-color"
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring"
   ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditKeyboard.ts": [
     "DOM lookup TEXT_ENTRY"
@@ -181,11 +187,13 @@
     "host member app.unmount"
   ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditStyles.ts": [
-    "DOM lookup 'sugarcubes-canvas-edit-styles'",
-    "host selector or token --comfy-font-family",
-    "host selector or token --comfy-input-bg",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --comfy-font-family",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring"
   ],
   "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
     "host adapter member api.addEventListener",
@@ -195,47 +203,49 @@
     "host transport addEventListener logs",
     "host transport removeEventListener logs"
   ],
-  "frontend/comfyui/ui/console/ConsoleCaptionButton.ts": [
-    "DOM lookup \"sugarcubes-console-caption-styles\""
-  ],
   "frontend/comfyui/ui/console/ConsoleStyles.ts": [
-    "DOM lookup \"sugarcubes-console-styles\"",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/console/WorkspaceConsole.ts": [
-    "host member app.extensionManager",
     "host member this.#options.app.api"
   ],
   "frontend/comfyui/ui/controls/ModelAutocompleteControl.ts": [
-    "DOM lookup \"sugarcubes-model-autocomplete-styles\"",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-border-radius-md",
-    "host selector or token --p-border-radius-sm",
-    "host selector or token --p-content-background",
-    "host selector or token --p-content-hover-background",
-    "host selector or token --p-text-color"
+    "native CSS consumer --border-color",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-border-radius-md",
+    "native CSS consumer --p-border-radius-sm",
+    "native CSS consumer --p-content-background",
+    "native CSS consumer --p-content-hover-background",
+    "native CSS consumer --p-text-color",
+    "native CSS consumer --shadow-lg"
   ],
   "frontend/comfyui/ui/core/ComfyAdapter.ts": [
     "host member appRef?.canvas",
     "host member appRef?.graph",
     "host member appRef?.graph?.canvas",
-    "host member this.getApp()?.extensionManager",
     "host member this.getApp()?.graph",
     "host member this.windowRef?.comfyAPI?.vueApp",
     "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.extensionManager",
     "typed host member ComfyApplication.graph",
     "typed host member ComfyGraph.canvas"
   ],
-  "frontend/comfyui/ui/core/ComfyAppMode.ts": [
-    "host member app.extensionManager"
+  "frontend/comfyui/ui/core/ComfyExtensionManager.ts": [
+    "host extension registry extensionManager",
+    "host member app.extensionManager",
+    "host member app?.extensionManager"
   ],
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": [
     "DOM lookup \".graph-canvas-panel\"",
+    "DOM selector declaration .graph-canvas-panel",
     "host selector or token .graph-canvas"
   ],
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": [
     "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
+    "DOM selector declaration .lg-node",
+    "DOM selector declaration .lg-node[data-node-id]",
+    "DOM selector declaration [data-testid=\"node-title\"]",
+    "DOM selector declaration [data-testid^=\"node-header-\"]",
     "host node landmark node-header-",
     "host node landmark node-title",
     "host selector or token .lg-node",
@@ -252,12 +262,169 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "module, endpoint or setting Comfy.VueNodes.Enabled"
   ],
+  "frontend/comfyui/ui/core/ComfyStyleProperties.ts": [
+    "CSS custom property --base-foreground",
+    "CSS custom property --bg-color",
+    "CSS custom property --border-color",
+    "CSS custom property --border-radius",
+    "CSS custom property --border-subtle",
+    "CSS custom property --color-bypass",
+    "CSS custom property --comfy-font-family",
+    "CSS custom property --comfy-input-bg",
+    "CSS custom property --comfy-menu-bg",
+    "CSS custom property --component-node-background",
+    "CSS custom property --component-node-foreground",
+    "CSS custom property --component-node-foreground-secondary",
+    "CSS custom property --component-node-widget-advanced",
+    "CSS custom property --component-node-widget-background",
+    "CSS custom property --component-node-widget-background-disabled",
+    "CSS custom property --component-node-widget-background-highlighted",
+    "CSS custom property --component-node-widget-background-hovered",
+    "CSS custom property --descrip-text",
+    "CSS custom property --fg-color",
+    "CSS custom property --font-family",
+    "CSS custom property --font-inter",
+    "CSS custom property --font-sans",
+    "CSS custom property --input-text",
+    "CSS custom property --interface-stroke",
+    "CSS custom property --min-node-width",
+    "CSS custom property --muted-foreground",
+    "CSS custom property --node-component-border",
+    "CSS custom property --node-component-header",
+    "CSS custom property --node-component-header-surface",
+    "CSS custom property --node-component-outline",
+    "CSS custom property --node-component-slot-text",
+    "CSS custom property --node-component-surface",
+    "CSS custom property --node-component-surface-hovered",
+    "CSS custom property --node-component-widget-input",
+    "CSS custom property --node-component-widget-input-surface",
+    "CSS custom property --node-height",
+    "CSS custom property --node-stroke",
+    "CSS custom property --node-stroke-error",
+    "CSS custom property --node-width",
+    "CSS custom property --p-border-radius-md",
+    "CSS custom property --p-border-radius-sm",
+    "CSS custom property --p-button-primary-active-background",
+    "CSS custom property --p-button-primary-active-border-color",
+    "CSS custom property --p-button-primary-active-color",
+    "CSS custom property --p-button-primary-background",
+    "CSS custom property --p-button-primary-border-color",
+    "CSS custom property --p-button-primary-color",
+    "CSS custom property --p-button-primary-hover-background",
+    "CSS custom property --p-button-primary-hover-border-color",
+    "CSS custom property --p-button-primary-hover-color",
+    "CSS custom property --p-checkbox-checked-background",
+    "CSS custom property --p-checkbox-checked-border-color",
+    "CSS custom property --p-checkbox-checked-hover-background",
+    "CSS custom property --p-checkbox-checked-hover-border-color",
+    "CSS custom property --p-checkbox-icon-checked-color",
+    "CSS custom property --p-content-background",
+    "CSS custom property --p-content-hover-background",
+    "CSS custom property --p-inputtext-background",
+    "CSS custom property --p-inputtext-border-color",
+    "CSS custom property --p-inputtext-color",
+    "CSS custom property --p-inputtext-focus-border-color",
+    "CSS custom property --p-orange-400",
+    "CSS custom property --p-popover-background",
+    "CSS custom property --p-popover-border-color",
+    "CSS custom property --p-popover-border-radius",
+    "CSS custom property --p-popover-color",
+    "CSS custom property --p-popover-shadow",
+    "CSS custom property --p-primary-active-color",
+    "CSS custom property --p-primary-color",
+    "CSS custom property --p-primary-contrast-color",
+    "CSS custom property --p-primary-hover-color",
+    "CSS custom property --p-radiobutton-checked-background",
+    "CSS custom property --p-radiobutton-checked-border-color",
+    "CSS custom property --p-red-300",
+    "CSS custom property --p-red-400",
+    "CSS custom property --p-select-background",
+    "CSS custom property --p-select-border-color",
+    "CSS custom property --p-select-color",
+    "CSS custom property --p-select-focus-border-color",
+    "CSS custom property --p-slider-range-background",
+    "CSS custom property --p-text-color",
+    "CSS custom property --p-text-muted-color",
+    "CSS custom property --p-toast-blur",
+    "CSS custom property --p-toggleswitch-checked-background",
+    "CSS custom property --p-toggleswitch-checked-hover-background",
+    "CSS custom property --primary-background",
+    "CSS custom property --primary-background-hover",
+    "CSS custom property --primary-color",
+    "CSS custom property --primary-foreground",
+    "CSS custom property --radius-lg",
+    "CSS custom property --radius-md",
+    "CSS custom property --ring",
+    "CSS custom property --secondary-background",
+    "CSS custom property --secondary-background-hover",
+    "CSS custom property --secondary-foreground",
+    "CSS custom property --shadow-lg",
+    "CSS custom property --shadow-xl",
+    "CSS custom property --tb-x",
+    "CSS custom property --text-xs",
+    "CSS custom property --tw-ring-color",
+    "CSS custom property --tw-ring-shadow",
+    "CSS custom property --workflow-tabs-height",
+    "host selector or token --comfy-font-family",
+    "host selector or token --comfy-input-bg",
+    "host selector or token --comfy-menu-bg",
+    "host selector or token --p-border-radius-md",
+    "host selector or token --p-border-radius-sm",
+    "host selector or token --p-button-primary-active-background",
+    "host selector or token --p-button-primary-active-border-color",
+    "host selector or token --p-button-primary-active-color",
+    "host selector or token --p-button-primary-background",
+    "host selector or token --p-button-primary-border-color",
+    "host selector or token --p-button-primary-color",
+    "host selector or token --p-button-primary-hover-background",
+    "host selector or token --p-button-primary-hover-border-color",
+    "host selector or token --p-button-primary-hover-color",
+    "host selector or token --p-checkbox-checked-background",
+    "host selector or token --p-checkbox-checked-border-color",
+    "host selector or token --p-checkbox-checked-hover-background",
+    "host selector or token --p-checkbox-checked-hover-border-color",
+    "host selector or token --p-checkbox-icon-checked-color",
+    "host selector or token --p-content-background",
+    "host selector or token --p-content-hover-background",
+    "host selector or token --p-inputtext-background",
+    "host selector or token --p-inputtext-border-color",
+    "host selector or token --p-inputtext-color",
+    "host selector or token --p-inputtext-focus-border-color",
+    "host selector or token --p-orange-400",
+    "host selector or token --p-popover-background",
+    "host selector or token --p-popover-border-color",
+    "host selector or token --p-popover-border-radius",
+    "host selector or token --p-popover-color",
+    "host selector or token --p-popover-shadow",
+    "host selector or token --p-primary-active-color",
+    "host selector or token --p-primary-color",
+    "host selector or token --p-primary-contrast-color",
+    "host selector or token --p-primary-hover-color",
+    "host selector or token --p-radiobutton-checked-background",
+    "host selector or token --p-radiobutton-checked-border-color",
+    "host selector or token --p-red-300",
+    "host selector or token --p-red-400",
+    "host selector or token --p-select-background",
+    "host selector or token --p-select-border-color",
+    "host selector or token --p-select-color",
+    "host selector or token --p-select-focus-border-color",
+    "host selector or token --p-slider-range-background",
+    "host selector or token --p-text-color",
+    "host selector or token --p-text-muted-color",
+    "host selector or token --p-toast-blur",
+    "host selector or token --p-toggleswitch-checked-background",
+    "host selector or token --p-toggleswitch-checked-hover-background"
+  ],
   "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": [
     "ARIA landmark Cancel current run",
     "ARIA landmark Canvas Toolbar",
     "ARIA landmark Workflow actions",
     "DOM lookup \".actionbar-container\"",
     "DOM lookup \"button[aria-label=\\\"Workflow actions\\\"]\"",
+    "DOM selector declaration .actionbar-container",
+    "DOM selector declaration [aria-label=\"Canvas Toolbar\"], .minimap-main-container",
+    "DOM selector declaration button[aria-label=\"Cancel current run\"]",
+    "DOM selector declaration button[aria-label=\"Workflow actions\"]",
     "host selector or token .actionbar-container",
     "host selector or token .minimap-main-container"
   ],
@@ -269,10 +436,43 @@
     "host settings operation setSettingValue",
     "host settings operation settingsValues"
   ],
+  "frontend/comfyui/ui/core/ComfyVueComponents.ts": [
+    "host private member __name",
+    "native component AutoComplete",
+    "native component ContextMenuContent",
+    "native component ContextMenuRoot",
+    "native component InputNumber",
+    "native component LGraphNode",
+    "native component LivePreview",
+    "native component NodeBadge",
+    "native component NodeBadges",
+    "native component NodeContent",
+    "native component NodeFooter",
+    "native component NodeHeader",
+    "native component NodeSlots",
+    "native component NodeWidgets",
+    "native component ScrubableNumberInput",
+    "native component Select",
+    "native component WidgetDOM",
+    "native component WidgetInputNumber",
+    "native component WidgetInputNumberInput",
+    "native component WidgetInputNumberSlider",
+    "native component WidgetInputText",
+    "native component WidgetLayoutField",
+    "native component WidgetLegacy",
+    "native component WidgetSelect",
+    "native component WidgetSelectDefault",
+    "native component WidgetTextarea",
+    "native component WidgetToggle",
+    "native component WidgetToggleSwitch",
+    "native component WorkflowActionsList",
+    "native component WorkflowTab"
+  ],
   "frontend/comfyui/ui/core/ComfyVueMount.ts": [
     "DOM lookup \"vue-app\"",
     "DOM lookup '[data-v-app]'",
     "DOM lookup `#${MOUNT_ID}`",
+    "DOM selector declaration vue-app",
     "dynamic member __vueParentComponent",
     "dynamic member __vue_app__",
     "dynamic member _vnode",
@@ -281,6 +481,10 @@
     "host private member __vueParentComponent",
     "host private member __vue_app__",
     "host private member _vnode"
+  ],
+  "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": [
+    "host selected workflow activeWorkflow",
+    "host workflow registry workflow"
   ],
   "frontend/comfyui/ui/core/ControlPlacement.ts": [
     "DOM lookup ':focus-within'",
@@ -316,7 +520,12 @@
   "frontend/comfyui/ui/core/SegmentedSlider.ts": [
     "DOM lookup 'button'",
     "DOM lookup `button[data-tab=\"${target.id}\"]`",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring"
+  ],
+  "frontend/comfyui/ui/core/SharedElements.ts": [
+    "native CSS consumer --fg-color"
   ],
   "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts": [
     "host member this.options.canvas?.connect",
@@ -446,10 +655,6 @@
     "host member liteGraph.isValidConnection",
     "host member liteGraph?.isValidConnection"
   ],
-  "frontend/comfyui/ui/cube/connection/CubePortPresentationController.ts": [
-    "host member node.pos",
-    "typed host member ComfyNode.pos"
-  ],
   "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts": [
     "host member input.type",
     "host member output.type",
@@ -511,12 +716,6 @@
     "host member graph.subgraphs",
     "host member liteGraph.unregisterNodeType",
     "host member liteGraph.unregisterNodeType.call"
-  ],
-  "frontend/comfyui/ui/cube/graph/NativeCubePositions.ts": [
-    "host member node.pos",
-    "host member node.setPos",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.setPos"
   ],
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
     "host member graph.getNodeById",
@@ -621,7 +820,6 @@
     "module, endpoint or setting /scripts/ui.js"
   ],
   "frontend/comfyui/ui/dialogs/DialogStyles.ts": [
-    "DOM lookup \"sugarcubes-dialog-styles\"",
     "host selector or token .p-autocomplete-overlay",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
@@ -646,17 +844,21 @@
     "module, endpoint or setting /scripts/ui.js"
   ],
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": [
-    "DOM lookup \"sugarcubes-modal-appearance\"",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-primary-color",
-    "host selector or token --p-primary-contrast-color",
     "host selector or token .p-button",
     "host selector or token .p-button-primary",
     "host selector or token .p-button-secondary",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
     "host selector or token .p-dialog-header",
-    "host selector or token .p-dialog-title"
+    "host selector or token .p-dialog-title",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --font-family",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --p-primary-contrast-color",
+    "native CSS consumer --secondary-background",
+    "native CSS consumer --secondary-background-hover"
   ],
   "frontend/comfyui/ui/dialogs/ModalDismissal.ts": [
     "DOM lookup '.p-select-overlay, .p-autocomplete-overlay, [data-sc-floating-surface], [role=\"menu\"][data-state=\"open\"], [role=\"listbox\"][data-state=\"open\"], [data-pointer-dragging]'",
@@ -709,7 +911,17 @@
     "DOM lookup 'input,textarea'",
     "DOM lookup selector",
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"advanced-inputs-button\"]"
+    "host selector or token [data-testid=\"advanced-inputs-button\"]",
+    "native component consumer LGraphNode",
+    "native component consumer NodeWidgets",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputNumberInput",
+    "native component consumer WidgetInputNumberSlider",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetSelectDefault",
+    "native component consumer WidgetTextarea",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": [
     "DOM lookup \".lg-node\""
@@ -753,9 +965,7 @@
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": [
     "host adapter member workflow.$subscribe",
-    "host adapter member workflow.activeWorkflow",
-    "host adapter member workflow.openWorkflows",
-    "host member app.extensionManager"
+    "host adapter member workflow.openWorkflows"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": [
     "host member graph.nodes"
@@ -807,18 +1017,8 @@
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": [
     "DOM lookup '[data-node-id]'",
     "host member node.flags",
-    "host member node.onResize",
-    "host member node.pos",
-    "host member node.renderingSize",
-    "host member node.setSize",
-    "host member node.size",
     "host selector or token [data-node-id]",
-    "typed host member ComfyNode.flags",
-    "typed host member ComfyNode.onResize",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.renderingSize",
-    "typed host member ComfyNode.setSize",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts": [
     "host member group.properties",
@@ -865,6 +1065,14 @@
     "host node identity id",
     "typed host member ComfyNode.id"
   ],
+  "frontend/comfyui/ui/graph/ComfyNodePosition.ts": [
+    "host member node.pos",
+    "host member node.setPos",
+    "host node position pos",
+    "host node position setPos",
+    "typed host member ComfyNode.pos",
+    "typed host member ComfyNode.setPos"
+  ],
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": [
     "dynamic member animatedImages",
     "dynamic member imgs",
@@ -872,6 +1080,20 @@
     "host private member animatedImages",
     "host private member imgs",
     "typed host member ComfyNode.imgs"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodeSize.ts": [
+    "host member node.onResize",
+    "host member node.renderingSize",
+    "host member node.setSize",
+    "host member node.size",
+    "host node size onResize",
+    "host node size renderingSize",
+    "host node size setSize",
+    "host node size size",
+    "typed host member ComfyNode.onResize",
+    "typed host member ComfyNode.renderingSize",
+    "typed host member ComfyNode.setSize",
+    "typed host member ComfyNode.size"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
     "host member node.subgraph",
@@ -908,13 +1130,9 @@
     "host member node.flags",
     "host member node?._collapsed_width",
     "host member node?.flags",
-    "host member node?.pos",
-    "host member node?.size",
     "typed host member ComfyGroup.properties",
     "typed host member ComfyNode._collapsed_width",
-    "typed host member ComfyNode.flags",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/graph/CubeMarkers.ts": [
     "host member node.properties",
@@ -934,7 +1152,6 @@
     "host member node.flags",
     "host member node.inputs",
     "host member node.mode",
-    "host member node.pos",
     "host member node.properties",
     "host member node.title",
     "host member node?.inputs",
@@ -951,7 +1168,6 @@
     "typed host member ComfyNode.flags",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.mode",
-    "typed host member ComfyNode.pos",
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
     "typed host member ComfyWidget.value"
@@ -1108,7 +1324,6 @@
     "host member canvas.last_mouse_position"
   ],
   "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts": [
-    "host member app.extensionManager",
     "host member this.#app?.graph",
     "module, endpoint or setting Comfy.NewBlankWorkflow",
     "typed host member ComfyApplication.graph"
@@ -1323,8 +1538,8 @@
     "host member graph.dispose"
   ],
   "frontend/comfyui/ui/input_canvas/presentation/InputEditorStyles.ts": [
-    "DOM lookup 'sc-input-editor-styles'",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-primary-color"
   ],
   "frontend/comfyui/ui/input_canvas/presentation/InputPreviewRows.ts": [
     "DOM lookup '[data-input-entry]'",
@@ -1345,12 +1560,8 @@
     "host member node.flags",
     "host member node?._collapsed_width",
     "host member node?.flags",
-    "host member node?.pos",
-    "host member node?.size",
     "typed host member ComfyNode._collapsed_width",
-    "typed host member ComfyNode.flags",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/layout/CubeLayoutService.ts": [
     "host member adapter?.getApp?.()?.graph",
@@ -1360,12 +1571,14 @@
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.setDirtyCanvas"
   ],
-  "frontend/comfyui/ui/layout/CubeMover.ts": [
-    "host member node.pos",
-    "typed host member ComfyNode.pos"
-  ],
-  "frontend/comfyui/ui/menus/ContextMenuStyles.ts": [
-    "DOM lookup \"sugarcubes-context-menu-styles\""
+  "frontend/comfyui/ui/menus/MenuTokens.ts": [
+    "CSS custom property --colorNeutralBackground1",
+    "CSS custom property --colorNeutralBackground1Hover",
+    "CSS custom property --colorNeutralBackground1Pressed",
+    "CSS custom property --colorNeutralForeground2",
+    "CSS custom property --colorNeutralForegroundDisabled",
+    "CSS custom property --colorNeutralStroke2",
+    "CSS custom property --colorTransparentStroke"
   ],
   "frontend/comfyui/ui/menus/TextFieldEditMenu.ts": [
     "DOM lookup 'textarea, input'",
@@ -1390,7 +1603,8 @@
     "DOM lookup '[data-testid=\"widget-select-default-trigger\"]'",
     "host member nodeData.type",
     "host member nodeData.widgets",
-    "host selector or token [data-testid=\"widget-select-default-trigger\"]"
+    "host selector or token [data-testid=\"widget-select-default-trigger\"]",
+    "native component consumer WidgetSelectDefault"
   ],
   "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts": [
     "host member scope.graph.afterChange"
@@ -1435,15 +1649,24 @@
     "DOM lookup \".lg-node\""
   ],
   "frontend/comfyui/ui/model_library/ModelPickerStyles.ts": [
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-popover-background",
-    "host selector or token --p-popover-border-color",
-    "host selector or token --p-popover-border-radius",
-    "host selector or token --p-popover-color",
-    "host selector or token --p-popover-shadow",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
-    "host selector or token .p-dialog-header"
+    "host selector or token .p-dialog-header",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --component-node-foreground",
+    "native CSS consumer --component-node-foreground-secondary",
+    "native CSS consumer --component-node-widget-background",
+    "native CSS consumer --component-node-widget-background-disabled",
+    "native CSS consumer --component-node-widget-background-hovered",
+    "native CSS consumer --font-sans",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --muted-foreground",
+    "native CSS consumer --p-popover-background",
+    "native CSS consumer --p-popover-border-color",
+    "native CSS consumer --p-popover-border-radius",
+    "native CSS consumer --p-popover-color",
+    "native CSS consumer --p-popover-shadow",
+    "native CSS consumer --primary-background"
   ],
   "frontend/comfyui/ui/model_library/ModelVersionDialog.ts": [
     "DOM lookup 'a'"
@@ -1501,8 +1724,7 @@
     "host member canvas.width"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasStyles.ts": [
-    "DOM lookup 'sugarcubes-output-browser-styles'",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts": [
     "host member allocation.canvas.width",
@@ -1514,15 +1736,19 @@
     "host member this.graph.outputs"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasViewportStyles.ts": [
-    "DOM lookup 'sugarcubes-output-viewport-styles'",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": [
-    "DOM lookup 'sugarcubes-output-workspace-styles'",
     "host selector or token #graph-canvas-container",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-primary-color",
-    "host selector or token [data-testid=\"selection-toolbox\"]"
+    "host selector or token [data-testid=\"selection-toolbox\"]",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring",
+    "native CSS consumer --secondary-background",
+    "native CSS consumer --secondary-background-hover",
+    "native CSS consumer --tb-x"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": [
     "DOM lookup '.comfyui-body'",
@@ -1560,8 +1786,9 @@
     "DOM lookup '.actions'",
     "DOM lookup 'button'",
     "DOM lookup 'img'",
-    "DOM lookup 'sc-image-reveal-styles'",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --bg-color",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-primary-color"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": [
     "DOM lookup '.image-preview'",
@@ -1587,7 +1814,7 @@
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasBackdrops.ts": [
     "DOM lookup this.#surfaces",
-    "host selector or token --p-toast-blur"
+    "native CSS consumer --p-toast-blur"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasOcclusions.ts": [
     "DOM lookup ':modal'",
@@ -1595,8 +1822,9 @@
     "DOM lookup 'dialog[open], [aria-modal=\"true\"]'"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/CanvasOverviewStyles.ts": [
-    "DOM lookup 'sugarcubes-output-overview-styles'",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasAnchoredPicker.ts": [
     "DOM lookup '[role=\"option\"]'"
@@ -1607,11 +1835,14 @@
     "host member app.unmount"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasOverlayStyles.ts": [
-    "DOM lookup 'sugarcubes-output-overlay-styles'",
-    "host selector or token --comfy-font-family",
-    "host selector or token --comfy-input-bg",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --comfy-font-family",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring",
+    "native CSS consumer --secondary-background-hover"
   ],
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasSourceSlider.ts": [
     "DOM lookup '[role=\"tab\"]'",
@@ -1633,6 +1864,7 @@
     "ARIA landmark filename_prefix",
     "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"",
     "DOM lookup '[data-node-id]'",
+    "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]",
     "host selector or token [data-node-id]"
   ],
   "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": [
@@ -1750,12 +1982,8 @@
   "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
     "host member node.getConnectionPos",
     "host member node.getSlotPosition",
-    "host member node.pos",
-    "host member node.size",
     "typed host member ComfyNode.getConnectionPos",
-    "typed host member ComfyNode.getSlotPosition",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyNode.getSlotPosition"
   ],
   "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": [
     "host member graph.__sugarcubes_proximity_mutation_wrapped",
@@ -1790,25 +2018,12 @@
     "typed host member ComfyNode.outputs",
     "typed host member ComfyOutput.type"
   ],
-  "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts": [
-    "host member node?.pos",
-    "host member node?.size",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
-  ],
   "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM lookup '.graph-canvas-container'",
     "host member graph.getNodeById",
-    "host member node.pos",
-    "host member node.size",
     "host selector or token .graph-canvas-container",
-    "typed host member ComfyGraph.getNodeById",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
-  ],
-  "frontend/comfyui/ui/picker/ComfyCubeAddMenuPresenter.ts": [
-    "DOM lookup \"sugarcubes-add-cube-menu-styles\""
+    "typed host member ComfyGraph.getNodeById"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
     "dynamic member unregisterNodeType"
@@ -1833,6 +2048,8 @@
     "DOM lookup \"#results-list\"",
     "DOM lookup \"[data-testid=\\\"result-item\\\"]\"",
     "DOM lookup `[${PRESENTED_PACK_TYPE_ATTRIBUTE}]`",
+    "DOM selector declaration #results-list",
+    "DOM selector declaration [data-testid=\"result-item\"]",
     "host selector or token [data-testid=\"result-item\"]"
   ],
   "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": [
@@ -1847,7 +2064,6 @@
   "frontend/comfyui/ui/picker/CubeStackCartStyles.ts": [
     "ARIA landmark Cube cart",
     "ARIA landmark Cube library",
-    "DOM lookup 'sc-cube-stack-cart-styles'",
     "host selector or token .p-dialog-content",
     "host selector or token .p-dialog-footer",
     "host selector or token .p-dialog-header",
@@ -1861,11 +2077,9 @@
     "host member app.unmount"
   ],
   "frontend/comfyui/ui/projects/ProjectComposition.ts": [
-    "host member app.extensionManager",
     "module, endpoint or setting Comfy.ExportWorkflow"
   ],
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": [
-    "host member app.extensionManager",
     "host member app.graphToPrompt",
     "module, endpoint or setting /upload/image",
     "module, endpoint or setting /userdata/",
@@ -1912,7 +2126,6 @@
     "host member node.graph?.setDirtyCanvas",
     "host member node.onWidgetChanged",
     "host member node.rootGraph",
-    "host member node.size",
     "host member this.#widget.value",
     "host member widget.callback",
     "host member widget.value",
@@ -1921,13 +2134,16 @@
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.rootGraph",
-    "typed host member ComfyNode.size",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": [
     "DOM lookup '.cm-content'",
     "dynamic member type"
+  ],
+  "frontend/comfyui/ui/prompt_editor/runtime/PromptDocumentMode.ts": [
+    "CSS custom property --sugarprompt-line-active",
+    "CSS custom property --sugarprompt-line-alternate"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts": [
     "DOM lookup '.cm-content'"
@@ -1936,6 +2152,8 @@
     "DOM lookup '.cm-scroller'"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": [
+    "CSS custom property --sugarprompt-content-inset",
+    "CSS custom property --sugarprompt-selection-background",
     "host selector or token .lg-node-widget"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
@@ -2003,14 +2221,10 @@
     "host member app?.canvas?.canvas",
     "host member app?.canvas?.ds",
     "host member canvas.getBoundingClientRect",
-    "host member node.pos",
-    "host member node.size",
     "host selector or token .lg-node-header",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyCanvas.canvas",
-    "typed host member ComfyCanvas.ds",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyCanvas.ds"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
     "DOM lookup '.actionbar .drag-handle'",
@@ -2105,7 +2319,11 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts": [
     "DOM lookup '[data-testid=\"value-control\"]'",
     "DOM lookup 'input[role=\"spinbutton\"]'",
-    "host selector or token [data-testid=\"value-control\"]"
+    "host selector or token [data-testid=\"value-control\"]",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": [
     "host member graph.extra",
@@ -2135,22 +2353,18 @@
     "host member this.app?.graph",
     "typed host member ComfyApplication.graph"
   ],
-  "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts": [
-    "host member node.pos",
-    "host member node.size",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
-  ],
   "frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.ts": [
     "DOM lookup '[data-capture-wheel]'",
     "DOM lookup '[data-testid=\"widget-select-default-trigger\"]'",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]"
   ],
   "frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.ts": [
-    "host selector or token --comfy-input-bg",
     "host selector or token .lg-node-header",
     "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke"
   ],
   "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts": [
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
@@ -2164,11 +2378,19 @@
     "host selector or token .p-splitterpanel"
   ],
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts": [
-    "DOM lookup 'sc-relation-styles'",
-    "host selector or token --comfy-input-bg",
-    "host selector or token --comfy-menu-bg",
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --component-node-widget-background-highlighted",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --font-inter",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --muted-foreground",
+    "native CSS consumer --primary-background",
+    "native CSS consumer --radius-lg",
+    "native CSS consumer --radius-md",
+    "native CSS consumer --text-xs"
   ],
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
     "host member appRef.graphToPrompt",
@@ -2196,15 +2418,13 @@
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": [
     "DOM lookup '[data-testid=\"node-widget\"]'",
     "DOM lookup '[role=\"dialog\"][aria-modal=\"true\"]'",
-    "host member app.extensionManager",
-    "host member app?.extensionManager",
     "host member graph.id",
     "host selector or token [data-testid=\"node-widget\"]",
-    "typed host member ComfyApplication.extensionManager",
     "typed host member ComfyGraph.id"
   ],
   "frontend/comfyui/ui/search/presentation/FinderStyles.ts": [
-    "DOM lookup 'sc-masonry-finder-styles'"
+    "CSS custom property --mod-textfield-background-color",
+    "CSS custom property --mod-textfield-border-width"
   ],
   "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
     "module, endpoint or setting /scripts/api.js"
@@ -2212,14 +2432,10 @@
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
     "DOM lookup '[data-testid=\"settings-dialog\"] [data-nav-id]'",
     "DOM lookup '[data-testid=\"settings-dialog\"]'",
-    "host member app.extensionManager",
     "host selector or token [data-testid=\"settings-dialog\"]",
     "module, endpoint or setting Comfy.Execution.PreviewMethod",
     "module, endpoint or setting Comfy.Keybinding.NewBindings",
     "module, endpoint or setting Comfy.ShowSettingsDialog"
-  ],
-  "frontend/comfyui/ui/settings/workspace/ComfySettingStore.ts": [
-    "host member this.app.extensionManager"
   ],
   "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts": [
     "DOM lookup '[data-nav-id]'",
@@ -2235,12 +2451,15 @@
     "DOM lookup 'button,input,select'"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsLooks.ts": [
-    "host selector or token --comfy-input-bg",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --border-color",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-primary-color"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts": [
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --interface-stroke"
   ],
   "frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.ts": [
     "dynamic member run_id",
@@ -2259,8 +2478,7 @@
     "host member canvas.emitBeforeChange",
     "host member canvas[afterName]",
     "host member canvas[beforeName]",
-    "host member this.app.canvas",
-    "host member this.app.extensionManager"
+    "host member this.app.canvas"
   ],
   "frontend/comfyui/ui/surface/ComfyCanvasViewStateAdapter.ts": [
     "host adapter member canvas.ds"
@@ -2321,7 +2539,6 @@
     "host adapter member canvas.convertCanvasToOffset",
     "host adapter member canvas.ds",
     "host adapter member canvas.setDirty",
-    "host member card.node.pos",
     "host member options.canvas.canvas",
     "host member options.canvas.canvas.addEventListener",
     "host member options.canvas.canvas.ownerDocument",
@@ -2329,8 +2546,7 @@
     "host member this.#canvas.canvas.releasePointerCapture",
     "host member this.#canvas.canvas.removeEventListener",
     "host member this.#canvas.canvas.setPointerCapture",
-    "host member this.#canvas.canvas.style",
-    "typed host member ComfyNode.pos"
+    "host member this.#canvas.canvas.style"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": [
     "dynamic member drawTitleBox",
@@ -2342,9 +2558,7 @@
     "host member canvas.height",
     "host member canvas.remove",
     "host member canvas.style",
-    "host member canvas.width",
-    "host member node.size",
-    "typed host member ComfyNode.size"
+    "host member canvas.width"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts": [
     "dynamic member bgcolor",
@@ -2358,14 +2572,15 @@
     "host member canvas.setPointerCapture",
     "host member canvas.style",
     "host member node.getWidgetOnPos",
-    "host member node.pos",
-    "host member node.size",
-    "typed host member ComfyNode.getWidgetOnPos",
-    "typed host member ComfyNode.pos",
-    "typed host member ComfyNode.size"
+    "typed host member ComfyNode.getWidgetOnPos"
+  ],
+  "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": [
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts": [
-    "host member app.extensionManager",
     "module, endpoint or setting Comfy.RightSidePanel.IsOpen"
   ],
   "frontend/comfyui/ui/surface/ComfyRendererPresenceObserver.ts": [
@@ -2378,12 +2593,15 @@
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
     "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'])\\.\\/([^\"'`]+)\\2/g",
-    "bundle discovery /([A-Za-z_$][\\w$]*)=[A-Za-z_$][\\w$]*\\(\\{__name:[`'\"]LGraphNode[`'\"]/",
     "bundle discovery /\\/vendor-primevue-[^/?]+\\.js(?:\\?.*)?$/",
     "bundle discovery /\\/vendor-vue-core-[^/?]+\\.js(?:\\?.*)?$/",
-    "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g"
+    "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g",
+    "native component consumer AutoComplete",
+    "native component consumer LGraphNode",
+    "native component consumer Select"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": [
+    "CSS custom property --sugarcube-boundary-position",
     "DOM lookup \".lg-node\"",
     "DOM lookup '.lg-slot'",
     "DOM lookup '.lg-slot--input'",
@@ -2395,20 +2613,20 @@
     "host member node.properties",
     "host member this.#node.inputs",
     "host member this.#node.inputs?.[index]?.type",
-    "host member this.#node.pos",
     "host selector or token .lg-slot",
     "host selector or token .lg-slot--input",
     "host selector or token .lg-slot--output",
     "typed host member ComfyInput.type",
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.outputs",
-    "typed host member ComfyNode.pos",
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": [
     "DOM lookup \":scope > [data-testid=\\\"node-inner-wrapper\\\"]\"",
     "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]"
+    "DOM selector declaration :scope > [data-testid=\"node-inner-wrapper\"]",
+    "host selector or token [data-testid=\"node-inner-wrapper\"]",
+    "native CSS consumer --component-node-background"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts": [
     "DOM lookup \".lg-node\"",
@@ -2428,7 +2646,11 @@
     "host selector or token .lg-slot",
     "host selector or token [data-node-id]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "native component consumer LivePreview",
+    "native component consumer NodeBadges",
+    "native component consumer NodeContent",
+    "native component consumer NodeWidgets"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeResizeHost.ts": [
     "DOM lookup '[data-sugarcube-edge-resize]'"
@@ -2447,6 +2669,12 @@
     "host member nodeData.widgets",
     "host selector or token [data-testid=\"subgraph-enter-button\"]",
     "host selector or token [data-testid^=\"node-body-\"]",
+    "native component consumer NodeBadge",
+    "native component consumer NodeBadges",
+    "native component consumer NodeFooter",
+    "native component consumer NodeHeader",
+    "native component consumer NodeSlots",
+    "native component consumer NodeWidgets",
     "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.showAdvanced"
   ],
@@ -2458,7 +2686,8 @@
     "host member app?._context",
     "host private member ssContent",
     "host private member ssFallback",
-    "host private member subTree"
+    "host private member subTree",
+    "native component consumer LGraphNode"
   ],
   "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
     "host member this.canvas.content",
@@ -2468,8 +2697,7 @@
     "host member this.canvas.setup"
   ],
   "frontend/comfyui/ui/surface/CubeAddIcon.ts": [
-    "DOM lookup \"sugarcubes-cube-add-icon-styles\"",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts": [
     "host member boundary.link",
@@ -2501,6 +2729,7 @@
   ],
   "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
     "DOM lookup \"#graph-canvas-container > #graph-canvas\"",
+    "DOM selector declaration #graph-canvas-container > #graph-canvas",
     "host selector or token #graph-canvas",
     "host selector or token #graph-canvas-container"
   ],
@@ -2513,17 +2742,16 @@
     "host member graph.id"
   ],
   "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts": [
-    "DOM lookup \"sugarcubes-cube-activation-styles\"",
-    "host selector or token --p-primary-active-color",
-    "host selector or token --p-primary-color",
-    "host selector or token --p-primary-contrast-color",
-    "host selector or token --p-text-color",
-    "host selector or token --p-text-muted-color",
-    "host selector or token --p-toggleswitch-checked-hover-background",
     "host selector or token .p-toggleswitch",
     "host selector or token .p-toggleswitch-handle",
     "host selector or token .p-toggleswitch-input",
-    "host selector or token .p-toggleswitch-slider"
+    "host selector or token .p-toggleswitch-slider",
+    "native CSS consumer --p-primary-active-color",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --p-primary-contrast-color",
+    "native CSS consumer --p-text-color",
+    "native CSS consumer --p-text-muted-color",
+    "native CSS consumer --p-toggleswitch-checked-hover-background"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
     "host member node.graph",
@@ -2542,9 +2770,7 @@
     "typed host member ComfyGraph.extra"
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts": [
-    "dynamic member constructor",
-    "host member node.size",
-    "typed host member ComfyNode.size"
+    "dynamic member constructor"
   ],
   "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": [
     "dynamic member label",
@@ -2617,12 +2843,10 @@
     "typed host member ComfyNode.showAdvanced"
   ],
   "frontend/comfyui/ui/surface/CubeModelPillAppearance.ts": [
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-content-background",
-    "host selector or token --p-primary-color"
-  ],
-  "frontend/comfyui/ui/surface/CubeModelPillDomRenderer.ts": [
-    "DOM lookup \"sugarcubes-model-pill-styles\""
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --p-content-background",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --primary-color"
   ],
   "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts": [
     "dynamic member bgcolor",
@@ -2642,27 +2866,8 @@
   "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts": [
     "DOM lookup 'textarea:not([data-sp-owned])'"
   ],
-  "frontend/comfyui/ui/surface/CubeSurfaceDomLayout.ts": [
-    "host member card.node.size",
-    "typed host member ComfyNode.size"
-  ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
-    "DOM lookup \"sugarcubes-cube-surface-styles\"",
-    "host selector or token --comfy-menu-bg",
-    "host selector or token --p-border-radius-md",
-    "host selector or token --p-border-radius-sm",
-    "host selector or token --p-content-background",
-    "host selector or token --p-content-hover-background",
-    "host selector or token --p-inputtext-background",
-    "host selector or token --p-inputtext-border-color",
-    "host selector or token --p-inputtext-color",
-    "host selector or token --p-orange-400",
-    "host selector or token --p-primary-color",
-    "host selector or token --p-primary-contrast-color",
-    "host selector or token --p-red-300",
-    "host selector or token --p-red-400",
-    "host selector or token --p-text-color",
-    "host selector or token --p-text-muted-color",
+    "CSS custom property --sugarcube-boundary-position",
     "host selector or token .lg-node-slots",
     "host selector or token .lg-node-widget",
     "host selector or token .lg-slot",
@@ -2671,7 +2876,31 @@
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
     "host selector or token [data-testid=\"subgraph-enter-button\"]",
-    "host selector or token [data-testid^=\"node-inner-wrapper\"]"
+    "host selector or token [data-testid^=\"node-inner-wrapper\"]",
+    "native CSS consumer --bg-color",
+    "native CSS consumer --border-color",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --component-node-background",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --min-node-width",
+    "native CSS consumer --node-height",
+    "native CSS consumer --node-width",
+    "native CSS consumer --p-border-radius-md",
+    "native CSS consumer --p-border-radius-sm",
+    "native CSS consumer --p-content-background",
+    "native CSS consumer --p-content-hover-background",
+    "native CSS consumer --p-inputtext-background",
+    "native CSS consumer --p-inputtext-border-color",
+    "native CSS consumer --p-inputtext-color",
+    "native CSS consumer --p-orange-400",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --p-primary-contrast-color",
+    "native CSS consumer --p-red-300",
+    "native CSS consumer --p-red-400",
+    "native CSS consumer --p-text-color",
+    "native CSS consumer --p-text-muted-color",
+    "native CSS consumer --shadow-lg",
+    "native CSS consumer --shadow-xl"
   ],
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": [
     "host member node.graph",
@@ -2680,6 +2909,7 @@
     "host member node.showAdvanced",
     "host member widget.advanced",
     "host member widget.options",
+    "host widget flag advanced",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyNode.graph",
@@ -2727,7 +2957,9 @@
     "DOM lookup \".lg-node\"",
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[role=\"combobox\"][aria-label], [aria-label]'",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native component consumer NodeWidgets",
+    "native component consumer WidgetToggle"
   ],
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
     "host member field.widget.type",
@@ -2739,6 +2971,8 @@
     "host member this.node.addCustomWidget",
     "host member widget.label",
     "host member widget.serialize",
+    "host widget flag disabled",
+    "host widget flag hidden",
     "typed host member ComfyNode.addCustomWidget",
     "typed host member ComfyWidget.disabled",
     "typed host member ComfyWidget.hidden",
@@ -2749,7 +2983,6 @@
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": [
-    "DOM lookup 'sc-native-media-presentation'",
     "DOM lookup `[${attribute}=\"replaced\"]`",
     "host selector or token .lg-node-content"
   ],
@@ -2831,11 +3064,6 @@
     "typed host member ComfyApplication.graph",
     "typed host member ComfyCanvas.graph"
   ],
-  "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts": [
-    "host member a.pos",
-    "host member b.pos",
-    "typed host member ComfyNode.pos"
-  ],
   "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": [
     "DOM lookup 'button'"
   ],
@@ -2845,37 +3073,68 @@
     "host member canvas.setDirty"
   ],
   "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
+    "CSS custom property --colorCompoundBrandBackgroundHover",
+    "CSS custom property --colorCompoundBrandBackgroundPressed",
+    "CSS custom property --colorNeutralForegroundInverted",
+    "CSS custom property --mod-checkbox-checkmark-color",
+    "CSS custom property --mod-checkbox-emphasized-color-default",
+    "CSS custom property --mod-checkbox-emphasized-color-down",
+    "CSS custom property --mod-checkbox-emphasized-color-focus",
+    "CSS custom property --mod-checkbox-emphasized-color-hover",
+    "CSS custom property --mod-slider-handle-border-color",
+    "CSS custom property --mod-slider-handle-border-color-down",
+    "CSS custom property --mod-slider-handle-border-color-hover",
+    "CSS custom property --mod-slider-handle-border-color-key-focus",
+    "CSS custom property --mod-slider-track-fill-color",
+    "CSS custom property --mod-switch-handle-background-color-selected-default",
+    "CSS custom property --mod-switch-handle-background-color-selected-down",
+    "CSS custom property --mod-switch-handle-background-color-selected-focus",
+    "CSS custom property --mod-switch-handle-background-color-selected-hover",
+    "CSS custom property --spectrum-accent-color-1000",
+    "CSS custom property --spectrum-accent-color-1100",
+    "CSS custom property --spectrum-accent-color-700",
+    "CSS custom property --spectrum-accent-color-800",
+    "CSS custom property --spectrum-accent-color-900",
+    "CSS custom property --spectrum-focus-indicator-color",
+    "CSS custom property --spectrum-switch-background-color-emphasized-selected-down",
     "host selector or token #graph-canvas-container",
-    "host selector or token --p-button-primary-active-background",
-    "host selector or token --p-button-primary-active-border-color",
-    "host selector or token --p-button-primary-active-color",
-    "host selector or token --p-button-primary-background",
-    "host selector or token --p-button-primary-border-color",
-    "host selector or token --p-button-primary-color",
-    "host selector or token --p-button-primary-hover-background",
-    "host selector or token --p-button-primary-hover-border-color",
-    "host selector or token --p-button-primary-hover-color",
-    "host selector or token --p-checkbox-checked-background",
-    "host selector or token --p-checkbox-checked-border-color",
-    "host selector or token --p-checkbox-checked-hover-background",
-    "host selector or token --p-checkbox-checked-hover-border-color",
-    "host selector or token --p-checkbox-icon-checked-color",
-    "host selector or token --p-inputtext-focus-border-color",
-    "host selector or token --p-primary-active-color",
-    "host selector or token --p-primary-color",
-    "host selector or token --p-primary-contrast-color",
-    "host selector or token --p-primary-hover-color",
-    "host selector or token --p-radiobutton-checked-background",
-    "host selector or token --p-radiobutton-checked-border-color",
-    "host selector or token --p-select-focus-border-color",
-    "host selector or token --p-slider-range-background",
-    "host selector or token --p-toggleswitch-checked-background",
-    "host selector or token --p-toggleswitch-checked-hover-background",
     "host selector or token .p-checkbox-box",
     "host selector or token .p-checkbox-checked",
     "host selector or token .p-disabled",
     "host selector or token .p-toggleswitch-checked",
-    "host selector or token .p-toggleswitch-slider"
+    "host selector or token .p-toggleswitch-slider",
+    "native CSS consumer --component-node-widget-advanced",
+    "native CSS consumer --component-node-widget-background-highlighted",
+    "native CSS consumer --node-component-outline",
+    "native CSS consumer --p-button-primary-active-background",
+    "native CSS consumer --p-button-primary-active-border-color",
+    "native CSS consumer --p-button-primary-active-color",
+    "native CSS consumer --p-button-primary-background",
+    "native CSS consumer --p-button-primary-border-color",
+    "native CSS consumer --p-button-primary-color",
+    "native CSS consumer --p-button-primary-hover-background",
+    "native CSS consumer --p-button-primary-hover-border-color",
+    "native CSS consumer --p-button-primary-hover-color",
+    "native CSS consumer --p-checkbox-checked-background",
+    "native CSS consumer --p-checkbox-checked-border-color",
+    "native CSS consumer --p-checkbox-checked-hover-background",
+    "native CSS consumer --p-checkbox-checked-hover-border-color",
+    "native CSS consumer --p-checkbox-icon-checked-color",
+    "native CSS consumer --p-inputtext-focus-border-color",
+    "native CSS consumer --p-primary-active-color",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --p-primary-contrast-color",
+    "native CSS consumer --p-primary-hover-color",
+    "native CSS consumer --p-radiobutton-checked-background",
+    "native CSS consumer --p-radiobutton-checked-border-color",
+    "native CSS consumer --p-select-focus-border-color",
+    "native CSS consumer --p-slider-range-background",
+    "native CSS consumer --p-toggleswitch-checked-background",
+    "native CSS consumer --p-toggleswitch-checked-hover-background",
+    "native CSS consumer --primary-background",
+    "native CSS consumer --primary-background-hover",
+    "native CSS consumer --primary-color",
+    "native CSS consumer --primary-foreground"
   ],
   "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -2897,7 +3156,10 @@
     "host selector or token .p-inputnumber-decrement-button",
     "host selector or token .p-inputnumber-increment-button",
     "host selector or token [data-testid=\"decrement\"]",
-    "host selector or token [data-testid=\"increment\"]"
+    "host selector or token [data-testid=\"increment\"]",
+    "native component consumer InputNumber",
+    "native component consumer ScrubableNumberInput",
+    "native component consumer WidgetInputNumberSlider"
   ],
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": [
     "host member app.graph",
@@ -2907,11 +3169,23 @@
   "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts": [
     "DOM lookup ':focus-within'"
   ],
+  "frontend/comfyui/ui/surface/appearance/FluentAppearanceStyles.ts": [
+    "CSS custom property --background-color"
+  ],
+  "frontend/comfyui/ui/surface/appearance/FluentSliderThumb.ts": [
+    "CSS custom property --rail-color",
+    "CSS custom property --thumb-size"
+  ],
   "frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts": [
+    "CSS custom property --block-size",
     "DOM lookup 'body'"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native CSS consumer --node-stroke-error"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpNumericStyles.ts": [
+    "native component consumer WidgetInputNumber"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts": [
     "DOM lookup 'button'",
@@ -2925,25 +3199,43 @@
     "DOM lookup ':scope > [data-sc-style-advanced-row]'"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts": [
-    "host selector or token --p-inputtext-background",
-    "host selector or token --p-inputtext-border-color",
-    "host selector or token --p-inputtext-color",
-    "host selector or token --p-inputtext-focus-border-color",
-    "host selector or token --p-select-background",
-    "host selector or token --p-select-border-color",
-    "host selector or token --p-select-color",
-    "host selector or token --p-toggleswitch-checked-background",
-    "host selector or token --p-toggleswitch-checked-hover-background",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "native CSS consumer --component-node-background",
+    "native CSS consumer --component-node-foreground",
+    "native CSS consumer --component-node-widget-background",
+    "native CSS consumer --component-node-widget-background-disabled",
+    "native CSS consumer --component-node-widget-background-highlighted",
+    "native CSS consumer --component-node-widget-background-hovered",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --node-component-border",
+    "native CSS consumer --node-component-header",
+    "native CSS consumer --node-component-header-surface",
+    "native CSS consumer --node-component-outline",
+    "native CSS consumer --node-component-slot-text",
+    "native CSS consumer --node-component-surface",
+    "native CSS consumer --node-component-surface-hovered",
+    "native CSS consumer --node-component-widget-input",
+    "native CSS consumer --node-component-widget-input-surface",
+    "native CSS consumer --node-stroke",
+    "native CSS consumer --p-inputtext-background",
+    "native CSS consumer --p-inputtext-border-color",
+    "native CSS consumer --p-inputtext-color",
+    "native CSS consumer --p-inputtext-focus-border-color",
+    "native CSS consumer --p-select-background",
+    "native CSS consumer --p-select-border-color",
+    "native CSS consumer --p-select-color",
+    "native CSS consumer --p-toggleswitch-checked-background",
+    "native CSS consumer --p-toggleswitch-checked-hover-background"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": [
     "DOM lookup ':scope > button'",
     "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[role=\"group\"]'",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts": [
     "DOM lookup \".lg-node\"",
@@ -2963,7 +3255,18 @@
     "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "native component consumer NodeFooter",
+    "native component consumer NodeHeader",
+    "native component consumer NodeSlots",
+    "native component consumer NodeWidgets",
+    "native component consumer WidgetDOM",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetLayoutField",
+    "native component consumer WidgetLegacy",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetTextarea"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts": [
     "DOM lookup \".lg-node[data-node-id]\""
@@ -2977,16 +3280,21 @@
   ],
   "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": [
     "DOM lookup \"[role=\\\"combobox\\\"]\"",
-    "DOM lookup id"
+    "DOM lookup id",
+    "DOM selector declaration [role=\"combobox\"]"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts": [
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.ts": [
-    "native component WidgetInputNumber",
-    "native component WidgetInputNumberInput",
-    "native component WidgetInputNumberSlider",
-    "native component WidgetInputText",
-    "native component WidgetSelect",
-    "native component WidgetTextarea",
-    "native component WidgetToggleSwitch"
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputNumberInput",
+    "native component consumer WidgetInputNumberSlider",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetTextarea",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": [
     "DOM lookup '[data-capture-wheel]'",
@@ -2999,7 +3307,15 @@
   "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts": [
     "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "native CSS consumer --tw-ring-color",
+    "native CSS consumer --tw-ring-shadow",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetSelect"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeNumericStyles.ts": [
+    "native CSS consumer --border-radius",
+    "native component consumer WidgetInputNumber"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -3009,10 +3325,15 @@
     "DOM lookup 'input[type=\"radio\"][value=\"randomize\"]'",
     "DOM lookup 'label[for=\"fixed\"]'",
     "DOM lookup `input[type=\"radio\"][value=\"${pending.control.readMode()}\"]`",
-    "host selector or token [data-testid=\"value-control\"]"
+    "host selector or token [data-testid=\"value-control\"]",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputNumberInput",
+    "native component consumer WidgetInputNumberSlider"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeSeedStyles.ts": [
-    "host selector or token [data-testid=\"value-control\"]"
+    "host selector or token [data-testid=\"value-control\"]",
+    "native CSS consumer --fg-color",
+    "native component consumer WidgetInputNumber"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeTabGroup.ts": [
     "DOM lookup '[role=\"tab\"]'",
@@ -3028,15 +3349,18 @@
     "DOM lookup 'input[type=\"checkbox\"]:not([data-sc-boolean-checkbox]), input[role=\"switch\"]'",
     "DOM lookup 'label'",
     "host selector or token [data-pc-name=\"toggleswitch\"]",
-    "host selector or token [data-testid=\"slot-connection-dot\"]"
+    "host selector or token [data-testid=\"slot-connection-dot\"]",
+    "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts": [
-    "DOM lookup 'sugarcubes-node-card-appearance'",
-    "host selector or token --comfy-input-bg",
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "host selector or token [data-testid^=\"node-body-\"]",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --node-component-header-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
     "host selector or token [data-testid=\"node-inner-wrapper\"]",
@@ -3044,6 +3368,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": [
     "DOM lookup \"[data-pd-tooltip]\"",
+    "DOM selector declaration [data-pd-tooltip]",
     "host selector or token .p-tooltip"
   ],
   "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts": [
@@ -3051,23 +3376,30 @@
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": [
     "DOM lookup '.light-theme'",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts": [
-    "DOM lookup 'sugarcubes-owned-control-appearance'",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]"
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native CSS consumer --fg-color",
+    "native component consumer WidgetInputNumber"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.ts": [
-    "DOM lookup \"sugarcubes-owned-numeric-controls\"",
-    "host selector or token --comfy-input-bg",
-    "host selector or token --p-primary-color"
+    "native CSS consumer --border-color",
+    "native CSS consumer --comfy-input-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --input-text",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --ring"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"advanced-inputs-button\"]"
+    "host selector or token [data-testid=\"advanced-inputs-button\"]",
+    "native CSS consumer --workflow-tabs-height",
+    "native component consumer WidgetInputNumber"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts": [
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
-    "host selector or token [data-testid=\"node-collapse-button\"]"
+    "host selector or token [data-testid=\"node-collapse-button\"]",
+    "native CSS consumer --color-bypass"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": [
     "host selector or token [data-testid=\"widget-select-default-viewport\"]"
@@ -3076,6 +3408,40 @@
     "host selector or token #graph-canvas-container",
     "host selector or token .p-splitter"
   ],
+  "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": [
+    "CSS custom property --spectrum-gray-100",
+    "CSS custom property --spectrum-gray-1000",
+    "CSS custom property --spectrum-gray-200",
+    "CSS custom property --spectrum-gray-25",
+    "CSS custom property --spectrum-gray-300",
+    "CSS custom property --spectrum-gray-400",
+    "CSS custom property --spectrum-gray-50",
+    "CSS custom property --spectrum-gray-500",
+    "CSS custom property --spectrum-gray-600",
+    "CSS custom property --spectrum-gray-700",
+    "CSS custom property --spectrum-gray-75",
+    "CSS custom property --spectrum-gray-800",
+    "CSS custom property --spectrum-gray-900",
+    "CSS custom property --system-button-background-color-default",
+    "CSS custom property --system-button-background-color-down",
+    "CSS custom property --system-button-background-color-hover",
+    "CSS custom property --system-card-border-color",
+    "CSS custom property --system-menu-item-background-color-down",
+    "CSS custom property --system-menu-item-background-color-hover",
+    "CSS custom property --system-menu-item-background-color-key-focus",
+    "CSS custom property --system-textfield-background-color",
+    "CSS custom property --system-textfield-border-color",
+    "CSS custom property --system-textfield-border-color-hover",
+    "CSS custom property --uxp-host-background-color",
+    "CSS custom property --uxp-host-border-color",
+    "CSS custom property --uxp-host-text-button-text-color",
+    "CSS custom property --uxp-host-text-color",
+    "CSS custom property --uxp-host-text-color-secondary",
+    "CSS custom property --uxp-host-toggle-border-color",
+    "CSS custom property --uxp-host-toggle-selected-background-color",
+    "CSS custom property --uxp-host-toggle-text-color",
+    "CSS custom property --uxp-host-widget-hover-background-color"
+  ],
   "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": [
     "host selector or token .p-tooltip",
     "host selector or token .p-tooltip-arrow"
@@ -3083,11 +3449,58 @@
   "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": [
     "host selector or token .p-scrollpanel-bar"
   ],
+  "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts": [
+    "CSS custom property --spectrum-corner-radius-large-default",
+    "CSS custom property --system-card-border-color"
+  ],
   "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": [
+    "CSS custom property --highcontrast-tabs-selection-indicator-color",
+    "CSS custom property --mod-switch-control-height",
+    "CSS custom property --mod-switch-control-label-spacing",
+    "CSS custom property --mod-switch-control-width",
+    "CSS custom property --mod-switch-height",
+    "CSS custom property --mod-switch-spacing-top-to-control",
+    "CSS custom property --mod-switch-spacing-top-to-label",
     "DOM lookup '[hidden]'"
   ],
+  "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts": [
+    "CSS custom property --spectrum-blue-1000",
+    "CSS custom property --spectrum-blue-1100",
+    "CSS custom property --spectrum-blue-900",
+    "CSS custom property --spectrum-border-width-200",
+    "CSS custom property --spectrum-corner-radius-100",
+    "CSS custom property --spectrum-focus-indicator-gap",
+    "CSS custom property --spectrum-focus-indicator-thickness",
+    "CSS custom property --spectrum-font-size-100",
+    "CSS custom property --spectrum-gray-100",
+    "CSS custom property --spectrum-gray-200",
+    "CSS custom property --spectrum-gray-300",
+    "CSS custom property --spectrum-gray-400",
+    "CSS custom property --spectrum-gray-50",
+    "CSS custom property --spectrum-gray-500",
+    "CSS custom property --spectrum-gray-600",
+    "CSS custom property --spectrum-gray-700",
+    "CSS custom property --spectrum-gray-75",
+    "CSS custom property --spectrum-gray-800",
+    "CSS custom property --spectrum-gray-900",
+    "CSS custom property --spectrum-line-height-100",
+    "CSS custom property --spectrum-red-900",
+    "CSS custom property --spectrum-sans-font-family-stack",
+    "CSS custom property --system-button-background-color-default",
+    "CSS custom property --system-button-background-color-down",
+    "CSS custom property --system-button-background-color-hover",
+    "CSS custom property --system-textfield-background-color",
+    "CSS custom property --system-textfield-border-color",
+    "CSS custom property --system-textfield-border-color-focus",
+    "CSS custom property --system-textfield-border-color-hover",
+    "CSS custom property --system-textfield-border-width",
+    "CSS custom property --system-textfield-corner-radius"
+  ],
   "frontend/comfyui/ui/surface/appearance/ThemeService.ts": [
-    "DOM lookup 'sugarcubes-theme-providers'"
+    "CSS custom property --mod-tabs-font-size",
+    "CSS custom property --mod-tabs-height",
+    "CSS custom property --mod-tabs-item-height",
+    "CSS custom property --mod-tabs-item-horizontal-spacing"
   ],
   "frontend/comfyui/ui/surface/frame/AppOrbRenderer.ts": [
     "host member canvas.getContext",
@@ -3111,10 +3524,8 @@
     "host adapter member app.loadGraphData",
     "host adapter member app.rootGraph",
     "host adapter member workflow.$subscribe",
-    "host adapter member workflow.activeWorkflow",
     "host adapter member workflow.openWorkflows",
-    "host adapter member workflow.reorderWorkflows",
-    "host member app.extensionManager"
+    "host adapter member workflow.reorderWorkflows"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": [
     "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
@@ -3122,7 +3533,6 @@
     "DOM lookup '.queue-button-group'",
     "DOM lookup 'button'",
     "host member app.api",
-    "host member app.extensionManager",
     "module, endpoint or setting Comfy.QueuePrompt"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
@@ -3146,11 +3556,14 @@
   ],
   "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": [
     "DOM lookup '.side-bar-button-label'",
-    "DOM lookup '[class*=\"-tab-button\"]'",
-    "host member this.app.extensionManager"
+    "DOM lookup '[class*=\"-tab-button\"]'"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts": [
-    "DOM lookup '[role=\"menu\"]'"
+    "DOM lookup '[role=\"menu\"]'",
+    "native component consumer ContextMenuContent",
+    "native component consumer ContextMenuRoot",
+    "native component consumer WorkflowActionsList",
+    "native component consumer WorkflowTab"
   ],
   "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts": [
     "host selector or token #graph-canvas",
@@ -3169,7 +3582,6 @@
   ],
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
-    "host member app.extensionManager",
     "host member app.ui",
     "host member canvas.canvas",
     "host member canvas.graph",
@@ -3182,7 +3594,7 @@
     "DOM lookup '.p-toolbar-start > .ml-auto'",
     "DOM lookup '.p-toolbar-start'",
     "DOM lookup '.side-bar-panel'",
-    "host member this.app.extensionManager",
+    "DOM selector declaration [data-testid=\"job-history-sidebar\"]",
     "host selector or token .p-toolbar-start",
     "host selector or token [data-testid=\"job-history-sidebar\"]"
   ],
@@ -3190,6 +3602,7 @@
     "DOM lookup \"[data-testid=\\\"job-assets-list\\\"] .h-12 > div\"",
     "DOM lookup '.flex-col > div'",
     "DOM lookup '[data-job-id]'",
+    "DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div",
     "host member this.options.app.api",
     "host selector or token [data-testid=\"job-assets-list\"]",
     "module, endpoint or setting /history/",
@@ -3200,14 +3613,14 @@
     "host selector or token [data-testid=\"queue-progress-overlay\"]"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts": [
-    "host member app.api",
-    "host member app.extensionManager"
+    "host member app.api"
   ],
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": [
-    "host selector or token --comfy-menu-bg",
     "host selector or token .graph-canvas",
     "host selector or token .litegraph",
-    "host selector or token [data-pc-name=\"buttongroup\"]"
+    "host selector or token [data-pc-name=\"buttongroup\"]",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --interface-stroke"
   ],
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
     "host selector or token .graph-canvas"
@@ -3215,7 +3628,8 @@
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
     "DOM lookup \".side-bar-panel\"",
     "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
-    "DOM lookup \"sugarcubes-sidebar-close-styles\""
+    "DOM selector declaration .side-bar-panel",
+    "native CSS consumer --fg-color"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
     "DOM lookup '.workflow-tabs-container .workflow-tabs-container'",
@@ -3236,7 +3650,8 @@
     "host selector or token [data-testid=\"linear-progress-overall\"]",
     "host selector or token [data-testid=\"queue-inline-progress\"]",
     "host selector or token [data-testid=\"queue-notification-banner\"]",
-    "host selector or token [data-testid=\"queue-progress-overlay\"]"
+    "host selector or token [data-testid=\"queue-progress-overlay\"]",
+    "native CSS consumer --workflow-tabs-height"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts": [
     "module, endpoint or setting Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu",
@@ -3247,16 +3662,17 @@
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
     "DOM lookup \"[class~=\\\"icon-[comfy--extensions-blocks]\\\"]\"",
-    "DOM lookup 'button'"
+    "DOM lookup 'button'",
+    "DOM selector declaration [class~=\"icon-[comfy--extensions-blocks]\"]"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
-    "host selector or token --comfy-menu-bg",
     "host selector or token .p-panel-content",
     "host selector or token .p-splitter",
-    "host selector or token .p-splitterpanel"
+    "host selector or token .p-splitterpanel",
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabStyles.ts": [
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": [
     "DOM lookup this.element.activeid"
@@ -3267,7 +3683,6 @@
     "host member graph.add",
     "host member litegraph.createNode",
     "host member this.app.canvas",
-    "host member this.app.extensionManager",
     "host member this.app.graph",
     "module, endpoint or setting /history",
     "module, endpoint or setting /queue",
@@ -3286,11 +3701,9 @@
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [
     "DOM lookup \"button[data-sc-generation-queue]\"",
+    "DOM selector declaration button[data-sc-generation-queue]",
     "host member graph.getNodeById",
     "host member this.options.app.graph"
-  ],
-  "frontend/comfyui/ui/surface/frame/queue/GenerationQueueDialogs.ts": [
-    "DOM lookup \"sc-generation-queue-asset-styles\""
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": [
     "host member this.host.app.loadGraphData"
@@ -3372,25 +3785,37 @@
     "DOM lookup \".actionbar-container, [data-testid=\\\"properties-panel\\\"]\"",
     "DOM lookup \"i[class~=\\\"icon-[lucide--panel-right]\\\"], i[class~=\\\"icon-[lucide--panel-left]\\\"]\"",
     "DOM lookup 'button'",
+    "DOM selector declaration .actionbar-container, [data-testid=\"properties-panel\"]",
+    "DOM selector declaration i[class~=\"icon-[lucide--panel-right]\"], i[class~=\"icon-[lucide--panel-left]\"]",
     "host selector or token [data-testid=\"properties-panel\"]"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": [
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
     "DOM lookup \"[aria-label=\\\"Canvas Toolbar\\\"], .minimap-main-container\"",
     "DOM lookup \"[data-testid=\\\"selection-toolbox\\\"]\"",
     "DOM lookup '#graph-canvas-container'",
-    "DOM lookup 'sugarcubes-workflow-masonry-styles'",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"graph\"]`",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"graph-chrome\"]`",
     "DOM lookup `[${MASONRY_HIDES_ATTRIBUTE}=\"mounted\"]`",
     "DOM lookup `[${MASONRY_STILLS_ATTRIBUTE}]`",
+    "DOM selector declaration [data-testid=\"selection-toolbox\"]",
     "host selector or token #graph-canvas-container",
-    "host selector or token --comfy-menu-bg",
     "host selector or token .graph-canvas",
     "host selector or token .lg-node-content",
-    "host selector or token [data-testid=\"selection-toolbox\"]"
+    "host selector or token [data-testid=\"selection-toolbox\"]",
+    "native CSS consumer --base-foreground",
+    "native CSS consumer --border-color",
+    "native CSS consumer --border-subtle",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --primary-background",
+    "native CSS consumer --ring",
+    "native CSS consumer --secondary-background",
+    "native CSS consumer --secondary-background-hover",
+    "native CSS consumer --secondary-foreground"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
@@ -3413,8 +3838,13 @@
     "host selector or token [data-testid=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
-    "DOM lookup 'sugarcubes-cube-stack-styles'",
-    "host selector or token --comfy-menu-bg"
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --descrip-text",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --interface-stroke",
+    "native CSS consumer --primary-color",
+    "native CSS consumer --secondary-background",
+    "native CSS consumer --secondary-background-hover"
   ],
   "frontend/comfyui/ui/surface/stack/vue/CubeStackVueRuntime.ts": [
     "host member app.mount",
@@ -3447,17 +3877,14 @@
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts": [
     "host adapter member app.canvas",
     "host adapter member app.rootGraph",
-    "host adapter member workflow.activeWorkflow",
     "host adapter member workflow.openWorkflows",
     "host adapter member workflow.reorderWorkflows",
-    "host member app.extensionManager",
     "host member this.#app.canvas.ds"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMaterialization.ts": [
     "host member this.options.canvas.restore"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts": [
-    "host member app.extensionManager",
     "host member app.ui",
     "module, endpoint or setting Comfy.Workflow.Persist",
     "module, endpoint or setting Comfy.Workflow.Persist.change"
@@ -3473,7 +3900,6 @@
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts": [
     "host member graph.extra",
-    "host member this.app.extensionManager",
     "host member this.app.rootGraph"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": [
@@ -3489,6 +3915,14 @@
   "frontend/sugarprompt/editor/src/canonical-row-edges.ts": [
     "DOM lookup '.cm-line'"
   ],
+  "frontend/sugarprompt/editor/src/completion-space.ts": [
+    "CSS custom property --sp-completion-inner-height",
+    "CSS custom property --sp-completion-outer-height"
+  ],
+  "frontend/sugarprompt/editor/src/completion-theme.ts": [
+    "CSS custom property --sp-completion-inner-height",
+    "CSS custom property --sp-completion-outer-height"
+  ],
   "frontend/sugarprompt/editor/src/completion-tooltip.ts": [
     "DOM lookup '[role=option]'"
   ],
@@ -3497,7 +3931,19 @@
     "DOM lookup 'input,textarea'"
   ],
   "frontend/sugarprompt/editor/src/drawn-selection.ts": [
+    "CSS custom property --sugarprompt-caret-width",
+    "CSS custom property --sugarprompt-selection-background",
     "DOM lookup '.sp-lora-chip'"
+  ],
+  "frontend/sugarprompt/editor/src/editor-theme.ts": [
+    "CSS custom property --sp-scene-fill",
+    "CSS custom property --sugarprompt-content-inset",
+    "CSS custom property --sugarprompt-error-foreground",
+    "CSS custom property --sugarprompt-line-active",
+    "CSS custom property --sugarprompt-line-alternate"
+  ],
+  "frontend/sugarprompt/editor/src/exact-weight-input.ts": [
+    "CSS custom property --sp-weight-cell-padding"
   ],
   "frontend/sugarprompt/editor/src/exact-weight.ts": [
     "DOM lookup \".sp-emphasis-weight, .sp-lora-weight\"",
@@ -3510,6 +3956,14 @@
     "host member canvas.getContext",
     "host member canvas.height",
     "host member canvas.width"
+  ],
+  "frontend/sugarprompt/editor/src/lora-theme.ts": [
+    "CSS custom property --sp-lora-accent",
+    "CSS custom property --sp-lora-height",
+    "CSS custom property --sp-lora-taper",
+    "CSS custom property --sp-weight-cell-padding",
+    "CSS custom property --sugarprompt-error-foreground",
+    "CSS custom property --sugarprompt-lora-surface"
   ],
   "frontend/sugarprompt/editor/src/lora-widget.ts": [
     "DOM lookup '.sp-lora-media'",
@@ -3539,6 +3993,9 @@
     "host member canvas.setAttribute",
     "host member canvas.width"
   ],
+  "frontend/sugarprompt/editor/src/region-draft.ts": [
+    "CSS custom property --sp-region-title-width"
+  ],
   "frontend/sugarprompt/editor/src/region-hover.ts": [
     "DOM lookup '.sp-region-separator'"
   ],
@@ -3546,6 +4003,17 @@
     "DOM lookup '.sp-region-label'",
     "DOM lookup '.sp-region-separator'",
     "DOM lookup `.sp-region-separator[data-region-scope=\"${CSS.escape(target.target.scopeId)}\"][data-region-index=\"${target.target.ordinal}\"]`"
+  ],
+  "frontend/sugarprompt/editor/src/region-projection.ts": [
+    "CSS custom property --sp-region-color",
+    "CSS custom property --sp-region-hover-color"
+  ],
+  "frontend/sugarprompt/editor/src/region-theme.ts": [
+    "CSS custom property --sp-region-color",
+    "CSS custom property --sp-region-hover-color",
+    "CSS custom property --sp-region-rail-width",
+    "CSS custom property --sp-region-rule-width",
+    "CSS custom property --sp-region-title-width"
   ],
   "frontend/sugarprompt/editor/src/reorder-base-context.ts": [
     "DOM lookup '.cm-line'"
@@ -3596,17 +4064,63 @@
     "DOM lookup issue",
     "DOM lookup this.issue"
   ],
+  "frontend/sugarprompt/editor/src/reorder-native-recipe.ts": [
+    "CSS custom property --sp-native-active-fill",
+    "CSS custom property --sp-native-active-outline",
+    "CSS custom property --sp-native-background",
+    "CSS custom property --sp-native-cursor",
+    "CSS custom property --sp-native-hover-background",
+    "CSS custom property --sp-native-outline",
+    "CSS custom property --sp-native-visibility",
+    "CSS custom property --sp-reorder-native-"
+  ],
+  "frontend/sugarprompt/editor/src/reorder-native-targets.ts": [
+    "CSS custom property --sp-reorder-native-"
+  ],
+  "frontend/sugarprompt/editor/src/reorder-paint-style.ts": [
+    "CSS custom property --sp-lora-accent",
+    "CSS custom property --sp-lora-height",
+    "CSS custom property --sp-lora-taper",
+    "CSS custom property --sp-region-color",
+    "CSS custom property --sp-region-hover-color",
+    "CSS custom property --sp-region-rail-width",
+    "CSS custom property --sp-region-rule-width",
+    "CSS custom property --sp-region-title-width",
+    "CSS custom property --sp-weight-cell-padding",
+    "CSS custom property --sugarprompt-content-inset",
+    "CSS custom property --sugarprompt-error-foreground",
+    "CSS custom property --sugarprompt-line-active",
+    "CSS custom property --sugarprompt-line-alternate",
+    "CSS custom property --sugarprompt-lora-surface"
+  ],
   "frontend/sugarprompt/editor/src/reorder-passive-context.ts": [
     "DOM lookup '.cm-line'"
   ],
   "frontend/sugarprompt/editor/src/reorder-placement-measurement.ts": [
     "DOM lookup '.cm-line'"
   ],
+  "frontend/sugarprompt/editor/src/reorder-pointer-feedback.ts": [
+    "CSS custom property --sugarprompt-error-foreground",
+    "CSS custom property --sugarprompt-lora-surface"
+  ],
   "frontend/sugarprompt/editor/src/reorder-pointer-target.ts": [
     "DOM lookup '[data-reorder-chip]'"
   ],
+  "frontend/sugarprompt/editor/src/reorder-preview.ts": [
+    "CSS custom property --sp-native-active-fill",
+    "CSS custom property --sp-native-active-outline",
+    "CSS custom property --sp-native-background",
+    "CSS custom property --sp-native-cursor",
+    "CSS custom property --sp-native-hover-background",
+    "CSS custom property --sp-native-outline",
+    "CSS custom property --sp-native-visibility",
+    "CSS custom property --sp-reorder-native-"
+  ],
   "frontend/sugarprompt/editor/src/reorder-sparse-grab-paint.ts": [
     "DOM lookup '.cm-line'"
+  ],
+  "frontend/sugarprompt/editor/src/source-lines.ts": [
+    "CSS custom property --sugarprompt-content-inset"
   ],
   "frontend/sugarprompt/editor/src/tooltip-parent.ts": [
     "DOM lookup ':popover-open'"
@@ -3620,6 +4134,13 @@
   ],
   "frontend/sugarprompt/editor/src/weight-pointer.ts": [
     "DOM lookup \".sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']\""
+  ],
+  "frontend/sugarprompt/editor/src/weight-preview-view.ts": [
+    "CSS custom property --sugarprompt-preview-halo"
+  ],
+  "frontend/sugarprompt/editor/src/weight-target.ts": [
+    "DOM selector declaration .sp-emphasis-weight, .sp-lora-weight",
+    "DOM selector declaration .sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']"
   ],
   "frontend/sugarprompt/editor/src/wheel-geometry.ts": [
     "DOM lookup \".sp-emphasis-weight, .sp-lora-weight, .sp-wildcard-tag[data-numeric='true']\"",
@@ -3674,6 +4195,8 @@
     "host member canvas.start"
   ],
   "integrations/photoshop/static/panel.css": [
+    "CSS custom property --uxp-host-background-color",
+    "CSS custom property --uxp-host-text-color",
     "host selector or token #comfyui"
   ],
   "integrations/shared/CanvasClient.ts": [
@@ -3709,9 +4232,6 @@
   ],
   "sugarcubes/backend/comfy_node_registry.py": [
     "dynamic attribute getattr(module, '__file__', None)"
-  ],
-  "sugarcubes/backend/routes.py": [
-    "dynamic attribute getattr(server, 'routes')"
   ],
   "sugarcubes/backend/self_update/comfy_start.py": [
     "dynamic attribute getattr(server, 'start_multi_address', None)"
@@ -3759,9 +4279,26 @@
     "host node registry NODE_CLASS_MAPPINGS",
     "host node registry NODE_DISPLAY_NAME_MAPPINGS"
   ],
-  "sugarcubes/danbooru/integration.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
+  "sugarcubes/comfy/server_http.py": [
+    "dynamic attribute getattr(prompt_server, 'app', None)",
+    "dynamic attribute getattr(prompt_server, 'routes')",
+    "dynamic attribute getattr(prompt_server, 'routes', None)",
+    "host protocol NativeRouteDecorators.delete(self, path: str, /)",
+    "host protocol NativeRouteDecorators.get(self, path: str, /)",
+    "host protocol NativeRouteDecorators.patch(self, path: str, /)",
+    "host protocol NativeRouteDecorators.post(self, path: str, /)",
+    "host server resource app",
+    "host server resource routes"
+  ],
+  "sugarcubes/comfy/server_queue.py": [
+    "dynamic attribute getattr(prompt_server, 'prompt_queue', None)",
+    "host server resource prompt_queue"
+  ],
+  "sugarcubes/comfy/user_files.py": [
+    "dynamic attribute getattr(prompt_server, 'user_manager', None)",
+    "host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)",
+    "host server resource user_manager",
+    "host user file operation get_request_user_filepath"
   ],
   "sugarcubes/execution/comfy_execution_port.py": [
     "host member self._execution.SENSITIVE_EXTRA_DATA_KEYS",
@@ -3769,16 +4306,13 @@
     "host member self._prompt_server.node_replace_manager",
     "host member self._prompt_server.node_replace_manager.apply_replacements",
     "host member self._prompt_server.number",
-    "host member self._prompt_server.prompt_queue",
-    "host member self._prompt_server.prompt_queue.put",
     "host protocol ComfyExecutionModuleLike.SENSITIVE_EXTRA_DATA_KEYS(self)",
     "host protocol ComfyExecutionModuleLike.validate_prompt(self, prompt_id: str, prompt: object, partial_execution_list: object)",
     "host protocol NodeReplacementManagerLike.apply_replacements(self, prompt: object)",
     "host protocol PromptQueueLike.put(self, item: object)",
     "host protocol PromptServerLike.node_replace_manager(self)",
     "host protocol PromptServerLike.number(self)",
-    "host protocol PromptServerLike.number(self, value: float)",
-    "host protocol PromptServerLike.prompt_queue(self)"
+    "host protocol PromptServerLike.number(self, value: float)"
   ],
   "sugarcubes/execution/comfy_spatial_probe.py": [
     "host member self._execution.queue",
@@ -3786,11 +4320,6 @@
     "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])",
     "host protocol SpatialNativeQueue.get_current_queue(self)",
     "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"
-  ],
-  "sugarcubes/execution/spatial_probe_http.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/execution/spatial_probe_service.py": [
     "host member self._execution.run"
@@ -3812,9 +4341,6 @@
     "dynamic attribute getattr(obj_class, '__module__', 'nodes')",
     "dynamic host import comfy_api.internal",
     "host import target comfy_api.internal"
-  ],
-  "sugarcubes/frontend_assets.py": [
-    "dynamic attribute getattr(instance, 'app', None)"
   ],
   "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": [
     "dynamic attribute getattr(constructor, 'INPUT_TYPES', None)",
@@ -3843,14 +4369,6 @@
     "host protocol _NativeMaskTensor.float(self)",
     "host protocol _NativeMaskTensor.numpy(self)",
     "host protocol _NativeMaskTensor.shape(self)"
-  ],
-  "sugarcubes/input_canvas/infrastructure/http_routes.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
-  ],
-  "sugarcubes/input_canvas/infrastructure/prepared_input_http.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
   ],
   "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": [
     "host import from comfy import model_detection",
@@ -3890,11 +4408,6 @@
     "host protocol FolderPaths.get_full_path(self, folder_name: str, filename: str)",
     "host protocol FolderPaths.models_dir: str"
   ],
-  "sugarcubes/model_library/integration.py": [
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
-  ],
   "sugarcubes/nodes.py": [
     "host import from comfy_execution.utils import get_executing_context",
     "host import target comfy_execution.utils",
@@ -3907,10 +4420,7 @@
     "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)"
   ],
   "sugarcubes/output_saving/integration.py": [
-    "dynamic attribute getattr(instance, 'add_on_prompt_handler', None)",
-    "dynamic attribute getattr(instance, 'app', None)",
-    "dynamic attribute getattr(instance, 'prompt_queue', None)",
-    "dynamic attribute getattr(instance, 'routes', None)"
+    "dynamic attribute getattr(instance, 'add_on_prompt_handler', None)"
   ],
   "sugarcubes/runtime/cube_output_images.py": [
     "host import target folder_paths.get_save_image_path"

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native workflow imports and SugarScript host adapters. */
 
+import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
 import { CubeHostFeedback } from '../core/CubeHostFeedback.js';
@@ -187,7 +188,7 @@ export class CubeImportHostCoordinator {
   /** Ask Comfy for a new blank workflow and wait until it is the one on screen. */
   async #openBlankWorkflow(): Promise<void> {
     const app: unknown = this.#app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+    const manager = comfyExtensionManager(app, null);
     const command = manager && isRecord(manager.command) ? manager.command : null;
     const execute = command?.execute;
     if (!command || typeof execute !== 'function')

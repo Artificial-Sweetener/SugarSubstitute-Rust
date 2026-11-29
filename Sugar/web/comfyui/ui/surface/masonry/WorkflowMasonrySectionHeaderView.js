@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose Cube identity and shared section actions on the masonry surface. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeIdentityPresentation } from '../../cube/CubeIdentityPresentation.js';
@@ -107,7 +108,7 @@ export class WorkflowMasonrySectionHeaderView {
             this.#title.setAttribute('aria-label', section.label);
             if (identity) {
                 this.#title.replaceChildren(createCubeModelTitleElement(this.element.ownerDocument, identity.instanceModelTitle, {
-                    punchoutColor: 'var(--sugarcubes-masonry-surface, var(--comfy-menu-bg, #202020))',
+                    punchoutColor: `var(--sugarcubes-masonry-surface, var(${comfyStyleProperty.menuBackground}, #202020))`,
                 }));
             }
             else

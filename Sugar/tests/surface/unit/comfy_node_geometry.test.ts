@@ -14,15 +14,34 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, jest, test } from '@jest/globals';
+import { comfyNodeCoordinateOrZero } from '../../../frontend/comfyui/ui/graph/ComfyNodePosition.js';
 import {
   applyComfyNodeSize,
   authoredNodePresentationRect,
   measureNodePresentationRect,
+  writeNodePresentationPosition,
 } from '../../../frontend/comfyui/ui/geometry/ComfyNodeGeometry.js';
 import { resolveRendererGeometryPolicy } from '../../../frontend/comfyui/ui/geometry/RendererGeometryPolicy.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 describe('Comfy node geometry', () => {
+  test('layout coordinates read the current native vector once per axis and preserve finite values', () => {
+    const read = jest
+      .fn<() => ComfyNode['pos']>()
+      .mockReturnValueOnce(new Float32Array([-4, 20]))
+      .mockReturnValueOnce([30, Number.POSITIVE_INFINITY])
+      .mockReturnValueOnce(undefined);
+    const node: ComfyNode = {
+      get pos() {
+        return read();
+      },
+    };
+    expect(comfyNodeCoordinateOrZero(node, 0)).toBe(-4);
+    expect(comfyNodeCoordinateOrZero(node, 1)).toBe(0);
+    expect(comfyNodeCoordinateOrZero(node, 0)).toBe(0);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   test('seeds Nodes 2 with authored height and its renderer width floor', () => {
     const setSize = jest.fn<(size: number[]) => void>();
     const computeSize = jest.fn(() => [190, 180]);
@@ -67,6 +86,40 @@ describe('Comfy node geometry', () => {
       applyComfyNodeSize(node, [140, 60], resolveRendererGeometryPolicy({ vueNodesMode: true })),
     ).toEqual([225, 60]);
     expect(onResize).toHaveBeenCalledWith([225, 60]);
+  });
+
+  test('position writes preserve arrays, replace typed storage and retain renderer title offsets', () => {
+    const rect = { x: 12, y: 18, w: 150, h: 80 };
+    const array: [number, number] = [1, 2];
+    const node: ComfyNode = { pos: array, flags: {} };
+    writeNodePresentationPosition(node, rect);
+    expect(node.pos).toBe(array);
+    expect(array).toEqual([12, 18]);
+    const typed = new Float32Array([3, 4]);
+    node.pos = typed;
+    writeNodePresentationPosition(node, rect, 'vue');
+    expect(node.pos).toEqual([12, 48]);
+    expect([...typed]).toEqual([3, 4]);
+    node.flags = { collapsed: true };
+    writeNodePresentationPosition(node, { ...rect, y: 20 });
+    expect(node.pos).toEqual([12, 50]);
+  });
+
+  test('a failed native size setter stops before the fallback resize notification', () => {
+    const notify = jest.fn();
+    const original = new Float32Array([50, 70]);
+    const node: ComfyNode = {
+      size: original,
+      setSize() {
+        throw new Error('native layout rejected the size');
+      },
+      onResize: notify,
+    };
+    expect(() => applyComfyNodeSize(node, [300, 200], resolveRendererGeometryPolicy({}))).toThrow(
+      'native layout rejected the size',
+    );
+    expect(node.size).toBe(original);
+    expect(notify).not.toHaveBeenCalled();
   });
 
   test('collapsed Nodes 2 retain expanded authored height behind the presentation', () => {

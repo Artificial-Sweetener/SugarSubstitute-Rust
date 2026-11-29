@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project one live Nodes 2.0 Cube theme onto its nested native cards. */
 
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { deriveCubeBackdropColor } from './CubeNodeColorTheme.js';
 
 /** Name the inherited token carrying the native Cube header color. */
@@ -27,7 +28,6 @@ export const CUBE_CARD_BODY_TOKEN = '--sugarcubes-cube-card-body';
 export const CUBE_BACKDROP_TOKEN = '--sugarcubes-cube-backdrop';
 
 const NATIVE_INNER_WRAPPER_SELECTOR = ':scope > [data-testid="node-inner-wrapper"]';
-const NATIVE_BODY_TOKEN = '--component-node-background';
 
 /** Track Comfy's reactive native node styles without changing graph color data. */
 export class ComfyVueCubeColorScope {
@@ -66,7 +66,7 @@ export class ComfyVueCubeColorScope {
       return;
     }
     const header = wrapper.style.getPropertyValue('background-color').trim();
-    const body = wrapper.style.getPropertyValue(NATIVE_BODY_TOKEN).trim();
+    const body = wrapper.style.getPropertyValue(comfyStyleProperty.componentNodeBackground).trim();
     this.#writeToken(CUBE_CARD_HEADER_TOKEN, header);
     this.#writeToken(CUBE_CARD_BODY_TOKEN, body);
     this.#writeToken(CUBE_BACKDROP_TOKEN, body ? deriveCubeBackdropColor(body) : '');

@@ -50,3 +50,8 @@ export function coerceVec2(value) {
 function isNumericVector(value) {
     return Array.isArray(value) || value instanceof Float32Array || value instanceof Float64Array;
 }
+/** Write both coordinates into the same borrowed native vector. */
+export function writeComfyVector(target, value) {
+    target[0] = value[0];
+    target[1] = value[1];
+}

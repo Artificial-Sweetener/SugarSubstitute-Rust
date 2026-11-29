@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position graph-owned Nodes 2.0 slots on animated Cube boundary gutters. */
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { resolveCubeExternalInterface, } from '../cube/graph/CubeExternalInterface.js';
@@ -44,7 +45,7 @@ export class ComfyVueCubeBoundaryHost {
         this.#portPresentation = options.portPresentation ?? null;
         this.#requestSlotLayoutSync = options.requestSlotLayoutSync ?? (() => undefined);
         const nodeRoot = this.#body.closest(COMFY_NODE_CARD) ?? this.#body;
-        this.#resolveOriginY = () => readVueNodeGraphY(nodeRoot, this.#titleHeight, Number(this.#node.pos?.[1]) || 0);
+        this.#resolveOriginY = () => readVueNodeGraphY(nodeRoot, this.#titleHeight, Number(comfyNodePosition(this.#node)?.[1]) || 0);
         this.#portPresentation?.registerOrigin(this.#node, this.#resolveOriginY);
         this.#leaders = new CubeDomPortLeaderHost(options.body);
         this.#unsubscribe =

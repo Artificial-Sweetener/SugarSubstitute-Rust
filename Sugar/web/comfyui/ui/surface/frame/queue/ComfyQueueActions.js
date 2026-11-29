@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { comfyExtensionManagerValue } from '../../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflowOr, rawComfyWorkflowStore } from '../../../core/ComfyWorkflowStore.js';
+import { assignComfyNodePosition } from '../../../graph/ComfyNodePosition.js';
 import { checkedComfyNodeWidgets } from '../../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../../types/common.js';
 /** ComfyUI's setting that chooses the docked job panel over the floating one. */
@@ -146,8 +149,9 @@ export class ComfyQueueActions {
     }
     /** ComfyUI's identity of the workflow in the current tab, which its workflow filter compares. */
     get currentWorkflowId() {
-        const workflows = this.#store('workflow');
-        const active = isRecord(workflows) && isRecord(workflows.activeWorkflow) ? workflows.activeWorkflow : null;
+        const manager = comfyExtensionManagerValue(this.app);
+        const workflows = isRecord(manager) ? rawComfyWorkflowStore(manager) : null;
+        const active = isRecord(workflows) ? activeComfyWorkflowOr(workflows, null) : null;
         const state = active && isRecord(active.activeState) ? active.activeState : null;
         return state && typeof state.id === 'string' ? state.id : null;
     }
@@ -175,7 +179,7 @@ export class ComfyQueueActions {
         if (area !== null && typeof area === 'object') {
             const [x, y, width, height] = [0, 1, 2, 3].map((index) => Number(Reflect.get(area, index)));
             if ([x, y, width, height].every((value) => Number.isFinite(value)))
-                node.pos = [(x ?? 0) + (width ?? 0) / 2, (y ?? 0) + (height ?? 0) / 2];
+                assignComfyNodePosition(node, [(x ?? 0) + (width ?? 0) / 2, (y ?? 0) + (height ?? 0) / 2]);
         }
         Reflect.apply(graph.add, graph, [node]);
         return true;
@@ -198,7 +202,7 @@ export class ComfyQueueActions {
             throw new Error(`ComfyUI answered ${String(response.status)} for ${route}`);
     }
     #store(name) {
-        const manager = isRecord(this.app) ? this.app.extensionManager : null;
+        const manager = comfyExtensionManagerValue(this.app);
         return isRecord(manager) ? manager[name] : null;
     }
     #setting(id) {

@@ -30,7 +30,9 @@ from tools.compatibility import inventory
 from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
+from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
+    OwnedInteraction,
     check_legacy_growth,
     new_unowned_contacts,
     verify_ownership,
@@ -83,13 +85,22 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
         assert contract["assumption"] and contract["repair"]
 
 
-def test_host_source_inventory_matches_checkout() -> None:
+def test_host_source_inventory_matches_checkout(tmp_path: Path) -> None:
     """Require updates to the source ledger when an adapter's observable dependency changes."""
+    report = tmp_path / "artifacts" / "touch-points.json"
     subprocess.run(
-        [sys.executable, "-m", "tools.compatibility.inventory"],
+        [
+            sys.executable,
+            "-m",
+            "tools.compatibility.inventory",
+            "--output",
+            str(report),
+        ],
         cwd=ROOT,
         check=True,
     )
+    assert report.is_file()
+    assert report.with_name("ownership-review.json").is_file()
 
 
 def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
@@ -265,7 +276,16 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "const same = {name: 'domain label'}; read(same, 'name');\n"
         "interface ComfyNode {type?: string; class_type?: string}\n"
         "const { type: graphType } = wrapper; read(wrapper, 'class_type');\n"
-        "const port = {type: 'IMAGE'}; read(port, 'type');\n",
+        "const port = {type: 'IMAGE'}; read(port, 'type');\n"
+        "read(field, 'advanced'); const {hidden: notShown} = field;\n"
+        "Object.getOwnPropertyDescriptor(field, 'disabled');\n"
+        "const button = {hidden: false, disabled: false}; read(button, 'hidden');\n"
+        "interface ComfyNode { pos?: number[]; size?: number[]; setSize?(v: number[]): void }\n"
+        "read(wrapper, 'pos'); const {size: nativeSize} = wrapper;\n"
+        "Object.getOwnPropertyDescriptor(wrapper, 'setSize');\n"
+        "const documentNode = {pos: [1, 2], size: [3, 4]}; read(documentNode, 'pos');\n"
+        "interface PanelNode extends Wrapper {pos: number[]; size: number[]}\n"
+        "declare const panelNode: PanelNode; read(panelNode, 'pos'); panelNode.size;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -274,7 +294,9 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
             str(ROOT / "node_modules/tsx/dist/cli.mjs"),
             str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
         ],
-        input="[]",
+        input=json.dumps(
+            ["frontend/consumer.ts", "frontend/comfyui/ui/types/graph.ts"]
+        ),
         cwd=tmp_path,
         encoding="utf-8",
     )
@@ -342,6 +364,22 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
     assert {
         (item["line"], item["assumption"])
         for item in json.loads(result)
+        if item["kind"] == "host widget flag"
+    } == {(72, "advanced"), (72, "hidden"), (73, "disabled")}
+    assert {
+        (item["line"], item["kind"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] in {"host node position", "host node size"}
+    } == {
+        (76, "host node position", "pos"),
+        (76, "host node size", "size"),
+        (77, "host node size", "setSize"),
+        (80, "host node position", "pos"),
+        (80, "host node size", "size"),
+    }
+    assert {
+        (item["line"], item["assumption"])
+        for item in json.loads(result)
         if item["kind"] == "host settings operation"
     } == {
         (56, "getSettingValue"),
@@ -349,6 +387,311 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         (58, "addSetting"),
         (59, "settingsValues"),
     }
+
+
+def test_inventory_visits_runtime_scripts_outside_the_frontend_tsconfig(
+    tmp_path: Path,
+) -> None:
+    """A host dependency in a separate component must survive a successful inventory refresh."""
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}', encoding="utf-8")
+    pack = tmp_path / "embedded"
+    pack.mkdir()
+    (pack / "panel.mts").write_text(
+        "export const mode = 'Comfy.NewMode'; export const fill = 'var(--fg-color, #fff)';",
+        encoding="utf-8",
+    )
+    (pack / "adapter.cjs").write_text(
+        "module.exports = '/object_info';", encoding="utf-8"
+    )
+    command = [
+        "node",
+        str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+        str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+    ]
+    paths = ["embedded/panel.mts", "embedded/adapter.cjs"]
+    result = subprocess.run(
+        command,
+        input=json.dumps(paths),
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert {(row["path"], row["assumption"]) for row in json.loads(result.stdout)} == {
+        (paths[0], "Comfy.NewMode"),
+        (paths[0], "--fg-color"),
+        (paths[1], "/object_info"),
+    }
+    missing = "embedded/missing.ts"
+    failed = subprocess.run(
+        command,
+        input=json.dumps([missing]),
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert failed.returncode != 0 and missing in failed.stderr
+
+
+def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
+    tmp_path: Path,
+) -> None:
+    """An equal string in another module has its own provenance, including after an alias import."""
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    for module in ("native", "copy"):
+        (tmp_path / (module + ".ts")).write_text("export const card = '.lg-node';")
+    (tmp_path / "caller.ts").write_text(
+        "import {card as imported} from './native';\n"
+        "import {card as copy} from './copy';\n"
+        "const alias = imported; document.querySelector(alias);\n"
+        "document.querySelector(copy); document.querySelector('.lg-node');\n"
+        "document.getElementById('sugarcubes-local-style');\n"
+    )
+    data = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["native.ts", "copy.ts", "caller.ts"]),
+            text=True,
+        )
+    )
+    entries = [Touch(**row) for row in data]
+    lookups = [entry for entry in entries if entry.kind == "DOM lookup"]
+    assert [(entry.path, entry.line, entry.declaration_owner) for entry in lookups] == [
+        ("caller.ts", 3, "native.ts"),
+        ("caller.ts", 4, "copy.ts"),
+        ("caller.ts", 4, ""),
+    ]
+    rule = OwnedInteraction(
+        "native cards", "native.ts", "find cards", ("fixture.ts::native card",)
+    )
+    out = tmp_path / "ownership.json"
+    write_scope_review(
+        out, ["caller.ts"], lookups, {"DOM selector declaration .lg-node": rule}
+    )
+    report = json.loads(out.read_bytes())
+    assert (
+        report["observations_with_owner"],
+        report["delegated_observations"],
+        report["observations_without_owner"],
+    ) == (1, 1, 2)
+
+
+def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data_fields(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "host.ts").write_text(
+        "declare const app: {extensionManager:{workflow:{activeWorkflow:object}}};\n"
+        "const {extensionManager: services} = app;\n"
+        "const registry = services['workflow'];\n"
+        "const {activeWorkflow: document} = registry;\n"
+        "const {workflow: otherRegistry} = app.extensionManager;\n"
+        "Reflect.get(otherRegistry, 'activeWorkflow');\n"
+        "const saved = {workflow:{activeWorkflow:'snapshot'}};\n"
+        "const copy = saved.workflow.activeWorkflow;\n"
+        "class Adapter { #current; constructor() { this.#current = registry } read() { return this.#current.activeWorkflow } }\n"
+        "class Draft { #current = saved.workflow; read() { return this.#current.activeWorkflow } }\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["host.ts"]),
+            text=True,
+        )
+    )
+    contacts = {
+        (row["line"], row["kind"], row["assumption"])
+        for row in rows
+        if row["kind"]
+        in {
+            "host extension registry",
+            "host workflow registry",
+            "host selected workflow",
+        }
+    }
+    assert contacts == {
+        (2, "host extension registry", "extensionManager"),
+        (3, "host workflow registry", "workflow"),
+        (4, "host selected workflow", "activeWorkflow"),
+        (5, "host extension registry", "extensionManager"),
+        (5, "host workflow registry", "workflow"),
+        (6, "host selected workflow", "activeWorkflow"),
+        (9, "host selected workflow", "activeWorkflow"),
+    }
+
+
+def test_registered_extension_fields_follow_the_actual_comfy_call(
+    tmp_path: Path,
+) -> None:
+    """Collect new hooks and spread commands from aliased registrations and exclude other objects."""
+    declaration = tmp_path / "types/comfyui/app.d.ts"
+    declaration.parent.mkdir(parents=True)
+    declaration.write_text(
+        "interface ComfyApp { registerExtension(value: object): void }\nexport const app: ComfyApp;"
+    )
+    local = tmp_path / "frontend/comfyui/ui/types/extension.ts"
+    local.parent.mkdir(parents=True)
+    local.write_text(
+        "export interface SugarCubesHostApp { registerExtension?(value: object): void }"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        json.dumps(
+            {
+                "compilerOptions": {
+                    "paths": {"/scripts/app.js": ["./types/comfyui/app.d.ts"]}
+                }
+            }
+        )
+    )
+    (tmp_path / "fields.ts").write_text(
+        "export const commands = { menuCommands: ['Open'] };\n"
+        "export const native = { name: 'Sugar.Test', ...commands, newComfyHook() {} };"
+    )
+    (tmp_path / "entry.ts").write_text(
+        "import { app as host } from '/scripts/app.js';\n"
+        "import type { SugarCubesHostApp } from './frontend/comfyui/ui/types/extension';\n"
+        "function local(host: SugarCubesHostApp) { host.registerExtension?.({name:'Sugar.Local', future() {}}) }\n"
+        "import { native as extension } from './fields';\n"
+        "const register = host.registerExtension; register(extension);\n"
+        "host.registerExtension({ name: 'Sugar.Other', newComfyHook() {} });\n"
+        "const unrelated = {registerExtension(a: object) {}}; unrelated.registerExtension({name: 'fake', setup() {}});\n"
+        "function unknown(value: object) { host.registerExtension(value) }"
+    )
+    result = subprocess.run(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        cwd=tmp_path,
+        input=json.dumps(["entry.ts", "fields.ts"]),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert {
+        (row["path"], row["kind"], row["assumption"])
+        for row in json.loads(result.stdout)
+        if "extension" in row["kind"]
+    } == {
+        ("entry.ts", "register host extension", "Sugar.Test"),
+        ("entry.ts", "register host extension", "Sugar.Other"),
+        ("entry.ts", "register host extension", "Sugar.Local"),
+        ("entry.ts", "registered extension hook", "Sugar.Local.future"),
+        ("entry.ts", "registered extension field", "Sugar.Local.name"),
+        ("fields.ts", "registered extension hook", "Sugar.Test.newComfyHook"),
+        ("fields.ts", "registered extension field", "Sugar.Test.name"),
+        ("fields.ts", "registered extension field", "Sugar.Test.menuCommands"),
+        ("entry.ts", "registered extension hook", "Sugar.Other.newComfyHook"),
+        ("entry.ts", "registered extension field", "Sugar.Other.name"),
+        ("entry.ts", "unresolved extension registration", "value"),
+    }
+
+
+def test_duplicate_registration_is_rejected_even_inside_its_owner(
+    tmp_path: Path,
+) -> None:
+    policy = tmp_path / "owners.toml"
+    policy.write_text(
+        '[[interaction]]\nname="install"\nowner="entry.ts"\n'
+        'dependencies=["register host extension Sugar.Example"]\n' + _FIXTURE
+    )
+    entries = [
+        Touch("entry.ts", line, "register host extension", "Sugar.Example")
+        for line in (10, 12)
+    ]
+    with pytest.raises(
+        ValueError, match=r"one registration site: entry.ts:10, entry.ts:12"
+    ):
+        verify_ownership(policy, entries)
+
+
+def test_registered_hooks_match_each_browser_on_the_pinned_host() -> None:
+    """Require an independent installed-host reference for each contributed callback."""
+    ledger = json.loads((SUPPORT / "host-dependencies.json").read_bytes())
+    contributed: dict[str, set[str]] = {}
+    for values in ledger.values():
+        for dependency in values:
+            if dependency.startswith("registered extension hook "):
+                extension, hook = dependency.removeprefix(
+                    "registered extension hook "
+                ).rsplit(".", 1)
+                contributed.setdefault(extension, set()).add(hook)
+    for browser in ("chromium", "firefox"):
+        sample = json.loads(
+            (
+                SUPPORT / "reference-images" / browser / "extension-registration.json"
+            ).read_bytes()
+        )
+        assert contributed == {
+            ext["name"]: set(ext["hooks"]) for ext in sample["extensions"]
+        }
+
+
+def test_style_inventory_traces_each_named_property_to_its_specific_consumers() -> None:
+    ledger = json.loads((SUPPORT / "host-dependencies.json").read_bytes())
+    owner = "frontend/comfyui/ui/core/ComfyStyleProperties.ts"
+    assert "CSS custom property --comfy-menu-bg" in ledger[owner]
+    assert (
+        "native CSS consumer --comfy-menu-bg"
+        in ledger["frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts"]
+    )
+    assert (
+        "native CSS consumer --p-toast-blur"
+        in ledger[
+            "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasBackdrops.ts"
+        ]
+    )
+    assert (
+        "native CSS consumer --p-toast-blur"
+        not in ledger["frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts"]
+    )
+
+
+def test_native_theme_properties_cannot_be_reintroduced_in_standalone_styles_or_markup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    (tmp_path / "panel.css").write_text(
+        "span {color: var(\n --fg-color, var(--sugarcubes-fallback)); --interface-stroke: red}"
+    )
+    (tmp_path / "panel.html").write_text(
+        '<script>style.getPropertyValue("--fg-color")</script>'
+    )
+    contacts = [
+        touch
+        for path in ("panel.css", "panel.html")
+        for touch in inventory.native_edges(path)
+        if touch.kind == "CSS custom property"
+    ]
+    assert [(touch.path, touch.line, touch.assumption) for touch in contacts] == [
+        ("panel.css", 2, "--fg-color"),
+        ("panel.css", 2, "--interface-stroke"),
+        ("panel.html", 1, "--fg-color"),
+    ]
+    policy = tmp_path / "owners.toml"
+    policy.write_text(
+        '[[interaction]]\nname="read foreground"\nowner="theme.ts"\ndependencies=["CSS custom property --fg-color"]\n'
+        + _FIXTURE
+    )
+    with pytest.raises(ValueError, match="panel.css"):
+        verify_ownership(
+            policy,
+            [Touch("theme.ts", 1, "CSS custom property", "--fg-color"), *contacts],
+        )
 
 
 def test_authored_styles_and_html_cannot_bypass_native_header_ownership(
@@ -484,6 +827,24 @@ def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh
         )
 
 
+def test_real_policy_requires_ownership_for_direct_adapter_and_native_endpoint_access() -> (
+    None
+):
+    """Refreshing the ledger cannot legitimize a feature that bypasses the queue owner."""
+    policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text(
+        encoding="utf-8"
+    )
+    contacts = [
+        "host adapter member api.getQueue",
+        "module, endpoint or setting /queue",
+    ]
+    previous = {"existing.ts": contacts}
+    current = {**previous, "new-feature.ts": [*contacts, "DOM lookup ownControl"]}
+    assert new_unowned_contacts(policy, previous, current) == {
+        ("new-feature.ts", contact) for contact in contacts
+    }
+
+
 def test_server_binding_aliases_do_not_claim_an_unrelated_instance() -> None:
     """Follow native singleton aliases while leaving SugarCubes' own instance metadata alone."""
     source = (
@@ -527,3 +888,153 @@ def test_node_pack_folder_registry_acquisition_requires_the_same_owner(
         for e in startup
     )
     assert not any(e.kind == "host runtime module" for e in startup)
+
+
+def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressions(
+    tmp_path: Path,
+) -> None:
+    """Keep unobserved files, distinct owners and repeated source occurrences visible in the control artifact."""
+    scope = ["browser.ts", "backend.py", "native.rs", "theme.css"]
+    entries = [
+        Touch("browser.ts", 7, "host member", "settings"),
+        Touch("browser.ts", 12, "host member", "settings"),
+        Touch("backend.py", 3, "host member", "settings"),
+        Touch("native.rs", 19, "native wire route", "/system_stats"),
+        Touch("backend.py", 6, "dynamic attribute", "settings"),
+    ]
+    incident = OwnedInteraction("Probe", "native.rs", "Read server readiness", ())
+    output = tmp_path / "review.json"
+    write_scope_review(
+        output, scope, entries, {"native wire route /system_stats": incident}
+    )
+    report = json.loads(output.read_bytes())
+    assert report["authored_sources"] == 4
+    assert report["sources_with_observations"] == 3
+    assert report["sources_without_observations"] == ["theme.css"]
+    assert report["observations"] == 5
+    assert report["assigned_interactions"] == 1
+    assert report["unassigned_expressions"] == 2
+    assert report["unassigned_expressions_in_multiple_sources"] == 1
+    assert report["review"][0] == {
+        "kind": "host member",
+        "expression": "settings",
+        "source_count": 2,
+        "sites": {"backend.py": [3], "browser.ts": [7, 12]},
+    }
+    with pytest.raises(ValueError, match="outside the reviewed source scope"):
+        write_scope_review(output, scope[1:], entries, {})
+
+
+def test_python_server_resources_follow_instance_and_manager_aliases() -> None:
+    """Detect direct and reflective bypasses while excluding a different object's similarly named fields."""
+    source = (
+        "from server import PromptServer as Native\n"
+        "from sugarcubes.comfy.installed_runtime import prompt_server_instance as bound\n"
+        "def read(prompt_server):\n"
+        "    current = bound(prompt_server)\n"
+        "    later = current\n"
+        "    manager = later.user_manager\n"
+        "    return getattr(later, 'app'), later.routes, Native.instance.prompt_queue, manager.get_request_user_filepath\n"
+        "def unrelated(current):\n"
+        "    return current.app, current.routes, current.user_manager\n"
+    )
+    result = {
+        (item.line, item.kind, item.assumption)
+        for item in python_observations("sugarcubes/feature.py", source)
+        if item.kind in {"host server resource", "host user file operation"}
+    }
+    assert result == {
+        (6, "host server resource", "user_manager"),
+        (7, "host server resource", "app"),
+        (7, "host server resource", "routes"),
+        (7, "host server resource", "prompt_queue"),
+        (7, "host user file operation", "get_request_user_filepath"),
+    }
+
+
+def test_native_server_resource_closures_preserve_aliases_and_local_shadowing() -> None:
+    """Follow a module-qualified adapter into a captured lookup without claiming a lambda parameter."""
+    source = (
+        "from sugarcubes.comfy import installed_runtime as host\n"
+        "def install(given):\n"
+        "    mounted = host.prompt_server_instance(given)\n"
+        "    def read(): return mounted.routes\n"
+        "    def unrelated(mounted): return mounted.routes\n"
+        "    return read, unrelated, lambda mounted: mounted.app, lambda: mounted.app\n"
+    )
+    actual = [
+        (item.line, item.assumption)
+        for item in python_observations("feature.py", source)
+        if item.kind == "host server resource"
+    ]
+    assert sorted(actual) == [(4, "routes"), (6, "app")]
+
+
+def test_vue_component_references_require_the_declaring_owner(tmp_path: Path) -> None:
+    owner = "frontend/comfyui/ui/core/ComfyVueComponents.ts"
+    (tmp_path / owner).parent.mkdir(parents=True)
+    (tmp_path / owner).write_text(
+        "export const ids = Object.freeze({ choice: 'WidgetSelect', toggle: 'WidgetToggle' } as const);"
+    )
+    tree = "frontend/comfyui/ui/surface/ComfyVueTree.ts"
+    (tmp_path / tree).parent.mkdir()
+    (tmp_path / tree).write_text(
+        "export function findVueComponent(tree: unknown, name: string) {}"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "view.ts").write_text(
+        "import { ids as host } from './frontend/comfyui/ui/core/ComfyVueComponents';\n"
+        "import { findVueComponent as find } from './frontend/comfyui/ui/surface/ComfyVueTree';\n"
+        "const {choice} = host; const toggle = host['toggle'];\n"
+        "const fake = { choice: 'unrelated' }; void fake.choice;\n"
+        "const other = 'NewNativeName'; find({}, other);\n"
+        """const css = '[data-sc-style-widget^="WidgetInputNumber"]';\n"""
+        "const file = './WidgetSnapshot.js'; const title = 'Select';"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps([owner, tree, "view.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["kind"], row["assumption"])
+        for row in rows
+        if row["path"] == "view.ts" and row["kind"].startswith("native component")
+    } == {
+        (3, "native component consumer", "WidgetSelect"),
+        (3, "native component consumer", "WidgetToggle"),
+        (5, "native component", "NewNativeName"),
+        (6, "native component", "WidgetInputNumber"),
+    }
+
+
+def test_documented_registration_and_hooks_keep_their_own_api_status() -> None:
+    def status(kind: str, expression: str) -> str:
+        return inventory.api_status(
+            Touch(
+                "extension.ts", 1, kind, expression, "register and set up the extension"
+            )
+        )
+
+    assert status("register host extension", "SugarCubes.UI").startswith(
+        "Documented registration"
+    )
+    assert status("registered extension hook", "SugarCubes.UI.setup").startswith(
+        "Documented callback"
+    )
+    assert "Documented" not in status(
+        "registered extension hook", "SugarCubes.UI.internalHook"
+    )
+    assert status("native component consumer", "WidgetSelect") == status(
+        "native component", "WidgetSelect"
+    )
+    assert "Private frontend" in status("native component consumer", "WidgetSelect")

@@ -13,6 +13,9 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Style the input canvas editor and its overlay controls. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+
 /** Present selected-large and compact-related source previews in masonry. */
 export function ensureInputEditorStyles(document: Document): void {
   if (document.getElementById('sc-input-editor-styles')) return;
@@ -20,13 +23,13 @@ export function ensureInputEditorStyles(document: Document): void {
   style.id = 'sc-input-editor-styles';
   style.textContent = `
   .sc-input-editor__field {font:inherit;font-weight:600;margin:0 0 4px;}
-  .sc-input-editor {display:flex;flex-direction:column;gap:6px;padding:6px 8px;color:var(--fg-color);font-size:12px;min-width:0;}
+  .sc-input-editor {display:flex;flex-direction:column;gap:6px;padding:6px 8px;color:var(${comfyStyleProperty.foregroundColor});font-size:12px;min-width:0;}
   :is(.sc-input-editor,[data-sc-input-controls]) [hidden] {display:none!important;}
   .sc-input-editor__controls {border:0;margin:0;padding:6px 8px;min-width:0;display:flex;flex-direction:column;gap:6px;font:inherit;color:inherit;}
   .sc-canvas-source {display:flex;flex-direction:column;gap:6px;min-width:0;}
   [data-input-empty][hidden] {display:none!important;}
   .sc-input-editor__rows {display:flex;flex-direction:column;gap:4px;}
-  .sc-input-editor__row {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:0;border-left:4px solid var(--sc-mask-color,var(--p-primary-color,currentColor));background:transparent;color:inherit;cursor:pointer;min-height:44px;text-align:left;}
+  .sc-input-editor__row {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:0;border-left:4px solid var(--sc-mask-color,var(${comfyStyleProperty.primePrimaryColor},currentColor));background:transparent;color:inherit;cursor:pointer;min-height:44px;text-align:left;}
   .sc-input-editor__row[data-passive=false]:hover {background:color-mix(in srgb,currentColor 9%,transparent);}
   .sc-input-editor__row[data-passive=false][data-linked-hover=true]:not([data-selected=true]) {background:color-mix(in srgb,currentColor 9%,transparent);}
   .sc-input-editor__row[data-selected=true] {grid-template-columns:1fr;background:color-mix(in srgb,currentColor 13%,transparent);}

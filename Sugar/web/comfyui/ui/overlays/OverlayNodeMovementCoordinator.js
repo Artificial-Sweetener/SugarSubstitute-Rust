@@ -16,6 +16,8 @@
 /**
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 /** Coordinate moved-node containment and post-layout reconciliation. */
@@ -79,8 +81,8 @@ export class OverlayNodeMovementCoordinator {
         if (!isRecord(node) || comfyNodeId(node) == null) {
             return false;
         }
-        const pos = node.pos;
-        const size = node.size;
+        const pos = comfyNodePosition(node);
+        const size = comfyNodeSize(node);
         const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) &&
             Number(pos.length) >= 2;
         const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) &&

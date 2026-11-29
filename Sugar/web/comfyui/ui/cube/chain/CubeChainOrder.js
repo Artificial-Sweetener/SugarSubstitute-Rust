@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The order a workflow's Cubes run in: the one stack order every surface reads. */
+import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeId, optionalComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { linkedOriginNodeIds } from '../../surface/CubeFaceCardPolicy.js';
@@ -54,7 +55,7 @@ export function readLiveChain(graph, cubeNodes, instanceIdOf, matches) {
     const cubes = cubeNodes.map((node) => ({
         instanceId: instanceIdOf(node),
         nodeId: String(comfyNodeId(node)),
-        position: [finite(node.pos?.[0]), finite(node.pos?.[1])],
+        position: [comfyNodeCoordinateOrZero(node, 0), comfyNodeCoordinateOrZero(node, 1)],
     }));
     const edges = [];
     for (const node of preferredGraphNodes(graph) ?? []) {
@@ -92,9 +93,4 @@ function upstreamCubes(cube, byNode, sources) {
             pending.push(...(sources.get(id) ?? []));
     }
     return found;
-}
-/** Read one finite coordinate. */
-function finite(value) {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
 }

@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import {
+  activeComfyWorkflow,
+  hasComfyWorkflowStore,
+  rawComfyWorkflowStore,
+} from '../../core/ComfyWorkflowStore.js';
 import {
   SESSION_DOCUMENT_BYTES,
   sessionGraph,
@@ -55,11 +61,11 @@ export class ComfyDesktopDocuments {
   /** Validate deployed capabilities once; missing capability disables desktop capture. */
   constructor(private readonly options: ComfyDesktopDocumentsOptions) {
     const app = options.app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-    if (!isRecord(app) || !manager || !isRecord(manager.workflow))
+    const manager = comfyExtensionManager(app, null);
+    if (!isRecord(app) || !manager || !hasComfyWorkflowStore(manager))
       throw new TypeError('Comfy desktop workflow capabilities are unavailable.');
     this.#app = app;
-    this.#workflow = manager.workflow;
+    this.#workflow = rawComfyWorkflowStore(manager);
   }
 
   /**
@@ -118,7 +124,7 @@ export class ComfyDesktopDocuments {
    */
   async activate(document: SessionDocument): Promise<boolean> {
     const workflow = this.#open().find((candidate) => describes(candidate, document));
-    if (!workflow || workflow === this.#workflow.activeWorkflow) return false;
+    if (!workflow || workflow === activeComfyWorkflow(this.#workflow)) return false;
     if (workflow.isLoaded !== true) await invoke(workflow, 'load');
     const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
     if (!tracker || !isRecord(tracker.activeState))

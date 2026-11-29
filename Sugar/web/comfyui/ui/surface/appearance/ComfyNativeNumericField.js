@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy numeric components to their native reactive value owner. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents, mountedComponentSubtree, resolveVueComponentElement, vueTreeElement, } from '../ComfyVueTree.js';
 /** Accept only known native numeric widgets and their own input component within this row. */
@@ -24,8 +25,8 @@ export function readNativeNumericField(row, widgetVNode) {
     if (typeof widget.name !== 'string')
         return null;
     const numericVNode = [
-        ...findVueComponents(widgetVNode, 'ScrubableNumberInput'),
-        ...findVueComponents(widgetVNode, 'InputNumber'),
+        ...findVueComponents(widgetVNode, comfyVueComponent.scrubableNumberInput),
+        ...findVueComponents(widgetVNode, comfyVueComponent.inputNumber),
     ].find((vnode) => {
         const element = resolveVueComponentElement(vnode);
         return element !== null && row.contains(element);
@@ -66,7 +67,7 @@ export function readNativeNumericField(row, widgetVNode) {
         increment: spinner.querySelector('[data-testid="increment"], .p-inputnumber-increment-button'),
         decrement: spinner.querySelector('[data-testid="decrement"], .p-inputnumber-decrement-button'),
         rangeFill: spinner.querySelector(':scope > .pointer-events-none.absolute.size-full'),
-        hasNativeSlider: findVueComponents(widgetVNode, 'WidgetInputNumberSlider').length > 0,
+        hasNativeSlider: findVueComponents(widgetVNode, comfyVueComponent.widgetNumberSlider).length > 0,
         readValue,
         disabled: () => input.disabled ||
             input.readOnly ||

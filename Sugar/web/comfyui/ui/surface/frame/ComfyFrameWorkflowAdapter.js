@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's mounted workflow action surface without reimplementing workflow policies. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflow, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyWorkflowRename } from './ComfyWorkflowRename.js';
 import { ComfyWorkflowTabMenuAdapter } from './ComfyWorkflowTabMenuAdapter.js';
@@ -28,12 +30,12 @@ export class ComfyFrameWorkflowAdapter {
     /** Validate the public store and retain the existing native tab component as its action port. */
     constructor(app, native, promptRename) {
         this.native = native;
-        const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-        if (!manager || !isRecord(manager.workflow))
+        const manager = comfyExtensionManager(app, null);
+        if (!manager || !hasComfyWorkflowStore(manager))
             throw new Error('Comfy workflow controls are unavailable.');
         this.#app = isRecord(app) ? app : {};
         this.#manager = manager;
-        this.#workflow = manager.workflow;
+        this.#workflow = rawComfyWorkflowStore(manager);
         this.#menus = new ComfyWorkflowTabMenuAdapter(native.ownerDocument);
         this.#rename = new ComfyWorkflowRename(this.#workflow, () => this.#open(), promptRename);
     }
@@ -47,7 +49,7 @@ export class ComfyFrameWorkflowAdapter {
                         id: session.sessionId,
                         title: session.title,
                         modified: workflow.isModified === true,
-                        selected: workflow === this.#workflow.activeWorkflow,
+                        selected: workflow === activeComfyWorkflow(this.#workflow),
                     },
                 ]
                 : [];
@@ -168,7 +170,7 @@ export class ComfyFrameWorkflowAdapter {
     }
     /** Read one workflow's current document: the live graph when shown, else its tracked state. */
     #document(workflow) {
-        if (workflow === this.#workflow.activeWorkflow) {
+        if (workflow === activeComfyWorkflow(this.#workflow)) {
             const root = isRecord(this.#app.rootGraph) ? this.#app.rootGraph : this.#app.graph;
             if (isRecord(root) && typeof root.serialize === 'function')
                 return root.serialize();

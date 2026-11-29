@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Orchestrate exact Cube version loading, state transfer, and atomic replacement. */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { normalizeCubeVersion } from '../../core/CubeDefinitionKey.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
@@ -64,9 +66,12 @@ export class CubeVersionSwitchService {
             constructed = this.#construction.construct(staged.payload, {
                 instanceId: readInstanceId(node),
                 instanceAlias: readAlias(identity, node),
-                position: [Number(node.pos[0]) || 0, Number(node.pos[1]) || 0],
+                position: [
+                    Number(comfyNodePosition(node)[0]) || 0,
+                    Number(comfyNodePosition(node)[1]) || 0,
+                ],
                 revisionRef: targetOption.revisionRef,
-                size: [Number(node.size[0]) || 0, Number(node.size[1]) || 0],
+                size: [Number(comfyNodeSize(node)[0]) || 0, Number(comfyNodeSize(node)[1]) || 0],
             });
             requireCompleteConstruction(constructed);
             transferCubeInstanceState(node, constructed.node);

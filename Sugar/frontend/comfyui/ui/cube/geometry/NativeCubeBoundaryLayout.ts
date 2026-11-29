@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate legacy Cube marker layout into compact native subgraph boundaries. */
 
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord, Vec2 } from '../../types/common.js';
@@ -185,13 +187,17 @@ function boundaryPosition(
   nodes: readonly NativeGraphNode[],
   connectedNodes: readonly NativeGraphNode[],
 ): Vec2 {
-  const minX = Math.min(...nodes.map((node) => Number(node.pos[0]) || 0));
-  const minY = Math.min(...nodes.map((node) => Number(node.pos[1]) || 0));
+  const minX = Math.min(...nodes.map((node) => Number(comfyNodePosition(node)[0]) || 0));
+  const minY = Math.min(...nodes.map((node) => Number(comfyNodePosition(node)[1]) || 0));
   const maxX = Math.max(
-    ...nodes.map((node) => (Number(node.pos[0]) || 0) + (Number(node.size[0]) || 0)),
+    ...nodes.map(
+      (node) => (Number(comfyNodePosition(node)[0]) || 0) + (Number(comfyNodeSize(node)[0]) || 0),
+    ),
   );
   const maxY = Math.max(
-    ...nodes.map((node) => (Number(node.pos[1]) || 0) + (Number(node.size[1]) || 0)),
+    ...nodes.map(
+      (node) => (Number(comfyNodePosition(node)[1]) || 0) + (Number(comfyNodeSize(node)[1]) || 0),
+    ),
   );
   const boundaryWidth =
     Number(boundary.boundingRect?.[2]) ||
@@ -206,7 +212,10 @@ function boundaryPosition(
   const alignmentNodes = connectedNodes.length ? connectedNodes : nodes;
   const connectedCenterY =
     alignmentNodes.reduce(
-      (total, node) => total + (Number(node.pos[1]) || 0) + (Number(node.size[1]) || 0) / 2,
+      (total, node) =>
+        total +
+        (Number(comfyNodePosition(node)[1]) || 0) +
+        (Number(comfyNodeSize(node)[1]) || 0) / 2,
       0,
     ) / alignmentNodes.length;
   const maxBoundaryY = Math.max(minY, maxY - boundaryHeight);

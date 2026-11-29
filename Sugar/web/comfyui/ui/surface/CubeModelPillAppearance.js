@@ -14,17 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share accent capsules and readable foregrounds across DOM and canvas renderers. */
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 const backgroundTokens = [
     '--sc-accent-color',
     '--sc-brand-text',
-    '--p-primary-color',
-    '--primary-color',
+    comfyStyleProperty.primePrimaryColor,
+    comfyStyleProperty.primaryColor,
 ];
 const foregroundTokens = [
     '--sc-accent-foreground',
     '--sugarcubes-model-pill-punchout',
-    '--comfy-menu-bg',
-    '--p-content-background',
+    comfyStyleProperty.menuBackground,
+    comfyStyleProperty.primeContentBackground,
 ];
 const fallbackBackground = '#60cdff';
 const fallbackForeground = '#171b20';

@@ -198,6 +198,33 @@ def checks(path: Path) -> dict[tuple[str, str], Check]:
     return outcomes
 
 
+def live_fixture_results(
+    fixtures: list[str],
+    browser: str,
+    baseline: dict[tuple[str, str], Check],
+    candidate: dict[tuple[str, str], Check],
+) -> list[dict[str, str]]:
+    """Find the exact registered live case in each browser's completed reports."""
+    rows = []
+    for fixture in fixtures:
+        path, _, title = fixture.partition("::")
+        if (
+            not title
+            or not path.startswith("tests/comfy_contract/integration/")
+            or not path.endswith(".live.ts")
+        ):
+            continue
+        row = {"fixture": fixture}
+        for lane, checks_by_name in (("control", baseline), ("candidate", candidate)):
+            check = checks_by_name.get((title, browser))
+            if check is None or check.source != "Sugar/" + path:
+                row[lane] = "unmeasured"
+            else:
+                row[lane] = "failed" if check.error else "passed"
+        rows.append(row)
+    return rows
+
+
 def presentation(location: Path) -> dict[tuple[str, str], dict[str, list[str]]]:
     """Read observed native element roles and CSS properties by scenario and browser."""
     samples = {}
@@ -264,6 +291,7 @@ def presentation_differences(
     candidate: dict[tuple[str, str], dict[str, list[str]]],
     passed: set[tuple[str, str]],
     sources: dict[str, list[str]],
+    style_rules: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, object]]:
     """Compare passing scenes, retaining only control observations shared by both engines."""
     changes = []
@@ -279,16 +307,19 @@ def presentation_differences(
             shared = sorted(set(values) & set(sibling.get(selector, [])))
             if not shared or set(shared).issubset(actual):
                 continue
-            changes.append(
-                {
-                    "scenario": scenario,
-                    "browser": browser,
-                    "selector": selector,
-                    "expected": shared,
-                    "actual": actual,
-                    "sugarSources": sources.get(selector, []),
+            change: dict[str, object] = {
+                "scenario": scenario,
+                "browser": browser,
+                "selector": selector,
+                "expected": shared,
+                "actual": actual,
+                "sugarSources": sources.get(selector, []),
+            }
+            if style_rules and (rule := style_rules.get(selector)):
+                change["repair"] = {
+                    key: rule[key] for key in ("name", "owner", "behavior", "fixtures")
                 }
-            )
+            changes.append(change)
     return changes
 
 
@@ -337,7 +368,20 @@ def summarize(
         for rule in rules
         for dependency in rule["dependencies"]
     }
+    style_rules = {
+        dependency.removeprefix("CSS custom property "): rule
+        for rule in rules
+        for dependency in rule["dependencies"]
+        if dependency.startswith("CSS custom property ")
+    }
+    component_rules = {
+        dependency.removeprefix("native component "): rule
+        for rule in rules
+        for dependency in rule["dependencies"]
+        if dependency.startswith("native component ")
+    }
     changed_interfaces: dict[str, set[str]] = {}
+    fixture_evidence: dict[tuple[str, str, str], set[str]] = {}
     sites: dict[tuple[str, str], list[int]] = {}
     ledger = evidence / "control/touch-points.json"
     if ledger.is_file():
@@ -353,13 +397,22 @@ def summarize(
         for entry in entries:
             if entry.startswith("host selector or token "):
                 selector = entry.removeprefix("host selector or token ")
+            elif (
+                entry.startswith("CSS custom property ")
+                and (path, entry) in repair_by_expression
+            ):
+                selector = entry.removeprefix("CSS custom property ")
+            elif entry.startswith("native CSS consumer "):
+                selector = entry.removeprefix("native CSS consumer ")
             elif match := re.fullmatch(
                 r"""DOM lookup (?:'([^']+)'|"([^"]+)")""", entry
             ):
                 selector = match[1] or match[2]
             else:
                 continue
-            selectors.setdefault(selector, []).append(path)
+            sources_for_selector = selectors.setdefault(selector, [])
+            if path not in sources_for_selector:
+                sources_for_selector.append(path)
     for lane in matrix["include"]:
         name = lane["name"]
         location = evidence / name
@@ -522,9 +575,15 @@ def summarize(
                 )
                 complete, failed = False, True
             differences = presentation_differences(
-                control_presentation, scene, passed, selectors
+                control_presentation, scene, passed, selectors, style_rules
             )
             if differences:
+                for change in differences:
+                    property_name = str(change["selector"])
+                    if rule := style_rules.get(property_name):
+                        changed_interfaces.setdefault(rule["name"], set()).add(
+                            property_name
+                        )
                 lines.append(observation_marker(differences))
                 (location / "presentation-changes.json").write_text(
                     json.dumps(differences, indent=2), encoding="utf-8"
@@ -688,6 +747,8 @@ def summarize(
                 )
                 for symbol in missing:
                     owners = control_sources.get("consumers", {}).get(symbol, [])
+                    if rule := component_rules.get(symbol):
+                        changed_interfaces.setdefault(rule["name"], set()).add(symbol)
                     locations = []
                     definitions = control_sources.get("definitions", {})
                     for path in control_sources["frontend"][symbol]:
@@ -754,13 +815,22 @@ def summarize(
                                 entry["member"]
                             )
                     if repairs:
-                        entry["repairs"] = [
-                            {
+                        entry["repairs"] = []
+                        for rule in repairs.values():
+                            repair = {
                                 key: rule[key]
                                 for key in ("name", "owner", "behavior", "fixtures")
                             }
-                            for rule in repairs.values()
-                        ]
+                            live = live_fixture_results(
+                                rule["fixtures"], check.browser, baseline, outcomes
+                            )
+                            repair["liveOutcomes"] = live
+                            for row in live:
+                                key = (row["fixture"], row["control"], row["candidate"])
+                                fixture_evidence.setdefault(key, set()).add(
+                                    f"{name} ({check.browser})"
+                                )
+                            entry["repairs"].append(repair)
                     owners = {rule["owner"] for rule in repairs.values()}
                     origin = ", ".join(
                         path + (f":{min(locations[path])}" if locations[path] else "")
@@ -904,7 +974,7 @@ def summarize(
             )
     highlights = []
     if changed_interfaces:
-        highlights.extend(["### Repair evidence for changed native members", ""])
+        highlights.extend(["### Repair evidence for changed native interfaces", ""])
         for rule in rules:
             members = changed_interfaces.get(rule["name"])
             if members:
@@ -917,6 +987,17 @@ def summarize(
                         "",
                     ]
                 )
+    if fixture_evidence:
+        highlights.extend(["### User outcomes measured for changed interfaces", ""])
+        for (fixture, control_status, candidate_status), lanes in sorted(
+            fixture_evidence.items()
+        ):
+            highlights.extend(
+                [
+                    f"- `{fixture}` · control **{control_status}** → candidate **{candidate_status}** · {', '.join(sorted(lanes))}",
+                    "",
+                ]
+            )
     if backend_errors:
         highlights.extend(["### Server exceptions involving SugarCubes", ""])
         for (exception, frames), hosts in backend_errors.items():
@@ -927,7 +1008,7 @@ def summarize(
                 [f"- **{', '.join(hosts)}** · `{exception}` · `{owner}`", ""]
             )
     if regressions:
-        highlights.extend(["### Observed regressions", ""])
+        highlights.extend(["### Checks that diverged from the control", ""])
         for title, (hosts, example, source) in regressions.items():
             quoted = example.replace("`", "'")
             highlights.extend(

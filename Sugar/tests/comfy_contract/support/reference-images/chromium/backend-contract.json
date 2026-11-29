@@ -430,13 +430,18 @@
     },
     "server": {
       "add_on_prompt_handler": "callable",
+      "app": "callable",
       "instance": "object",
       "node_replace_manager": "object",
       "number": "number",
       "prompt_queue": "object",
       "queue_updated": "callable",
       "routes": "object",
-      "start_multi_address": "callable"
+      "start_multi_address": "callable",
+      "user_manager": "object"
+    },
+    "userFiles": {
+      "get_request_user_filepath": "callable"
     },
     "queue": {
       "delete_history_item": "callable",

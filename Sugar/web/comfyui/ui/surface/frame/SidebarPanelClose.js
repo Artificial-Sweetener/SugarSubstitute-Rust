@@ -18,6 +18,7 @@
  * the left gets its own close button. Job history is the exception: the frame shows it as its
  * own generation queue, which closes itself.
  */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
 import { GENERATION_QUEUE_DOCK } from './GenerationQueueDock.js';
@@ -37,7 +38,7 @@ export class SidebarPanelClose {
         :root[data-sc-substitute-frame] ${PANEL} { position:relative; }
         .sc-sidebar-close { position:absolute; top:6px; right:6px; z-index:5; display:inline-flex;
           align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0;
-          border-radius:4px; background:transparent; color:var(--sc-text,var(--fg-color,#fff)); cursor:pointer; }
+          border-radius:4px; background:transparent; color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#fff)); cursor:pointer; }
         .sc-sidebar-close:hover { background:color-mix(in srgb,currentColor 9%,transparent); }
         .sc-sidebar-close:active { background:color-mix(in srgb,currentColor 6%,transparent); }
         .sc-sidebar-close:focus-visible { outline:2px solid var(--sc-accent-color,currentColor); outline-offset:-2px; }`;

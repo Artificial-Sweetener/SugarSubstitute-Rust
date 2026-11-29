@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
@@ -57,32 +58,32 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       --sc-row-stroke:${palette.rowStroke};
       --sc-control-stroke:${palette.controlStroke};
       --sc-control-bottom-stroke:${palette.controlBottomStroke};
-      --node-component-surface:var(--sc-card-fill);
-      --node-component-header-surface:var(--sc-card-fill);
-      --component-node-background:var(--sc-card-fill);
-      --node-component-header:var(--sc-text);
-      --node-component-slot-text:var(--sc-text-secondary);
-      --node-component-widget-input:var(--sc-text);
-      --node-component-widget-input-surface:var(--sc-surface);
-      --node-component-surface-hovered:var(--sc-surface-hover);
-      --component-node-widget-background:var(--sc-field-fill);
-      --component-node-widget-background-hovered:var(--sc-surface-hover);
-      --component-node-widget-background-highlighted:var(--sc-brand-border);
-      --component-node-widget-background-disabled:var(--sc-surface-disabled);
-      --component-node-foreground:var(--sc-text);
-      --node-component-border:var(--sc-border-subtle);
-      --node-stroke:var(--sc-border-subtle);
-      --node-component-outline:var(--sc-brand-border);
-      --interface-stroke:var(--sc-border-subtle);
-      --p-inputtext-background:var(--sc-surface);
-      --p-inputtext-color:var(--sc-text);
-      --p-inputtext-border-color:var(--sc-border-subtle);
-      --p-inputtext-focus-border-color:var(--sc-brand-border);
-      --p-select-background:var(--sc-surface);
-      --p-select-color:var(--sc-text);
-      --p-select-border-color:var(--sc-border-subtle);
-      --p-toggleswitch-checked-background:var(--sc-brand-indicator);
-      --p-toggleswitch-checked-hover-background:var(--sc-accent-toggle-hover);
+      ${comfyStyleProperty.nodeComponentSurface}:var(--sc-card-fill);
+      ${comfyStyleProperty.nodeComponentHeaderSurface}:var(--sc-card-fill);
+      ${comfyStyleProperty.componentNodeBackground}:var(--sc-card-fill);
+      ${comfyStyleProperty.nodeComponentHeader}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentSlotText}:var(--sc-text-secondary);
+      ${comfyStyleProperty.nodeComponentWidgetInput}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentWidgetInputSurface}:var(--sc-surface);
+      ${comfyStyleProperty.nodeComponentSurfaceHovered}:var(--sc-surface-hover);
+      ${comfyStyleProperty.componentNodeWidgetBackground}:var(--sc-field-fill);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundHovered}:var(--sc-surface-hover);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundHighlighted}:var(--sc-brand-border);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundDisabled}:var(--sc-surface-disabled);
+      ${comfyStyleProperty.componentNodeForeground}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentBorder}:var(--sc-border-subtle);
+      ${comfyStyleProperty.nodeStroke}:var(--sc-border-subtle);
+      ${comfyStyleProperty.nodeComponentOutline}:var(--sc-brand-border);
+      ${comfyStyleProperty.interfaceStroke}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeInputtextBackground}:var(--sc-surface);
+      ${comfyStyleProperty.primeInputtextColor}:var(--sc-text);
+      ${comfyStyleProperty.primeInputtextBorderColor}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeInputtextFocusBorderColor}:var(--sc-brand-border);
+      ${comfyStyleProperty.primeSelectBackground}:var(--sc-surface);
+      ${comfyStyleProperty.primeSelectColor}:var(--sc-text);
+      ${comfyStyleProperty.primeSelectBorderColor}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeToggleswitchCheckedBackground}:var(--sc-brand-indicator);
+      ${comfyStyleProperty.primeToggleswitchCheckedHoverBackground}:var(--sc-accent-toggle-hover);
       --sugarcubes-cube-card-header:var(--sc-card-fill);
       --sugarcubes-cube-card-body:var(--sc-card-fill);
       --sugarcubes-cube-backdrop:var(--sugarcubes-masonry-surface);

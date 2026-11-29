@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind one generation-strip lifetime to the public Comfy controls and frame mount. */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import { ComfyGenerationAdapter } from './ComfyGenerationAdapter.js';
 import { GenerationStripView } from './GenerationStripView.js';
 import { generationStripCss } from './GenerationStripStyles.js';
@@ -63,7 +64,7 @@ export class GenerationStripHost {
         this.#dock = new GenerationQueueDock(document, app, report);
         const toasts = new ToastService({
             getToast: () => {
-                const manager = isRecord(app) ? app.extensionManager : null;
+                const manager = comfyExtensionManagerValue(app);
                 const toast = isRecord(manager) ? manager.toast : null;
                 const add = isRecord(toast) ? toast.add : null;
                 return typeof add === 'function'

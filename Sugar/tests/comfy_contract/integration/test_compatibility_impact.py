@@ -34,6 +34,21 @@ def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_
     assert "editor_actions/integration" in impact.groups
 
 
+def test_shared_native_styles_select_the_renderer_matrix_and_fallback_fixtures() -> (
+    None
+):
+    impact = assess(("Sugar/frontend/comfyui/ui/core/ComfyStyleProperties.ts",))
+    assert not impact.representative
+    assert {"stylesheet-bindings", "contributions"} <= set(impact.contracts)
+    assert any(
+        "cube_model_pill_appearance.test.ts" in case
+        for case in impact.historical_fixtures
+    )
+    assert any(
+        "accent_theme_styles.test.ts" in case for case in impact.historical_fixtures
+    )
+
+
 def test_area_local_adapter_keeps_its_native_contract() -> None:
     """Retain both browser outcomes for the host card used to locate a dimension field."""
     impact = assess(
@@ -312,3 +327,16 @@ def test_interface_report_connects_settings_to_the_native_dialog_through_its_con
     assert workspace in interface["downstream_module_consumers"]
     assert "native-settings-dialog" in interface["live_contracts"]
     assert workspace in interface["live_contract_sources"]["native-settings-dialog"]
+
+
+def test_shared_component_names_select_both_runtime_and_field_outcomes() -> None:
+    impact = assess(("Sugar/frontend/comfyui/ui/core/ComfyVueComponents.ts",))
+    assert not impact.representative
+    assert {"installed-widget-components", "native-components"} <= set(impact.contracts)
+    assert any(
+        "native_editor_fields.test.ts" in case for case in impact.historical_fixtures
+    )
+    assert any(
+        "native_fluent_card_adapter.test.ts" in case
+        for case in impact.historical_fixtures
+    )

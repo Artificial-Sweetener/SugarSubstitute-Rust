@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match compatible Cube boundary endpoints without owning host discovery. */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import { CubeConnectionTypePolicy, normalizeCubePortType, } from '../../cube/connection/CubeConnectionTypePolicy.js';
 import { ProximityInputIndex } from './ProximityInputIndex.js';
@@ -153,10 +155,10 @@ function hasVerticalAdjacency(outputNode, inputNode, margin) {
 }
 /** Read one finite node edge with an endpoint-coordinate fallback. */
 function readNodeEdge(node, edge, fallback) {
-    const x = finite(node?.pos?.[0], fallback);
-    const y = finite(node?.pos?.[1], fallback);
-    const width = Math.max(0, finite(node?.size?.[0], 0));
-    const height = Math.max(0, finite(node?.size?.[1], 0));
+    const x = finite((node == null ? undefined : comfyNodePosition(node))?.[0], fallback);
+    const y = finite((node == null ? undefined : comfyNodePosition(node))?.[1], fallback);
+    const width = Math.max(0, finite((node == null ? undefined : comfyNodeSize(node))?.[0], 0));
+    const height = Math.max(0, finite((node == null ? undefined : comfyNodeSize(node))?.[1], 0));
     switch (edge) {
         case 'left':
             return x;

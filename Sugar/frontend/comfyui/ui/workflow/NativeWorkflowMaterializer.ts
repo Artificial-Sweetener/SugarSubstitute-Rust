@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
 
+import { writeNativeCubePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { CubePlacementService, PlacedCube } from '../cube/CubePlacementService.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
@@ -26,10 +28,7 @@ import type {
 } from '../sugarscript/SugarScriptAuthoringModels.js';
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
 import { planChain } from '../cube/chain/CubeChainPlacement.js';
-import {
-  readNativeCubePosition,
-  writeNativeCubePosition,
-} from '../cube/graph/NativeCubePositions.js';
+import { readNativeCubePosition } from '../cube/graph/NativeCubePositions.js';
 import type { WorkflowExtraOwner } from '../sugarscript/SugarScriptWorkflowCompanion.js';
 
 export interface NativeWorkflowMaterializationResult {
@@ -113,7 +112,7 @@ export class NativeWorkflowMaterializer {
             items.map((item, index) => ({
               id: plan.instances[index]?.instanceId ?? String(index),
               existing: false as const,
-              size: readNativeCubePosition(item.node.size),
+              size: readNativeCubePosition(comfyNodeSize(item.node)),
             })),
             origin,
           );

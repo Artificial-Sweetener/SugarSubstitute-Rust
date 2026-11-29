@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflow, rawComfyWorkflowStore } from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { maskLeaf, PROJECTS_FOLDER } from '../domain/ProjectScript.js';
 import type { ProjectMaskInputs } from '../application/ProjectMasks.js';
@@ -181,7 +183,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   constructor(private readonly options: ComfyProjectWorkflowsOptions) {}
 
   activeName(): string | null {
-    const active = this.#store().activeWorkflow;
+    const active = activeComfyWorkflow(this.#store());
     return isRecord(active) && typeof active.filename === 'string' ? active.filename : null;
   }
 
@@ -214,7 +216,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   async openEmpty(name: string): Promise<void> {
     await this.options.command('Comfy.NewBlankWorkflow');
     const store = this.#store();
-    const workflow = store.activeWorkflow;
+    const workflow = activeComfyWorkflow(store);
     if (!isRecord(workflow) || workflow.isTemporary !== true)
       throw new Error('Comfy did not open a new workflow.');
     const { path, filename, fullFilename } = workflow;
@@ -235,7 +237,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   /** Close the shown tab without asking, while it is still one Comfy never saved. */
   async discardOpened(): Promise<void> {
     const store = this.#store();
-    const workflow = store.activeWorkflow;
+    const workflow = activeComfyWorkflow(store);
     if (!isRecord(workflow) || workflow.isTemporary !== true) return;
     if (typeof store.closeWorkflow !== 'function')
       throw new Error('Comfy workflow closing is unavailable.');
@@ -247,7 +249,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
    * save a project that was just written. A later edit makes it unsaved again as usual.
    */
   markSaved(): void {
-    const workflow = this.#store().activeWorkflow;
+    const workflow = activeComfyWorkflow(this.#store());
     const tracker = isRecord(workflow) ? workflow.changeTracker : null;
     if (!isRecord(tracker)) return;
     for (const step of ['checkState', 'reset', 'updateModified']) {
@@ -271,8 +273,8 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   /** Narrow Comfy's workflow store on every use; it is replaced as Comfy starts. */
   #store(): UnknownRecord {
     const app = this.options.app;
-    const manager = isRecord(app) ? app.extensionManager : null;
-    const store = isRecord(manager) ? manager.workflow : null;
+    const manager = comfyExtensionManagerValue(app);
+    const store = isRecord(manager) ? rawComfyWorkflowStore(manager) : null;
     if (!isRecord(store)) throw new Error("Comfy's workflows are unavailable.");
     return store;
   }

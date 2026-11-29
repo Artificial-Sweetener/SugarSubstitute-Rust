@@ -23,6 +23,7 @@ import logging
 
 from aiohttp import web
 
+from ...comfy.server_http import server_application, server_route_table
 from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 from ...execution.limits import MAX_NATIVE_SCOPE_NODES
@@ -43,11 +44,9 @@ def install_prepared_input_route(
 ) -> None:
     """Install one normal-prompt adapter to the same owner used by direct Cube execution."""
     instance: object = prompt_server_instance(prompt_server)
-    application: object = getattr(instance, "app", None)
-    routes: object = getattr(instance, "routes", None)
-    if not isinstance(application, web.Application) or not isinstance(
-        routes, web.RouteTableDef
-    ):
+    application = server_application(instance)
+    routes = server_route_table(instance)
+    if application is None or routes is None:
         raise RuntimeError("Comfy's prepared-input HTTP surface is unavailable.")
     if application.get(_INSTALLED):
         return

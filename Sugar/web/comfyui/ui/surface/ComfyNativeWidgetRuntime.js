@@ -14,13 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Load Comfy's exact exported widget components independently of the active graph renderer. */
+import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
 import { fetchComfyRuntimeText } from './ComfyRuntimeAssetRequest.js';
 import { discoverComfyFrontendModules, discoverReferencedModuleUrls, } from './ComfyFrontendModuleGraph.js';
 import { loadComfyVueRenderRuntime, NativeRendererCompatibilityError, } from './ComfyRuntimeModuleLoader.js';
 import { isRecord } from '../types/common.js';
 /** Resolve hashed asset names from the installed module graph rather than copying widget code. */
 export async function loadComfyNativeWidgetRuntime(document) {
-    const names = ['WidgetInputNumber', 'WidgetSelect', 'WidgetInputText', 'WidgetToggleSwitch'];
+    const names = [
+        comfyVueComponent.widgetNumber,
+        comfyVueComponent.widgetSelect,
+        comfyVueComponent.widgetText,
+        comfyVueComponent.widgetToggleSwitch,
+    ];
     const [runtime, discovery] = await Promise.all([
         loadComfyVueRenderRuntime(document),
         discoverComfyFrontendModules(document, [
@@ -41,7 +47,7 @@ export async function loadComfyNativeWidgetRuntime(document) {
             throw new NativeRendererCompatibilityError(`Comfy no longer exposes ${name}.`);
         const loaded = await import(url);
         const component = isRecord(loaded) ? loaded.default : null;
-        if (!isRecord(component) || (component.__name !== name && component.name !== name))
+        if (!isRecord(component) || !matchesComfyVueComponent(component, name))
             throw new NativeRendererCompatibilityError(`Comfy ${name} has an incompatible component export.`);
         components.set(name, component);
     }

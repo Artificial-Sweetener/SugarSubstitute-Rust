@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native Comfy dropdowns through their own reactive value and callback path. */
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -50,12 +51,12 @@ export function readComfyModelFields(
   const nodeData = isRecord(nodeProps.nodeData) ? nodeProps.nodeData : {};
   const classType = typeof nodeData.type === 'string' ? nodeData.type : '';
   const fields: ComfyModelFieldBinding[] = [];
-  const selects = new Set(findVueComponents(nodeVNode, 'WidgetSelectDefault'));
+  const selects = new Set(findVueComponents(nodeVNode, comfyVueComponent.widgetSelectDefault));
   for (const widgetRoot of root.querySelectorAll<HTMLElement>('.sugarcubes-native-widget')) {
     if (widgetRoot.closest(COMFY_NODE_CARD) !== root) continue;
     const mounted = readNativeWidgetMount(widgetRoot);
     if (mounted)
-      for (const vnode of findVueComponents(mounted.vnode, 'WidgetSelectDefault'))
+      for (const vnode of findVueComponents(mounted.vnode, comfyVueComponent.widgetSelectDefault))
         selects.add(vnode);
   }
   for (const vnode of selects) {

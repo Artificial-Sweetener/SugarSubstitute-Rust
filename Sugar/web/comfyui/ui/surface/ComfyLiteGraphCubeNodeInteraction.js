@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize, resizeComfyCubeFrame } from '../graph/ComfyNodeSize.js';
+import { writeComfyVector } from '../graph/VectorUtils.js';
 import { resizeCubeFrame } from '../cube/geometry/CubeResizeGeometry.js';
 import { clampCubePreviewWidth } from './CubePreviewResizeGeometry.js';
 import { layoutCubeCanvasPreviewSections, } from './CubePreviewSections.js';
@@ -127,8 +130,11 @@ export class ComfyLiteGraphCubeNodeInteraction {
                 node: item.node,
                 edge: resizeHandle.edge,
                 startPoint: point,
-                startPosition: [Number(item.node.pos[0]), Number(item.node.pos[1])],
-                startSize: [Number(item.node.size[0]), Number(item.node.size[1])],
+                startPosition: [
+                    Number(comfyNodePosition(item.node)[0]),
+                    Number(comfyNodePosition(item.node)[1]),
+                ],
+                startSize: [Number(comfyNodeSize(item.node)[0]), Number(comfyNodeSize(item.node)[1])],
                 minimumSize: [...item.layout.minimumSize],
             };
             this.#canvas.canvas.setPointerCapture?.(event.pointerId);
@@ -195,10 +201,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
             delta: [point[0] - session.startPoint[0], point[1] - session.startPoint[1]],
             minimumSize: session.minimumSize,
         });
-        writePair(session.node.pos, frame.position);
-        session.node.setSize?.([...frame.size]);
-        writePair(session.node.size, frame.size);
-        session.node.onResize?.([...frame.size]);
+        writeComfyVector(comfyNodePosition(session.node), frame.position);
+        resizeComfyCubeFrame(session.node, frame.size);
         this.#onGeometryChange(session.node);
         this.#markDirty();
     };
@@ -363,8 +367,8 @@ function findPreviewItem(item, point) {
 function childGraphPoint(card, point) {
     const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
     return [
-        Number(card.node.pos?.[0]) + point[0] - card.rect.x,
-        Number(card.node.pos?.[1]) + point[1] - card.rect.y - titleHeight,
+        Number(comfyNodePosition(card.node)?.[0]) + point[0] - card.rect.x,
+        Number(comfyNodePosition(card.node)?.[1]) + point[1] - card.rect.y - titleHeight,
     ];
 }
 /** Return the most specific resize handle containing one graph point. */
@@ -396,9 +400,4 @@ function resizeCursor(edge) {
     if (edge === 'ne' || edge === 'sw')
         return 'nesw-resize';
     return 'nwse-resize';
-}
-/** Write a host-owned numeric vector without replacing its representation. */
-function writePair(target, value) {
-    target[0] = value[0];
-    target[1] = value[1];
 }

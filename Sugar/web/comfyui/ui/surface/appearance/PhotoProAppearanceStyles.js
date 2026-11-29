@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply OpenPhoto's compact paint to existing SugarCubes surfaces and layout. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { photoProWorkspaceCss } from './PhotoProWorkspaceStyles.js';
 import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { photoProComboCss } from './PhotoProComboStyles.js';
@@ -72,7 +74,7 @@ export function photoProControlCss() {
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:checked::after { content:''; position:absolute; box-sizing:border-box; width:9px; height:6px; left:50%; top:50%; border-left:2px solid var(--sc-surface-secondary); border-bottom:2px solid var(--sc-surface-secondary); transform:translate(-50%,-65%) rotate(-45deg); }
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:disabled { background:var(--sc-surface-tertiary); border-color:var(--sc-border-disabled); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] { gap:10px; }
-    html[data-sc-visual-style="photopro"] [data-sc-style-row][data-sc-style-widget^="WidgetInputNumber"] [data-sc-style-layout] > [data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
+    html[data-sc-visual-style="photopro"] [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > [data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] > :first-child { order:1; align-self:center; }
     html[data-sc-visual-style="photopro"] [data-sc-number-input] { padding:0 4px; text-align:left; font:10px/12px var(--sc-font-family); }
     html[data-sc-visual-style="photopro"] :is([data-sc-number-increment],[data-sc-number-decrement]) { display:none; }
@@ -112,7 +114,7 @@ export function photoProControlCss() {
     html[data-sc-visual-style="photopro"] [data-sc-boolean-segments] { background:var(--sc-surface-secondary); border-color:var(--sc-border); border-radius:3px; }
     html[data-sc-visual-style="photopro"] [data-sc-boolean-segment] { border:0; border-radius:2px; background:transparent; }
     html[data-sc-visual-style="photopro"] [data-sc-boolean-segment][aria-selected="true"] { background:var(--sc-surface-tertiary); color:var(--sc-text); }
-    html[data-sc-visual-style="photopro"][data-sc-substitute-frame] { --workflow-tabs-height:30px; }
+    html[data-sc-visual-style="photopro"][data-sc-substitute-frame] { ${comfyStyleProperty.workflowTabsHeight}:30px; }
     html[data-sc-visual-style="photopro"] .sc-substitute-frame { height:30px; padding-top:0; }
     html[data-sc-visual-style="photopro"] .sc-cube-stack__selection,
     html[data-sc-visual-style="photopro"] .sc-cube-stack-row[data-selected]::before { display:none; }

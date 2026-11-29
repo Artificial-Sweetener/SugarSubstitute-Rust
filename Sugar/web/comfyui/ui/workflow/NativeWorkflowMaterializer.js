@@ -14,12 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
+import { writeNativeCubePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
 import { isRecord } from '../types/common.js';
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
 import { planChain } from '../cube/chain/CubeChainPlacement.js';
-import { readNativeCubePosition, writeNativeCubePosition, } from '../cube/graph/NativeCubePositions.js';
+import { readNativeCubePosition } from '../cube/graph/NativeCubePositions.js';
 /** Own atomic placement, bypass projection, Cube connections, and companions. */
 export class NativeWorkflowMaterializer {
     #placement;
@@ -63,7 +65,7 @@ export class NativeWorkflowMaterializer {
                 const positions = planChain([], items.map((item, index) => ({
                     id: plan.instances[index]?.instanceId ?? String(index),
                     existing: false,
-                    size: readNativeCubePosition(item.node.size),
+                    size: readNativeCubePosition(comfyNodeSize(item.node)),
                 })), origin);
                 for (const [index, item] of items.entries()) {
                     const position = positions.get(plan.instances[index]?.instanceId ?? String(index));

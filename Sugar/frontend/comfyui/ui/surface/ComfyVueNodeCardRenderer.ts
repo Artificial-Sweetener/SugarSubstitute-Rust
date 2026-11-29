@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
 
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
@@ -304,12 +305,15 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
 
     const targetRecord: UnknownRecord = isRecord(target) ? target : {};
     annotateNativeBypassBadge(mountedVueTree(targetRecord), nativeRoot);
-    for (const componentName of ['NodeSlots', 'NodeBadges']) {
+    for (const componentName of [comfyVueComponent.nodeSlots, comfyVueComponent.nodeBadges]) {
       const vnode = findVueComponent(mountedVueTree(targetRecord), componentName);
       const element = resolveVueComponentElement(vnode);
       if (element) hideComponentRoot(element);
     }
-    const footerVNode = findVueComponent(mountedVueTree(targetRecord), 'NodeFooter');
+    const footerVNode = findVueComponent(
+      mountedVueTree(targetRecord),
+      comfyVueComponent.nodeFooter,
+    );
     const footerRoot = resolveVueComponentElement(footerVNode);
     if (footerRoot) {
       advancedInputsHost.reconcile(footerRoot);
@@ -325,7 +329,10 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       reconcileNativeBody(nativeRoot, hasPresented);
     promptTextareaScope.reconcile(node, options.widgetSources);
 
-    const widgetsVNode = findVueComponent(mountedVueTree(targetRecord), 'NodeWidgets');
+    const widgetsVNode = findVueComponent(
+      mountedVueTree(targetRecord),
+      comfyVueComponent.nodeWidgets,
+    );
     const widgetsRoot = resolveVueComponentElement(widgetsVNode);
     if (widgetsRoot) this.#isolateInteractiveRoot(widgetsRoot);
     scrollBoundary.reconcile(
@@ -360,8 +367,8 @@ function revocableCallback(callback: () => void): { invoke: () => void; revoke: 
 
 /** Identify the native header's bypass badge while leaving custom and pricing badges intact. */
 function annotateNativeBypassBadge(vnode: unknown, nativeRoot: HTMLElement | null): void {
-  const header = findVueComponent(vnode, 'NodeHeader');
-  for (const badge of findVueComponents(header, 'NodeBadge')) {
+  const header = findVueComponent(vnode, comfyVueComponent.nodeHeader);
+  for (const badge of findVueComponents(header, comfyVueComponent.nodeBadge)) {
     const component = isRecord(badge.component) ? badge.component : {};
     const props = isRecord(component.props) ? component.props : {};
     const element = resolveVueComponentElement(badge);

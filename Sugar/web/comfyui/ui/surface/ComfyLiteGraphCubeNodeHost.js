@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { requireCubeIdentity, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
 import { ComfyLiteGraphCubeNodeInteraction, } from './ComfyLiteGraphCubeNodeInteraction.js';
@@ -189,7 +191,7 @@ export class ComfyLiteGraphCubeNodeHost {
             const item = this.#renderItem(node);
             this.#replaceItem(item);
             context.save();
-            context.translate(-Number(node.pos[0]), -Number(node.pos[1]));
+            context.translate(-Number(comfyNodePosition(node)[0]), -Number(comfyNodePosition(node)[1]));
             this.#renderer.draw(context, [item]);
             context.restore();
             this.#domWidgets.sync(this.#items);
@@ -263,7 +265,10 @@ export class ComfyLiteGraphCubeNodeHost {
             replaceRecord(requireCubeSurface(node), serializeCubeSurfaceState(state));
             layout = computeCubeCanvasLayout(node, state, this.#titleHeight, titlebarActionKeys, externalInterface, compact);
         }
-        if (enforceCubeNodeMinimumSize(node, [Math.max(1, Number(node.size[0])), layout.minimumSize[1]])) {
+        if (enforceCubeNodeMinimumSize(node, [
+            Math.max(1, Number(comfyNodeSize(node)[0])),
+            layout.minimumSize[1],
+        ])) {
             layout = computeCubeCanvasLayout(node, state, this.#titleHeight, titlebarActionKeys, externalInterface, compact);
             this.#history.setDirtyCanvas?.(true, true);
             this.#refresh();
@@ -284,7 +289,7 @@ export class ComfyLiteGraphCubeNodeHost {
     #applyPortPresentation(node, layout) {
         if (!this.#portPresentation)
             return;
-        const nodeY = Number(node.pos[1]);
+        const nodeY = Number(comfyNodePosition(node)[1]);
         for (const direction of ['input', 'output']) {
             const ports = layout[direction === 'input' ? 'inputs' : 'outputs'];
             this.#portPresentation.register(node, direction, ports.map((port) => ({

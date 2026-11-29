@@ -16,6 +16,8 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeBounds.js`.
  */
+import { comfyNodePosition } from './ComfyNodePosition.js';
+import { comfyNodeSize } from './ComfyNodeSize.js';
 import { readGroupBounds, readNodeBounds, writeGroupBounds } from './Bounds.js';
 import { isRecord } from '../types/common.js';
 /**
@@ -55,8 +57,8 @@ function readNodeLayoutBounds(node) {
     if (!node) {
         return null;
     }
-    const pos = node?.pos;
-    const size = node?.size;
+    const pos = node == null ? undefined : comfyNodePosition(node);
+    const size = node == null ? undefined : comfyNodeSize(node);
     const posReadable = (Array.isArray(pos) || ArrayBuffer.isView(pos)) && (pos?.length || 0) >= 2;
     const sizeReadable = (Array.isArray(size) || ArrayBuffer.isView(size)) && (size?.length || 0) >= 2;
     if (isCollapsedNode(node) && posReadable) {

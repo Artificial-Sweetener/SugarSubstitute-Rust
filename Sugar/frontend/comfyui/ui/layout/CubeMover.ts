@@ -17,6 +17,7 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeMover.js`.
  */
 
+import { translateComfyNode } from '../graph/ComfyNodePosition.js';
 import { coordinateOrZero } from '../graph/VectorUtils.js';
 import { readGroupBounds, translateGroupPosition } from '../graph/Bounds.js';
 import {
@@ -61,14 +62,6 @@ interface MovableInstanceIndex {
   instances?: MovableCubeInstance[];
 }
 
-function moveNode(node: ComfyNode | null | undefined, delta: Vec2): void {
-  if (!node || !node.pos || typeof node.pos[0] === 'undefined') {
-    return;
-  }
-  node.pos[0] = coordinateOrZero(node.pos[0]) + delta[0];
-  node.pos[1] = coordinateOrZero(node.pos[1]) + delta[1];
-}
-
 /**
  * Move instance by delta.
  */
@@ -88,8 +81,8 @@ export function moveInstanceByDelta(
   const deltaVec: Vec2 = [dx, dy];
   const nodes = Array.isArray(instance.nodes) ? instance.nodes : [];
   const markers = Array.isArray(instance.markers) ? instance.markers : [];
-  nodes.forEach((node) => moveNode(node, deltaVec));
-  markers.forEach((marker) => moveNode(marker, deltaVec));
+  nodes.forEach((node) => translateComfyNode(node, deltaVec));
+  markers.forEach((marker) => translateComfyNode(marker, deltaVec));
   translateGroupPosition(instance.group, deltaVec);
 
   const shouldRecompute = options.recomputeBounds !== false;

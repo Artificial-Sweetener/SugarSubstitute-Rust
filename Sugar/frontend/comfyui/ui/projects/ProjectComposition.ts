@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
+import { comfyExtensionManagerValue } from '../core/ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
@@ -75,7 +76,7 @@ export function createProjects(options: ProjectCompositionOptions): Projects {
   /** Run one Comfy command through the host's own command service. */
   const command = async (id: string): Promise<void> => {
     const app = options.app;
-    const manager = isRecord(app) ? app.extensionManager : null;
+    const manager = comfyExtensionManagerValue(app);
     const commands = isRecord(manager) ? manager.command : null;
     if (!isRecord(commands) || typeof commands.execute !== 'function')
       throw new Error("Comfy's commands are unavailable.");

@@ -22,6 +22,12 @@ import re
 from pathlib import Path
 
 from .observation import Touch
+from .python_server import (
+    is_server_binding,
+    prompt_server_names,
+    server_attribute,
+    server_resource_contacts,
+)
 
 HOST_MODULES = {
     "folder_paths",
@@ -50,72 +56,6 @@ HOST_NAMES = {
     "NODE_CLASS_MAPPINGS",
     "folder_names_and_paths",
 }
-
-
-def server_attribute(node: ast.AST) -> tuple[ast.AST, str] | None:
-    """Return the receiver and literal name for Python attribute inspection."""
-    if isinstance(node, ast.Attribute):
-        return node.value, node.attr
-    if (
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id in {"getattr", "hasattr", "setattr", "delattr"}
-        and len(node.args) >= 2
-        and isinstance(node.args[1], ast.Constant)
-        and isinstance(node.args[1].value, str)
-    ):
-        return node.args[0], node.args[1].value
-    return None
-
-
-def prompt_server_names(tree: ast.Module) -> set[str]:
-    """Follow local aliases for the server class without claiming unrelated instance fields."""
-    names = {"PromptServer", "prompt_server", "_prompt_server"}
-    assignments: list[tuple[str, ast.expr]] = []
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.ImportFrom)
-            and node.module == "server"
-            and not node.level
-        ):
-            names.update(
-                alias.asname or alias.name
-                for alias in node.names
-                if alias.name == "PromptServer"
-            )
-        if isinstance(node, ast.Assign):
-            assignments.extend(
-                (target.id, node.value)
-                for target in node.targets
-                if isinstance(target, ast.Name)
-            )
-        if (
-            isinstance(node, ast.AnnAssign)
-            and isinstance(node.target, ast.Name)
-            and node.value is not None
-        ):
-            assignments.append((node.target.id, node.value))
-    while True:
-        aliases = {
-            name for name, value in assignments if is_server_binding(value, names)
-        }
-        if aliases <= names:
-            return names
-        names.update(aliases)
-
-
-def is_server_binding(node: ast.AST, names: set[str]) -> bool:
-    """Identify class references, including lookup through an installed server module."""
-    attribute = server_attribute(node)
-    return (
-        isinstance(node, ast.Name)
-        and node.id in names
-        or attribute is not None
-        and attribute[1] == "PromptServer"
-        or isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "installed_prompt_server"
-    )
 
 
 def named_host_setting(path: str, node: ast.AST, exports: set[ast.AST]) -> Touch | None:
@@ -220,6 +160,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)
     server_names = prompt_server_names(tree)
+    result.extend(server_resource_contacts(path, tree, server_names))
     exports: set[ast.AST] = {
         element
         for assignment in tree.body

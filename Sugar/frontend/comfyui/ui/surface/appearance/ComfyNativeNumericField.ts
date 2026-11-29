@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy numeric components to their native reactive value owner. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import {
@@ -49,8 +50,8 @@ export function readNativeNumericField(
   const widget = isRecord(props.widget) ? props.widget : {};
   if (typeof widget.name !== 'string') return null;
   const numericVNode = [
-    ...findVueComponents(widgetVNode, 'ScrubableNumberInput'),
-    ...findVueComponents(widgetVNode, 'InputNumber'),
+    ...findVueComponents(widgetVNode, comfyVueComponent.scrubableNumberInput),
+    ...findVueComponents(widgetVNode, comfyVueComponent.inputNumber),
   ].find((vnode) => {
     const element = resolveVueComponentElement(vnode);
     return element !== null && row.contains(element);
@@ -99,7 +100,8 @@ export function readNativeNumericField(
     rangeFill: spinner.querySelector<HTMLElement>(
       ':scope > .pointer-events-none.absolute.size-full',
     ),
-    hasNativeSlider: findVueComponents(widgetVNode, 'WidgetInputNumberSlider').length > 0,
+    hasNativeSlider:
+      findVueComponents(widgetVNode, comfyVueComponent.widgetNumberSlider).length > 0,
     readValue,
     disabled: () =>
       input.disabled ||

@@ -3,6 +3,14 @@ function isRecord(value) {
   return typeof value === "object" && value !== null;
 }
 
+// frontend/comfyui/ui/core/ComfyExtensionManager.ts
+function rawComfyExtensionManager(app) {
+  return app?.extensionManager;
+}
+function comfyExtensionManagerValue(app) {
+  return isRecord(app) ? rawComfyExtensionManager(app) : null;
+}
+
 // frontend/comfyui/ui/core/ComfyUiSettings.ts
 function rawComfyUiSettings(ui) {
   return ui.settings;
@@ -82,7 +90,7 @@ var ComfySettingStore = class {
     };
   }
   #api() {
-    const manager = isRecord(this.app) ? this.app.extensionManager : null;
+    const manager = comfyExtensionManagerValue(this.app);
     const setting = isRecord(manager) ? manager.setting : null;
     if (!isRecord(setting) || typeof setting.get !== "function" || typeof setting.set !== "function" || !isRecord(setting.settings))
       throw new Error("ComfyUI settings changed: extensionManager.setting is unavailable.");

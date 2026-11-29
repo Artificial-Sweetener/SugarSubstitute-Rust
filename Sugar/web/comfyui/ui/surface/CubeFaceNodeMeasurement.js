@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure Nodes 1.0 face bodies without mutating graph-owned slot collections. */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { hasNativePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../types/common.js';
@@ -27,11 +28,13 @@ const LEGACY_WIDGET_GAP = 4;
 const LEGACY_NODE_MARGIN = 6;
 /** Measure the native expanded widget body while excluding graph boundary rows. */
 export function measureCubeFaceNodeBodyHeight(node, sources = []) {
-    const nativePreviewHeight = hasNativePreviewMedia(node) ? positiveNumber(node.size?.[1]) : null;
+    const nativePreviewHeight = hasNativePreviewMedia(node)
+        ? positiveNumber(comfyNodeSize(node)?.[1])
+        : null;
     if (!cubeFaceNodeHasPresentedWidgets(node)) {
         return nativePreviewHeight ?? HEADER_ONLY_BODY_HEIGHT;
     }
-    const width = positiveNumber(node.size?.[0]) ?? 200;
+    const width = positiveNumber(comfyNodeSize(node)?.[0]) ?? 200;
     let widgetsHeight = cubeFaceNodeWidgetStartY(node);
     for (const widget of cubeFacePresentedWidgets(node)) {
         const source = sources.find((candidate) => candidate.targetName === comfyWidgetName(widget));

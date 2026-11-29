@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes contact with Comfy's workflow change tracker. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { WORKFLOW_VIEW_EXTRA, type WorkflowViewKind } from './ComfyWorkflowViewDocument.js';
 
@@ -124,10 +126,9 @@ export class ComfyWorkflowChangeTracker {
 
   /** The active workflow's history owner. */
   #tracker(): UnknownRecord | null {
-    const manager =
-      isRecord(this.app) && isRecord(this.app.extensionManager) ? this.app.extensionManager : null;
-    const store = manager && isRecord(manager.workflow) ? manager.workflow : null;
-    const workflow = store && isRecord(store.activeWorkflow) ? store.activeWorkflow : null;
+    const manager = comfyExtensionManager(this.app, null);
+    const store = manager ? comfyWorkflowStoreOr(manager, null) : null;
+    const workflow = store ? activeComfyWorkflowOr(store, null) : null;
     return workflow && isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
   }
 

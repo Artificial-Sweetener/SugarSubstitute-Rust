@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's public workflow store into validated app-mode lifecycle notifications. */
-import { isRecord } from '../types/common.js';
+import { comfyExtensionManager } from './ComfyExtensionManager.js';
+import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from './ComfyWorkflowStore.js';
+import type { UnknownRecord } from '../types/common.js';
 
 export interface ComfyAppModeSource {
   readonly active: boolean;
@@ -23,10 +25,10 @@ export interface ComfyAppModeSource {
 
 /** Read the same active workflow mode that drives Comfy's graph and app surfaces. */
 export function createComfyAppModeSource(app: unknown): ComfyAppModeSource {
-  const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : {};
-  const workflow = isRecord(manager.workflow) ? manager.workflow : {};
+  const manager = comfyExtensionManager(app);
+  const workflow: UnknownRecord = comfyWorkflowStoreOr(manager, {});
   const read = (): boolean => {
-    const active = isRecord(workflow.activeWorkflow) ? workflow.activeWorkflow : {};
+    const active: UnknownRecord = activeComfyWorkflowOr(workflow, {});
     const mode = active.activeMode ?? active.initialMode ?? 'graph';
     return mode === 'app' || mode === 'builder:arrange';
   };

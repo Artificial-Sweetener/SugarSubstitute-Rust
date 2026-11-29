@@ -29,7 +29,7 @@ repair = "Check the observed status, response size, transfer framing and system_
 [[contract]]
 id = "contributions"
 test = "Comfy registers the full SugarCubes"
-owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
+owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/page_load_report.ts", "frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
 assumption = "The host retains SugarCubes' extension callbacks, command labels and IDs, menu placements, and registered preference types and defaults."
 repair = "Compare the missing registration in extension-registration.json with the extension object and the host extension manager's contribution stores."
 
@@ -73,7 +73,7 @@ repair = "Check the native textarea and widget identity, the prompt role inferre
 [[contract]]
 id = "projected-cube-edit"
 test = "editing a projected Cube field in masonry"
-owners = ["frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
 assumption = "A projected native Empty Image card exposes the Cube's actual height. Editing 16 to 24 survives destruction and remount of the masonry view."
 repair = "Check native Vue component discovery, projected widget binding and the value written to the Cube member before the masonry view is disposed."
 
@@ -178,7 +178,7 @@ repair = "Follow the command to the active frame's dock and Comfy log subscripti
 [[contract]]
 id = "native-components"
 test = "projected cards can acquire the real native component"
-owners = ["frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
 repair = "Inspect the installed frontend entry and module imports from the trace. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
@@ -243,3 +243,38 @@ test = "generation queue observes the browser client execution events"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "The submitting browser receives execution_start followed by execution_success for its own prompt ID. SugarCubes reads the finished job and recovers its saved workflow name through the live Comfy jobs API."
 repair = "Trace client_id through the queue tuple, compare the native websocket event detail with the receipt, and inspect /jobs and the per-job extra_data used by ComfyQueueJobSource."
+
+[[contract]]
+id = "native-node-layout-round-trip"
+test = "node layout measures and restores an actual native node"
+owners = ["frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts", "frontend/comfyui/ui/graph/VectorUtils.ts"]
+assumption = "Loading a workflow restores its EmptyImage origin (100, 100) before SugarCubes writes any geometry. Writing the presentation origin (120, 190) produces the same measurable origin and a positive area. Vue cards and collapsed cards add 30 pixels to the host y coordinate."
+repair = "Compare the reported nativeOrigin with the measured origin for the named renderer and collapse state. Inspect the native position setter, renderingSize getter, accepted vector shapes and title offset."
+
+[[contract]]
+id = "native-widget-presentation-lifecycle"
+test = "advanced disclosure and native field visibility survive"
+owners = ["frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts", "frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+assumption = "An ordinary EmptyImage has no advanced disclosure. Marking its width advanced enables one. Opening and closing it refreshes exactly twice. A registered numeric field retains its value when hidden and can be shown again; disposal clears and disables it."
+repair = "Compare the actual advanced state, refresh count, and value, hidden and disabled flags through each update. Check the native widget array and the host descriptors for advanced and hidden."
+
+[[contract]]
+id = "native-projects-folder"
+test = "the projects folder returned to the desktop contains the file saved"
+owners = ["sugarcubes/comfy/user_files.py", "sugarcubes/comfy/server_http.py", "sugarcubes/backend/project_folder_routes.py", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"]
+assumption = "The absolute projects folder returned by SugarCubes names the directory Comfy uses for this user. A project file written through the native userdata API becomes readable there with its exact Unicode text."
+repair = "Compare the folder response and the native user's file against the resolver's request, projects/.folder path and create_dir argument. Check the PromptServer user manager and route registration."
+
+[[contract]]
+id = "selected-project-workflow"
+test = "opening a SugarCubes project selects its native tab"
+owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/core/ComfyExtensionManager.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"]
+assumption = "Creating a project opens and names a distinct native workflow tab. Discarding the temporary project removes it and preserves the other open tabs and their order. The installed-host snapshot records which workflow Comfy still reports as active after closing."
+repair = "Compare the active native workflow object and filename, the untouched list of pre-existing tabs, and the native selection after close and the temporary tab returned after Comfy.NewBlankWorkflow. Check renameWorkflow and closeWorkflow on the active manager's workflow store."
+
+[[contract]]
+id = "installed-widget-components"
+test = "the installed widget registry supplies numeric, select, text and toggle controls"
+owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
+assumption = "The installed registry references four widget chunks. Each default export matches its requested Vue component name. Projected controls use the installed Vue render and h functions."
+repair = "Compare the observed module and export names with the names and order in the control. Trace the widget registry's relative chunk URLs, then verify the affected number, choice, text or toggle field renders and commits its value."

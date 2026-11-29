@@ -17,6 +17,8 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Bounds.js`.
  */
 
+import { comfyNodeSize } from './ComfyNodeSize.js';
+import { comfyNodePosition } from './ComfyNodePosition.js';
 import type { Bounds, RectBounds, Vec2 } from '../types/common.js';
 import type { ComfyGroup } from '../types/graph.js';
 import { coordinateOrZero } from './VectorUtils.js';
@@ -49,8 +51,8 @@ export function readNodeBounds(node: unknown): Bounds | null {
       return null;
     }
   }
-  const pos = node?.pos;
-  const size = node?.size;
+  const pos = comfyNodePosition(node);
+  const size = comfyNodeSize(node);
   const posReadable = isNumericSequence(pos, 2);
   const sizeReadable = isNumericSequence(size, 2);
   if (posReadable && sizeReadable) {
@@ -152,13 +154,24 @@ export function isPointInBounds(
  * Get node center.
  */
 export function getNodeCenter(node: unknown): Vec2 | null {
-  if (isRecord(node) && isNumericSequence(node.pos, 2) && isNumericSequence(node.size, 2)) {
+  if (hasCenterVectors(node)) {
     return [
-      (node.pos[0] ?? 0) + (node.size[0] ?? 0) / 2,
-      (node.pos[1] ?? 0) + (node.size[1] ?? 0) / 2,
+      (comfyNodePosition(node)[0] ?? 0) + (comfyNodeSize(node)[0] ?? 0) / 2,
+      (comfyNodePosition(node)[1] ?? 0) + (comfyNodeSize(node)[1] ?? 0) / 2,
     ];
   }
   const bounds = readNodeBounds(node);
   if (!bounds) return null;
   return [bounds[0] + bounds[2] / 2, bounds[1] + bounds[3] / 2];
+}
+
+/** Validate each live field once before reading both coordinates from the current native vectors. */
+function hasCenterVectors(
+  node: unknown,
+): node is { pos: ArrayLike<number>; size: ArrayLike<number> } {
+  return (
+    isRecord(node) &&
+    isNumericSequence(comfyNodePosition(node), 2) &&
+    isNumericSequence(comfyNodeSize(node), 2)
+  );
 }

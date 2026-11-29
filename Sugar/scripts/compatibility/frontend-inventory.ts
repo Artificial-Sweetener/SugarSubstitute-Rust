@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import ts from 'typescript';
+import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind } from './native-members.js';
+import { NativeLabels, componentLookup } from './native-labels.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -25,15 +27,19 @@ interface Touch {
   kind: string;
   assumption: string;
   intent: string;
+  declaration_owner?: string;
 }
 
 const options = ts.readConfigFile('tsconfig.json', (file) => readFileSync(file, 'utf8'));
 const config = ts.parseJsonConfigFileContent(options.config, ts.sys, process.cwd());
-const integrationFiles: string[] = JSON.parse(readFileSync(0, 'utf8'));
-const program = ts.createProgram(
-  [...new Set([...config.fileNames, ...integrationFiles])],
-  config.options,
-);
+const requested: string[] = JSON.parse(readFileSync(0, 'utf8'));
+const authored = new Set(requested);
+const remaining = new Set(authored);
+const program = ts.createProgram([...new Set([...config.fileNames, ...requested])], {
+  ...config.options,
+  allowJs: true,
+  noEmit: true,
+});
 const checker = program.getTypeChecker();
 // Native preview state and Vue internals are also read on dynamically typed host objects.
 const hostPrivateMembers = new Set([
@@ -44,10 +50,12 @@ const hostPrivateMembers = new Set([
   '__vue_app__',
   '$pinia',
   '_s',
+  '__name',
   'subTree',
   'ssContent',
   'ssFallback',
 ]);
+const labels = new NativeLabels(program);
 for (const source of program.getSourceFiles()) {
   if (!source.fileName.replaceAll('\\', '/').endsWith('frontend/comfyui/ui/types/graph.ts'))
     continue;
@@ -59,6 +67,31 @@ for (const source of program.getSourceFiles()) {
     }
   }
 }
+/** Resolve the declaration supplying a selector through imports and local const aliases. */
+function selectorDeclaration(
+  argument: ts.Expression,
+  seen = new Set<ts.Symbol>(),
+): ts.VariableDeclaration | undefined {
+  if (!ts.isIdentifier(argument) && !ts.isPropertyAccessExpression(argument)) return;
+  let symbol = checker.getSymbolAtLocation(ts.isIdentifier(argument) ? argument : argument.name);
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  if (!symbol || seen.has(symbol)) return;
+  seen.add(symbol);
+  const declaration = symbol.valueDeclaration;
+  if (
+    !declaration ||
+    !ts.isVariableDeclaration(declaration) ||
+    !ts.isVariableDeclarationList(declaration.parent) ||
+    !(declaration.parent.flags & ts.NodeFlags.Const) ||
+    !declaration.initializer
+  )
+    return;
+  const initializer = declaration.initializer;
+  if (ts.isStringLiteralLike(initializer) || ts.isTemplateExpression(initializer))
+    return declaration;
+  return selectorDeclaration(initializer, seen);
+}
+
 const results: Touch[] = [];
 const hostMember =
   /^(?:app(?:Ref|Record)?|comfyApp|litegraph|lgraphcanvas|lgraphnode|comfyAPI|graph|canvas|nodeType|nodeDef|nodeData|workflowStore|extensionManager|graphCanvas|promptQueue)$/i;
@@ -71,12 +104,7 @@ const hostLiteral =
 
 for (const source of program.getSourceFiles()) {
   const path = relative(process.cwd(), source.fileName).replaceAll('\\', '/');
-  if (
-    !path.startsWith('frontend/') &&
-    !path.startsWith('integrations/') &&
-    !path.startsWith('types/comfyui/')
-  )
-    continue;
+  if (!remaining.delete(path)) continue;
   const intent = (item: ts.Node): string => {
     for (let scope: ts.Node | undefined = item; scope; scope = scope.parent) {
       for (const doc of ts.getJSDocCommentsAndTags(scope)) {
@@ -84,17 +112,34 @@ for (const source of program.getSourceFiles()) {
           return doc.comment.trim();
       }
     }
-    const moduleDoc = source.text.match(/\/\*\*([\s\S]*?)\*\//);
+    const moduleDoc = item.getSourceFile().text.match(/\/\*\*([\s\S]*?)\*\//);
     return moduleDoc?.[1]?.replace(/^\s*\* ?/gm, '').trim() ?? '';
   };
-  const record = (node: ts.Node, kind: string, assumption: string): void => {
-    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-    results.push({ path, line, kind, assumption, intent: intent(node) });
+  const record = (
+    node: ts.Node,
+    kind: string,
+    assumption: string,
+    declarationOwner?: string,
+  ): void => {
+    const origin = node.getSourceFile();
+    const file = relative(process.cwd(), origin.fileName).replaceAll('\\', '/');
+    if (!authored.has(file)) return;
+    const line = origin.getLineAndCharacterOfPosition(node.getStart(origin)).line + 1;
+    results.push({
+      path: file,
+      line,
+      kind,
+      assumption,
+      intent: intent(node),
+      ...(declarationOwner ? { declaration_owner: declarationOwner } : {}),
+    });
   };
   const recordMember = (node: ts.Node, key: string, receiver?: ts.Node): void => {
     if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
     const kind = receiver && nativeMemberKind(checker, receiver, key);
     if (kind) record(node, kind, key);
+    const label = receiver && labels.member(checker, receiver, key);
+    if (label) record(node, label.kind, label.value);
   };
   const recordPrivateKey = (key: ts.Expression, receiver?: ts.Node): void => {
     const type = checker.getTypeAtLocation(key);
@@ -153,6 +198,14 @@ for (const source of program.getSourceFiles()) {
       ts.isTemplateMiddle(node) ||
       ts.isTemplateTail(node)
     ) {
+      for (const name of labels.componentLiterals(node.text))
+        record(node, 'native component', name);
+      if (
+        path.endsWith('/core/ComfyVueComponents.ts') &&
+        ts.isPropertyAssignment(node.parent) &&
+        node.parent.initializer === node
+      )
+        record(node, 'native component', node.text);
       if (hostLiteral.test(node.text)) record(node, 'module, endpoint or setting', node.text);
       if (node.text.includes('node-header-')) record(node, 'host node landmark', 'node-header-');
       if (
@@ -166,11 +219,34 @@ for (const source of program.getSourceFiles()) {
         record(node, 'host Vue mount landmark', '[data-v-app]');
       for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
         if (match[1]) record(node, 'ARIA landmark', match[1]);
+      const properties = new Set(
+        Array.from(
+          node.text.matchAll(/(?:var\(\s*|(?<![\w-])(?=--[\w-]+\s*:))(--[a-z][\w-]*)/gi),
+          (match) => match[1],
+        ).filter((name): name is string => name !== undefined),
+      );
+      if (/^--[a-z][\w-]*$/i.test(node.text)) properties.add(node.text);
+      for (const property of properties) {
+        if (!property.startsWith('--sc-') && !property.startsWith('--sugarcubes-'))
+          record(node, 'CSS custom property', property);
+      }
       for (const atom of new Set(node.text.match(cssAtom)))
         record(node, 'host selector or token', atom);
     }
     if (ts.isCallExpression(node) && node.arguments[1]) {
       const declaration = checker.getResolvedSignature(node)?.declaration;
+      if (componentLookup(declaration)) {
+        const argument = node.arguments[1];
+        const values = ts.isArrayLiteralExpression(argument) ? argument.elements : [argument];
+        for (const value of values) {
+          if (ts.isStringLiteralLike(value)) record(value, 'native component', value.text);
+          else {
+            const origin = selectorDeclaration(value);
+            if (origin?.initializer && ts.isStringLiteralLike(origin.initializer))
+              record(origin.initializer, 'native component', origin.initializer.text);
+          }
+        }
+      }
       if (
         declaration &&
         ts.isFunctionDeclaration(declaration) &&
@@ -216,12 +292,24 @@ for (const source of program.getSourceFiles()) {
         )
       ) {
         const type = checker.getTypeAtLocation(argument);
+        const ownedId =
+          method === 'getElementById' &&
+          type.isStringLiteral() &&
+          /^(?:sugarcubes-|sc-)/.test(type.value);
+        const declaration = type.isStringLiteral() ? selectorDeclaration(argument) : undefined;
         const selector =
-          ts.isIdentifier(argument) && type.isStringLiteral()
+          (ts.isIdentifier(argument) || declaration) && type.isStringLiteral()
             ? JSON.stringify(type.value)
             : argument.getText(source);
-        if (!/^[`'"](?:[.#](?:sc-|sugarcubes-)|\[data-sc-)/.test(selector))
-          record(argument, 'DOM lookup', selector);
+        if (!ownedId && !/^[`'"](?:[.#](?:sc-|sugarcubes-)|\[data-sc-)/.test(selector)) {
+          const owner =
+            declaration &&
+            relative(process.cwd(), declaration.getSourceFile().fileName).replaceAll('\\', '/');
+          if (declaration && owner && authored.has(owner) && type.isStringLiteral()) {
+            record(declaration, 'DOM selector declaration', type.value);
+            record(argument, 'DOM lookup', selector, owner);
+          } else record(argument, 'DOM lookup', selector);
+        }
       }
       if (
         argument &&
@@ -251,19 +339,13 @@ for (const source of program.getSourceFiles()) {
     }
     if (ts.isPropertyAssignment(node) && /^Widget[A-Z]/.test(node.name.getText(source)))
       record(node, 'native component', node.name.getText(source));
-    if (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) {
-      const key = node.name.getText(source);
-      if (
-        /^(?:registerCustomNodes|addCustomNodeDefs|beforeRegisterNodeDef|beforeRegisterVueAppNodeDefs|nodeCreated|loadedGraphNode|beforeConfigureGraph|afterConfigureGraph|getCanvasMenuItems|getNodeMenuItems|refreshComboInNodes|setup)$/.test(
-          key,
-        ) &&
-        path.startsWith('frontend/comfyui/') &&
-        source.text.includes('registerExtension')
-      )
-        record(node, 'extension hook', key);
-    }
+    if (ts.isCallExpression(node)) registeredFields(checker, node, record);
     ts.forEachChild(node, visit);
   };
   visit(source);
 }
+if (remaining.size)
+  throw new Error(
+    'TypeScript did not inspect these production sources: ' + [...remaining].sort().join(', '),
+  );
 process.stdout.write(JSON.stringify(results));

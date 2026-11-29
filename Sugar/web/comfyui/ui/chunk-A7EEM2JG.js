@@ -12,6 +12,9 @@ import {
   canvasEditIcon
 } from "./chunk-MOOZ7AAA.js";
 import {
+  comfyStyleProperty
+} from "./chunk-DRKBGCDT.js";
+import {
   defineComponent,
   h,
   inject,
@@ -73,7 +76,7 @@ var CanvasBrushOptions = defineComponent({
     }
     return () => {
       const options = draft.value ?? props.options;
-      const tint = props.tool === "eraser" ? "#ffffff" : props.color ?? "var(--p-primary-color,var(--ring,#df258e))";
+      const tint = props.tool === "eraser" ? "#ffffff" : props.color ?? `var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e))`;
       return h(
         "div",
         {

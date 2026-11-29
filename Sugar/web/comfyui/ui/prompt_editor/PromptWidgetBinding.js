@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 /** Observe programmatic widget replacement while preserving native accessors and callback ownership. */
@@ -122,7 +123,7 @@ export class PromptWidgetBinding {
 }
 /** Compare node geometry by value; LiteGraph resizes either in place or by replacing `size`. */
 function nodeSize(node) {
-    const size = node.size;
+    const size = comfyNodeSize(node);
     return Array.isArray(size) || ArrayBuffer.isView(size)
         ? Array.from(size).join('x')
         : '';

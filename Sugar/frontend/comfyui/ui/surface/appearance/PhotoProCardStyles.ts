@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style PhotoPro card headings and rows without replacing native collapse controls. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 
 /** Place the host chevron at the icon edge and retain only card boundary rules. */
@@ -29,7 +30,7 @@ export function photoProCardCss(): string {
       height:calc(var(--sc-masonry-section-height,36px) - 36px); background:var(--sc-surface);
       box-shadow:inset 0 -1px 0 var(--sc-border);
     }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] { --color-bypass:var(--sc-text-secondary); }
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] { ${comfyStyleProperty.colorBypass}:var(--sc-text-secondary); }
     html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] [data-cube-card-activation] { margin:0 0 0 8px; padding:0; }
     html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] > :first-child { justify-content:flex-start; gap:0; }
     html[data-sc-visual-style="photopro"] [data-sc-titlebar-controls] > :first-child > :has(> ${COMFY_NODE_TITLE}) { flex:0 1 auto; margin-right:0; }

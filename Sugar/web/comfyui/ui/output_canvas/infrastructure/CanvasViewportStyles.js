@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style the shared viewport allocation independently of its pixel presenter. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 /**
  * Install the geometry and native transparency rules shared by output surfaces. The viewport sets
  * no cursor: a native host chooses every cursor over its canvas from the canvas's own interaction
@@ -28,7 +29,7 @@ export function ensureCanvasViewportStyles(document) {
     style.id = 'sugarcubes-output-viewport-styles';
     style.textContent = `
     .sc-output-viewport { position:absolute; inset:0; overflow:hidden; touch-action:none;
-      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020))); outline:none;
+      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020))); outline:none;
       overscroll-behavior:contain; user-select:none; }
     .sc-output-workspace-pane:has(.sc-output-viewport.sc-output-native),
     .sc-output-viewport.sc-output-native { background:transparent; }

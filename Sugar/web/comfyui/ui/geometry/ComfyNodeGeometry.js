@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
+import { comfyNodeRenderingSize, comfyNodeSize, writeComfyNodeSize, } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition, writeComfyPresentationOrigin } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
@@ -22,10 +24,10 @@ const DEFAULT_COLLAPSED_WIDTH = 80;
 const DEFAULT_TEXT_SIZE = 14;
 /** Apply the authored expanded size floor expected by the active renderer. */
 export function applyComfyNodeSize(node, authoredSize, policy, _logger = null) {
-    const current = readVector2(node.size, 0, 0);
+    const current = readVector2(comfyNodeSize(node), 0, 0);
     const authored = readVector2(authoredSize, current[0], current[1]);
     const target = [Math.max(authored[0], policy.minimumExpandedNodeWidth), authored[1]];
-    writeNodeSize(node, target);
+    writeComfyNodeSize(node, target);
     return target;
 }
 /** Estimate the renderer-neutral collapsed title rectangle from authored text. */
@@ -46,8 +48,8 @@ export function authoredNodePresentationRect(rect, collapsed, title = '') {
 }
 /** Read the host-measured presentation rectangle without mutating node geometry. */
 export function measureNodePresentationRect(node, context = { renderer: 'litegraph', document: null }) {
-    const pos = readVector2(node.pos, Number.NaN, Number.NaN);
-    const size = readVector2(node.size, Number.NaN, Number.NaN);
+    const pos = readVector2(comfyNodePosition(node), Number.NaN, Number.NaN);
+    const size = readVector2(comfyNodeSize(node), Number.NaN, Number.NaN);
     if (![...pos, ...size].every(Number.isFinite))
         return null;
     const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
@@ -60,7 +62,7 @@ export function measureNodePresentationRect(node, context = { renderer: 'litegra
             h: renderedSize?.[1] ?? size[1],
         };
     }
-    const renderingSize = readVector2(node.renderingSize, size[0], 0);
+    const renderingSize = readVector2(comfyNodeRenderingSize(node), size[0], 0);
     return {
         x: pos[0],
         y: pos[1] - DEFAULT_TITLE_HEIGHT,
@@ -77,28 +79,7 @@ export function writeNodePresentationPosition(node, rect, renderer = 'litegraph'
     const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
     const usesTitleOffset = renderer === 'vue' || collapsed;
     const target = [rect.x, usesTitleOffset ? rect.y + DEFAULT_TITLE_HEIGHT : rect.y];
-    if (Array.isArray(node.pos)) {
-        node.pos[0] = target[0];
-        node.pos[1] = target[1];
-    }
-    else {
-        node.pos = target;
-    }
-}
-/** Write one negotiated size through the host API while preserving vector identity. */
-function writeNodeSize(node, target) {
-    if (typeof node.setSize === 'function') {
-        node.setSize(target);
-    }
-    else if (Array.isArray(node.size)) {
-        node.size[0] = target[0];
-        node.size[1] = target[1];
-        node.onResize?.(target);
-    }
-    else {
-        node.size = target;
-        node.onResize?.(target);
-    }
+    writeComfyPresentationOrigin(node, target);
 }
 /** Read the mounted Vue card's layout size before canvas zoom is applied. */
 function readMountedNodeSize(node, documentRef) {

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Comfy's native Subgraph publish button as one reversible Cube save action. */
 
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import type {
   PrimeVueTooltipPresentationAdapter,
   PrimeVueTooltipPresentationState,
@@ -143,7 +144,7 @@ export class ComfyCubeSaveButtonPresenter {
     style.id = STYLE_ID;
     style.textContent = `
       [${SAVE_BADGE_ATTRIBUTE}] {
-        background: var(--comfy-menu-bg, rgb(24 24 27));
+        background: var(${comfyStyleProperty.menuBackground}, rgb(24 24 27));
       }
     `;
     this.#document.head.append(style);

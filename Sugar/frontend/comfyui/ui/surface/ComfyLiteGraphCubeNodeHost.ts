@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
 
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { UnknownRecord } from '../types/common.js';
 import {
@@ -300,7 +302,7 @@ export class ComfyLiteGraphCubeNodeHost {
       const item = this.#renderItem(node);
       this.#replaceItem(item);
       context.save();
-      context.translate(-Number(node.pos[0]), -Number(node.pos[1]));
+      context.translate(-Number(comfyNodePosition(node)[0]), -Number(comfyNodePosition(node)[1]));
       this.#renderer.draw(context, [item]);
       context.restore();
       this.#domWidgets.sync(this.#items);
@@ -398,7 +400,10 @@ export class ComfyLiteGraphCubeNodeHost {
       );
     }
     if (
-      enforceCubeNodeMinimumSize(node, [Math.max(1, Number(node.size[0])), layout.minimumSize[1]])
+      enforceCubeNodeMinimumSize(node, [
+        Math.max(1, Number(comfyNodeSize(node)[0])),
+        layout.minimumSize[1],
+      ])
     ) {
       layout = computeCubeCanvasLayout(
         node,
@@ -430,7 +435,7 @@ export class ComfyLiteGraphCubeNodeHost {
   /** Apply transient Y values after registering stable canonical anchors. */
   #applyPortPresentation(node: CubeNode, layout: ReturnType<typeof computeCubeCanvasLayout>): void {
     if (!this.#portPresentation) return;
-    const nodeY = Number(node.pos[1]);
+    const nodeY = Number(comfyNodePosition(node)[1]);
     for (const direction of ['input', 'output'] as const) {
       const ports = layout[direction === 'input' ? 'inputs' : 'outputs'];
       this.#portPresentation.register(

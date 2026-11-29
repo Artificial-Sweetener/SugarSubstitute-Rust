@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
 
+import { comfyNodePosition } from './ComfyNodePosition.js';
 import { comfyNodeType } from './ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
@@ -357,7 +358,7 @@ function snapshotNode(
   if (!node) {
     return null;
   }
-  let pos = normalizeVec2(node.pos);
+  let pos = normalizeVec2(comfyNodePosition(node));
   if (pos && anchor) {
     pos = [pos[0] - anchor[0], pos[1] - anchor[1]];
   }

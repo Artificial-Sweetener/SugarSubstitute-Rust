@@ -18,6 +18,7 @@
  * workspace is the whole dialog; in plain ComfyUI it is SugarCubes' one settings row, drawn
  * through ComfyUI's custom setting renderer, and nothing else of ComfyUI's dialog is touched.
  */
+import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import {
   subscribeVisualStyle,
   readOwnedVisualStyle,
@@ -405,7 +406,7 @@ export class SettingsWorkspaceHost {
       throw new Error('Settings workspace request was cancelled.');
     if (this.#route === 'settings') return;
     const app = this.options.app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+    const manager = comfyExtensionManager(app, null);
     const command = manager && isRecord(manager.command) ? manager.command : null;
     const window = this.options.document.defaultView;
     if (!window || !command || typeof command.execute !== 'function')

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
 
+import { comfyVueComponent, matchesComfyPrimeComponent } from '../core/ComfyVueComponents.js';
 import {
   ComfyRuntimeAssetUnavailableError,
   fetchComfyRuntimeText,
@@ -32,8 +33,11 @@ import {
 
 const VUE_RUNTIME_URL_PATTERN = /\/vendor-vue-core-[^/?]+\.js(?:\?.*)?$/;
 const PRIME_VUE_RUNTIME_URL_PATTERN = /\/vendor-primevue-[^/?]+\.js(?:\?.*)?$/;
-const NATIVE_NODE_COMPONENT_PATTERN =
-  /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]LGraphNode[`'"]/;
+const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(
+  /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
+    comfyVueComponent.graphNode +
+    /[`'"]/.source,
+);
 const NODE_DATA_CAPABILITY = 'extractVueNodeData';
 const SLOT_LAYOUT_CAPABILITY = 'requestSlotLayoutSyncForAllNodes';
 const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'])\.\/([^"'`]+)\2/g;
@@ -174,7 +178,12 @@ export async function loadComfySettingsSelectComponent(
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<UnknownRecord> {
-  return await loadComfyPrimeVueComponent(documentRef, 'Select', fetchText, importModule);
+  return await loadComfyPrimeVueComponent(
+    documentRef,
+    comfyVueComponent.primeSelect,
+    fetchText,
+    importModule,
+  );
 }
 
 /** Load the PrimeVue AutoComplete used by Comfy's Settings component family. */
@@ -183,7 +192,12 @@ export async function loadComfySettingsAutoCompleteComponent(
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<UnknownRecord> {
-  return await loadComfyPrimeVueComponent(documentRef, 'AutoComplete', fetchText, importModule);
+  return await loadComfyPrimeVueComponent(
+    documentRef,
+    comfyVueComponent.primeAutoComplete,
+    fetchText,
+    importModule,
+  );
 }
 
 /**
@@ -271,7 +285,7 @@ async function loadComfyPrimeVueComponent(
   const assets = await discoverComfySettingsRuntimeAssets(documentRef, fetchText);
   const loaded = await importModule(assets.primeVueRuntime);
   for (const value of Object.values(loaded)) {
-    if (isRecord(value) && (value.name === componentName || value.__name === componentName)) {
+    if (isRecord(value) && matchesComfyPrimeComponent(value, componentName)) {
       return value;
     }
   }

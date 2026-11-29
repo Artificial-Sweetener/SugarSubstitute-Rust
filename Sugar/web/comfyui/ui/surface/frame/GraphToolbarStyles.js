@@ -20,6 +20,7 @@
  * from its outer edge and from the graph's bottom (`.sc-output-tabstrip`). Outside the frame the
  * toolbar is left exactly as ComfyUI draws it.
  */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_MINIMAP } from '../../core/ComfyToolbarLandmarks.js';
 /** The tab bar's geometry the graph toolbar mirrors; a contract test pins it to the tab bar. */
 export const GRAPH_TOOLBAR_MIRROR = { inset: 8, padding: 4, control: 30, radius: 8 };
@@ -40,13 +41,13 @@ export const graphToolbarCss = (() => {
   ${TOOLBAR} {
     right:${String(inset)}px; bottom:${String(inset)}px;
     height:${String(control + 2 * padding + 2)}px; padding:${String(padding)}px; gap:4px; box-sizing:border-box;
-    align-items:center; border:1px solid var(--interface-stroke,#454545); border-radius:${String(radius)}px;
-    background:var(--sugarcubes-card-surface,var(--comfy-menu-bg,#202020)); box-shadow:0 2px 8px #0003; }
+    align-items:center; border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:${String(radius)}px;
+    background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); box-shadow:0 2px 8px #0003; }
   ${TOOLBAR} button { height:${String(control)}px; min-height:${String(control)}px; border-radius:5px; }
   ${TOOLBAR} { width:${String(GRAPH_MINIMAP_WIDTH)}px; justify-content:space-between; }
   ${MINIMAP} {
     right:${String(inset)}px; bottom:${String(inset + control + 2 * padding + 2 + GRAPH_MINIMAP_GAP)}px; }
   ${MINIMAP} > .litegraph-minimap { box-sizing:border-box; border-radius:${String(radius)}px !important;
-    border:1px solid var(--interface-stroke,#454545) !important;
-    background:var(--sugarcubes-card-surface,var(--comfy-menu-bg,#202020)); box-shadow:0 2px 8px #0003; }`;
+    border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545) !important;
+    background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); box-shadow:0 2px 8px #0003; }`;
 })();

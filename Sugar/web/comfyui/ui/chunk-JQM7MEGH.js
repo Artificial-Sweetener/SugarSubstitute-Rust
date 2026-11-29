@@ -1,4 +1,7 @@
 import {
+  comfyStyleProperty
+} from "./chunk-DRKBGCDT.js";
+import {
   defineComponent,
   h,
   watch
@@ -8,14 +11,14 @@ import {
 var backgroundTokens = [
   "--sc-accent-color",
   "--sc-brand-text",
-  "--p-primary-color",
-  "--primary-color"
+  comfyStyleProperty.primePrimaryColor,
+  comfyStyleProperty.primaryColor
 ];
 var foregroundTokens = [
   "--sc-accent-foreground",
   "--sugarcubes-model-pill-punchout",
-  "--comfy-menu-bg",
-  "--p-content-background"
+  comfyStyleProperty.menuBackground,
+  comfyStyleProperty.primeContentBackground
 ];
 var fallbackBackground = "#60cdff";
 var fallbackForeground = "#171b20";

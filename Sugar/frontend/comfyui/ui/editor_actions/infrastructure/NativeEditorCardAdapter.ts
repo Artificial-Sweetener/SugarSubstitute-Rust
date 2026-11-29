@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
@@ -41,14 +42,14 @@ export interface NativeEditorCard {
   readonly advanced: NativeAdvancedInputControl | null;
 }
 const components = new Map<string, EditorField['kind']>([
-  ['WidgetInputNumber', 'number'],
-  ['WidgetInputNumberInput', 'number'],
-  ['WidgetInputNumberSlider', 'number'],
-  ['WidgetToggleSwitch', 'boolean'],
-  ['WidgetSelect', 'combo'],
-  ['WidgetSelectDefault', 'combo'],
-  ['WidgetInputText', 'string'],
-  ['WidgetTextarea', 'string'],
+  [comfyVueComponent.widgetNumber, 'number'],
+  [comfyVueComponent.widgetNumberInput, 'number'],
+  [comfyVueComponent.widgetNumberSlider, 'number'],
+  [comfyVueComponent.widgetToggleSwitch, 'boolean'],
+  [comfyVueComponent.widgetSelect, 'combo'],
+  [comfyVueComponent.widgetSelectDefault, 'combo'],
+  [comfyVueComponent.widgetText, 'string'],
+  [comfyVueComponent.widgetTextarea, 'string'],
 ]);
 
 /** Resolve a positively identified node component and only its own standard widget descendants. */
@@ -59,7 +60,7 @@ export function readNativeEditorCard(
   const mount = projectedEditorCardMount(root);
   if (!mount) return null;
   const record: UnknownRecord = isRecord(mount) ? mount : {};
-  const vnode = findVueComponents(mountedVueTree(record), 'LGraphNode').find(
+  const vnode = findVueComponents(mountedVueTree(record), comfyVueComponent.graphNode).find(
     (vnode) => resolveVueElement(vnode) === root,
   );
   const instance = isRecord(vnode?.component) ? vnode.component : {};
@@ -70,7 +71,7 @@ export function readNativeEditorCard(
     Array.isArray(value) ? value.filter(isRecord) : [],
   );
   const fields: NativeEditorField[] = [];
-  const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
+  const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
     .map(resolveVueElement)
     .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
   for (const [component, kind] of components) {

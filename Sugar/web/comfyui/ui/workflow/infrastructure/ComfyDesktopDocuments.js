@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflow, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { SESSION_DOCUMENT_BYTES, sessionGraph, sessionJsonScalars, utf8Bytes, isSessionDocument, } from '../../core/embedded/SessionRuntime.js';
 import { isRecord } from '../../types/common.js';
 import { DesktopSessionRefusal } from '../domain/DesktopSession.js';
@@ -34,11 +36,11 @@ export class ComfyDesktopDocuments {
     constructor(options) {
         this.options = options;
         const app = options.app;
-        const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-        if (!isRecord(app) || !manager || !isRecord(manager.workflow))
+        const manager = comfyExtensionManager(app, null);
+        if (!isRecord(app) || !manager || !hasComfyWorkflowStore(manager))
             throw new TypeError('Comfy desktop workflow capabilities are unavailable.');
         this.#app = app;
-        this.#workflow = manager.workflow;
+        this.#workflow = rawComfyWorkflowStore(manager);
     }
     /**
      * Reopen, in the background, every checkpoint tab Comfy did not reopen, and put the checkpoint's
@@ -95,7 +97,7 @@ export class ComfyDesktopDocuments {
      */
     async activate(document) {
         const workflow = this.#open().find((candidate) => describes(candidate, document));
-        if (!workflow || workflow === this.#workflow.activeWorkflow)
+        if (!workflow || workflow === activeComfyWorkflow(this.#workflow))
             return false;
         if (workflow.isLoaded !== true)
             await invoke(workflow, 'load');

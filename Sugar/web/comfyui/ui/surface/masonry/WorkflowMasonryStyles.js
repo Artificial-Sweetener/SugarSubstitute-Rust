@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own masonry layout rules and workspace stacking independently of renderer appearance. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
 import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -197,11 +198,11 @@ export function ensureWorkflowMasonryStyles(documentRef) {
     .sugarcubes-masonry-toggle {
       display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
       width:32px; height:32px; padding:0; border:0; border-radius:6px; cursor:pointer;
-      background:var(--secondary-background,var(--comfy-menu-bg,#202020));
-      color:var(--secondary-foreground,var(--fg-color,#ddd));
+      background:var(${comfyStyleProperty.secondaryBackground},var(${comfyStyleProperty.menuBackground},#202020));
+      color:var(${comfyStyleProperty.secondaryForeground},var(${comfyStyleProperty.foregroundColor},#ddd));
     }
-    .sugarcubes-masonry-toggle:hover { background:var(--secondary-background-hover,#404040); }
-    .sugarcubes-masonry-toggle:focus-visible { outline:1px solid var(--ring,currentColor); outline-offset:2px; }
+    .sugarcubes-masonry-toggle:hover { background:var(${comfyStyleProperty.secondaryBackgroundHover},#404040); }
+    .sugarcubes-masonry-toggle:focus-visible { outline:1px solid var(${comfyStyleProperty.ring},currentColor); outline-offset:2px; }
     .sugarcubes-masonry-toggle:disabled { opacity:.5; cursor:default; }
     .sugarcubes-masonry-toggle__icon { width:20px; height:20px; pointer-events:none; }
     /* Only the masonry's own padding reads the stack width; were it inherited, every change
@@ -213,7 +214,7 @@ export function ensureWorkflowMasonryStyles(documentRef) {
       scroll-padding-bottom:var(--sc-panel-resize-corner,0px);
       padding:${WORKFLOW_MASONRY_TOP_INSET}px var(--sc-masonry-inline-padding,${WORKFLOW_MASONRY_INLINE_PADDING}px) 96px calc(var(--sc-masonry-stack-gap,var(--sc-masonry-inline-padding,${WORKFLOW_MASONRY_INLINE_PADDING}px)) + var(--sc-masonry-stack-width,0px));
       background:transparent;
-      color:var(--fg-color,#ddd); outline:none;
+      color:var(${comfyStyleProperty.foregroundColor},#ddd); outline:none;
     }
     ${packedMasonryRule('.sugarcubes-workflow-masonry')} {
       --sugarcubes-masonry-gap:0;
@@ -222,10 +223,10 @@ export function ensureWorkflowMasonryStyles(documentRef) {
     }
     .sugarcubes-workflow-masonry__backdrop {
       position:absolute; inset:0; z-index:${MASONRY_SURFACE_Z_INDEX}; pointer-events:none;
-      background:var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020));
+      background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
     #graph-canvas-container[data-sugarcubes-masonry="true"] {
-      background:var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020));
+      background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
     .sugarcubes-workflow-masonry[data-sc-masonry-preparing] { opacity:0 !important; }
     [data-sc-masonry-source] { visibility:hidden !important; opacity:0 !important; }
@@ -245,7 +246,7 @@ export function ensureWorkflowMasonryStyles(documentRef) {
       display:flex; align-items:center; gap:12px;
       /* One inset for the row: the title starts as far in as the buttons across from it end. */
       padding-inline:12px;
-      border-bottom:1px solid var(--interface-stroke,#454545);
+      border-bottom:1px solid var(${comfyStyleProperty.interfaceStroke},#454545);
     }
     .sugarcubes-workflow-masonry__section h2 {
       display:flex; align-items:center; gap:8px; min-width:0;
@@ -262,14 +263,14 @@ export function ensureWorkflowMasonryStyles(documentRef) {
       display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
       width:32px; height:32px; padding:0; border-radius:8px; cursor:pointer;
       border:1px solid transparent; background:transparent;
-      color:var(--base-foreground,var(--fg-color,#eee));
+      color:var(${comfyStyleProperty.baseForeground},var(${comfyStyleProperty.foregroundColor},#eee));
     }
     html[data-sc-visual-style="comfy"] .sugarcubes-workflow-masonry__actions > button[data-sc-button]:hover {
-      border-color:var(--border-subtle,var(--border-color,#4e4e4e));
-      background:var(--secondary-background-hover,#393939);
+      border-color:var(${comfyStyleProperty.borderSubtle},var(${comfyStyleProperty.borderColor},#4e4e4e));
+      background:var(${comfyStyleProperty.secondaryBackgroundHover},#393939);
     }
     html[data-sc-visual-style="comfy"] .sugarcubes-workflow-masonry__actions > button[data-sc-button]:focus-visible {
-      outline:2px solid var(--primary-background,#0b8ce9); outline-offset:1px;
+      outline:2px solid var(${comfyStyleProperty.primaryBackground},#0b8ce9); outline-offset:1px;
     }
     .sugarcubes-workflow-masonry__content > .sugarcubes-workflow-masonry__card {
       position:absolute; left:0; top:0; box-sizing:border-box;

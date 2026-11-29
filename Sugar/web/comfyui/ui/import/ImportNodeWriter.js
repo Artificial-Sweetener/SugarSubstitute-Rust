@@ -16,6 +16,8 @@
 /**
  * Own low-level writes from prepared import entries into live ComfyUI nodes.
  */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { writeWidgetValue } from '../graph/Markers.js';
 import { isRecord } from '../types/common.js';
@@ -30,8 +32,8 @@ export function computeGridPosition(origin, index) {
 }
 /** Expand aggregate import bounds to include one live node. */
 export function updateBoundsWithNode(bounds, node) {
-    const pos = node.pos;
-    const size = node.size;
+    const pos = comfyNodePosition(node);
+    const size = comfyNodeSize(node);
     const x = Number(pos[0]) || 0;
     const y = Number(pos[1]) || 0;
     const width = Number(size[0]) || 140;

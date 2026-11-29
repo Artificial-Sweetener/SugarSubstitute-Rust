@@ -18,6 +18,7 @@
  * `app.extensionManager.setting` (`get`, `set`, `settings`) and changes through the
  * `<id>.change` events ComfyUI dispatches on `app.ui.settings` for every setting.
  */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import { ComfySettingMethods, currentComfyUiSettings } from '../../core/ComfyUiSettings.js';
 import { isRecord } from '../../types/common.js';
 import type { SettingsValue } from './SettingsModel.js';
@@ -94,7 +95,7 @@ export class ComfySettingStore {
     set(id: string, value: unknown): unknown;
     settings: Record<string, unknown>;
   } {
-    const manager = isRecord(this.app) ? this.app.extensionManager : null;
+    const manager = comfyExtensionManagerValue(this.app);
     const setting = isRecord(manager) ? manager.setting : null;
     if (
       !isRecord(setting) ||

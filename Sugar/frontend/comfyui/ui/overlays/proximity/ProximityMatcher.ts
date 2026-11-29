@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match compatible Cube boundary endpoints without owning host discovery. */
 
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import {
@@ -214,10 +216,10 @@ function readNodeEdge(
   edge: 'left' | 'right' | 'top' | 'bottom',
   fallback: number,
 ): number {
-  const x = finite(node?.pos?.[0], fallback);
-  const y = finite(node?.pos?.[1], fallback);
-  const width = Math.max(0, finite(node?.size?.[0], 0));
-  const height = Math.max(0, finite(node?.size?.[1], 0));
+  const x = finite((node == null ? undefined : comfyNodePosition(node))?.[0], fallback);
+  const y = finite((node == null ? undefined : comfyNodePosition(node))?.[1], fallback);
+  const width = Math.max(0, finite((node == null ? undefined : comfyNodeSize(node))?.[0], 0));
+  const height = Math.max(0, finite((node == null ? undefined : comfyNodeSize(node))?.[1], 0));
   switch (edge) {
     case 'left':
       return x;

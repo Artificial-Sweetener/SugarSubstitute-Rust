@@ -23,10 +23,65 @@ import json
 
 from tools.compatibility.upstream import (
     FrontendDefinition,
+    frontend_consumers,
     frontend_names,
-    python_definitions,
     source_symbols,
 )
+from tools.compatibility.upstream_core import python_definitions
+
+
+def test_native_source_trace_includes_embedded_scripts_styles_and_markup() -> None:
+    marker = "host selector or token --comfy-menu-bg"
+    consumers, anchors = frontend_consumers(
+        {
+            "panel/controller.cjs": ["registered extension hook Sugar.Test.setup"],
+            "panel/style.css": [marker],
+            "frame.html": [marker],
+            "backend.py": [marker],
+        }
+    )
+    assert consumers == {
+        "registerExtension": {"panel/controller.cjs"},
+        "setup": {"panel/controller.cjs"},
+        "--comfy-menu-bg": {"panel/style.css", "frame.html"},
+    }
+    assert anchors == {"registerExtension", "--comfy-menu-bg"}
+
+
+def test_workflow_readers_keep_the_store_implementation_and_its_selected_document_traceable() -> (
+    None
+):
+    owners, anchors = frontend_consumers(
+        {
+            "core/manager.ts": ["host extension registry extensionManager"],
+            "core/workflow.ts": [
+                "host workflow registry workflow",
+                "host selected workflow activeWorkflow",
+            ],
+        }
+    )
+    assert (
+        owners["useWorkflowStore"] == owners["activeWorkflow"] == {"core/workflow.ts"}
+    )
+    assert anchors == {"useWorkflowStore", "extensionManager"}
+
+
+def test_native_registration_source_tracks_the_dispatcher_and_contributed_hook() -> (
+    None
+):
+    assert frontend_names("register host extension SugarCubes.UI") == {
+        "registerExtension"
+    }
+    assert frontend_names(
+        "registered extension hook SugarCubes.UI.loadedGraphNode"
+    ) == {"registerExtension", "loadedGraphNode"}
+    assert frontend_names("registered extension field SugarCubes.UI.commands") == {
+        "registerExtension",
+        "commands",
+    }
+    assert frontend_names("registered extension field SugarCubes.UI.name") == {
+        "registerExtension"
+    }
 
 
 def test_named_host_capabilities_retain_their_native_repair_locations(
@@ -105,6 +160,21 @@ def test_native_widget_lists_point_to_the_litegraph_registration_method() -> Non
         "widgets",
         "addCustomWidget",
     }
+
+
+def test_native_geometry_changes_locate_native_position_and_size_setters() -> None:
+    """Give the position and collapsed-size findings their respective native mutation sources."""
+    assert frontend_names("host node position pos") == {"pos", "setPos"}
+    assert frontend_names("host node size renderingSize") == {
+        "renderingSize",
+        "setSize",
+    }
+
+
+def test_widget_flags_point_to_native_visibility() -> None:
+    """Point visibility changes to the native node predicate used by the presentation."""
+    for key in ("advanced", "hidden", "disabled"):
+        assert frontend_names(f"host widget flag {key}") == {key, "isWidgetVisible"}
 
 
 def test_native_node_classes_point_to_litegraph_registration() -> None:
@@ -267,3 +337,71 @@ def test_templated_native_header_ids_report_exact_upstream_source_lines(
         "node-header-": [2],
         "node-title": [3, 5],
     }
+
+
+def test_server_resource_definition_tracks_local_registry_and_user_resolver(
+    tmp_path: Path,
+) -> None:
+    """Changes behind an unchanged instance property point at both the native assignment and its caller."""
+    server = tmp_path / "server.py"
+    server.write_text(
+        "class PromptServer:\n    def __init__(self):\n        routes = Registry()\n        self.routes = routes\n"
+        "        self.app = Application()\n",
+        encoding="utf-8",
+    )
+    manager = tmp_path / "app/user_manager.py"
+    manager.parent.mkdir()
+    manager.write_text(
+        "class UserManager:\n    def get_request_user_filepath(self, request, file): return file\n",
+        encoding="utf-8",
+    )
+    entries = {
+        "http.py": ["host server resource routes", "host server resource app"],
+        "files.py": ["host user file operation get_request_user_filepath"],
+    }
+    _, before = python_definitions(tmp_path, entries)
+    routes = before["server.PromptServer.routes"]
+    assert (routes["file"], routes["line"], routes["sugarSources"]) == (
+        "server.py",
+        4,
+        ["http.py"],
+    )
+    resolver = before["app.user_manager.UserManager.get_request_user_filepath"]
+    assert (resolver["file"], resolver["line"], resolver["sugarSources"]) == (
+        "app/user_manager.py",
+        2,
+        ["files.py"],
+    )
+    server.write_text(
+        server.read_text(encoding="utf-8").replace("Registry()", "NewRegistry()"),
+        encoding="utf-8",
+    )
+    _, after = python_definitions(tmp_path, entries)
+    assert routes["sha256"] != after["server.PromptServer.routes"]["sha256"]
+    assert before["server.PromptServer.app"] == after["server.PromptServer.app"]
+    assert resolver == after["app.user_manager.UserManager.get_request_user_filepath"]
+
+
+def test_server_resource_definition_follows_constructor_branches_only(
+    tmp_path: Path,
+) -> None:
+    """Preserve conditional resource initialization and exclude writes inside nested route callbacks."""
+    server = tmp_path / "server.py"
+    initial = (
+        "class PromptServer:\n    def __init__(this):\n"
+        "        if enabled:\n            this.app = App()\n"
+        "        def callback():\n            this.app = Other()\n"
+    )
+    entries = {"http.py": ["host server resource app"]}
+
+    def measure(code: str) -> dict[str, object]:
+        server.write_text(code, encoding="utf-8")
+        return python_definitions(tmp_path, entries)[1]["server.PromptServer.app"]
+
+    before = measure(initial)
+    assert before["line"] == 4
+    assert measure(initial.replace("Other()", "Unrelated()")) == before
+    assert (
+        measure(initial.replace("if enabled:", "if active:"))["sha256"]
+        != before["sha256"]
+    )

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { COMFY_NODE_CARD, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, findMountedNodeVNode, findNativeNodeVNode, resolveVueElement, } from '../ComfyVueTree.js';
@@ -22,6 +23,10 @@ import { readNativeNumericField } from './ComfyNativeNumericField.js';
 import { ComfyNativeSeedControlAdapter } from './ComfyNativeSeedControl.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations } from './NativeCardAnnotations.js';
+const customWidgetComponents = [
+    comfyVueComponent.widgetDOM,
+    comfyVueComponent.widgetLegacy,
+];
 /** Own removable annotations on recognized Comfy component roots only. */
 export class NativeCardAdapter {
     #annotations = new NativeCardAnnotations();
@@ -102,7 +107,7 @@ export class NativeCardAdapter {
         const numericFields = [];
         const seedFields = [];
         const labelElements = [];
-        for (const widgets of findVueComponents(vnode, 'NodeWidgets')) {
+        for (const widgets of findVueComponents(vnode, comfyVueComponent.nodeWidgets)) {
             const container = resolveVueElement(widgets);
             if (!container || container.closest(COMFY_NODE_CARD) !== root)
                 continue;
@@ -147,7 +152,7 @@ export class NativeCardAdapter {
                 annotated.style(row, '--sc-field-span', String(placement.span));
             }
         }
-        const headerVNode = findVueComponents(vnode, 'NodeHeader')[0];
+        const headerVNode = findVueComponents(vnode, comfyVueComponent.nodeHeader)[0];
         const header = headerVNode ? resolveVueElement(headerVNode) : null;
         const title = header?.querySelector(`${COMFY_NODE_TITLE} .editable-text > span`);
         if (title)
@@ -157,14 +162,14 @@ export class NativeCardAdapter {
         const nodeComponent = isRecord(vnode?.component) ? vnode.component : {};
         const nodeProps = isRecord(nodeComponent.props) ? nodeComponent.props : {};
         const nodeData = isRecord(nodeProps.nodeData) ? nodeProps.nodeData : {};
-        const footer = findVueComponents(vnode, 'NodeFooter')[0];
+        const footer = findVueComponents(vnode, comfyVueComponent.nodeFooter)[0];
         const footerComponent = isRecord(footer?.component) ? footer.component : {};
         const footerProps = isRecord(footerComponent.props) ? footerComponent.props : {};
         const button = [...root.querySelectorAll('[data-testid="advanced-inputs-button"]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const visibleFields = Array.from(fields?.children ?? []).some((child) => child instanceof HTMLElement && !child.hidden && child.style.display !== 'none');
         if (visibleFields && !root.closest('.sugarcubes-cube-face__node-card')) {
-            for (const slots of findVueComponents(vnode, 'NodeSlots')) {
+            for (const slots of findVueComponents(vnode, comfyVueComponent.nodeSlots)) {
                 const container = resolveVueElement(slots);
                 if (container?.closest(COMFY_NODE_CARD) === root && container.querySelector('.lg-slot'))
                     mark(container, 'ports', annotated);
@@ -211,7 +216,7 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
         const element = resolveVueElement(vnode);
         return element !== null && row.contains(element);
     };
-    if (candidates.some(({ name, vnode }) => ['WidgetDOM', 'WidgetLegacy'].includes(name) && contains(vnode)))
+    if (candidates.some(({ name, vnode }) => customWidgetComponents.includes(name) && contains(vnode)))
         return null;
     for (const { name, vnode } of candidates) {
         if (!NATIVE_FIELD_COMPONENTS.includes(name) || !contains(vnode))
@@ -225,25 +230,25 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
         if (!classifyNativeField(descriptor))
             continue;
         const control = resolveVueElement(vnode);
-        const layoutVNode = findVueComponents(vnode, 'WidgetLayoutField')[0];
+        const layoutVNode = findVueComponents(vnode, comfyVueComponent.widgetLayout)[0];
         const layout = layoutVNode ? resolveVueElement(layoutVNode) : null;
         if (control) {
             mark(control, 'control', annotated);
             const input = control.querySelector('input:not([type="checkbox"]), textarea');
-            const frame = name === 'WidgetTextarea'
+            const frame = name === comfyVueComponent.widgetTextarea
                 ? control
-                : name.startsWith('WidgetInputNumber')
+                : name.startsWith(comfyVueComponent.widgetNumber)
                     ? input?.closest('[aria-label]')
-                    : name === 'WidgetInputText'
+                    : name === comfyVueComponent.widgetText
                         ? input?.parentElement
-                        : name === 'WidgetSelect'
+                        : name === comfyVueComponent.widgetSelect
                             ? control
                                 .querySelector('[data-testid="widget-select-default-trigger"]')
                                 ?.closest('[data-capture-wheel]')
                             : null;
             if (frame && control.contains(frame))
                 mark(frame, 'edit-frame', annotated);
-            if (name === 'WidgetSelect' && frame && control.contains(frame)) {
+            if (name === comfyVueComponent.widgetSelect && frame && control.contains(frame)) {
                 mark(frame, 'combo-frame', annotated);
                 if (layout)
                     mark(layout, 'combo-layout', annotated);
@@ -255,7 +260,7 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
             if (label)
                 labelElements.push(label);
         }
-        if (name.startsWith('WidgetInputNumber')) {
+        if (name.startsWith(comfyVueComponent.widgetNumber)) {
             const numeric = readNativeNumericField(row, vnode);
             if (numeric) {
                 numericFields.push(numeric);
@@ -270,5 +275,5 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
 }
 /** Discover native and custom bridge capabilities once per widget container. */
 function indexFieldComponents(widgets) {
-    return [...NATIVE_FIELD_COMPONENTS, 'WidgetDOM', 'WidgetLegacy'].flatMap((name) => findVueComponents(widgets, name).map((vnode) => ({ name, vnode })));
+    return [...NATIVE_FIELD_COMPONENTS, ...customWidgetComponents].flatMap((name) => findVueComponents(widgets, name).map((vnode) => ({ name, vnode })));
 }

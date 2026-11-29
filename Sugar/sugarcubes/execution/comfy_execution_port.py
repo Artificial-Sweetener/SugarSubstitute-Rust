@@ -26,6 +26,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from copy import deepcopy
 from typing import Protocol
 
+from ..comfy.server_queue import NativeQueueServer, required_prompt_queue
 from .comfy_prompt_value_encoding import encode_atomic_list_widget_values
 from .models import ComfyQueueReceipt, PreparedCubeExecution
 from .node_resolvers import ExecutionNodeResolution, ExecutionNodeResolutionError
@@ -53,7 +54,7 @@ class NodeReplacementManagerLike(Protocol):
         """Apply registered class replacements in place."""
 
 
-class PromptServerLike(Protocol):
+class PromptServerLike(NativeQueueServer[PromptQueueLike], Protocol):
     """Describe the active Comfy server state required for direct queueing."""
 
     @property
@@ -63,10 +64,6 @@ class PromptServerLike(Protocol):
     @number.setter
     def number(self, value: float) -> None:
         """Advance Comfy's queue counter."""
-
-    @property
-    def prompt_queue(self) -> PromptQueueLike:
-        """Return the active native prompt queue."""
 
     @property
     def node_replace_manager(self) -> NodeReplacementManagerLike:
@@ -214,7 +211,7 @@ class DirectComfyExecutionPort:
                 if key in extra_data:
                     sensitive[key] = extra_data.pop(key)
             extra_data["create_time"] = int(self._time_source() * 1000)
-            self._prompt_server.prompt_queue.put(
+            required_prompt_queue(self._prompt_server).put(
                 (number, prompt_id, prompt, extra_data, valid[2], sensitive)
             )
             queued = True

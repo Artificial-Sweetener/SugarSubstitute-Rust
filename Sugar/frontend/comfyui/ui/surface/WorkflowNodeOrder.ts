@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share workflow reading order between masonry and graph-based feature inventories. */
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, GraphId } from '../types/graph.js';
@@ -36,7 +37,9 @@ export function orderWorkflowNodes(
   cubeOrder: readonly string[] | null = null,
 ): ComfyNode[] {
   const nodes = [...(preferredGraphNodes(graph) ?? [])].sort(
-    (a, b) => (a.pos?.[0] ?? 0) - (b.pos?.[0] ?? 0) || (a.pos?.[1] ?? 0) - (b.pos?.[1] ?? 0),
+    (a, b) =>
+      (comfyNodePosition(a)?.[0] ?? 0) - (comfyNodePosition(b)?.[0] ?? 0) ||
+      (comfyNodePosition(a)?.[1] ?? 0) - (comfyNodePosition(b)?.[1] ?? 0),
   );
   const byId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
   const ordered = orderNodesUpstreamFirst(nodes, graph, connections).flatMap((id) => {

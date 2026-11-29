@@ -27,3 +27,4 @@ class Touch:
     kind: str
     assumption: str
     intent: str = ""
+    declaration_owner: str = ""

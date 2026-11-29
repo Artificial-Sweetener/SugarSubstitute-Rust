@@ -16,6 +16,11 @@
 /** Traverse Comfy's mounted Vue tree through a guarded adapter boundary. */
 
 import {
+  comfyVueComponent,
+  matchesComfyVueComponent,
+  matchesComfyVueComponentSet,
+} from '../core/ComfyVueComponents.js';
+import {
   mountedVueTree,
   mountedVueParent,
   mountedVueApplication,
@@ -32,7 +37,7 @@ export function findMountedNodeVNode(root: HTMLElement): UnknownRecord | null {
     visited.add(candidate);
     const vnode = isRecord(candidate.vnode) ? candidate.vnode : null;
     const type = isRecord(vnode?.type) ? vnode.type : null;
-    if (type?.__name === 'LGraphNode' || type?.name === 'LGraphNode') return vnode;
+    if (matchesComfyVueComponent(type, comfyVueComponent.graphNode)) return vnode;
     candidate = candidate.parent;
   }
   return null;
@@ -69,7 +74,7 @@ export class ComfyNodeVNodeIndex {
 /** Map each mounted node component by its root element without descending into node subtrees. */
 function indexNodeVNodes(value: unknown): ReadonlyMap<HTMLElement, UnknownRecord> {
   const nodes = new Map<HTMLElement, UnknownRecord>();
-  const desired = new Set(['LGraphNode']);
+  const desired = new Set([comfyVueComponent.graphNode]);
   for (const candidate of mountedVueNodes(value, (vnode) => hasVueComponentName(vnode, desired))) {
     if (!hasVueComponentName(candidate, desired)) continue;
     const element = resolveVueElement(candidate);
@@ -136,10 +141,7 @@ export function findVueComponents(
 function hasVueComponentName(candidate: UnknownRecord, desired: ReadonlySet<string>): boolean {
   const value: unknown = candidate.type;
   if (!isRecord(value)) return false;
-  return (
-    (typeof value.__name === 'string' && desired.has(value.__name)) ||
-    (typeof value.name === 'string' && desired.has(value.name))
-  );
+  return matchesComfyVueComponentSet(value, desired);
 }
 
 /** Share one cycle-safe traversal between early lookup and batched type discovery. */

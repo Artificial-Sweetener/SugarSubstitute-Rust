@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe committed Comfy startup and explicit workflow-persistence choice without DOM or timing guesses. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { ComfySettingMethods, comfySettingsInUi } from '../../core/ComfyUiSettings.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
@@ -37,7 +38,7 @@ export class ComfyDesktopReadiness {
     app: unknown,
     private readonly sessions: WorkflowSessionStore,
   ) {
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+    const manager = comfyExtensionManager(app, null);
     const ui = isRecord(app) && isRecord(app.ui) ? app.ui : null;
     const settings = ui ? comfySettingsInUi(ui, null) : null;
     const methods = settings ? new ComfySettingMethods(settings) : null;

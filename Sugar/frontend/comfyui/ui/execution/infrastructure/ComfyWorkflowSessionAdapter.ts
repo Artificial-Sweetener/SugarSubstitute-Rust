@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate public workflow-store objects into explicit in-memory session bindings. */
 
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import {
+  activeComfyWorkflow,
+  hasComfyWorkflowStore,
+  rawComfyWorkflowStore,
+} from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { workflowSessionId, type WorkflowSessionId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowSessionBinding, WorkflowLoadToken } from '../domain/WorkflowSession.js';
@@ -41,10 +47,10 @@ export class ComfyWorkflowSessionAdapter {
   /** Validate the host's public store without importing private Pinia implementations. */
   constructor(private readonly options: ComfyWorkflowSessionAdapterOptions) {
     const app = options.app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-    if (!manager || !isRecord(manager.workflow))
+    const manager = comfyExtensionManager(app, null);
+    if (!manager || !hasComfyWorkflowStore(manager))
       throw new TypeError('Comfy workflow store is unavailable.');
-    this.#workflow = manager.workflow;
+    this.#workflow = rawComfyWorkflowStore(manager);
   }
 
   /** Observe synchronous store commitment and explicit open/close transitions. */
@@ -95,7 +101,7 @@ export class ComfyWorkflowSessionAdapter {
           title: text(workflow.filename) || text(workflow.title) || 'Untitled workflow',
           path: text(workflow.path),
         });
-        if (workflow === this.#workflow.activeWorkflow) selected = sessionId;
+        if (workflow === activeComfyWorkflow(this.#workflow)) selected = sessionId;
       }
       const previousOpen = new Map(this.#open);
       this.#open.clear();
@@ -134,7 +140,7 @@ export class ComfyWorkflowSessionAdapter {
   /** Qualify history against the active workflow's restoring tracker rather than graph identity. */
   #isHistoryRestore(args: readonly unknown[]): boolean {
     const target = args[3];
-    const active = this.#workflow.activeWorkflow;
+    const active = activeComfyWorkflow(this.#workflow);
     if (args[1] !== false || args[2] !== false || !isRecord(target) || !isRecord(active))
       return false;
     const tracker = active.changeTracker;
@@ -235,7 +241,7 @@ export class ComfyWorkflowSessionAdapter {
   #graphOwner(): UnknownRecord | null {
     const load = [...this.#loads.values()].at(-1);
     if (!load) {
-      const active = this.#workflow.activeWorkflow;
+      const active = activeComfyWorkflow(this.#workflow);
       return isRecord(active) ? active : null;
     }
     if (load.target) return load.target;

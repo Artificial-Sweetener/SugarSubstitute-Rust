@@ -17,6 +17,8 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeContainmentService.js`.
  */
 
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { readNodeBounds } from '../graph/Bounds.js';
 import {
@@ -100,8 +102,8 @@ function isReadableNumericArray(
 }
 
 function rectFromNode(node: ComfyNode | null | undefined): NodeRect | null {
-  const pos = node?.pos;
-  const size = node?.size;
+  const pos = node == null ? undefined : comfyNodePosition(node);
+  const size = node == null ? undefined : comfyNodeSize(node);
   const posReadable = isReadableNumericArray(pos, 2);
   const sizeReadable = isReadableNumericArray(size, 2);
   if (isCollapsedNode(node)) {
@@ -164,7 +166,7 @@ function rectOutsideBounds(rect: RectBounds, bounds: RectBounds): boolean {
 }
 
 function updateNodePosition(node: ComfyNode, x: number, y: number, rect: NodeRect): boolean {
-  const pos = node?.pos;
+  const pos = node == null ? undefined : comfyNodePosition(node);
   const posWritable = isReadableNumericArray(pos, 2);
   if (!posWritable) {
     return false;

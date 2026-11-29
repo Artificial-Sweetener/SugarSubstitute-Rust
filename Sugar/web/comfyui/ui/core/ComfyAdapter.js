@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes core UI service layer in `frontend/comfyui/ui/core/ComfyAdapter.js`.
  */
+import { rawComfyExtensionManager } from './ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
 import { resolveComfyRendererMode } from './ComfyRendererMode.js';
 /** Validate a dynamic host service and retain the original store as its method receiver. */
@@ -107,7 +108,7 @@ export class ComfyAdapter {
     }
     /** Read the public workspace notification service, retaining older host API support. */
     getToast() {
-        const manager = this.getApp()?.extensionManager;
+        const manager = rawComfyExtensionManager(this.getApp());
         const toast = isRecord(manager) ? readHostToast(manager.toast) : null;
         return (toast ?? readHostToast(this.windowRef?.comfyAPI?.vueApp?.config?.globalProperties?.$toast));
     }

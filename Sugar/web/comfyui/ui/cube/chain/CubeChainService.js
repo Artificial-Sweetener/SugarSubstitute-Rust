@@ -21,6 +21,8 @@
  * read from the graph each time it is asked for, so wiring a Cube differently on the graph
  * changes the stack, and a stack change edits the graph at once.
  */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyLinkOriginId } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -113,7 +115,11 @@ export class CubeChainService {
     append(node) {
         const requested = [
             ...this.order().map((id) => ({ id, existing: true })),
-            { id: readInstanceId(node), existing: false, size: readNativeCubePosition(node.size) },
+            {
+                id: readInstanceId(node),
+                existing: false,
+                size: readNativeCubePosition(comfyNodeSize(node)),
+            },
         ];
         const positions = planChain(this.#frames(), requested);
         this.#commit({
@@ -176,8 +182,8 @@ export class CubeChainService {
     #frames() {
         return this.#options.nodes.list().map((node) => ({
             id: readInstanceId(node),
-            position: readNativeCubePosition(node.pos),
-            size: readNativeCubePosition(node.size),
+            position: readNativeCubePosition(comfyNodePosition(node)),
+            size: readNativeCubePosition(comfyNodeSize(node)),
         }));
     }
     /** Plan the wiring a new order needs among the Cubes already in the workflow. */

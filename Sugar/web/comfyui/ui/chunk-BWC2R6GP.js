@@ -9,7 +9,7 @@ import {
 } from "./chunk-V45VCN34.js";
 import {
   CanvasEditDock
-} from "./chunk-XUXNVRNS.js";
+} from "./chunk-W5HC3YAG.js";
 import {
   CANVAS_EDIT_TEXT
 } from "./chunk-OJDBLLHY.js";

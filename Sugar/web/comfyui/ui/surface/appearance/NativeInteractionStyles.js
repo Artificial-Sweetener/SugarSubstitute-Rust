@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
 import { NODE_CHIN } from './NodeChinStyles.js';
@@ -96,20 +98,20 @@ export function nativeInteractionCss() {
        numbers and choices. */
     [data-sc-style-edit-frame] { position:relative; border-radius:var(--sc-control-radius,4px); }
     [data-sc-style-edit-frame] > :is(input,textarea) { border-radius:inherit; }
-    :has(> [data-sc-style-edit-frame] > :is(input,textarea)) { --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent; }
+    :has(> [data-sc-style-edit-frame] > :is(input,textarea)) { ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent; }
     ${fieldUnderlineCss('[data-sc-style-edit-frame]', '[data-sc-style-edit-frame]:has(input:focus,textarea:focus,[role="combobox"]:focus-visible,[role="combobox"][aria-expanded="true"])')}
     [data-sc-style-edit-frame] input, [data-sc-style-edit-frame] textarea {
       caret-color:var(--sc-brand-border);
     }
     [data-sc-style-edit-frame] textarea:focus { outline:none; }
     [data-sc-style-edit-frame]:has([data-sc-editor-field="fluent"], [data-sc-editor-field="spectrum"], [data-sc-editor-field="gimp"]) {
-      --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent;
+      ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
       background:none; border:none; outline:none; box-shadow:none;
     }
-    [data-sc-style-row][data-sc-style-widget^="WidgetInputNumber"] [data-sc-style-layout] > :last-child > :first-child,
-    [data-sc-style-row][data-sc-style-widget="WidgetSelect"] [data-sc-style-layout] > :last-child > :first-child,
+    [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child > :first-child,
+    [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetSelect}"] [data-sc-style-layout] > :last-child > :first-child,
     [data-sc-style-layout] > :last-child > :first-child:has(> [data-sc-boolean-segments]) {
-      --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent;
+      ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
     }
     @media (prefers-reduced-motion:reduce) {
       [data-sc-boolean-segments]::after,

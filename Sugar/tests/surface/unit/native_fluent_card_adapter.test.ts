@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove capability boundaries and reversible native field grouping. */
+import {
+  NATIVE_FIELD_COMPONENTS,
+  classifyNativeField,
+} from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.js';
 import { afterEach, expect, test } from '@jest/globals';
 import { NativeCardAdapter } from '../../../frontend/comfyui/ui/surface/appearance/NativeCardAdapter.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -340,4 +344,32 @@ test('does not claim an embedded Cube card advanced toggle from its enclosing na
   expect(button.isConnected).toBe(true);
   expect(fields.dataset.scStyleFields).toBe('');
   adapter.clear();
+});
+
+test('recognizes the original field layouts in order and leaves nested, custom and unknown components alone', () => {
+  const expected = [
+    'WidgetInputNumber',
+    'WidgetInputNumberInput',
+    'WidgetInputNumberSlider',
+    'WidgetToggleSwitch',
+    'WidgetSelect',
+    'WidgetInputText',
+    'WidgetTextarea',
+  ];
+  expect(NATIVE_FIELD_COMPONENTS).toEqual(expected);
+  for (const component of expected) {
+    expect(classifyNativeField({ name: 'field', component })).toBe(
+      component === 'WidgetTextarea' ? 'multiline' : 'scalar',
+    );
+  }
+  for (const component of [
+    'WidgetSelectDefault',
+    'WidgetDOM',
+    'WidgetLegacy',
+    'WidgetToggle',
+    'WidgetInputNumberCustom',
+    'Other',
+  ]) {
+    expect(classifyNativeField({ name: 'field', component })).toBeNull();
+  }
 });

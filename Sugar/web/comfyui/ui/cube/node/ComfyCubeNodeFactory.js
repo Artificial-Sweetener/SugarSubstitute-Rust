@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { setComfyCubeFrameSize } from '../../graph/ComfyNodeSize.js';
+import { writeComfyVector } from '../../graph/VectorUtils.js';
 import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -52,10 +55,9 @@ export class ComfyCubeNodeFactory {
         const identity = cloneRecord(configuration.identity);
         identity.instance_id = instanceId;
         node.title = configuration.title.trim() || configuration.subgraph.name;
-        writePair(node.pos, finitePair(configuration.position, [0, 0]));
+        writeComfyVector(comfyNodePosition(node), finitePair(configuration.position, [0, 0]));
         const size = resolveNativeCubeFrameSize(configuration.size);
-        node.setSize?.([...size]);
-        writePair(node.size, size);
+        setComfyCubeFrameSize(node, size);
         const kind = configuration.kind === 'draft' ? 'cube_draft' : 'cube';
         node.properties = {
             ...node.properties,
@@ -175,11 +177,6 @@ function finitePair(value, fallback) {
 export function resolveNativeCubeFrameSize(value) {
     const [width, height] = finitePair(value, DEFAULT_SIZE);
     return [Math.max(MINIMUM_SIZE[0], width), Math.max(MINIMUM_SIZE[1], height)];
-}
-/** Write host-owned vectors without replacing their runtime representation. */
-function writePair(target, source) {
-    target[0] = source[0];
-    target[1] = source[1];
 }
 /** Clone JSON-safe state before assigning native-node persistence ownership. */
 function cloneRecord(value) {

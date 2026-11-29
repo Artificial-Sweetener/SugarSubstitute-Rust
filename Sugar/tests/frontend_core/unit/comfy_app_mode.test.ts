@@ -65,3 +65,76 @@ test('reads initial and active modes and ignores unrelated workflow mutations', 
   notify();
   expect(changed).toHaveBeenCalledTimes(2);
 });
+
+test('keeps the validated workflow store while reading the current document for every mode decision', () => {
+  const reads: string[] = [];
+  let selected = 'app';
+  const workflow = Object.defineProperty({}, 'activeWorkflow', {
+    get() {
+      reads.push('document');
+      return {
+        activeMode: reads.filter((read) => read === 'document').length % 2 ? 'unknown' : selected,
+      };
+    },
+  });
+  let managerReads = 0;
+  const manager = Object.defineProperty({}, 'workflow', {
+    get() {
+      reads.push('store');
+      return reads.filter((read) => read === 'store').length === 1 ? {} : workflow;
+    },
+  });
+  const app = Object.defineProperty({}, 'extensionManager', {
+    get() {
+      reads.push('manager');
+      return ++managerReads === 1 ? {} : manager;
+    },
+  });
+  const source = createComfyAppModeSource(app);
+  expect(reads).toEqual(['manager', 'manager', 'store', 'store']);
+  expect(source.active).toBe(true);
+  selected = 'graph';
+  expect(source.active).toBe(false);
+  expect(reads).toEqual([
+    'manager',
+    'manager',
+    'store',
+    'store',
+    'document',
+    'document',
+    'document',
+    'document',
+  ]);
+});
+
+test('propagates a host getter failure before installing workflow subscriptions', () => {
+  const failure = new Error('workspace starting');
+  const host = {
+    get extensionManager(): unknown {
+      throw failure;
+    },
+  };
+  expect(() => createComfyAppModeSource(host)).toThrow(failure);
+});
+
+test('preserves the native failure when a validated manager or store disappears on its second read', () => {
+  let managerReads = 0;
+  expect(() =>
+    createComfyAppModeSource({
+      get extensionManager() {
+        return ++managerReads === 1 ? {} : null;
+      },
+    }),
+  ).toThrow(TypeError);
+  expect(managerReads).toBe(2);
+  let storeReads = 0;
+  const mode = createComfyAppModeSource({
+    extensionManager: {
+      get workflow() {
+        return ++storeReads === 1 ? {} : null;
+      },
+    },
+  });
+  expect(() => mode.active).toThrow(TypeError);
+  expect(storeReads).toBe(2);
+});

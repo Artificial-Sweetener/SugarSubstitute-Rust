@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 
+import {
+  applyComfyPresentationSize,
+  comfyNodeSize,
+  restoreComfyPresentationSize,
+} from '../graph/ComfyNodeSize.js';
 import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
 import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -98,7 +103,7 @@ export class ComfyLiteGraphNodeCardRenderer implements NativeNodeCardRenderer {
 
     const draw = (): void => {
       if (disposed) return;
-      const width = Math.max(1, Number(node.size?.[0]) || 200);
+      const width = Math.max(1, Number(comfyNodeSize(node)?.[0]) || 200);
       const height = withNativeNodeMediaPresentation(target, node, () =>
         measureCubeFaceNodeBodyHeight(node),
       );
@@ -169,7 +174,7 @@ export function drawNativeLiteGraphCubeCard(
   const drawCollapsedSlots = presentationNode.drawCollapsedSlots;
   const titleBox = maskSubgraphTitleBox(presentationNode);
   const titleButtons = presentationNode.title_buttons;
-  const originalSize = applyPresentationSize(
+  const originalSize = applyComfyPresentationSize(
     presentationNode,
     options.presentationWidth,
     options.presentationHeight,
@@ -352,34 +357,13 @@ function restorePresentationTheme(
   }
 }
 
-/** Apply one temporary body size so Comfy lays out the exact face card. */
-function applyPresentationSize(
-  node: LegacyPresentationNode,
-  presentationWidth: number | undefined,
-  presentationHeight: number | undefined,
-): [number, number] | null {
-  const width = Number(presentationWidth);
-  const height = Number(presentationHeight);
-  if (!node.size) return null;
-  const hasWidth = Number.isFinite(width) && width > 0;
-  const hasHeight = Number.isFinite(height) && height > 0;
-  if (!hasWidth && !hasHeight) return null;
-  const originalSize: [number, number] = [Number(node.size[0]), Number(node.size[1])];
-  if (hasWidth) node.size[0] = width;
-  if (hasHeight) node.size[1] = height;
-  return originalSize;
-}
-
 /** Restore internal graph geometry after the face-only native draw. */
 function restorePresentationSize(
   node: LegacyPresentationNode,
   originalSize: [number, number] | null,
   context: CanvasRenderingContext2D,
 ): void {
-  if (originalSize !== null && node.size) {
-    node.size[0] = originalSize[0];
-    node.size[1] = originalSize[1];
-  }
+  restoreComfyPresentationSize(node, originalSize);
   arrangePresentationNode(node);
   node.updateArea?.(context);
 }

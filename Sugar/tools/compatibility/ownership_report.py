@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 import json
+from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import TypedDict
@@ -26,7 +28,8 @@ from tools.testing.model import TestPolicy
 from tools.testing.selection import select_paths
 
 from .consumers import reachable_modules
-from .ownership import OwnedInteraction
+from .observation import Touch
+from .ownership import OwnedInteraction, interaction_for_touch
 
 
 class LiveContract(TypedDict):
@@ -87,3 +90,56 @@ def write_interface_report(
             }
         )
     destination.write_text(json.dumps(interface_report, indent=2), encoding="utf-8")
+
+
+def write_scope_review(
+    destination: Path,
+    scope: Sequence[str],
+    entries: Sequence[Touch],
+    interactions: dict[str, OwnedInteraction],
+) -> None:
+    """Account for every scanned source and group unassigned expressions by their actual source sites."""
+    indexed: set[str] = set()
+    assigned = 0
+    delegated = 0
+    unassigned: dict[tuple[str, str], dict[str, set[int]]] = defaultdict(
+        lambda: defaultdict(set)
+    )
+    for entry in entries:
+        indexed.add(entry.path)
+        interaction = interaction_for_touch(entry, interactions)
+        if interaction is not None:
+            assigned += 1
+            delegated += int(interaction.owner != entry.path)
+        else:
+            unassigned[entry.kind, entry.assumption][entry.path].add(entry.line)
+    authored = set(scope)
+    if outside := indexed - authored:
+        raise ValueError(
+            f"Host observations outside the reviewed source scope: {sorted(outside)}"
+        )
+    groups = sorted(unassigned.items(), key=lambda item: (-len(item[1]), item[0]))
+    result = {
+        "authored_sources": len(authored),
+        "sources_with_observations": len(indexed),
+        "sources_without_observations": sorted(authored - indexed),
+        "observations": len(entries),
+        "observations_with_owner": assigned,
+        "observations_without_owner": len(entries) - assigned,
+        "delegated_observations": delegated,
+        "assigned_interactions": len(set(interactions.values())),
+        "unassigned_expressions": len(groups),
+        "unassigned_expressions_in_multiple_sources": sum(
+            len(sites) > 1 for _, sites in groups
+        ),
+        "review": [
+            {
+                "kind": kind,
+                "expression": expression,
+                "source_count": len(sites),
+                "sites": {path: sorted(lines) for path, lines in sorted(sites.items())},
+            }
+            for (kind, expression), sites in groups
+        ],
+    }
+    destination.write_text(json.dumps(result, indent=2), encoding="utf-8")

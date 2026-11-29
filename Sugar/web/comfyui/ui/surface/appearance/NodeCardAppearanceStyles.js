@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the default Cube-face visual treatment independently of layout geometry. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../../core/ComfyNodeCardLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 /** Install default card roles while shared native control foregrounds retain one owner. */
@@ -25,9 +26,9 @@ export function ensureNodeCardAppearanceStyles(documentRef) {
     style.id = 'sugarcubes-node-card-appearance';
     style.textContent = `
     .sugarcubes-cube-face, .sugarcubes-cube-face__header, [data-sugarcube-cube-body] {
-      color:var(--sc-text,var(--fg-color,#eee));
+      color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#eee));
     }
-    .sugarcubes-cube-face__node-card { box-sizing:border-box; border:1px solid var(--interface-stroke,#454545); border-radius:12px; background:var(--sugarcubes-masonry-card-surface,var(--comfy-input-bg,#222)); }
+    .sugarcubes-cube-face__node-card { box-sizing:border-box; border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:12px; background:var(--sugarcubes-masonry-card-surface,var(${comfyStyleProperty.inputBackground},#222)); }
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card,
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD},
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} > [data-testid="node-inner-wrapper"],
@@ -36,13 +37,13 @@ export function ensureNodeCardAppearanceStyles(documentRef) {
       border-radius:0 !important;
     }
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card {
-      border:solid var(--interface-stroke,#454545);
+      border:solid var(${comfyStyleProperty.interfaceStroke},#454545);
       border-width:0 1px 1px 0;
     }
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card [data-sc-style-node] > [data-testid="node-inner-wrapper"] { border:0 !important; }
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} { cursor:default; }
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}:not([data-sc-style-node]) [data-testid="advanced-inputs-button"] {
-      --node-component-header-surface:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(--comfy-input-bg, #222)));
+      ${comfyStyleProperty.nodeComponentHeaderSurface}:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(${comfyStyleProperty.inputBackground}, #222)));
     }
     .sugarcubes-cube-face__node-card [data-masonry-bypass-badge] { display:none !important; }
     .sugarcubes-cube-face__node-card [data-masonry-title-icon] {

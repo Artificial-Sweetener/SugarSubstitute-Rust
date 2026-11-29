@@ -42,6 +42,32 @@ test('projected cards can acquire the real native component and its matching Vue
   });
 });
 
+test('the installed widget registry supplies numeric, select, text and toggle controls in load order', async ({
+  loaded: page,
+}) => {
+  const actual = await page.evaluate(async () => {
+    const path = '/extensions/SugarCubes/comfyui/ui/surface/ComfyNativeWidgetRuntime.js';
+    const {
+      loadComfyNativeWidgetRuntime,
+    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.js') =
+      await import(path);
+    const runtime = await loadComfyNativeWidgetRuntime(document);
+    return {
+      vue: [typeof runtime.h, typeof runtime.render],
+      controls: [...runtime.components].map(([key, component]) => ({
+        key,
+        matches: component.__name === key || component.name === key,
+      })),
+    };
+  });
+  expect(actual).toEqual({
+    vue: ['function', 'function'],
+    controls: ['WidgetInputNumber', 'WidgetSelect', 'WidgetInputText', 'WidgetToggleSwitch'].map(
+      (key) => ({ key, matches: true }),
+    ),
+  });
+});
+
 test('desktop frame reserves caption geometry and follows light and dark material colors', async ({
   loaded: page,
 }) => {

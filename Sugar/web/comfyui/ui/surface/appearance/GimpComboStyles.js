@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match GIMP's labelled GtkComboBox while retaining the shared choice and model controls. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
 /** Put the caption and right-aligned value inside one flat GTK field and share its arrow treatment. */
 export function gimpComboCss() {
@@ -43,7 +44,7 @@ export function gimpComboCss() {
     ${arrow} { display:grid; place-items:center; flex:0 0 20px; width:20px; min-width:20px; padding:0; color:inherit; }
     ${arrow} > :is(i,.sc-model-chevron) { display:none; }
     ${arrow}::after { content:''; display:block; box-sizing:border-box; width:6px; height:6px; border:0; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); }
-    ${layout}:has([role="combobox"][aria-invalid="true"]), ${frame}:has([role="combobox"][aria-invalid="true"]) { border-color:var(--node-stroke-error,var(--sc-danger-border,#c42b1c)); }
+    ${layout}:has([role="combobox"][aria-invalid="true"]), ${frame}:has([role="combobox"][aria-invalid="true"]) { border-color:var(${comfyStyleProperty.nodeStrokeError},var(--sc-danger-border,#c42b1c)); }
     ${layout}:has([role="combobox"]:disabled), ${layout}:has([role="combobox"][aria-disabled="true"]), ${frame}:has([role="combobox"]:disabled), ${frame}:has([role="combobox"][aria-disabled="true"]) { color:var(--sc-gimp-disabled); background:var(--sc-gimp-widget); }
   `;
 }

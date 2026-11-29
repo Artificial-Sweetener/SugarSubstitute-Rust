@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from aiohttp import web
 
+from ..comfy.server_http import server_application, server_route_table
+from ..comfy.server_queue import optional_prompt_queue
 from ..comfy.installed_runtime import prompt_server_instance
 from .api import register_model_library_routes
 from .metadata_api import register_model_metadata_routes
@@ -49,11 +51,11 @@ from .host_api import (
 def install_model_library(prompt_server: object) -> ModelLibraryRuntime:
     """Validate the host route table and compose one authoritative library runtime."""
     instance: object = prompt_server_instance(prompt_server)
-    routes: object = getattr(instance, "routes", None)
-    if not isinstance(routes, web.RouteTableDef):
+    routes = server_route_table(instance)
+    if routes is None:
         raise RuntimeError("Comfy's HTTP route registry is unavailable.")
-    host_app: object = getattr(instance, "app", None)
-    if not isinstance(host_app, web.Application):
+    host_app = server_application(instance)
+    if host_app is None:
         raise RuntimeError("Comfy's HTTP application lifecycle is unavailable.")
     current = model_library_for_host(host_app)
     if current is not None:
@@ -66,7 +68,7 @@ def install_model_library(prompt_server: object) -> ModelLibraryRuntime:
         ComfyModelRoots.from_host(), credential_store=host_civitai_credential_store()
     )
     usage_observer = ComfyModelUsageObserver(
-        getattr(instance, "prompt_queue", None), runtime.queued_model_usage
+        optional_prompt_queue(instance), runtime.queued_model_usage
     )
     register_model_library_routes(routes, runtime)
     register_model_download_routes(routes, runtime.download_preferences)

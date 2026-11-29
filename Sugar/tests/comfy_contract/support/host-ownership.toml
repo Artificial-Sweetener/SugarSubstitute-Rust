@@ -1,17 +1,71 @@
-protected_kinds = ["host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class"]
+protected_kinds = ["native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
-  "typed host member ", "native component ", "bundle discovery ", "readiness member ",
+  "typed host member ", "host adapter member ", "native component ", "bundle discovery ", "readiness member ",
   "host selector or token --comfy", "host selector or token --p-", "host selector or token --litegraph",
   "host selector or token .lg-", "host selector or token .comfy", "host selector or token #graph-canvas",
   "module, endpoint or setting /scripts/", "module, endpoint or setting Comfy.",
   "module, endpoint or setting LiteGraph.",
+  "module, endpoint or setting /prompt", "module, endpoint or setting /queue",
+  "module, endpoint or setting /history", "module, endpoint or setting /object_info",
+  "module, endpoint or setting /upload", "module, endpoint or setting /view",
+  "module, endpoint or setting /userdata", "module, endpoint or setting /settings",
+  "module, endpoint or setting /embeddings",
 ]
 
 [prestartup_file_loads]
 "prestartup_script.py" = ["sugarcubes/backend/pack_install/__init__.py", "load_model_roots.py"]
 "load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
+
+[[interaction]]
+name = "Read native server applications and route registries"
+owner = "sugarcubes/comfy/server_http.py"
+dependencies = ["host server resource app", "host server resource routes"]
+behavior = "Feature installers read the active server at their historical point and require aiohttp application and route-table instances. The main and per-user routes also accept structural registries. Preserve each installer's lookup order, early return, original error, and per-registration reads of the current decorators."
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_server_forms.py::test_per_user_routes_observe_each_native_registry_in_registration_order"]
+
+[[interaction]]
+name = "Resolve the server queue for observers and execution"
+owner = "sugarcubes/comfy/server_queue.py"
+dependencies = ["host server resource prompt_queue"]
+behavior = "Read optional queues at feature installation or at each reorder request. Direct execution requires the current queue on its captured server at insertion time. Preserve missing-queue errors, optional observers, the native queue object, and startup getter order."
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement", "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors"]
+
+[[interaction]]
+name = "Resolve per-user projects and wildcard folders"
+owner = "sugarcubes/comfy/user_files.py"
+dependencies = ["host server resource user_manager", "host user file operation get_request_user_filepath"]
+behavior = "Register the folder routes only with a present user manager. Resolve the current request's folder through its native .folder child with create_dir=True. An unknown user or empty native path yields each route's existing 403 response. The wildcard route checks the opener first, then opens the resolved parent. The project route returns the parent without opening anything."
+fixtures = ["tests/comfy_contract/integration/host-storage.live.ts::the projects folder returned to the desktop contains the file saved by the active Comfy user", "tests/backend_api/integration/test_project_folder_routes.py::test_the_projects_folder_is_created_inside_the_user_folder_and_named", "tests/backend_api/integration/test_project_folder_routes.py::test_a_request_from_no_known_user_is_told_nothing", "tests/backend_api/integration/test_wildcard_folder_routes.py::test_a_machine_without_a_file_manager_or_a_user_folder_reports_it"]
+
+[[interaction]]
+name = "Read and reposition native nodes"
+owner = "frontend/comfyui/ui/graph/ComfyNodePosition.ts"
+dependencies = ["host node position pos", "host node position setPos", "typed host member ComfyNode.pos", "typed host member ComfyNode.setPos"]
+behavior = "Preserve the coordinate vector, native setter and graph-space origin expected by each operation. Authored presentation mutates arrays and replaces typed storage. A Vue edge gesture prefers setPos. A Cube chain reorder calls setPos then writes both live coordinates. Its rollback writes directly. Keep renderer title offsets and relative group movement intact."
+fixtures = ["tests/surface/unit/comfy_node_geometry.test.ts::position writes preserve arrays, replace typed storage and retain renderer title offsets", "tests/comfy_contract/integration/host-members.live.ts::node layout measures and restores an actual native node in both renderer conventions"]
+
+[[interaction]]
+name = "Measure and resize native nodes"
+owner = "frontend/comfyui/ui/graph/ComfyNodeSize.ts"
+dependencies = ["host node size size", "host node size renderingSize", "host node size setSize", "host node size onResize", "typed host member ComfyNode.size", "typed host member ComfyNode.renderingSize", "typed host member ComfyNode.setSize", "typed host member ComfyNode.onResize"]
+behavior = "Measure the live host's size and renderingSize independently. On frame resize, call setSize with a fresh tuple, commit to the vector it installed, and then call onResize with a separate tuple. Minimum-size enforcement reads each coordinate's vector separately. A negotiated size uses the native setter alone when callable and propagates its failure. Preserve temporary drawing dimensions and restore them before arranging native slots."
+fixtures = ["tests/cube/integration/cube_node_minimum_size_adapter.test.ts::native minimum resize re-reads each axis and notifies with a fresh unchanged size", "tests/surface/unit/comfy_node_geometry.test.ts::a failed native size setter stops before the fallback resize notification", "tests/comfy_contract/integration/host-members.live.ts::node layout measures and restores an actual native node in both renderer conventions"]
+
+[[interaction]]
+name = "Expose advanced disclosure for the projected node"
+owner = "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts"
+dependencies = ["host widget flag advanced", "typed host member ComfyWidget.advanced"]
+behavior = "A presented and unconsumed widget with boolean true on its native advanced flag or options enables the disclosure. Preserve it through collapse. Update native node state and record graph history once per change."
+fixtures = ["tests/surface/unit/cube_face_widget_policy.test.ts::only boolean true on a presented native field enables advanced disclosure", "tests/surface/unit/cube_face_widget_policy.test.ts::retains advanced disclosure as an explicit native capability while collapsed", "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"]
+
+[[interaction]]
+name = "Present and release native field visibility"
+owner = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+dependencies = ["host widget flag hidden", "host widget flag disabled", "typed host member ComfyWidget.hidden", "typed host member ComfyWidget.disabled"]
+behavior = "Mounted fields expose their current value and visibility through Comfy's native widget. A hidden field can be shown again. The final release clears, hides and disables it while preserving the graph's original widget list and serialized values."
+fixtures = ["tests/surface/unit/native_presentation_fields.test.ts::renders native fields through the card widget scope while live graph values and identity stay unchanged", "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"]
 
 [[interaction]]
 name = "Resolve native workflow types and registered node classes"
@@ -51,7 +105,7 @@ fixtures = ["tests/surface/integration/visual_style_preference.test.ts::visual s
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
-dependencies = ["host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
+dependencies = ["DOM selector declaration .actionbar-container", "DOM selector declaration button[aria-label=\"Workflow actions\"]", "host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
 behavior = "Keep the first native action bar inside the caller's search root. A native Workflow actions button or its replacement anchors the toolbar without moving unrelated controls."
 fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
 
@@ -171,21 +225,21 @@ fixtures = ["tests/comfy_contract/contract/test_image_metadata_setting.py::test_
 [[interaction]]
 name = "Identify the native Vue node card"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ["host selector or token .lg-node"]
+dependencies = ["DOM selector declaration .lg-node", "DOM selector declaration .lg-node[data-node-id]", "host selector or token .lg-node"]
 behavior = "Card styles and interaction scopes address the native node root. Renderer detection via DOM requires a mounted card with a node identity. The explicit renderer setting retains precedence."
 fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/surface/unit/workflow_masonry_graph_reveal.test.ts::hides newly mounted graph-only nodes and releases removed nodes during topology reconciliation"]
 
 [[interaction]]
 name = "Locate the native running-job control"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
-dependencies = ["ARIA landmark Cancel current run"]
+dependencies = ["DOM selector declaration button[aria-label=\"Cancel current run\"]", "ARIA landmark Cancel current run"]
 behavior = "The generation adapter searches the native action bar. Queue observation watches the body and reads the mounted document button's disabled state without taking ownership of the control."
 fixtures = ["tests/surface/integration/generation_strip_lifecycle.test.ts::replacement native actionbar restores retired surfaces and binds the new execution state"]
 
 [[interaction]]
 name = "Locate native canvas navigation surfaces"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
-dependencies = ["ARIA landmark Canvas Toolbar", "host selector or token .minimap-main-container"]
+dependencies = ["DOM selector declaration [aria-label=\"Canvas Toolbar\"], .minimap-main-container", "ARIA landmark Canvas Toolbar", "host selector or token .minimap-main-container"]
 behavior = "Masonry suppresses both the native canvas toolbar and minimap in its graph scope, including late mounts, and restores their native opacity and interaction when it closes."
 fixtures = ["tests/surface/unit/workflow_masonry_graph_reveal.test.ts::suppresses late navigation mounts and restores host opacity priority and inert state"]
 
@@ -241,7 +295,7 @@ fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::discovers native VNodes 
 [[interaction]]
 name = "Locate Comfy's Vue mount within the caller's document"
 owner = "frontend/comfyui/ui/core/ComfyVueMount.ts"
-dependencies = ["host Vue mount landmark vue-app", "host Vue mount landmark [data-v-app]"]
+dependencies = ["DOM selector declaration vue-app", "host Vue mount landmark vue-app", "host Vue mount landmark [data-v-app]"]
 behavior = "Keep ID lookup and scoped selector lookup at their original call sites. Command discovery accepts a marked Vue mount only if the ID is absent. Queue and surface layout require the ID."
 fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::command discovery alone accepts the alternative mount and a present ID takes precedence"]
 
@@ -290,7 +344,7 @@ fixtures = ["tests/graph/unit/graph_helpers.test.ts::raw node identity, card key
 [[interaction]]
 name = "Address native node headers and titles"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ["host node landmark node-header-", "host node landmark node-title", 'host selector or token [data-testid^="node-header-"]', 'host selector or token [data-testid="node-title"]']
+dependencies = ["DOM selector declaration [data-testid=\"node-title\"]", "DOM selector declaration [data-testid^=\"node-header-\"]", "host node landmark node-header-", "host node landmark node-title", 'host selector or token [data-testid^="node-header-"]', 'host selector or token [data-testid="node-title"]']
 behavior = "The Cube face and projected accessories find the first exact native header within their own card. Rename uses the nearest header, and tooltips resolve the identified node in the document. Card icons stay inside their projection cell. All appearance rules address the same native title and header through the original selectors."
 fixtures = ["tests/surface/integration/comfy_vue_node_card_renderer.test.ts::adopts a header accessory into the exact native title row and reconciles replacement", "tests/surface/integration/comfy_vue_cube_node_host.test.ts::mounts Cube chrome inside the native header drag surface", "tests/cube/integration/cube_node_tooltip_adapter.test.ts::uses literal Cube metadata and restores the host tooltip on disposal"]
 
@@ -323,3 +377,236 @@ owner = "sugarcubes/model_library/infrastructure/comfy_roots.py"
 dependencies = ["host import target folder_paths.get_filename_list", "host import target folder_paths.get_folder_paths", "host import target folder_paths.get_full_path"]
 behavior = "Catalog discovery preserves Comfy's selectable filename, configured roots and lookup precedence. Explicit refresh invalidates only requested cache entries. Resolution requires the resulting file to belong to an approved root."
 fixtures = ["tests/model_library/unit/test_comfy_model_roots.py::test_active_root_and_extra_root_keep_literal_selection", "tests/model_library/unit/test_comfy_model_roots.py::test_explicit_discovery_invalidates_only_requested_host_filename_lists", "tests/model_library/unit/test_comfy_model_roots.py::test_external_paths_and_traversal_are_not_cataloged"]
+
+[[interaction]]
+name = "Register the SugarCubes UI lifecycle"
+owner = "frontend/comfyui/ui.ts"
+dependencies = ["register host extension SugarCubes.UI", "registered extension field SugarCubes.UI.name", "registered extension hook SugarCubes.UI.addCustomNodeDefs", "registered extension hook SugarCubes.UI.afterConfigureGraph", "registered extension hook SugarCubes.UI.beforeConfigureGraph", "registered extension hook SugarCubes.UI.beforeRegisterVueAppNodeDefs", "registered extension hook SugarCubes.UI.getCanvasMenuItems", "registered extension hook SugarCubes.UI.getNodeMenuItems", "registered extension hook SugarCubes.UI.loadedGraphNode", "registered extension hook SugarCubes.UI.refreshComboInNodes", "registered extension hook SugarCubes.UI.registerCustomNodes", "registered extension hook SugarCubes.UI.setup"]
+behavior = "The main extension contributes graph lifecycle and menu callbacks under its stable identity. Setup initializes the editor once per host invocation. Before and after graph configuration invoke their collaborators in their established order."
+fixtures = ["tests/comfy_contract/integration/presentation-contract.live.ts::Comfy registers the full SugarCubes command, menu, lifecycle and settings surface", "tests/frontend_core/integration/ui_setup.test.ts::graph hooks trigger refresh scheduling on canvas changes"]
+
+[[interaction]]
+name = "Register the independent page-load reporter"
+owner = "frontend/comfyui/page_load_report.ts"
+dependencies = ["register host extension SugarCubes.PageLoadReport", "registered extension field SugarCubes.PageLoadReport.name", "registered extension hook SugarCubes.PageLoadReport.setup"]
+behavior = "The reporter registers its own setup callback. It reports a missing main extension immediately, otherwise waits for the main setup outcome and reports that result once."
+fixtures = ["tests/comfy_contract/integration/presentation-contract.live.ts::Comfy registers the full SugarCubes command, menu, lifecycle and settings surface", "tests/frontend_core/unit/page_load_report.test.ts::waits for the main setup to end and reports its outcome once"]
+
+[[interaction]]
+name = "Contribute command definitions and menu placement"
+owner = "frontend/comfyui/ui/SugarCubesCommands.ts"
+dependencies = ["registered extension field SugarCubes.UI.commands", "registered extension field SugarCubes.UI.menuCommands"]
+behavior = "Project commands retain their identifiers and menu order. Workspace and Cube commands dispatch to their original owners."
+fixtures = ["tests/comfy_contract/integration/presentation-contract.live.ts::Comfy registers the full SugarCubes command, menu, lifecycle and settings surface"]
+
+[[interaction]]
+name = "Use native graph, theme and control CSS properties"
+owner = "frontend/comfyui/ui/core/ComfyStyleProperties.ts"
+dependencies = [
+  "CSS custom property --base-foreground",
+  "CSS custom property --bg-color",
+  "CSS custom property --border-color",
+  "CSS custom property --border-radius",
+  "CSS custom property --border-subtle",
+  "CSS custom property --color-bypass",
+  "CSS custom property --comfy-font-family",
+  "CSS custom property --comfy-input-bg",
+  "CSS custom property --comfy-menu-bg",
+  "CSS custom property --component-node-background",
+  "CSS custom property --component-node-foreground",
+  "CSS custom property --component-node-foreground-secondary",
+  "CSS custom property --component-node-widget-advanced",
+  "CSS custom property --component-node-widget-background",
+  "CSS custom property --component-node-widget-background-disabled",
+  "CSS custom property --component-node-widget-background-highlighted",
+  "CSS custom property --component-node-widget-background-hovered",
+  "CSS custom property --descrip-text",
+  "CSS custom property --fg-color",
+  "CSS custom property --font-family",
+  "CSS custom property --font-inter",
+  "CSS custom property --font-sans",
+  "CSS custom property --input-text",
+  "CSS custom property --interface-stroke",
+  "CSS custom property --min-node-width",
+  "CSS custom property --muted-foreground",
+  "CSS custom property --node-component-border",
+  "CSS custom property --node-component-header",
+  "CSS custom property --node-component-header-surface",
+  "CSS custom property --node-component-outline",
+  "CSS custom property --node-component-slot-text",
+  "CSS custom property --node-component-surface",
+  "CSS custom property --node-component-surface-hovered",
+  "CSS custom property --node-component-widget-input",
+  "CSS custom property --node-component-widget-input-surface",
+  "CSS custom property --node-height",
+  "CSS custom property --node-stroke",
+  "CSS custom property --node-stroke-error",
+  "CSS custom property --node-width",
+  "CSS custom property --p-border-radius-md",
+  "CSS custom property --p-border-radius-sm",
+  "CSS custom property --p-button-primary-active-background",
+  "CSS custom property --p-button-primary-active-border-color",
+  "CSS custom property --p-button-primary-active-color",
+  "CSS custom property --p-button-primary-background",
+  "CSS custom property --p-button-primary-border-color",
+  "CSS custom property --p-button-primary-color",
+  "CSS custom property --p-button-primary-hover-background",
+  "CSS custom property --p-button-primary-hover-border-color",
+  "CSS custom property --p-button-primary-hover-color",
+  "CSS custom property --p-checkbox-checked-background",
+  "CSS custom property --p-checkbox-checked-border-color",
+  "CSS custom property --p-checkbox-checked-hover-background",
+  "CSS custom property --p-checkbox-checked-hover-border-color",
+  "CSS custom property --p-checkbox-icon-checked-color",
+  "CSS custom property --p-content-background",
+  "CSS custom property --p-content-hover-background",
+  "CSS custom property --p-inputtext-background",
+  "CSS custom property --p-inputtext-border-color",
+  "CSS custom property --p-inputtext-color",
+  "CSS custom property --p-inputtext-focus-border-color",
+  "CSS custom property --p-orange-400",
+  "CSS custom property --p-popover-background",
+  "CSS custom property --p-popover-border-color",
+  "CSS custom property --p-popover-border-radius",
+  "CSS custom property --p-popover-color",
+  "CSS custom property --p-popover-shadow",
+  "CSS custom property --p-primary-active-color",
+  "CSS custom property --p-primary-color",
+  "CSS custom property --p-primary-contrast-color",
+  "CSS custom property --p-primary-hover-color",
+  "CSS custom property --p-radiobutton-checked-background",
+  "CSS custom property --p-radiobutton-checked-border-color",
+  "CSS custom property --p-red-300",
+  "CSS custom property --p-red-400",
+  "CSS custom property --p-select-background",
+  "CSS custom property --p-select-border-color",
+  "CSS custom property --p-select-color",
+  "CSS custom property --p-select-focus-border-color",
+  "CSS custom property --p-slider-range-background",
+  "CSS custom property --p-text-color",
+  "CSS custom property --p-text-muted-color",
+  "CSS custom property --p-toast-blur",
+  "CSS custom property --p-toggleswitch-checked-background",
+  "CSS custom property --p-toggleswitch-checked-hover-background",
+  "CSS custom property --primary-background",
+  "CSS custom property --primary-background-hover",
+  "CSS custom property --primary-color",
+  "CSS custom property --primary-foreground",
+  "CSS custom property --radius-lg",
+  "CSS custom property --radius-md",
+  "CSS custom property --ring",
+  "CSS custom property --secondary-background",
+  "CSS custom property --secondary-background-hover",
+  "CSS custom property --secondary-foreground",
+  "CSS custom property --shadow-lg",
+  "CSS custom property --shadow-xl",
+  "CSS custom property --tb-x",
+  "CSS custom property --text-xs",
+  "CSS custom property --tw-ring-color",
+  "CSS custom property --tw-ring-shadow",
+  "CSS custom property --workflow-tabs-height",
+  "host selector or token --comfy-font-family",
+  "host selector or token --comfy-input-bg",
+  "host selector or token --comfy-menu-bg",
+  "host selector or token --p-border-radius-md",
+  "host selector or token --p-border-radius-sm",
+  "host selector or token --p-button-primary-active-background",
+  "host selector or token --p-button-primary-active-border-color",
+  "host selector or token --p-button-primary-active-color",
+  "host selector or token --p-button-primary-background",
+  "host selector or token --p-button-primary-border-color",
+  "host selector or token --p-button-primary-color",
+  "host selector or token --p-button-primary-hover-background",
+  "host selector or token --p-button-primary-hover-border-color",
+  "host selector or token --p-button-primary-hover-color",
+  "host selector or token --p-checkbox-checked-background",
+  "host selector or token --p-checkbox-checked-border-color",
+  "host selector or token --p-checkbox-checked-hover-background",
+  "host selector or token --p-checkbox-checked-hover-border-color",
+  "host selector or token --p-checkbox-icon-checked-color",
+  "host selector or token --p-content-background",
+  "host selector or token --p-content-hover-background",
+  "host selector or token --p-inputtext-background",
+  "host selector or token --p-inputtext-border-color",
+  "host selector or token --p-inputtext-color",
+  "host selector or token --p-inputtext-focus-border-color",
+  "host selector or token --p-orange-400",
+  "host selector or token --p-popover-background",
+  "host selector or token --p-popover-border-color",
+  "host selector or token --p-popover-border-radius",
+  "host selector or token --p-popover-color",
+  "host selector or token --p-popover-shadow",
+  "host selector or token --p-primary-active-color",
+  "host selector or token --p-primary-color",
+  "host selector or token --p-primary-contrast-color",
+  "host selector or token --p-primary-hover-color",
+  "host selector or token --p-radiobutton-checked-background",
+  "host selector or token --p-radiobutton-checked-border-color",
+  "host selector or token --p-red-300",
+  "host selector or token --p-red-400",
+  "host selector or token --p-select-background",
+  "host selector or token --p-select-border-color",
+  "host selector or token --p-select-color",
+  "host selector or token --p-select-focus-border-color",
+  "host selector or token --p-slider-range-background",
+  "host selector or token --p-text-color",
+  "host selector or token --p-text-muted-color",
+  "host selector or token --p-toast-blur",
+  "host selector or token --p-toggleswitch-checked-background",
+  "host selector or token --p-toggleswitch-checked-hover-background",
+]
+behavior = "Preserve every native CSS property name for declarations, CSSOM reads and inherited fallbacks. Resolve values at the original element and time. Keep each visual style's selector scope, cascade priority, fallback order, and literal default."
+fixtures = ["tests/surface/unit/accent_theme_styles.test.ts::uses the qfluentwidgets dark primary and button interaction variants", "tests/surface/unit/cube_model_pill_appearance.test.ts::uses the host accent or explicit defaults when theme tokens are absent", "tests/comfy_contract/integration/presentation-contract.live.ts::owned styles still match the native graph, Substitute frame and application menu"]
+
+[[interaction]]
+name = "Resolve the native extension manager"
+owner = "frontend/comfyui/ui/core/ComfyExtensionManager.ts"
+dependencies = ["host extension registry extensionManager"]
+behavior = "Read the current manager once for raw service lookup. Record-validated callers check the property before reading it again. Missing services retain their original empty or null fallback and throwing host getters propagate."
+fixtures = ["tests/comfy_contract/integration/host-storage.live.ts::opening a SugarCubes project selects its native tab and discarding it removes only that tab", "tests/frontend_core/unit/comfy_app_mode.test.ts::propagates a host getter failure before installing workflow subscriptions", "tests/authoring/unit/project_scripts.test.ts::project naming reads each native service once and observes the next store replacement"]
+
+[[interaction]]
+name = "Select the active native workflow"
+owner = "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
+dependencies = ["host workflow registry workflow", "host selected workflow activeWorkflow"]
+behavior = "Preserve live store and document identity. Desktop and frame installers retain the store acquired at construction. App mode reads the selected document again for every decision. Project names use the current registry once on each request. Missing host capabilities retain the caller-specific error or fallback."
+fixtures = ["tests/frontend_core/unit/comfy_app_mode.test.ts::preserves the native failure when a validated manager or store disappears on its second read", "tests/comfy_contract/integration/host-storage.live.ts::opening a SugarCubes project selects its native tab and discarding it removes only that tab", "tests/frontend_core/unit/comfy_app_mode.test.ts::keeps the validated workflow store while reading the current document for every mode decision", "tests/authoring/unit/project_scripts.test.ts::project naming reads each native service once and observes the next store replacement", "tests/surface/integration/native_workflow_history.test.ts::finishes dependent mutations before the native tracker captures the entry"]
+
+
+[[interaction]]
+name = "Identify native Vue components in mounted trees and shipped modules"
+owner = "frontend/comfyui/ui/core/ComfyVueComponents.ts"
+dependencies = [
+  "host private member __name",
+  "native component AutoComplete",
+  "native component ContextMenuContent",
+  "native component ContextMenuRoot",
+  "native component WorkflowActionsList",
+  "native component InputNumber",
+  "native component LGraphNode",
+  "native component LivePreview",
+  "native component NodeBadge",
+  "native component NodeBadges",
+  "native component NodeContent",
+  "native component NodeFooter",
+  "native component NodeHeader",
+  "native component NodeSlots",
+  "native component NodeWidgets",
+  "native component ScrubableNumberInput",
+  "native component Select",
+  "native component WidgetDOM",
+  "native component WidgetInputNumber",
+  "native component WidgetInputNumberInput",
+  "native component WidgetInputNumberSlider",
+  "native component WidgetInputText",
+  "native component WidgetLayoutField",
+  "native component WidgetLegacy",
+  "native component WidgetSelect",
+  "native component WidgetSelectDefault",
+  "native component WidgetTextarea",
+  "native component WidgetToggle",
+  "native component WidgetToggleSwitch",
+  "native component WorkflowTab",
+]
+behavior = "Node and widget exports match the compiled Vue name before the public name. PrimeVue exports prefer the public name. Tree queries validate the current name before reading it for membership. Styling recognizes seven standard field components, also checks custom widget wrappers separately and keeps the numeric prefix match. Editing and model selection each retain their own accepted subset. Native widget loading requests the same four installed exports."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings", "tests/comfy_contract/integration/native-host.live.ts::the installed widget registry supplies numeric, select, text and toggle controls in load order", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/surface/unit/comfy_vue_tree.test.ts::tree selection preserves getter order when the compiled name changes between reads", "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter", "tests/relations/unit/native_override_widgets.test.ts::uses native component identity, Vue context, and the same seed control boundary as node cards", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]

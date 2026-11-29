@@ -21,6 +21,7 @@ import heapq
 import logging
 from typing import Any
 
+from ..comfy.server_queue import optional_prompt_queue
 from ..comfy.installed_runtime import installed_prompt_server_instance
 from ..authoring.queue_order import reordered_places
 from .responses import BackendError, json_error_from_exception, json_success
@@ -91,7 +92,7 @@ def _comfy_queue() -> object:
     """Find the running ComfyUI's queue, which only its server module can name."""
 
     instance = installed_prompt_server_instance()
-    queue: object = getattr(instance, "prompt_queue", None)
+    queue: object = optional_prompt_queue(instance)
     if queue is None:
         raise BackendError("ComfyUI's queue is unavailable", status=503)
     return queue

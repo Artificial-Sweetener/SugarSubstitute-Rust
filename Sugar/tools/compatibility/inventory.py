@@ -29,14 +29,20 @@ from dataclasses import asdict
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
-from tools.compatibility.ownership_report import write_interface_report
-from tools.compatibility.ownership import verify_ownership
+from tools.compatibility.ownership_report import (
+    write_interface_report,
+    write_scope_review,
+)
+from tools.compatibility.ownership import interaction_for_touch, verify_ownership
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
 from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPPORT = ROOT / "tests" / "comfy_contract" / "support"
+SCRIPT_SUFFIXES = frozenset(
+    {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
+)
 
 
 def native_edges(path: str) -> list[Touch]:
@@ -44,6 +50,33 @@ def native_edges(path: str) -> list[Touch]:
     entries: list[Touch] = []
     contents = (ROOT / path).read_text(encoding="utf-8-sig")
     if path.endswith((".css", ".html")):
+        for component in re.finditer(
+            r"""\bdata-sc-style-widget\s*\^?=\s*["'](Widget[A-Z]\w*)["']""", contents
+        ):
+            entries.append(
+                Touch(
+                    path,
+                    1 + contents.count("\n", 0, component.start()),
+                    "native component",
+                    component[1],
+                    "Native widget identity under a styled field.",
+                )
+            )
+        for match in re.finditer(
+            r"""(?:var\(\s*|(?<![\w-])(?=--[\w-]+\s*:)|["'](?=--[\w-]+["']))(--[a-zA-Z][\w-]*)""",
+            contents,
+        ):
+            property_name = match[1]
+            if not property_name.startswith(("--sc-", "--sugarcubes-")):
+                entries.append(
+                    Touch(
+                        path,
+                        1 + contents.count("\n", 0, match.start(1)),
+                        "CSS custom property",
+                        property_name,
+                        "CSS custom property read or declared by this surface.",
+                    )
+                )
         for landmark in re.finditer(
             r"""\bdata-testid\s*\^?=\s*["']?(node-header-[\w-]*|node-title)(?=["'\s\]>])""",
             contents,
@@ -112,6 +145,7 @@ def discover() -> list[Touch]:
     """Scan authored sources, including newly created adapters in the worktree."""
     entries: list[Touch] = []
     paths = source_scope()
+    script_paths = []
     for path in paths:
         if path.endswith(".py"):
             entries.extend(
@@ -119,15 +153,15 @@ def discover() -> list[Touch]:
             )
         elif path.endswith((".rs", ".css", ".html")):
             entries.extend(native_edges(path))
+        elif Path(path).suffix in SCRIPT_SUFFIXES:
+            script_paths.append(path)
+        else:
+            raise ValueError(
+                f"No host dependency scanner inspected production source {path}"
+            )
     output = subprocess.check_output(
         ["node", "--import", "tsx", "scripts/compatibility/frontend-inventory.ts"],
-        input=json.dumps(
-            [
-                p
-                for p in paths
-                if p.startswith("integrations/") and p.endswith((".ts", ".tsx"))
-            ]
-        ),
+        input=json.dumps(script_paths),
         cwd=ROOT,
         encoding="utf-8",
     )
@@ -169,21 +203,7 @@ def assertion_sources(paths: set[str]) -> dict[str, list[str]]:
 
 def source_scope() -> list[str]:
     """Require an explicit inventory decision for every new first-party runtime source."""
-    extensions = {
-        ".py",
-        ".ts",
-        ".tsx",
-        ".rs",
-        ".css",
-        ".html",
-        ".js",
-        ".jsx",
-        ".mjs",
-        ".cjs",
-        ".mts",
-        ".cts",
-        ".vue",
-    }
+    extensions = SCRIPT_SUFFIXES | {".py", ".rs", ".css", ".html", ".vue"}
     excluded = (
         "scripts/",
         "tests/",
@@ -221,7 +241,11 @@ def source_scope() -> list[str]:
 
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
-    if entry.kind == "extension hook" and entry.assumption in {
+    if entry.kind == "register host extension":
+        return "Documented registration: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
+    if entry.kind == "registered extension hook" and entry.assumption.rsplit(".", 1)[
+        -1
+    ] in {
         "beforeRegisterNodeDef",
         "nodeCreated",
         "loadedGraphNode",
@@ -241,7 +265,11 @@ def api_status(entry: Touch) -> str:
         "dynamic member",
     }:
         return "Native member or structural assumption. No documented stability guarantee recorded."
-    if entry.kind in {"bundle discovery", "native component"}:
+    if entry.kind in {
+        "bundle discovery",
+        "native component",
+        "native component consumer",
+    }:
         return "Private frontend bundle or renderer implementation"
     if entry.kind in {
         "native wire route",
@@ -284,6 +312,7 @@ def main() -> None:
         )
     previous: dict[str, list[str]] = json.loads(path.read_text(encoding="utf-8"))
     if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         policy = load_test_policy(ROOT / "TEST_POLICY.toml")
         owners = {p: [a.name for a in policy.areas if a.owns(p)] for p in assumptions}
         with (SUPPORT / "host-contracts.toml").open("rb") as source:
@@ -293,6 +322,9 @@ def main() -> None:
 
         write_characterizations(
             ROOT, args.output.with_name("local-characterizations.json"), local_tests
+        )
+        write_scope_review(
+            args.output.with_name("ownership-review.json"), scope, entries, interactions
         )
         write_interface_report(
             args.output.with_name("host-interfaces.json"),
@@ -316,7 +348,7 @@ def main() -> None:
                         ],
                     }
                     for e in entries
-                    for owned in (interactions.get(f"{e.kind} {e.assumption}"),)
+                    for owned in (interaction_for_touch(e, interactions),)
                 ],
                 indent=2,
             ),

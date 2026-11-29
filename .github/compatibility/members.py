@@ -50,12 +50,19 @@ def change_sites(
         rf"(?<![\w$])(?:{receivers})\??\.{re.escape(member)}(?![\w$])", re.IGNORECASE
     )
     classified = {
+        "server": ("host server resource",),
+        "userFiles": ("host user file operation",),
         "ui": ("host UI registry",),
+        "app": ("host extension registry",),
+        "extensionmanager": ("host workflow registry",),
+        "workflow": ("host selected workflow",),
         "settings": ("host settings operation",),
-        "widget": ("host widget identity",),
+        "widget": ("host widget identity", "host widget flag"),
         "node": (
             "host node identity",
             "host node class",
+            "host node position",
+            "host node size",
             "host node attachment",
             "host node widget list",
         ),

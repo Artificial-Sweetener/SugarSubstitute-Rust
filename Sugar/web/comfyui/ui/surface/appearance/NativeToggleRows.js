@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native booleans as captioned themed checkboxes with reversible row interaction. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 /** Delegate row gestures to native switches without replacing their value ownership. */
 export class NativeToggleRows {
     #bindings = new Map();
@@ -26,12 +27,13 @@ export class NativeToggleRows {
     reconcile(root) {
         for (const [row, binding] of this.#bindings) {
             if (!row.isConnected ||
-                (root.contains(row) && !row.matches('[data-sc-style-widget="WidgetToggleSwitch"]'))) {
+                (root.contains(row) &&
+                    !row.matches(`[data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`))) {
                 binding.release();
                 this.#bindings.delete(row);
             }
         }
-        for (const row of root.querySelectorAll('[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]')) {
+        for (const row of root.querySelectorAll(`[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`)) {
             const existing = this.#bindings.get(row);
             if (existing) {
                 existing.refresh();

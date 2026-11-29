@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own small record and width operations shared by Cube surface presentation. */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { CUBE_INPUT_GUTTER_WIDTH } from './CubePortGutterLayout.js';
 import { CUBE_VUE_CONTENT_HORIZONTAL_INSET } from './CubeSurfaceGeometry.js';
 /** Replace persisted surface state while retaining domain ownership of the record. */
@@ -25,5 +26,5 @@ export function replaceCubeSurfaceRecord(target, source) {
 /** Exclude only input labels because output slots overlay the preview's right rail. */
 export function resolveCubeVueContentWidth(node) {
     const inputGutterWidth = node.inputs.length > 0 ? CUBE_INPUT_GUTTER_WIDTH : 0;
-    return Math.max(1, Number(node.size[0]) - CUBE_VUE_CONTENT_HORIZONTAL_INSET - inputGutterWidth);
+    return Math.max(1, Number(comfyNodeSize(node)[0]) - CUBE_VUE_CONTENT_HORIZONTAL_INSET - inputGutterWidth);
 }

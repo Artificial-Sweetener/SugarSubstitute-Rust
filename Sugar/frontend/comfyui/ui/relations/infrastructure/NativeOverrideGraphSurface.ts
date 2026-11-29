@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
+import { assignComfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize, setRequiredComfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
@@ -74,8 +76,8 @@ export class NativeOverrideGraphSurface {
     content.className = 'sc-overrides-graph-content';
     const node = createNativeOverrideGraphNode(this.runtime(), content, () => this.#height);
     const saved = readOverrideGraphLayout(graph.extra);
-    node.pos = saved ? [saved.x, saved.y] : graphOrigin(app?.canvas?.ds);
-    node.setSize([saved?.width ?? 400, this.#height + 40]);
+    assignComfyNodePosition(node, saved ? [saved.x, saved.y] : graphOrigin(app?.canvas?.ds));
+    setRequiredComfyNodeSize(node, () => [saved?.width ?? 400, this.#height + 40]);
     this.#graph = graph;
     this.#node = node;
     this.#content = content;
@@ -173,7 +175,7 @@ export class NativeOverrideGraphSurface {
     const height = Math.max(40, content?.scrollHeight ?? 0);
     if (height === this.#height) return;
     this.#height = height;
-    node.setSize([node.size?.[0] ?? 400, height + 40]);
+    setRequiredComfyNodeSize(node, () => [comfyNodeSize(node)?.[0] ?? 400, height + 40]);
     this.#graph?.setDirtyCanvas?.(true, true);
   }
 }

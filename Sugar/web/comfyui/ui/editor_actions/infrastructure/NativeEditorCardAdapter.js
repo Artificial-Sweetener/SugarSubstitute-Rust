@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
@@ -22,14 +23,14 @@ import { copySavablePresetValue } from '../domain/PresetCodec.js';
 import { readNativeEditorModelInputs } from './NativeEditorModelInputs.js';
 import { nativeDimensionLimits, nativeDimensionTargets } from './NativeDimensionFieldMetadata.js';
 const components = new Map([
-    ['WidgetInputNumber', 'number'],
-    ['WidgetInputNumberInput', 'number'],
-    ['WidgetInputNumberSlider', 'number'],
-    ['WidgetToggleSwitch', 'boolean'],
-    ['WidgetSelect', 'combo'],
-    ['WidgetSelectDefault', 'combo'],
-    ['WidgetInputText', 'string'],
-    ['WidgetTextarea', 'string'],
+    [comfyVueComponent.widgetNumber, 'number'],
+    [comfyVueComponent.widgetNumberInput, 'number'],
+    [comfyVueComponent.widgetNumberSlider, 'number'],
+    [comfyVueComponent.widgetToggleSwitch, 'boolean'],
+    [comfyVueComponent.widgetSelect, 'combo'],
+    [comfyVueComponent.widgetSelectDefault, 'combo'],
+    [comfyVueComponent.widgetText, 'string'],
+    [comfyVueComponent.widgetTextarea, 'string'],
 ]);
 /** Resolve a positively identified node component and only its own standard widget descendants. */
 export function readNativeEditorCard(root, graph = () => null) {
@@ -37,7 +38,7 @@ export function readNativeEditorCard(root, graph = () => null) {
     if (!mount)
         return null;
     const record = isRecord(mount) ? mount : {};
-    const vnode = findVueComponents(mountedVueTree(record), 'LGraphNode').find((vnode) => resolveVueElement(vnode) === root);
+    const vnode = findVueComponents(mountedVueTree(record), comfyVueComponent.graphNode).find((vnode) => resolveVueElement(vnode) === root);
     const instance = isRecord(vnode?.component) ? vnode.component : {};
     const props = isRecord(instance.props) ? instance.props : {};
     const data = isRecord(props.nodeData) ? props.nodeData : {};
@@ -45,7 +46,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         return null;
     const metadata = [data.widgets, data.sugarcubesEditorWidgets].flatMap((value) => Array.isArray(value) ? value.filter(isRecord) : []);
     const fields = [];
-    const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
+    const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
         .map(resolveVueElement)
         .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
     for (const [component, kind] of components) {

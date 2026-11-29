@@ -297,6 +297,19 @@ describe('Comfy runtime module discovery', () => {
     expect(importModule).toHaveBeenCalledWith(
       'http://127.0.0.1:8188/assets/vendor-primevue-current.js',
     );
+    const publicSelect = {
+      name: 'Select',
+      get __name(): string {
+        throw new Error('compiled name was read after a public match');
+      },
+    };
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({ publicSelect })),
+    ).resolves.toBe(publicSelect);
+    const compiledSelect = { name: 'Other', __name: 'Select' };
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({ compiledSelect })),
+    ).resolves.toBe(compiledSelect);
   });
 
   test('fails closed instead of substituting a hand-built Settings control', async () => {

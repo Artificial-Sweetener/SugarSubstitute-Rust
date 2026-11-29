@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present named native boolean choices with Microsoft's sliding Tablist and host-owned values. */
 
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 export interface BooleanSegmentControl extends HTMLElement {
   disabled: boolean;
 }
@@ -65,7 +66,7 @@ export class NativeBooleanSegments {
       }
     }
     for (const row of root.querySelectorAll<HTMLElement>(
-      '[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]',
+      `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`,
     )) {
       const existing = this.#bindings.get(row);
       if (existing) {
@@ -187,7 +188,12 @@ export class NativeBooleanSegments {
 
 /** Accept only the host's off/on button pair on a positively identified boolean widget. */
 function readNativeChoices(row: HTMLElement): NativeBooleanChoices | null {
-  if (!row.matches('[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]')) return null;
+  if (
+    !row.matches(
+      `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`,
+    )
+  )
+    return null;
   for (const group of row.querySelectorAll<HTMLElement>('[role="group"]')) {
     const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>(':scope > button'));
     const [off, on] = buttons;

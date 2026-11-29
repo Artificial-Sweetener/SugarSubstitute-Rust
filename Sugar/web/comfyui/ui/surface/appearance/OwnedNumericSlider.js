@@ -18,6 +18,7 @@
  * slider the node cards show in the selected visual style. The Comfy style installs no node-card
  * styles, so there it is ComfyUI's own slider, as ComfyUI's settings draw one.
  */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { createNumericSlider } from './ControlFactory.js';
 import { CONTROL_HEIGHT, NUMERIC_PAIR_GAP, NUMERIC_SLIDER_WIDTH, SPINNER_WIDTH, } from './ControlGeometry.js';
 import { readDocumentVisualStyle, subscribeVisualStyle } from './VisualStyleBoundary.js';
@@ -121,10 +122,10 @@ function ensureOwnedNumericStyles(document) {
     ${pair} { display:flex; align-items:center; gap:${NUMERIC_PAIR_GAP}; height:${CONTROL_HEIGHT}; }
     ${pair} > [data-sc-number-spinner] { flex:none; }
     ${pair} > [data-sc-number-slider] { width:${NUMERIC_SLIDER_WIDTH}; flex:none; }
-    .sc-comfy-numeric-slider { margin:0; accent-color:var(--p-primary-color,var(--ring,#df258e)); }
+    .sc-comfy-numeric-slider { margin:0; accent-color:var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e)); }
     ${COMFY} ${pair} [data-sc-number-spinner] { display:flex; align-items:stretch; width:${SPINNER_WIDTH}; height:100%;
-      box-sizing:border-box; border:1px solid var(--border-color,#4e4e4e); border-radius:6px;
-      background:var(--comfy-input-bg,#222); color:var(--input-text,var(--fg-color,#ddd)); overflow:hidden; }
+      box-sizing:border-box; border:1px solid var(${comfyStyleProperty.borderColor},#4e4e4e); border-radius:6px;
+      background:var(${comfyStyleProperty.inputBackground},#222); color:var(${comfyStyleProperty.inputText},var(${comfyStyleProperty.foregroundColor},#ddd)); overflow:hidden; }
     ${COMFY} ${pair} [data-sc-number-spinner] > div { flex:1; min-width:0; }
     ${COMFY} ${pair} [data-sc-number-input] { width:100%; height:100%; box-sizing:border-box; padding:0 4px; border:0;
       background:transparent; color:inherit; font:inherit; text-align:center; outline:none; }

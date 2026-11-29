@@ -63,6 +63,9 @@
     "visible_area": "buffer view",
     "zoom_speed": "number"
   },
+  "extensionmanager": {
+    "workflow": "object"
+  },
   "graph": {
     "__sugarcubes_dirty_wrapped": "boolean",
     "__sugarcubes_proximity_mutation_wrapped": "boolean",

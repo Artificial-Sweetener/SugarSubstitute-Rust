@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope the reference shell geometry to the explicitly selected Substitute visual mode. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { FRAME_TAB_START, WORKFLOW_TAB_TOOL_WIDTH, WORKFLOW_NEW_BUTTON_GAP, } from './WorkflowTabStripLayout.js';
 import { SPACED_MASONRY_ROOT } from '../masonry/MasonryPacking.js';
 /** Keep browser tabs legible on black; let the desktop host supply native frame background and foreground. */
@@ -51,7 +52,7 @@ export const substituteFrameCss = `
   .sc-substitute-frame [data-sc-tab-dragging] { cursor:grabbing; }
   @media(prefers-reduced-motion:reduce) { .sc-substitute-frame [data-sc-workflow-tab] { transition:none !important; } }
   @media(prefers-reduced-motion:reduce) { .sc-substitute-frame [data-sc-workflow-tab] { transition:none; } }
-  :root[data-sc-substitute-frame] { --workflow-tabs-height:34px; }
+  :root[data-sc-substitute-frame] { ${comfyStyleProperty.workflowTabsHeight}:34px; }
   :root[data-sc-substitute-frame] [data-sc-frame-native] { display:none !important; }
   :root[data-sc-tab-menu-capture] [role='menu'] { visibility:hidden!important; }
   /* The orb menu offers ComfyUI's sidebar tabs, so its strip is hidden; the panel a tab opens shows on the

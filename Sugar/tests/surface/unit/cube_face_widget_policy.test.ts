@@ -28,6 +28,7 @@ import {
   isCubeFaceWidgetConsumed,
 } from '../../../frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.js';
 import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
+import { nativeAdvancedInputControl } from '../../../frontend/comfyui/ui/surface/NativeAdvancedInputControl.js';
 import { readNativeWidgetOrigins } from '../../../frontend/comfyui/ui/surface/NativeWidgetOrigins.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -55,6 +56,30 @@ test('retains advanced disclosure as an explicit native capability while collaps
   expect(refreshes).toBe(1);
   control.setShown(false);
   expect(refreshes).toBe(1);
+});
+
+test('only boolean true on a presented native field enables advanced disclosure', () => {
+  const widget: ComfyWidget = { name: 'steps', advanced: 'true', options: { advanced: 1 } };
+  const beforeChange = jest.fn(),
+    afterChange = jest.fn(),
+    refresh = jest.fn();
+  const node: ComfyNode = { widgets: [widget], graph: { beforeChange, afterChange } };
+  expect(nativeAdvancedInputControl(node, refresh)).toBeNull();
+  widget.advanced = false;
+  widget.options = { advanced: true };
+  expect(nativeAdvancedInputControl(node, refresh)).not.toBeNull();
+  widget.advanced = true;
+  widget.options = { advanced: false };
+  const control = nativeAdvancedInputControl(node, refresh);
+  expect(control?.shown()).toBe(false);
+  control?.setShown(true);
+  control?.setShown(true);
+  expect(control?.shown()).toBe(true);
+  control?.setShown(false);
+  expect(node.showAdvanced).toBe(false);
+  expect(beforeChange).toHaveBeenCalledTimes(2);
+  expect(afterChange).toHaveBeenCalledTimes(2);
+  expect(refresh).toHaveBeenCalledTimes(2);
 });
 
 test('preserves promoted field origins only in transient render data, including renamed copies', () => {

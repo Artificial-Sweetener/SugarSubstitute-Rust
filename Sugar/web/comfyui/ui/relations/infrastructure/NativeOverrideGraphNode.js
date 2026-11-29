@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { hasComfyNodeSizeSetter } from '../../graph/ComfyNodeSize.js';
 import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { isRecord } from '../../types/common.js';
 const constructors = new WeakMap();
@@ -79,7 +80,7 @@ function isNativeNodeConstructor(value) {
     const prototype = typeof value === 'function' ? value.prototype : null;
     return (isRecord(prototype) &&
         typeof prototype.addDOMWidget === 'function' &&
-        typeof prototype.setSize === 'function');
+        hasComfyNodeSizeSetter(prototype));
 }
 /** Keep the Plugin Mode card expanded while native graph movement remains available. */
 function preventCollapse() { }

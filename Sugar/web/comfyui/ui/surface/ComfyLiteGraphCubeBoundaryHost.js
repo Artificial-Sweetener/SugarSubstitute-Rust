@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position Nodes 1.0 native output slots across from Cube preview titles. */
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { resolveCubeCanvasInputSocketCenterX, resolveCubeCanvasOutputSocketCenterX, } from './CubeCanvasBoundaryGeometry.js';
 /** Own reversible presentation changes to real LiteGraph output slots. */
 export class ComfyLiteGraphCubeBoundaryHost {
@@ -36,7 +38,7 @@ export class ComfyLiteGraphCubeBoundaryHost {
             rememberSlot(presentations, slot);
             slot.pos = [
                 resolveCubeCanvasInputSocketCenterX(0, this.#slotHeight),
-                input.y - Number(node.pos[1]),
+                input.y - Number(comfyNodePosition(node)[1]),
             ];
         }
         for (const output of outputs) {
@@ -46,8 +48,8 @@ export class ComfyLiteGraphCubeBoundaryHost {
             current.add(slot);
             rememberSlot(presentations, slot);
             slot.pos = [
-                resolveCubeCanvasOutputSocketCenterX(Number(node.size[0]), this.#slotHeight),
-                output.y - Number(node.pos[1]),
+                resolveCubeCanvasOutputSocketCenterX(Number(comfyNodeSize(node)[0]), this.#slotHeight),
+                output.y - Number(comfyNodePosition(node)[1]),
             ];
         }
         for (const slot of presentations.keys()) {

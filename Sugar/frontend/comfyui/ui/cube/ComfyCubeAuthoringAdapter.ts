@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
@@ -222,8 +224,8 @@ export class ComfyCubeAuthoringAdapter {
       instanceId: identity.instanceId,
       subgraph: nativeNodeSubgraph(node),
       title: identity.defaultAlias,
-      position: readPair(node.pos, [0, 0]),
-      size: initialCubeSurfaceSize(node.size),
+      position: readPair(comfyNodePosition(node), [0, 0]),
+      size: initialCubeSurfaceSize(comfyNodeSize(node)),
       identity: metadata,
       surface: {},
     });
@@ -250,8 +252,8 @@ export class ComfyCubeAuthoringAdapter {
       instanceId,
       subgraph: nativeNodeSubgraph(node),
       title: identity.defaultAlias,
-      position: readPair(node.pos, [0, 0]),
-      size: initialCubeSurfaceSize(node.size),
+      position: readPair(comfyNodePosition(node), [0, 0]),
+      size: initialCubeSurfaceSize(comfyNodeSize(node)),
       identity: metadata,
       surface: {},
       kind: 'draft',

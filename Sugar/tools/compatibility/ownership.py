@@ -41,6 +41,22 @@ class OwnedInteraction:
     fixtures: tuple[str, ...]
 
 
+def interaction_for_touch(
+    entry: Touch, interactions: dict[str, OwnedInteraction]
+) -> OwnedInteraction | None:
+    """Trace native declarations and their typed consumers to the same owner."""
+    if entry.kind == "DOM lookup" and entry.declaration_owner:
+        literal = json.loads(entry.assumption)
+        target = interactions.get(f"DOM selector declaration {literal}")
+        if target and target.owner == entry.declaration_owner:
+            return target
+    kind = {
+        "native CSS consumer": "CSS custom property",
+        "native component consumer": "native component",
+    }.get(entry.kind, entry.kind)
+    return interactions.get(f"{kind} {entry.assumption}")
+
+
 def legacy_sites(document: dict[str, object]) -> set[tuple[str, str]]:
     """Read explicitly retained pre-policy access sites as exact dependency and file pairs."""
     legacy = document.get("legacy", {})
@@ -126,6 +142,12 @@ def verify_ownership(
     for entry in entries:
         observed[f"{entry.kind} {entry.assumption}"].append(entry)
     problems = []
+    for dependency, sites in observed.items():
+        if dependency.startswith("register host extension ") and len(sites) > 1:
+            locations = ", ".join(f"{site.path}:{site.line}" for site in sites)
+            problems.append(
+                f"{dependency} must have one registration site: {locations}"
+            )
     for rule in rules:
         name, owner, dependencies = rule["name"], rule["owner"], rule["dependencies"]
         if (

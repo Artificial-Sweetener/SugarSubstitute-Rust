@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply one Cube chain change to the Comfy graph in a single undoable step, or not at all. */
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { readNativeCubePosition, writeNativeCubePosition, restoreNativeCubePosition, } from '../graph/NativeCubePositions.js';
+import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
+import { comfyNodePosition, restoreNativeCubePosition, writeNativeCubePosition, } from '../../graph/ComfyNodePosition.js';
 import { captureNativeCubeConnections, readNativeCubeConnection, restoreNativeCubeConnections, } from '../graph/NativeCubeConnections.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
 /** Keep construction, removal, geometry, wiring and their compensation at one host boundary. */
@@ -36,7 +37,7 @@ export class ComfyCubeChainCommitHost {
                 throw new Error('A Cube to remove is no longer in the workflow.');
             return node;
         });
-        const positions = new Map(original.map((node) => [node, readNativeCubePosition(node.pos)]));
+        const positions = new Map(original.map((node) => [node, readNativeCubePosition(comfyNodePosition(node))]));
         if (isUnchanged(change, byInstance))
             return [];
         const severed = captureNativeCubeConnections(graph, removed);
@@ -161,7 +162,7 @@ function isUnchanged(change, nodes) {
         !change.links.add.length &&
         [...change.positions].every(([id, position]) => {
             const node = nodes.get(id);
-            const now = node ? readNativeCubePosition(node.pos) : null;
+            const now = node ? readNativeCubePosition(comfyNodePosition(node)) : null;
             return now !== null && now[0] === position[0] && now[1] === position[1];
         }));
 }

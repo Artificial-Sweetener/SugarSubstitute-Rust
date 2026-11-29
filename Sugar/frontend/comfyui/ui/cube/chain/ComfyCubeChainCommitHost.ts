@@ -23,11 +23,12 @@ import type {
   CubeEmbeddedDefinitionStager,
   StagedCubeDefinitions,
 } from '../graph/CubeEmbeddedDefinitionStager.js';
+import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import {
-  readNativeCubePosition,
-  writeNativeCubePosition,
+  comfyNodePosition,
   restoreNativeCubePosition,
-} from '../graph/NativeCubePositions.js';
+  writeNativeCubePosition,
+} from '../../graph/ComfyNodePosition.js';
 import {
   captureNativeCubeConnections,
   readNativeCubeConnection,
@@ -96,7 +97,9 @@ export class ComfyCubeChainCommitHost {
       if (!node) throw new Error('A Cube to remove is no longer in the workflow.');
       return node;
     });
-    const positions = new Map(original.map((node) => [node, readNativeCubePosition(node.pos)]));
+    const positions = new Map(
+      original.map((node) => [node, readNativeCubePosition(comfyNodePosition(node))]),
+    );
     if (isUnchanged(change, byInstance)) return [];
     const severed = captureNativeCubeConnections(graph, removed);
     const staged: { definitions: StagedCubeDefinitions; constructed: ConstructedCube }[] = [];
@@ -224,7 +227,7 @@ function isUnchanged(change: CubeChainChange, nodes: ReadonlyMap<string, CubeNod
     !change.links.add.length &&
     [...change.positions].every(([id, position]) => {
       const node = nodes.get(id);
-      const now = node ? readNativeCubePosition(node.pos) : null;
+      const now = node ? readNativeCubePosition(comfyNodePosition(node)) : null;
       return now !== null && now[0] === position[0] && now[1] === position[1];
     })
   );

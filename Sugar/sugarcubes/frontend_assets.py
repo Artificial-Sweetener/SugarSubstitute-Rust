@@ -22,6 +22,7 @@ from collections.abc import Awaitable, Callable
 from aiohttp import web
 from aiohttp.typedefs import Middleware
 
+from .comfy.server_http import server_application
 from .comfy.installed_runtime import prompt_server_instance
 
 _INSTALLED = web.AppKey("sugarcubes.canvas_module_mime", bool)
@@ -54,8 +55,8 @@ def install_canvas_module_mime(prompt_server: object, extension_name: str) -> No
     """Install the scoped MIME override once on the host's existing application."""
 
     instance: object = prompt_server_instance(prompt_server)
-    application: object = getattr(instance, "app", None)
-    if not isinstance(application, web.Application):
+    application = server_application(instance)
+    if application is None:
         raise RuntimeError("Comfy's frontend application is unavailable.")
     if not extension_name or "/" in extension_name or "\\" in extension_name:
         raise ValueError("The extension name is invalid.")

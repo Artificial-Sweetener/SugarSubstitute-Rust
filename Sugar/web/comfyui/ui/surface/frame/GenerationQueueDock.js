@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Comfy's docked job panel on the right of the frame, with a way to put it away. */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import { PanelReveal } from '../motion/PanelReveal.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { isRecord } from '../../types/common.js';
@@ -128,7 +129,7 @@ export class GenerationQueueDock {
     };
     /** Narrow one of Comfy's stores on each use; they are replaced as Comfy starts. */
     #store(name) {
-        const manager = isRecord(this.app) ? this.app.extensionManager : null;
+        const manager = comfyExtensionManagerValue(this.app);
         return isRecord(manager) ? manager[name] : null;
     }
     /** Call one store method, reporting a failure instead of leaving the panel half moved. */

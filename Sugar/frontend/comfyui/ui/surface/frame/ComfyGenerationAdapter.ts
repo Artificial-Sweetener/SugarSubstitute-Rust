@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
   COMFY_CANCEL_CURRENT_RUN,
   COMFY_ACTION_BAR,
@@ -53,7 +54,7 @@ export class ComfyGenerationAdapter {
     private readonly document: Document,
     app: unknown,
   ) {
-    this.#manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+    this.#manager = comfyExtensionManager(app, null);
     this.#api = isRecord(app) && isRecord(app.api) ? app.api : null;
   }
 

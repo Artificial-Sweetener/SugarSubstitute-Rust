@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present the Brush and Eraser options as a compact header that expands into sliders. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import {
   defineComponent,
   h,
@@ -97,7 +98,8 @@ export const CanvasBrushOptions = defineComponent({
       const tint =
         props.tool === 'eraser'
           ? '#ffffff'
-          : (props.color ?? 'var(--p-primary-color,var(--ring,#df258e))');
+          : (props.color ??
+            `var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e))`);
       return h(
         'div',
         {

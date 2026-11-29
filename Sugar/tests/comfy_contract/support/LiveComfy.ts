@@ -43,7 +43,13 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
   const inventory = JSON.parse(
     await readFile(new URL('./host-dependencies.json', import.meta.url), 'utf8'),
   ) as Record<string, string[]>;
-  const expressions = new Set<string>();
+  const owner = 'frontend/comfyui/ui/core/ComfyStyleProperties.ts';
+  const nativeProperties = inventory[owner]
+    ?.filter((entry) => entry.startsWith('CSS custom property '))
+    .map((entry) => entry.slice('CSS custom property '.length));
+  if (!nativeProperties?.length)
+    throw new Error(`Missing reviewed native CSS properties from ${owner}`);
+  const expressions = new Set<string>(nativeProperties);
   for (const entries of Object.values(inventory)) {
     for (const entry of entries) {
       if (entry.startsWith('host selector or token ')) {
@@ -57,11 +63,25 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
   const observed = await page.evaluate(
     (selectors) => {
       const root = getComputedStyle(document.documentElement);
+      const surfaces: Record<string, CSSStyleDeclaration> = {};
+      for (const [name, target] of [
+        ['node 1', '.lg-node[data-node-id="1"]'],
+        ['graph canvas', '#graph-canvas'],
+        ['Substitute frame', 'header.sc-substitute-frame'],
+      ] as const) {
+        const element = document.querySelector(target);
+        if (element) surfaces[name] = getComputedStyle(element);
+      }
       const result: Record<string, string[]> = {};
       for (const selector of selectors) {
         if (selector.startsWith('--')) {
           const value = root.getPropertyValue(selector).trim();
-          if (value) result[selector] = [value];
+          const values = value ? [value] : [];
+          for (const [name, style] of Object.entries(surfaces)) {
+            const resolved = style.getPropertyValue(selector).trim();
+            if (resolved) values.push(name + ': ' + resolved);
+          }
+          if (values.length) result[selector] = values;
         } else {
           try {
             const elements = [...document.querySelectorAll(selector)];

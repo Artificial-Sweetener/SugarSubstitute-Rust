@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extend exact native seed popovers while Comfy retains ownership of its generation mode controls. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -175,9 +176,9 @@ export class NativeSeedMenuHost {
     this.#adapter.beginBatch();
     try {
       for (const component of findVueComponents(vnode, [
-        'WidgetInputNumber',
-        'WidgetInputNumberInput',
-        'WidgetInputNumberSlider',
+        comfyVueComponent.widgetNumber,
+        comfyVueComponent.widgetNumberInput,
+        comfyVueComponent.widgetNumberSlider,
       ])) {
         const owner = isRecord(component.component) ? component.component : {};
         const props = isRecord(owner.props) ? owner.props : {};

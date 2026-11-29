@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
 
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -111,10 +113,10 @@ export function computeCubeCanvasLayout(
   compact = false,
 ): CubeCanvasLayout {
   const frame = rect(
-    Number(node.pos[0]),
-    Number(node.pos[1]) - titleHeight,
-    Number(node.size[0]),
-    Number(node.size[1]) + titleHeight,
+    Number(comfyNodePosition(node)[0]),
+    Number(comfyNodePosition(node)[1]) - titleHeight,
+    Number(comfyNodeSize(node)[0]),
+    Number(comfyNodeSize(node)[1]) + titleHeight,
   );
   const header = rect(frame.x, frame.y, frame.width, HEADER_HEIGHT);
   const spacing = resolveCubeSurfaceCardSpacing(state, compact);

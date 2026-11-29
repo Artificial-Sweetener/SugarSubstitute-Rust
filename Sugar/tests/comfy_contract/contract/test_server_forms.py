@@ -18,15 +18,22 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from types import ModuleType, SimpleNamespace
 
 import pytest
 from aiohttp import web
 
+from sugarcubes.backend.project_folder_routes import register_project_folder_route
 from sugarcubes.backend.queue_order_routes import _comfy_queue
 from sugarcubes.backend.responses import BackendError
 from sugarcubes.comfy.installed_runtime import installed_execution_module
+from sugarcubes.danbooru.integration import install_danbooru
+from sugarcubes.execution.spatial_probe_http import install_spatial_probe_routes
 from sugarcubes.frontend_assets import install_canvas_module_mime
+from sugarcubes.input_canvas.infrastructure.http_routes import install_input_previews
+from sugarcubes.model_library.integration import install_model_library
+from sugarcubes.output_saving.integration import install_output_saving
 
 
 def test_installers_accept_a_server_or_its_instance_and_preserve_explicit_absence() -> (
@@ -77,3 +84,74 @@ def test_runtime_discovery_observes_replacement_without_importing_execution(
     for module in (ModuleType("execution"), ModuleType("execution")):
         monkeypatch.setitem(sys.modules, "execution", module)
         assert installed_execution_module() is module
+
+
+@pytest.mark.parametrize(
+    ("install", "order", "message"),
+    [
+        (
+            install_model_library,
+            ["routes"],
+            "Comfy's HTTP route registry is unavailable.",
+        ),
+        (install_danbooru, ["routes", "app"], "Comfy's HTTP routes are unavailable."),
+        (
+            install_input_previews,
+            ["app", "routes"],
+            "Comfy's canvas-input HTTP surface is unavailable.",
+        ),
+        (
+            install_output_saving,
+            ["app", "routes", "prompt_queue"],
+            "Comfy's output saving application and queue surfaces are unavailable.",
+        ),
+        (
+            install_spatial_probe_routes,
+            ["app", "routes", "prompt_queue"],
+            "The Comfy spatial probe runtime is unavailable.",
+        ),
+    ],
+)
+def test_installers_preserve_native_resource_read_order_and_feature_errors(
+    install: Callable[[object], object], order: list[str], message: str
+) -> None:
+    """Observe which native resources each startup path touches before reporting an unavailable host."""
+    calls: list[str] = []
+
+    class MissingResources:
+        """Report missing resources while keeping the host's per-field getter order visible."""
+
+        def __getattr__(self, key: str) -> object:
+            if key in {"app", "routes", "prompt_queue"}:
+                calls.append(key)
+                return None
+            raise AttributeError(key)
+
+    with pytest.raises(RuntimeError) as result:
+        install(SimpleNamespace(instance=MissingResources()))
+    assert str(result.value) == message
+    assert calls == order
+
+
+def test_per_user_routes_observe_each_native_registry_in_registration_order() -> None:
+    """Every decorator comes from the table exposed at that access and missing user files skip all reads."""
+    tables = [web.RouteTableDef() for _ in range(3)]
+    sources = iter(tables)
+
+    class ChangingRegistry:
+        """Expose a replacement table on each native lookup."""
+
+        user_manager: object | None = None
+
+        @property
+        def routes(self) -> web.RouteTableDef:
+            return next(sources)
+
+    host = ChangingRegistry()
+    register_project_folder_route(host)
+    host.user_manager = object()
+    register_project_folder_route(host)
+    assert [
+        [entry.method for entry in table if isinstance(entry, web.RouteDef)]
+        for table in tables
+    ] == [["GET"], ["POST"], ["POST"]]

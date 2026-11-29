@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native booleans as captioned themed checkboxes with reversible row interaction. */
 
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 interface ToggleRowBinding {
   refresh(): void;
   release(): void;
@@ -40,14 +41,15 @@ export class NativeToggleRows {
     for (const [row, binding] of this.#bindings) {
       if (
         !row.isConnected ||
-        (root.contains(row) && !row.matches('[data-sc-style-widget="WidgetToggleSwitch"]'))
+        (root.contains(row) &&
+          !row.matches(`[data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`))
       ) {
         binding.release();
         this.#bindings.delete(row);
       }
     }
     for (const row of root.querySelectorAll<HTMLElement>(
-      '[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]',
+      `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`,
     )) {
       const existing = this.#bindings.get(row);
       if (existing) {

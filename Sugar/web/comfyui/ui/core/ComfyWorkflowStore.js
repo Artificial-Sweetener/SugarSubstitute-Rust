@@ -1,0 +1,37 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Access Comfy's live workflow store and its selected document. */
+import { isRecord } from '../types/common.js';
+/** Test the store before an installer commits to using the host's workflow capabilities. */
+export function hasComfyWorkflowStore(manager) {
+    return isRecord(manager.workflow);
+}
+/** Read once so later host replacements are visible on the next call. */
+export function rawComfyWorkflowStore(manager) {
+    return manager.workflow;
+}
+/** Preserve the caller's fallback when the host has no usable workflow store. */
+export function comfyWorkflowStoreOr(manager, unavailable) {
+    return hasComfyWorkflowStore(manager) ? rawComfyWorkflowStore(manager) : unavailable;
+}
+/** Read the document once for identity comparisons, tab actions or feature-specific validation. */
+export function activeComfyWorkflow(store) {
+    return store.activeWorkflow;
+}
+/** Re-read a validated document when its identity or mode belongs to a live host store. */
+export function activeComfyWorkflowOr(store, unavailable) {
+    return isRecord(store.activeWorkflow) ? store.activeWorkflow : unavailable;
+}

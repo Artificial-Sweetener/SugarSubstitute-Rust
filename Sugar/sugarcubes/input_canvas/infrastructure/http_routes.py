@@ -23,6 +23,7 @@ from collections.abc import Callable
 
 from aiohttp import web
 
+from ...comfy.server_http import server_application, server_route_table
 from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 
@@ -44,11 +45,9 @@ def install_input_previews(
 ) -> None:
     """Install native source interpretation independently of document editing or execution projection."""
     instance: object = prompt_server_instance(prompt_server)
-    application: object = getattr(instance, "app", None)
-    routes: object = getattr(instance, "routes", None)
-    if not isinstance(application, web.Application) or not isinstance(
-        routes, web.RouteTableDef
-    ):
+    application = server_application(instance)
+    routes = server_route_table(instance)
+    if application is None or routes is None:
         raise RuntimeError("Comfy's canvas-input HTTP surface is unavailable.")
     if application.get(_INSTALLED):
         return

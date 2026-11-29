@@ -26,6 +26,8 @@ from uuid import UUID
 
 from aiohttp import web
 
+from ..comfy.server_http import server_application, server_route_table
+from ..comfy.server_queue import optional_prompt_queue
 from ..comfy.installed_runtime import installed_execution_module, prompt_server_instance
 from ..backend.responses import json_error
 from .comfy_execution_port import (
@@ -138,15 +140,11 @@ async def _body(request: web.Request) -> Mapping[str, object]:
 def install_spatial_probe_routes(prompt_server: object) -> None:
     """Compose the normal native queue adapter with measurement-only execution and thin routes."""
     instance: object = prompt_server_instance(prompt_server)
-    app: object = getattr(instance, "app", None)
-    routes: object = getattr(instance, "routes", None)
-    queue: object = getattr(instance, "prompt_queue", None)
+    app = server_application(instance)
+    routes = server_route_table(instance)
+    queue: object = optional_prompt_queue(instance)
     execution: object = installed_execution_module()
-    if (
-        not isinstance(app, web.Application)
-        or not isinstance(routes, web.RouteTableDef)
-        or execution is None
-    ):
+    if app is None or routes is None or execution is None:
         raise RuntimeError("The Comfy spatial probe runtime is unavailable.")
     if app.get(_INSTALLED):
         return

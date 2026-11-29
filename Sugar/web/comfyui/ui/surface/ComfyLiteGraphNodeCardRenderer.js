@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
+import { applyComfyPresentationSize, comfyNodeSize, restoreComfyPresentationSize, } from '../graph/ComfyNodeSize.js';
 import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
 import { hasNativeSubgraphProperty } from '../graph/ComfyNodeSubgraph.js';
 import { measureCubeFaceNodeBodyHeight } from './CubeFaceNodeMeasurement.js';
@@ -50,7 +51,7 @@ export class ComfyLiteGraphNodeCardRenderer {
         const draw = () => {
             if (disposed)
                 return;
-            const width = Math.max(1, Number(node.size?.[0]) || 200);
+            const width = Math.max(1, Number(comfyNodeSize(node)?.[0]) || 200);
             const height = withNativeNodeMediaPresentation(target, node, () => measureCubeFaceNodeBodyHeight(node));
             const titleHeight = this.#titleHeight;
             logicalWidth = width;
@@ -106,7 +107,7 @@ export function drawNativeLiteGraphCubeCard(canvasRenderer, node, context, optio
     const drawCollapsedSlots = presentationNode.drawCollapsedSlots;
     const titleBox = maskSubgraphTitleBox(presentationNode);
     const titleButtons = presentationNode.title_buttons;
-    const originalSize = applyPresentationSize(presentationNode, options.presentationWidth, options.presentationHeight);
+    const originalSize = applyComfyPresentationSize(presentationNode, options.presentationWidth, options.presentationHeight);
     const colors = applyPresentationTheme(presentationNode, options.theme);
     const activeGraphScale = canvasRenderer.ds?.scale;
     try {
@@ -247,29 +248,9 @@ function restorePresentationTheme(node, presentations) {
             Reflect.deleteProperty(node, presentation.field);
     }
 }
-/** Apply one temporary body size so Comfy lays out the exact face card. */
-function applyPresentationSize(node, presentationWidth, presentationHeight) {
-    const width = Number(presentationWidth);
-    const height = Number(presentationHeight);
-    if (!node.size)
-        return null;
-    const hasWidth = Number.isFinite(width) && width > 0;
-    const hasHeight = Number.isFinite(height) && height > 0;
-    if (!hasWidth && !hasHeight)
-        return null;
-    const originalSize = [Number(node.size[0]), Number(node.size[1])];
-    if (hasWidth)
-        node.size[0] = width;
-    if (hasHeight)
-        node.size[1] = height;
-    return originalSize;
-}
 /** Restore internal graph geometry after the face-only native draw. */
 function restorePresentationSize(node, originalSize, context) {
-    if (originalSize !== null && node.size) {
-        node.size[0] = originalSize[0];
-        node.size[1] = originalSize[1];
-    }
+    restoreComfyPresentationSize(node, originalSize);
     arrangePresentationNode(node);
     node.updateArea?.(context);
 }

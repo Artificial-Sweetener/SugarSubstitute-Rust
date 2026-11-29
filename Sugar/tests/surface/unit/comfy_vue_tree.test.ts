@@ -161,3 +161,21 @@ describe('Comfy Vue tree boundaries', () => {
     expect(findComfyVueAppContext(root)).toEqual({});
   });
 });
+
+test('tree selection preserves getter order when the compiled name changes between reads', () => {
+  const reads: string[] = [];
+  const vnode = {
+    type: {
+      get __name() {
+        reads.push('compiled');
+        return reads.length === 1 ? 'WidgetSelect' : 'NewName';
+      },
+      get name() {
+        reads.push('public');
+        return 'WidgetInputText';
+      },
+    },
+  };
+  expect(findVueComponent(vnode, 'WidgetInputText')).toBe(vnode);
+  expect(reads).toEqual(['compiled', 'compiled', 'public', 'public']);
+});

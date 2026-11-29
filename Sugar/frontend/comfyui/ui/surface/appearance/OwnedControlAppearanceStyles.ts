@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share foregrounds, numeric pair geometry and seed accessories across node renderers. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { nativeSeedCss } from './NativeSeedStyles.js';
 import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
 
@@ -31,7 +33,7 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
   style.textContent = `
     :is(.sugarcubes-native-node-card, .sugarcubes-native-widget, .sc-field-relation, [data-sc-style-node], [data-sc-style-surface])
       :is(input, textarea, [role="combobox"]):not(.sc-model-field input) {
-      color:var(--sc-text,var(--fg-color,#eee));
+      color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#eee));
     }
     ${nativeSeedCss()}
     .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) { display:flex; }
@@ -43,7 +45,7 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
     [data-sc-number-pair] { display:flex; align-items:center; justify-content:flex-end; min-width:0; gap:6px; }
     [data-sc-number-pair] > :first-child { width:${SPINNER_WIDTH}; min-width:${SPINNER_WIDTH}; flex:0 0 ${SPINNER_WIDTH}; }
     [data-sc-number-slider] { width:120px; min-width:40px; max-width:120px; flex:1 1 120px; }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-widget^="WidgetInputNumber"] [data-sc-style-layout] > [data-sc-number-pair] {
+    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > [data-sc-number-pair] {
       flex:0 0 calc(${SPINNER_WIDTH} + 126px); max-width:calc(${SPINNER_WIDTH} + 126px);
     }
   `;

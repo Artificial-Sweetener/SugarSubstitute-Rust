@@ -122,6 +122,7 @@ def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
     targets = {
         "execution": sys.modules["execution"],
         "server": instance,
+        "userFiles": getattr(instance, "user_manager", None),
         "queue": instance.prompt_queue,
         "replacements": getattr(instance, "node_replace_manager", None),
         "folder_paths": sys.modules["folder_paths"],

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read save identities from graph-owned Cube nodes. */
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
@@ -53,7 +54,7 @@ export function listCubeNodeInstances(nodes) {
             targetModel: readString(metadata.target_model),
             supportedModels: readStrings(metadata.supported_models),
             description: readOptionalString(metadata, 'description'),
-            surfaceSize: [Number(node.size[0]), Number(node.size[1])],
+            surfaceSize: [Number(comfyNodeSize(node)[0]), Number(comfyNodeSize(node)[1])],
             surfaceState: cloneRecord(requireCubeSurface(node)),
             modelRequirements: readCubeModelRequirement(node),
         });

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Comfy's native Subgraph publish button as one reversible Cube save action. */
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 const COMPOSITE_ICON_ATTRIBUTE = 'data-sugarcubes-save-cube-icon';
 const SAVE_BADGE_ATTRIBUTE = 'data-sugarcubes-save-cube-badge';
 const STYLE_ID = 'sugarcubes-save-cube-button-styles';
@@ -106,7 +107,7 @@ export class ComfyCubeSaveButtonPresenter {
         style.id = STYLE_ID;
         style.textContent = `
       [${SAVE_BADGE_ATTRIBUTE}] {
-        background: var(--comfy-menu-bg, rgb(24 24 27));
+        background: var(${comfyStyleProperty.menuBackground}, rgb(24 24 27));
       }
     `;
         this.#document.head.append(style);

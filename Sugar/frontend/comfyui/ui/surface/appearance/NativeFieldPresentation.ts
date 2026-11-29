@@ -13,17 +13,20 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Plan native field rows for scalar controls and multiline editors. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+
 /** Resolve standard row geometry without claiming custom component presentation. */
 export type NativeFieldKind = 'scalar' | 'multiline';
 
 const standardComponents: Readonly<Record<string, NativeFieldKind>> = {
-  WidgetInputNumber: 'scalar',
-  WidgetInputNumberInput: 'scalar',
-  WidgetInputNumberSlider: 'scalar',
-  WidgetToggleSwitch: 'scalar',
-  WidgetSelect: 'scalar',
-  WidgetInputText: 'scalar',
-  WidgetTextarea: 'multiline',
+  [comfyVueComponent.widgetNumber]: 'scalar',
+  [comfyVueComponent.widgetNumberInput]: 'scalar',
+  [comfyVueComponent.widgetNumberSlider]: 'scalar',
+  [comfyVueComponent.widgetToggleSwitch]: 'scalar',
+  [comfyVueComponent.widgetSelect]: 'scalar',
+  [comfyVueComponent.widgetText]: 'scalar',
+  [comfyVueComponent.widgetTextarea]: 'multiline',
 };
 /** Enumerate the core components whose field layout this adapter understands. */
 export const NATIVE_FIELD_COMPONENTS = Object.keys(standardComponents);

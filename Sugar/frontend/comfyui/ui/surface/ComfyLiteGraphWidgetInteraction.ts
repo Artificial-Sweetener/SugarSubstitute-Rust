@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route embedded Nodes 1.0 pointers through Comfy's native widget handlers. */
 
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NumericVector } from '../types/graph.js';
 import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.js';
@@ -183,16 +185,16 @@ export class ComfyLiteGraphWidgetInteraction {
     geometry?: LiteGraphCardGeometry,
   ): { graphX: number; graphY: number } {
     const bounds = canvas.getBoundingClientRect();
-    const candidateWidth = geometry?.width ?? Number(node.size[0]);
-    const candidateHeight = geometry?.height ?? Number(node.size[1]) + this.#titleHeight;
+    const candidateWidth = geometry?.width ?? Number(comfyNodeSize(node)[0]);
+    const candidateHeight = geometry?.height ?? Number(comfyNodeSize(node)[1]) + this.#titleHeight;
     const width = Number.isFinite(candidateWidth) ? Math.max(1, candidateWidth) : 1;
     const height = Number.isFinite(candidateHeight) ? Math.max(1, candidateHeight) : 1;
     const localX = ((event.clientX - bounds.left) / Math.max(1, bounds.width)) * width;
     const localY =
       ((event.clientY - bounds.top) / Math.max(1, bounds.height)) * height - this.#titleHeight;
     return {
-      graphX: Number(node.pos[0]) + localX,
-      graphY: Number(node.pos[1]) + localY,
+      graphX: Number(comfyNodePosition(node)[0]) + localX,
+      graphY: Number(comfyNodePosition(node)[1]) + localY,
     };
   }
 
@@ -213,14 +215,17 @@ function withPresentationSize<Result>(
   if (!geometry) return callback();
   const width = Number(geometry.width);
   const bodyHeight = Number(geometry.height) - titleHeight;
-  const originalSize: [number, number] = [Number(node.size[0]), Number(node.size[1])];
-  if (Number.isFinite(width) && width > 0) node.size[0] = width;
-  if (Number.isFinite(bodyHeight) && bodyHeight > 0) node.size[1] = bodyHeight;
+  const originalSize: [number, number] = [
+    Number(comfyNodeSize(node)[0]),
+    Number(comfyNodeSize(node)[1]),
+  ];
+  if (Number.isFinite(width) && width > 0) comfyNodeSize(node)[0] = width;
+  if (Number.isFinite(bodyHeight) && bodyHeight > 0) comfyNodeSize(node)[1] = bodyHeight;
   try {
     return callback();
   } finally {
-    node.size[0] = originalSize[0];
-    node.size[1] = originalSize[1];
+    comfyNodeSize(node)[0] = originalSize[0];
+    comfyNodeSize(node)[1] = originalSize[1];
   }
 }
 
@@ -239,7 +244,9 @@ function withFacePresentation<Result>(
 /** Validate the narrow native node interaction surface. */
 function isInteractiveNode(node: ComfyNode): node is InteractiveLiteGraphNode {
   return (
-    typeof node.getWidgetOnPos === 'function' && node.pos !== undefined && node.size !== undefined
+    typeof node.getWidgetOnPos === 'function' &&
+    comfyNodePosition(node) !== undefined &&
+    comfyNodeSize(node) !== undefined
   );
 }
 

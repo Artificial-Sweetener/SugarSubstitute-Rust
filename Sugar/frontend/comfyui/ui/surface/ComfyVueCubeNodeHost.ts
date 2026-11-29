@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
 
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
 import { COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader } from '../core/ComfyNodeCardLandmarks.js';
@@ -202,13 +204,16 @@ export class ComfyVueCubeNodeHost {
           faceMinimumHeight: minimumHeight,
           headerFlowHeight: readFlowHeight(findComfyNodeHeader(mount.nodeRoot)),
           footerFlowHeight: mount.editorFooter.getFlowHeight(),
-          nodeHeight: Number(node.size[1]),
+          nodeHeight: Number(comfyNodeSize(node)[1]),
           nodeRoot: mount.nodeRoot,
         })
       : minimumHeight;
     mount.resizeHost.setMinimumHeight(resolvedMinimumHeight);
     const minimumSize = cubeMinimumSize(resolvedMinimumHeight);
-    return enforceCubeNodeMinimumSize(node, [Math.max(1, Number(node.size[0])), minimumSize[1]]);
+    return enforceCubeNodeMinimumSize(node, [
+      Math.max(1, Number(comfyNodeSize(node)[0])),
+      minimumSize[1],
+    ]);
   }
 
   /** Restore the generic native body when the custom face is released. */
@@ -311,7 +316,12 @@ function hideNativeCubeContent(
   const nativeHeader = findComfyNodeHeader(nodeRoot);
   const rootRecord: UnknownRecord = isRecord(nodeRoot) ? nodeRoot : {};
   const componentTree = mountedVueParent(rootRecord);
-  for (const componentName of ['NodeWidgets', 'NodeContent', 'LivePreview', 'NodeBadges']) {
+  for (const componentName of [
+    comfyVueComponent.nodeWidgets,
+    comfyVueComponent.nodeContent,
+    comfyVueComponent.livePreview,
+    comfyVueComponent.nodeBadges,
+  ]) {
     for (const vnode of findVueComponents(componentTree, componentName)) {
       const element = resolveVueComponentElement(vnode);
       if (element && !ownsNativeHeader(element, nativeHeader)) hideElement(element, hidden);

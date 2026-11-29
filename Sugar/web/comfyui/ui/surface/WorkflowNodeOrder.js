@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share workflow reading order between masonry and graph-based feature inventories. */
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { orderNodesUpstreamFirst } from './CubeFaceCardPolicy.js';
@@ -23,7 +24,8 @@ import { isCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFacto
  * and every inventory list Cubes the way the Cube chain reads them.
  */
 export function orderWorkflowNodes(graph, connections = [], cubeOrder = null) {
-    const nodes = [...(preferredGraphNodes(graph) ?? [])].sort((a, b) => (a.pos?.[0] ?? 0) - (b.pos?.[0] ?? 0) || (a.pos?.[1] ?? 0) - (b.pos?.[1] ?? 0));
+    const nodes = [...(preferredGraphNodes(graph) ?? [])].sort((a, b) => (comfyNodePosition(a)?.[0] ?? 0) - (comfyNodePosition(b)?.[0] ?? 0) ||
+        (comfyNodePosition(a)?.[1] ?? 0) - (comfyNodePosition(b)?.[1] ?? 0));
     const byId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
     const ordered = orderNodesUpstreamFirst(nodes, graph, connections).flatMap((id) => {
         const node = byId.get(id);

@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build a Cube's real internal Comfy subgraph without root-graph projections. */
 
+import { placeComfyNodeAtOffset } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize, configureComfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { setComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import {
   applyExecutionMode,
@@ -309,12 +311,9 @@ function readCubeDescription(payload: ImportPayload): string {
 function applyAuthoredGeometry(node: NativeGraphNode, layout: unknown, origin: Vec2): void {
   const record = isRecord(layout) ? layout : {};
   const pos = readPair(record.pos, [0, 0]);
-  const size = readPair(record.size, node.size);
-  node.pos[0] = pos[0] - origin[0];
-  node.pos[1] = pos[1] - origin[1];
-  node.setSize?.(size);
-  node.size[0] = size[0];
-  node.size[1] = size[1];
+  const size = readPair(record.size, comfyNodeSize(node));
+  placeComfyNodeAtOffset(node, pos, origin);
+  configureComfyNodeSize(node, size);
   const flags = isRecord(record.flags)
     ? record.flags
     : isRecord(record.extra) && isRecord(record.extra.flags)

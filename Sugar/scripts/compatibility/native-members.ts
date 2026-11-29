@@ -23,6 +23,22 @@ const settingOperations = new Set([
   'addSetting',
   'settingsValues',
 ]);
+const nodeGeometryFields = new Set([
+  'pos',
+  'setPos',
+  'size',
+  'renderingSize',
+  'setSize',
+  'onResize',
+]);
+const nativeGeometryTypes = new Set([
+  'ComfyNode',
+  'NativeGraphNode',
+  'CubeNode',
+  'OverrideGraphNode',
+  'WritableImportNode',
+]);
+const widgetPresentationFlags = new Set(['advanced', 'hidden', 'disabled']);
 const nativeLinkTypes = new Set(['ComfyLink', 'ComfyLinkEndpointRecord']);
 
 /** Identify a native application receiver, including a local alias of the injected app. */
@@ -35,6 +51,12 @@ function fromComfyApp(checker: ts.TypeChecker, node: ts.Node, seen: Set<ts.Node>
     /(?:^|\.#?)(?:app|appRecord|application|comfyApp|host)$/.test(node.getText())
   )
     return true;
+  if (
+    ts.isObjectBindingPattern(node) &&
+    ts.isVariableDeclaration(node.parent) &&
+    node.parent.initializer
+  )
+    return fromComfyApp(checker, node.parent.initializer, seen);
   if (ts.isIdentifier(node)) {
     const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
     if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
@@ -95,12 +117,137 @@ const nativeSubgraphNodes = new Set([
   'CubeExternalInterfaceNode',
 ]);
 
+/** Follow an injected manager or workflow registry through the host field, an owned reader or a local alias. */
+function fromWorkspaceRegistry(
+  checker: ts.TypeChecker,
+  node: ts.Node,
+  field: 'extensionManager' | 'workflow',
+  seen = new Set<ts.Node>(),
+): boolean {
+  if (seen.has(node)) return false;
+  seen.add(node);
+  const type = checker.getNonNullableType(checker.getTypeAtLocation(node));
+  const ownType = field === 'extensionManager' ? 'ComfyExtensionServices' : 'ComfyWorkflowRegistry';
+  if (type.getSymbol()?.name === ownType) return true;
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node))
+    return fromWorkspaceRegistry(checker, node.expression, field, seen);
+  if (ts.isConditionalExpression(node))
+    return (
+      fromWorkspaceRegistry(checker, node.whenTrue, field, seen) ||
+      fromWorkspaceRegistry(checker, node.whenFalse, field, seen)
+    );
+  if (
+    ts.isObjectBindingPattern(node) &&
+    ts.isVariableDeclaration(node.parent) &&
+    node.parent.initializer
+  )
+    return fromWorkspaceRegistry(checker, node.parent.initializer, field, seen);
+  if (ts.isIdentifier(node)) {
+    const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
+    if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+      return fromWorkspaceRegistry(checker, declaration.initializer, field, seen);
+    if (
+      declaration &&
+      ts.isBindingElement(declaration) &&
+      (declaration.propertyName ?? declaration.name).getText() === field &&
+      ts.isVariableDeclaration(declaration.parent.parent) &&
+      declaration.parent.parent.initializer
+    ) {
+      return field === 'extensionManager'
+        ? fromComfyApp(checker, declaration.parent.parent.initializer, new Set())
+        : fromWorkspaceRegistry(
+            checker,
+            declaration.parent.parent.initializer,
+            'extensionManager',
+            seen,
+          );
+    }
+  }
+  if (ts.isCallExpression(node)) {
+    const declaration = checker.getResolvedSignature(node)?.declaration;
+    if (!declaration || !ts.isFunctionDeclaration(declaration)) return false;
+    const owner =
+      field === 'extensionManager' ? 'ComfyExtensionManager.ts' : 'ComfyWorkflowStore.ts';
+    return (
+      declaration
+        .getSourceFile()
+        .fileName.replaceAll('\\', '/')
+        .endsWith('/core/' + owner) &&
+      (field === 'extensionManager' ||
+        ['rawComfyWorkflowStore', 'comfyWorkflowStoreOr'].includes(declaration.name?.text ?? ''))
+    );
+  }
+  if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+    const name = ts.isPropertyAccessExpression(node)
+      ? node.name.text
+      : ts.isStringLiteralLike(node.argumentExpression)
+        ? node.argumentExpression.text
+        : undefined;
+    if (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword) {
+      const symbol = checker.getSymbolAtLocation(node.name);
+      const declaration = symbol?.valueDeclaration;
+      if (
+        declaration &&
+        ts.isPropertyDeclaration(declaration) &&
+        ts.isClassLike(declaration.parent)
+      ) {
+        if (
+          declaration.initializer &&
+          fromWorkspaceRegistry(checker, declaration.initializer, field, seen)
+        )
+          return true;
+        const constructor = declaration.parent.members.find(ts.isConstructorDeclaration);
+        const assignsRegistry = (child: ts.Node): boolean => {
+          if (
+            ts.isBinaryExpression(child) &&
+            child.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+            ts.isPropertyAccessExpression(child.left) &&
+            child.left.expression.kind === ts.SyntaxKind.ThisKeyword &&
+            checker.getSymbolAtLocation(child.left.name) === symbol
+          )
+            return fromWorkspaceRegistry(checker, child.right, field, seen);
+          return ts.forEachChild(child, (node) => assignsRegistry(node) || undefined) ?? false;
+        };
+        if (constructor?.body && assignsRegistry(constructor.body)) return true;
+      }
+    }
+    if (name === field)
+      return field === 'extensionManager'
+        ? fromComfyApp(checker, node.expression, new Set())
+        : fromWorkspaceRegistry(checker, node.expression, 'extensionManager', seen);
+  }
+  return false;
+}
+
+/** Retain native receiver identity when a derived host interface redeclares a member. */
+function receiverNames(type: ts.Type): Set<string> {
+  const names = new Set<string>();
+  const seen = new Set<ts.Type>();
+  const pending = [type];
+  while (pending.length) {
+    const current = pending.pop();
+    if (!current || seen.has(current)) continue;
+    seen.add(current);
+    const name = current.getSymbol()?.name;
+    if (name) names.add(name);
+    const bases = current.getBaseTypes();
+    if (bases) pending.push(...bases);
+  }
+  return names;
+}
+
 /** Return the host interaction when its receiver or declared property identifies the boundary. */
 export function nativeMemberKind(
   checker: ts.TypeChecker,
   receiver: ts.Node,
   name: string,
 ): string | null {
+  if (name === 'extensionManager' && fromComfyApp(checker, receiver, new Set()))
+    return 'host extension registry';
+  if (name === 'workflow' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
+    return 'host workflow registry';
+  if (name === 'activeWorkflow' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
+    return 'host selected workflow';
   if (name === 'settings') return fromComfyUi(checker, receiver) ? 'host UI registry' : null;
   if (settingOperations.has(name)) {
     const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
@@ -127,6 +274,8 @@ export function nativeMemberKind(
   }
   if (
     !linkEndpointFields.has(name) &&
+    !widgetPresentationFlags.has(name) &&
+    !nodeGeometryFields.has(name) &&
     !['getLink', 'graph', 'subgraph', 'id', 'widgets', 'name', 'type', 'class_type'].includes(name)
   )
     return null;
@@ -138,67 +287,58 @@ export function nativeMemberKind(
       property?.declarations?.map((member) =>
         ts.isInterfaceDeclaration(member.parent) ? member.parent.name.text : '',
       ) ?? [];
-    const symbol = type.getSymbol()?.name ?? '';
+    const declarations = receiverNames(type);
+    for (const owner of owners) declarations.add(owner);
     if (linkEndpointFields.has(name)) {
       const rawEndpoint =
         (name === 'origin_id' || name === 'target_id') &&
         !property &&
         (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown));
-      if (
-        rawEndpoint ||
-        nativeLinkTypes.has(symbol) ||
-        owners.some((owner) => nativeLinkTypes.has(owner))
-      )
+      if (rawEndpoint || [...declarations].some((owner) => nativeLinkTypes.has(owner)))
         return 'host link endpoint';
       continue;
     }
+    if (nodeGeometryFields.has(name)) {
+      if ([...declarations].some((owner) => nativeGeometryTypes.has(owner)))
+        return name === 'pos' || name === 'setPos' ? 'host node position' : 'host node size';
+      continue;
+    }
+    if (widgetPresentationFlags.has(name)) {
+      if (declarations.has('ComfyWidget')) return 'host widget flag';
+      continue;
+    }
     if (name === 'name') {
-      if (
-        symbol === 'ComfyWidget' ||
-        owners.includes('ComfyWidget') ||
-        owners.includes('ComfyNamedWidget')
-      )
+      if (declarations.has('ComfyWidget') || declarations.has('ComfyNamedWidget'))
         return 'host widget identity';
       continue;
     }
     if (name === 'type' || name === 'class_type') {
-      if (
-        symbol === 'ComfyNode' ||
-        owners.includes('ComfyNode') ||
-        owners.includes('ComfyNodeClassFields')
-      )
+      if (declarations.has('ComfyNode') || declarations.has('ComfyNodeClassFields'))
         return 'host node class';
       continue;
     }
     if (name === 'widgets') {
-      if (
-        symbol === 'ComfyNode' ||
-        owners.includes('ComfyNode') ||
-        owners.includes('ComfyNodeWidgetOwner')
-      )
+      if (declarations.has('ComfyNode') || declarations.has('ComfyNodeWidgetOwner'))
         return 'host node widget list';
       continue;
     }
     if (name === 'id') {
-      if (
-        nativeNodeIdentities.has(symbol) ||
-        owners.some((owner) => nativeNodeIdentities.has(owner))
-      )
+      if ([...declarations].some((owner) => nativeNodeIdentities.has(owner)))
         return 'host node identity';
       continue;
     }
     if (name === 'getLink') {
       if (
-        owners.includes('ComfyGraph') ||
+        declarations.has('ComfyGraph') ||
         (!property &&
           (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)))
       )
         return 'host graph hook';
-    } else if (symbol === 'ComfyEditorCanvas' || owners.includes('ComfyEditorCanvas')) {
+    } else if (declarations.has('ComfyEditorCanvas')) {
       return 'host editor canvas';
     } else if (
       name === 'subgraph' &&
-      (nativeSubgraphNodes.has(symbol) || owners.some((owner) => nativeSubgraphNodes.has(owner)))
+      [...declarations].some((owner) => nativeSubgraphNodes.has(owner))
     ) {
       return 'host node attachment';
     }

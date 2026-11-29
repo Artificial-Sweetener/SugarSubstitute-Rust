@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's mounted Vue tree through a guarded adapter boundary. */
+import { comfyVueComponent, matchesComfyVueComponent, matchesComfyVueComponentSet, } from '../core/ComfyVueComponents.js';
 import { mountedVueTree, mountedVueParent, mountedVueApplication, vueMountById, } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 /** Resolve a native node through its own component ancestry instead of walking the application tree. */
@@ -24,7 +25,7 @@ export function findMountedNodeVNode(root) {
         visited.add(candidate);
         const vnode = isRecord(candidate.vnode) ? candidate.vnode : null;
         const type = isRecord(vnode?.type) ? vnode.type : null;
-        if (type?.__name === 'LGraphNode' || type?.name === 'LGraphNode')
+        if (matchesComfyVueComponent(type, comfyVueComponent.graphNode))
             return vnode;
         candidate = candidate.parent;
     }
@@ -60,7 +61,7 @@ export class ComfyNodeVNodeIndex {
 /** Map each mounted node component by its root element without descending into node subtrees. */
 function indexNodeVNodes(value) {
     const nodes = new Map();
-    const desired = new Set(['LGraphNode']);
+    const desired = new Set([comfyVueComponent.graphNode]);
     for (const candidate of mountedVueNodes(value, (vnode) => hasVueComponentName(vnode, desired))) {
         if (!hasVueComponentName(candidate, desired))
             continue;
@@ -120,8 +121,7 @@ function hasVueComponentName(candidate, desired) {
     const value = candidate.type;
     if (!isRecord(value))
         return false;
-    return ((typeof value.__name === 'string' && desired.has(value.__name)) ||
-        (typeof value.name === 'string' && desired.has(value.name)));
+    return matchesComfyVueComponentSet(value, desired);
 }
 /** Share one cycle-safe traversal between early lookup and batched type discovery. */
 function* mountedVueNodes(value, isLeaf = () => false) {

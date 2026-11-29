@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt keyboard, workflow and identified native-row lifecycles to one mounted finder. */
+import { comfyExtensionManagerInApp } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
-import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { WorkflowMasonrySection } from '../../surface/masonry/WorkflowMasonryProjection.js';
 import { PROMPT_VALUE_CHANGE_EVENT } from '../../surface/CubePromptTextareaAutosizer.js';
@@ -197,7 +198,7 @@ export class MasonrySearchHost {
 }
 /** Use the host's workflow object as a weak lifetime key, falling back to the native graph boundary. */
 function workflowOwner(app: ComfyApplication | null, graph: ComfyGraph): object {
-  const manager = isRecord(app?.extensionManager) ? app.extensionManager : null;
-  const workflow = isRecord(manager?.workflow) ? manager.workflow : null;
-  return isRecord(workflow?.activeWorkflow) ? workflow.activeWorkflow : graph;
+  const manager = comfyExtensionManagerInApp(app, null);
+  const workflow = manager == null ? null : comfyWorkflowStoreOr(manager, null);
+  return workflow == null ? graph : activeComfyWorkflowOr(workflow, graph);
 }

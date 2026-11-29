@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
 
+import {
+  comfyNodeRenderingSize,
+  comfyNodeSize,
+  writeComfyNodeSize,
+} from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition, writeComfyPresentationOrigin } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
@@ -43,10 +49,10 @@ export function applyComfyNodeSize(
   policy: RendererGeometryPolicy,
   _logger: NodeGeometryLogger | null = null,
 ): Vec2 {
-  const current = readVector2(node.size, 0, 0);
+  const current = readVector2(comfyNodeSize(node), 0, 0);
   const authored = readVector2(authoredSize, current[0], current[1]);
   const target: Vec2 = [Math.max(authored[0], policy.minimumExpandedNodeWidth), authored[1]];
-  writeNodeSize(node, target);
+  writeComfyNodeSize(node, target);
   return target;
 }
 
@@ -79,8 +85,8 @@ export function measureNodePresentationRect(
   node: ComfyNode,
   context: NodePresentationMeasurementContext = { renderer: 'litegraph', document: null },
 ): LayoutRect | null {
-  const pos = readVector2(node.pos, Number.NaN, Number.NaN);
-  const size = readVector2(node.size, Number.NaN, Number.NaN);
+  const pos = readVector2(comfyNodePosition(node), Number.NaN, Number.NaN);
+  const size = readVector2(comfyNodeSize(node), Number.NaN, Number.NaN);
   if (![...pos, ...size].every(Number.isFinite)) return null;
   const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
   const renderedSize =
@@ -93,7 +99,7 @@ export function measureNodePresentationRect(
       h: renderedSize?.[1] ?? size[1],
     };
   }
-  const renderingSize = readVector2(node.renderingSize, size[0], 0);
+  const renderingSize = readVector2(comfyNodeRenderingSize(node), size[0], 0);
   return {
     x: pos[0],
     y: pos[1] - DEFAULT_TITLE_HEIGHT,
@@ -116,26 +122,7 @@ export function writeNodePresentationPosition(
   const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
   const usesTitleOffset = renderer === 'vue' || collapsed;
   const target: Vec2 = [rect.x, usesTitleOffset ? rect.y + DEFAULT_TITLE_HEIGHT : rect.y];
-  if (Array.isArray(node.pos)) {
-    node.pos[0] = target[0];
-    node.pos[1] = target[1];
-  } else {
-    node.pos = target;
-  }
-}
-
-/** Write one negotiated size through the host API while preserving vector identity. */
-function writeNodeSize(node: ComfyNode, target: Vec2): void {
-  if (typeof node.setSize === 'function') {
-    node.setSize(target);
-  } else if (Array.isArray(node.size)) {
-    node.size[0] = target[0];
-    node.size[1] = target[1];
-    node.onResize?.(target);
-  } else {
-    node.size = target;
-    node.onResize?.(target);
-  }
+  writeComfyPresentationOrigin(node, target);
 }
 
 /** Read the mounted Vue card's layout size before canvas zoom is applied. */

@@ -589,3 +589,46 @@ test('masks travel through Comfy’s input folder and the project folder as byte
   expect(await files.readBytes('Bune/masks/m1.png')).not.toBeNull();
   expect(await files.readBytes('Bune/masks/absent.png')).toBeNull();
 });
+
+test('project naming reads each native service once and observes the next store replacement', () => {
+  const reads: string[] = [];
+  let filename: string | null = 'first';
+  const host = new ComfyProjectWorkflows({
+    app: {
+      get extensionManager() {
+        reads.push('manager');
+        if (filename === null) return null;
+        return {
+          get workflow() {
+            reads.push('store');
+            return {
+              get activeWorkflow() {
+                reads.push('document');
+                return { filename };
+              },
+            };
+          },
+        };
+      },
+    },
+    command: async () => {},
+    checkScript: async () => {},
+    importScript: async () => {},
+    showCubes: () => {},
+    captureInputs: async (payload) => payload,
+  });
+  expect(host.activeName()).toBe('first');
+  filename = null;
+  expect(() => host.activeName()).toThrow("Comfy's workflows are unavailable.");
+  filename = 'replacement';
+  expect(host.activeName()).toBe('replacement');
+  expect(reads).toEqual([
+    'manager',
+    'store',
+    'document',
+    'manager',
+    'manager',
+    'store',
+    'document',
+  ]);
+});

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { hasComfyNodeSizeSetter } from '../../graph/ComfyNodeSize.js';
 import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyNode } from '../../types/graph.js';
@@ -110,7 +111,7 @@ function isNativeNodeConstructor(value: unknown): value is NativeNodeConstructor
   return (
     isRecord(prototype) &&
     typeof prototype.addDOMWidget === 'function' &&
-    typeof prototype.setSize === 'function'
+    hasComfyNodeSizeSetter(prototype)
   );
 }
 

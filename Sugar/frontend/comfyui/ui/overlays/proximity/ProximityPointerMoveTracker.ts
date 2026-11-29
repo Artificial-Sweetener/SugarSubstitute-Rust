@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
 
+import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
+import { coordinateOrZero } from '../../graph/VectorUtils.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -155,15 +158,9 @@ function findNode(graph: ComfyGraph, nodeId: GraphId): ComfyNode | null {
 /** Normalize external vector values into a stable comparison record. */
 function readGeometry(node: ComfyNode): NodeGeometry {
   return {
-    x: finite(node.pos?.[0]),
-    y: finite(node.pos?.[1]),
-    width: finite(node.size?.[0]),
-    height: finite(node.size?.[1]),
+    x: comfyNodeCoordinateOrZero(node, 0),
+    y: comfyNodeCoordinateOrZero(node, 1),
+    width: coordinateOrZero(comfyNodeSize(node)?.[0]),
+    height: coordinateOrZero(comfyNodeSize(node)?.[1]),
   };
-}
-
-/** Keep malformed host coordinates from creating perpetual false changes. */
-function finite(value: unknown): number {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
 }

@@ -21,6 +21,7 @@
  * the tab's translated label, so a tab's shown name is read from there; the registered title is
  * the fallback.
  */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import { isRecord } from '../../types/common.js';
 /** Adapt ComfyUI's sidebar store to typed tabs, open state and toggling. */
 export class ComfySidebarTabs {
@@ -60,7 +61,7 @@ export class ComfySidebarTabs {
         store.toggleSidebarTab(id);
     }
     #store() {
-        const manager = isRecord(this.app) ? this.app.extensionManager : null;
+        const manager = comfyExtensionManagerValue(this.app);
         const store = isRecord(manager) ? manager.sidebarTab : null;
         if (!isRecord(store) ||
             !Array.isArray(store.sidebarTabs) ||

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount shared values and link selectors through Comfy's exact widget component family. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
@@ -99,12 +100,12 @@ export class NativeRelationWidgetRenderer {
             };
             return {
                 component: domain.kind === 'number'
-                    ? 'WidgetInputNumber'
+                    ? comfyVueComponent.widgetNumber
                     : domain.kind === 'choice'
-                        ? 'WidgetSelect'
+                        ? comfyVueComponent.widgetSelect
                         : domain.kind === 'boolean'
-                            ? 'WidgetToggleSwitch'
-                            : 'WidgetInputText',
+                            ? comfyVueComponent.widgetToggleSwitch
+                            : comfyVueComponent.widgetText,
                 widget,
                 value: group.value,
                 seed,
@@ -132,7 +133,7 @@ export class NativeRelationWidgetRenderer {
         root.dataset.scChoiceInline = '';
         const labels = new NativeLinkChoiceLabels(root, this.#labelLayout);
         const mount = this.#mount(root, () => ({
-            component: 'WidgetSelect',
+            component: comfyVueComponent.widgetSelect,
             value,
             seed: null,
             widget: {
