@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
 import ts from 'typescript';
+import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind } from './native-members.js';
 import { NativeLabels, componentLookup } from './native-labels.js';
@@ -100,7 +101,7 @@ const hostTypes =
 const cssAtom =
   /(?:[#.](?:graph-canvas(?:-container)?|lg-[\w-]+|p-[\w-]+|comfy[\w-]*|graph-canvas-panel|actionbar-container|minimap-main-container|workflow-tabs-container|litecontextmenu|litegraph)|\[data-(?:testid|node-id|pc-name|p-)[^\]\n]*\]|--(?:comfy|p-|litegraph)[\w-]*)/g;
 const hostLiteral =
-  /^(?:\/scripts\/|\/api\/(?!sugarcubes)|\/(?:prompt|queue|object_info|history|view|upload|api|userdata|settings|embeddings)(?:[/?]|$)|Comfy\.|LiteGraph\.)/;
+  /^(?:\/scripts\/|\/api\/(?!sugarcubes)|\/(?:system_stats|prompt|queue|object_info|history|view|upload|api|userdata|settings|embeddings)(?:[/?]|$)|Comfy\.|LiteGraph\.)/;
 
 for (const source of program.getSourceFiles()) {
   const path = relative(process.cwd(), source.fileName).replaceAll('\\', '/');
@@ -188,7 +189,15 @@ for (const source of program.getSourceFiles()) {
             : null;
         if (key) record(node, 'typed host member', symbol + '.' + key);
       }
-      if (hostTypes.test(symbol) || hostMember.test(receiverName) || namedHostChain) {
+      const key = ts.isPropertyAccessExpression(node)
+        ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression)
+          ? node.argumentExpression.text
+          : '';
+      const namedHostReceiver =
+        hostMember.test(receiverName) &&
+        !(receiverName === 'canvas' && isLocalBrowserCanvasMember(program, checker, receiver, key));
+      if (hostTypes.test(symbol) || namedHostReceiver || namedHostChain) {
         record(node, 'host member', node.getText(source));
       }
     }

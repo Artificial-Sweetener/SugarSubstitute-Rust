@@ -405,3 +405,37 @@ def test_server_resource_definition_follows_constructor_branches_only(
         measure(initial.replace("if enabled:", "if active:"))["sha256"]
         != before["sha256"]
     )
+
+
+def test_readiness_diagnosis_traces_the_registered_get_route_and_each_consumer(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "server.py"
+    original = (
+        "class PromptServer:\n"
+        "    def __init__(self):\n"
+        '        @routes.get("/system_stats")\n'
+        "        async def stats(request):\n"
+        '            return {"system": {}, "devices": []}\n'
+    )
+    source.write_text(original)
+    entries = {
+        "probe.rs": ["native wire route /system_stats"],
+        "connection.rs": ["readiness member system", "readiness member devices"],
+        "about.ts": ["module, endpoint or setting /system_stats"],
+        "unrelated.ts": ["module, endpoint or setting /view"],
+    }
+
+    def trace() -> dict[str, dict[str, object]]:
+        return python_definitions(tmp_path, entries)[1]
+
+    first = trace()["GET /system_stats"]
+    assert (first["file"], first["line"], first["sugarSources"]) == (
+        "server.py",
+        3,
+        ["about.ts", "connection.rs", "probe.rs"],
+    )
+    source.write_text(original.replace('"devices": []', '"devices": {}'))
+    assert trace()["GET /system_stats"]["sha256"] != first["sha256"]
+    source.write_text(original.replace("@routes.get", "@routes.post"))
+    assert "GET /system_stats" not in trace()

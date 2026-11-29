@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
-import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
+import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
 import type { DimensionAuthorityNode } from '../domain/CanvasDimensionAuthority.js';
 import type { DimensionAuthorityWriter } from '../application/WorkflowCanvasResolution.js';
@@ -59,6 +60,5 @@ function commit(node: ComfyNode, widget: ComfyWidget, value: number): void {
   if (previous === value) return;
   widget.value = value;
   widget.callback?.(value);
-  if (typeof node.onWidgetChanged === 'function')
-    node.onWidgetChanged.call(node, comfyWidgetName(widget), value, previous, widget);
+  notifyComfyWidgetChanged(node, widget, value, previous);
 }

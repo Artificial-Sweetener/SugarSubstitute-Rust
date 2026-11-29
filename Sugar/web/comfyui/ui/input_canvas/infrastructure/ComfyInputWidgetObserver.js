@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import { currentComfyWidgetChange, installComfyWidgetChangeListener, } from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
@@ -22,7 +23,7 @@ const owners = new WeakMap();
 export function observeInputLoaderWidgets(node, loader, changed, report) {
     let owner = owners.get(node);
     if (!owner) {
-        const subscriptions = new Set(), previous = node.onWidgetChanged, releases = [];
+        const subscriptions = new Set(), previous = currentComfyWidgetChange(node), releases = [];
         let intent = null;
         if (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(comfyWorkflowTypeName(node)))
             for (const [name, action] of [
@@ -59,14 +60,13 @@ export function observeInputLoaderWidgets(node, loader, changed, report) {
             }
             return result;
         };
-        node.onWidgetChanged = listener;
+        const restore = installComfyWidgetChangeListener(node, listener, previous);
         owner = {
             subscriptions,
             stop: () => {
                 for (const release of releases)
                     release();
-                if (node.onWidgetChanged === listener)
-                    node.onWidgetChanged = previous;
+                restore();
             },
         };
         owners.set(node, owner);

@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Markers.js`.
  */
 
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 
@@ -46,7 +47,7 @@ export function readWidgetValue(node: ComfyNode | null | undefined, name: string
   if (!widget) {
     return '';
   }
-  return widget.value ?? widget.last_value ?? widget.options?.value;
+  return comfyWidgetValue(widget);
 }
 
 /**

@@ -61,6 +61,8 @@ jobs:
     needs: discover
     if: needs.discover.outputs.cached != 'true'
     runs-on: windows-2022
+    env:
+      SUGARCUBES_VS_PRODUCT: Microsoft.VisualStudio.Product.Enterprise
     defaults:
       run:
         shell: pwsh
@@ -88,6 +90,11 @@ jobs:
           cache-dependency-path: Sugar/package-lock.json
       - working-directory: Sugar
         run: npm ci && npx playwright install --with-deps chromium firefox
+      - name: Install the GIMP companion's pinned Rust toolchain
+        run: rustup toolchain install 1.93.1 --profile minimal
+      - name: Build the GIMP readiness probe and verify its historical responses
+        working-directory: Sugar
+        run: node --import tsx scripts/compatibility/gimp-readiness.ts
       - name: Install the release's CPU host
         id: install
         env:

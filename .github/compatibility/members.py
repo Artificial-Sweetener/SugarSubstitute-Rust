@@ -57,7 +57,11 @@ def change_sites(
         "extensionmanager": ("host workflow registry",),
         "workflow": ("host selected workflow",),
         "settings": ("host settings operation",),
-        "widget": ("host widget identity", "host widget flag"),
+        "widget": (
+            "host widget identity",
+            "host widget flag",
+            "host previous widget value",
+        ),
         "node": (
             "host node identity",
             "host node class",
@@ -65,6 +69,7 @@ def change_sites(
             "host node size",
             "host node attachment",
             "host node widget list",
+            "host widget change hook",
         ),
         "link": ("host link endpoint",),
         "canvas": ("host editor canvas",),

@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import {
+  currentComfyWidgetChange,
+  installComfyWidgetChangeListener,
+} from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName, firstNonemptyComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
@@ -226,17 +230,14 @@ export class ComfyWorkflowSurfaceGraph implements WorkflowSurfaceGraph, MaskOpac
       }
     for (const node of nodes) {
       if (this.#widgets.has(node)) continue;
-      const previous = node.onWidgetChanged;
+      const previous = currentComfyWidgetChange(node);
       const listener = (...args: unknown[]): unknown => {
         const result: unknown =
           typeof previous === 'function' ? previous.apply(node, args) : undefined;
         this.#changed();
         return result;
       };
-      node.onWidgetChanged = listener;
-      this.#widgets.set(node, () => {
-        if (node.onWidgetChanged === listener) node.onWidgetChanged = previous;
-      });
+      this.#widgets.set(node, installComfyWidgetChangeListener(node, listener, previous));
     }
   }
 

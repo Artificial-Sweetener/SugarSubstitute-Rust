@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
-import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
+import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 /**
  * Commit every authority's fields as one native history step, through each widget's own
  * callback and the node's change notification, as a user edit would.
@@ -58,6 +59,5 @@ function commit(node, widget, value) {
         return;
     widget.value = value;
     widget.callback?.(value);
-    if (typeof node.onWidgetChanged === 'function')
-        node.onWidgetChanged.call(node, comfyWidgetName(widget), value, previous, widget);
+    notifyComfyWidgetChanged(node, widget, value, previous);
 }

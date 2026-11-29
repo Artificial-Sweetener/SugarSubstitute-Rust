@@ -17,7 +17,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 
-import { LINKED_IMAGES_WORKFLOW } from '../support/NativeWorkflow.js';
+import { LINKED_IMAGES_WORKFLOW, loadWorkflow } from '../support/NativeWorkflow.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 interface MemberRequest {
@@ -43,6 +43,8 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
     'node widget list': 'node',
     'widget identity': 'widget',
     'widget flag': 'widget',
+    'previous widget value': 'widget',
+    'widget change hook': 'node',
     'node attachment': 'node',
     'editor canvas': 'canvas',
   };
@@ -66,7 +68,7 @@ function requests(inventory: Record<string, string[]>): MemberRequest[] {
   for (const entries of Object.values(inventory)) {
     for (const expression of entries) {
       const classified =
-        /^host (extension registry|workflow registry|selected workflow|UI registry|settings operation|link endpoint|graph hook|node identity|node class|node position|node size|node widget list|widget identity|widget flag|node attachment|editor canvas) (\w+)$/.exec(
+        /^host (extension registry|workflow registry|selected workflow|UI registry|settings operation|link endpoint|graph hook|node identity|node class|node position|node size|node widget list|widget identity|widget flag|previous widget value|widget change hook|node attachment|editor canvas) (\w+)$/.exec(
           expression,
         );
       if (classified) {
@@ -282,5 +284,67 @@ test('advanced disclosure and native field visibility survive a full widget life
     restored: [9, false, false],
     released: ['', true, true],
     removed: true,
+  });
+});
+
+test('editing native dimensions notifies the owning widget and survives saving and reopening the workflow', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const actual = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      graph: ComfyGraph & {
+        getNodeById(id: number): ComfyNode;
+        serialize(): { nodes: { id: number; widgets_values: unknown[] }[] };
+      };
+      loadGraphData(data: unknown): Promise<void>;
+    };
+    const path = '/extensions/SugarCubes/comfyui/ui/';
+    const {
+      ComfyDimensionAuthorityWriter,
+    }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.js') =
+      await import(path + 'input_canvas/infrastructure/ComfyDimensionAuthorityWriter.js');
+    const {
+      captureNodeWidgetValues,
+    }: typeof import('../../../frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.js') =
+      await import(path + 'graph/WorkflowWidgetSnapshotCapture.js');
+    const node: ComfyNode = host.graph.getNodeById(1);
+    const width = node.widgets?.find((widget) => widget.name === 'width');
+    if (!width) throw new Error('EmptyImage must expose its native width widget');
+    const previous = node.onWidgetChanged;
+    const descriptor = Object.getOwnPropertyDescriptor(node, 'onWidgetChanged');
+    const notifications: unknown[] = [];
+    node.onWidgetChanged = function (this: unknown, ...args: unknown[]) {
+      notifications.push([this === node, args[0], args[1], args[2], args[3] === width]);
+      if (typeof previous === 'function') return previous.apply(this, args);
+    };
+    try {
+      const writer = new ComfyDimensionAuthorityWriter(
+        () => node,
+        () => host.graph,
+      );
+      writer.write([{ node: '1', output: 0, width: 'width', height: 'height' }], 64, 16);
+    } finally {
+      if (descriptor) Object.defineProperty(node, 'onWidgetChanged', descriptor);
+      else delete node.onWidgetChanged;
+    }
+    const snapshot = captureNodeWidgetValues(node);
+    const saved = host.graph.serialize() as { nodes: { id: number; widgets_values: unknown[] }[] };
+    const serialized = saved.nodes.find((item) => item.id === 1)?.widgets_values.slice(0, 2);
+    await host.loadGraphData(saved);
+    const restored = captureNodeWidgetValues(host.graph.getNodeById(1));
+    return {
+      notifications,
+      captured: [snapshot.width, snapshot.height],
+      serialized,
+      reopened: [restored.width, restored.height],
+    };
+  });
+  expect(actual).toEqual({
+    notifications: [[true, 'width', 64, 32, true]],
+    captured: [64, 16],
+    serialized: [64, 16],
+    reopened: [64, 16],
   });
 });

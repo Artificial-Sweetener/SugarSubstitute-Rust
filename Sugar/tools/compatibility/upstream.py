@@ -86,6 +86,8 @@ def frontend_names(entry: str) -> set[str]:
             "host private member ",
             "host node landmark ",
             "host node attachment ",
+            "host widget change hook ",
+            "host previous widget value ",
             "host node identity ",
             "host link endpoint ",
             "host graph hook ",

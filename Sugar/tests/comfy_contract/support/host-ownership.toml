@@ -1,4 +1,4 @@
-protected_kinds = ["native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
+protected_kinds = ["host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
 # The PR base preserves pending raw contacts in place. Each newly introduced file/dependency
 # pair matching these signatures requires an exclusive owner, including previously unseen names.
 review_new_prefixes = [
@@ -127,8 +127,15 @@ fixtures = ["tests/model_library/unit/test_comfy_architecture_adapter.py::test_h
 name = "Probe ComfyUI readiness from the native editor companion"
 owner = "integrations/gimp/companion/src/infrastructure/probe.rs"
 dependencies = ["native wire route /system_stats"]
-behavior = "The editor accepts the native loopback readiness response with a system object and a devices array, within its bounded response size."
+behavior = "Request the configured loopback endpoint over HTTP/1.0. Require the HTTP/1.0 or HTTP/1.1 success status, a complete UTF-8 response, at most 65536 wire bytes, and the native readiness document within the three-second deadline."
 fixtures = ["tests/gimp/contract/companion_connection_test.rs::probes_the_existing_comfy_readiness_route", "tests/gimp/contract/companion_connection_test.rs::rejects_other_servers_and_oversized_native_responses"]
+
+[[interaction]]
+name = "Recognize a Comfy system statistics response before attaching the editor"
+owner = "integrations/gimp/companion/src/connection.rs"
+dependencies = ["readiness member system", "readiness member devices"]
+behavior = "Read at most 65536 body bytes as one JSON document. Require a system object and a devices array. Accept empty collections, extra members and JSON whitespace. Reject wrong types, trailing data and invalid UTF-8."
+fixtures = ["tests/gimp/contract/companion_connection_test.rs::requires_comfy_readiness_shape_and_bounded_json", "tests/comfy_contract/integration/host-storage.live.ts::GIMP companion accepts the real loopback readiness response within its byte and time limits"]
 
 [[interaction]]
 name = "Read live Comfy graph nodes with the caller's historical collection policy"
@@ -610,3 +617,17 @@ dependencies = [
 ]
 behavior = "Node and widget exports match the compiled Vue name before the public name. PrimeVue exports prefer the public name. Tree queries validate the current name before reading it for membership. Styling recognizes seven standard field components, also checks custom widget wrappers separately and keeps the numeric prefix match. Editing and model selection each retain their own accepted subset. Native widget loading requests the same four installed exports."
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings", "tests/comfy_contract/integration/native-host.live.ts::the installed widget registry supplies numeric, select, text and toggle controls in load order", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/surface/unit/comfy_vue_tree.test.ts::tree selection preserves getter order when the compiled name changes between reads", "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter", "tests/relations/unit/native_override_widgets.test.ts::uses native component identity, Vue context, and the same seed control boundary as node cards", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+
+[[interaction]]
+name = "Read a widget value from current and historical Comfy storage"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
+dependencies = ["host previous widget value last_value"]
+behavior = "Return the first non-nullish current value, previous value or options value. Preserve falsy values, read only as far as necessary and return the original object. Marker lookups preserve the distinction between a missing widget and a widget without a value. Serializable snapshots clone values and omit missing entries."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::editing native dimensions notifies the owning widget and survives saving and reopening the workflow", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::marker and workflow reads preserve live, previous and option value precedence", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::captures serializable live widgets by stable name"]
+
+[[interaction]]
+name = "Notify and observe Comfy node widget changes"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetChange.ts"
+dependencies = ["host widget change hook onWidgetChanged"]
+behavior = "Authoritative edits first call the widget's own callback and then notify the current node listener with its original receiver, widget name, new and prior values, and widget identity. Named field bindings retain the captured field name. Forwarded edits read the listener once, then read the settled forwarded value. Observers restore the captured hook only while their installed listener still owns it."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::editing native dimensions notifies the owning widget and survives saving and reopening the workflow", "tests/surface/unit/prompt_widget_binding.test.ts::native edit notifications reread the listener after validation and close history on failure", "tests/surface/unit/prompt_widget_binding.test.ts::reports a value written in place of the edit by its own callbacks"]

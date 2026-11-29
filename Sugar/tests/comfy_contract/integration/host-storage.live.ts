@@ -19,6 +19,7 @@ import { test, expect } from '../support/LiveComfy.js';
 import type { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { createConnection } from 'node:net';
+import { runCompanionReadinessTests } from '../../../scripts/compatibility/gimp-readiness.js';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
@@ -102,6 +103,7 @@ test('GIMP companion accepts the real loopback readiness response within its byt
   const wire = await new Promise<Buffer>((resolve, reject) => {
     const socket = createConnection(Number(endpoint.port), endpoint.hostname);
     const chunks: Buffer[] = [];
+    let size = 0;
     const deadline = setTimeout(
       () => socket.destroy(new Error('Readiness exceeded three seconds')),
       3000,
@@ -111,16 +113,39 @@ test('GIMP companion accepts the real loopback readiness response within its byt
         'GET /system_stats HTTP/1.0\r\nHost: ' + endpoint.host + '\r\nConnection: close\r\n\r\n',
       ),
     );
-    socket.on('data', (chunk: Buffer) => chunks.push(chunk));
+    socket.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > 65536)
+        socket.destroy(new Error(`Comfy readiness exceeded 65536 wire bytes at ${size}`));
+      else chunks.push(chunk);
+    });
     socket.once('end', () => resolve(Buffer.concat(chunks)));
     socket.once('error', reject);
     socket.once('close', () => clearTimeout(deadline));
   });
   expect(wire.length).toBeLessThanOrEqual(65536);
-  const [headers, body] = wire.toString('utf8').split('\r\n\r\n');
-  expect(headers).toMatch(/^HTTP\/1\.[01] 200 /);
-  const facts: unknown = JSON.parse(body ?? '');
-  expect(isRecord(facts) && isRecord(facts.system) && Array.isArray(facts.devices)).toBe(true);
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(wire);
+  const headerEnd = text.indexOf('\r\n\r\n');
+  expect(headerEnd, 'Comfy readiness response must include a complete HTTP header').toBeGreaterThan(
+    0,
+  );
+  expect(text.slice(0, headerEnd).split('\r\n')[0], 'Comfy readiness HTTP status').toMatch(
+    /^HTTP\/1\.[01] 200 /,
+  );
+  const facts: unknown = JSON.parse(text.slice(headerEnd + 4));
+  const kind = (value: unknown) =>
+    Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
+  expect(
+    {
+      system: kind(isRecord(facts) ? facts.system : undefined),
+      devices: kind(isRecord(facts) ? facts.devices : undefined),
+    },
+    '/system_stats JSON consumed by the GIMP companion',
+  ).toEqual({ system: 'object', devices: 'array' });
+  const stdout = await runCompanionReadinessTests(baseURL);
+  expect(stdout, 'The native companion must admit the installed ComfyUI endpoint').toContain(
+    '1 passed',
+  );
 });
 
 test('the projects folder returned to the desktop contains the file saved by the active Comfy user', async ({

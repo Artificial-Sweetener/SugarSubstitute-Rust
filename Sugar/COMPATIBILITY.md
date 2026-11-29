@@ -4,7 +4,7 @@ The upstream workflow compares the same SugarCubes source with its development c
 
 ## Reproduce an incident
 
-From `Sugar`, use a Git checkout at the reported ComfyUI revision, Python 3.12 and Node. These Windows commands use a separate CPU environment and keep evidence on the data drive.
+From `Sugar`, use a Git checkout at the reported ComfyUI revision, Python 3.12 and Node. The GIMP readiness scenario also runs the native companion probe with Rust 1.93.1. These Windows commands use a separate CPU environment and keep evidence on the data drive.
 
 ```powershell
 $comfy = 'E:\devprojects\ComfyUI'

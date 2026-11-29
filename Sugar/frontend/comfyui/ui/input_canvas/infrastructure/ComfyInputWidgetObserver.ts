@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import {
+  currentComfyWidgetChange,
+  installComfyWidgetChangeListener,
+} from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import {
   comfyWidgetName,
@@ -43,7 +47,7 @@ export function observeInputLoaderWidgets(
   let owner = owners.get(node);
   if (!owner) {
     const subscriptions = new Set<Subscription>(),
-      previous = node.onWidgetChanged,
+      previous = currentComfyWidgetChange(node),
       releases: (() => void)[] = [];
     let intent: 'append' | 'replace' | null = null;
     if (
@@ -87,12 +91,12 @@ export function observeInputLoaderWidgets(
       }
       return result;
     };
-    node.onWidgetChanged = listener;
+    const restore = installComfyWidgetChangeListener(node, listener, previous);
     owner = {
       subscriptions,
       stop: () => {
         for (const release of releases) release();
-        if (node.onWidgetChanged === listener) node.onWidgetChanged = previous;
+        restore();
       },
     };
     owners.set(node, owner);

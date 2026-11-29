@@ -144,3 +144,50 @@ test('reports a value written in place of the edit by its own callbacks', () => 
   expect(changed).toHaveBeenCalledTimes(1);
   binding.dispose();
 });
+
+test('native edit notifications reread the listener after validation and close history on failure', () => {
+  const order: string[] = [];
+  const widget: ComfyWidget = {
+    name: 'prompt',
+    value: 'before',
+    callback() {
+      order.push('widget');
+    },
+  };
+  const node: ComfyNode = {
+    widgets: [widget],
+    graph: {
+      beforeChange() {
+        order.push('before');
+      },
+      afterChange() {
+        order.push('after');
+      },
+    },
+    get onWidgetChanged() {
+      order.push('read');
+      if (order.filter((entry) => entry === 'read').length === 1)
+        return () => {
+          throw new Error('stale handler');
+        };
+      return function (
+        this: unknown,
+        name: unknown,
+        value: unknown,
+        previous: unknown,
+        owner: unknown,
+      ) {
+        expect(this).toBe(node);
+        expect(owner).toBe(widget);
+        expect([name, value, previous]).toEqual(['prompt', 'edited', 'before']);
+        order.push('node');
+        throw new Error('native notification failed');
+      };
+    },
+  };
+  const binding = new PromptWidgetBinding(node, widget, () => {});
+  expect(() => binding.commit('edited')).toThrow('native notification failed');
+  expect(order).toEqual(['before', 'widget', 'read', 'read', 'node', 'after']);
+  expect(widget.value).toBe('edited');
+  binding.dispose();
+});

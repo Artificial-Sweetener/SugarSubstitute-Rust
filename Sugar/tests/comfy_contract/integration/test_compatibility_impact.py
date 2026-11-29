@@ -340,3 +340,14 @@ def test_shared_component_names_select_both_runtime_and_field_outcomes() -> None
         "native_fluent_card_adapter.test.ts" in case
         for case in impact.historical_fixtures
     )
+
+
+def test_shared_widget_storage_and_change_hooks_keep_their_distinct_replays() -> None:
+    for owner, fixture in [
+        ("ComfyWidgetValue", "workflow_widget_snapshot_capture.test.ts"),
+        ("ComfyWidgetChange", "prompt_widget_binding.test.ts"),
+    ]:
+        impact = assess((f"Sugar/frontend/comfyui/ui/graph/{owner}.ts",))
+        assert not impact.representative
+        assert "native-widget-dimension-edit" in impact.contracts
+        assert any(fixture in case for case in impact.historical_fixtures)

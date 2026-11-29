@@ -285,7 +285,12 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "Object.getOwnPropertyDescriptor(wrapper, 'setSize');\n"
         "const documentNode = {pos: [1, 2], size: [3, 4]}; read(documentNode, 'pos');\n"
         "interface PanelNode extends Wrapper {pos: number[]; size: number[]}\n"
-        "declare const panelNode: PanelNode; read(panelNode, 'pos'); panelNode.size;\n",
+        "declare const panelNode: PanelNode; read(panelNode, 'pos'); panelNode.size;\n"
+        "interface ComfyWidget {last_value?: unknown}\n"
+        "read(field, 'last_value'); const {last_value: oldField} = field;\n"
+        "interface ComfyNode {onWidgetChanged?: unknown}\n"
+        "read(panelNode, 'onWidgetChanged'); Object.getOwnPropertyDescriptor(wrapper,'onWidgetChanged');\n"
+        "const documentFields = {last_value:'last',onWidgetChanged:false}; documentFields.last_value; documentFields.onWidgetChanged;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -300,6 +305,14 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         cwd=tmp_path,
         encoding="utf-8",
     )
+    assert {
+        (item["line"], item["kind"], item["assumption"])
+        for item in json.loads(result)
+        if item["kind"] in {"host previous widget value", "host widget change hook"}
+    } == {
+        (82, "host previous widget value", "last_value"),
+        (84, "host widget change hook", "onWidgetChanged"),
+    }
     assert {
         (item["line"], item["assumption"])
         for item in json.loads(result)
@@ -1038,3 +1051,51 @@ def test_documented_registration_and_hooks_keep_their_own_api_status() -> None:
         "native component", "WidgetSelect"
     )
     assert "Private frontend" in status("native component consumer", "WidgetSelect")
+
+
+def test_readiness_inventory_recognizes_the_json_shape_across_native_modules() -> None:
+    source = """
+fn attach(value: Value) -> bool {
+    let reply = &value;
+    value.get("system").is_some_and(Value::is_object) && reply["devices"].is_array()
+}
+fn display(value: Value) { value.get("system").is_some_and(Value::is_object); }
+fn separate(left: Value, right: Value) { left["system"].is_object(); right["devices"].is_array(); }
+"""
+    contacts = inventory.readiness_members("other/adapter.rs", source)
+    assert [(item.line, item.assumption) for item in contacts] == [
+        (4, "system"),
+        (4, "devices"),
+    ]
+
+
+def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_access(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022","lib":["dom","es2022"]}}'
+    )
+    (tmp_path / "canvas.ts").write_text(
+        "function owned() {const src=document.createElement('canvas'); const canvas=src; return canvas.width;}\n"
+        "function offscreen() {const canvas=new OffscreenCanvas(10,10); return canvas.getContext('2d');}\n"
+        "function graph(canvas: {width:number}) {return canvas.width;}\n"
+        "function mounted(canvas: HTMLCanvasElement) {return canvas.width;}\n"
+        "function replacement(factory: {createElement(type: string): HTMLCanvasElement}) {const canvas=factory.createElement('canvas'); return canvas.width;}\n"
+    )
+    indexed = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["canvas.ts"]',
+            text=True,
+        )
+    )
+    assert [
+        (entry["line"], entry["assumption"])
+        for entry in indexed
+        if entry["kind"] == "host member"
+    ] == [(3, "canvas.width"), (4, "canvas.width"), (5, "canvas.width")]

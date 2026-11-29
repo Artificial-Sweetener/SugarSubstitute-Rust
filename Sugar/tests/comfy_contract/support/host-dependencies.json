@@ -498,15 +498,8 @@
   ],
   "frontend/comfyui/ui/core/CubeIconAssetContrast.ts": [
     "DOM lookup 'img'",
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.width",
     "host member variant.canvas.className",
     "host member variant.canvas.setAttribute"
-  ],
-  "frontend/comfyui/ui/core/CubeIconResolver.ts": [
-    "host member canvas.className",
-    "host member canvas.setAttribute"
   ],
   "frontend/comfyui/ui/core/CubeLibraryApi.ts": [
     "host member api.fetchApi",
@@ -926,12 +919,6 @@
   "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": [
     "DOM lookup \".lg-node\""
   ],
-  "frontend/comfyui/ui/execution/infrastructure/BrowserCanvasImage.ts": [
-    "host member canvas.convertToBlob",
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.width"
-  ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": [
     "host adapter member api.fetchApi",
     "module, endpoint or setting /prompt"
@@ -1123,6 +1110,18 @@
     "host member graph?.subgraphs",
     "host private member _subgraphs"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetChange.ts": [
+    "host widget change hook onWidgetChanged"
+  ],
+  "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": [
+    "host member widget?.last_value",
+    "host member widget?.options",
+    "host member widget?.value",
+    "host previous widget value last_value",
+    "typed host member ComfyWidget.last_value",
+    "typed host member ComfyWidget.options",
+    "typed host member ComfyWidget.value"
+  ],
   "frontend/comfyui/ui/graph/CubeBounds.ts": [
     "host member group.properties",
     "host member group?.properties",
@@ -1237,12 +1236,8 @@
   ],
   "frontend/comfyui/ui/graph/Markers.ts": [
     "host member widget.callback",
-    "host member widget.last_value",
-    "host member widget.options",
     "host member widget.value",
     "typed host member ComfyWidget.callback",
-    "typed host member ComfyWidget.last_value",
-    "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts": [
@@ -1294,27 +1289,16 @@
     "host member widget.options",
     "host member widget.serialize",
     "host member widget.type",
-    "host member widget?.last_value",
-    "host member widget?.options",
-    "host member widget?.value",
-    "typed host member ComfyWidget.last_value",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.serialize",
-    "typed host member ComfyWidget.type",
-    "typed host member ComfyWidget.value"
+    "typed host member ComfyWidget.type"
   ],
   "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": [
     "host member rawEntry.graph.asSerialisable",
     "host member rawEntry.graph.serialize"
   ],
   "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": [
-    "host member widget.last_value",
-    "host member widget.options",
-    "host member widget.value",
-    "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]",
-    "typed host member ComfyWidget.last_value",
-    "typed host member ComfyWidget.options",
-    "typed host member ComfyWidget.value"
+    "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]"
   ],
   "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": [
     "host member canvas.canvas",
@@ -1373,28 +1357,16 @@
     "module, endpoint or setting /upload/image",
     "module, endpoint or setting /view?"
   ],
-  "frontend/comfyui/ui/input_canvas/infrastructure/BrowserInputRasters.ts": [
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.width"
-  ],
-  "frontend/comfyui/ui/input_canvas/infrastructure/BrowserMaskImport.ts": [
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.width"
-  ],
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts": [
     "module, endpoint or setting /view?"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts": [
     "host member graph?.afterChange",
     "host member graph?.beforeChange",
-    "host member node.onWidgetChanged",
     "host member widget.callback",
     "host member widget.value",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
@@ -1481,23 +1453,19 @@
     "host member canvas.execute"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputWidgetObserver.ts": [
-    "host member node.onWidgetChanged",
     "host member widget.callback",
     "host member widget?.callback",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyWidget.callback"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts": [
     "host member graph?.afterChange",
     "host member graph?.beforeChange",
     "host member graph?.setDirtyCanvas",
-    "host member node.onWidgetChanged",
     "host member widget.callback",
     "host member widget.value",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyGraph.setDirtyCanvas",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
@@ -1512,10 +1480,8 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": [
     "host member (node == null ? undefined : findComfyNodeWidget(node, name))?.value",
     "host member field.node.properties",
-    "host member node.onWidgetChanged",
     "host member node.properties",
     "host member node.title",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
     "typed host member ComfyWidget.value"
@@ -1717,12 +1683,6 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasMediaDetail.ts": [
     "DOM lookup 'img'"
   ],
-  "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasPosterRenderer.ts": [
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.toBlob",
-    "host member canvas.width"
-  ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasStyles.ts": [
     "native CSS consumer --comfy-menu-bg"
   ],
@@ -1847,18 +1807,6 @@
   "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasSourceSlider.ts": [
     "DOM lookup '[role=\"tab\"]'",
     "DOM lookup '[role=\"tab\"][aria-selected=\"true\"]'"
-  ],
-  "frontend/comfyui/ui/output_saving/BrowserImageClipboard.ts": [
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.toBlob",
-    "host member canvas.width"
-  ],
-  "frontend/comfyui/ui/output_saving/BrowserImageRendition.ts": [
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.toBlob",
-    "host member canvas.width"
   ],
   "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": [
     "ARIA landmark filename_prefix",
@@ -2124,7 +2072,6 @@
     "host member node.graph",
     "host member node.graph?.canvas",
     "host member node.graph?.setDirtyCanvas",
-    "host member node.onWidgetChanged",
     "host member node.rootGraph",
     "host member this.#widget.value",
     "host member widget.callback",
@@ -2132,7 +2079,6 @@
     "typed host member ComfyGraph.canvas",
     "typed host member ComfyGraph.setDirtyCanvas",
     "typed host member ComfyNode.graph",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.rootGraph",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
@@ -2287,7 +2233,6 @@
     "host member node.graph?.canvas",
     "host member node.graph?.setDirtyCanvas",
     "host member node.inputs",
-    "host member node.onWidgetChanged",
     "host member node.outputs",
     "host member output.type",
     "host member owner.node.isSubgraphNode",
@@ -2304,7 +2249,6 @@
     "typed host member ComfyNode.inputs",
     "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.mode",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyNode.outputs",
     "typed host member ComfyNode.properties",
     "typed host member ComfyNode.title",
@@ -2427,7 +2371,8 @@
     "CSS custom property --mod-textfield-border-width"
   ],
   "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
-    "module, endpoint or setting /scripts/api.js"
+    "module, endpoint or setting /scripts/api.js",
+    "module, endpoint or setting /system_stats"
   ],
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
     "DOM lookup '[data-testid=\"settings-dialog\"] [data-nav-id]'",
@@ -2551,14 +2496,7 @@
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": [
     "dynamic member drawTitleBox",
     "dynamic member onDrawTitleBox",
-    "dynamic member skip_subgraph_button",
-    "host member canvas.className",
-    "host member canvas.dataset",
-    "host member canvas.getContext",
-    "host member canvas.height",
-    "host member canvas.remove",
-    "host member canvas.style",
-    "host member canvas.width"
+    "dynamic member skip_subgraph_button"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts": [
     "dynamic member bgcolor",
@@ -2935,8 +2873,6 @@
     "host member internal.value",
     "host member owner.callback",
     "host member owner.value",
-    "host member source.node.onWidgetChanged",
-    "typed host member ComfyNode.onWidgetChanged",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.element",
     "typed host member ComfyWidget.value"
@@ -3571,11 +3507,7 @@
   ],
   "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": [
     "host member app.canvas",
-    "host member canvas.getContext",
-    "host member canvas.height",
     "host member canvas.setDirty",
-    "host member canvas.toDataURL",
-    "host member canvas.width",
     "host member canvas[CLEAR_COLOR]",
     "host member canvas[GRID_IMAGE]",
     "host member canvas[GRID_PATTERN]"
@@ -3967,11 +3899,7 @@
   ],
   "frontend/sugarprompt/editor/src/lora-widget.ts": [
     "DOM lookup '.sp-lora-media'",
-    "DOM lookup '.sp-lora-weight'",
-    "host member canvas.className",
-    "host member canvas.height",
-    "host member canvas.setAttribute",
-    "host member canvas.width"
+    "DOM lookup '.sp-lora-weight'"
   ],
   "frontend/sugarprompt/editor/src/mouse-selection.ts": [
     "DOM lookup '.sp-lora-chip'"
@@ -3987,10 +3915,8 @@
     "DOM lookup 'input,textarea'"
   ],
   "frontend/sugarprompt/editor/src/readonly-widget-media.ts": [
-    "host member canvas.className",
     "host member canvas.height",
     "host member canvas.remove",
-    "host member canvas.setAttribute",
     "host member canvas.width"
   ],
   "frontend/sugarprompt/editor/src/region-draft.ts": [

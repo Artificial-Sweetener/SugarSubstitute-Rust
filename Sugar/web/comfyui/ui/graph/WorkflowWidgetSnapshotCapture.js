@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
@@ -33,7 +34,7 @@ export function captureNodeWidgetValues(node) {
         if (Object.prototype.hasOwnProperty.call(values, name)) {
             throw new Error(`Node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
-        const value = cloneWidgetValue(widget.value ?? widget.last_value ?? widget.options?.value);
+        const value = cloneWidgetValue(comfyWidgetValue(widget));
         if (value !== undefined) {
             values[name] = value;
         }

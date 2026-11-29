@@ -278,3 +278,10 @@ test = "the installed widget registry supplies numeric, select, text and toggle 
 owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
 assumption = "The installed registry references four widget chunks. Each default export matches its requested Vue component name. Projected controls use the installed Vue render and h functions."
 repair = "Compare the observed module and export names with the names and order in the control. Trace the widget registry's relative chunk URLs, then verify the affected number, choice, text or toggle field renders and commits its value."
+
+[[contract]]
+id = "native-widget-dimension-edit"
+test = "editing native dimensions notifies the owning widget"
+owners = ["frontend/comfyui/ui/graph/ComfyWidgetValue.ts", "frontend/comfyui/ui/graph/ComfyWidgetChange.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
+assumption = "Changing the live width from 32 to 64 sends one notification with the native node receiver, name, new and prior values and matching widget. The unchanged height stays 16. SugarCubes captures both values, and saving and reopening the native workflow preserves them."
+repair = "Compare the reported notification arguments with the captured, serialized and reopened dimensions. Inspect the installed width widget and change hook if notification differs, or follow the workflow snapshot and native serializer for a divergent saved value."

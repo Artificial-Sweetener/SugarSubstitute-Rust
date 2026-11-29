@@ -166,7 +166,19 @@ def python_definitions(
         "FolderPaths": "folder_paths",
         "PreviewImageRegistry": "folder_paths",
     }
+    readiness = "GET /system_stats"
     for path, values in entries.items():
+        if any(
+            value
+            in {
+                "native wire route /system_stats",
+                "module, endpoint or setting /system_stats",
+            }
+            or value.startswith("readiness member ")
+            for value in values
+        ):
+            requested["server"].add(readiness)
+            consumers[readiness].add(path)
         if not path.endswith(".py"):
             continue
         imports: set[str] = set()
@@ -276,6 +288,24 @@ def python_definitions(
                     "sugarSources": sorted(consumers[qualified]),
                 }
         if module == "server":
+            if readiness in attributes:
+                for handler in ast.walk(tree):
+                    if not isinstance(handler, (ast.AsyncFunctionDef, ast.FunctionDef)):
+                        continue
+                    for decorator in handler.decorator_list:
+                        if (
+                            isinstance(decorator, ast.Call)
+                            and isinstance(decorator.func, ast.Attribute)
+                            and decorator.func.attr == "get"
+                            and decorator.args
+                            and isinstance(decorator.args[0], ast.Constant)
+                            and decorator.args[0].value == "/system_stats"
+                        ):
+                            record(readiness, handler)
+                            definitions[readiness]["line"] = decorator.lineno
+                            definitions[readiness]["sugarSources"] = sorted(
+                                consumers[readiness]
+                            )
             for name, (line, shape) in prompt_server_bindings(tree, attributes).items():
                 if name in attributes:
                     qualified = f"server.{name}"

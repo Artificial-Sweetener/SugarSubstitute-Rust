@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
+import { notifyComfyWidgetChanged } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -58,8 +59,7 @@ export function comfyModelFieldOwner(
           const previous = current.value;
           current.value = value;
           if (typeof current.callback === 'function') current.callback.call(current, value);
-          if (typeof node.onWidgetChanged === 'function')
-            node.onWidgetChanged.call(node, name, value, previous, current);
+          notifyComfyWidgetChanged(node, current, value, previous, () => name);
           if (typeof scope.graph.afterChange === 'function')
             scope.graph.afterChange.call(scope.graph);
         },

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
 
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../types/graph.js';
 
@@ -44,5 +45,5 @@ export function cloneWidgetValue(value: unknown): unknown | undefined {
 
 /** Read and clone the current host value used when no portable value applies. */
 export function readCurrentWidgetValue(widget: ComfyWidget | null | undefined): unknown {
-  return cloneWidgetValue(widget?.value ?? widget?.last_value ?? widget?.options?.value) ?? null;
+  return cloneWidgetValue(comfyWidgetValue(widget)) ?? null;
 }

@@ -45,6 +45,52 @@ SCRIPT_SUFFIXES = frozenset(
 )
 
 
+def readiness_members(path: str, contents: str) -> list[Touch]:
+    """Locate the system_stats object/array signature consumed by native JSON readers."""
+    entries: list[Touch] = []
+    functions = list(
+        re.finditer(
+            r"(?m)^\s*(?:pub(?:\([^()]*\))?\s+)?(?:async\s+)?fn\s+\w+", contents
+        )
+    )
+    for index, function in enumerate(functions):
+        end = (
+            functions[index + 1].start()
+            if index + 1 < len(functions)
+            else len(contents)
+        )
+        body = contents[function.start() : end]
+        if not re.search(r"\b(?:is_object|as_object|is_array|as_array)\b", body):
+            continue
+        fields: dict[str, list[tuple[str, int]]] = defaultdict(list)
+        aliases = dict(re.findall(r"\blet\s+(\w+)\s*=\s*&?\s*(\w+)\s*;", body))
+        for access in re.finditer(
+            r'\b(\w+)\s*(?:\.\s*get\s*\(\s*"(?P<get>system|devices)"\s*\)|\[\s*"(?P<index>system|devices)"\s*\])',
+            body,
+        ):
+            field = "get" if access["get"] else "index"
+            root = access[1]
+            seen: set[str] = set()
+            while root in aliases and root not in seen:
+                seen.add(root)
+                root = aliases[root]
+            line = contents.count("\n", 0, function.start() + access.start(field)) + 1
+            fields[root].append((access[field], line))
+        for members in fields.values():
+            if {key for key, _ in members} == {"system", "devices"}:
+                entries.extend(
+                    Touch(
+                        path,
+                        line,
+                        "readiness member",
+                        key,
+                        "Validate the native system_stats response before attaching the editor guest.",
+                    )
+                    for key, line in members
+                )
+    return entries
+
+
 def native_edges(path: str) -> list[Touch]:
     """Locate wire dependencies in native editor clients and host-facing stylesheet selectors."""
     entries: list[Touch] = []
@@ -95,6 +141,8 @@ def native_edges(path: str) -> list[Touch]:
                     landmark[0],
                 )
             )
+    if path.endswith(".rs"):
+        entries.extend(readiness_members(path, contents))
     for line, source in enumerate(contents.splitlines(), 1):
         if path.endswith(".rs"):
             for match in re.finditer(
@@ -108,18 +156,6 @@ def native_edges(path: str) -> list[Touch]:
                         "native wire route",
                         match[0],
                         "Native editor client request to the Comfy server.",
-                    )
-                )
-            if path.endswith("/connection.rs") and (
-                member := re.search(r'\.get\("([\w]+)"\)', source)
-            ):
-                entries.append(
-                    Touch(
-                        path,
-                        line,
-                        "readiness member",
-                        member[1],
-                        "Validate the ComfyUI system_stats response before attaching the editor guest.",
                     )
                 )
         else:

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge native DOM widget copies whose event closures still target their internal originals. */
+import { currentComfyWidgetChange } from '../graph/ComfyWidgetChange.js';
 import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeWidgetSource } from './NativeNodeCardRenderer.js';
@@ -40,7 +41,7 @@ export class NativeForwardedWidgetLease {
         if (previous === internal.value) return;
         owner.value = internal.value;
         owner.callback?.(owner.value);
-        const changed = source.node.onWidgetChanged;
+        const changed = currentComfyWidgetChange(source.node);
         if (typeof changed === 'function')
           changed.call(source.node, source.name, owner.value, previous, owner);
       };

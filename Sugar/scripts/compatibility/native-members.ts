@@ -276,7 +276,18 @@ export function nativeMemberKind(
     !linkEndpointFields.has(name) &&
     !widgetPresentationFlags.has(name) &&
     !nodeGeometryFields.has(name) &&
-    !['getLink', 'graph', 'subgraph', 'id', 'widgets', 'name', 'type', 'class_type'].includes(name)
+    ![
+      'getLink',
+      'graph',
+      'subgraph',
+      'id',
+      'widgets',
+      'name',
+      'last_value',
+      'onWidgetChanged',
+      'type',
+      'class_type',
+    ].includes(name)
   )
     return null;
   const value = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
@@ -307,6 +318,15 @@ export function nativeMemberKind(
       if (declarations.has('ComfyWidget')) return 'host widget flag';
       continue;
     }
+    if (
+      name === 'onWidgetChanged' &&
+      (declarations.has('ComfyNode') ||
+        (!property &&
+          (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))))
+    )
+      return 'host widget change hook';
+    if (name === 'last_value' && declarations.has('ComfyWidget'))
+      return 'host previous widget value';
     if (name === 'name') {
       if (declarations.has('ComfyWidget') || declarations.has('ComfyNamedWidget'))
         return 'host widget identity';

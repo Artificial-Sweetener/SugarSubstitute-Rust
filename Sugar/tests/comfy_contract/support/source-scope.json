@@ -404,6 +404,8 @@
   "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
   "frontend/comfyui/ui/graph/ComfySeedMode.ts",
   "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts",
+  "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
+  "frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
   "frontend/comfyui/ui/graph/CosmeticSnapshotter.ts",
   "frontend/comfyui/ui/graph/CubeBounds.ts",
   "frontend/comfyui/ui/graph/CubeDefinitionStore.ts",

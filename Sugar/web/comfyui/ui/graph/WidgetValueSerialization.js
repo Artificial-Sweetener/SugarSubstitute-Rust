@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
 /** Return whether Comfy persists a widget value in workflow data. */
 export function isSerializedWidget(widget) {
@@ -40,5 +41,5 @@ export function cloneWidgetValue(value) {
 }
 /** Read and clone the current host value used when no portable value applies. */
 export function readCurrentWidgetValue(widget) {
-    return cloneWidgetValue(widget?.value ?? widget?.last_value ?? widget?.options?.value) ?? null;
+    return cloneWidgetValue(comfyWidgetValue(widget)) ?? null;
 }

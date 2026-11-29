@@ -21,6 +21,9 @@ import {
   captureNodeWidgetValues,
 } from '../../../frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.js';
 
+import { readWidgetValue } from '../../../frontend/comfyui/ui/graph/Markers.js';
+import { readCurrentWidgetValue } from '../../../frontend/comfyui/ui/graph/WidgetValueSerialization.js';
+
 describe('workflow widget snapshot capture', () => {
   test('captures serializable live widgets by stable name', () => {
     const node = {
@@ -151,4 +154,58 @@ describe('workflow widget snapshot capture', () => {
 
     expect(() => captureNodeWidgetValues(node)).toThrow("duplicate widget name 'cfg'");
   });
+});
+
+test('marker and workflow reads preserve live, previous and option value precedence', () => {
+  const history = { nested: [3] };
+  for (const current of [false, 0, '']) {
+    const widget = {
+      name: 'field',
+      value: current,
+      get last_value(): unknown {
+        throw new Error('read past the live value');
+      },
+    };
+    expect(readWidgetValue({ widgets: [widget] }, 'field')).toBe(current);
+    expect(readCurrentWidgetValue(widget)).toBe(current);
+    expect(captureNodeWidgetValues({ widgets: [widget] })).toEqual({ field: current });
+  }
+  const previous = {
+    name: 'field',
+    value: null,
+    last_value: history,
+    options: { value: 'option' },
+  };
+  expect(readWidgetValue({ widgets: [previous] }, 'field')).toBe(history);
+  const copy = readCurrentWidgetValue(previous);
+  expect(copy).toEqual(history);
+  expect(copy).not.toBe(history);
+  expect(captureNodeWidgetValues({ widgets: [previous] })).toEqual({ field: history });
+  const reads: string[] = [];
+  const fallback = {
+    name: 'field',
+    get value() {
+      reads.push('current');
+      return undefined;
+    },
+    get last_value() {
+      reads.push('previous');
+      return null;
+    },
+    get options() {
+      reads.push('options');
+      return {
+        get value() {
+          reads.push('option value');
+          return history;
+        },
+      };
+    },
+  };
+  expect(readWidgetValue({ widgets: [fallback] }, 'field')).toBe(history);
+  expect(reads).toEqual(['current', 'previous', 'options', 'option value']);
+  expect(readWidgetValue({ widgets: [] }, 'field')).toBe('');
+  expect(readWidgetValue({ widgets: [{ name: 'field' }] }, 'field')).toBeUndefined();
+  expect(readCurrentWidgetValue(undefined)).toBeNull();
+  expect(captureNodeWidgetValues({ widgets: [{ name: 'field' }] })).toEqual({});
 });

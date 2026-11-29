@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
+import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -86,6 +87,5 @@ function writeSeedValue(node: UnknownRecord, widget: UnknownRecord, value: numbe
   const previous = widget.value;
   widget.value = value;
   if (typeof widget.callback === 'function') widget.callback.call(widget, value, node);
-  if (typeof node.onWidgetChanged === 'function')
-    node.onWidgetChanged.call(node, widget.name, value, previous, widget);
+  notifyComfyWidgetChanged(node, widget, value, previous);
 }
