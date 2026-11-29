@@ -19,6 +19,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ..comfy.node_schema import (
+    legacy_input_factory,
+    legacy_node_outputs,
+    legacy_output_node_marker,
+    v1_node_info_factory,
+)
 from .spatial_probe_values import SpatialNodeContract
 
 
@@ -38,8 +44,8 @@ class SpatialProbeRegistry:
         node = self._classes().get(name)
         if node is None:
             raise ValueError(f"The workflow node {name} is not registered.")
-        get_info: object = getattr(node, "GET_NODE_INFO_V1", None)
-        if callable(get_info):
+        get_info = v1_node_info_factory(node)
+        if get_info is not None:
             info: object = get_info()
             if not isinstance(info, Mapping):
                 raise ValueError(f"The workflow node {name} has an invalid schema.")
@@ -47,12 +53,12 @@ class SpatialProbeRegistry:
             outputs: object = info.get("output")
             output_node = info.get("output_node") is True
         else:
-            get_inputs: object = getattr(node, "INPUT_TYPES", None)
-            if not callable(get_inputs):
+            get_inputs = legacy_input_factory(node)
+            if get_inputs is None:
                 raise ValueError(f"The workflow node {name} has no input schema.")
             inputs = get_inputs()
-            outputs = getattr(node, "RETURN_TYPES", ())
-            output_node = getattr(node, "OUTPUT_NODE", False) is True
+            outputs = legacy_node_outputs(node, ())
+            output_node = legacy_output_node_marker(node) is True
         if (
             not isinstance(inputs, Mapping)
             or not isinstance(outputs, Sequence)

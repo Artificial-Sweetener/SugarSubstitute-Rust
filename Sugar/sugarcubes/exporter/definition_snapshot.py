@@ -17,7 +17,6 @@
 
 from __future__ import annotations
 
-import importlib
 import re
 from copy import deepcopy
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -26,6 +25,13 @@ from ..comfy.node_registry import (
     optional_nodes_module,
     probed_definition_class,
     registered_display_name,
+)
+from ..comfy.node_schema import (
+    installed_node_internal_type,
+    legacy_input_factory,
+    legacy_node_outputs,
+    legacy_output_node_marker,
+    v1_node_info_factory,
 )
 from ..cube_model.picker_fields import compact_picker_field_spec
 from .graph import Graph
@@ -155,14 +161,14 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
         and isinstance(obj_class, type)
         and issubclass(obj_class, comfy_node_internal_type)
     ):
-        node_info_factory = getattr(obj_class, "GET_NODE_INFO_V1", None)
-        if not callable(node_info_factory):
+        node_info_factory = v1_node_info_factory(obj_class)
+        if node_info_factory is None:
             return None
         runtime_info = node_info_factory()
         return dict(runtime_info) if isinstance(runtime_info, Mapping) else None
 
-    input_types_factory = getattr(obj_class, "INPUT_TYPES", None)
-    if callable(input_types_factory):
+    input_types_factory = legacy_input_factory(obj_class)
+    if input_types_factory is not None:
         input_types = input_types_factory()
     else:
         input_types = {}
@@ -178,7 +184,7 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
     else:
         info["input_order"] = {}
 
-    outputs = getattr(obj_class, "RETURN_TYPES", ())
+    outputs = legacy_node_outputs(obj_class, ())
     info["output"] = list(outputs) if isinstance(outputs, (list, tuple)) else outputs
 
     output_is_list = getattr(obj_class, "OUTPUT_IS_LIST", None)
@@ -205,7 +211,7 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
         obj_class, "RELATIVE_PYTHON_MODULE", getattr(obj_class, "__module__", "nodes")
     )
     info["category"] = getattr(obj_class, "CATEGORY", "sd")
-    info["output_node"] = bool(getattr(obj_class, "OUTPUT_NODE", False))
+    info["output_node"] = bool(legacy_output_node_marker(obj_class))
 
     if getattr(obj_class, "DEPRECATED", False):
         info["deprecated"] = True
@@ -231,12 +237,7 @@ def _load_comfy_runtime() -> Tuple[Any, Any]:
 
     _COMFY_NODES_MODULE = optional_nodes_module()
 
-    try:
-        internal_module = importlib.import_module("comfy_api.internal")
-    except (ImportError, ModuleNotFoundError):
-        _COMFY_NODE_INTERNAL_TYPE = None
-    else:
-        _COMFY_NODE_INTERNAL_TYPE = getattr(internal_module, "_ComfyNodeInternal", None)
+    _COMFY_NODE_INTERNAL_TYPE = installed_node_internal_type()
 
     _COMFY_RUNTIME_RESOLVED = True
     return _COMFY_NODES_MODULE, _COMFY_NODE_INTERNAL_TYPE

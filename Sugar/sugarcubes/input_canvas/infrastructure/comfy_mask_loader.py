@@ -19,17 +19,10 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from typing import Protocol, cast
 
 from ...comfy.node_registry import preview_node_classes
+from ...comfy.node_schema import legacy_input_factory, legacy_node_outputs
 from .input_preview_settings import InputPreviewSettings, Primitive
-
-
-class _Node(Protocol):
-    """Describe native schema access without exposing untyped host values internally."""
-
-    def INPUT_TYPES(self) -> object:
-        """Return the actual installed input schema."""
 
 
 def load_native_mask(file: str, settings: InputPreviewSettings) -> object:
@@ -41,10 +34,11 @@ def load_native_mask(file: str, settings: InputPreviewSettings) -> object:
     if not callable(constructor):
         raise ValueError("The mask loader is not registered.")
     candidate: object = constructor()
-    if not callable(getattr(candidate, "INPUT_TYPES", None)):
+    factory = legacy_input_factory(candidate, reread_on_call=True)
+    if factory is None:
         raise ValueError("The mask loader has no native input schema.")
-    schema = cast(_Node, candidate).INPUT_TYPES()
-    outputs: object = getattr(candidate, "RETURN_TYPES", None)
+    schema = factory()
+    outputs: object = legacy_node_outputs(candidate, None)
     if (
         not isinstance(schema, dict)
         or not isinstance(outputs, (tuple, list))

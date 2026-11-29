@@ -252,6 +252,48 @@ def checks(
     return outcomes
 
 
+def verify_contract_cases(
+    contracts: list[dict[str, Any]], outcomes: dict[tuple[str, str], Check]
+) -> None:
+    """Require the same named case for each declared renderer, transport or source in both browsers."""
+    for contract in contracts:
+        names = {name for name, _ in outcomes if contract["test"] in name}
+        expected: set[str] = set()
+        prefixes = contract.get("case_prefixes")
+        if prefixes is not None and (
+            not isinstance(prefixes, list)
+            or not prefixes
+            or not all(
+                isinstance(prefix, str) and prefix.strip() for prefix in prefixes
+            )
+        ):
+            raise ValueError(f"Invalid real-host case prefixes for {contract['id']}")
+        for prefix in prefixes or [""]:
+            cases = {
+                name for name in names if not prefix or name.startswith(prefix + " ")
+            }
+            if len(cases) != 1:
+                raise ValueError(
+                    f"Missing or ambiguous real-host case for {contract['id']} {prefix}: {sorted(cases)}"
+                )
+            (name,) = cases
+            if name in expected:
+                raise ValueError(f"Overlapping real-host case prefixes for {name}")
+            expected.add(name)
+            for browser in ("chromium", "firefox"):
+                if (name, browser) not in outcomes:
+                    raise ValueError(f"Missing real-host proof for {name} ({browser})")
+        if extra := names - expected:
+            raise ValueError(
+                f"Undeclared real-host cases for {contract['id']}: {sorted(extra)}"
+            )
+    for name, browser in outcomes:
+        if browser not in {"chromium", "firefox"}:
+            raise ValueError(f"Unexpected real-host project for {name}: {browser}")
+        if sum(contract["test"] in name for contract in contracts) != 1:
+            raise ValueError(f"Missing or ambiguous repair contract for {name}")
+
+
 def live_fixture_results(
     fixtures: list[str],
     browser: str,
@@ -526,24 +568,7 @@ def summarize(
             if require_full_suite and not scene:
                 raise ValueError("Native selector and CSS measurements unavailable")
             if require_full_suite:
-                for contract in contracts:
-                    browsers = {
-                        c.browser
-                        for c in outcomes.values()
-                        if contract["test"] in c.name
-                    }
-                    if browsers != {"chromium", "firefox"}:
-                        raise ValueError(
-                            f"Missing real-host proof for {contract['id']}: collected browsers {sorted(browsers)}"
-                        )
-                for check in outcomes.values():
-                    if (
-                        sum(contract["test"] in check.name for contract in contracts)
-                        != 1
-                    ):
-                        raise ValueError(
-                            f"Missing or ambiguous repair contract for {check.name}"
-                        )
+                verify_contract_cases(contracts, outcomes)
             sources = json.loads(
                 (location / "upstream.json").read_text(encoding="utf-8")
             )

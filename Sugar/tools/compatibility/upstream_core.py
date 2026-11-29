@@ -251,6 +251,22 @@ def python_definitions(
             requested[module].update(attributes)
             for attribute in attributes:
                 consumers[f"{module}.{attribute}"].add(path)
+    schema_readers = {
+        path
+        for path, values in entries.items()
+        if "host node schema GET_NODE_INFO_V1" in values
+    }
+    if schema_readers:
+        for file in (core / "comfy_api").rglob("*.py"):
+            if not re.search(
+                r"\bdef\s+GET_NODE_INFO_V1\s*\(", file.read_text(encoding="utf-8-sig")
+            ):
+                continue
+            module = ".".join(
+                file.relative_to(core).with_suffix("").parts
+            ).removesuffix(".__init__")
+            requested[module].add("GET_NODE_INFO_V1")
+            consumers[f"{module}.GET_NODE_INFO_V1"].update(schema_readers)
     signatures: dict[str, str] = {}
     definitions: dict[str, dict[str, object]] = {}
     for module, attributes in sorted(requested.items()):
@@ -391,15 +407,19 @@ def python_definitions(
                         }
 
         for function in tree.body:
-            if isinstance(function, ast.ClassDef) and function.name in {
-                "PromptServer",
-                "PromptQueue",
-                "UserManager",
-            }:
+            if isinstance(function, ast.ClassDef):
                 for method in function.body:
                     if (
                         isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
                         and method.name in attributes
+                        and (
+                            function.name
+                            in {"PromptServer", "PromptQueue", "UserManager"}
+                            or (
+                                module.startswith("comfy_api.")
+                                and method.name == "GET_NODE_INFO_V1"
+                            )
+                        )
                     ):
                         record(f"{module}.{function.name}.{method.name}", method)
             if (

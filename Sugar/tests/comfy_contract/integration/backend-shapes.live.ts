@@ -127,3 +127,38 @@ test('all contributed routes, node schemas and consumed backend members survive 
   };
   expect(JSON.stringify(snapshot, null, 2)).toMatchSnapshot('backend-contract.json');
 });
+
+test('export and spatial analysis agree on legacy and current native image node schemas', async ({
+  request,
+}) => {
+  const response = await request.get('/sugar-test-host/image-schema-consumers');
+  await expect(response).toBeOK();
+  const observed: unknown = await response.json();
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed, null, 2),
+    contentType: 'application/json',
+  });
+  for (const [name, minimum] of [
+    ['ImageScale', 0],
+    ['ImageCrop', 1],
+  ] as const) {
+    expect.soft(observed).toMatchObject({
+      [name]: {
+        export: {
+          name,
+          outputs: ['IMAGE'],
+          image: 'IMAGE',
+          width: ['INT', { default: 512, min: minimum, max: 16384, step: 1 }],
+        },
+        spatial: {
+          image: 'IMAGE',
+          width: 'INT',
+          outputs: ['IMAGE'],
+          bounds: [1, 16384, 1],
+          fixedFrame: name === 'ImageScale',
+          outputNode: false,
+        },
+      },
+    });
+  }
+});

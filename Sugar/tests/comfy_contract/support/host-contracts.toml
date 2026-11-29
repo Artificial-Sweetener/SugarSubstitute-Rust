@@ -44,6 +44,7 @@ repair = "Use the stylesheet ID and selector from native-style-selectors.json to
 # Source ownership and repair evidence for the independent outcomes exercised in a real host.
 [[contract]]
 id = "host-authoring-menu"
+case_prefixes = ["Nodes 1.0", "Nodes 2.0"]
 test = "native graph context menu exposes Cube authoring"
 owners = ["frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts", "frontend/comfyui/ui.ts"]
 assumption = "A right click on an empty canvas position in either renderer shows the Create Empty SugarCube action inside Comfy's own context menu. Clicking the graph outside the menu dismisses it and restores graph interaction."
@@ -102,6 +103,7 @@ repair = "Inspect the prestartup log, folder_paths.base_path, models_dir and fol
 
 [[contract]]
 id = "editor-presentation"
+case_prefixes = ["native", "uxp"]
 test = "editor panel negotiates Plugin Mode"
 owners = ["frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts", "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts", "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts", "integrations/shared/PanelSession.ts"]
 assumption = "The real page negotiates the identified editor session before applying host-owned Plugin Mode, PhotoPro style and an 18-pixel native resize corner. Each browser peer receives an applied receipt."
@@ -144,6 +146,7 @@ repair = "Compare the queue receipt and history response in the trace. Inspect v
 
 [[contract]]
 id = "renderer-styles"
+case_prefixes = ["fluent", "spectrum", "photopro", "gimp"]
 appearance_states = ["native-card", "legacy-card"]
 test = "native node survives Nodes 2.0 to 1.0 and back with authored values"
 owners = ["frontend/comfyui/ui/core/ComfyRendererMode.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts", "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/DisplayLabels.ts"]
@@ -152,6 +155,7 @@ repair = "Compare all four labels before and after remount with the graphToPromp
 
 [[contract]]
 id = "native-image-inputs"
+case_prefixes = ["native image", "native mask"]
 test = "preview preserves the selected channel and dimensions after upload"
 owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py", "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py"]
 assumption = "Comfy resolves annotated input filenames and LoadImage or LoadImageMask returns native tensors with the expected axes and alpha convention."
@@ -364,3 +368,10 @@ test = "installed Vue functions mount, update and remove a working control"
 owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
 assumption = "The installed Vue module creates an interactive button, updates its label on the same DOM element, dispatches both clicks and removes the element on unmount."
 repair = "Check the discovered Vue chunk, the retained h and render function names in its module namespace, and the actual mounted button, event and disposal results."
+
+[[contract]]
+id = "native-node-definition-readers"
+test = "export and spatial analysis agree on legacy and current native image node schemas"
+owners = ["sugarcubes/comfy/node_schema.py", "sugarcubes/exporter/definition_snapshot.py", "sugarcubes/execution/spatial_probe_registry.py"]
+assumption = "Export preserves the installed ImageScale and ImageCrop IMAGE sockets and width definition with default 512 and maximum 16384. ImageScale permits zero, ImageCrop starts at one. Spatial analysis admits widths of at least one and treats only the native ImageScale as a fixed output frame."
+repair = "Compare the measured export and spatial records with the width definition in Comfy's /object_info for each class. For a changed modern definition inspect the bound GET_NODE_INFO_V1 implementation and Comfy's internal class marker. For legacy inputs inspect INPUT_TYPES, RETURN_TYPES and the typed spatial limits. The registered-reader fixtures preserve the distinct missing and malformed outcomes."

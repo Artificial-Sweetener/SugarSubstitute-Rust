@@ -39,6 +39,7 @@ from report import (
     observed_difference,
     publish,
     summarize,
+    verify_contract_cases,
 )
 from drill import inject_fault
 from releases import CORE, resolve
@@ -484,6 +485,25 @@ class FailureEvidence(unittest.TestCase):
                 ],
             )
 
+    def test_theme_drill_alters_the_mounted_native_node_in_the_upstream_frontend(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            index = root / "index.html"
+            index.write_text("<html><head></head><body>Comfy</body></html>")
+            broken, scenario, expected = inject_fault(root, "theme-role")
+            self.assertEqual(broken, "deliberate-theme-role")
+            self.assertIn("fluent native node", scenario)
+            self.assertIn("150ms", expected)
+            self.assertIn(
+                '.lg-node[data-node-id="1"]{--sc-motion-fast:471ms!important}',
+                index.read_text(),
+            )
+            self.assertTrue(
+                index.read_text().endswith("</head><body>Comfy</body></html>")
+            )
+
     def test_module_drill_removes_only_the_reviewed_export(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -838,6 +858,47 @@ class Qualification(unittest.TestCase):
             self.assertTrue(
                 any("cube_stack_preferences" in case for case in repair["fixtures"])
             )
+
+    def test_full_qualification_requires_each_named_case_in_each_browser(self) -> None:
+        contract = {
+            "id": "renderers",
+            "test": "card survives",
+            "case_prefixes": ["fluent", "gimp"],
+        }
+        outcomes = {}
+        for style in contract["case_prefixes"]:
+            for browser in ("chromium", "firefox"):
+                name = style + " card survives"
+                outcomes[name, browser] = Check(
+                    name, browser, "renderers.live.ts", 1, "", (), ()
+                )
+        verify_contract_cases([contract], outcomes)
+        with self.assertRaisesRegex(ValueError, "Unexpected real-host project"):
+            verify_contract_cases(
+                [contract],
+                {
+                    **outcomes,
+                    ("gimp card survives", "other"): outcomes[
+                        "gimp card survives", "firefox"
+                    ],
+                },
+            )
+        with self.assertRaisesRegex(ValueError, "Undeclared real-host cases"):
+            verify_contract_cases(
+                [contract],
+                {
+                    **outcomes,
+                    ("other card survives", "chromium"): outcomes[
+                        "gimp card survives", "chromium"
+                    ],
+                },
+            )
+        del outcomes["gimp card survives", "firefox"]
+        with self.assertRaisesRegex(ValueError, "gimp card survives .*firefox"):
+            verify_contract_cases([contract], outcomes)
+        del outcomes["gimp card survives", "chromium"]
+        with self.assertRaisesRegex(ValueError, "renderers gimp"):
+            verify_contract_cases([contract], outcomes)
 
     def test_theme_snapshot_alert_uses_the_portable_reference_and_provider_lines(
         self,

@@ -52,15 +52,21 @@ def inject_fault(frontend: Path, fault: str) -> tuple[str, str, tuple[str, ...]]
         raise ValueError(
             "Cannot apply the simulated upstream stylesheet to this frontend"
         )
+    outcome: tuple[str, str, tuple[str, ...]]
+    if fault == "theme-role":
+        rule = 'html[data-sc-visual-style="fluent"] .lg-node[data-node-id="1"]{--sc-motion-fast:471ms!important}'
+        outcome = (
+            "deliberate-theme-role",
+            "fluent native node survives",
+            ("--sc-motion-fast", "150ms", "471ms"),
+        )
+    else:
+        rule = "[data-sc-substitute-toolbar-line]{min-height:52px!important}"
+        outcome = ("deliberate-52px", "44px toolbar", ("44px", "52px"))
     index.write_text(
-        text.replace(
-            "</head>",
-            "<style>[data-sc-substitute-toolbar-line]{min-height:52px!important}</style></head>",
-            1,
-        ),
-        encoding="utf-8",
+        text.replace("</head>", f"<style>{rule}</style></head>", 1), encoding="utf-8"
     )
-    return "deliberate-52px", "44px toolbar", ("44px", "52px")
+    return outcome
 
 
 def main() -> int:
@@ -70,7 +76,7 @@ def main() -> int:
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--fault", choices=("toolbar", "module-export"), default="toolbar"
+        "--fault", choices=("toolbar", "module-export", "theme-role"), default="toolbar"
     )
     args = parser.parse_args()
     evidence = args.output.resolve()
@@ -125,7 +131,7 @@ def main() -> int:
                 raise RuntimeError(
                     f"Unexpected {name} exit {run.returncode}; inspect {target}"
                 )
-    if args.fault == "module-export":
+    if args.fault in {"module-export", "theme-role"}:
         subprocess.run(
             [
                 sys.executable,
@@ -164,6 +170,17 @@ def main() -> int:
             or "### Historical behavior and repair fixtures" in body
         ):
             raise RuntimeError("The missing export has no precise repair evidence")
+    if args.fault == "theme-role":
+        changes = json.loads(
+            (evidence / broken / "theme-role-changes.json").read_bytes()
+        )
+        role = next(row for row in changes if row["role"] == "--sc-motion-fast")
+        if (role["expected"], role["actual"]) != ("150ms", "471ms") or not any(
+            "/FluentThemeTokens.ts:" in site for site in role["providerLocations"]
+        ):
+            raise RuntimeError(
+                "The theme role has no measured values or Fluent provider location"
+            )
     print(f"Confirmed {args.fault} incident: {evidence / 'alert.md'}")
     return 0
 

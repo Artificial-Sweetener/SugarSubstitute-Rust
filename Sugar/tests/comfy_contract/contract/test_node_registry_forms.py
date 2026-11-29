@@ -25,8 +25,12 @@ import pytest
 
 from sugarcubes.backend.self_update.comfy_start import comfy_registered_nodes
 from sugarcubes.execution.spatial_probe_http import _registry
+from sugarcubes.execution.spatial_probe_registry import SpatialProbeRegistry
 from sugarcubes.exporter import definition_snapshot
 from sugarcubes.importer.runtime_definitions import RuntimeNodeDefinitions
+from sugarcubes.output_saving.infrastructure.comfy_node_capabilities import (
+    ComfySavingNodeCapabilities,
+)
 from sugarcubes.input_canvas.infrastructure.comfy_mask_loader import load_native_mask
 from sugarcubes.input_canvas.infrastructure.input_preview_settings import (
     InputPreviewSettings,
@@ -102,3 +106,164 @@ def test_export_registry_probes_presence_then_reads_the_live_mapping(
     assert definition is not None
     assert definition["display_name"] == "Local label"
     assert host.reads == 2
+
+
+def test_export_and_spatial_readers_preserve_their_schema_selection_and_lifetimes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Export probes a qualified class per request. Spatial analysis probes once per admitted name."""
+    reads: list[str] = []
+
+    class Internal:
+        pass
+
+    class Reader(type):
+        @property
+        def GET_NODE_INFO_V1(cls) -> object:
+            reads.append("read " + cls.__name__)
+
+            def definition() -> UserDict[str, object]:
+                reads.append("call " + cls.__name__)
+                return UserDict(
+                    {
+                        "input": {"required": {"pixels": ("IMAGE",)}},
+                        "output": ["IMAGE"],
+                        "output_node": True,
+                    }
+                )
+
+            return definition
+
+    class Native(Internal, metaclass=Reader):
+        pass
+
+    class External(metaclass=Reader):
+        RETURN_TYPES = ("MASK",)
+
+        @classmethod
+        def INPUT_TYPES(cls) -> dict[str, object]:
+            return {"required": {"mask": ("MASK",)}}
+
+    classes = {"Native": Native, "External": External}
+    host = SimpleNamespace(NODE_CLASS_MAPPINGS=classes)
+    monkeypatch.setattr(
+        definition_snapshot, "_load_comfy_runtime", lambda: (host, Internal)
+    )
+    native = definition_snapshot.resolve_definition_via_nodes("Native")
+    assert type(native) is dict and native["output"] == ["IMAGE"]
+    external = definition_snapshot.resolve_definition_via_nodes("External")
+    assert external is not None and external["output"] == ["MASK"]
+    assert reads == ["read Native", "call Native"]
+    registry = SpatialProbeRegistry(lambda: classes)
+    for name in classes:
+        contract = registry.contract(name)
+        assert registry.contract(name) is contract
+        assert registry.definition(name) == {
+            "input": {"required": {"pixels": ("IMAGE",)}}
+        }
+    assert reads == [
+        "read Native",
+        "call Native",
+        "read Native",
+        "call Native",
+        "read External",
+        "call External",
+    ]
+    definition_snapshot.resolve_definition_via_nodes("Native")
+    assert reads[-2:] == ["read Native", "call Native"]
+
+
+def test_native_schema_readers_preserve_missing_invalid_and_throwing_factories(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A malformed modern schema never silently becomes a successful legacy export."""
+    failure = RuntimeError("native schema failed")
+
+    class Internal:
+        GET_NODE_INFO_V1: object = None
+        RETURN_TYPES = ("IMAGE",)
+
+        @classmethod
+        def INPUT_TYPES(cls) -> dict[str, object]:
+            return {"required": {}}
+
+    def fail() -> object:
+        raise failure
+
+    classes = {"Native": Internal}
+    monkeypatch.setattr(
+        definition_snapshot,
+        "_load_comfy_runtime",
+        lambda: (SimpleNamespace(NODE_CLASS_MAPPINGS=classes), Internal),
+    )
+    assert definition_snapshot.resolve_definition_via_nodes("Native") is None
+    assert SpatialProbeRegistry(lambda: classes).definition("Native") == {
+        "input": {"required": {}}
+    }
+    monkeypatch.setattr(Internal, "GET_NODE_INFO_V1", staticmethod(lambda: 7))
+    assert definition_snapshot.resolve_definition_via_nodes("Native") is None
+    with pytest.raises(ValueError, match="Native has an invalid schema"):
+        SpatialProbeRegistry(lambda: classes).contract("Native")
+    monkeypatch.setattr(Internal, "GET_NODE_INFO_V1", staticmethod(fail))
+    with pytest.raises(RuntimeError) as exported:
+        definition_snapshot.resolve_definition_via_nodes("Native")
+    with pytest.raises(RuntimeError) as inspected:
+        SpatialProbeRegistry(lambda: classes).contract("Native")
+    assert exported.value is inspected.value is failure
+
+
+def test_native_mask_loader_checks_then_rereads_the_live_input_method(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A replacement descriptor after validation is called instead of the first value."""
+    reads: list[str] = []
+    failure = RuntimeError("new schema failed")
+
+    class Loader:
+        @property
+        def INPUT_TYPES(self) -> object:
+            reads.append("read")
+            if len(reads) == 1:
+                return lambda: reads.append("old method")
+
+            def replaced() -> object:
+                reads.append("new method")
+                raise failure
+
+            return replaced
+
+    monkeypatch.setitem(
+        sys.modules, "nodes", SimpleNamespace(NODE_CLASS_MAPPINGS={"Loader": Loader})
+    )
+    with pytest.raises(RuntimeError) as error:
+        load_native_mask("file.png", InputPreviewSettings("mask", "Loader", "mask", {}))
+    assert error.value is failure
+    assert reads == ["read", "read", "new method"]
+
+
+def test_legacy_schema_consumers_keep_their_own_output_defaults_and_boolean_rules(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Export accepts a truthy output flag. Spatial inspection and saver admission require True."""
+    field = {"required": {"image": ("IMAGE",)}}
+    node = SimpleNamespace(INPUT_TYPES=lambda: field, OUTPUT_NODE=1)
+    classes = {"Custom": node}
+    host = SimpleNamespace(NODE_CLASS_MAPPINGS=classes)
+    monkeypatch.setitem(sys.modules, "nodes", host)
+    monkeypatch.setattr(
+        definition_snapshot, "_load_comfy_runtime", lambda: (host, None)
+    )
+    exported = definition_snapshot.resolve_definition_via_nodes("Custom")
+    assert (
+        exported is not None
+        and exported["output"] == []
+        and exported["output_node"] is True
+    )
+    spatial = SpatialProbeRegistry(lambda: classes).contract("Custom")
+    assert spatial.outputs == () and spatial.output_node is False
+    saver = ComfySavingNodeCapabilities()
+    assert saver.qualified_class("Custom") is None
+    assert not saver.image_output_class("Custom")
+    node.OUTPUT_NODE = True
+    assert saver.image_output_class("Custom")
+    assert saver.qualified_class("Custom") is None

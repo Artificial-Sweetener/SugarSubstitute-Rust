@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from .observation import Touch
+from .python_schema import schema_observations
 from .python_server import (
     is_server_binding,
     prompt_server_names,
@@ -172,6 +173,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
         and isinstance(assignment.value, (ast.Tuple, ast.List))
         for element in assignment.value.elts
     }
+    result.extend(schema_observations(path, tree))
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.Call)

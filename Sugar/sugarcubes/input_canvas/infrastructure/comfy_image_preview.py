@@ -25,6 +25,7 @@ import numpy.typing as npt
 from PIL import Image
 from .comfy_media_path import validate_input_file
 from ...comfy.node_registry import preview_node_classes
+from ...comfy.node_schema import legacy_input_factory
 from .input_preview_settings import InputPreviewSettings
 
 
@@ -66,8 +67,8 @@ def native_image_preview(
     constructor: object = (
         mapping.get(settings.class_type) if mapping is not None else None
     )
-    schema_method: object = getattr(constructor, "INPUT_TYPES", None)
-    schema: object = schema_method() if callable(schema_method) else None
+    schema_method = legacy_input_factory(constructor)
+    schema: object = schema_method() if schema_method is not None else None
     definition: object = None
     if isinstance(schema, dict):
         for section in ("required", "optional"):

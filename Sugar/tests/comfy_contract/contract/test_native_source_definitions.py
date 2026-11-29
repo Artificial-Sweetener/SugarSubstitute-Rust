@@ -541,3 +541,44 @@ def test_readiness_diagnosis_traces_the_registered_get_route_and_each_consumer(
     assert trace()["GET /system_stats"]["sha256"] != first["sha256"]
     source.write_text(original.replace("@routes.get", "@routes.post"))
     assert "GET /system_stats" not in trace()
+
+
+def test_node_schema_factory_is_fingerprinted_at_each_upstream_implementation(
+    tmp_path: Path,
+) -> None:
+    """Locate the native marker and implementation and retain consumer identity when Comfy moves one."""
+    directory = tmp_path / "comfy_api"
+    directory.mkdir()
+    base = directory / "internal.py"
+    implementation = directory / "io.py"
+    base.write_text(
+        "class Internal:\n    def GET_NODE_INFO_V1(cls): raise RuntimeError\n"
+    )
+    implementation.write_text(
+        "class Node:\n    def GET_NODE_INFO_V1(cls): return {'output': ['IMAGE']}\n"
+    )
+    entries = {
+        "node_schema.py": ["host node schema GET_NODE_INFO_V1"],
+        "ui.ts": ["DOM probe button"],
+    }
+    signatures, facts = python_definitions(tmp_path, entries)
+    key = "comfy_api.io.Node.GET_NODE_INFO_V1"
+    marker = "comfy_api.internal.Internal.GET_NODE_INFO_V1"
+    assert signatures[key] == signatures[marker] == "cls"
+    assert (
+        facts[key]["sugarSources"]
+        == facts[marker]["sugarSources"]
+        == ["node_schema.py"]
+    )
+    assert (facts[key]["file"], facts[key]["line"]) == ("comfy_api/io.py", 2)
+    implementation.write_text(implementation.read_text().replace("IMAGE", "MASK"))
+    assert (
+        python_definitions(tmp_path, entries)[1][key]["sha256"] != facts[key]["sha256"]
+    )
+    implementation.rename(directory / "modern.py")
+    _, moved = python_definitions(tmp_path, entries)
+    assert (
+        key not in moved
+        and moved["comfy_api.modern.Node.GET_NODE_INFO_V1"]["file"]
+        == "comfy_api/modern.py"
+    )

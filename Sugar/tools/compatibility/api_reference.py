@@ -127,6 +127,8 @@ def api_status(entry: Touch) -> str:
             receiver, set()
         ) or member in _DOCUMENTED_METHODS.get(receiver, set()):
             return f"Documented frontend member name. Check the local operation and host behavior separately. {_FRONTEND_OBJECTS}"
+    if entry.kind == "node schema member":
+        return "Documented V1 node schema member. Inspect the surrounding consumer operation. https://docs.comfy.org/custom-nodes/backend/server_overview"
     if entry.kind == "host prototype member":
         return f"Native prototype dependency. Comfy deprecates replacing prototype methods. {_FRONTEND_OBJECTS}"
     if entry.kind == "host selector or token":

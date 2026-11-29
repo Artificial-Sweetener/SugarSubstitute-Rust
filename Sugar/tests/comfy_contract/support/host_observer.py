@@ -20,6 +20,7 @@ from __future__ import annotations
 import inspect
 import sys
 from collections import defaultdict
+from importlib import import_module
 from types import CodeType
 from typing import Any
 
@@ -155,6 +156,46 @@ def install() -> None:
         )
 
     server.routes.get("/sugar-test-host/facts")(read)
+
+    async def schema_consumers(request: web.Request) -> web.Response:
+        """Exercise both installed SugarCubes readers on fixed legacy and current Comfy image nodes."""
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
+        exporter = import_module(".exporter.definition_snapshot", package)
+        spatial = import_module(
+            ".execution.spatial_probe_registry", package
+        ).SpatialProbeRegistry(lambda: registry)
+        results = {}
+        for name in ("ImageScale", "ImageCrop"):
+            exported = exporter.resolve_definition_via_nodes(name)
+            contract = spatial.contract(name)
+            fields = exported["input"]["required"]
+            kind, options = fields["width"]
+            results[name] = {
+                "export": {
+                    "name": exported["name"],
+                    "outputs": exported["output"],
+                    "image": fields["image"][0],
+                    "width": [
+                        kind,
+                        {
+                            key: options.get(key)
+                            for key in ("default", "min", "max", "step")
+                        },
+                    ],
+                },
+                "spatial": {
+                    "image": contract.inputs.get("image"),
+                    "width": contract.inputs.get("width"),
+                    "outputs": contract.outputs,
+                    "bounds": contract.dimension_limits.get("width"),
+                    "fixedFrame": contract.fixed_image_frame,
+                    "outputNode": contract.output_node,
+                },
+            }
+        return web.json_response(results)
+
+    server.routes.get("/sugar-test-host/image-schema-consumers")(schema_consumers)
     execution = PackExecution()
 
     async def begin_coverage(request: web.Request) -> web.Response:

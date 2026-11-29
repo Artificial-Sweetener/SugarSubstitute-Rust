@@ -92,6 +92,12 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
             expected_images.add(f"{prefix}-{state}.png" if prefix else f"{state}.png")
     for browser in ("chromium", "firefox"):
         references = SUPPORT / "reference-images" / browser
+        styles = next(
+            c["case_prefixes"] for c in contracts if c["id"] == "renderer-styles"
+        )
+        assert {style + "-native-theme.json" for style in styles} == {
+            file.name for file in references.glob("*-native-theme.json")
+        }, browser
         assert expected_images == {
             image.name for image in references.glob("*.png")
         }, browser
@@ -1294,6 +1300,46 @@ def test_nested_graph_comparisons_follow_native_fields_through_aliases(
         (3, "ComfyApplication.graph"),
         (3, "ComfyCanvas.graph"),
         (8, "ComfyApplication.graph"),
+    }
+
+
+def test_injected_node_registry_schema_probes_are_visible_without_a_host_import() -> (
+    None
+):
+    """A node may implement the documented V1 API directly while feature probes keep an owner."""
+    rows = python_observations(
+        "feature.py",
+        """
+SINK = "OUTPUT_NODE"
+class Own:
+    RETURN_TYPES = ("IMAGE",)
+    @classmethod
+    def INPUT_TYPES(cls): return {}
+def read(node):
+    getattr(node, SINK, False)
+    node.INPUT_TYPES()
+    getattr(node, "GET_NODE_INFO_V1", None)
+    return getattr(node, "RETURN_TYPES", ())
+caption = "INPUT_TYPES"
+def shadow(node, SINK):
+    return getattr(node, SINK, False)
+def delayed(node):
+    from builtins import getattr as lookup
+    local = "GET_NODE_INFO_V1"
+    return lookup(node, local, None)
+
+""",
+    )
+    assert {
+        (r.line, r.kind, r.assumption)
+        for r in rows
+        if r.kind in {"host node schema", "node schema member"}
+    } == {
+        (8, "host node schema", "OUTPUT_NODE"),
+        (9, "node schema member", "INPUT_TYPES"),
+        (10, "host node schema", "GET_NODE_INFO_V1"),
+        (11, "host node schema", "RETURN_TYPES"),
+        (18, "host node schema", "GET_NODE_INFO_V1"),
     }
 
 
