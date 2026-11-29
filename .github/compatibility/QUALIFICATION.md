@@ -193,3 +193,7 @@ On 0.44.0, 0.45.0 and 0.46.0, both builds passed six of eight checks per host in
 ## Browser errors in the alert
 
 An installed replay of the Swatch scenario recorded zero SugarCubes browser errors on the pinned control. On ComfyUI 0.46.0 it recorded three errors in each browser. The Cube surface mount cited the same bounded-fetch failure in both. The report classified all six observations against the same scenario and browser on the control, attached their emitting assets, captured exception frames and included the expected editor behavior. A reporter fixture also introduces a SugarCubes error into an otherwise passing scenario. It opens the regression path, deduplicates repeated errors and clears the evidence on recovery. [Browser evidence](../../Sugar/tests/comfy_contract/support/BrowserDiagnostics.ts) · [Reporter qualification](test_report.py)
+
+## Console header and icon painting
+
+Both original and refactored builds decoded the Copy and Clear SVG masks at 16 × 16 in Chromium and Firefox. Both browsers matched the pinned console screenshot. On ComfyUI 0.45.0 the two builds produced pixel-identical 1400 × 32 headers in each browser after the masks had loaded. The expected header is 1416 × 32. Chromium counted 616 differing pixels against its reference and Firefox counted 612. [Console scenario](../../Sugar/tests/comfy_contract/integration/workspace.live.ts)

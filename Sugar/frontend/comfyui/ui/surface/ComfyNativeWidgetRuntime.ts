@@ -24,7 +24,7 @@ import {
   loadComfyVueRenderRuntime,
   NativeRendererCompatibilityError,
 } from './ComfyRuntimeModuleLoader.js';
-import type { ComfyVueRenderRuntime } from './ComfyRuntimeModuleLoader.js';
+import type { ComfyVueRenderRuntime } from './ComfyRuntimeFunctions.js';
 import type { UnknownRecord } from '../types/common.js';
 import { isRecord } from '../types/common.js';
 

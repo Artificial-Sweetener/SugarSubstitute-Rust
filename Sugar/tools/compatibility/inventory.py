@@ -348,6 +348,8 @@ def api_status(entry: Touch) -> str:
         "bundle discovery",
         "native component",
         "native component consumer",
+        "host runtime function",
+        "native function consumer",
     }:
         return "Private frontend bundle or renderer implementation"
     if entry.kind in {

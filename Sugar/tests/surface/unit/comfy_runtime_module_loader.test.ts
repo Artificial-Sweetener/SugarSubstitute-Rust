@@ -452,6 +452,79 @@ describe('Comfy runtime module discovery', () => {
     expect(() => runtime.requestSlotLayoutSync()).not.toThrow();
   });
 
+  test.each([
+    [
+      'component',
+      loadComfyVueRenderRuntime,
+      'Comfy Vue render capabilities changed; refusing a non-native fallback.',
+    ],
+    [
+      'node',
+      loadComfyVueRuntime,
+      'Comfy native renderer capabilities changed; refusing a non-native fallback.',
+    ],
+  ] satisfies Array<[string, typeof loadComfyVueRenderRuntime, string]>)(
+    'binds retained Vue function names and preserves the %s loader failure',
+    async (_name, load, expectedFailure) => {
+      document.head.replaceChildren();
+      const entry = document.createElement('script');
+      entry.type = 'module';
+      entry.src = 'http://127.0.0.1:8188/assets/index-primitives.js';
+      document.head.append(entry);
+      const fetcher = moduleFetcher(
+        new Map([
+          [entry.src, 'const deps=["./vendor-vue-core-x.js","./GraphView-x.js"];'],
+          ['http://127.0.0.1:8188/assets/vendor-vue-core-x.js', 'export const vue = true;'],
+          [
+            'http://127.0.0.1:8188/assets/GraphView-x.js',
+            'function extractVueNodeData(e){return e}const Native=defineComponent({__name:"LGraphNode",setup(){}});',
+          ],
+        ]),
+      );
+      const nativeRender = jest.fn<(...args: unknown[]) => unknown>().mockReturnValue('ignored');
+      const virtualNode = {};
+      const nativeH = jest.fn<(...args: unknown[]) => unknown>().mockReturnValue(virtualNode);
+      const nodeModule = {
+        x: function extractVueNodeData() {
+          return {};
+        },
+      };
+      const vue = {
+        a: function render(...args: unknown[]) {
+          return nativeRender(...args);
+        },
+        b: function h(...args: unknown[]) {
+          return nativeH(...args);
+        },
+        render: function decoy() {
+          throw new Error('selected export key instead of function name');
+        },
+      };
+      const runtime = await load(document, fetcher, async (url) =>
+        url.includes('vendor-vue') ? vue : nodeModule,
+      );
+      const target = document.createElement('div');
+      const component = {};
+      const props = {};
+      expect(runtime.h(component, props)).toBe(virtualNode);
+      expect(nativeH.mock.calls[0]?.[0]).toBe(component);
+      expect(nativeH.mock.calls[0]?.[1]).toBe(props);
+      expect(runtime.render(virtualNode, target)).toBeUndefined();
+      expect(nativeRender.mock.calls[0]?.[0]).toBe(virtualNode);
+      expect(nativeRender.mock.calls[0]?.[1]).toBe(target);
+      const failure = new Error('native render failed');
+      nativeRender.mockImplementation(() => {
+        throw failure;
+      });
+      expect(() => runtime.render(null, target)).toThrow(failure);
+      await expect(
+        load(document, fetcher, async (url) =>
+          url.includes('vendor-vue') ? { render: vue.render, b: vue.b } : nodeModule,
+        ),
+      ).rejects.toThrow(expectedFailure);
+    },
+  );
+
   test('loads the Vue render runtime without requiring node or Settings capabilities', async () => {
     document.head.replaceChildren();
     const entry = document.createElement('script');

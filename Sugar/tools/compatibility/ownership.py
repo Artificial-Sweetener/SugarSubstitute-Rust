@@ -64,6 +64,7 @@ def interaction_for_touch(
     kind = {
         "native CSS consumer": "CSS custom property",
         "native component consumer": "native component",
+        "native function consumer": "host runtime function",
     }.get(entry.kind, entry.kind)
     return interactions.get(f"{kind} {entry.assumption}")
 

@@ -18,6 +18,51 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
 
+test('installed Vue functions mount, update and remove a working control', async ({
+  loaded: page,
+}) => {
+  const outcome = await page.evaluate(async () => {
+    const path = '/extensions/SugarCubes/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+    const {
+      loadComfyVueRenderRuntime,
+    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js') =
+      await import(path);
+    const runtime = await loadComfyVueRenderRuntime(document);
+    const target = document.createElement('div');
+    let clicks = 0;
+    const render = (label: string) =>
+      runtime.render(
+        runtime.h('button', {
+          'aria-label': label,
+          onClick: () => clicks++,
+        }),
+        target,
+      );
+    let state;
+    try {
+      render('Before');
+      const button = target.querySelector('button');
+      const before = button?.getAttribute('aria-label');
+      button?.click();
+      render('After');
+      const updated = target.querySelector('button');
+      updated?.click();
+      const after = updated?.getAttribute('aria-label');
+      state = { before, after, sameElement: button === updated, clicks };
+    } finally {
+      runtime.render(null, target);
+    }
+    return { ...state, remainingElements: target.childElementCount };
+  });
+  expect(outcome).toEqual({
+    before: 'Before',
+    after: 'After',
+    sameElement: true,
+    clicks: 2,
+    remainingElements: 0,
+  });
+});
+
 test('projected cards can acquire the real native component and its matching Vue runtime', async ({
   loaded: page,
 }) => {

@@ -183,7 +183,7 @@ repair = "Follow the command to the active frame's dock and Comfy log subscripti
 [[contract]]
 id = "native-components"
 test = "projected cards can acquire the real native component"
-owners = ["frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
 repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the installed entry and observed module fetches. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
@@ -357,3 +357,10 @@ test = "opening a masonry Cube suspends root presentation and Back restores the 
 owners = ["frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts"]
 assumption = "The Open action on the Swatch card enters its native Cube graph, keeps the original root graph alive, hides masonry, names Compatibility as the current breadcrumb and exposes Back to parent graph. Back restores that same root object and its Swatch card."
 repair = "Trace the named card action to the native openSubgraph call, compare app.canvas.graph with the retained app.graph, and follow the parent button to Comfy's breadcrumb. Check the saved root masonry choice after the return."
+
+[[contract]]
+id = "native-vue-render"
+test = "installed Vue functions mount, update and remove a working control"
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
+assumption = "The installed Vue module creates an interactive button, updates its label on the same DOM element, dispatches both clicks and removes the element on unmount."
+repair = "Check the discovered Vue chunk, the retained h and render function names in its module namespace, and the actual mounted button, event and disposal results."

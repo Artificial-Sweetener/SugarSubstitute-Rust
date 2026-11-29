@@ -1145,6 +1145,47 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
     } == {(4, "setGraph"), (5, "setGraph"), (6, "setGraph"), (7, "setGraph")}
 
 
+def test_private_bundle_functions_require_their_owner_while_normal_vue_calls_remain_local(
+    tmp_path: Path,
+) -> None:
+    """Detect private function-name comparisons, aliases and minified namespace lookups."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "declare const local:{name:string}, fn:Function, vue:{h():void}, vueModule:object;\n"
+        "declare function findNamedFunction(module:object,name:string):void;\n"
+        "const alias='h' as const;\n"
+        "fn.name === alias;\n"
+        "findNamedFunction(vueModule, 'render');\n"
+        "const capability='requestSlotLayoutSyncForAllNodes';\n"
+        "const extractor='extractVueNodeData';\n"
+        "vue.h(); local.name === 'render'; findNamedFunction(local, 'h');\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["fixture.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host runtime function"
+    } == {
+        (4, "h"),
+        (5, "render"),
+        (6, "requestSlotLayoutSyncForAllNodes"),
+        (7, "extractVueNodeData"),
+    }
+
+
 def test_graph_container_aliases_keep_their_declaration_and_shadow_objects_stay_local(
     tmp_path: Path,
 ) -> None:

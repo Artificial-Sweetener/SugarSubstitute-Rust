@@ -43,6 +43,14 @@ def frontend_names(entry: str) -> set[str]:
         "host selected workflow activeWorkflow",
     }:
         return {entry.rsplit(" ", 1)[-1], "useWorkflowStore"}
+    if entry.startswith(("native function consumer ", "host runtime function ")):
+        symbol = entry.rsplit(" ", 1)[-1]
+        # Vue provides h and render. Comfy's sources define its own two private functions.
+        return (
+            {symbol}
+            if symbol in {"extractVueNodeData", "requestSlotLayoutSyncForAllNodes"}
+            else set()
+        )
     if entry.startswith("native component consumer "):
         return {entry.removeprefix("native component consumer ")}
     if entry.startswith("host prototype member "):
@@ -241,6 +249,8 @@ def frontend_consumers(
                                 "host node landmark ",
                                 "native component ",
                                 "bundle discovery ",
+                                "host runtime function ",
+                                "native function consumer ",
                                 "host selector or token ",
                                 "CSS custom property ",
                             )

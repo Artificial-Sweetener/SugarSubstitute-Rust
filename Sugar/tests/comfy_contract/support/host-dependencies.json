@@ -2633,17 +2633,27 @@
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM probe .lg-node[data-node-id]"
   ],
+  "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": [
+    "host runtime function extractVueNodeData",
+    "host runtime function h",
+    "host runtime function render",
+    "host runtime function requestSlotLayoutSyncForAllNodes",
+    "native function consumer extractVueNodeData",
+    "native function consumer h",
+    "native function consumer render",
+    "native function consumer requestSlotLayoutSyncForAllNodes"
+  ],
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": [
     "bundle discovery '[A-Za-z_$][\\\\w$]*'",
-    "bundle discovery 'extractVueNodeData'",
-    "bundle discovery 'requestSlotLayoutSyncForAllNodes'",
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
     "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'])\\.\\/([^\"'`]+)\\2/g",
     "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g",
     "native component consumer AutoComplete",
     "native component consumer LGraphNode",
-    "native component consumer Select"
+    "native component consumer Select",
+    "native function consumer extractVueNodeData",
+    "native function consumer requestSlotLayoutSyncForAllNodes"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": [
     "CSS custom property --sugarcube-boundary-position",

@@ -1077,6 +1077,7 @@
   "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts",
   "frontend/comfyui/ui/surface/ComfyRendererPresenceObserver.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts",

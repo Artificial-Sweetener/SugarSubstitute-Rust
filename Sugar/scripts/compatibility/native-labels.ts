@@ -20,6 +20,10 @@ import { resolve } from 'node:path';
 const labels = [
   { path: '/frontend/comfyui/ui/core/ComfyGraphContainer.ts', kind: 'native selector consumer' },
   { path: '/frontend/comfyui/ui/core/ComfyStyleProperties.ts', kind: 'native CSS consumer' },
+  {
+    path: '/frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts',
+    kind: 'native function consumer',
+  },
   { path: '/frontend/comfyui/ui/core/ComfyVueComponents.ts', kind: 'native component consumer' },
 ] as const;
 
@@ -90,4 +94,45 @@ export function componentLookup(
     (path.endsWith('/surface/ComfyRuntimeModuleLoader.ts') &&
       fn.name?.text === 'loadComfyPrimeVueComponent')
   );
+}
+
+/** Identify private bundle spellings and lookups by a callable's retained name. */
+export function retainedFunctionName(checker: ts.TypeChecker, node: ts.Node): string | undefined {
+  if (
+    ts.isStringLiteralLike(node) &&
+    ['extractVueNodeData', 'requestSlotLayoutSyncForAllNodes'].includes(node.text)
+  )
+    return node.text;
+  if (!ts.isIdentifier(node) && !ts.isStringLiteralLike(node)) return;
+  const parent = node.parent;
+  let isLookup = false;
+  if (ts.isPropertyAssignment(parent) && parent.initializer === node) {
+    isLookup = parent
+      .getSourceFile()
+      .fileName.replaceAll('\\\\', '/')
+      .endsWith('/surface/ComfyRuntimeFunctions.ts');
+  } else if (
+    ts.isCallExpression(parent) &&
+    parent.arguments[1] === node &&
+    ts.isIdentifier(parent.expression)
+  ) {
+    isLookup =
+      /^(?:findNamedFunction|resolveNamedFunction)$/.test(parent.expression.text) &&
+      /^(?:vueModule|nodeDataModule|slotLayoutModule)$/.test(parent.arguments[0]?.getText() ?? '');
+  } else if (
+    ts.isBinaryExpression(parent) &&
+    [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken].includes(
+      parent.operatorToken.kind,
+    )
+  ) {
+    const other = parent.left === node ? parent.right : parent.left;
+    if (ts.isPropertyAccessExpression(other) && other.name.text === 'name') {
+      const candidate = checker.getNonNullableType(checker.getTypeAtLocation(other.expression));
+      isLookup =
+        candidate.getCallSignatures().length > 0 || candidate.getSymbol()?.name === 'Function';
+    }
+  }
+  if (!isLookup) return;
+  const type = checker.getTypeAtLocation(node);
+  if (type.isStringLiteral() && (type.value === 'render' || type.value === 'h')) return type.value;
 }

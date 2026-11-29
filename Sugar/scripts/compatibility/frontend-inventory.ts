@@ -22,7 +22,7 @@ import { hostModuleBindings } from './host-module-bindings.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind, nativeWidgetStorageReads } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
-import { NativeLabels, componentLookup } from './native-labels.js';
+import { NativeLabels, componentLookup, retainedFunctionName } from './native-labels.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -412,6 +412,8 @@ for (const source of program.getSourceFiles()) {
     ) {
       record(node, 'bundle discovery', node.initializer.getText(source));
     }
+    const functionName = retainedFunctionName(checker, node);
+    if (functionName) record(node, 'host runtime function', functionName);
     if (ts.isPropertyAssignment(node) && /^Widget[A-Z]/.test(node.name.getText(source)))
       record(node, 'native component', node.name.getText(source));
     if (ts.isStringLiteralLike(node) || ts.isRegularExpressionLiteral(node)) {

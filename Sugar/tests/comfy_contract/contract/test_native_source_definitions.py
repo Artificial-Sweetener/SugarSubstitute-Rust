@@ -49,6 +49,30 @@ def test_native_source_trace_includes_embedded_scripts_styles_and_markup() -> No
     assert anchors == {"registerExtension", "--comfy-menu-bg"}
 
 
+def test_private_renderer_exports_retain_upstream_source_and_delegating_callers() -> (
+    None
+):
+    consumers, anchors = frontend_consumers(
+        {
+            "capabilities.ts": [
+                "host runtime function extractVueNodeData",
+                "host runtime function requestSlotLayoutSyncForAllNodes",
+                "host runtime function render",
+                "host runtime function h",
+            ],
+            "loader.ts": [
+                "native function consumer extractVueNodeData",
+                "native function consumer requestSlotLayoutSyncForAllNodes",
+            ],
+        }
+    )
+    assert consumers == {
+        name: {"capabilities.ts", "loader.ts"}
+        for name in ("extractVueNodeData", "requestSlotLayoutSyncForAllNodes")
+    }
+    assert anchors == set(consumers)
+
+
 def test_workflow_readers_keep_the_store_implementation_and_its_selected_document_traceable() -> (
     None
 ):

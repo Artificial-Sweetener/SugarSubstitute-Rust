@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's Settings selects in SugarCubes-owned metadata surfaces. */
 
+import type { ComfyVueRenderRuntime } from '../surface/ComfyRuntimeFunctions.js';
 import { vueMountById } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -23,7 +24,6 @@ import {
   loadComfySettingsAutoCompleteComponent,
   loadComfySettingsSelectComponent,
   loadComfyVueRenderRuntime,
-  type ComfyVueRenderRuntime,
 } from '../surface/ComfyRuntimeModuleLoader.js';
 import { findComfyVueAppContext } from '../surface/ComfyVueTree.js';
 
