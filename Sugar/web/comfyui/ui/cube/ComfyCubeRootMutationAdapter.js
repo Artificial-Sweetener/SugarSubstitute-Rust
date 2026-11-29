@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
 import { requireGraphLinkReader } from '../graph/GraphQuery.js';
+import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { requireLiveGraphMethod } from '../graph/ComfyGraphMethod.js';
 /** Centralize validated root insertion, removal, node lookup, and link lookup. */
 export class ComfyCubeRootMutationAdapter {
@@ -24,8 +25,9 @@ export class ComfyCubeRootMutationAdapter {
     #getLink;
     /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
     constructor(graph) {
-        this.#add = requireLiveGraphMethod(graph, 'add');
-        this.#remove = requireLiveGraphMethod(graph, 'remove');
+        const topology = bindNativeGraphTopology(graph);
+        this.#add = topology.add;
+        this.#remove = topology.remove;
         this.#getNodeById = requireLiveGraphMethod(graph, 'getNodeById');
         this.#getLink = requireGraphLinkReader(graph);
     }

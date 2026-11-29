@@ -181,9 +181,6 @@
     "DOM probe .p-tooltip-arrow",
     "host selector or token .p-tooltip-arrow"
   ],
-  "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts": [
-    "host member graph.remove"
-  ],
   "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": [
     "dynamic member displayType"
   ],
@@ -640,11 +637,7 @@
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": [
     "host adapter member canvas.selectedItems",
     "host adapter member canvas.updateSelectedItems",
-    "host adapter member graph.add",
-    "host member options.canvas.graph",
-    "host member this.#graph.add",
-    "host member this.#graph?.add",
-    "typed host member ComfyGraph.add"
+    "host member options.canvas.graph"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": [
     "host member slot?.type",
@@ -1138,10 +1131,13 @@
     "host member graph.setDirtyCanvas"
   ],
   "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
+    "host graph topology method add",
+    "host graph topology method remove",
     "host graph topology probe add",
     "host graph topology probe remove",
     "host member graph.add",
-    "host member graph.remove"
+    "host member graph.remove",
+    "host member graph?.add"
   ],
   "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": [
     "host link endpoint origin",
@@ -1338,17 +1334,9 @@
     "typed host member ComfyGroup.properties",
     "typed host member ComfyGroup.title"
   ],
-  "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": [
-    "host member graph.add",
-    "typed host member ComfyGraph.add"
-  ],
   "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": [
     "host member group.title",
     "typed host member ComfyGroup.title"
-  ],
-  "frontend/comfyui/ui/graph/InstanceManager.ts": [
-    "host member graph.remove",
-    "typed host member ComfyGraph.remove"
   ],
   "frontend/comfyui/ui/graph/Markers.ts": [
     "host member widget.callback",
@@ -2344,17 +2332,12 @@
     "host member app?.canvas",
     "host member app?.canvas?.ds",
     "host member app?.graph",
-    "host member graph.add",
     "host member graph.extra",
-    "host member graph.remove",
-    "host member graph?.add",
     "host member this.application()?.graph",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
     "typed host member ComfyCanvas.ds",
-    "typed host member ComfyGraph.add",
-    "typed host member ComfyGraph.extra",
-    "typed host member ComfyGraph.remove"
+    "typed host member ComfyGraph.extra"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": [
     "DOM lookup \".lg-node\"",
@@ -3333,6 +3316,10 @@
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [
+    "host graph observation slot add",
+    "host graph observation slot clear",
+    "host graph observation slot onAfterChange",
+    "host graph observation slot remove",
     "host member graph.onAfterChange",
     "host member graph[method]"
   ],
@@ -4882,7 +4869,6 @@
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": [
     "dynamic member LiteGraph",
     "host member canvas.visible_area",
-    "host member graph.add",
     "host member litegraph.createNode",
     "host member this.app.canvas",
     "host member this.app.graph",
@@ -5483,27 +5469,26 @@
     "product CSS custom property --sc-gimp-widget"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasDocuments.ts": [
-    "host member app.activeDocument"
+    "editor application member photoshop.app.activeDocument"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasGeometry.ts": [
-    "host member app.activeDocument"
+    "editor application member photoshop.app.activeDocument"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasIdentity.ts": [
-    "host member app.documents",
-    "host member app.documents.find"
+    "editor application member photoshop.app.documents",
+    "editor application member photoshop.app.documents.find"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasMasks.ts": [
-    "host member app.activeDocument",
-    "host member app.activeDocument?.activeHistoryState",
-    "host member app.activeDocument?.activeHistoryState.id",
-    "host member app.activeDocument?.id",
-    "host member app.activeDocument?.quickMaskMode"
+    "editor application member photoshop.app.activeDocument",
+    "editor application member photoshop.app.activeDocument.activeHistoryState",
+    "editor application member photoshop.app.activeDocument.activeHistoryState.id",
+    "editor application member photoshop.app.activeDocument.id",
+    "editor application member photoshop.app.activeDocument.quickMaskMode"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasSources.ts": [
-    "host member app.activeDocument",
-    "host member app.activeDocument.id",
-    "host member app.activeDocument?.id",
-    "host member app.activeDocument?.quickMaskMode"
+    "editor application member photoshop.app.activeDocument",
+    "editor application member photoshop.app.activeDocument.id",
+    "editor application member photoshop.app.activeDocument.quickMaskMode"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopPanel.ts": [
     "DOM lookup id",

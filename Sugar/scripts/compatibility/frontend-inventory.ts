@@ -18,10 +18,15 @@ import { literalStyleProperties, themeRoleProperties } from './presentation-prop
 import ts from 'typescript';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
 import { editorGraphComparison } from './editor-graph-identity.js';
+import { photoshopAppPath } from './editor-app.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import { hostModuleBindings, staticHostModule } from './host-module-bindings.js';
-import { nativeGraphTopologyChecks } from './graph-topology-check.js';
+import {
+  nativeGraphTopologyChecks,
+  nativeGraphObservationSlots,
+  nativeGraphMutationMember,
+} from './graph-topology-check.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind, nativeWidgetStorageReads } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
@@ -79,49 +84,6 @@ for (const source of program.getSourceFiles()) {
     }
   }
 }
-/** Resolve the declaration supplying a selector through imports and local const aliases. */
-function selectorDeclaration(
-  argument: ts.Expression,
-  seen = new Set<ts.Symbol>(),
-): ts.VariableDeclaration | ts.PropertyAssignment | undefined {
-  if (ts.isPropertyAccessExpression(argument) || ts.isElementAccessExpression(argument)) {
-    const key = ts.isPropertyAccessExpression(argument)
-      ? argument.name.text
-      : checker.getTypeAtLocation(argument.argumentExpression);
-    const name = typeof key === 'string' ? key : key.isStringLiteral() ? key.value : undefined;
-    const member = name && labels.member(checker, argument.expression, name);
-    if (member && member.kind === 'native selector consumer') return member.declaration;
-  }
-  if (!ts.isIdentifier(argument) && !ts.isPropertyAccessExpression(argument)) return;
-  let symbol = checker.getSymbolAtLocation(ts.isIdentifier(argument) ? argument : argument.name);
-  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-  if (!symbol || seen.has(symbol)) return;
-  seen.add(symbol);
-  const declaration = symbol.valueDeclaration;
-  if (
-    declaration &&
-    ts.isBindingElement(declaration) &&
-    ts.isObjectBindingPattern(declaration.parent)
-  ) {
-    const key = declaration.propertyName ?? declaration.name;
-    if (ts.isIdentifier(key) || ts.isStringLiteral(key)) {
-      const member = labels.member(checker, declaration.parent, key.text);
-      if (member?.kind === 'native selector consumer') return member.declaration;
-    }
-  }
-  if (
-    !declaration ||
-    !ts.isVariableDeclaration(declaration) ||
-    !ts.isVariableDeclarationList(declaration.parent) ||
-    !(declaration.parent.flags & ts.NodeFlags.Const) ||
-    !declaration.initializer
-  )
-    return;
-  const initializer = declaration.initializer;
-  if (ts.isStringLiteralLike(initializer) || ts.isTemplateExpression(initializer))
-    return declaration;
-  return selectorDeclaration(initializer, seen);
-}
 
 const results: Touch[] = [];
 const hostMember =
@@ -172,7 +134,10 @@ for (const source of program.getSourceFiles()) {
       for (const owner of prototypes.owners(receiver))
         record(node, 'host prototype member', owner + '.' + key);
     if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
-    const kind = receiver && nativeMemberKind(checker, receiver, key);
+    const kind =
+      receiver &&
+      (nativeGraphMutationMember(checker, receiver, key) ??
+        nativeMemberKind(checker, receiver, key));
     if (kind) record(node, kind, key);
     const label = receiver && labels.member(checker, receiver, key);
     if (label?.kind === 'native selector consumer') {
@@ -191,6 +156,17 @@ for (const source of program.getSourceFiles()) {
     const type = checker.getTypeAtLocation(key);
     if (type.isStringLiteral()) return recordMember(key, type.value, receiver);
     const candidates = type.isUnion() ? type.types : [type];
+    const access = key.parent;
+    const invokesMember =
+      ts.isElementAccessExpression(access) &&
+      ts.isCallExpression(access.parent) &&
+      access.parent.expression === access;
+    if (receiver && !invokesMember && nativeGraphObservationSlots(checker, receiver, candidates)) {
+      for (const slot of candidates) {
+        if (slot.isStringLiteral()) record(key, 'host graph observation slot', slot.value);
+      }
+      return;
+    }
     for (const candidate of candidates) {
       if (candidate.isStringLiteral()) recordMember(key, candidate.value, receiver);
     }
@@ -295,7 +271,9 @@ for (const source of program.getSourceFiles()) {
         hostTypes.test(symbol) ||
         ((namedHostReceiver || namedHostChain) && !isLocalVueAppMember(checker, node))
       ) {
-        record(node, 'host member', node.getText(source), origin);
+        const editor = photoshopAppPath(checker, node);
+        if (editor) record(node, 'editor application member', editor);
+        else record(node, 'host member', node.getText(source), origin);
       }
     }
     if (
@@ -381,7 +359,7 @@ for (const source of program.getSourceFiles()) {
         for (const value of values) {
           if (ts.isStringLiteralLike(value)) record(value, 'native component', value.text);
           else {
-            const origin = selectorDeclaration(value);
+            const origin = labels.selectorDeclaration(checker, value);
             if (origin?.initializer && ts.isStringLiteralLike(origin.initializer))
               record(origin.initializer, 'native component', origin.initializer.text);
           }
@@ -436,7 +414,9 @@ for (const source of program.getSourceFiles()) {
           method === 'getElementById' &&
           type.isStringLiteral() &&
           /^(?:sugarcubes-|sc-)/.test(type.value);
-        const declaration = type.isStringLiteral() ? selectorDeclaration(argument) : undefined;
+        const declaration = type.isStringLiteral()
+          ? labels.selectorDeclaration(checker, argument)
+          : undefined;
         const selector =
           (ts.isIdentifier(argument) || declaration) && type.isStringLiteral()
             ? JSON.stringify(type.value)

@@ -81,6 +81,51 @@ export class NativeLabels {
       names.add(text);
     return names;
   }
+
+  /** Resolve the declaration supplying a selector through imports and local const aliases. */
+  selectorDeclaration(
+    checker: ts.TypeChecker,
+    argument: ts.Expression,
+    seen = new Set<ts.Symbol>(),
+  ): ts.VariableDeclaration | ts.PropertyAssignment | undefined {
+    if (ts.isPropertyAccessExpression(argument) || ts.isElementAccessExpression(argument)) {
+      const key = ts.isPropertyAccessExpression(argument)
+        ? argument.name.text
+        : checker.getTypeAtLocation(argument.argumentExpression);
+      const name = typeof key === 'string' ? key : key.isStringLiteral() ? key.value : undefined;
+      const member = name && this.member(checker, argument.expression, name);
+      if (member && member.kind === 'native selector consumer') return member.declaration;
+    }
+    if (!ts.isIdentifier(argument) && !ts.isPropertyAccessExpression(argument)) return;
+    let symbol = checker.getSymbolAtLocation(ts.isIdentifier(argument) ? argument : argument.name);
+    if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    if (!symbol || seen.has(symbol)) return;
+    seen.add(symbol);
+    const declaration = symbol.valueDeclaration;
+    if (
+      declaration &&
+      ts.isBindingElement(declaration) &&
+      ts.isObjectBindingPattern(declaration.parent)
+    ) {
+      const key = declaration.propertyName ?? declaration.name;
+      if (ts.isIdentifier(key) || ts.isStringLiteral(key)) {
+        const member = this.member(checker, declaration.parent, key.text);
+        if (member?.kind === 'native selector consumer') return member.declaration;
+      }
+    }
+    if (
+      !declaration ||
+      !ts.isVariableDeclaration(declaration) ||
+      !ts.isVariableDeclarationList(declaration.parent) ||
+      !(declaration.parent.flags & ts.NodeFlags.Const) ||
+      !declaration.initializer
+    )
+      return;
+    const initializer = declaration.initializer;
+    if (ts.isStringLiteralLike(initializer) || ts.isTemplateExpression(initializer))
+      return declaration;
+    return this.selectorDeclaration(checker, initializer, seen);
+  }
 }
 
 /** A literal used as a Vue-tree or PrimeVue lookup always identifies a native component. */

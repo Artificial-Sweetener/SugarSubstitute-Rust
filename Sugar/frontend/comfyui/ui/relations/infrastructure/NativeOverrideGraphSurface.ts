@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
 import {
+  exposesNativeGraphPlacement,
+  insertNativeGraphItem,
+  optionallyRemoveNativeGraphItem,
+} from '../../graph/ComfyGraphTopology.js';
+import {
   captureOverrideGraphSerialize,
   type CapturedGraphHook,
 } from '../../graph/ComfyGraphPersistence.js';
@@ -63,7 +68,7 @@ export class NativeOverrideGraphSurface {
   attach(root: HTMLElement): boolean {
     const app = this.application();
     const graph = app?.graph;
-    if (!graph?.add || !graph.remove) {
+    if (!exposesNativeGraphPlacement(graph)) {
       this.detach();
       return false;
     }
@@ -94,7 +99,7 @@ export class NativeOverrideGraphSurface {
     relocateControl(root, content);
     root.dataset.scOverridesGraph = '';
     root.style.maxWidth = '100%';
-    graph.add(node);
+    insertNativeGraphItem(graph, node);
     const Observer = this.document.defaultView?.ResizeObserver;
     if (Observer) {
       this.#observer = new Observer(() => this.#resize());
@@ -128,7 +133,7 @@ export class NativeOverrideGraphSurface {
       graph.extra = writeOverrideGraphLayout(graph.extra, captureOverrideGraphLayout(node));
       this.#root?.removeAttribute('data-sc-overrides-graph');
       if (this.#root?.parentElement === this.#content) this.#root.remove();
-      if (nativeGraphNodes(graph)?.includes(node)) graph.remove?.(node);
+      if (nativeGraphNodes(graph)?.includes(node)) optionallyRemoveNativeGraphItem(graph, node);
       this.#removeStaleNodes(graph, null);
       this.#serializeBinding?.restoreIfCurrent(this.#serialize);
     }
@@ -167,7 +172,8 @@ export class NativeOverrideGraphSurface {
   /** Repair restored or pasted presentation copies while preserving the authoritative live card. */
   #removeStaleNodes(graph: ComfyGraph, live: OverrideGraphNode | null): void {
     for (const node of [...(nativeGraphNodes(graph) ?? [])])
-      if (node !== live && isNativeOverrideGraphNode(node)) graph.remove?.(node);
+      if (node !== live && isNativeOverrideGraphNode(node))
+        optionallyRemoveNativeGraphItem(graph, node);
   }
 
   /** Size the native DOM widget from unscaled content dimensions without following graph zoom. */

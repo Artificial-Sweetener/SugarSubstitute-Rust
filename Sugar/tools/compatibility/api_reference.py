@@ -94,6 +94,8 @@ _DOCUMENTED_METHODS = {
 
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
+    if entry.kind == "editor application member":
+        return "The application receiver originates in the Photoshop module. Exercise this field through the editor integration."
     if entry.kind == "host server message sender" and entry.assumption == "send_sync":
         return "Documented server message API. Check the event payload, delivery thread and subscription lifetime at the consuming feature. https://docs.comfy.org/development/comfyui-server/comms_messages"
     if documented_read(entry):

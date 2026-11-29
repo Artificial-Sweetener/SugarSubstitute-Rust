@@ -96,9 +96,7 @@
   },
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": {
     "host adapter member canvas.selectedItems": 7,
-    "host adapter member canvas.updateSelectedItems": 1,
-    "host adapter member graph.add": 2,
-    "typed host member ComfyGraph.add": 2
+    "host adapter member canvas.updateSelectedItems": 1
   },
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": {
     "typed host member ComfyOutput.type": 1
@@ -331,14 +329,8 @@
     "typed host member ComfyGroup.properties": 9,
     "typed host member ComfyGroup.title": 6
   },
-  "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": {
-    "typed host member ComfyGraph.add": 1
-  },
   "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": {
     "typed host member ComfyGroup.title": 2
-  },
-  "frontend/comfyui/ui/graph/InstanceManager.ts": {
-    "typed host member ComfyGraph.remove": 1
   },
   "frontend/comfyui/ui/graph/Markers.ts": {
     "typed host member ComfyWidget.callback": 2,
@@ -619,9 +611,7 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": {
     "typed host member ComfyApplication.canvas": 1,
     "typed host member ComfyCanvas.ds": 1,
-    "typed host member ComfyGraph.add": 2,
-    "typed host member ComfyGraph.extra": 3,
-    "typed host member ComfyGraph.remove": 3
+    "typed host member ComfyGraph.extra": 2
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
     "host selector or token .lg-node-header": 1,

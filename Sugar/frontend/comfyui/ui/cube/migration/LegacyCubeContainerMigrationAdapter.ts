@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
 
+import { insertNativeGraphItem } from '../../graph/ComfyGraphTopology.js';
 import {
   captureCubeGraphConfigure,
   captureCubeGraphSerialize,
@@ -169,7 +170,7 @@ export class LegacyCubeContainerMigrationAdapter {
           surface: snapshot.surface,
         };
         const node = this.#factory.create(configuration);
-        this.#graph.add(node);
+        insertNativeGraphItem(this.#graph, node);
         migrated.set(snapshot.id, node);
       } catch (error: unknown) {
         this.#logger.error(`SugarCubes failed to migrate legacy Cube '${snapshot.id}'.`, {

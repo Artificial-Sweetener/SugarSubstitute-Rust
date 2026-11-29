@@ -1250,6 +1250,44 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
     }
 
 
+def test_imported_photoshop_app_keeps_editor_and_comfy_assumptions_distinct(
+    tmp_path: Path,
+) -> None:
+    """The receiver's binding determines which application owns an ambiguous app access."""
+    (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
+    (tmp_path / "editor.ts").write_text(
+        "import {app as native} from 'photoshop'; import * as adobe from 'photoshop';\n"
+        "const app = native; app.activeDocument.id;\n"
+        "function editor() { const app = adobe.app; app.activeDocument; }\n"
+        "function shadow(app: any) { app.activeDocument; app.graph; }\n"
+        "function uncertain() { let app = native; app = other; app.activeDocument; }\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["editor.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "editor application member"
+    } == {
+        (2, "photoshop.app.activeDocument"),
+        (2, "photoshop.app.activeDocument.id"),
+        (3, "photoshop.app.activeDocument"),
+    }
+    assert {
+        (row["line"], row["assumption"]) for row in rows if row["kind"] == "host member"
+    } == {(4, "app.activeDocument"), (4, "app.graph"), (5, "app.activeDocument")}
+
+
 def test_local_vue_mounts_keep_real_comfy_and_unknown_app_members_visible(
     tmp_path: Path,
 ) -> None:
@@ -1630,6 +1668,14 @@ typeof unrelated.add === 'function' && typeof unrelated.remove === 'function';
 function accepts(value:Record<string,unknown>):value is ObservableNativeSubgraph {
  return !!value && typeof value.add === 'function' && typeof value.remove === 'function';
 }
+const { add: insert } = alias; insert?.();
+Reflect.get(graph, 'remove');
+unrelated.add();
+declare const observed: ObservableNativeSubgraph & { clear():void };
+declare const slot: 'add' | 'remove' | 'clear';
+const previous = observed[slot];
+observed[slot]?.();
+declare const narrowed: Required<Pick<ComfyGraph, "add">>; narrowed.add();
 """
     )
     rows = json.loads(
@@ -1647,6 +1693,14 @@ function accepts(value:Record<string,unknown>):value is ObservableNativeSubgraph
     assert {
         row["line"] for row in rows if row["kind"] == "host graph topology probe"
     } == {4, 5, 8}
+    assert {
+        row["line"] for row in rows if row["kind"] == "host graph topology method"
+    } == {4, 5, 8, 10, 11, 16, 17}
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host graph observation slot"
+    } == {(15, member) for member in ("add", "remove", "clear")}
 
 
 def test_native_graph_history_is_exclusive_across_direct_aliased_and_reflected_calls(
@@ -2096,6 +2150,12 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
         Touch("backend.py", 3, "host member", "settings"),
         Touch("native.rs", 19, "native wire route", "/system_stats"),
         Touch("backend.py", 6, "dynamic attribute", "settings"),
+        Touch(
+            "browser.ts",
+            21,
+            "editor application member",
+            "photoshop.app.activeDocument",
+        ),
     ]
     incident = OwnedInteraction("Probe", "native.rs", "Read server readiness", ())
     output = tmp_path / "review.json"
@@ -2106,9 +2166,11 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
     assert report["authored_sources"] == 4
     assert report["sources_with_observations"] == 3
     assert report["sources_without_observations"] == ["theme.css"]
-    assert report["observations"] == 5
+    assert report["observations"] == 6
+    assert report["external_editor_application_observations"] == 1
+    assert report["remaining_observations_for_review"] == 4
     assert report["assigned_interactions"] == 1
-    assert report["unassigned_expressions"] == 2
+    assert report["unassigned_expressions"] == 3
     assert report["unassigned_expressions_in_multiple_sources"] == 1
     assert report["review"][0] == {
         "kind": "host member",

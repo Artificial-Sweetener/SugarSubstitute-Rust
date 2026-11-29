@@ -104,6 +104,7 @@ def write_scope_review(
     assigned = 0
     delegated = 0
     documented = 0
+    editor = 0
     erased = 0
     direct_reads = 0
     product_properties = 0
@@ -125,6 +126,8 @@ def write_scope_review(
                 product_properties += 1
             if documented_read(entry):
                 direct_reads += 1
+            if entry.kind == "editor application member":
+                editor += 1
             if entry.kind == "frontend type import":
                 erased += 1
             if public := documented_import(entry):
@@ -145,6 +148,7 @@ def write_scope_review(
         "observations_without_owner": len(entries) - assigned,
         "delegated_observations": delegated,
         "direct_documented_import_observations": documented,
+        "external_editor_application_observations": editor,
         "erased_type_import_observations": erased,
         "direct_documented_read_observations": direct_reads,
         "product_css_observations": product_properties,
@@ -153,6 +157,7 @@ def write_scope_review(
         - documented
         - erased
         - direct_reads
+        - editor
         - product_properties,
         "documented_import_sites": {
             binding: {path: sorted(lines) for path, lines in sorted(sites.items())}

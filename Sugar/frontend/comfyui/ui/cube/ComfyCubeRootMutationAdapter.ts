@@ -16,6 +16,7 @@
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
 
 import { requireGraphLinkReader } from '../graph/GraphQuery.js';
+import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { requireLiveGraphMethod } from '../graph/ComfyGraphMethod.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyLink, GraphId } from '../types/graph.js';
@@ -30,8 +31,9 @@ export class ComfyCubeRootMutationAdapter {
 
   /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
   constructor(graph: UnknownRecord) {
-    this.#add = requireLiveGraphMethod(graph, 'add');
-    this.#remove = requireLiveGraphMethod(graph, 'remove');
+    const topology = bindNativeGraphTopology(graph);
+    this.#add = topology.add;
+    this.#remove = topology.remove;
     this.#getNodeById = requireLiveGraphMethod(graph, 'getNodeById');
     this.#getLink = requireGraphLinkReader(graph);
   }

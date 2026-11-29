@@ -19,6 +19,10 @@ import { nativeGraphHistoryReceiver } from './graph-history-receiver.js';
 
 const nativeGraphs = new Set([
   'NativeTopologyMethods',
+  'InsertableGraph',
+  'RemovableGraph',
+  'MutableCubeGraph',
+  'LegacyCubeContainerMigrationGraph',
   'ObservableNativeSubgraph',
   'NativeCubeSubgraph',
   'ComfyGraph',
@@ -47,10 +51,22 @@ function callableField(node: ts.Expression, equality: ts.SyntaxKind): MethodChec
     return { field: access.argumentExpression.text, receiver: access.expression, access };
 }
 
-function graphReceiver(checker: ts.TypeChecker, receiver: ts.Expression): boolean {
+/** Recognize the native graph across structural narrowing and Sugar's typed host contracts. */
+function nativeGraphTopologyReceiver(checker: ts.TypeChecker, receiver: ts.Node): boolean {
   const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
   if (
-    nativeGraphs.has(type.getSymbol()?.name ?? '') ||
+    (type.isUnionOrIntersection() ? type.types : [type]).some((part) =>
+      nativeGraphs.has(part.getSymbol()?.name ?? ''),
+    ) ||
+    nativeGraphs.has(checker.getBaseConstraintOfType(type)?.getSymbol()?.name ?? '') ||
+    ['add', 'remove'].some((field) =>
+      type
+        .getProperty(field)
+        ?.declarations?.some(
+          (decl) =>
+            ts.isInterfaceDeclaration(decl.parent) && nativeGraphs.has(decl.parent.name.text),
+        ),
+    ) ||
     nativeGraphHistoryReceiver(checker, receiver)
   )
     return true;
@@ -92,7 +108,38 @@ export function nativeGraphTopologyChecks(
     first.field !== second.field &&
     [first.field, second.field].every((field) => field === 'add' || field === 'remove') &&
     first.receiver.getText() === second.receiver.getText() &&
-    graphReceiver(checker, first.receiver)
+    nativeGraphTopologyReceiver(checker, first.receiver)
     ? [first, second]
     : [];
+}
+
+/** Classify direct mutation members independently of wrapped hook slots and Sugar's domain graph ports. */
+export function nativeGraphMutationMember(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  key: string,
+): string | null {
+  return (key === 'add' || key === 'remove') && nativeGraphTopologyReceiver(checker, receiver)
+    ? 'host graph topology method'
+    : null;
+}
+
+/** A finite set of graph hook slots is read and replaced together by the change observer. */
+export function nativeGraphObservationSlots(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  keys: readonly ts.Type[],
+): boolean {
+  if (
+    keys.length < 2 ||
+    !keys.every(
+      (key) =>
+        key.isStringLiteral() && ['onAfterChange', 'add', 'remove', 'clear'].includes(key.value),
+    )
+  )
+    return false;
+  return (
+    keys.some((key) => key.isStringLiteral() && key.value === 'clear') &&
+    nativeGraphTopologyReceiver(checker, receiver)
+  );
 }

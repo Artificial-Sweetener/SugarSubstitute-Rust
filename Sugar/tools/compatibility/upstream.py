@@ -123,6 +123,8 @@ def frontend_names(entry: str) -> set[str]:
             "host graph redraw ",
             "host graph history ",
             "host graph topology probe ",
+            "host graph topology method ",
+            "host graph observation slot ",
             "host editor canvas ",
             "host canvas graph transition ",
         )

@@ -16,6 +16,10 @@
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
 import { comfyExtensionManagerValue } from '../../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, rawComfyWorkflowStore } from '../../../core/ComfyWorkflowStore.js';
+import {
+  nativeGraphInsertion,
+  supportsNativeGraphInsertion,
+} from '../../../graph/ComfyGraphTopology.js';
 import { assignComfyNodePosition } from '../../../graph/ComfyNodePosition.js';
 import { checkedComfyNodeWidgets } from '../../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../../types/common.js';
@@ -177,7 +181,7 @@ export class ComfyQueueActions {
     const litegraph: unknown = Reflect.get(globalThis, 'LiteGraph');
     const create = isRecord(litegraph) ? litegraph.createNode : null;
     const graph = isRecord(this.app) ? this.app.graph : null;
-    if (typeof create !== 'function' || !isRecord(graph) || typeof graph.add !== 'function')
+    if (typeof create !== 'function' || !isRecord(graph) || !supportsNativeGraphInsertion(graph))
       return false;
     const type = kind === 'image' ? 'LoadImage' : kind === 'video' ? 'LoadVideo' : 'LoadAudio';
     const node: unknown = Reflect.apply(create, litegraph, [type]);
@@ -195,7 +199,7 @@ export class ComfyQueueActions {
       if ([x, y, width, height].every((value) => Number.isFinite(value)))
         assignComfyNodePosition(node, [(x ?? 0) + (width ?? 0) / 2, (y ?? 0) + (height ?? 0) / 2]);
     }
-    Reflect.apply(graph.add, graph, [node]);
+    Reflect.apply(nativeGraphInsertion(graph), graph, [node]);
     return true;
   }
 

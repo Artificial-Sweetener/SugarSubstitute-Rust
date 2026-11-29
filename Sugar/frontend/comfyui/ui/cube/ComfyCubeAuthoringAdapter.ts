@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import {
+  insertNativeGraphItem,
+  supportsNativeGraphInsertion,
+} from '../graph/ComfyGraphTopology.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -180,10 +184,10 @@ export class ComfyCubeAuthoringAdapter {
       surface: {},
       kind: 'draft',
     });
-    if (typeof this.#graph?.add !== 'function') {
+    if (!supportsNativeGraphInsertion(this.#graph)) {
       throw new Error('Native root graph insertion is unavailable.');
     }
-    this.#graph.add(node);
+    insertNativeGraphItem(this.#graph, node);
     this.#subgraphs.set(subgraph.id, subgraph);
     this.#catalog.add(node);
     return { node, subgraph, identity };
