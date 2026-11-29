@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe Comfy's native graph change boundary without owning graph state. */
 
+import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 type NativeAfterChange = (graph: unknown, info?: unknown) => void;
 type NativeMutation = (...args: unknown[]) => unknown;
 
@@ -140,7 +141,7 @@ export class NativeSubgraphChangeObserver {
     onChange: (changes: readonly NativeGraphChange[]) => void,
     accepts: (kind: NativeGraphChangeKind) => boolean = () => true,
   ) {
-    if (typeof subgraph.add !== 'function' || typeof subgraph.remove !== 'function') {
+    if (!hasNativeGraphTopology(subgraph)) {
       throw new TypeError('Comfy native subgraph topology methods are unavailable.');
     }
     this.#deliver = () => {

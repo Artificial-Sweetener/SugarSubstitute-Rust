@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Discover workflow sources only at graph boundaries and refresh cached labels in scope. */
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -171,7 +172,7 @@ export class ComfyCanvasSourceInventory {
             this.inventory.replace(context, presented);
             for (const graph of graphs) {
                 this.#topology.set(graph, new CanvasGraphSourceTopology(graph));
-                if (typeof graph.add !== 'function' || typeof graph.remove !== 'function')
+                if (!hasNativeGraphTopology(graph))
                     continue;
                 this.#observers.push(new NativeSubgraphChangeObserver(graph, (changes) => this.#changed(context, graph, changes)));
             }

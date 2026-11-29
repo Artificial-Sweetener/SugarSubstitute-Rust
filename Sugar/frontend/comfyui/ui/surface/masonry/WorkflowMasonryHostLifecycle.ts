@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
@@ -387,8 +388,7 @@ export class WorkflowMasonryHostLifecycle {
 function isObservableGraph(value: unknown): value is ObservableNativeSubgraph {
   return (
     isRecord(value) &&
-    typeof value.add === 'function' &&
-    typeof value.remove === 'function' &&
+    hasNativeGraphTopology(value) &&
     (value.onAfterChange === undefined ||
       value.onAfterChange === null ||
       typeof value.onAfterChange === 'function')

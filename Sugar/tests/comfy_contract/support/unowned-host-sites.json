@@ -389,9 +389,7 @@
     "typed host member ComfyOutput.type": 6
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": {
-    "typed host member ComfyGraph.add": 1,
     "typed host member ComfyGraph.configure": 4,
-    "typed host member ComfyGraph.remove": 1,
     "typed host member ComfyNode.onConnectionsChange": 4
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": {
@@ -594,8 +592,6 @@
   },
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
     "typed host member ComfyApplication.graph": 5,
-    "typed host member ComfyGraph.add": 1,
-    "typed host member ComfyGraph.remove": 1,
     "typed host member ComfyGraph.serialize": 1
   },
   "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": {

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Validate the node surface required by native Cube graph construction. */
@@ -21,8 +38,7 @@ export function isNativeCubeSubgraph(value) {
         Array.isArray(value.outputs) &&
         isRecord(value.inputNode) &&
         isRecord(value.outputNode) &&
-        typeof value.add === 'function' &&
-        typeof value.remove === 'function' &&
+        hasNativeGraphTopology(value) &&
         typeof value.addInput === 'function' &&
         typeof value.addOutput === 'function' &&
         typeof value.configure === 'function');

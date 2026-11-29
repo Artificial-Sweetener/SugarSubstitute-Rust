@@ -417,3 +417,10 @@ test = "updater notifications cross the native websocket"
 owners = ["sugarcubes/backend/self_update_routes.py", "sugarcubes/backend/self_update/wire.py", "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts"]
 assumption = "A worker publishes the updater snapshot over Comfy's documented send_sync API. The SugarCubes frontend receives the decoded event detail once. Removing another listener before publication keeps it silent."
 repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self_update event name, the snapshot wire fields and the frontend listener receiver. Compare the active and released listener arrays with the expected payload."
+
+[[contract]]
+id = "native-graph-topology-observation"
+test = "native graph observers deliver insertion and removal once and release the listener"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphTopology.ts", "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"]
+assumption = "A temporary EmptyImage inserted and removed on the active graph produces one ordered batch with the same node in both events. Flushing delivers pending mutations immediately. Disposing the observer silences the following insertion and removal."
+repair = "Inspect the active graph's add and remove methods, the native mutation wrapper's receiver and returned value, the shared tap and its listener release. Compare the ordered batch and node identities against the historical observer fixtures."

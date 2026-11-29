@@ -458,3 +458,49 @@ test('advanced field changes bracket each real edit on the attached graph and sk
     ['refresh', initial],
   ]);
 });
+
+test('native graph observers deliver insertion and removal once and release the listener', async ({
+  loaded: page,
+}) => {
+  const observations = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/surface/NativeSubgraphChangeObserver.js';
+    const {
+      NativeSubgraphChangeObserver,
+    }: typeof import('../../../frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.js') =
+      await import(url);
+    const graph = app.graph as ComfyGraph;
+    const node = window.LiteGraph?.createNode('EmptyImage') as ComfyNode | undefined;
+    if (!node || typeof graph?.add !== 'function' || typeof graph.remove !== 'function')
+      throw new Error('The installed graph must accept and remove an EmptyImage node');
+    const batches: string[][] = [];
+    const observer = new NativeSubgraphChangeObserver(
+      graph,
+      (changes) => {
+        batches.push(
+          changes.map((change) => (change.info === node ? change.kind : 'unexpected node')),
+        );
+      },
+      (kind) => kind !== 'change',
+    );
+    try {
+      graph.add(node);
+      graph.remove(node);
+      observer.flush();
+    } finally {
+      observer.dispose();
+      if (node.graph === graph) graph.remove(node);
+    }
+    try {
+      graph.add(node);
+    } finally {
+      if (node.graph === graph) graph.remove(node);
+    }
+    await Promise.resolve();
+    return batches;
+  });
+  expect(
+    observations,
+    'One batch must preserve native node identity and insertion/removal order. A released observer stays silent.',
+  ).toEqual([['add', 'remove']]);
+});

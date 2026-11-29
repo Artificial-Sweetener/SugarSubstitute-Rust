@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -351,11 +352,7 @@ export class RelationHostLifecycle {
       active.add(graph);
       for (const node of preferredGraphNodes(graph) ?? [])
         if (hasNativeNodeSubgraph(node)) visit(nativeNodeSubgraph(node));
-      if (
-        !this.#graphs.has(graph) &&
-        typeof graph.add === 'function' &&
-        typeof graph.remove === 'function'
-      )
+      if (!this.#graphs.has(graph) && hasNativeGraphTopology(graph))
         this.#graphs.set(
           graph,
           new NativeSubgraphChangeObserver(

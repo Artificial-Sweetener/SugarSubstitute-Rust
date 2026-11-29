@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose committed Comfy documents, accepted receipts and existing canvas owners into portable sessions. */
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import type {
   SessionAsset,
   SessionBinding,
@@ -224,7 +225,7 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
         }),
       );
     const root = isRecord(this.options.app) ? this.options.app.rootGraph : null;
-    if (!isRecord(root) || typeof root.add !== 'function' || typeof root.remove !== 'function')
+    if (!isRecord(root) || !hasNativeGraphTopology(root))
       throw new TypeError('Comfy graph change observation is unavailable.');
     this.#graph = new NativeSubgraphChangeObserver(
       root,

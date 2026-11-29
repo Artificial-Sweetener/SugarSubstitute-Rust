@@ -1560,6 +1560,42 @@ def test_another_raw_access_on_the_same_line_cannot_be_approved_by_refreshing_th
     check_contact_growth(baseline, {})
 
 
+def test_graph_topology_capability_distinguishes_host_guards_and_local_collections(
+    tmp_path: Path,
+) -> None:
+    """Follow graph aliases and type predicates across both guard forms."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        """interface ComfyGraph { add?():void; remove?():void }
+interface ObservableNativeSubgraph {add?():void; remove?():void}
+declare const graph:ComfyGraph, unrelated:{ add():void; remove():void };
+const alias=graph; typeof alias.add === 'function' && typeof alias.remove === 'function';
+typeof graph['remove'] !== 'function' || typeof graph['add'] !== 'function';
+typeof unrelated.add === 'function' && typeof unrelated.remove === 'function';
+function accepts(value:Record<string,unknown>):value is ObservableNativeSubgraph {
+ return !!value && typeof value.add === 'function' && typeof value.remove === 'function';
+}
+"""
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        row["line"] for row in rows if row["kind"] == "host graph topology probe"
+    } == {4, 5, 8}
+
+
 def test_native_graph_history_is_exclusive_across_direct_aliased_and_reflected_calls(
     tmp_path: Path,
 ) -> None:

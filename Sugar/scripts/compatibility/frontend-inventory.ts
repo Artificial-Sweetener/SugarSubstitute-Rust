@@ -21,6 +21,7 @@ import { editorGraphComparison } from './editor-graph-identity.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import { hostModuleBindings, staticHostModule } from './host-module-bindings.js';
+import { nativeGraphTopologyChecks } from './graph-topology-check.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind, nativeWidgetStorageReads } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
@@ -198,6 +199,7 @@ for (const source of program.getSourceFiles()) {
         record(key, 'unresolved host prototype member', owner + '[' + key.getText() + ']');
     return undefined;
   };
+  const topologyChecks = new Map<ts.Node, string>();
   const registrations = new Map<ts.Node, string>();
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
@@ -209,6 +211,10 @@ for (const source of program.getSourceFiles()) {
         record(property, 'product theme role', '--sc-' + property.text);
     }
     if (ts.isBinaryExpression(node)) {
+      for (const check of nativeGraphTopologyChecks(checker, node)) {
+        record(check.access, 'host graph topology probe', check.field);
+        topologyChecks.set(check.access, 'host graph topology probe ' + check.field);
+      }
       for (const read of nativeWidgetStorageReads(checker, node)) storageReads.add(read);
     }
     if (editorGraphComparison(program, checker, node, editorGraphReads))
@@ -229,6 +235,7 @@ for (const source of program.getSourceFiles()) {
         : recordMember(node, node.name.text, receiver);
       const operation =
         dependency ??
+        topologyChecks.get(node) ??
         (storageReads.has(node) ? 'host previous widget value last_value' : undefined) ??
         (editorGraphReads.has(node)
           ? 'host editor graph identity displayed graph against root'

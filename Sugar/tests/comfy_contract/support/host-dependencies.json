@@ -1137,6 +1137,12 @@
     "host graph redraw setDirtyCanvas",
     "host member graph.setDirtyCanvas"
   ],
+  "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
+    "host graph topology probe add",
+    "host graph topology probe remove",
+    "host member graph.add",
+    "host member graph.remove"
+  ],
   "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": [
     "host link endpoint origin",
     "host link endpoint origin_id",
@@ -1489,13 +1495,9 @@
     "typed host member ComfyOutput.type"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
-    "host member graph.add",
     "host member graph.configure",
-    "host member graph.remove",
     "host member node.onConnectionsChange",
-    "typed host member ComfyGraph.add",
     "typed host member ComfyGraph.configure",
-    "typed host member ComfyGraph.remove",
     "typed host member ComfyNode.onConnectionsChange"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": [
@@ -1867,10 +1869,6 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasModelRuntime.ts": [
     "DOM lookup ':hover'",
     "DOM probe :hover"
-  ],
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.ts": [
-    "host member graph.add",
-    "host member graph.remove"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
     "DOM lookup '[data-testid=\"queue-overlay-toggle\"]'",
@@ -2308,14 +2306,10 @@
     "DOM lookup `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card]`",
     "DOM probe .lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card]",
     "DOM probe [role=\"listbox\"],.sc-field-relation,.sc-model-popup",
-    "host member graph.add",
-    "host member graph.remove",
     "host member options.app?.graph",
     "host member options.app?.graph?.serialize",
     "host member this.options.app?.graph",
     "typed host member ComfyApplication.graph",
-    "typed host member ComfyGraph.add",
-    "typed host member ComfyGraph.remove",
     "typed host member ComfyGraph.serialize"
   ],
   "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [

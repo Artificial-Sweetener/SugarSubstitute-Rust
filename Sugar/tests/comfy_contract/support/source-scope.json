@@ -399,6 +399,7 @@
   "frontend/comfyui/ui/graph/ComfyGraphMethod.ts",
   "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
   "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
+  "frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
   "frontend/comfyui/ui/graph/ComfyHistoryMethod.ts",
   "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
   "frontend/comfyui/ui/graph/ComfyLinkTuple.ts",

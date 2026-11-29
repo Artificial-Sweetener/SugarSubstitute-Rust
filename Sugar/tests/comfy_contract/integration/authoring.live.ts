@@ -83,8 +83,6 @@ test('native sockets recover the saved wire and project every upstream connectio
   const observed = await page.evaluate(async (workflow) => {
     const { app } = await import('/scripts/app.js');
     const host = app as typeof app & { loadGraphData(data: unknown): Promise<void> };
-    await host.loadGraphData(workflow);
-    const graph = app.graph as ComfyGraph & { getNodeById(id: number): ComfyNode };
     const queryUrl = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
     const policyUrl = '/extensions/SugarCubes/comfyui/ui/surface/CubeFaceCardPolicy.js';
     const { collectGraphLinks }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
@@ -94,12 +92,16 @@ test('native sockets recover the saved wire and project every upstream connectio
     }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceCardPolicy.js') = await import(
       policyUrl
     );
+    await host.loadGraphData(workflow);
+    const graph = app.graph as ComfyGraph & { getNodeById(id: number): ComfyNode | null };
     const origin = graph.getNodeById(1);
     const target = graph.getNodeById(2);
-    const input = target.inputs?.[0];
-    const output = origin.outputs?.[0];
-    if (!input || !output)
-      throw new Error('The loaded EmptyImage output and ImageInvert input are required');
+    const input = target?.inputs?.[0];
+    if (!origin?.outputs?.[0] || !target || !input)
+      throw new Error(
+        'Expected EmptyImage output 0 and ImageInvert input 0 after loading. Observed ' +
+          JSON.stringify([origin?.type ?? null, target?.type ?? null]),
+      );
     return {
       recovered: collectGraphLinks({ _nodes: [origin, target] }),
       upstream: linkedOriginNodeIds(target, graph),
