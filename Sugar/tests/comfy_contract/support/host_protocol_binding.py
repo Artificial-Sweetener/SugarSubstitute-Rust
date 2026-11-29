@@ -19,12 +19,17 @@ from __future__ import annotations
 
 import inspect
 from functools import partial
+from pathlib import Path
 from types import MethodDescriptorType, WrapperDescriptorType
 from typing import Any
 
 
 def check_call(
-    target: object | None, form: dict[str, Any], *, instance_method: bool = False
+    target: object | None,
+    form: dict[str, Any],
+    *,
+    instance_method: bool = False,
+    core_root: Path | None = None,
 ) -> dict[str, Any]:
     """Bind the arguments used by the pack and retain the upstream signature for repairs."""
     result = {**form, "accepted": False, "nativeSignature": None}
@@ -45,6 +50,18 @@ def check_call(
         )
     ):
         return {**result, "reason": f"expected method, found {type(raw).__name__}"}
+    definition = (
+        raw.__func__
+        if isinstance(raw, (staticmethod, classmethod)) or inspect.ismethod(raw)
+        else raw
+    )
+    if inspect.isfunction(definition):
+        result["nativeSymbol"] = f"{definition.__module__}.{definition.__qualname__}"
+        filename = Path(definition.__code__.co_filename)
+        if core_root and filename.is_absolute() and filename.is_relative_to(core_root):
+            result["nativeDefinition"] = (
+                f"{filename.relative_to(core_root).as_posix()}:{definition.__code__.co_firstlineno}"
+            )
     # LoadImage is instantiated by the pack. Its unbound instance method receives the codec as self.
     bound = (
         partial(raw, object())

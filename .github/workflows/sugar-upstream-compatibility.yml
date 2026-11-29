@@ -109,7 +109,7 @@ jobs:
         id: runtime
         working-directory: Sugar
         run: python -m tools.compatibility.host --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence"
-      - name: Verify control alerts for toolbar geometry, missing exports and computed theme roles
+      - name: Verify control alerts for appearance, exports and Python calling conventions
         id: drill
         if: always() && steps.install.outcome == 'success' && matrix.name == 'control' && github.event_name != 'schedule'
         run: |
@@ -120,6 +120,8 @@ jobs:
           python .github/compatibility/drill.py --fault module-export --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/module-drill"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python .github/compatibility/drill.py --fault theme-role --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/theme-drill"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --fault python-keyword --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/python-drill"
       - name: Record source locations, intent, local assertions and live contract ownership
         id: inventory
         if: always() && matrix.name == 'control'

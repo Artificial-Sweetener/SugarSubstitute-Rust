@@ -234,6 +234,8 @@ def install() -> None:
         from .host_protocol_binding import check_call
 
         registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        server_file = sys.modules["server"].__file__
+        core_root = Path(server_file).resolve().parent if server_file else None
         try:
             mesh_writer = import_module("comfy_extras.nodes_save_3d")
         except ImportError:
@@ -260,6 +262,7 @@ def install() -> None:
                         targets[form["receiver"]],
                         form,
                         instance_method=form["receiver"] == "imageLoader",
+                        core_root=core_root,
                     )
                 )
         raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")

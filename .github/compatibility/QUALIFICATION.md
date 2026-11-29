@@ -261,3 +261,11 @@ On the pinned host the native width field started closed on both products in Chr
 The monitor discovered ComfyUI `026ed501e0acf92f3066cfe5075ca3b85629e31e` with frontend 1.59.15. The original extension passed 77 of 116 checks and the refactored build passed 74 using the same test sources. All seven differences in outcome involved a Firefox timeout. Replaying those seven checks on the same core, frontend and frozen products gave the same three passes and four failures on both builds.
 
 Both builds reopened the correct project, registered the expected commands and saved Plugin Mode Overrides. Both missed the masonry prompt editor and left the settings search field inactive. The Spectrum card measured 270 × 297 pixels against its 270 × 299 reference on both builds. The GIMP card measured 270 × 337 against its 270 × 294 reference and missed an authored field on both initial mount and return from the canvas renderer. The replay preserves these existing regressions as repair evidence. [Prompt scenario](../../Sugar/tests/comfy_contract/integration/prompt.live.ts) · [Renderer transitions](../../Sugar/tests/comfy_contract/integration/renderers.live.ts) · [Settings scenario](../../Sugar/tests/comfy_contract/integration/workspace.live.ts)
+
+## Native image and mask samples
+
+Both products passed all six preview checks on the pinned host and on 0.44.0, 0.45.0 and 0.46.0. Each browser uploaded the image through Comfy and read the result from SugarCubes. The tests compare the decoded channel values and dimensions, including the complete RGB and alpha samples for a source with no alpha channel. [Installed preview checks](../../Sugar/tests/comfy_contract/integration/input-media.live.ts)
+
+## Native Python call forms
+
+On the pinned host all 20 calling conventions passed. A disposable core renamed the user-file resolver’s `create_dir` keyword to `make_dir`, retaining the method and its body. Nineteen checks passed. The alert isolated `userFiles.get_request_user_filepath(_, _, create_dir=_)`, showed the installed signature and identified `NativeUserFiles.get_request_user_filepath` in SugarCubes. The unchanged pinned host located that method in `app/user_manager.py:72` and the mesh writer in `comfy_extras/nodes_save_3d.py:79`. [Fault drill](drill.py) · [Installed Python checks](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts)

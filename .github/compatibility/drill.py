@@ -13,7 +13,7 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Prove the incident path for deliberate presentation and module-export regressions."""
+"""Prove the incident path for deliberate frontend and backend regressions."""
 
 from __future__ import annotations
 
@@ -69,45 +69,89 @@ def inject_fault(frontend: Path, fault: str) -> tuple[str, str, tuple[str, ...]]
     return outcome
 
 
+def rename_native_user_file_keyword(checkout: Path) -> None:
+    """Simulate an upstream keyword rename while retaining the native method and its body."""
+    owner = checkout / "app/user_manager.py"
+    source = owner.read_text(encoding="utf-8")
+    old = 'def get_request_user_filepath(self, request, file, type="userdata", create_dir=True):'
+    if source.count(old) != 1:
+        raise ValueError(
+            "Expected the pinned native user-file method with its create_dir keyword"
+        )
+    new = old.replace("create_dir=True", "make_dir=True")
+    owner.write_text(
+        source.replace(old, new + "\n        create_dir = make_dir"), encoding="utf-8"
+    )
+
+
 def main() -> int:
-    """Compare the working installed host with a disposable frontend containing one injected fault."""
+    """Compare the working installed host with a disposable upstream copy containing one fault."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--comfy", type=Path, required=True)
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--fault", choices=("toolbar", "module-export", "theme-role"), default="toolbar"
+        "--fault",
+        choices=("toolbar", "module-export", "theme-role", "python-keyword"),
+        default="toolbar",
     )
     args = parser.parse_args()
     evidence = args.output.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
     interpreter = args.python.resolve()
-    static = subprocess.check_output(
-        [
-            str(interpreter),
-            "-c",
-            "import importlib.util as u; print(u.find_spec('comfyui_frontend_package').submodule_search_locations[0])",
-        ],
-        text=True,
-        timeout=30,
-    ).strip()
+    control_core = args.comfy.resolve()
     with tempfile.TemporaryDirectory(
-        dir=evidence.parent, prefix="frontend-drill-"
+        dir=evidence.parent, prefix="comfy-drill-"
     ) as temp:
-        frontend = Path(temp) / "frontend"
-        shutil.copytree(Path(static) / "static", frontend)
-        broken, scenario, expected = inject_fault(frontend, args.fault)
+        candidate_core = control_core
+        frontend_override = []
+        if args.fault == "python-keyword":
+            candidate_core = Path(temp) / "core"
+            subprocess.run(
+                [
+                    "git",
+                    "clone",
+                    "--quiet",
+                    "--shared",
+                    str(control_core),
+                    str(candidate_core),
+                ],
+                check=True,
+            )
+            rename_native_user_file_keyword(candidate_core)
+            broken = "deliberate-user-file-keyword"
+            scenario = "installed Python providers"
+            expected = (
+                "userFiles.get_request_user_filepath(_, _, create_dir=_)",
+                "make_dir",
+                "app/user_manager.py:",
+                "user_files.py::NativeUserFiles.get_request_user_filepath",
+            )
+        else:
+            static = subprocess.check_output(
+                [
+                    str(interpreter),
+                    "-c",
+                    "import importlib.util as u; print(u.find_spec('comfyui_frontend_package').submodule_search_locations[0])",
+                ],
+                text=True,
+                timeout=30,
+            ).strip()
+            frontend = Path(temp) / "frontend"
+            shutil.copytree(Path(static) / "static", frontend)
+            broken, scenario, expected = inject_fault(frontend, args.fault)
+            frontend_override = ["--frontend-root", str(frontend)]
         matrix = []
         for name in ["control", broken]:
             target = evidence / name
-            override = ["--frontend-root", str(frontend)] if name != "control" else []
+            override = frontend_override if name != "control" else []
             run = subprocess.run(
                 [
                     sys.executable,
                     "-m",
                     "tools.compatibility.host",
                     "--comfy",
-                    str(args.comfy.resolve()),
+                    str(control_core if name == "control" else candidate_core),
                     "--python",
                     str(interpreter),
                     "--output",

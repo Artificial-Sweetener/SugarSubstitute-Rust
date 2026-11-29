@@ -100,3 +100,9 @@ Comfy documents `PromptServer.send_sync` for server messages. SugarCubes’ upda
 
 
 The Python call check binds SugarCubes’ declared positional argument counts and keyword-only names against the methods on the installed queue, execution module, user-file manager, route decorators, folder registry, image decoder and mesh writer. It retains the native signature and source declaration for every measured call. A newly added optional upstream argument is compatible with an existing call that omits it. Value-dependent protocols for decoded tensors and encoded model files have executable fixtures in the receiver table. [Call forms](tests/comfy_contract/support/backend-call-forms.json) · [Receiver table](tests/comfy_contract/support/backend-protocol-receivers.json) · [Installed provider check](tests/comfy_contract/integration/backend-shapes.live.ts)
+
+Each indexed Python provider has a separate check for each declared argument form. A failure names the receiver and method, the positional and keyword arguments SugarCubes used, the local protocol declaration and the signature Comfy installed. Python methods defined in the core checkout include a relative file and line. To replay a deliberate native keyword rename, run the following from the repository root with the pinned Comfy checkout and its interpreter.
+
+```powershell
+python .github/compatibility/drill.py --fault python-keyword --comfy $comfy --python $python --output $output
+```

@@ -56,7 +56,21 @@ def test_native_method_binding_distinguishes_compatible_defaults_from_removed_ke
     }
     assert check_call(Original(), form)["accepted"]
     assert check_call(Original, form, instance_method=True)["accepted"]
-    incompatible = check_call(Renamed(), form)
+    incompatible = check_call(
+        Renamed(), form, core_root=Path(__file__).resolve().parent
+    )
+    assert (
+        incompatible["nativeDefinition"]
+        == f"{Path(__file__).name}:{Renamed.resolve.__code__.co_firstlineno}"
+    )
+    assert incompatible["nativeSymbol"].endswith(".Renamed.resolve")
+    external = check_call(
+        Renamed(), form, core_root=Path(__file__).resolve().parent / "other"
+    )
+    assert (
+        "nativeDefinition" not in external
+        and external["nativeSymbol"] == incompatible["nativeSymbol"]
+    )
     assert (
         not incompatible["accepted"] and "make_dir" in incompatible["nativeSignature"]
     )

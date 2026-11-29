@@ -41,7 +41,7 @@ from report import (
     summarize,
     verify_contract_cases,
 )
-from drill import inject_fault
+from drill import inject_fault, rename_native_user_file_keyword
 from releases import CORE, resolve
 from members import change_sites, changed_members
 
@@ -912,6 +912,25 @@ class Qualification(unittest.TestCase):
         del outcomes["gimp card survives", "chromium"]
         with self.assertRaisesRegex(ValueError, "renderers gimp"):
             verify_contract_cases([contract], outcomes)
+
+    def test_native_keyword_drill_changes_only_the_callers_keyword(self) -> None:
+        """The upstream method still executes with the replacement keyword."""
+        with tempfile.TemporaryDirectory() as tmp:
+            core = Path(tmp)
+            (core / "app").mkdir()
+            path = core / "app/user_manager.py"
+            path.write_text(
+                'class UserManager:\n    def get_request_user_filepath(self, request, file, type="userdata", create_dir=True):\n        return create_dir\n'
+            )
+            rename_native_user_file_keyword(core)
+            namespace: dict = {}
+            exec(compile(path.read_text(), str(path), "exec"), namespace)
+            resolve = namespace["UserManager"]().get_request_user_filepath
+            self.assertFalse(resolve(None, "path", make_dir=False))
+            with self.assertRaisesRegex(TypeError, "create_dir"):
+                resolve(None, "path", create_dir=False)
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                rename_native_user_file_keyword(core)
 
     def test_python_call_form_qualification_requires_each_native_signature_in_both_browsers(
         self,
