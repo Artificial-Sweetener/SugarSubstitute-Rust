@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native node persistence and widget commits to the shared mask binding use case. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import { inputLabel } from '../domain/InputLoader.js';
@@ -60,7 +61,7 @@ export function createComfyInputBinding(node, loader, ports) {
             JSON.stringify(widget?.value) === JSON.stringify(nativeValue))
             return;
         const graph = node.graph;
-        graph?.beforeChange?.();
+        beginComfyGraphChange(graph);
         try {
             node.properties = withInputBinding(node.properties, loader.kind, normalized);
             if (widget) {
@@ -68,7 +69,7 @@ export function createComfyInputBinding(node, loader, ports) {
             }
         }
         finally {
-            graph?.afterChange?.();
+            finishComfyGraphChange(graph);
         }
     };
     /** Whether an entry takes back the file it was queued with: see `withGeneratedSources`. */

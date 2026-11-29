@@ -174,13 +174,30 @@ def main() -> int:
         changes = json.loads(
             (evidence / broken / "theme-role-changes.json").read_bytes()
         )
-        role = next(row for row in changes if row["role"] == "--sc-motion-fast")
-        if (role["expected"], role["actual"]) != ("150ms", "471ms") or not any(
-            "/FluentThemeTokens.ts:" in site for site in role["providerLocations"]
-        ):
+        roles = [row for row in changes if row["role"] == "--sc-motion-fast"]
+        if {row["phase"] for row in roles} != {"mounted", "remounted"}:
             raise RuntimeError(
-                "The theme role has no measured values or Fluent provider location"
+                "The incident must retain the initial and remounted theme divergence"
             )
+        for role in roles:
+            if (role["expected"], role["actual"]) != ("150ms", "471ms") or not any(
+                "/FluentThemeTokens.ts:" in site for site in role["providerLocations"]
+            ):
+                raise RuntimeError(
+                    "The theme role has no measured values or Fluent provider location"
+                )
+            if not any(
+                row["value"] == "471ms"
+                and row["priority"] == "important"
+                and row["sheet"]
+                and row["rule"]
+                and 0 in row["matches"]
+                and '.lg-node[data-node-id="1"]' in row["selector"]
+                for row in role["matchingDeclarations"]
+            ):
+                raise RuntimeError(
+                    "The incident did not locate the injected CSS rule on the measured node"
+                )
     print(f"Confirmed {args.fault} incident: {evidence / 'alert.md'}")
     return 0
 

@@ -212,6 +212,8 @@ Both products subsequently passed all eight renderer scenarios on the pinned hos
 
 On the pinned host, both products passed all six installed checks for projected field editing, Unicode prompt editing, and export and spatial analysis of ImageScale and ImageCrop in Chromium and Firefox. The editor characterization fixtures preserved the selected root, historical fallback to the attached graph, read order, receiver, and the effect of a failing begin or finish. The modern schema implementation in Comfy moved from line 1986 in the development control to line 2270 in all three release checkouts. Its implementation fingerprint stayed the same. The source scanner locates the internal marker and the method implementation independently. [Widget transaction scenarios](../../Sugar/tests/surface/integration/native_widget_edit_transactions.test.ts) · [Schema behavior](../../Sugar/tests/comfy_contract/contract/test_node_registry_forms.py) · [Installed schema comparison](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts)
 
+The installed schema comparison also passed on 0.44.0, 0.45.0 and 0.46.0 in both browsers for both products. Each build failed the two editor scenarios in each browser on those releases. The initial candidate Firefox prompt run on 0.46.0 timed out. Its isolated replay matched the original result, with the editable prompt absent where the mounted editor should contain `sunlit garden`.
+
 ## Theme-role regression drill
 
 A disposable copy of the pinned frontend applied a 471ms motion duration to the Fluent native node. Chromium passed the unchanged frontend and failed the altered one. The normal incident identified the scenario, browser, property and deviation from the original 150ms reference. Its structured evidence located the Fluent declaration at `frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts:107`. [Drill implementation](drill.py) · [Fluent token values](../../Sugar/frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts)
@@ -219,3 +221,16 @@ A disposable copy of the pinned frontend applied a 471ms motion duration to the 
 ## Native subgraph recognition
 
 The original and refactored products passed the same 58 tests across placement, editor selection, authoring, relations, native dimension metadata, and the Vue and canvas renderers. The fixtures exercise a changing getter, a method with its own `call` property, a truthy non-boolean result during canvas drawing, and a present noncallable predicate during widget promotion. [Historical cases](../../Sugar/tests/graph/contract/native_subgraph_predicate.test.ts) · [Canvas drawing](../../Sugar/tests/surface/integration/comfy_litegraph_node_card_renderer.test.ts)
+
+
+## Native link socket ownership
+
+Both products passed all 67 focused tests across connection restoration, dirty tracking, subgraph serialization, marker-era migration, Cube cloning, chain editing, relations, seed controls and preview discovery. A failing source-socket getter or invalid source slot stops connection capture before the target slot is read. Persisted subgraph tuples include an optional seventh parent ID. Marker-era migration reads fields by position and falls back to named fields on nullish values. [Connection capture](../../Sugar/tests/cube/unit/native_cube_connections.test.ts) · [Subgraph serialization](../../Sugar/tests/graph/unit/subgraph_serialization.test.ts) · [Marker migration](../../Sugar/tests/cube/integration/legacy_cube_workflow_extractor.test.ts)
+
+Both Chromium and Firefox on the pinned host restored Swatch's input and output boundary links when reopening its saved workflow. The test removes the cached socket link IDs and checks the endpoint identities after loading. It also checks SugarCubes' reconstruction from the saved positional form. [Workflow persistence](../../Sugar/tests/comfy_contract/integration/workflow-persistence.live.ts)
+
+## Native card structure and visual fault localization
+
+On the pinned host, both products found the card body, its enclosing wrapper, and the width and height field labels on initial mount and remount for all four styles in both browsers. All 51 focused tests passed on each product. Ten generated stylesheet strings, totaling 138,328 bytes, were byte-identical across the original implementation and the selector refactor. The label fixtures exercise accessible labels, visible text, a lookalike test ID and a nested card. [Card contract](../../Sugar/tests/comfy_contract/integration/renderers.live.ts) · [Field label cases](../../Sugar/tests/surface/unit/native_node_field_labels.test.ts)
+
+A disposable change to the pinned frontend overrode Fluent’s motion duration. The control passed. Chromium measured `--sc-motion-fast` at 471ms on both the mounted and remounted node against the original 150ms. In each phase the incident identified the matching declaration on the measured element, its selector, `!important` priority, stylesheet and rule index, and the SugarCubes Fluent token source. [Fault qualification](drill.py) · [CSS evidence](../../Sugar/tests/comfy_contract/support/ThemeRoleEvidence.ts)

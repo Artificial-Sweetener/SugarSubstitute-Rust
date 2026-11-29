@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style override controls mounted inside live Comfy node cards. */
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_ACTIONS,
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 
 /** Fill the available card area with responsive rows of existing override controls. */
 export const globalOverrideCardCss = `
@@ -23,7 +27,7 @@ export const globalOverrideCardCss = `
   .sc-overrides-graph-content { position:relative; width:100%; height:100%; }
   html .sc-overrides-toolbar[data-presentation="plugin"][data-sc-overrides-graph] { width:100%; border:0; border-radius:0; }
   .sc-overrides-toolbar[data-sc-overrides-graph] > .sc-overrides-card-title { display:none !important; }
-  ${COMFY_NODE_CARD}:has(.sc-overrides-graph-content) .lg-node-header [data-testid="node-collapse-button"] { visibility:hidden; pointer-events:none; }
+  ${COMFY_NODE_CARD}:has(.sc-overrides-graph-content) .lg-node-header ${COMFY_CARD_ACTIONS.collapse} { visibility:hidden; pointer-events:none; }
   html .sc-overrides-graph-content > .sc-overrides-toolbar[data-presentation="plugin"][data-sc-overrides-graph] > .sc-overrides-menu {
     position:absolute; top:var(--sc-overrides-pin-top,0px); right:var(--sc-overrides-pin-right,10px); margin:0; z-index:2;
   }
@@ -54,7 +58,7 @@ export const globalOverrideCardCss = `
   }
   html[data-sc-compact-masonry] .sc-overrides-toolbar[data-presentation="plugin"] { border-radius:0; border-width:0 1px 1px 0; }
   html[data-sc-compact-masonry] .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control { padding-top:4px; padding-bottom:4px; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> [data-testid="widget-layout-field-label"]) { width:100%; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control [data-testid="widget-layout-field-label"] { flex:none; padding:0; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> [data-testid="widget-layout-field-label"]) > :last-child { margin-left:auto; max-width:65%; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) { width:100%; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control ${COMFY_CARD_FIELDS.label} { flex:none; padding:0; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { margin-left:auto; max-width:65%; }
 `;

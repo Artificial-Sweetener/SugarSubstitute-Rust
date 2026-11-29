@@ -254,6 +254,10 @@ def test_subgraph_recognition_widget_root_and_link_sockets_retain_upstream_sourc
         "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
             "host subgraph predicate isSubgraphNode"
         ],
+        "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": [
+            "host graph history beforeChange",
+            "host graph history afterChange",
+        ],
         "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
             "host node root graph rootGraph"
         ],

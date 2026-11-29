@@ -1135,6 +1135,36 @@ def test_authored_styles_and_html_cannot_bypass_native_header_ownership(
     }
 
 
+def test_native_card_landmarks_in_markup_and_styles_preserve_exact_and_prefixed_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Detect reintroduced literals in CSS and HTML while leaving unrelated test IDs alone."""
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    (tmp_path / "row.css").write_text(
+        '[data-testid="widget-layout-field-label-extra"] { color: blue; }\n'
+        '[data-testid^="node-body-"] [data-testid="widget-layout-field-label"] { color: red; }\n'
+        '[data-testid="node-collapse-button"],[data-testid="advanced-inputs-button"] {}\n'
+    )
+    (tmp_path / "view.html").write_text(
+        '<div data-testid="node-inner-wrapper"><div data-testid="node-body-42"></div></div>'
+        '<button data-testid="subgraph-enter-button"></button>'
+    )
+    assert {
+        (e.path, e.line, e.assumption)
+        for path in ("row.css", "view.html")
+        for e in inventory.native_edges(path)
+        if e.kind == "host node landmark"
+    } == {
+        ("row.css", 2, "node-body-"),
+        ("row.css", 2, "widget-layout-field-label"),
+        ("row.css", 3, "node-collapse-button"),
+        ("row.css", 3, "advanced-inputs-button"),
+        ("view.html", 1, "subgraph-enter-button"),
+        ("view.html", 1, "node-inner-wrapper"),
+        ("view.html", 1, "node-body-"),
+    }
+
+
 def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1449,6 +1479,45 @@ def test_subgraph_predicate_recognizes_native_nodes_and_record_probes_while_feat
     }
 
 
+def test_native_graph_history_is_exclusive_across_direct_aliased_and_reflected_calls(
+    tmp_path: Path,
+) -> None:
+    """A Sugar history port and a canvas change tracker have independent receiver contracts."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyGraph {beforeChange?():void; afterChange?():void}\n"
+        "declare const graph:ComfyGraph, rawGraphScope:{graph:Record<string,unknown>};\n"
+        "const local=graph; local.beforeChange?.();\n"
+        "const {afterChange}=graph;\n"
+        "const key='beforeChange'; Reflect.get(rawGraphScope.graph,key);\n"
+        "const aliased=rawGraphScope.graph; aliased['afterChange'];\n"
+        "const tracker={} as Record<string,unknown>; tracker.beforeChange;\n"
+        "const history={beforeChange(){},afterChange(){}}; history.afterChange();\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        (r["line"], r["assumption"]) for r in rows if r["kind"] == "host graph history"
+    } == {
+        (3, "beforeChange"),
+        (4, "afterChange"),
+        (5, "beforeChange"),
+        (6, "afterChange"),
+    }
+
+
 def test_native_widget_root_drift_is_detected_across_property_access_forms(
     tmp_path: Path,
 ) -> None:
@@ -1585,7 +1654,10 @@ def test_graph_container_aliases_keep_their_declaration_and_shadow_objects_stay_
         "import { COMFY_GRAPH_CONTAINER as root } from './frontend/comfyui/ui/core/ComfyGraphContainer';\n"
         "const {byId} = root; const alias = root['byClass'];\n"
         "const local = { byId: '#another' }; void local.byId;\n"
-        "const direct = '#graph-canvas-container'; const localName = 'graph-canvas-container-extra';"
+        "const direct = '#graph-canvas-container'; const localName = 'graph-canvas-container-extra';\n"
+        "document.querySelector(root.byId); document.querySelector(root['byClass']);\n"
+        "document.querySelector(alias); document.querySelector(byId);\n"
+        "document.querySelector(local.byId);"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1603,12 +1675,28 @@ def test_graph_container_aliases_keep_their_declaration_and_shadow_objects_stay_
         (row["line"], row["assumption"], row.get("declaration_owner"))
         for row in rows
         if row["path"] == "view.ts" and row["kind"] == "native selector consumer"
-    } == {(2, "#graph-canvas-container", owner), (2, ".graph-canvas-container", owner)}
+    } == {
+        (line, selector, owner)
+        for line in (2, 5)
+        for selector in ("#graph-canvas-container", ".graph-canvas-container")
+    }
     assert [
         (row["line"], row["assumption"])
         for row in rows
         if row["path"] == "view.ts" and row["kind"] == "host graph container landmark"
     ] == [(4, "graph-canvas-container")]
+    for kind in ("DOM lookup", "DOM probe"):
+        assert {
+            (row["line"], row["assumption"].strip('"'), row.get("declaration_owner"))
+            for row in rows
+            if row["path"] == "view.ts"
+            and row["kind"] == kind
+            and row.get("declaration_owner")
+        } == {
+            (line, selector, owner)
+            for line in (5, 6)
+            for selector in ("#graph-canvas-container", ".graph-canvas-container")
+        }
 
 
 def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> None:

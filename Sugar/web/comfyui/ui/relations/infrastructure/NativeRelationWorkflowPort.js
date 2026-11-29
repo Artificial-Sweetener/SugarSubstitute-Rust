@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../../types/common.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
@@ -73,7 +74,7 @@ export class NativeRelationWorkflowPort {
     transaction(operation) {
         const graph = this.getGraph(), outer = this.#transactionDepth === 0;
         if (outer)
-            graph?.beforeChange?.();
+            beginComfyGraphChange(graph);
         this.#transactionDepth++;
         try {
             operation();
@@ -81,7 +82,7 @@ export class NativeRelationWorkflowPort {
         finally {
             try {
                 if (outer)
-                    graph?.afterChange?.();
+                    finishComfyGraphChange(graph);
             }
             finally {
                 this.#transactionDepth--;

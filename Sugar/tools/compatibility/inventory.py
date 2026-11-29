@@ -141,13 +141,17 @@ def native_edges(path: str) -> list[Touch]:
                 )
             )
         for landmark in re.finditer(
-            r"""\bdata-testid\s*\^?=\s*["']?(node-header-[\w-]*|node-title)(?=["'\s\]>])""",
+            r"""\bdata-testid\s*\^?=\s*["']?(node-header-[\w-]*|node-body-[\w-]*|node-inner-wrapper|widget-layout-field-label|node-collapse-button|advanced-inputs-button|subgraph-enter-button|node-title)(?=["'\s\]>])""",
             contents,
         ):
             name = (
                 "node-header-"
                 if landmark[1].startswith("node-header-")
-                else landmark[1]
+                else (
+                    "node-body-"
+                    if landmark[1].startswith("node-body-")
+                    else landmark[1]
+                )
             )
             entries.append(
                 Touch(

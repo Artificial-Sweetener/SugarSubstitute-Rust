@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present named native boolean choices with Microsoft's sliding Tablist and host-owned values. */
 
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 export interface BooleanSegmentControl extends HTMLElement {
   disabled: boolean;
@@ -98,7 +99,7 @@ export class NativeBooleanSegments {
     const refresh = (): void => {
       if (released) return;
       const label =
-        row.querySelector('[data-testid="widget-layout-field-label"]')?.textContent ??
+        row.querySelector(COMFY_CARD_FIELDS.label)?.textContent ??
         native.group.getAttribute('aria-label') ??
         '';
       if (group.getAttribute('aria-label') !== label) group.setAttribute('aria-label', label);

@@ -21,6 +21,20 @@ export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}[data-node-id]`;
 export const COMFY_NODE_HEADER = '[data-testid^="node-header-"]';
 /** Address the title inside the current native header. */
 export const COMFY_NODE_TITLE = '[data-testid="node-title"]';
+const innerWrapper = 'node-inner-wrapper';
+/** Match the native card body, inner border and field labels within each consumer's own root. */
+export const COMFY_CARD_FIELDS = Object.freeze({
+    label: '[data-testid="widget-layout-field-label"]',
+    body: '[data-testid^="node-body-"]',
+    innerWrapper: `[data-testid="${innerWrapper}"]`,
+    innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`,
+});
+/** Locate native card actions within the header, footer or projected card chosen by the caller. */
+export const COMFY_CARD_ACTIONS = Object.freeze({
+    collapse: '[data-testid="node-collapse-button"]',
+    advancedInputs: '[data-testid="advanced-inputs-button"]',
+    enterSubgraph: '[data-testid="subgraph-enter-button"]',
+});
 const HEADER_ID_PREFIX = 'node-header-';
 /** Format a native header identity using the ID representation chosen by its caller. */
 export function comfyNodeHeaderTestId(id) {

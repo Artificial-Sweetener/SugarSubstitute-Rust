@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
+import { recordThemeDivergence } from '../support/ThemeRoleEvidence.js';
 import { themeRoleNames } from '../support/PresentationProbes.js';
 import { test, expect, expectAppearance, recordAppearance } from '../support/LiveComfy.js';
 import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
@@ -46,6 +47,37 @@ async function expectAuthoredFields(card: Locator, style: string, phase: string)
     .toEqual(fields);
 }
 
+/** Capture the DOM relationships used by native appearance, field editing and disclosure. */
+async function expectNativeFieldLandmarks(card: Locator, phase: string): Promise<void> {
+  const measured = await card.evaluate((element) => {
+    const own = (selector: string) =>
+      Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+        (child) => child.closest('.lg-node') === element,
+      );
+    const wrappers = own('[data-testid="node-inner-wrapper"]');
+    const bodies = own('[data-testid^="node-body-"]');
+    const labels = own('[data-testid="widget-layout-field-label"]');
+    return {
+      wrappers: wrappers.length,
+      bodyIds: bodies.map((body) => body.dataset.testid),
+      bodyInWrapper: bodies.length === 1 && wrappers[0]?.contains(bodies[0]!),
+      labels: labels.map((label) => label.textContent?.trim()),
+      labelsInBody: labels.every((label) => bodies[0]?.contains(label)),
+    };
+  });
+  await test.info().attach('native-field-landmarks-' + phase, {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect.soft(measured, 'Native card body, wrapper and field labels ' + phase).toEqual({
+    wrappers: 1,
+    bodyIds: ['node-body-1'],
+    bodyInWrapper: true,
+    labels: expect.arrayContaining(['width', 'height']),
+    labelsInBody: true,
+  });
+}
+
 /** Read inherited token values on the node that Comfy actually mounted for this renderer. */
 function computedRoles(card: Locator, names: string[]): Promise<Record<string, string>> {
   return card.evaluate((element, names) => {
@@ -72,8 +104,10 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       await document.fonts.ready;
     });
     await expectAuthoredFields(card, style, 'before the native-card screenshot');
+    await expectNativeFieldLandmarks(card, 'mounted');
     const names = await themeRoleNames();
     const roles = await computedRoles(card, names);
+    await recordThemeDivergence(card, test.info(), style, 'mounted', roles);
     const measured = JSON.stringify(roles, null, 2);
     await test
       .info()
@@ -109,12 +143,38 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-sc-style-node', '');
     await expectAuthoredFields(card, style, 'after returning from the canvas renderer');
+    await expectNativeFieldLandmarks(card, 'remounted');
+    const restoredRoles = await computedRoles(card, names);
+    await recordThemeDivergence(card, test.info(), style, 'remounted', restoredRoles);
     expect
-      .soft(
-        await computedRoles(card, names),
-        'Remount must restore the selected style on the replacement card',
-      )
+      .soft(restoredRoles, 'Remount must restore the selected style on the replacement card')
       .toEqual(roles);
+    const header = card.getByTestId('node-header-1');
+    const collapse = header.getByTestId('node-collapse-button');
+    const isCollapsed = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const graph = app.graph as {
+          getNodeById(id: number): { flags?: { collapsed?: boolean } } | null;
+        };
+        const node = graph.getNodeById(1);
+        if (!node) throw new Error('The loaded EmptyImage is missing from its graph');
+        return node.flags?.collapsed === true;
+      });
+    await card.hover();
+    await expect(
+      collapse,
+      style + ' must expose the native collapse control after remount',
+    ).toBeVisible();
+    for (const expected of [true, false]) {
+      await collapse.click();
+      await expect
+        .poll(isCollapsed, {
+          message: style + ' native node collapse state must become ' + expected,
+        })
+        .toBe(expected);
+    }
+    await expectAuthoredFields(card, style, 'after expanding the remounted card');
     const values = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
       const host = app as typeof app & {

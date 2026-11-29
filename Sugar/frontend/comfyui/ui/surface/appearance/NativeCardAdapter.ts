@@ -15,7 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import { COMFY_NODE_CARD, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_ACTIONS,
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+  COMFY_NODE_TITLE,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import {
@@ -214,7 +219,7 @@ export class NativeCardAdapter {
     const footerComponent = isRecord(footer?.component) ? footer.component : {};
     const footerProps = isRecord(footerComponent.props) ? footerComponent.props : {};
     const button =
-      [...root.querySelectorAll<HTMLButtonElement>('[data-testid="advanced-inputs-button"]')].find(
+      [...root.querySelectorAll<HTMLButtonElement>(COMFY_CARD_ACTIONS.advancedInputs)].find(
         (element) => element.closest(COMFY_NODE_CARD) === root,
       ) ?? null;
     const fields =
@@ -238,14 +243,13 @@ export class NativeCardAdapter {
       collapsed: headerProps.collapsed === true,
       canCollapse:
         root.dataset.cubeFacePresentation === 'true'
-          ? root.querySelector<HTMLButtonElement>('[data-testid="node-collapse-button"]')
-              ?.disabled !== true
+          ? root.querySelector<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse)?.disabled !== true
           : hasNativeWidgets(nodeData.widgets) || footerProps.showAdvancedInputsButton === true,
       advanced:
         button && fields
           ? { button, fields, expanded: footerProps.showAdvancedState === true }
           : null,
-      body: root.querySelector<HTMLElement>('[data-testid^="node-body-"]'),
+      body: root.querySelector<HTMLElement>(COMFY_CARD_FIELDS.body),
       fields: descriptors,
       numericFields,
       seedFields,
@@ -326,7 +330,7 @@ function resolveFieldDescriptor(
     }
     if (layout) {
       mark(layout, 'layout', annotated);
-      const label = layout.querySelector<HTMLElement>('[data-testid="widget-layout-field-label"]');
+      const label = layout.querySelector<HTMLElement>(COMFY_CARD_FIELDS.label);
       if (label) labelElements.push(label);
     }
     if (name.startsWith(comfyVueComponent.widgetNumber)) {

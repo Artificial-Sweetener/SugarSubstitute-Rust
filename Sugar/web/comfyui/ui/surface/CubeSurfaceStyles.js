@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
-import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_HEADER, } from '../core/ComfyNodeCardLandmarks.js';
 import { ensureNodeCardAppearanceStyles } from './appearance/NodeCardAppearanceStyles.js';
 const STYLE_ID = 'sugarcubes-cube-surface-styles';
 /** Install the one structural stylesheet used by every Cube surface. */
@@ -403,19 +403,19 @@ export function ensureCubeSurfaceStyles(documentRef) {
       ${comfyStyleProperty.minNodeWidth}: 0px !important;
     }
     .sugarcubes-native-node-card ${COMFY_NODE_CARD},
-    .sugarcubes-native-node-card [data-testid^="node-inner-wrapper"] {
+    .sugarcubes-native-node-card ${COMFY_CARD_FIELDS.innerWrapperPrefix} {
       min-width: 0 !important;
       max-width: 100%;
     }
     .sugarcubes-native-node-card
       [data-cube-face-body="header-only"]
-      [data-testid="node-inner-wrapper"] {
+      ${COMFY_CARD_FIELDS.innerWrapper} {
       overflow: hidden;
     }
     .sugarcubes-native-node-card .lg-node-slots,
     .sugarcubes-native-node-card .lg-slot,
     .sugarcubes-native-node-card [data-testid="slot-connection-dot"],
-    .sugarcubes-native-node-card [data-testid="subgraph-enter-button"] {
+    .sugarcubes-native-node-card ${COMFY_CARD_ACTIONS.enterSubgraph} {
       display: none !important;
     }
     .sugarcubes-cube-face__preview {

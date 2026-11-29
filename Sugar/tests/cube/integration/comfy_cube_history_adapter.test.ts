@@ -102,3 +102,25 @@ describe('createComfyCubeHistoryAdapter', () => {
     );
   });
 });
+
+test('graph fallback selects each receiver during setup and follows its replacement method on dispatch', () => {
+  const invoked = jest.fn();
+  const begin = { beforeChange: jest.fn() };
+  const finish = { afterChange: jest.fn() };
+  const dirty = { setDirtyCanvas: jest.fn() };
+  const hosts: Record<string, unknown>[] = [begin, finish, dirty];
+  const history = createComfyCubeHistoryAdapter({
+    canvas: {},
+    get graph() {
+      return hosts.shift()!;
+    },
+  });
+  expect(hosts).toEqual([]);
+  begin.beforeChange = invoked;
+  finish.afterChange = invoked;
+  history.beforeChange();
+  history.afterChange();
+  expect(invoked.mock.contexts).toEqual([begin, finish]);
+  Reflect.deleteProperty(finish, 'afterChange');
+  expect(() => history.afterChange()).toThrow('Comfy history method afterChange is unavailable.');
+});

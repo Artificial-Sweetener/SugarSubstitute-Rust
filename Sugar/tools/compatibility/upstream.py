@@ -118,6 +118,7 @@ def frontend_names(entry: str) -> set[str]:
             "host link endpoint ",
             "host graph hook ",
             "host graph redraw ",
+            "host graph history ",
             "host editor canvas ",
             "host canvas graph transition ",
         )
@@ -266,6 +267,8 @@ def frontend_consumers(
                         "host link endpoint origin_slot",
                         "host link endpoint target_slot",
                         "host node root graph rootGraph",
+                        "host graph history beforeChange",
+                        "host graph history afterChange",
                         "host subgraph predicate isSubgraphNode",
                     }
                     or (

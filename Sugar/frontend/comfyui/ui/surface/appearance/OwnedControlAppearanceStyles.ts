@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share foregrounds, numeric pair geometry and seed accessories across node renderers. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { nativeSeedCss } from './NativeSeedStyles.js';
@@ -37,7 +38,7 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
     }
     ${nativeSeedCss()}
     .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) { display:flex; }
-    .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) > [data-testid="widget-layout-field-label"] { display:none; }
+    .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) > ${COMFY_CARD_FIELDS.label} { display:none; }
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-layout]:has([data-sc-field-action]) > :last-child { flex:1 1 auto; width:100%; max-width:none; grid-column:1 / -1; }
     [data-sc-field-action] { display:flex; align-items:center; gap:4px; min-width:0; }
     [data-sc-field-action] > input { flex:1 1 0; width:0; min-width:0 !important; height:${CONTROL_HEIGHT}; box-sizing:border-box; padding-block:0; text-overflow:ellipsis; }

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind Comfy's advanced footer to the exact projected node and its native disclosure owner. */
-import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import { prepareNativePresentation } from './NativePresentationReady.js';
 const mounts = new WeakMap();
@@ -60,7 +60,7 @@ export class NativeProjectedAdvancedInputs {
     reconcile(footer) {
         const shown = this.#control !== null &&
             this.#node.flags?.collapsed !== true &&
-            footer.querySelector('[data-testid="advanced-inputs-button"]') !== null;
+            footer.querySelector(COMFY_CARD_ACTIONS.advancedInputs) !== null;
         if (footer.hidden === shown)
             footer.hidden = !shown;
         if (shown)
@@ -80,7 +80,7 @@ export class NativeProjectedAdvancedInputs {
     #toggle = (event) => {
         if (!(event.target instanceof Element) || !this.#control)
             return;
-        const button = event.target.closest('[data-testid="advanced-inputs-button"]');
+        const button = event.target.closest(COMFY_CARD_ACTIONS.advancedInputs);
         if (!button || !this.#target.contains(button) || button.disabled)
             return;
         event.stopImmediatePropagation();

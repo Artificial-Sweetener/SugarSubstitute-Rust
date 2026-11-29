@@ -703,8 +703,9 @@ class ReleaseDiscovery(unittest.TestCase):
         def response(url: str) -> object:
             return releases if url.startswith(CORE) else {"info": {"version": "1.2.4"}}
 
-        with patch("releases.fetch", side_effect=response), patch(
-            "releases.core_lane", side_effect=lane
+        with (
+            patch("releases.fetch", side_effect=response),
+            patch("releases.core_lane", side_effect=lane),
         ):
             matrix = resolve()
             self.assertEqual(resolve(representative=True), matrix[:2])
@@ -974,6 +975,57 @@ class Qualification(unittest.TestCase):
                 (root / name / change["measurement"]).write_text(json.dumps(native))
             summarize(matrix, root, "test-url")
             self.assertFalse((root / "next/theme-role-changes.json").exists())
+
+    def test_remounted_theme_evidence_reports_matching_css_and_keeps_missing_sheets(
+        self,
+    ) -> None:
+        """A remount-only change names its actual rule even when the first card matched the reference."""
+        from presentation import theme_snapshot_changes
+
+        role = "--sc-motion-fast"
+        refs = (
+            Path(__file__).resolve().parents[2]
+            / "Sugar/tests/comfy_contract/support/reference-images"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            name = "theme-role-evidence-remounted-abc123.json"
+            css = {
+                "sheet": "/style.css",
+                "rule": "4.1",
+                "selector": ".lg-node",
+                "matches": [0],
+                "value": "471ms",
+                "priority": "important",
+                "conditions": ["@media screen"],
+            }
+            (root / name).write_text(
+                json.dumps(
+                    {
+                        "style": "fluent",
+                        "phase": "remounted",
+                        "values": {role: "471ms"},
+                        "declarations": {role: [css]},
+                        "ancestors": [{"tag": "article"}],
+                        "unreadableSheets": ["/external.css"],
+                    }
+                )
+            )
+            [change] = theme_snapshot_changes(
+                root,
+                refs,
+                "native card",
+                "chromium",
+                (name,),
+                {role: ["FluentThemeTokens.ts:107"]},
+            )
+            self.assertEqual(
+                (change["phase"], change["expected"], change["actual"]),
+                ("remounted", "150ms", "471ms"),
+            )
+            self.assertEqual(change["matchingDeclarations"], [css])
+            self.assertEqual(change["unreadableSheets"], ["/external.css"])
+            self.assertEqual(change["declarationEvidence"], name)
 
     def test_changed_graph_container_reports_its_declaration_and_missing_capture(
         self,

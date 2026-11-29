@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Delegate themed titlebar gestures to existing native collapse and activation controls. */
-import { COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 /** Own reversible header interaction wiring without owning node state or layout. */
 export class NativeCardTitlebar {
     #bindings = new Map();
@@ -33,7 +33,7 @@ export class NativeCardTitlebar {
             binding = bindHeader(root, header);
             this.#bindings.set(root, binding);
         }
-        binding.collapse = header.querySelector('[data-testid="node-collapse-button"]');
+        binding.collapse = header.querySelector(COMFY_CARD_ACTIONS.collapse);
         binding.activation = header.querySelector('[data-cube-card-activation] [data-sc-activation-switch]');
         const canActivate = binding.activation !== null && !binding.activation.disabled;
         const canCollapse = hasContent && binding.collapse !== null && !binding.collapse.disabled;
@@ -84,7 +84,7 @@ function bindHeader(root, header) {
         header.getAttribute(name),
     ]));
     const controlAttributes = new Map();
-    const collapse = header.querySelector('[data-testid="node-collapse-button"]');
+    const collapse = header.querySelector(COMFY_CARD_ACTIONS.collapse);
     if (collapse)
         controlAttributes.set(collapse, new Map(['aria-label', 'aria-expanded', 'hidden'].map((name) => [
             name,

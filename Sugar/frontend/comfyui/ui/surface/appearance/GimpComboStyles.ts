@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match GIMP's labelled GtkComboBox while retaining the shared choice and model controls. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
 
@@ -28,7 +29,7 @@ export function gimpComboCss(): string {
     ${frame} { display:flex; align-items:center; }
     ${field}, ${frame} { box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT}; border:1px solid var(--sc-gimp-edgeBorder); border-radius:5px; background:var(--sc-gimp-widget); color:var(--sc-gimp-foreground); box-shadow:inset 0 1px var(--sc-gimp-combo-highlight); font:12px/18px var(--sc-font-family); }
     ${field} { gap:6px; padding:0 0 0 6px; }
-    ${field} > [data-testid="widget-layout-field-label"] { flex:0 1 auto; max-width:45%; padding:0; font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
+    ${field} > ${COMFY_CARD_FIELDS.label} { flex:0 1 auto; max-width:45%; padding:0; font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
     ${field} > :last-child { flex:1 1 0; max-width:none; min-width:0; }
     ${field} [data-sc-style-combo-frame] { height:100%; min-height:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
     ${field}:hover, ${frame}:hover { background:var(--sc-gimp-selected); box-shadow:none; }

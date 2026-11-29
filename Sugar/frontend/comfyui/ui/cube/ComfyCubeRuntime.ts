@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
 
+import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -437,10 +438,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
       connectionPolicy.accepts(outputType, inputType, options.isProximityStrict()),
     commit: new ComfyCubeChainCommitHost({
       reconcile: options.reconcileCubeMembership,
-      announce: () => {
-        const afterChange: unknown = graph.afterChange;
-        if (typeof afterChange === 'function') afterChange.call(graph);
-      },
+      announce: () => announceComfyGraphChange(graph),
       graph: rootMutations,
       nodes,
       history,

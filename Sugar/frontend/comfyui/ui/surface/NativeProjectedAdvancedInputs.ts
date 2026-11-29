@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind Comfy's advanced footer to the exact projected node and its native disclosure owner. */
-import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../types/graph.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import type { NativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
@@ -87,7 +87,7 @@ export class NativeProjectedAdvancedInputs {
     const shown =
       this.#control !== null &&
       this.#node.flags?.collapsed !== true &&
-      footer.querySelector('[data-testid="advanced-inputs-button"]') !== null;
+      footer.querySelector(COMFY_CARD_ACTIONS.advancedInputs) !== null;
     if (footer.hidden === shown) footer.hidden = !shown;
     if (shown) footer.style.removeProperty('display');
     else if (
@@ -108,9 +108,7 @@ export class NativeProjectedAdvancedInputs {
   /** Apply the same exact-node transition used by the context menu. */
   readonly #toggle = (event: Event): void => {
     if (!(event.target instanceof Element) || !this.#control) return;
-    const button = event.target.closest<HTMLButtonElement>(
-      '[data-testid="advanced-inputs-button"]',
-    );
+    const button = event.target.closest<HTMLButtonElement>(COMFY_CARD_ACTIONS.advancedInputs);
     if (!button || !this.#target.contains(button) || button.disabled) return;
     event.stopImmediatePropagation();
     if (this.#presentation) this.#presentation.toggle();

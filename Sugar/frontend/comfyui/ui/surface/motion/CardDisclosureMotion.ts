@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Animate native card disclosure with clipped height, retaining content until closing completes. */
-import { COMFY_NODE_CARD, COMFY_NODE_HEADER } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+  COMFY_NODE_HEADER,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { surfaceMotion } from '../appearance/SurfaceMotionTokens.js';
 import { publishDisclosureHeight } from './DisclosureLayout.js';
 
@@ -167,7 +171,7 @@ export class CardDisclosureMotion {
     geometry?: DisclosureGeometry,
   ): void {
     const header = root.querySelector<HTMLElement>(COMFY_NODE_HEADER);
-    const wrapper = root.querySelector<HTMLElement>('[data-testid="node-inner-wrapper"]');
+    const wrapper = root.querySelector<HTMLElement>(COMFY_CARD_FIELDS.innerWrapper);
     const style = wrapper
       ? this.#target.ownerDocument.defaultView?.getComputedStyle(wrapper)
       : null;

@@ -383,3 +383,69 @@ test('the Cube-root notifier delivers the graphCleared notification to native AP
     warnings: [],
   });
 });
+
+test('advanced field changes bracket each real edit on the attached graph and skip repeated choices', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const transitions = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const graph = (
+      app as unknown as { graph: ComfyGraph & { getNodeById(id: number): ComfyNode | null } }
+    ).graph;
+    const node = graph.getNodeById(1);
+    if (!node || node.graph !== graph)
+      throw new Error('EmptyImage must belong to the loaded workflow graph');
+    const width = node.widgets?.find((widget) => widget.name === 'width');
+    if (!width) throw new Error('The native width field is missing');
+    const url = '/extensions/SugarCubes/comfyui/ui/surface/NativeAdvancedInputControl.js';
+    const {
+      nativeAdvancedInputControl,
+    }: typeof import('../../../frontend/comfyui/ui/surface/NativeAdvancedInputControl.js') =
+      await import(url);
+    width.advanced = true;
+    const events: [string, boolean][] = [];
+    const control = nativeAdvancedInputControl(node, () =>
+      events.push(['refresh', node.showAdvanced === true]),
+    );
+    if (!control) throw new Error('The width field must expose advanced disclosure');
+    const restore: (() => void)[] = [];
+    try {
+      for (const key of ['beforeChange', 'afterChange'] as const) {
+        const method = graph[key];
+        if (typeof method !== 'function')
+          throw new Error('Missing native graph history method ' + key);
+        const previous = Object.getOwnPropertyDescriptor(graph, key);
+        Object.defineProperty(graph, key, {
+          configurable: true,
+          value: function (this: ComfyGraph, ...args: unknown[]) {
+            if (this !== graph) throw new Error('Incorrect graph receiver for ' + key);
+            events.push([key, node.showAdvanced === true]);
+            return Reflect.apply(method, this, args);
+          },
+        });
+        restore.push(() => {
+          if (previous) Object.defineProperty(graph, key, previous);
+          else Reflect.deleteProperty(graph, key);
+        });
+      }
+      control.setShown(true);
+      control.setShown(true);
+      control.setShown(false);
+      return events;
+    } finally {
+      for (const reset of restore.reverse()) reset();
+    }
+  });
+  expect(
+    transitions,
+    'The live graph must observe the old state at begin and the new state at finish before refresh',
+  ).toEqual([
+    ['beforeChange', false],
+    ['afterChange', true],
+    ['refresh', true],
+    ['beforeChange', true],
+    ['afterChange', false],
+    ['refresh', false],
+  ]);
+});

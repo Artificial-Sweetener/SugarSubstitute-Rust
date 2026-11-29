@@ -292,8 +292,8 @@
     "native selector consumer graph-canvas-container"
   ],
   "frontend/comfyui/ui/core/ComfyGraphContainer.ts": [
-    "DOM lookup COMFY_GRAPH_CONTAINER.byId",
-    "DOM lookup COMFY_GRAPH_CONTAINER.id",
+    "DOM lookup \"#graph-canvas-container\"",
+    "DOM lookup \"graph-canvas-container\"",
     "DOM probe #graph-canvas-container",
     "DOM probe ID=graph-canvas-container",
     "DOM selector declaration #graph-canvas-container",
@@ -309,13 +309,31 @@
     "DOM probe [data-testid^=\"node-header-\"]",
     "DOM selector declaration .lg-node",
     "DOM selector declaration .lg-node[data-node-id]",
+    "DOM selector declaration [data-testid=\"advanced-inputs-button\"]",
+    "DOM selector declaration [data-testid=\"node-collapse-button\"]",
+    "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-testid=\"node-title\"]",
+    "DOM selector declaration [data-testid=\"subgraph-enter-button\"]",
+    "DOM selector declaration [data-testid=\"widget-layout-field-label\"]",
+    "DOM selector declaration [data-testid^=\"node-body-\"]",
     "DOM selector declaration [data-testid^=\"node-header-\"]",
+    "DOM selector declaration [data-testid^=\"node-inner-wrapper\"]",
+    "host node landmark advanced-inputs-button",
+    "host node landmark node-body-",
+    "host node landmark node-collapse-button",
     "host node landmark node-header-",
+    "host node landmark node-inner-wrapper",
     "host node landmark node-title",
+    "host node landmark subgraph-enter-button",
+    "host node landmark widget-layout-field-label",
     "host selector or token .lg-node",
     "host selector or token [data-node-id]",
+    "host selector or token [data-testid=\"advanced-inputs-button\"]",
+    "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"node-title\"]",
+    "host selector or token [data-testid=\"subgraph-enter-button\"]",
+    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "host selector or token [data-testid^=\"node-body-\"]",
     "host selector or token [data-testid^=\"node-header-\"]"
   ],
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts": [
@@ -643,7 +661,6 @@
     "host member canvas.processSelect",
     "host member canvas.selectedItems",
     "host member canvas.updateSelectedItems",
-    "host member graph.afterChange",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
     "host member liteGraph.createNode",
@@ -984,7 +1001,6 @@
     "DOM probe .lg-node",
     "DOM probe input,textarea",
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "native component consumer LGraphNode",
     "native component consumer NodeWidgets",
     "native component consumer WidgetInputNumber",
@@ -994,7 +1010,8 @@
     "native component consumer WidgetSelect",
     "native component consumer WidgetSelectDefault",
     "native component consumer WidgetTextarea",
-    "native component consumer WidgetToggleSwitch"
+    "native component consumer WidgetToggleSwitch",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]"
   ],
   "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -1114,6 +1131,15 @@
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
     "typed host member ComfyGroup.size"
+  ],
+  "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": [
+    "host graph history afterChange",
+    "host graph history beforeChange",
+    "host member graph.afterChange",
+    "host member graph?.afterChange",
+    "host member graph?.beforeChange",
+    "typed host member ComfyGraph.afterChange",
+    "typed host member ComfyGraph.beforeChange"
   ],
   "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts": [
     "host member graph.onConfigure",
@@ -1458,12 +1484,8 @@
     "module, endpoint or setting /view?"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts": [
-    "host member graph?.afterChange",
-    "host member graph?.beforeChange",
     "host member widget.callback",
     "host member widget.value",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
@@ -1515,8 +1537,6 @@
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": [
     "host member findComfyNodeWidget(node, field)?.value",
-    "host member graph?.afterChange",
-    "host member graph?.beforeChange",
     "host member input.link",
     "host member input.name",
     "host member input.widget",
@@ -1526,8 +1546,6 @@
     "host member widget.value",
     "host member widget?.options",
     "host member widget?.value",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyInput.link",
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.widget",
@@ -1551,12 +1569,8 @@
     "typed host member ComfyWidget.callback"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts": [
-    "host member graph?.afterChange",
-    "host member graph?.beforeChange",
     "host member widget.callback",
     "host member widget.value",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyWidget.callback",
     "typed host member ComfyWidget.value"
   ],
@@ -1625,9 +1639,7 @@
   ],
   "frontend/comfyui/ui/layout/CubeLayoutService.ts": [
     "host member adapter?.getApp?.()?.graph",
-    "host member graph?.afterChange",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyGraph.afterChange"
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/menus/ContextMenu.ts": [
     "product CSS custom property --sc-border-subtle",
@@ -1693,9 +1705,6 @@
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
     "native component consumer WidgetSelectDefault"
   ],
-  "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts": [
-    "host member scope.graph.afterChange"
-  ],
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": [
     "DOM lookup '[data-cube-node-locator]'",
     "DOM lookup '[data-node-id]'",
@@ -1715,12 +1724,6 @@
     "host member canvas.selected_nodes",
     "host member next.graph.nodes",
     "module, endpoint or setting /view"
-  ],
-  "frontend/comfyui/ui/model_library/CubeModelRequirements.ts": [
-    "host member owner.graph?.afterChange",
-    "host member owner.graph?.beforeChange",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange"
   ],
   "frontend/comfyui/ui/model_library/ModelActionIcon.ts": [
     "product CSS custom property --sc-model-action-icon"
@@ -2160,8 +2163,8 @@
     "typed host member ComfyOutput.type"
   ],
   "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": [
+    "DOM lookup \".graph-canvas-container\"",
     "DOM lookup \".lg-node[data-node-id]\"",
-    "DOM lookup COMFY_GRAPH_CONTAINER.byClass",
     "DOM probe .graph-canvas-container",
     "DOM probe .lg-node[data-node-id]",
     "host member graph.getNodeById",
@@ -2507,11 +2510,7 @@
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": [
     "host member graph.extra",
-    "host member graph?.afterChange",
-    "host member graph?.beforeChange",
     "host member graph?.extra",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyGraph.extra"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": [
@@ -2520,12 +2519,6 @@
     "DOM probe :scope > [data-testid=\"legacy-topbar-container\"]",
     "DOM probe button,input,select,textarea,img,svg,canvas,video,audio,iframe,[contenteditable=\"true\"]",
     "host selector or token [data-testid=\"legacy-topbar-container\"]"
-  ],
-  "frontend/comfyui/ui/relations/infrastructure/NativeSeedReuseBinding.ts": [
-    "host member graph?.afterChange",
-    "host member graph?.beforeChange",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts": [
     "host member this.app?.graph",
@@ -2540,11 +2533,11 @@
   ],
   "frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.ts": [
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
+    "native selector consumer [data-testid=\"node-collapse-button\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-card-fill",
     "product CSS custom property --sc-card-stroke",
     "product CSS custom property --sc-font-family",
@@ -2556,9 +2549,9 @@
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts": [
-    "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-override-label-width"
   ],
   "frontend/comfyui/ui/relations/presentation/OverrideToolbarFieldLayout.ts": [
@@ -2572,7 +2565,6 @@
   ],
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts": [
     "host selector or token .lg-node-header",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --component-node-widget-background-highlighted",
@@ -2584,6 +2576,7 @@
     "native CSS consumer --radius-lg",
     "native CSS consumer --radius-md",
     "native CSS consumer --text-xs",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-link-font",
     "product CSS custom property --sc-link-preferred-width",
     "product CSS custom property --sc-native-grip-font-family",
@@ -2601,8 +2594,8 @@
     "typed host member ComfyGraph.nodes"
   ],
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts": [
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
     "DOM lookup '[data-masonry-card]'",
-    "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup 'input:not([role=\"combobox\"])'",
     "DOM lookup 'textarea'",
     "DOM probe [data-masonry-card]",
@@ -2612,7 +2605,7 @@
     "host member card.node.title",
     "host member field.widget.value",
     "host member widget.options",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "typed host member ComfyNode.title",
     "typed host member ComfyWidget.options",
     "typed host member ComfyWidget.value"
@@ -2937,13 +2930,11 @@
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": [
-    "DOM lookup \":scope > [data-testid=\\\"node-inner-wrapper\\\"]\"",
-    "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
-    "DOM probe :scope > [data-testid=\"node-inner-wrapper\"]",
+    "DOM lookup \"[data-testid=\\\"node-inner-wrapper\\\"]\"",
+    "DOM lookup NATIVE_INNER_WRAPPER_SELECTOR",
     "DOM probe [data-testid=\"node-inner-wrapper\"]",
-    "DOM selector declaration :scope > [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "native CSS consumer --component-node-background",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "product CSS custom property --sugarcubes-cube-backdrop",
     "product CSS custom property --sugarcubes-cube-card-body",
     "product CSS custom property --sugarcubes-cube-card-header"
@@ -2956,18 +2947,18 @@
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup '[data-testid=\"subgraph-enter-button\"]'",
+    "DOM lookup \"[data-testid=\\\"subgraph-enter-button\\\"]\"",
     "DOM lookup 'span.truncate, span'",
     "DOM probe .lg-node",
     "DOM probe [data-testid=\"subgraph-enter-button\"]",
     "DOM probe span.truncate, span",
-    "host selector or token [data-testid=\"subgraph-enter-button\"]"
+    "native selector consumer [data-testid=\"subgraph-enter-button\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
+    "DOM lookup \"[data-testid^=\\\"node-body-\\\"]\"",
     "DOM lookup '.lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]'",
     "DOM lookup '[data-sugarcube-edge-resize], [data-sugarcube-port-leaders], [data-sugarcube-output-leader]'",
-    "DOM lookup '[data-testid^=\"node-body-\"]'",
     "DOM probe .lg-node[data-node-id]",
     "DOM probe .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",
     "DOM probe [data-sugarcube-edge-resize], [data-sugarcube-port-leaders], [data-sugarcube-output-leader]",
@@ -2975,11 +2966,11 @@
     "host selector or token .lg-slot",
     "host selector or token [data-node-id]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native component consumer LivePreview",
     "native component consumer NodeBadges",
     "native component consumer NodeContent",
-    "native component consumer NodeWidgets"
+    "native component consumer NodeWidgets",
+    "native selector consumer [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeResizeHost.ts": [
     "DOM lookup '[data-sugarcube-edge-resize]'",
@@ -2987,11 +2978,11 @@
   ],
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": [
     "DOM lookup \".lg-node\"",
+    "DOM lookup \"[data-testid=\\\"subgraph-enter-button\\\"]\"",
+    "DOM lookup \"[data-testid^=\\\"node-body-\\\"]\"",
     "DOM lookup '*'",
     "DOM lookup ':scope > .isolate.-z-1.-mt-5'",
     "DOM lookup ':scope > [role=\"button\"]'",
-    "DOM lookup '[data-testid=\"subgraph-enter-button\"]'",
-    "DOM lookup '[data-testid^=\"node-body-\"]'",
     "DOM lookup '[data-widgets-grid-node-id]'",
     "DOM probe *",
     "DOM probe .lg-node",
@@ -3003,14 +2994,14 @@
     "host member node.showAdvanced",
     "host member nodeData.sugarcubesEditorWidgets",
     "host member nodeData.widgets",
-    "host selector or token [data-testid=\"subgraph-enter-button\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native component consumer NodeBadge",
     "native component consumer NodeBadges",
     "native component consumer NodeFooter",
     "native component consumer NodeHeader",
     "native component consumer NodeSlots",
     "native component consumer NodeWidgets",
+    "native selector consumer [data-testid=\"subgraph-enter-button\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "typed host member ComfyNode.showAdvanced"
   ],
   "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts": [
@@ -3230,10 +3221,7 @@
     "host selector or token .lg-slot",
     "host selector or token .p-inputtext",
     "host selector or token .p-toggleswitch",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"slot-connection-dot\"]",
-    "host selector or token [data-testid=\"subgraph-enter-button\"]",
-    "host selector or token [data-testid^=\"node-inner-wrapper\"]",
     "native CSS consumer --bg-color",
     "native CSS consumer --border-color",
     "native CSS consumer --comfy-menu-bg",
@@ -3258,6 +3246,9 @@
     "native CSS consumer --p-text-muted-color",
     "native CSS consumer --shadow-lg",
     "native CSS consumer --shadow-xl",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "native selector consumer [data-testid=\"subgraph-enter-button\"]",
+    "native selector consumer [data-testid^=\"node-inner-wrapper\"]",
     "product CSS custom property --sugarcubes-cube-backdrop",
     "product CSS custom property --sugarcubes-cube-editor-metadata-left",
     "product CSS custom property --sugarcubes-cube-editor-metadata-top",
@@ -3277,14 +3268,10 @@
   ],
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": [
     "host member node.graph",
-    "host member node.graph?.afterChange",
-    "host member node.graph?.beforeChange",
     "host member node.showAdvanced",
     "host member widget.advanced",
     "host member widget.options",
     "host widget flag advanced",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
     "typed host member ComfyNode.graph",
     "typed host member ComfyNode.showAdvanced",
     "typed host member ComfyWidget.advanced",
@@ -3320,10 +3307,10 @@
   ],
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup '[data-testid^=\"node-body-\"]'",
+    "DOM lookup \"[data-testid^=\\\"node-body-\\\"]\"",
     "DOM probe .lg-node",
     "DOM probe [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-body-\"]"
+    "native selector consumer [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": [
     "host member node.graph",
@@ -3334,14 +3321,14 @@
   ],
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
     "DOM lookup '[role=\"combobox\"][aria-label], [aria-label]'",
     "DOM probe .lg-node",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe [role=\"combobox\"][aria-label], [aria-label]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native component consumer NodeWidgets",
-    "native component consumer WidgetToggle"
+    "native component consumer WidgetToggle",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
     "host member field.widget.type",
@@ -3371,25 +3358,21 @@
   ],
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup '[data-testid=\"advanced-inputs-button\"]'",
+    "DOM lookup \"[data-testid=\\\"advanced-inputs-button\\\"]\"",
     "DOM probe .lg-node",
     "DOM probe [data-testid=\"advanced-inputs-button\"]",
     "host member this.#node.flags",
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]",
     "typed host member ComfyNode.flags"
   ],
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts": [
-    "DOM lookup '[data-testid=\"node-collapse-button\"]'",
+    "DOM lookup \"[data-testid=\\\"node-collapse-button\\\"]\"",
     "DOM probe [data-testid=\"node-collapse-button\"]",
     "host member this.#node.collapse",
     "host member this.#node.collapsible",
     "host member this.#node.flags",
     "host member this.#node.graph",
-    "host member this.#node.graph?.afterChange",
-    "host member this.#node.graph?.beforeChange",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange",
+    "native selector consumer [data-testid=\"node-collapse-button\"]",
     "typed host member ComfyNode.collapse",
     "typed host member ComfyNode.collapsible",
     "typed host member ComfyNode.flags",
@@ -3585,7 +3568,6 @@
   ],
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": [
     "host member app.graph",
-    "host member graph.afterChange",
     "host member graph.inputNode"
   ],
   "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts": [
@@ -3734,8 +3716,8 @@
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --node-stroke-error",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-danger-border",
     "product CSS custom property --sc-font-family",
     "product CSS custom property --sc-gimp-combo-highlight",
@@ -3900,10 +3882,8 @@
     "DOM probe :scope > [data-sc-style-advanced-row]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native CSS consumer --component-node-background",
     "native CSS consumer --component-node-foreground",
     "native CSS consumer --component-node-widget-background",
@@ -3930,6 +3910,8 @@
     "native CSS consumer --p-select-color",
     "native CSS consumer --p-toggleswitch-checked-background",
     "native CSS consumer --p-toggleswitch-checked-hover-background",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "product CSS custom property --sc-accent-toggle-hover",
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-brand-border",
@@ -3970,25 +3952,25 @@
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": [
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
     "DOM lookup ':scope > button'",
-    "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[role=\"group\"]'",
     "DOM probe :scope > button",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe [role=\"group\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
-    "native component consumer WidgetToggleSwitch"
+    "native component consumer WidgetToggleSwitch",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts": [
     "DOM lookup \".lg-node\"",
+    "DOM lookup \"[data-testid=\\\"advanced-inputs-button\\\"]\"",
+    "DOM lookup \"[data-testid=\\\"node-collapse-button\\\"]\"",
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
+    "DOM lookup \"[data-testid^=\\\"node-body-\\\"]\"",
     "DOM lookup '.lg-slot'",
     "DOM lookup '[aria-label]'",
     "DOM lookup '[data-capture-wheel]'",
-    "DOM lookup '[data-testid=\"advanced-inputs-button\"]'",
-    "DOM lookup '[data-testid=\"node-collapse-button\"]'",
-    "DOM lookup '[data-testid=\"widget-layout-field-label\"]'",
     "DOM lookup '[data-testid=\"widget-select-default-trigger\"]'",
-    "DOM lookup '[data-testid^=\"node-body-\"]'",
     "DOM lookup 'input:not([type=\"checkbox\"]), textarea'",
     "DOM lookup `${COMFY_NODE_TITLE} .editable-text > span`",
     "DOM probe .lg-node",
@@ -4004,11 +3986,7 @@
     "DOM probe input:not([type=\"checkbox\"]), textarea",
     "host member nodeData.widgets",
     "host selector or token .lg-slot",
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "host selector or token [data-testid=\"widget-select-default-trigger\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native component consumer NodeFooter",
     "native component consumer NodeHeader",
     "native component consumer NodeSlots",
@@ -4020,6 +3998,10 @@
     "native component consumer WidgetLegacy",
     "native component consumer WidgetSelect",
     "native component consumer WidgetTextarea",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]",
+    "native selector consumer [data-testid=\"node-collapse-button\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "product CSS custom property --sc-field-column",
     "product CSS custom property --sc-field-row",
     "product CSS custom property --sc-field-span"
@@ -4029,15 +4011,15 @@
     "DOM probe .lg-node[data-node-id]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeCardTitlebar.ts": [
+    "DOM lookup \"[data-testid=\\\"node-collapse-button\\\"]\"",
     "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",
     "DOM lookup '[data-cube-card-activation] [data-sc-activation-switch]'",
-    "DOM lookup '[data-testid=\"node-collapse-button\"]'",
     "DOM lookup 'button, input, textarea, select, a, label, [contenteditable=\"true\"], [role=\"switch\"], [role=\"combobox\"]'",
     "DOM probe [data-cube-card-activation] [data-sc-activation-switch]",
     "DOM probe [data-testid=\"node-collapse-button\"]",
     "DOM probe [data-testid=\"node-title\"]",
     "DOM probe button, input, textarea, select, a, label, [contenteditable=\"true\"], [role=\"switch\"], [role=\"combobox\"]",
-    "host selector or token [data-testid=\"node-collapse-button\"]"
+    "native selector consumer [data-testid=\"node-collapse-button\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": [
     "DOM lookup \"[role=\\\"combobox\\\"]\"",
@@ -4072,13 +4054,13 @@
     "product CSS custom property --sc-search-"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts": [
-    "host selector or token [data-testid=\"node-collapse-button\"]",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native CSS consumer --tw-ring-color",
     "native CSS consumer --tw-ring-shadow",
     "native component consumer WidgetInputNumber",
     "native component consumer WidgetSelect",
+    "native selector consumer [data-testid=\"node-collapse-button\"]",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-control-radius",
@@ -4158,14 +4140,14 @@
     "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
     "native CSS consumer --node-component-header-surface",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "product CSS custom property --sc-node-icon",
     "product CSS custom property --sc-text",
     "product CSS custom property --sugarcubes-cube-card-body",
@@ -4173,8 +4155,8 @@
     "product CSS custom property --sugarcubes-masonry-card-surface"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
-    "host selector or token [data-testid=\"node-inner-wrapper\"]",
-    "host selector or token [data-testid^=\"node-body-\"]",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "native selector consumer [data-testid^=\"node-body-\"]",
     "product CSS custom property --sc-card-fill",
     "product CSS custom property --sc-chin-hover",
     "product CSS custom property --sc-chin-pressed",
@@ -4202,9 +4184,9 @@
     "native CSS consumer --comfy-menu-bg"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "native CSS consumer --fg-color",
     "native component consumer WidgetInputNumber",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.ts": [
@@ -4216,9 +4198,9 @@
     "native CSS consumer --ring"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts": [
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
     "native CSS consumer --workflow-tabs-height",
     "native component consumer WidgetInputNumber",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-border-disabled",
     "product CSS custom property --sc-border-subtle",
@@ -4265,9 +4247,9 @@
     "product CSS custom property --sc-workflow-tabs-width"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts": [
-    "host selector or token [data-testid=\"advanced-inputs-button\"]",
-    "host selector or token [data-testid=\"node-collapse-button\"]",
     "native CSS consumer --color-bypass",
+    "native selector consumer [data-testid=\"advanced-inputs-button\"]",
+    "native selector consumer [data-testid=\"node-collapse-button\"]",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-card-fill",
     "product CSS custom property --sc-masonry-section-height",
@@ -5153,12 +5135,12 @@
   ],
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts": [
     "DOM lookup \".lg-node\"",
+    "DOM lookup \"[data-testid=\\\"node-inner-wrapper\\\"]\"",
     "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
-    "DOM lookup '[data-testid=\"node-inner-wrapper\"]'",
     "DOM probe .lg-node",
     "DOM probe [data-testid=\"node-inner-wrapper\"]",
     "DOM probe [data-testid^=\"node-header-\"]",
-    "host selector or token [data-testid=\"node-inner-wrapper\"]"
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackMaterialMotion.ts": [
     "product CSS custom property --sc-stack-material-width",

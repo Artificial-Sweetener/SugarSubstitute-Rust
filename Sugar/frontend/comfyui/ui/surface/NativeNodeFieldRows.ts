@@ -16,7 +16,7 @@
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
-import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import {
   ComfyNodeVNodeIndex,
@@ -63,9 +63,7 @@ export function nativeNodeFieldRows(
   if (card)
     for (const row of card.querySelectorAll<HTMLElement>('[data-sc-style-row]')) {
       if (row.closest(COMFY_NODE_CARD) !== card) continue;
-      const label = row
-        .querySelector<HTMLElement>('[data-testid="widget-layout-field-label"]')
-        ?.textContent?.trim();
+      const label = row.querySelector<HTMLElement>(COMFY_CARD_FIELDS.label)?.textContent?.trim();
       const control = row.querySelector<HTMLElement>('[role="combobox"][aria-label], [aria-label]');
       const name = control?.getAttribute('aria-label');
       if (name) rows.set(name, row);

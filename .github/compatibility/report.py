@@ -595,15 +595,39 @@ def summarize(
             )
             lines.extend(
                 [
-                    observation_marker(theme_changes),
-                    f"**{len(theme_changes)} computed theme roles differ from the checked-in reference.** Every value, measurement and provider location is in `{name}/theme-role-changes.json`.",
+                    observation_marker(
+                        [
+                            [
+                                row[k]
+                                for k in (
+                                    "scenario",
+                                    "browser",
+                                    "phase",
+                                    "role",
+                                    "expected",
+                                    "actual",
+                                )
+                            ]
+                            for row in theme_changes
+                        ]
+                    ),
+                    f"**{len(theme_changes)} theme measurements differ from the checked-in reference.** Values, matching CSS declarations and authored provider locations is in `{name}/theme-role-changes.json`.",
                     "",
                 ]
             )
             for row in theme_changes[:4]:
                 lines.append(
-                    f"- {row['scenario']} ({row['browser']}), `{row['role']}` · expected `{row['expected']}`, observed `{row['actual']}`. Reference `{row['reference']}`."
+                    f"- {row['scenario']} ({row['browser']}, {row['phase']}), `{row['role']}` · expected `{row['expected']}`, observed `{row['actual']}`. Reference `{row['reference']}`."
                 )
+                for css in row.get("matchingDeclarations", []):
+                    if 0 in css["matches"] and css["value"] == row["actual"]:
+                        declaration = css["value"] + (
+                            " !important" if css["priority"] == "important" else ""
+                        )
+                        lines.append(
+                            f"  - Matching declaration on the measured node in `{css['sheet']}` (rule `{css['rule']}`), `{css['selector']}` sets `{row['role']}: {declaration}`."
+                        )
+                        break
             lines.append("")
             failed = True
         browser_evidence = []
@@ -941,7 +965,9 @@ def summarize(
                 lines.append("")
                 failed = True
         failures = [check for check in outcomes.values() if check.error]
-        overview.append(f"| {name} | {len(outcomes)-len(failures)} | {len(failures)} |")
+        overview.append(
+            f"| {name} | {len(outcomes) - len(failures)} | {len(failures)} |"
+        )
         lines.extend(
             [f"{len(outcomes) - len(failures)} of {len(outcomes)} checks passed.", ""]
         )

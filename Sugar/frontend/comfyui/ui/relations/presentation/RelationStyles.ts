@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style relation chrome with Comfy tokens and explicit embedded Substitute presentation. */
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from '../../surface/appearance/OwnedControlAppearanceStyles.js';
 import { globalOverrideCardCss } from './GlobalOverrideCardStyles.js';
@@ -57,10 +57,10 @@ export function ensureRelationStyles(document: Document): void {
   .sc-override-control[data-semantic="seed"] { --sc-override-width:192px; }
   .sc-override-control[data-semantic="steps"], .sc-override-control[data-semantic="cfg"] { --sc-override-width:80px; }
   .sc-override-control > div { display:block; width:auto; }
-  .sc-override-control :has(> [data-testid="widget-layout-field-label"]) { display:flex; align-items:center; gap:4px; width:auto; }
-  .sc-override-control [data-testid="widget-layout-field-label"] { flex:none; width:auto; padding:0 4px; white-space:nowrap; }
-  .sc-override-control :has(> [data-testid="widget-layout-field-label"]) > :last-child { flex:0 1 var(--sc-override-width); width:var(--sc-override-width); max-width:var(--sc-override-width); min-width:60px; }
-  .sc-override-control :has(> [data-testid="widget-layout-field-label"]) > :last-child > :first-child { min-width:0; max-width:100%; }
+  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) { display:flex; align-items:center; gap:4px; width:auto; }
+  .sc-override-control ${COMFY_CARD_FIELDS.label} { flex:none; width:auto; padding:0 4px; white-space:nowrap; }
+  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { flex:0 1 var(--sc-override-width); width:var(--sc-override-width); max-width:var(--sc-override-width); min-width:60px; }
+  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child > :first-child { min-width:0; max-width:100%; }
   [data-sc-choice-locked] { color:var(${comfyStyleProperty.mutedForeground}); opacity:.5; cursor:default; }
   [data-sc-choice-lock] { margin-left:auto; flex-shrink:0; }
   .sc-field-relation.sc-node-link { margin-left:auto; flex:0 1 var(--sc-link-preferred-width,160px); width:var(--sc-link-preferred-width,160px); min-width:60px; max-width:var(--sc-link-preferred-width,160px); height:33px; }
@@ -69,9 +69,9 @@ export function ensureRelationStyles(document: Document): void {
   [data-sc-relation-hidden="true"] { display:none !important; }
   .sc-field-relation { display:flex; align-items:center; min-width:0; flex:1; color:var(${comfyStyleProperty.foregroundColor}); font:inherit; }
   .sc-field-relation[hidden] { display:none !important; }
-  [data-sc-choice-inline] [data-testid="widget-layout-field-label"] { display:none; }
-  [data-sc-choice-inline] :has(> [data-testid="widget-layout-field-label"]) { display:block; width:100%; min-width:0; }
-  [data-sc-choice-inline] :has(> [data-testid="widget-layout-field-label"]) > :last-child { width:100%; max-width:none; min-width:0; flex:1; }
+  [data-sc-choice-inline] ${COMFY_CARD_FIELDS.label} { display:none; }
+  [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.label}) { display:block; width:100%; min-width:0; }
+  [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { width:100%; max-width:none; min-width:0; flex:1; }
   .sugarcubes-native-widget[data-sc-choice-inline] > [data-sc-style-control] { width:100%; min-width:0; grid-column:auto; }
   .sugarcubes-native-widget[data-sc-choice-inline] [data-sc-style-layout] { display:block; width:100%; min-height:0; grid-column:auto; }
   .sc-overrides-menu { flex:none; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:4px; height:32px; width:40px; padding:6px; border:0; border-radius:var(${comfyStyleProperty.radiusMd}); color:var(${comfyStyleProperty.foregroundColor}); background:transparent; cursor:pointer; }

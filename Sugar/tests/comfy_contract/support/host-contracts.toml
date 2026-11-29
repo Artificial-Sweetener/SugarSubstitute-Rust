@@ -69,14 +69,14 @@ repair = "Inspect the serialized link tuple, flattened prompt references, synthe
 id = "projected-prompt"
 test = "projected prompt edits survive canvas shortcuts"
 appearance_states = ["projected-prompt"]
-owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
 assumption = "A labeled prompt Cube mounts one editable SugarPrompt field. Select-all and Unicode typing edit that document, and the persisted widget text returns when the card remounts."
 repair = "Check the native textarea and widget identity, the prompt role inferred from the Cube node label, key event ownership, and the value committed before the renderer unmounts."
 
 [[contract]]
 id = "projected-cube-edit"
 test = "editing a projected Cube field in masonry"
-owners = ["frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts","frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts","frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
 assumption = "A projected native Empty Image card exposes the Cube's actual height. Editing 16 to 24 survives destruction and remount of the masonry view."
 repair = "Check native Vue component discovery, projected widget binding and the value written to the Cube member before the masonry view is disposed."
 
@@ -150,8 +150,8 @@ case_prefixes = ["fluent", "spectrum", "photopro", "gimp"]
 appearance_states = ["native-card", "legacy-card"]
 test = "native node survives Nodes 2.0 to 1.0 and back with authored values"
 owners = ["frontend/comfyui/ui/core/ComfyRendererMode.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts", "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/DisplayLabels.ts"]
-assumption = "Comfy's active renderer preference and mounted native card stay synchronized. Returning to Nodes 2.0 restores the selected style on the actual card and preserves all four authored values."
-repair = "Compare all four labels before and after remount with the graphToPrompt inputs. GIMP displays Batch Size and Color on its numeric controls. Check ComfyNativeNumericField and GimpThemeRuntime if a native widget changes type or bypasses those controls. A missing row shortens the card even when the graph retains its value. Compare the scoped native-card and legacy-canvas images for dimensions, controls and styling. The browser-specific <style>-native-theme.json gives each expected CSS role on the mounted card. Compare the computed-theme-roles attachment and the remount assertion. Follow the role name in the source inventory to its theme provider and consuming rules."
+assumption = "Comfy's active renderer preference and mounted native card stay synchronized. Returning to Nodes 2.0 restores the selected style on the actual card. Its native chevron collapses and expands that same node, and the card preserves all four authored values."
+repair = "Compare all four labels before and after remount with the graphToPrompt inputs. GIMP displays Batch Size and Color on its numeric controls. Check ComfyNativeNumericField and GimpThemeRuntime if a native widget changes type or bypasses those controls. A missing row shortens the card even when the graph retains its value. Compare the scoped native-card and legacy-canvas images for dimensions, controls and styling. The browser-specific <style>-native-theme.json gives each expected CSS role on the mounted card. Compare the computed-theme-roles attachment and the remount assertion. Follow the role name in the source inventory to its theme provider and consuming rules. For collapse failures, compare the remounted node header and button with the graph node’s collapsed flag after each click."
 
 [[contract]]
 id = "native-image-inputs"
@@ -389,3 +389,10 @@ test = "reopening an exported Cube restores its input and output connections fro
 owners = ["frontend/comfyui/ui/cube/CubeWorkflowPreconfiguration.ts", "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts", "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts", "frontend/comfyui/ui/graph/ComfyLinkTuple.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "Saving Swatch retains one width input and one image output with their native link IDs. Removing boundary linkIds reproduces the historical image workflow format. Reopening rebuilds both lists. Repairing the same saved links in positional format returns the same connections."
 repair = "Compare original, tuplePorts and reopened in measured-host-state. Inspect the source/target socket indices, special input/output node IDs and the beforeConfigureGraph repair path for lost linkIds."
+
+[[contract]]
+id = "native-graph-history-edits"
+test = "advanced field changes bracket each real edit"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts"]
+assumption = "Opening and closing advanced fields on a loaded EmptyImage each call the attached graph's native begin and finish hooks with the graph as receiver. Begin sees the prior disclosure state. Finish and refresh see the new state, in that order. Repeating the current choice emits no history entry."
+repair = "Compare the ordered hook names and observed states. Verify the input's attached graph, the native beforeChange and afterChange methods, mutation timing and duplicate-choice guard."

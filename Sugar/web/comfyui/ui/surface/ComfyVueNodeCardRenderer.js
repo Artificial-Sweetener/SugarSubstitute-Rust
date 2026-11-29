@@ -19,7 +19,7 @@ import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
-import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -269,7 +269,7 @@ function annotateNativeBypassBadge(vnode, nativeRoot) {
 }
 /** Remove the native body when Cube-face policy leaves only the title row. */
 function reconcileNativeBody(nativeRoot, hasPresented) {
-    const body = nativeRoot.querySelector('[data-testid^="node-body-"]');
+    const body = nativeRoot.querySelector(COMFY_CARD_FIELDS.body);
     if (!body)
         return;
     const headerOnly = !hasPresented;
@@ -288,7 +288,7 @@ function reconcileNativeBody(nativeRoot, hasPresented) {
 }
 /** Hide Comfy's subgraph action footer while retaining the complete native card above it. */
 function hideNativeSubgraphFooter(nativeRoot) {
-    const testIdButton = nativeRoot.querySelector('[data-testid="subgraph-enter-button"]');
+    const testIdButton = nativeRoot.querySelector(COMFY_CARD_ACTIONS.enterSubgraph);
     const footer = testIdButton?.parentElement ??
         nativeRoot.querySelector(':scope > .isolate.-z-1.-mt-5');
     if (footer)

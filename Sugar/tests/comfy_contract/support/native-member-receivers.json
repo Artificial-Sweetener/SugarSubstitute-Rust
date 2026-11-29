@@ -17,7 +17,7 @@
   },
   "graph": {
     "aliases": ["comfygraph", "graph"],
-    "classifications": ["graph hook", "graph redraw", "workflow persistence hook"]
+    "classifications": ["graph history", "graph hook", "graph redraw", "workflow persistence hook"]
   },
   "group": {
     "aliases": ["comfygroup", "group"],

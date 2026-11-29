@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import { COMFY_NODE_CARD, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, findMountedNodeVNode, findNativeNodeVNode, resolveVueElement, } from '../ComfyVueTree.js';
 import { classifyNativeField, planNativeFields, NATIVE_FIELD_COMPONENTS, } from './NativeFieldPresentation.js';
@@ -165,7 +165,7 @@ export class NativeCardAdapter {
         const footer = findVueComponents(vnode, comfyVueComponent.nodeFooter)[0];
         const footerComponent = isRecord(footer?.component) ? footer.component : {};
         const footerProps = isRecord(footerComponent.props) ? footerComponent.props : {};
-        const button = [...root.querySelectorAll('[data-testid="advanced-inputs-button"]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
+        const button = [...root.querySelectorAll(COMFY_CARD_ACTIONS.advancedInputs)].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const visibleFields = Array.from(fields?.children ?? []).some((child) => child instanceof HTMLElement && !child.hidden && child.style.display !== 'none');
         if (visibleFields && !root.closest('.sugarcubes-cube-face__node-card')) {
@@ -181,13 +181,12 @@ export class NativeCardAdapter {
             header,
             collapsed: headerProps.collapsed === true,
             canCollapse: root.dataset.cubeFacePresentation === 'true'
-                ? root.querySelector('[data-testid="node-collapse-button"]')
-                    ?.disabled !== true
+                ? root.querySelector(COMFY_CARD_ACTIONS.collapse)?.disabled !== true
                 : hasNativeWidgets(nodeData.widgets) || footerProps.showAdvancedInputsButton === true,
             advanced: button && fields
                 ? { button, fields, expanded: footerProps.showAdvancedState === true }
                 : null,
-            body: root.querySelector('[data-testid^="node-body-"]'),
+            body: root.querySelector(COMFY_CARD_FIELDS.body),
             fields: descriptors,
             numericFields,
             seedFields,
@@ -256,7 +255,7 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
         }
         if (layout) {
             mark(layout, 'layout', annotated);
-            const label = layout.querySelector('[data-testid="widget-layout-field-label"]');
+            const label = layout.querySelector(COMFY_CARD_FIELDS.label);
             if (label)
                 labelElements.push(label);
         }

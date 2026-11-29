@@ -16,7 +16,7 @@
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -80,7 +80,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         fields,
         modelInputs: readNativeEditorModelInputs(declared, fields),
         header,
-        advanced: readAdvancedControl(data.sugarcubesAdvancedInputs, own('[data-testid="advanced-inputs-button"]')),
+        advanced: readAdvancedControl(data.sugarcubesAdvancedInputs, own(COMFY_CARD_ACTIONS.advancedInputs)),
     };
 }
 /** Restrict editor actions to the shared native-card mounts owned by masonry and Cube faces. */

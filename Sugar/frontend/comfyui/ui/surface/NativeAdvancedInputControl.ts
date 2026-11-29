@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Expose the exact projected node's advanced disclosure without borrowing a footer or graph ID. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import type { ComfyNode } from '../types/graph.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
@@ -40,9 +41,9 @@ export function nativeAdvancedInputControl(
     shown: () => node.showAdvanced === true,
     setShown: (shown) => {
       if (shown === (node.showAdvanced === true)) return;
-      node.graph?.beforeChange?.();
+      beginComfyGraphChange(node.graph);
       node.showAdvanced = shown;
-      node.graph?.afterChange?.();
+      finishComfyGraphChange(node.graph);
       refresh();
     },
   };

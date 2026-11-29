@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project one live Nodes 2.0 Cube theme onto its nested native cards. */
 
+import { COMFY_CARD_FIELDS } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { deriveCubeBackdropColor } from './CubeNodeColorTheme.js';
 
@@ -27,7 +28,7 @@ export const CUBE_CARD_BODY_TOKEN = '--sugarcubes-cube-card-body';
 /** Name the token carrying the slightly darker enclosing Cube backdrop. */
 export const CUBE_BACKDROP_TOKEN = '--sugarcubes-cube-backdrop';
 
-const NATIVE_INNER_WRAPPER_SELECTOR = ':scope > [data-testid="node-inner-wrapper"]';
+const NATIVE_INNER_WRAPPER_SELECTOR = `:scope > ${COMFY_CARD_FIELDS.innerWrapper}`;
 
 /** Track Comfy's reactive native node styles without changing graph color data. */
 export class ComfyVueCubeColorScope {
@@ -87,14 +88,13 @@ export class ComfyVueCubeColorScope {
       return (
         record.target === this.#root &&
         [...record.addedNodes, ...record.removedNodes].some(
-          (node) =>
-            node instanceof HTMLElement && node.matches('[data-testid="node-inner-wrapper"]'),
+          (node) => node instanceof HTMLElement && node.matches(COMFY_CARD_FIELDS.innerWrapper),
         )
       );
     return (
       record.target instanceof HTMLElement &&
       record.target.parentElement === this.#root &&
-      record.target.matches('[data-testid="node-inner-wrapper"]')
+      record.target.matches(COMFY_CARD_FIELDS.innerWrapper)
     );
   }
 

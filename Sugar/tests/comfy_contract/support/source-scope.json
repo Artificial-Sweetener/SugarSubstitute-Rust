@@ -395,6 +395,7 @@
   "frontend/comfyui/ui/graph/BaselineResolver.ts",
   "frontend/comfyui/ui/graph/BaselineStore.ts",
   "frontend/comfyui/ui/graph/Bounds.ts",
+  "frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
   "frontend/comfyui/ui/graph/ComfyGraphMethod.ts",
   "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
   "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",

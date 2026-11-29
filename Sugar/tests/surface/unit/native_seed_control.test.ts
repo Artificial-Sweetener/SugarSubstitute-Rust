@@ -175,3 +175,20 @@ test('indexes root subgraphs and rejects cycles and missing promoted widget link
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:1' }, 0)).not.toBeNull();
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:cube' }, 0)).toBeNull();
 });
+
+test('seed mode edits validate the finish hook and invoke its fresh callable with the graph receiver', () => {
+  const f = fixture();
+  const control = f.adapter.read(f.safeWidget, 0)!;
+  const validated = jest.fn();
+  const current = Object.assign(jest.fn(), { call: jest.fn() });
+  const get = jest.fn().mockReturnValueOnce(validated).mockReturnValueOnce(current);
+  const graph = Object.defineProperty({}, 'afterChange', { get });
+  f.node.graph = graph;
+  control.writeMode('fixed');
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(current.call).toHaveBeenCalledWith(graph);
+  expect(validated).not.toHaveBeenCalled();
+  control.writeMode('increment', false);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(f.control.value).toBe('increment');
+});

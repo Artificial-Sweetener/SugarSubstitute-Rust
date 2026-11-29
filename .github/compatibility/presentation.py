@@ -225,39 +225,96 @@ def theme_snapshot_changes(
     provider_sites: dict[str, list[str]],
 ) -> list[dict[str, Any]]:
     """Trace every changed portable theme value to its checked-in baseline and authored providers."""
-    rows = []
-    for attachment in attachments:
-        match = re.fullmatch(
-            r"([a-z][a-z0-9-]*-native-theme)-actual\.json", Path(attachment).name
+    rows: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for attachment in sorted(
+        attachments, key=lambda file: "theme-role-evidence-" in Path(file).name
+    ):
+        filename = Path(attachment).name
+        snapshot = re.fullmatch(
+            r"([a-z][a-z0-9-]*)-native-theme-actual\.json", filename
         )
-        if not match:
+        trace = re.fullmatch(
+            r"theme-role-evidence-(mounted|remounted)(?:-[a-f0-9]+)?\.json", filename
+        )
+        if not snapshot and not trace:
             continue
         if browser not in {"chromium", "firefox"}:
             raise ValueError(f"Unknown theme reference browser {browser}")
-        reference = Path(browser) / (match[1] + ".json")
-        before = json.loads((references / reference).read_bytes())
-        after = json.loads((directory / attachment).read_bytes())
-        for values in (before, after):
-            if not isinstance(values, dict) or not all(
-                name.startswith("--sc-") and isinstance(value, str)
-                for name, value in values.items()
+        payload = json.loads((directory / attachment).read_bytes())
+        if not isinstance(payload, dict):
+            raise ValueError(f"Invalid native theme evidence in {attachment}")
+        if snapshot:
+            style, phase, after = snapshot[1], "mounted", payload
+        else:
+            assert trace is not None
+            style, phase, after = payload["style"], payload["phase"], payload["values"]
+            if (
+                not isinstance(style, str)
+                or not re.fullmatch(r"[a-z][a-z0-9-]*", style)
+                or phase != trace[1]
             ):
-                raise ValueError(
-                    f"Invalid computed theme roles for {reference.as_posix()}"
+                raise ValueError(f"Invalid native theme evidence in {attachment}")
+        reference = Path(browser) / (style + "-native-theme.json")
+        before = json.loads((references / reference).read_bytes())
+        if (
+            not isinstance(before, dict)
+            or not all(
+                key.startswith("--sc-") and isinstance(value, str)
+                for key, value in before.items()
+            )
+            or not isinstance(after, dict)
+            or not all(
+                key.startswith("--sc-")
+                and (isinstance(value, str) or (trace and value is None))
+                for key, value in after.items()
+            )
+        ):
+            raise ValueError(f"Invalid computed theme roles for {reference.as_posix()}")
+        if trace:
+            if (
+                not isinstance(payload.get("ancestors"), list)
+                or not isinstance(payload.get("unreadableSheets"), list)
+                or not isinstance(payload.get("declarations"), dict)
+            ):
+                raise ValueError(f"Invalid installed CSS declarations in {attachment}")
+            for matched in payload["declarations"].values():
+                if not isinstance(matched, list) or not all(
+                    isinstance(rule, dict)
+                    and all(
+                        isinstance(rule.get(field), str)
+                        for field in ("sheet", "rule", "selector", "priority", "value")
+                    )
+                    and isinstance(rule.get("matches"), list)
+                    and all(type(index) is int for index in rule["matches"])
+                    for rule in matched
+                ):
+                    raise ValueError(f"Invalid installed CSS rule in {attachment}")
+        roles = before.keys() | after.keys() if snapshot else after.keys()
+        for role in sorted(roles):
+            if before.get(role) == after.get(role):
+                continue
+            row = rows.setdefault(
+                (style, phase, role),
+                {
+                    "scenario": scenario,
+                    "browser": browser,
+                    "phase": phase,
+                    "role": role,
+                    "expected": before.get(role),
+                    "actual": after.get(role),
+                    "reference": "tests/comfy_contract/support/reference-images/"
+                    + reference.as_posix(),
+                    "measurement": attachment,
+                    "providerLocations": provider_sites.get(role, []),
+                },
+            )
+            if trace:
+                if row["actual"] != after.get(role):
+                    raise ValueError(f"Conflicting {phase} measurements for {role}")
+                row.update(
+                    declarationEvidence=attachment,
+                    matchingDeclarations=payload["declarations"].get(role, []),
+                    ancestors=payload["ancestors"],
+                    unreadableSheets=payload["unreadableSheets"],
                 )
-        for role in sorted(before.keys() | after.keys()):
-            if before.get(role) != after.get(role):
-                rows.append(
-                    {
-                        "scenario": scenario,
-                        "browser": browser,
-                        "role": role,
-                        "expected": before.get(role),
-                        "actual": after.get(role),
-                        "reference": "tests/comfy_contract/support/reference-images/"
-                        + reference.as_posix(),
-                        "measurement": attachment,
-                        "providerLocations": provider_sites.get(role, []),
-                    }
-                )
-    return rows
+    return list(rows.values())

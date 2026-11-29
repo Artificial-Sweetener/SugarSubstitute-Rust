@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Expose the exact projected node's advanced disclosure without borrowing a footer or graph ID. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
 /** Retain advanced actions through collapse while leaving native state and history authoritative. */
@@ -10,9 +27,9 @@ export function nativeAdvancedInputControl(node, refresh) {
         setShown: (shown) => {
             if (shown === (node.showAdvanced === true))
                 return;
-            node.graph?.beforeChange?.();
+            beginComfyGraphChange(node.graph);
             node.showAdvanced = shown;
-            node.graph?.afterChange?.();
+            finishComfyGraphChange(node.graph);
             refresh();
         },
     };

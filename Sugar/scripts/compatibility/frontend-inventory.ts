@@ -81,13 +81,32 @@ for (const source of program.getSourceFiles()) {
 function selectorDeclaration(
   argument: ts.Expression,
   seen = new Set<ts.Symbol>(),
-): ts.VariableDeclaration | undefined {
+): ts.VariableDeclaration | ts.PropertyAssignment | undefined {
+  if (ts.isPropertyAccessExpression(argument) || ts.isElementAccessExpression(argument)) {
+    const key = ts.isPropertyAccessExpression(argument)
+      ? argument.name.text
+      : checker.getTypeAtLocation(argument.argumentExpression);
+    const name = typeof key === 'string' ? key : key.isStringLiteral() ? key.value : undefined;
+    const member = name && labels.member(checker, argument.expression, name);
+    if (member && member.kind === 'native selector consumer') return member.declaration;
+  }
   if (!ts.isIdentifier(argument) && !ts.isPropertyAccessExpression(argument)) return;
   let symbol = checker.getSymbolAtLocation(ts.isIdentifier(argument) ? argument : argument.name);
   if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
   if (!symbol || seen.has(symbol)) return;
   seen.add(symbol);
   const declaration = symbol.valueDeclaration;
+  if (
+    declaration &&
+    ts.isBindingElement(declaration) &&
+    ts.isObjectBindingPattern(declaration.parent)
+  ) {
+    const key = declaration.propertyName ?? declaration.name;
+    if (ts.isIdentifier(key) || ts.isStringLiteral(key)) {
+      const member = labels.member(checker, declaration.parent, key.text);
+      if (member?.kind === 'native selector consumer') return member.declaration;
+    }
+  }
   if (
     !declaration ||
     !ts.isVariableDeclaration(declaration) ||
@@ -298,6 +317,12 @@ for (const source of program.getSourceFiles()) {
       }
       if (/(?<![\w-])graph-canvas-container(?![\w-])/.test(node.text))
         record(node, 'host graph container landmark', 'graph-canvas-container');
+      for (const match of node.text.matchAll(
+        /(?<![\w-])(widget-layout-field-label|node-inner-wrapper|node-collapse-button|advanced-inputs-button|subgraph-enter-button)(?![\w-])|(?<![\w-])(node-body-)[\w-]*/g,
+      )) {
+        const landmark = match[1] ?? match[2];
+        if (landmark) record(node, 'host node landmark', landmark);
+      }
       if (node.text.includes('node-header-')) record(node, 'host node landmark', 'node-header-');
       if (
         node.text === 'node-title' ||

@@ -18,6 +18,7 @@ import ts from 'typescript';
 import { resolve } from 'node:path';
 
 const labels = [
+  { path: '/frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts', kind: 'native selector consumer' },
   { path: '/frontend/comfyui/ui/core/ComfyGraphContainer.ts', kind: 'native selector consumer' },
   { path: '/frontend/comfyui/ui/core/ComfyStyleProperties.ts', kind: 'native CSS consumer' },
   {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { cubeFacePresentedWidgets } from '../../surface/CubeFaceWidgetPolicy.js';
@@ -66,7 +67,7 @@ export class MasonrySearchCorpus {
                 if (!row || row.hidden || row.getAttribute('aria-hidden') === 'true')
                     continue;
                 const fieldId = JSON.stringify([card.id, key]);
-                const shownLabel = row.querySelector('[data-testid="widget-layout-field-label"]');
+                const shownLabel = row.querySelector(COMFY_CARD_FIELDS.label);
                 const label = shownLabel?.textContent?.trim() ||
                     (typeof widget.options?.label === 'string'
                         ? widget.options.label

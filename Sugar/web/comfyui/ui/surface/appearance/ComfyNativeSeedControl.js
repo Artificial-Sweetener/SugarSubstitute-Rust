@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
 import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { canonicalLinkTargetId, comfyLinkTargetSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
@@ -124,8 +125,8 @@ export function readNativeSeedControl(node, name, allowFallback = false) {
                 nativeControl.callback.call(nativeControl, mode);
             notifyComfyWidgetChanged(owner.node, nativeControl, mode, previous);
             const graph = isRecord(owner.node.graph) ? owner.node.graph : {};
-            if (notifyGraph && typeof graph.afterChange === 'function')
-                graph.afterChange.call(graph);
+            if (notifyGraph)
+                notifyComfyGraphFieldChange(() => graph);
         },
     };
 }

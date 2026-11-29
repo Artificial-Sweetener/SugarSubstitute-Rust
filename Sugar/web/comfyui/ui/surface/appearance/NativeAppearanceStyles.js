@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -77,14 +77,14 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node], [data-sc-style-surface], [data-sc-style-popup] {
       color:var(--sc-text);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"],
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper},
     [data-sc-style-node] > [data-testid="node-state-outline-overlay"] {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"] {
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} {
       border:1px solid var(--sc-card-stroke);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"]::before {
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper}::before {
       border-radius:inherit;
     }
     [data-sc-style-node] ${COMFY_NODE_HEADER} {
@@ -103,11 +103,11 @@ export function nativeAppearanceCss(palette, dark) {
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
     [data-sc-style-node] { filter:none; font-family:var(--sc-font-family); }
     [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:400; padding-left:0; padding-right:0; }
-    .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-fields]) {
+    .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) {
       padding:0; gap:0;
     }
-    [data-sc-style-node] [data-testid^="node-body-"]:not(:has(> :not([hidden]))) { padding:0; }
-    [data-sc-style-node] [data-testid^="node-body-"] {
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:not(:has(> :not([hidden]))) { padding:0; }
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body} {
       border-radius:0 0 var(--sc-node-card-radius) var(--sc-node-card-radius);
     }
     ${nodeChinCss()}
@@ -116,7 +116,7 @@ export function nativeAppearanceCss(palette, dark) {
     }
     .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
-    [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-ports]:not([hidden])) {
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-ports]:not([hidden])) {
       padding-top:0; gap:0;
     }
     [data-sc-style-node] [data-sc-style-ports]:not([hidden]) {

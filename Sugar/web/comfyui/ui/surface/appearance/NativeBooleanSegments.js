@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present named native boolean choices with Microsoft's sliding Tablist and host-owned values. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 /** Own reversible segmented presentation without making the surrounding field interactive. */
 export class NativeBooleanSegments {
@@ -66,7 +67,7 @@ export class NativeBooleanSegments {
         const refresh = () => {
             if (released)
                 return;
-            const label = row.querySelector('[data-testid="widget-layout-field-label"]')?.textContent ??
+            const label = row.querySelector(COMFY_CARD_FIELDS.label)?.textContent ??
                 native.group.getAttribute('aria-label') ??
                 '';
             if (group.getAttribute('aria-label') !== label)

@@ -16,7 +16,7 @@
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../../core/ComfyVueMount.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
@@ -107,7 +107,7 @@ export function readNativeEditorCard(
     header,
     advanced: readAdvancedControl(
       data.sugarcubesAdvancedInputs,
-      own('[data-testid="advanced-inputs-button"]'),
+      own(COMFY_CARD_ACTIONS.advancedInputs),
     ),
   };
 }

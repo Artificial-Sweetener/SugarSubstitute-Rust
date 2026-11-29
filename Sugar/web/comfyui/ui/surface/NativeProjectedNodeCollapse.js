@@ -1,3 +1,21 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Route projected collapse gestures to the exact native node instead of the active graph's ID lookup. */
+import { COMFY_CARD_ACTIONS } from '../core/ComfyNodeCardLandmarks.js';
+import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { cubeFaceRevealableWidgets } from './CubeFaceWidgetPolicy.js';
 import { settleNativeDisclosure } from './NativeDisclosureSettlement.js';
@@ -17,7 +35,7 @@ export class NativeProjectedNodeCollapse {
     }
     /** Reflect the native node's collapse capability in the existing control. */
     reconcile(root, hasContent = cubeFaceRevealableWidgets(this.#node).some(isNativeWidgetPresented)) {
-        const button = root.querySelector('[data-testid="node-collapse-button"]');
+        const button = root.querySelector(COMFY_CARD_ACTIONS.collapse);
         if (button) {
             if (button.hidden === hasContent)
                 button.hidden = !hasContent;
@@ -43,7 +61,7 @@ export class NativeProjectedNodeCollapse {
     #collapse = (event) => {
         if (!(event.target instanceof Element))
             return;
-        const button = event.target.closest('[data-testid="node-collapse-button"]');
+        const button = event.target.closest(COMFY_CARD_ACTIONS.collapse);
         if (!button ||
             !this.#target.contains(button) ||
             button.disabled ||
@@ -52,9 +70,9 @@ export class NativeProjectedNodeCollapse {
         event.stopImmediatePropagation();
         this.#motion.toggle(this.#node.flags?.collapsed === true, (collapsed) => {
             if (collapsed !== (this.#node.flags?.collapsed === true)) {
-                this.#node.graph?.beforeChange?.();
+                beginComfyGraphChange(this.#node.graph);
                 this.#node.collapse?.();
-                this.#node.graph?.afterChange?.();
+                finishComfyGraphChange(this.#node.graph);
             }
             this.#refresh();
         }, { settle: () => settleNativeDisclosure(this.#target) });

@@ -18,7 +18,7 @@ import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
-import { COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_IDENTIFIED_NODE_CARD, findComfyNodeHeader, } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
@@ -263,7 +263,7 @@ function findNativeNodeRoot(documentRef, node) {
 }
 /** Resolve the native expanded body that owns slots and custom content. */
 function findNativeNodeBody(nodeRoot) {
-    return nodeRoot.querySelector('[data-testid^="node-body-"]');
+    return nodeRoot.querySelector(COMFY_CARD_FIELDS.body);
 }
 /** Hide generic subgraph content while retaining native slots, borders, and resize handles. */
 function hideNativeCubeContent(nodeRoot, body) {

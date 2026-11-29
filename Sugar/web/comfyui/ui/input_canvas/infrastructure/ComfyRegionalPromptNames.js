@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Propagate separator-name edits between the live prompts related to one regional mask loader. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { notifyComfyWidgetChanged } from '../../graph/ComfyWidgetChange.js';
 import { synchronizeRegionalPromptNames } from '../domain/RegionalPromptNames.js';
@@ -90,7 +91,7 @@ export class ComfyRegionalPromptNames {
             this.#texts.set(node, text);
         const graph = this.root();
         this.#writing = true;
-        graph?.beforeChange?.();
+        beginComfyGraphChange(graph);
         try {
             for (const [node, { widget, text }] of writes) {
                 const previous = widget.value;
@@ -101,7 +102,7 @@ export class ComfyRegionalPromptNames {
             redrawAttachedComfyGraph(graph);
         }
         finally {
-            graph?.afterChange?.();
+            finishComfyGraphChange(graph);
             this.#writing = false;
         }
     }
