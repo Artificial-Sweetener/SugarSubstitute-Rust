@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build a Cube's real internal Comfy subgraph without root-graph projections. */
 
+import { writeComfyInputValue } from '../graph/ComfyNodeProperty.js';
 import { insertNativeGraphItem } from '../graph/ComfyGraphTopology.js';
 import { placeComfyNodeAtOffset } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize, configureComfyNodeSize } from '../graph/ComfyNodeSize.js';
@@ -22,7 +23,6 @@ import { setComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import {
   applyExecutionMode,
   applyNodeProperties,
-  applyInputValueToNode,
   resolveInputSlotIndex,
 } from '../import/ImportNodeWriter.js';
 import type { ImportPayload } from '../import/PlacementPayload.js';
@@ -191,7 +191,7 @@ export class ComfyCubeGraphBuilder {
 
         for (const [inputName, value] of Object.entries(entry.inputs ?? {})) {
           if (!linkedInputs.has(`${symbol}\u0000${inputName}`)) {
-            applyInputValueToNode(node, inputName, value);
+            writeComfyInputValue(node, inputName, value, 'import input');
           }
         }
         if (entry.extras) applyNodeProperties(node, entry.extras);

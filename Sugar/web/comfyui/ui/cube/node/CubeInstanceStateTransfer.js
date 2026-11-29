@@ -17,7 +17,7 @@
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
-import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
+import { writeComfyInputValue } from '../../graph/ComfyNodeProperty.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
 import { isRecord } from '../../types/common.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from '../../surface/CubeSurfaceState.js';
@@ -40,7 +40,7 @@ export function transferCubeInstanceState(source, target) {
 /** Transfer name-addressed serialized widget values without overwriting target-only defaults. */
 function transferNodeFields(source, target) {
     for (const [name, value] of Object.entries(captureNodeWidgetValues(source))) {
-        applyInputValueToNode(target, name, value);
+        writeComfyInputValue(target, name, value, 'import input');
     }
 }
 /** Re-key matching card state from old runtime IDs onto the replacement definition. */

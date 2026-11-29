@@ -16,6 +16,7 @@
 /**
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
+import { hasComfyNodeProperty } from './ComfyNodeProperty.js';
 import { surfaceComfyNodeClass } from './ComfyNodeType.js';
 import { optionalComfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from './ComfyNodeWidgets.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
@@ -67,7 +68,7 @@ function nodeHasInputName(node, inputName) {
         node.inputs.some((input) => input?.name === inputName || input?.widget?.name === inputName)) {
         return true;
     }
-    return Boolean(node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName));
+    return hasComfyNodeProperty(node, inputName);
 }
 /**
  * Return whether a node can satisfy the declared control class type.

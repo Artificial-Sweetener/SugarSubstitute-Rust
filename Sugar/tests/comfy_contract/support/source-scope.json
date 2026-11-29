@@ -406,6 +406,7 @@
   "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
   "frontend/comfyui/ui/graph/ComfyNodePosition.ts",
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",
+  "frontend/comfyui/ui/graph/ComfyNodeProperty.ts",
   "frontend/comfyui/ui/graph/ComfyNodeSize.ts",
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
   "frontend/comfyui/ui/graph/ComfyNodeType.ts",

@@ -1067,14 +1067,6 @@
     "host member this.graph.getGraph",
     "host member this.graph.selectionNeedsApplication"
   ],
-  "frontend/comfyui/ui/flavors/FlavorSupport.ts": [
-    "host member node.onPropertyChanged",
-    "host member node.properties",
-    "host member node.setProperty",
-    "typed host member ComfyNode.onPropertyChanged",
-    "typed host member ComfyNode.properties",
-    "typed host member ComfyNode.setProperty"
-  ],
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": [
     "DOM lookup '[data-node-id]'",
     "DOM probe [data-node-id]",
@@ -1174,6 +1166,17 @@
     "host private member animatedImages",
     "host private member imgs",
     "typed host member ComfyNode.imgs"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodeProperty.ts": [
+    "host member node.onPropertyChanged",
+    "host member node.properties",
+    "host member node.setProperty",
+    "host node property method onPropertyChanged",
+    "host node property method setProperty",
+    "host node property write properties",
+    "typed host member ComfyNode.onPropertyChanged",
+    "typed host member ComfyNode.properties",
+    "typed host member ComfyNode.setProperty"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeSize.ts": [
     "host member node.onResize",
@@ -1378,10 +1381,6 @@
     "typed host member ComfyInput.name",
     "typed host member ComfyInput.widget",
     "typed host member ComfyNode.inputs",
-    "typed host member ComfyNode.properties"
-  ],
-  "frontend/comfyui/ui/graph/SurfaceSnapshotter.ts": [
-    "host member node.properties",
     "typed host member ComfyNode.properties"
   ],
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": [
@@ -5679,7 +5678,12 @@
     "host member model_detection.detect_unet_config",
     "host member model_detection.model_config_from_diffusers_unet",
     "host member model_detection.model_config_from_unet_config",
-    "host member model_detection.unet_prefix_from_state_dict"
+    "host member model_detection.unet_prefix_from_state_dict",
+    "host module call comfy.model_detection.convert_diffusers_mmdit(_, _)",
+    "host module call comfy.model_detection.detect_unet_config(_, _, metadata=_)",
+    "host module call comfy.model_detection.model_config_from_diffusers_unet(_)",
+    "host module call comfy.model_detection.model_config_from_unet_config(_, _, _)",
+    "host module call comfy.model_detection.unet_prefix_from_state_dict(_)"
   ],
   "sugarcubes/model_library/infrastructure/comfy_credentials.py": [
     "dynamic attribute getattr(module, 'get_system_user_directory', None)",
@@ -5708,7 +5712,8 @@
   "sugarcubes/nodes.py": [
     "host import from comfy_execution.utils import get_executing_context",
     "host import target comfy_execution.utils",
-    "host import target comfy_execution.utils.get_executing_context"
+    "host import target comfy_execution.utils.get_executing_context",
+    "host module call comfy_execution.utils.get_executing_context()"
   ],
   "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": [
     "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)"

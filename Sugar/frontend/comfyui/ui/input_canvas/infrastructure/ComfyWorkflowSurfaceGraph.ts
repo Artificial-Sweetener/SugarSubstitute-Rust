@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import { replaceComfyNodeProperties } from '../../graph/ComfyNodeProperty.js';
 import {
   currentComfyWidgetChange,
   installComfyWidgetChangeListener,
@@ -178,10 +179,10 @@ export class ComfyWorkflowSurfaceGraph implements WorkflowSurfaceGraph, MaskOpac
     const inventory = this.associations.inventory;
     const field = inventory.fields().find((item) => inventory.workflowKey(item.key) === endpoint);
     if (!field) throw new Error('The mask node is no longer in the workflow.');
-    field.node.properties = {
+    replaceComfyNodeProperties(field.node, {
       ...(isRecord(field.node.properties) ? field.node.properties : {}),
       [MASK_OPACITY_KEY]: opacity,
-    };
+    });
     this.#changed();
   }
 

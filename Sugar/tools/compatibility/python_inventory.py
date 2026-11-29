@@ -24,6 +24,7 @@ from pathlib import Path
 
 from .observation import Touch
 from .python_schema import schema_observations
+from .python_module_calls import module_calls
 from .python_ast import literal_attribute
 from .python_preview_tensor import preview_tensor_contacts
 from .python_server import (
@@ -160,7 +161,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
     tree = ast.parse(source)
     lines = source.splitlines()
     startup_registry_arguments: set[ast.expr] = set()
-    result: list[Touch] = []
+    result = module_calls(path, tree, lines, HOST_MODULES)
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)

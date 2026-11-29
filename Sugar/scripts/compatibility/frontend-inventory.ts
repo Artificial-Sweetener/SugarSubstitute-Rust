@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List source locations where SugarCubes consumes native frontend structures or selectors. */
+import { nodePropertyOperation } from './node-property-access.js';
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
@@ -137,6 +138,7 @@ for (const source of program.getSourceFiles()) {
     const kind =
       receiver &&
       (nativeGraphMutationMember(checker, receiver, key) ??
+        nodePropertyOperation(checker, receiver, key, node) ??
         nativeMemberKind(checker, receiver, key));
     if (kind) record(node, kind, key);
     const label = receiver && labels.member(checker, receiver, key);

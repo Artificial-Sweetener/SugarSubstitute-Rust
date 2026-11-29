@@ -268,3 +268,81 @@ test('adding a queue output places a native image loader and saves its output fi
     expect(observed.added[0]?.position).toEqual([x! + width! / 2, y! + height! / 2]);
   }
 });
+
+test('spatial scale discovery measures native image sizes and removes only its own queue history', async ({
+  request,
+}) => {
+  const prefix = '/sugarcubes/v2/executions/spatial';
+  const image = {
+    class_type: 'EmptyImage',
+    inputs: { width: 256, height: 192, batch_size: 1, color: 0 },
+  };
+  const queued = await request.post('/prompt', {
+    data: {
+      prompt: {
+        '1': image,
+        '2': { class_type: 'PreviewImage', inputs: { images: ['1', 0] } },
+      },
+    },
+  });
+  await expect(queued).toBeOK();
+  const receipt: unknown = await queued.json();
+  if (!isRecord(receipt) || typeof receipt.prompt_id !== 'string')
+    throw new Error('Missing unrelated prompt receipt');
+  const unrelatedId = receipt.prompt_id;
+  const history = async () => {
+    const response = await request.get('/history');
+    await expect(response).toBeOK();
+    const result: unknown = await response.json();
+    if (!isRecord(result)) throw new Error('Expected native history keyed by prompt ID');
+    return Object.keys(result).sort();
+  };
+  await expect.poll(history).toContain(unrelatedId);
+  const before = await history();
+  const prepared = await request.post(prefix + '/prepare', {
+    data: {
+      prompt: {
+        '1': image,
+        '2': {
+          class_type: 'SaveImage',
+          inputs: { images: ['1', 0], filename_prefix: 'unused' },
+          _meta: { title: 'Measured output' },
+        },
+      },
+      width_targets: [{ nodeId: '1', inputName: 'width' }],
+      height_targets: [{ nodeId: '1', inputName: 'height' }],
+    },
+  });
+  await expect(prepared).toBeOK();
+  const plan: unknown = await prepared.json();
+  if (!isRecord(plan) || typeof plan.token !== 'string')
+    throw new Error('Missing spatial probe capture');
+  const capture = prefix + '/' + encodeURIComponent(plan.token);
+  try {
+    expect(plan.outputs).toEqual([{ id: '2/images', label: 'Measured output · 2' }]);
+    const run = await request.post(capture + '/measure', { data: { output: '2/images' } });
+    await expect(run).toBeOK();
+    const result: unknown = await run.json();
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ result, before, after: await history() }),
+      contentType: 'application/json',
+    });
+    expect(result).toEqual({
+      scale: 1,
+      inputs: [
+        [128, 64],
+        [192, 128],
+      ],
+      outputs: [
+        [128, 64],
+        [192, 128],
+      ],
+    });
+    await expect.poll(history).toEqual(before);
+  } finally {
+    expect((await request.delete(capture)).status()).toBe(204);
+  }
+  expect(
+    (await request.post(capture + '/measure', { data: { output: '2/images' } })).status(),
+  ).toBe(422);
+});

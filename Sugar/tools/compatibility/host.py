@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 from contextlib import contextmanager
+from math import prod
 from pathlib import Path
 from typing import Iterator
 from urllib.error import URLError
@@ -41,6 +42,19 @@ def git(root: Path, *arguments: str) -> str:
     return subprocess.check_output(
         ["git", "-C", str(root), *arguments], encoding="utf-8"
     )
+
+
+def write_shape_checkpoint(path: Path, shapes: dict[str, list[int]]) -> None:
+    """Seed a small valid safetensors file whose stored dimensions exercise the native classifier."""
+    tensors = {}
+    offset = 0
+    for name, shape in shapes.items():
+        end = offset + 4 * prod(shape)
+        tensors[name] = {"dtype": "F32", "shape": shape, "data_offsets": [offset, end]}
+        offset = end
+    header = json.dumps(tensors).encode()
+    header += b" " * (-len(header) % 8)
+    path.write_bytes(len(header).to_bytes(8, "little") + header + bytes(offset))
 
 
 def copy_checkout(
@@ -101,12 +115,15 @@ def running_host(
     ModelRootStore(base).save(model_root)
     checkpoints = model_root / "checkpoints"
     checkpoints.mkdir(parents=True, exist_ok=True)
-    header = json.dumps(
-        {"sample": {"dtype": "F32", "shape": [1], "data_offsets": [0, 4]}}
-    ).encode()
-    header += b" " * (-len(header) % 8)
-    (checkpoints / "compatibility-catalog-only.safetensors").write_bytes(
-        len(header).to_bytes(8, "little") + header + bytes(4)
+    write_shape_checkpoint(
+        checkpoints / "compatibility-catalog-only.safetensors", {"sample": [1]}
+    )
+    write_shape_checkpoint(
+        checkpoints / "compatibility-sd3.safetensors",
+        {
+            "joint_blocks.0.context_block.attn.qkv.weight": [1],
+            "x_embedder.proj.weight": [64, 16, 1, 1],
+        },
     )
     pack = base / "custom_nodes" / "SugarCubes"
     digests = copy_checkout(SUGAR, pack, working=True)

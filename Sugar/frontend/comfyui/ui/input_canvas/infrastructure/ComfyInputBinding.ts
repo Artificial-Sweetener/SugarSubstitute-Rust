@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native node persistence and widget commits to the shared mask binding use case. */
+import { replaceComfyNodeProperties } from '../../graph/ComfyNodeProperty.js';
 import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import {
@@ -100,7 +101,7 @@ export function createComfyInputBinding(
     const graph = node.graph;
     beginComfyGraphChange(graph);
     try {
-      node.properties = withInputBinding(node.properties, loader.kind, normalized);
+      replaceComfyNodeProperties(node, withInputBinding(node.properties, loader.kind, normalized));
       if (widget) {
         widget.value = nativeValue;
       }

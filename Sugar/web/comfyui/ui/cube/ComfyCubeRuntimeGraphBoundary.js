@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { replaceComfyNodeProperties } from '../graph/ComfyNodeProperty.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
@@ -21,7 +22,7 @@ import { isRecord } from '../types/common.js';
 export function isNativeGraphNode(value) {
     if (!isRecord(value))
         return false;
-    value.properties = isRecord(value.properties) ? value.properties : {};
+    replaceComfyNodeProperties(value, isRecord(value.properties) ? value.properties : {});
     return (isNumericVector(value.pos) &&
         isNumericVector(value.size) &&
         Array.isArray(value.inputs) &&

@@ -275,11 +275,6 @@
     "typed host member ComfyApplication.graph": 1,
     "typed host member ComfyCanvas.setDirty": 1
   },
-  "frontend/comfyui/ui/flavors/FlavorSupport.ts": {
-    "typed host member ComfyNode.onPropertyChanged": 2,
-    "typed host member ComfyNode.properties": 7,
-    "typed host member ComfyNode.setProperty": 2
-  },
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": {
     "host selector or token [data-node-id]": 1,
     "typed host member ComfyNode.flags": 4
@@ -303,7 +298,7 @@
     "typed host member ComfyNode.flags": 2
   },
   "frontend/comfyui/ui/graph/CubeMarkers.ts": {
-    "typed host member ComfyNode.properties": 24
+    "typed host member ComfyNode.properties": 10
   },
   "frontend/comfyui/ui/graph/DirtySnapshotter.ts": {
     "typed host member ComfyGroup.bgcolor": 1,
@@ -353,10 +348,7 @@
     "typed host member ComfyInput.name": 1,
     "typed host member ComfyInput.widget": 1,
     "typed host member ComfyNode.inputs": 2,
-    "typed host member ComfyNode.properties": 4
-  },
-  "frontend/comfyui/ui/graph/SurfaceSnapshotter.ts": {
-    "typed host member ComfyNode.properties": 3
+    "typed host member ComfyNode.properties": 2
   },
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": {
     "typed host member ComfyWidget.options": 1,
@@ -406,7 +398,7 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": {
     "typed host member ComfyInput.name": 1,
     "typed host member ComfyNode.inputs": 2,
-    "typed host member ComfyNode.properties": 8,
+    "typed host member ComfyNode.properties": 7,
     "typed host member ComfyWidget.options": 1,
     "typed host member ComfyWidget.value": 3
   },
@@ -427,7 +419,7 @@
     "typed host member ComfyGraph.extra": 3
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": {
-    "typed host member ComfyNode.properties": 5,
+    "typed host member ComfyNode.properties": 4,
     "typed host member ComfyNode.title": 2
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": {
@@ -1097,9 +1089,6 @@
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
     "module, endpoint or setting Comfy.Workflow.DraftIndex.": 1
   },
-  "sugarcubes/comfy/folder_registry.py": {
-    "host protocol PreviewImageRegistry.get_save_image_path(self, filename_prefix: str, output_dir: str, image_width: int, image_height: int)": 1
-  },
   "sugarcubes/comfy/image_metadata.py": {
     "dynamic host import comfy.cli_args": 1
   },
@@ -1111,50 +1100,9 @@
     "dynamic host import nodes": 3
   },
   "sugarcubes/comfy/node_schema.py": {
-    "dynamic host import comfy_api.internal": 1,
-    "host protocol _LegacyNode.INPUT_TYPES(self)": 1
-  },
-  "sugarcubes/comfy/server_http.py": {
-    "host protocol NativeRouteDecorators.delete(self, path: str, /)": 1,
-    "host protocol NativeRouteDecorators.get(self, path: str, /)": 1,
-    "host protocol NativeRouteDecorators.patch(self, path: str, /)": 1,
-    "host protocol NativeRouteDecorators.post(self, path: str, /)": 1
-  },
-  "sugarcubes/comfy/user_files.py": {
-    "host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)": 1
-  },
-  "sugarcubes/execution/comfy_execution_port.py": {
-    "host protocol ComfyExecutionModuleLike.SENSITIVE_EXTRA_DATA_KEYS(self)": 1,
-    "host protocol ComfyExecutionModuleLike.validate_prompt(self, prompt_id: str, prompt: object, partial_execution_list: object)": 1,
-    "host protocol NodeReplacementManagerLike.apply_replacements(self, prompt: object)": 1,
-    "host protocol PromptQueueLike.put(self, item: object)": 1,
-    "host protocol PromptServerLike.node_replace_manager(self)": 1,
-    "host protocol PromptServerLike.number(self)": 1,
-    "host protocol PromptServerLike.number(self, value: float)": 1
-  },
-  "sugarcubes/execution/comfy_spatial_probe.py": {
-    "host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)": 1,
-    "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])": 1,
-    "host protocol SpatialNativeQueue.get_current_queue(self)": 1,
-    "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)": 1
-  },
-  "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": {
-    "host protocol _ImageLoader.load_image(self, image: str)": 1
-  },
-  "sugarcubes/model_library/infrastructure/comfy_roots.py": {
-    "host protocol FolderPaths.filename_list_cache: dict[str, object]": 1,
-    "host protocol FolderPaths.folder_names_and_paths: dict[str, tuple[list[str], set[str]]]": 1,
-    "host protocol FolderPaths.get_filename_list(self, folder_name: str)": 1,
-    "host protocol FolderPaths.get_folder_paths(self, folder_name: str)": 1,
-    "host protocol FolderPaths.get_full_path(self, folder_name: str, filename: str)": 1,
-    "host protocol FolderPaths.models_dir: str": 1
+    "dynamic host import comfy_api.internal": 1
   },
   "sugarcubes/runtime/model_output_preview.py": {
     "dynamic host import comfy_extras.nodes_save_3d": 1
-  },
-  "sugarcubes_model_roots/host_registry.py": {
-    "host protocol StartupFolderRegistry.base_path: str": 1,
-    "host protocol StartupFolderRegistry.folder_names_and_paths: dict[str, tuple[list[str], set[str] | list[str]]]": 1,
-    "host protocol StartupFolderRegistry.models_dir: str": 1
   }
 }

@@ -290,3 +290,17 @@ The pinned core’s `comfy_extras/nodes_save_3d.py:72` returns vertices, faces, 
 Both material variants passed in both browsers on the pinned host. On 0.44.0, 0.45.0 and 0.46.0, both products lost both previews in both browsers. Pairing the independently released frontend 1.59.15 with 0.46.0 also gave 46 passes and the same four failures on both products. These comparisons used identical test sources and host revisions for each pair.
 
 The incident report for the pinned host versus upstream included a passing user-file operation, both failing mesh cases, the native return fields and source line, the exception in the local consumer, and the historical four-value contract with its repair fixtures. [Mesh fixture and host measurements](../../Sugar/tests/comfy_contract/support/host_mesh_fixture.py)
+
+## Native node property edits
+
+The original pack and the refactor each passed 42 tests across seven consumer suites. Import gave a matching widget the first edit, accepted a setter that returned false, and declined to invent an undeclared input when the setter threw. Serialized extras and Flavors could create properties. A throwing change notification preserved the committed value. In both marker lookup paths the native setter could install a replacement record and received the expected reads and writes. [Import fixture](../../Sugar/tests/graph/unit/comfy_cube_graph_builder.test.ts) · [Marker fixture](../../Sugar/tests/graph/unit/cube_marker_property_updates.test.ts)
+
+Both products passed the two installed Flavor scenarios in Chromium and Firefox on the pinned host and releases 0.44.0, 0.45.0 and 0.46.0. The native width widget retained its edited value after reopening. On the same native node, an edit with no matching widget created a property, preserved its boolean false value during Flavor collection and restored it on reload. [Installed Flavor scenarios](../../Sugar/tests/comfy_contract/integration/authoring.live.ts)
+
+## Installed model detection and probe history
+
+Both products passed all 54 focused checks in Chromium and Firefox on the pinned host and on 0.44.0, 0.45.0 and 0.46.0. The same 54 checks passed on both products at core `026ed501e0ac` and with the independently installed frontend 1.59.15 on 0.46.0. Each browser bound 26 distinct native Python argument forms, including the actual `metadata=` keyword used by model detection. In the public model catalog, a two-tensor synthetic SD3 checkpoint appeared as SD3 with tensor-shape provenance. A second checkpoint with unrecognized tensors had no architecture classification. [Installed call forms](../../Sugar/tests/comfy_contract/integration/backend-shapes.live.ts) · [Model catalog outcome](../../Sugar/tests/comfy_contract/integration/startup.live.ts)
+
+On the same four hosts both browsers submitted a real spatial measurement on both products. The two probe dimensions were 128 × 64 and 192 × 128 with unit scale. The probe removed its own queue history, retained a separately submitted prompt and rejected reuse of the released token. [Spatial measurement and cleanup](../../Sugar/tests/comfy_contract/integration/execution.live.ts)
+
+A frozen copy of the suite ran the keyword-rename drill with all 26 forms. The control passed every form. The changed host passed 25 and failed only the user-file resolver. The generated incident identified both keyword names, the installed implementation and the local declaration. [Reproducible keyword drill](drill.py)

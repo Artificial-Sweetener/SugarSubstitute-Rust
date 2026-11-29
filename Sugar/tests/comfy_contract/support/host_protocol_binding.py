@@ -22,6 +22,7 @@ import sys
 from importlib import import_module
 from functools import partial
 from pathlib import Path
+from pkgutil import resolve_name
 from types import MethodDescriptorType, WrapperDescriptorType
 from typing import Any
 
@@ -33,7 +34,9 @@ def installed_call(
     receiver = form["receiver"]
     target: object | None
     try:
-        if receiver in {"execution", "folder_paths"}:
+        if module := form.get("module"):
+            target = resolve_name(module)
+        elif receiver in {"execution", "folder_paths"}:
             target = sys.modules.get(receiver)
         elif receiver in {"imageLoader", "legacyNode"}:
             target = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS").get(

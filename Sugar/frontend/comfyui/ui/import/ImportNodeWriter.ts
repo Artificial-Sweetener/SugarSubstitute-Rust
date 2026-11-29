@@ -24,7 +24,7 @@ import {
   comfyNodeWidgets,
   hasComfyNodeWidgets,
 } from '../graph/ComfyNodeWidgets.js';
-import { writeWidgetValue } from '../graph/Markers.js';
+import { writeComfyNodeProperty } from '../graph/ComfyNodeProperty.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
 import type { ComfyInput, ComfyNode, ComfyOutput, GraphId, NumericVector } from '../types/graph.js';
@@ -105,55 +105,11 @@ export function ensureInputSlot(node: WritableImportNode, inputName: string): bo
   return false;
 }
 
-/** Apply one prepared input value through widget or property ownership. */
-export function applyInputValueToNode(
-  node: WritableImportNode,
-  inputName: string,
-  value: unknown,
-): boolean {
-  if (writeWidgetValue(node, inputName, value)) return true;
-  if (typeof node.setProperty === 'function') {
-    try {
-      node.setProperty(inputName, value);
-      return true;
-    } catch (_error) {
-      // Fall through to direct ownership for hosts that reject setProperty.
-    }
-  }
-  if (!isRecord(node.properties)) node.properties = {};
-  if (!Object.prototype.hasOwnProperty.call(node.properties, inputName)) return false;
-  node.properties[inputName] = value;
-  if (typeof node.onPropertyChanged === 'function') {
-    try {
-      node.onPropertyChanged(inputName, value);
-    } catch (_error) {
-      // The value is already authoritative even when the host callback fails.
-    }
-  }
-  return true;
-}
-
 /** Apply serialized node properties without interpreting positional widget data. */
 export function applyNodeProperties(node: WritableImportNode, extras: UnknownRecord): void {
   if (!isRecord(extras.properties)) return;
   for (const [key, propertyValue] of Object.entries(extras.properties)) {
-    if (typeof node.setProperty === 'function') {
-      try {
-        node.setProperty(key, propertyValue);
-        continue;
-      } catch (_error) {
-        // Fall through to the node's property record.
-      }
-    }
-    if (!isRecord(node.properties)) node.properties = {};
-    node.properties[key] = propertyValue;
-    if (typeof node.onPropertyChanged === 'function') {
-      try {
-        node.onPropertyChanged(key, propertyValue);
-      } catch (_error) {
-        // Continue applying the remaining serialized properties.
-      }
-    }
+    writeComfyNodeProperty(node, key, propertyValue, 'serialized property');
   }
 }
 

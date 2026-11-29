@@ -1,4 +1,4 @@
-protected_kinds = ["host graph observation slot", "host graph topology method", "host model-root configuration module", "host input preview tensor", "host graph topology probe", "host socket link field", "host server startup hook", "host graph history", "host serialized link", "host subgraph predicate", "host node schema", "host node root graph", "host runtime function", "host canvas graph transition", "host editor graph identity", "host workflow persistence hook", "unresolved host prototype member", "host prototype member", "host graph container landmark", "host graph redraw", "host API event dispatcher", "host vendor chunk prefix", "host slot position", "host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
+protected_kinds = ["host module dynamic call", "host module call", "host node property write", "host node property method", "host graph observation slot", "host graph topology method", "host model-root configuration module", "host input preview tensor", "host graph topology probe", "host socket link field", "host server startup hook", "host graph history", "host serialized link", "host subgraph predicate", "host node schema", "host node root graph", "host runtime function", "host canvas graph transition", "host editor graph identity", "host workflow persistence hook", "unresolved host prototype member", "host prototype member", "host graph container landmark", "host graph redraw", "host API event dispatcher", "host vendor chunk prefix", "host slot position", "host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
 # The PR base records how many outstanding raw accesses each file has. New and repeated
 # contacts matching these signatures require ownership evidence. A documented public import is
 # verified from its exact static binding. Use of the imported object is checked independently.
@@ -24,7 +24,7 @@ review_new_prefixes = [
 [[interaction]]
 name = "Read native server applications and route registries"
 owner = "sugarcubes/comfy/server_http.py"
-dependencies = ["host server resource app", "host server resource routes"]
+dependencies = ["host protocol NativeRouteDecorators.delete(self, path: str, /)", "host protocol NativeRouteDecorators.get(self, path: str, /)", "host protocol NativeRouteDecorators.patch(self, path: str, /)", "host protocol NativeRouteDecorators.post(self, path: str, /)", "host server resource app", "host server resource routes"]
 behavior = "Feature installers read the active server at their historical point and require aiohttp application and route-table instances. The main and per-user routes also accept structural registries. Preserve each installer's lookup order, early return, original error, and per-registration reads of the current decorators."
 fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_server_forms.py::test_per_user_routes_observe_each_native_registry_in_registration_order"]
 
@@ -38,7 +38,7 @@ fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_queue_reor
 [[interaction]]
 name = "Resolve per-user projects and wildcard folders"
 owner = "sugarcubes/comfy/user_files.py"
-dependencies = ["host server resource user_manager", "host user file operation get_request_user_filepath"]
+dependencies = ["host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)", "host server resource user_manager", "host user file operation get_request_user_filepath"]
 behavior = "Register the folder routes only with a present user manager. Resolve the current request's folder through its native .folder child with create_dir=True. An unknown user or empty native path yields each route's existing 403 response. The wildcard route checks the opener first, then opens the resolved parent. The project route returns the parent without opening anything."
 fixtures = ["tests/comfy_contract/integration/host-storage.live.ts::the projects folder returned to the desktop contains the file saved by the active Comfy user", "tests/backend_api/integration/test_project_folder_routes.py::test_the_projects_folder_is_created_inside_the_user_folder_and_named", "tests/backend_api/integration/test_project_folder_routes.py::test_a_request_from_no_known_user_is_told_nothing", "tests/backend_api/integration/test_wildcard_folder_routes.py::test_a_machine_without_a_file_manager_or_a_user_folder_reports_it"]
 
@@ -122,9 +122,9 @@ fixtures = ["tests/graph/unit/graph_helpers.test.ts::link lookup preserves metho
 [[interaction]]
 name = "Detect checkpoint architectures using Comfy model detection"
 owner = "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
-dependencies = ["host import target comfy.model_detection", "host import target comfy.supported_models", "host import target comfy.supported_models_base", "host import target comfy", "host import target comfy.utils"]
+dependencies = ["host module call comfy.model_detection.convert_diffusers_mmdit(_, _)", "host module call comfy.model_detection.detect_unet_config(_, _, metadata=_)", "host module call comfy.model_detection.model_config_from_diffusers_unet(_)", "host module call comfy.model_detection.model_config_from_unet_config(_, _, _)", "host module call comfy.model_detection.unet_prefix_from_state_dict(_)", "host member model_detection.convert_diffusers_mmdit", "host member model_detection.detect_unet_config", "host member model_detection.model_config_from_diffusers_unet", "host member model_detection.model_config_from_unet_config", "host member model_detection.unet_prefix_from_state_dict", "host import target comfy.model_detection", "host import target comfy.supported_models", "host import target comfy.supported_models_base", "host import target comfy", "host import target comfy.utils"]
 behavior = "Comfy selects the checkpoint architecture from native or converted tensors. Unknown architectures and the diffusers UNet fallback keep their distinct results."
-fixtures = ["tests/model_library/unit/test_comfy_architecture_adapter.py::test_host_detector_owns_architecture_decision", "tests/model_library/unit/test_comfy_architecture_adapter.py::test_diffusers_unet_fallback_and_unknown_models"]
+fixtures = ["tests/comfy_contract/integration/startup.live.ts::the model library identifies an SD3 checkpoint from its tensor shapes and leaves an unknown model unclassified", "tests/model_library/unit/test_comfy_architecture_adapter.py::test_host_detector_owns_architecture_decision", "tests/model_library/unit/test_comfy_architecture_adapter.py::test_diffusers_unet_fallback_and_unknown_models"]
 
 [[interaction]]
 name = "Probe ComfyUI readiness from the native editor companion"
@@ -172,7 +172,7 @@ fixtures = ["tests/graph/unit/graph_helpers.test.ts::widget restoration prefers 
 name = "Acquire the native folder registry for the running node pack"
 host_modules = ["folder_paths"]
 owner = "sugarcubes/comfy/folder_registry.py"
-dependencies = ["host runtime module folder_paths"]
+dependencies = ["host protocol PreviewImageRegistry.get_save_image_path(self, filename_prefix: str, output_dir: str, image_width: int, image_height: int)", "host runtime module folder_paths"]
 behavior = "Bind the current module on each service construction. Managed saving only observes the installed module. Image batches acquire their native import before reading CLI flags, and keep that registry for both the directory and filename allocation. Prestartup and the independently loaded model-root API have their own host lifecycle."
 fixtures = ["tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_managed_saving_observes_only_an_already_loaded_registry", "tests/comfy_contract/contract/test_media_directory_lifecycle.py::test_input_resolution_captures_the_default_getter_before_native_annotation", "tests/runtime/unit/test_cube_output_persistence.py::test_output_policy_writes_to_output_or_temp_and_retains_preview", "tests/model_library/integration/test_secure_civitai_credentials.py::test_host_credentials_use_private_system_directory"]
 
@@ -200,7 +200,7 @@ fixtures = ["tests/model_library/integration/test_secure_civitai_credentials.py:
 [[interaction]]
 name = "Read the optional execution context for Cube output events"
 owner = "sugarcubes/nodes.py"
-dependencies = ["host import target comfy_execution.utils", "host import target comfy_execution.utils.get_executing_context"]
+dependencies = ["host module call comfy_execution.utils.get_executing_context()", "host import target comfy_execution.utils", "host import target comfy_execution.utils.get_executing_context"]
 behavior = "Cube outputs use the executing prompt and node identity available from Comfy and retain optional context when the utility or the current execution is absent."
 fixtures = ["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]
 
@@ -377,14 +377,14 @@ fixtures = ["tests/pack_install/integration/test_prestartup_update_step.py::test
 name = "Bind the model-root installation and redirect native defaults at startup"
 host_modules = ["folder_paths"]
 owner = "sugarcubes_model_roots/host_registry.py"
-dependencies = ["host model-root configuration module folder_paths", "host model-root registry base_path", "host model-root registry models_dir", "host model-root registry folder_names_and_paths", "host model-root registry filename_list_cache", "host model-root registry cache_helper"]
+dependencies = ["host protocol StartupFolderRegistry.base_path: str", "host protocol StartupFolderRegistry.folder_names_and_paths: dict[str, tuple[list[str], set[str] | list[str]]]", "host protocol StartupFolderRegistry.models_dir: str", "host model-root configuration module folder_paths", "host model-root registry base_path", "host model-root registry models_dir", "host model-root registry folder_names_and_paths", "host model-root registry filename_list_cache", "host model-root registry cache_helper"]
 behavior = "Configuration binds the installation and reads the active models directory from the same running module on each status request. Startup validates the entire mutable registry before touching persisted state. A custom selection redirects literal default roots, preserves extra paths, extensions and order, then clears each available cache. Linked spellings of the active directory leave the registry untouched."
 fixtures = ["tests/model_library/unit/test_root_configuration.py::test_host_configuration_binds_the_installation_and_reads_the_live_active_root", "tests/model_library/unit/test_model_root_startup.py::test_custom_selection_redirects_only_comfy_default_entries", "tests/model_library/unit/test_model_root_startup.py::test_custom_selection_of_the_linked_active_directory_changes_nothing", "tests/model_library/unit/test_model_root_startup.py::test_malformed_registry_is_rejected_before_any_write"]
 
 [[interaction]]
 name = "Enumerate and resolve model files through Comfy's catalog"
 owner = "sugarcubes/model_library/infrastructure/comfy_roots.py"
-dependencies = ["host import target folder_paths.get_filename_list", "host import target folder_paths.get_folder_paths", "host import target folder_paths.get_full_path"]
+dependencies = ["host protocol FolderPaths.filename_list_cache: dict[str, object]", "host protocol FolderPaths.folder_names_and_paths: dict[str, tuple[list[str], set[str]]]", "host protocol FolderPaths.get_filename_list(self, folder_name: str)", "host protocol FolderPaths.get_folder_paths(self, folder_name: str)", "host protocol FolderPaths.get_full_path(self, folder_name: str, filename: str)", "host protocol FolderPaths.models_dir: str", "host import target folder_paths.get_filename_list", "host import target folder_paths.get_folder_paths", "host import target folder_paths.get_full_path"]
 behavior = "Catalog discovery preserves Comfy's selectable filename, configured roots and lookup precedence. Explicit refresh invalidates only requested cache entries. Resolution requires the resulting file to belong to an approved root."
 fixtures = ["tests/model_library/unit/test_comfy_model_roots.py::test_active_root_and_extra_root_keep_literal_selection", "tests/model_library/unit/test_comfy_model_roots.py::test_explicit_discovery_invalidates_only_requested_host_filename_lists", "tests/model_library/unit/test_comfy_model_roots.py::test_external_paths_and_traversal_are_not_cataloged"]
 
@@ -764,7 +764,7 @@ fixtures = ["tests/comfy_contract/contract/test_node_registry_forms.py::test_exp
 [[interaction]]
 name = "Read legacy node input, output and sink declarations"
 owner = "sugarcubes/comfy/node_schema.py"
-dependencies = ["host node schema INPUT_TYPES", "host node schema RETURN_TYPES", "host node schema OUTPUT_NODE"]
+dependencies = ["host protocol _LegacyNode.INPUT_TYPES(self)", "host node schema INPUT_TYPES", "host node schema RETURN_TYPES", "host node schema OUTPUT_NODE"]
 behavior = "Capture the native input factory once for export, spatial inspection, image preview and saver qualification. Mask loading validates the first value and invokes the freshly resolved method. Preserve output declarations exactly, including None versus an empty tuple for a missing declaration. Export coerces the output flag to bool, while spatial inspection and saving require the singleton True."
 fixtures = ["tests/comfy_contract/contract/test_node_registry_forms.py::test_native_mask_loader_checks_then_rereads_the_live_input_method", "tests/comfy_contract/contract/test_node_registry_forms.py::test_legacy_schema_consumers_keep_their_own_output_defaults_and_boolean_rules", "tests/input_canvas/unit/test_effective_file_mask.py::test_custom_loader_preview_uses_native_settings_and_mask_output_slot", "tests/comfy_contract/integration/backend-shapes.live.ts::export and spatial analysis agree on legacy and current native image node schemas"]
 
@@ -851,3 +851,38 @@ owner = "sugarcubes/runtime/model_output_preview.py"
 dependencies = ["host protocol _ModelFile.format(self)", "host protocol _ModelFile.save_to(self, path: str)"]
 behavior = "Read the native format, normalize its case and accept only recognized model extensions. The host writes its encoded bytes to the selected output or temporary directory. An unqualified string or invalid format produces no artifacts."
 fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model_uses_configured_storage", "tests/runtime/unit/test_model_output_preview.py::test_unqualified_model_values_produce_no_artifacts", "tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory"]
+
+[[interaction]]
+name = "Apply values through native node properties"
+owner = "frontend/comfyui/ui/graph/ComfyNodeProperty.ts"
+dependencies = ["host node property write properties", "host node property method setProperty", "host node property method onPropertyChanged", "typed host member ComfyNode.setProperty", "typed host member ComfyNode.onPropertyChanged"]
+behavior = "Input and Flavor edits prefer the matching widget. A native setter that returns normally owns the edit even when it returns false. When the setter throws or is absent, imported inputs require an own property. Serialized properties and Flavors may create one. A direct write precedes its notification and survives a throwing observer. Surface reads distinguish absent, inherited and explicitly stored falsy values. Replacing the entire property record invokes the native setter even when the previous record is supplied. Marker writes target the record installed by that setter."
+fixtures = ["tests/graph/unit/cube_marker_property_updates.test.ts::both marker lookups retain native property replacement and write into the record installed by its setter", "tests/authoring/unit/flavor_service.test.ts::a Flavor creates missing properties after setter refusal and keeps values when notification throws", "tests/graph/unit/comfy_cube_graph_builder.test.ts::an imported node preserves widget precedence, native setter results and own-property fallback", "tests/comfy_contract/integration/authoring.live.ts::Flavor edits persist a native property without a widget across workflow reload"]
+
+[[interaction]]
+name = "Apply native node replacements and validate the prepared Cube prompt"
+owner = "sugarcubes/execution/comfy_execution_port.py"
+dependencies = ["host member self._execution.validate_prompt", "host member self._prompt_server.node_replace_manager", "host member self._prompt_server.node_replace_manager.apply_replacements", "host protocol ComfyExecutionModuleLike.validate_prompt(self, prompt_id: str, prompt: object, partial_execution_list: object)", "host protocol NodeReplacementManagerLike.apply_replacements(self, prompt: object)", "host protocol PromptServerLike.node_replace_manager(self)"]
+behavior = "Run native replacements on the detached prompt before resolution and validation. Validate the final prompt once with its prompt ID and partial output list. Read native validity, error, requested outputs and per-node errors in their historical tuple positions. Reject invalid output branches before queue insertion."
+fixtures = ["tests/execution/integration/test_direct_comfy_execution.py::test_validation_failure_queues_nothing_atomically", "tests/execution/integration/test_execution_node_resolution_queue.py::test_native_replacements_resolve_before_policy_validation_and_required_observers", "tests/comfy_contract/integration/execution.live.ts::connected Cube outputs preserve link direction, pixel values and separate history identities"]
+
+[[interaction]]
+name = "Submit the validated six-field entry to the native prompt queue"
+owner = "sugarcubes/execution/comfy_execution_port.py"
+dependencies = ["host member self._execution.SENSITIVE_EXTRA_DATA_KEYS", "host member self._prompt_server.number", "host protocol ComfyExecutionModuleLike.SENSITIVE_EXTRA_DATA_KEYS(self)", "host protocol PromptQueueLike.put(self, item: object)", "host protocol PromptServerLike.number(self)", "host protocol PromptServerLike.number(self, value: float)"]
+behavior = "Submit number, prompt ID, final prompt, visible metadata, validated output list and sensitive metadata in order. Preserve explicit priority. Front requests negate the allocated counter and ordinary allocation advances the native counter. Keep client identity and millisecond creation time with visible metadata."
+fixtures = ["tests/execution/integration/test_direct_comfy_execution.py::test_queue_validates_instrumented_prompt_once_and_preserves_metadata", "tests/execution/integration/test_execution_node_resolution_queue.py::test_no_resolver_preserves_the_detached_native_queue_snapshot", "tests/comfy_contract/integration/execution.live.ts::direct Cube queue produces the authored 32 by 16 red image in Comfy history"]
+
+[[interaction]]
+name = "Observe and clean up a bounded spatial measurement on the native queue"
+owner = "sugarcubes/execution/comfy_spatial_probe.py"
+dependencies = ["host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)", "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])", "host protocol SpatialNativeQueue.get_current_queue(self)", "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"]
+behavior = "Require an idle native queue before measurement. Poll history by prompt ID, including a second lookup when a measurement disappears from the queue. Read only the selected output. Cancel or remove only the owned queued item or history entry. A running job completes its cleanup even if the caller disconnects."
+fixtures = ["tests/execution/unit/test_spatial_probe_queue.py::test_completion_between_history_and_queue_observation_is_not_a_failure", "tests/execution/unit/test_spatial_probe_queue.py::test_busy_or_rejected_native_queue_does_not_modify_unrelated_jobs", "tests/execution/unit/test_spatial_probe_queue.py::test_cancelled_observation_finishes_owned_cleanup_without_interrupting_comfy", "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"]
+
+[[interaction]]
+name = "Decode uploaded source images with the installed LoadImage node"
+owner = "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"
+dependencies = ["dynamic attribute getattr(loader, 'load_image', None)", "host protocol _ImageLoader.load_image(self, image: str)"]
+behavior = "Resolve the registered native LoadImage class for each request, instantiate it and verify its decoder is callable. Re-read the method for the actual filename. The image and mask positions in its returned batch determine source colors and alpha. An unavailable decoder or a short result is an explicit preview failure."
+fixtures = ["tests/input_canvas/unit/test_effective_file_image.py::test_file_images_use_native_codec_and_retain_source_frame_and_alpha", "tests/comfy_contract/integration/input-media.live.ts::an opaque source keeps every RGB pixel and full alpha after native decoding"]

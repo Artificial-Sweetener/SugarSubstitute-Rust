@@ -22,7 +22,7 @@ import json
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from .characterization import test_declarations
 from .observation import Touch
@@ -34,6 +34,7 @@ class CallForm(TypedDict):
     case: str
     receiver: str
     member: str
+    module: NotRequired[str]
     positional: int
     keywords: list[str]
     declarations: list[str]
@@ -121,7 +122,40 @@ def protocol_forms(
                     forms[providers[cls.name], method.name, count, keywords].add(
                         f"{path}::{cls.name}.{method.name}"
                     )
-    return [
+    modules: set[str] = set()
+    stub_members: dict[str, set[str]] = {}
+    for entry in entries:
+        if entry.kind != "host module call":
+            continue
+        target, _, arguments = entry.assumption.partition("(")
+        module, _, name = target.rpartition(".")
+        stub = Path("stubs", *module.split(".")).with_suffix(".pyi")
+        if not (root / stub).is_file():
+            stub = stub.with_suffix("") / "__init__.pyi"
+        if module not in stub_members:
+            stub_members[module] = (
+                {
+                    node.name
+                    for node in ast.parse((root / stub).read_bytes()).body
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                }
+                if (root / stub).is_file()
+                else set()
+            )
+        call_arguments = (
+            arguments.removesuffix(")").split(", ") if arguments != ")" else []
+        )
+        if any(arg != "_" and not arg.endswith("=_") for arg in call_arguments):
+            raise ValueError(
+                f"{entry.path}:{entry.line}: qualify the expanded arguments to {target}"
+            )
+        keywords = tuple(arg[:-2] for arg in call_arguments if arg.endswith("=_"))
+        sources = forms[module, name, call_arguments.count("_"), keywords]
+        sources.add(entry.path)
+        if name in stub_members[module]:
+            sources.add(f"{stub.as_posix()}::{name}")
+        modules.add(module)
+    result = [
         CallForm(
             case=f"{receiver}.{member}({', '.join(['_'] * count + [key + '=_' for key in keys])})",
             receiver=receiver,
@@ -132,3 +166,7 @@ def protocol_forms(
         )
         for (receiver, member, count, keys), sources in sorted(forms.items())
     ]
+    for form in result:
+        if form["receiver"] in modules:
+            form["module"] = form["receiver"]
+    return result

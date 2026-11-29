@@ -30,6 +30,7 @@ from tests.comfy_contract.support.host_protocol_binding import (
 )
 from tools.compatibility.observation import Touch
 from tools.compatibility.protocol_forms import protocol_forms
+from tools.compatibility.python_inventory import python_observations
 
 
 def test_native_method_binding_distinguishes_compatible_defaults_from_removed_keywords() -> (
@@ -172,3 +173,93 @@ class Queue(Protocol):
     registry.write_text(json.dumps(providers))
     with pytest.raises(ValueError, match="exactly one provider.*Queue"):
         protocol_forms(tmp_path, [entry], registry)
+
+
+def test_actual_module_calls_trace_aliases_keywords_and_stub_evidence(
+    tmp_path: Path,
+) -> None:
+    source = """from comfy import model_detection as detection
+read = detection.detect_unet_config
+def edit(state, prefix):
+    return read(state, prefix, metadata={})
+def unrelated(read):
+    return read("local")
+def other(detection):
+    return detection.detect_unet_config()
+def inside(values):
+    return [read() for read in values]
+def positional(state, prefix):
+    from comfy.model_detection import detect_unet_config as inspect
+    return inspect(state, prefix)
+"""
+    contacts = [
+        e
+        for e in python_observations("reader.py", source)
+        if e.kind == "host module call"
+    ]
+    target = "comfy.model_detection.detect_unet_config"
+    assert {(e.line, e.column, e.assumption) for e in contacts} == {
+        (4, 12, target + "(_, _, metadata=_)"),
+        (13, 12, target + "(_, _)"),
+    }
+    stub = tmp_path / "stubs/comfy/model_detection.pyi"
+    stub.parent.mkdir(parents=True)
+    stub.write_text("def detect_unet_config(state, prefix, metadata=None): ...")
+    config = tmp_path / "providers.json"
+    config.write_text('{"providers":{},"value_fixtures":{}}')
+    forms = protocol_forms(tmp_path, contacts, config)
+    assert [f["case"] for f in forms] == [
+        target + "(_, _)",
+        target + "(_, _, metadata=_)",
+    ]
+    for f in forms:
+        assert f["module"] == "comfy.model_detection"
+        assert f["declarations"] == [
+            "reader.py",
+            "stubs/comfy/model_detection.pyi::detect_unet_config",
+        ]
+
+    class Renamed:
+        @staticmethod
+        def detect_unet_config(
+            state: object, prefix: object, *, details: object = None
+        ) -> None:
+            raise AssertionError("Only binding is permitted")
+
+    assert check_call(Renamed, dict(forms[0]))["accepted"]
+    assert not check_call(Renamed, dict(forms[1]))["accepted"]
+
+
+def test_host_calls_preserve_enclosing_bindings_and_report_opaque_argument_expansion() -> (
+    None
+):
+    source = """from comfy.model_detection import detect_unet_config as native
+def capture(native=native("default", prefix=None)): ...
+values = [native for native in native(*(1,2), **{"metadata": {}})]
+def wire(args, kwargs): return native(*args, **kwargs)
+class Local:
+    native = lambda: 0
+    def via_global(self): return native(1,2)
+"""
+    assert sorted(
+        (e.line, e.kind, e.assumption)
+        for e in python_observations("sample.py", source)
+        if e.kind.startswith("host module") and "call" in e.kind
+    ) == [
+        (
+            2,
+            "host module call",
+            "comfy.model_detection.detect_unet_config(_, prefix=_)",
+        ),
+        (
+            3,
+            "host module call",
+            "comfy.model_detection.detect_unet_config(_, _, metadata=_)",
+        ),
+        (
+            4,
+            "host module dynamic call",
+            "comfy.model_detection.detect_unet_config(*, **)",
+        ),
+        (7, "host module call", "comfy.model_detection.detect_unet_config(_, _)"),
+    ]

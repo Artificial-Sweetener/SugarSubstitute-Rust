@@ -64,6 +64,8 @@ export interface ComfyNode {
   inputs?: ComfyInput[];
   outputs?: ComfyOutput[];
   properties?: UnknownRecord;
+  setProperty?(name: string, value: unknown): unknown;
+  onPropertyChanged?(name: string, value: unknown): unknown;
   flags?: UnknownRecord;
   collapsible?: boolean;
   collapse?(force?: boolean): void;

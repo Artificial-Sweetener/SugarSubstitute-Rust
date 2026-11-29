@@ -18,7 +18,7 @@
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
-import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
+import { writeComfyInputValue } from '../../graph/ComfyNodeProperty.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
@@ -47,7 +47,7 @@ export function transferCubeInstanceState(source: CubeNode, target: CubeNode): v
 /** Transfer name-addressed serialized widget values without overwriting target-only defaults. */
 function transferNodeFields(source: NativeGraphNode, target: NativeGraphNode): void {
   for (const [name, value] of Object.entries(captureNodeWidgetValues(source))) {
-    applyInputValueToNode(target, name, value);
+    writeComfyInputValue(target, name, value, 'import input');
   }
 }
 

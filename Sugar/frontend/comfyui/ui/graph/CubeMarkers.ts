@@ -17,6 +17,7 @@
  * Own SugarCubes marker widget reads and writes.
  */
 
+import { establishedComfyNodeProperties, replaceComfyNodeProperties } from './ComfyNodeProperty.js';
 import { comfyNodeType, hasComfyNodeType } from './ComfyNodeType.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
@@ -146,6 +147,40 @@ export function writeCubeMarkerInstanceAlias(
   return writeWidgetValue(node, 'instance_alias', instanceAlias);
 }
 
+/** Apply the metadata edit to each marker selected by either lookup. */
+function applyMarkerUpdates(node: ComfyNode, updates: CubeMarkerUpdates): void {
+  if (updates.cubeId) {
+    writeWidgetValue(node, 'cube_id', updates.cubeId);
+  }
+  if (updates.defaultAlias) {
+    writeWidgetValue(node, 'default_alias', updates.defaultAlias);
+  }
+  if (typeof updates.instanceAlias === 'string') {
+    writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
+  }
+  if (updates.instanceId) {
+    writeWidgetValue(node, 'instance_id', updates.instanceId);
+  }
+  if (hasOwnValue(updates, 'cubeVersion')) {
+    replaceComfyNodeProperties(
+      node,
+      node.properties && typeof node.properties === 'object' ? node.properties : {},
+    );
+    establishedComfyNodeProperties(node).sugarcubes_cube_version = normalizeUpdateString(
+      updates.cubeVersion,
+    );
+  }
+  if (hasOwnValue(updates, 'cubeRevisionRef')) {
+    replaceComfyNodeProperties(
+      node,
+      node.properties && typeof node.properties === 'object' ? node.properties : {},
+    );
+    establishedComfyNodeProperties(node).sugarcubes_cube_revision_ref = normalizeUpdateString(
+      updates.cubeRevisionRef,
+    );
+  }
+}
+
 /**
  * Update markers for cube id.
  */
@@ -167,28 +202,7 @@ export function updateMarkersForCubeId(
     if (nodeCubeId !== cubeId) {
       continue;
     }
-    if (updates.cubeId) {
-      writeWidgetValue(node, 'cube_id', updates.cubeId);
-    }
-    if (updates.defaultAlias) {
-      writeWidgetValue(node, 'default_alias', updates.defaultAlias);
-    }
-    if (typeof updates.instanceAlias === 'string') {
-      writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
-    }
-    if (updates.instanceId) {
-      writeWidgetValue(node, 'instance_id', updates.instanceId);
-    }
-    if (hasOwnValue(updates, 'cubeVersion')) {
-      node.properties =
-        node.properties && typeof node.properties === 'object' ? node.properties : {};
-      node.properties.sugarcubes_cube_version = normalizeUpdateString(updates.cubeVersion);
-    }
-    if (hasOwnValue(updates, 'cubeRevisionRef')) {
-      node.properties =
-        node.properties && typeof node.properties === 'object' ? node.properties : {};
-      node.properties.sugarcubes_cube_revision_ref = normalizeUpdateString(updates.cubeRevisionRef);
-    }
+    applyMarkerUpdates(node, updates);
     updated += 1;
   }
   return updated;
@@ -221,28 +235,7 @@ export function updateMarkersForIds(
     if (!nodeId || !ids.has(nodeId)) {
       continue;
     }
-    if (updates.cubeId) {
-      writeWidgetValue(node, 'cube_id', updates.cubeId);
-    }
-    if (updates.defaultAlias) {
-      writeWidgetValue(node, 'default_alias', updates.defaultAlias);
-    }
-    if (typeof updates.instanceAlias === 'string') {
-      writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
-    }
-    if (updates.instanceId) {
-      writeWidgetValue(node, 'instance_id', updates.instanceId);
-    }
-    if (hasOwnValue(updates, 'cubeVersion')) {
-      node.properties =
-        node.properties && typeof node.properties === 'object' ? node.properties : {};
-      node.properties.sugarcubes_cube_version = normalizeUpdateString(updates.cubeVersion);
-    }
-    if (hasOwnValue(updates, 'cubeRevisionRef')) {
-      node.properties =
-        node.properties && typeof node.properties === 'object' ? node.properties : {};
-      node.properties.sugarcubes_cube_revision_ref = normalizeUpdateString(updates.cubeRevisionRef);
-    }
+    applyMarkerUpdates(node, updates);
     updated += 1;
   }
   return updated;

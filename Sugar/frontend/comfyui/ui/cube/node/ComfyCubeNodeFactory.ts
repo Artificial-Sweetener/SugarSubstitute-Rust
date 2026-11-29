@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
 
+import { replaceComfyNodeProperties } from '../../graph/ComfyNodeProperty.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { setComfyCubeFrameSize } from '../../graph/ComfyNodeSize.js';
 import { writeComfyVector } from '../../graph/VectorUtils.js';
@@ -97,12 +98,12 @@ export class ComfyCubeNodeFactory {
     const size = resolveNativeCubeFrameSize(configuration.size);
     setComfyCubeFrameSize(node, size);
     const kind = configuration.kind === 'draft' ? 'cube_draft' : 'cube';
-    node.properties = {
+    replaceComfyNodeProperties(node, {
       ...node.properties,
       sugarcubes_kind: kind,
       sugarcubes_cube: identity,
       sugarcubes_surface: cloneRecord(configuration.surface),
-    };
+    });
     this.#nodePackMetadata.apply(node);
   }
 }

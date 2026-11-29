@@ -220,6 +220,11 @@ def python_definitions(
                 cli_flags.add(name)
                 requested["comfy.cli_args"].add(name)
                 consumers[f"comfy.cli_args.{name}"].add(path)
+            elif value.startswith(("host module call ", "host module dynamic call ")):
+                target = value.partition("(")[0].rsplit(" ", 1)[-1]
+                module, _, name = target.rpartition(".")
+                requested[module].add(name)
+                consumers[target].add(path)
             elif value.startswith("host import target "):
                 target = value.removeprefix("host import target ")
                 module, _, imported_name = target.rpartition(".")

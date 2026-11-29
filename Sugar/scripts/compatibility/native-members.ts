@@ -40,7 +40,7 @@ const nodeGeometryFields = new Set([
   'setSize',
   'onResize',
 ]);
-const nativeGeometryTypes = new Set([
+const nativeGraphNodeTypes = new Set([
   'ComfyNode',
   'NativeGraphNode',
   'CubeNode',
@@ -248,7 +248,7 @@ function fromWorkspaceRegistry(
 }
 
 /** Retain native receiver identity when a derived host interface redeclares a member. */
-function receiverNames(type: ts.Type): Set<string> {
+export function receiverNames(type: ts.Type): Set<string> {
   const names = new Set<string>();
   const seen = new Set<ts.Type>();
   const pending = [type];
@@ -417,7 +417,7 @@ export function nativeMemberKind(
       continue;
     }
     if (nodeGeometryFields.has(name)) {
-      if ([...declarations].some((owner) => nativeGeometryTypes.has(owner)))
+      if ([...declarations].some((owner) => nativeGraphNodeTypes.has(owner)))
         return name === 'pos' || name === 'setPos' ? 'host node position' : 'host node size';
       continue;
     }

@@ -48,6 +48,8 @@
       "node class",
       "node identity",
       "node position",
+      "node property method",
+      "node property write",
       "node root graph",
       "node size",
       "node widget list",

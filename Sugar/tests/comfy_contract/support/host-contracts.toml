@@ -454,3 +454,24 @@ case_prefixes = ["textured", "vertex-colored"]
 owners = ["sugarcubes/nodes.py", "sugarcubes/runtime/cube_output_preview.py", "sugarcubes/runtime/model_output_preview.py", "sugarcubes/comfy/media_directories.py"]
 assumption = "Two variable-length native mesh batches produce two GLB outputs in batch order. The triangle excludes padding, the quad retains both faces, and both retain their vertex colors. Textured materials embed the batch’s own one-pixel texture with double-sided nonmetallic shading. Untextured meshes carry the unlit material extension."
 repair = "Inspect the executed prompt history and each attached GLB. Compare decoded positions, faces, UVs and texture pixels with the triangle and quad in the fixture. A missing artifact list includes the measured get_mesh_batch_item return count and native tuple fields with source lines. Compare the four historically consumed positions and the installed save_glb signature."
+
+[[contract]]
+id = "native-node-property-fallback"
+test = "Flavor edits persist a native property without a widget"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeProperty.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts", "frontend/comfyui/ui/import/ImportNodeWriter.ts"]
+assumption = "On a native EmptyImage without a matching widget, applying a Flavor creates an own property whose false value can be collected and survives saving and reopening the workflow."
+repair = "Compare the measured own-property presence before the edit, after it and after reload. If collection loses false, inspect the property reader. For a failed write inspect the native setter and callback. Preserve the stricter missing-property policy for imported inputs and replay the import and Flavor fixtures."
+
+[[contract]]
+id = "spatial-queue-history"
+test = "spatial scale discovery measures native image sizes"
+owners = ["sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/execution/spatial_probe_http.py", "sugarcubes/execution/spatial_probe_graph.py", "sugarcubes/execution/spatial_probe_measurement.py", "sugarcubes/execution/spatial_probe_service.py"]
+assumption = "An EmptyImage feeding a SaveImage exposes the selected image input. The bounded native run measures 128 by 64 and 192 by 128 at scale one. An unrelated completed prompt remains in history, and both measurement jobs disappear. Releasing the capture invalidates its token."
+repair = "Compare the selected path and captured input and output sizes. A valid measurement with extra or missing history IDs points to queue cleanup. Inspect the installed queue and history tuple shapes and keep removal scoped to the probe's own prompt ID."
+
+[[contract]]
+id = "model-library-native-architecture"
+test = "the model library identifies an SD3 checkpoint"
+owners = ["sugarcubes/model_library/infrastructure/comfy_architecture_detector.py", "sugarcubes/model_library/infrastructure/safetensors_architecture.py", "sugarcubes/model_library/domain/architecture.py"]
+assumption = "The public model catalog classifies a local SD3 checkpoint by its tensor header and records Comfy's SD3 class and tensor-shape provenance. The unrelated one-tensor file stays selectable with a null architecture."
+repair = "Compare the literal filenames and returned architecture objects. Verify the prefix lookup, native config detection and model-class mapping on the candidate's model_detection module. Preserve the unknown-model result and the historical Diffusers fallback."

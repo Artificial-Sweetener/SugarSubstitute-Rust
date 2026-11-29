@@ -1,5 +1,79 @@
 [
   {
+    "case": "comfy.model_detection.convert_diffusers_mmdit(_, _)",
+    "receiver": "comfy.model_detection",
+    "member": "convert_diffusers_mmdit",
+    "positional": 2,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::convert_diffusers_mmdit",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.detect_unet_config(_, _, metadata=_)",
+    "receiver": "comfy.model_detection",
+    "member": "detect_unet_config",
+    "positional": 2,
+    "keywords": [
+      "metadata"
+    ],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::detect_unet_config",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.model_config_from_diffusers_unet(_)",
+    "receiver": "comfy.model_detection",
+    "member": "model_config_from_diffusers_unet",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::model_config_from_diffusers_unet",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.model_config_from_unet_config(_, _, _)",
+    "receiver": "comfy.model_detection",
+    "member": "model_config_from_unet_config",
+    "positional": 3,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::model_config_from_unet_config",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.unet_prefix_from_state_dict(_)",
+    "receiver": "comfy.model_detection",
+    "member": "unet_prefix_from_state_dict",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::unet_prefix_from_state_dict",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy_execution.utils.get_executing_context()",
+    "receiver": "comfy_execution.utils",
+    "member": "get_executing_context",
+    "positional": 0,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy_execution/utils.pyi::get_executing_context",
+      "sugarcubes/nodes.py"
+    ],
+    "module": "comfy_execution.utils"
+  },
+  {
     "case": "execution.validate_prompt(_, _, _)",
     "receiver": "execution",
     "member": "validate_prompt",

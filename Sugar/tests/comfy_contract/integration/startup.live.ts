@@ -58,3 +58,45 @@ test('output management recognizes native save and preview nodes and their image
     expect(schema).toHaveProperty([name, 'input', 'required', 'images', '0'], 'IMAGE');
   }
 });
+
+test('the model library identifies an SD3 checkpoint from its tensor shapes and leaves an unknown model unclassified', async ({
+  request,
+}) => {
+  const readCatalog = async () => {
+    const response = await request.get('/sugarcubes/v1/models', {
+      params: { kind: 'checkpoints' },
+    });
+    await expect(response).toBeOK();
+    const catalog: unknown = await response.json();
+    if (!isRecord(catalog) || !Array.isArray(catalog.models))
+      throw new Error('Expected the checkpoint catalog');
+    const rows: unknown[] = catalog.models;
+    const architectures: Record<string, unknown> = {};
+    for (const row of rows) {
+      if (
+        isRecord(row) &&
+        typeof row.value === 'string' &&
+        row.value.startsWith('compatibility-')
+      ) {
+        architectures[row.value] = row.architecture;
+      }
+    }
+    return architectures;
+  };
+  const expected = {
+    'compatibility-sd3.safetensors': {
+      base: 'SD3',
+      comfyClass: 'SD3',
+      source: 'comfy_tensor_shapes',
+    },
+    'compatibility-catalog-only.safetensors': null,
+  };
+  try {
+    await expect.poll(readCatalog).toMatchObject(expected);
+  } finally {
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(await readCatalog()),
+      contentType: 'application/json',
+    });
+  }
+});

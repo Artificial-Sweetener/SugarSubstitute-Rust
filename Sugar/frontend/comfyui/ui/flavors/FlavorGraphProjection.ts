@@ -15,17 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Flavor value collection and application against the live graph. */
 
+import { readWidgetValue } from '../graph/Markers.js';
+import { readComfyNodeProperty, writeComfyInputValue } from '../graph/ComfyNodeProperty.js';
 import { redrawComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { filterTrackedSurfaceValues, trackedSurfaceControls } from '../core/SurfaceValuePolicy.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes, setGroupSugarcubes } from '../graph/GroupMetadata.js';
 import { buildSurfaceNodesBySymbol } from '../graph/SurfaceNodeResolver.js';
 import {
-  applyNodeValue,
   asFlavorMetadata,
   cloneValue,
-  readNodePropertyValue,
-  readWidgetValue,
   type FlavorMetadata,
   type FlavorServiceAdapter,
 } from './FlavorSupport.js';
@@ -66,7 +65,7 @@ export class FlavorGraphProjection {
       const node = nodes.get(symbol);
       if (!node) continue;
       const widgetValue = readWidgetValue(node, inputName);
-      const propertyValue = readNodePropertyValue(node, inputName);
+      const propertyValue = readComfyNodeProperty(node, inputName);
       values[controlId] = cloneValue(
         widgetValue !== '' || propertyValue == null ? widgetValue : propertyValue,
       );
@@ -89,7 +88,8 @@ export class FlavorGraphProjection {
       )
         continue;
       const node = nodes.get(symbol);
-      if (node) applyNodeValue(node, inputName, cloneValue(trackedValues[controlId]));
+      if (node)
+        writeComfyInputValue(node, inputName, cloneValue(trackedValues[controlId]), 'flavor');
     }
     const group = this.findGroup(graph, metadata);
     if (group) {

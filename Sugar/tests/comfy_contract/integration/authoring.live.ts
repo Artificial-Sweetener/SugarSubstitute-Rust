@@ -339,3 +339,74 @@ test('applying a Flavor updates the native widget, redraws both graph layers and
   expect(measured).toMatchObject({ before: 32, after: 80, reopened: 80 });
   expect(measured.redraws).toContainEqual([true, true, true, 80]);
 });
+
+test('Flavor edits persist a native property without a widget across workflow reload', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const observed = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/flavors/FlavorGraphProjection.js';
+    const {
+      FlavorGraphProjection,
+    }: typeof import('../../../frontend/comfyui/ui/flavors/FlavorGraphProjection.js') =
+      await import(url);
+    const host = app as unknown as {
+      graph: ComfyGraph & { getNodeById(id: number): ComfyNode; serialize(): unknown };
+      loadGraphData(value: unknown): Promise<void>;
+    };
+    const name = 'compatibility_property';
+    const getNode = () => host.graph.getNodeById(1);
+    const node = getNode();
+    if (!node.properties) throw new Error('Missing native EmptyImage properties');
+    node.properties.sugarcubes_symbol = 'color';
+    const projection = new FlavorGraphProjection(null);
+    const metadata = {
+      nodes: [1],
+      surface: {
+        default_flavor_id: 'original',
+        controls: [
+          {
+            control_id: 'color.property',
+            symbol: 'color',
+            class_type: 'EmptyImage',
+            input_name: name,
+          },
+        ],
+      },
+    };
+    const hasOwn = () => Object.prototype.hasOwnProperty.call(getNode().properties, name);
+    const before = hasOwn();
+    const widget = node.widgets?.some((field) => field.name === name);
+    projection.applyValues(host.graph, metadata, {
+      id: 'property',
+      name: 'Property',
+      scope: 'authored',
+      stale: false,
+      values: { 'color.property': false },
+    });
+    const after = hasOwn();
+    const saved = projection.collectValues(host.graph, metadata);
+    await host.loadGraphData(host.graph.serialize());
+    return {
+      before,
+      widget,
+      after,
+      saved,
+      reopened: hasOwn(),
+      value: getNode().properties?.[name],
+    };
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed).toEqual({
+    before: false,
+    widget: false,
+    after: true,
+    saved: { 'color.property': false },
+    reopened: true,
+    value: false,
+  });
+});

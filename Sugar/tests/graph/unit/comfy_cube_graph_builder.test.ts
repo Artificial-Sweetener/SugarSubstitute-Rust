@@ -643,3 +643,75 @@ describe('ComfyCubeGraphBuilder', () => {
     ]);
   });
 });
+
+test('an imported node preserves widget precedence, native setter results and own-property fallback', () => {
+  const node = makeNode('Example');
+  const events: unknown[][] = [];
+  node.properties = Object.assign(Object.create({ inherited: 19 }) as Record<string, unknown>, {
+    own: 0,
+  });
+  node.widgets = [
+    {
+      name: 'field',
+      value: 0,
+      callback(value) {
+        events.push(['widget', value]);
+      },
+    },
+  ];
+  node.setProperty = function (name, value) {
+    events.push(['setter', this === node, name, value]);
+    if (name === 'accepted') return false;
+    throw new Error('custom setter rejected value');
+  };
+  node.onPropertyChanged = function (name, value) {
+    events.push(['changed', this === node, name, value, node.properties[name]]);
+    throw new Error('custom observer rejected notification');
+  };
+  const builder = new ComfyCubeGraphBuilder({
+    rootGraph: {
+      createSubgraph: () =>
+        ({
+          _nodes: [node],
+          inputNode: {},
+          outputNode: {},
+          add: jest.fn(),
+        }) as unknown as NativeCubeSubgraph,
+    },
+    createNode: () => node,
+    createUuid: () => 'fixture',
+  });
+  builder.build(
+    {
+      nodes: [
+        {
+          symbol: 'example',
+          class_type: 'Example',
+          inputs: { field: 11, accepted: 12, missing: 13, inherited: 14, own: 15 },
+          extras: { properties: { serialized: 16, field: 17 } },
+        },
+      ],
+    },
+    'Property fallback',
+  );
+  expect(events).toEqual([
+    ['widget', 11],
+    ['setter', true, 'accepted', 12],
+    ['setter', true, 'missing', 13],
+    ['setter', true, 'inherited', 14],
+    ['setter', true, 'own', 15],
+    ['changed', true, 'own', 15, 15],
+    ['setter', true, 'serialized', 16],
+    ['changed', true, 'serialized', 16, 16],
+    ['setter', true, 'field', 17],
+    ['changed', true, 'field', 17, 17],
+  ]);
+  expect(node.widgets[0]?.value).toBe(11);
+  expect(Object.keys(node.properties).sort()).toEqual([
+    'field',
+    'own',
+    'serialized',
+    'sugarcubes_symbol',
+  ]);
+  expect(node.properties.inherited).toBe(19);
+});

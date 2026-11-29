@@ -2406,3 +2406,52 @@ def test_pr_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> 
     assert unverified_contact_lines({key}, [recognized], claims) == {}
     assert unverified_contact_lines({key}, [recognized, raw], claims) == {key: 12}
     assert unverified_contact_lines({key}, [], claims) == {key: None}
+
+
+def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "view.ts").write_text(
+        "interface ComfyNode { setProperty(name: string, value: unknown): void; onPropertyChanged?(name: string, value: unknown): void }\n"
+        "interface WritableImportNode extends ComfyNode {}\n"
+        "function edit(node: WritableImportNode, style: CSSStyleDeclaration) {\n"
+        "const target = node; target.setProperty('a', 1);\n"
+        "const { onPropertyChanged } = target;\n"
+        "Reflect.get(target, 'setProperty'); target['onPropertyChanged'];\n"
+        "style.setProperty('color','red'); Reflect.get(style, 'setProperty');\n"
+        "target.properties = {}; target['properties'] ??= {}; Reflect.defineProperty(target, 'properties', {});\n"
+        "const saved = { properties: {} }; saved.properties = {}; Reflect.get(target, 'properties');\n"
+        "target.properties['field'] = 1; new Map().set('field', target.properties); }"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["view.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host node property method"
+    } == {
+        (4, "setProperty"),
+        (5, "onPropertyChanged"),
+        (6, "setProperty"),
+        (6, "onPropertyChanged"),
+    }
+
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] == "host node property write"
+    } == {(8, "properties")}
+    assert sum(row["kind"] == "host node property write" for row in rows) == 3
