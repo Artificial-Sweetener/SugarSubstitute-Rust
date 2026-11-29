@@ -109,7 +109,7 @@ export function retainedFunctionName(checker: ts.TypeChecker, node: ts.Node): st
   if (ts.isPropertyAssignment(parent) && parent.initializer === node) {
     isLookup = parent
       .getSourceFile()
-      .fileName.replaceAll('\\\\', '/')
+      .fileName.replaceAll('\\', '/')
       .endsWith('/surface/ComfyRuntimeFunctions.ts');
   } else if (
     ts.isCallExpression(parent) &&

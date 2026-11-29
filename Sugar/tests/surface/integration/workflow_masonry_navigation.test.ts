@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove masonry follows native graph navigation and releases obsolete bindings. */
+import { cubeNode } from '../support/EditorCube.js';
+import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { ComfyCanvasGraphChangeAdapter } from '../../../frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.js';
 import { CubeFaceCardStateService } from '../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js';
@@ -26,6 +28,51 @@ import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/g
 afterEach(() => {
   document.body.replaceChildren();
   jest.restoreAllMocks();
+});
+
+test('masonry resolves the native opener at each click and preserves the canvas, graph and source Cube', async () => {
+  const cube = cubeNode('swatch', 'Swatch', {
+    id: 'nested',
+    name: 'Nested',
+    _nodes: [],
+    inputs: [],
+    outputs: [],
+    inputNode: {},
+    outputNode: {},
+    add() {},
+    remove() {},
+    configure() {},
+    addInput: () => ({ connect() {} }),
+    addOutput: () => ({ connect() {} }),
+  });
+  const setup = fixture(0, [cube]);
+  setup.host.toggle();
+  await settle();
+  const button = setup.container.querySelector<HTMLElement>('[title="Open Swatch in graph"]');
+  expect(button).not.toBeNull();
+  const first = jest.fn();
+  const second = jest.fn();
+  const read = jest
+    .fn<() => unknown>()
+    .mockReturnValueOnce(first)
+    .mockReturnValueOnce(second)
+    .mockReturnValue(undefined);
+  Object.defineProperty(setup.canvas, 'openSubgraph', { get: read });
+  button!.click();
+  button!.click();
+  button!.click();
+  expect(read).toHaveBeenCalledTimes(3);
+  for (const action of [first, second]) {
+    expect(action.mock.contexts).toEqual([setup.canvas]);
+    expect(action.mock.calls).toHaveLength(1);
+    expect(action.mock.calls[0]?.[0]).toBe(cube.subgraph);
+    expect(action.mock.calls[0]?.[1]).toBe(cube);
+  }
+  expect(setup.reportError).toHaveBeenCalledWith(
+    new Error('Comfy Cube editor navigation is unavailable.'),
+  );
+  setup.host.dispose();
+  setup.changes.dispose();
 });
 
 test('closes an open Properties panel before masonry mounts and blocks every native setting write', async () => {
@@ -367,7 +414,7 @@ test('cancels a partially mounted surface when app mode interrupts entry', async
 });
 
 /** Mount real masonry with only the external native renderer replaced. */
-function fixture(rootCount = 1) {
+function fixture(rootCount = 1, cubes: readonly CubeNode[] = []) {
   // Frames arrive at once, each later than the last, as a browser's do.
   let clock = 0;
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -375,6 +422,7 @@ function fixture(rootCount = 1) {
     return 1;
   });
   const root = graph('root model', rootCount);
+  root._nodes?.push(...cubes);
   const nested = graph('cube model');
   const rootAdd = root.add;
   const nestedAdd = nested.add;
@@ -470,7 +518,7 @@ function fixture(rootCount = 1) {
     },
     document,
     getContainer: () => container,
-    getCubes: () => [],
+    getCubes: () => cubes,
     getCardState: () => cardState,
     getGraphChanges: () => changes,
     getConnections: () => [],

@@ -34,6 +34,7 @@ from tools.compatibility.ownership_report import (
     write_scope_review,
 )
 from tools.compatibility.ownership import interaction_for_touch, verify_ownership
+from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
 from tools.testing.policy import load_test_policy
@@ -284,85 +285,6 @@ def source_scope() -> list[str]:
         if Path(name).suffix in extensions
         and not name.startswith(excluded)
         and (ROOT / name).is_file()
-    )
-
-
-_FRONTEND_OBJECTS = (
-    "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
-)
-_DOCUMENTED_MEMBERS = {
-    "ComfyApplication": frozenset(
-        "canvas canvasEl graph runningNodeId ui graphToPrompt loadGraphData queuePrompt registerExtension".split()
-    ),
-    "ComfyNode": frozenset(
-        "bgcolor comfyClass flags graph id input_type inputs mode order pos properties properties_info size title type widgets widgets_values addInput addInputs findInputSlot findInputSlotByType removeInput getInputNode getInputLink addWidget addCustomWidget addDOMWidget convertWidgetToInput connect connectByType connectByTypeOutput disconnectInput disconnectOutput onConnectionChange onConnectInput setDirtyCanvas onDrawBackground onDrawForeground getTitle collapse changeMode".split()
-    ),
-    "ComfyInput": frozenset(("name", "type", "link", "widget")),
-    "ComfyWidget": frozenset(
-        ("callback", "last_y", "name", "options", "type", "value")
-    ),
-    "ComfyLink": frozenset(
-        ("origin_id", "origin_slot", "target_id", "target_slot", "type", "id")
-    ),
-}
-
-
-def api_status(entry: Touch) -> str:
-    """Distinguish documented callback names from internal data read inside those callbacks."""
-    if (
-        entry.kind in {"host module export", "module, endpoint or setting"}
-        and entry.assumption.partition("#")[0] == "/scripts/ui.js"
-    ):
-        return "Legacy frontend module. The pinned frontend marks scripts/ui.js as deprecated."
-    if entry.kind == "register host extension":
-        return "Documented registration: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
-    if entry.kind == "registered extension hook" and entry.assumption.rsplit(".", 1)[
-        -1
-    ] in {
-        "beforeRegisterNodeDef",
-        "nodeCreated",
-        "loadedGraphNode",
-        "setup",
-        "beforeConfigureGraph",
-        "afterConfigureGraph",
-        "registerCustomNodes",
-    }:
-        return "Documented callback: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
-    if entry.kind == "typed host member":
-        receiver, _, member = entry.assumption.partition(".")
-        if member in _DOCUMENTED_MEMBERS.get(receiver, frozenset()):
-            return f"Documented frontend member name. Check the local operation and host behavior separately. {_FRONTEND_OBJECTS}"
-    if entry.kind == "host prototype member":
-        return f"Native prototype dependency. Comfy deprecates replacing prototype methods. {_FRONTEND_OBJECTS}"
-    if entry.kind == "host selector or token":
-        return "Frontend presentation implementation detail"
-    if entry.kind in {
-        "host member",
-        "typed host member",
-        "host adapter member",
-        "dynamic attribute",
-        "dynamic member",
-    }:
-        return "Native member or structural assumption. No documented stability guarantee recorded."
-    if entry.kind in {
-        "bundle discovery",
-        "native component",
-        "native component consumer",
-        "host runtime function",
-        "native function consumer",
-    }:
-        return "Private frontend bundle or renderer implementation"
-    if entry.kind in {
-        "native wire route",
-        "host transport",
-        "readiness member",
-        "module, endpoint or setting",
-    }:
-        return "Host transport, module or setting. The consumed payload and timing require compatibility checks."
-    if entry.kind.endswith("host import"):
-        return "Imported ComfyUI implementation. Its local call sites define the required behavior."
-    return (
-        "Host implementation dependency without a verified public stability guarantee"
     )
 
 

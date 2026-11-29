@@ -282,6 +282,7 @@ def frontend_consumers(
                     in {
                         "host editor graph identity displayed graph against root",
                         "host canvas graph transition setGraph",
+                        "host canvas graph transition openSubgraph",
                     }
                     or (entry.startswith("host node position ") and symbol == "setPos")
                     or (entry.startswith("host node size ") and symbol == "setSize")

@@ -28,6 +28,7 @@ from typing import Sequence
 
 
 from .characterization import test_declarations
+from .api_reference import documented_import, documented_read
 from .observation import Touch
 
 
@@ -152,7 +153,11 @@ def unverified_contact_lines(
         if key not in required:
             continue
         observed.add(key)
-        if interaction_for_touch(entry, interactions) is None:
+        if (
+            interaction_for_touch(entry, interactions) is None
+            and not documented_import(entry)
+            and not documented_read(entry)
+        ):
             unresolved.setdefault(key, entry.line)
     return {**dict.fromkeys(required - observed), **unresolved}
 

@@ -65,28 +65,47 @@ function fromComfyApp(checker: ts.TypeChecker, node: ts.Node, seen: Set<ts.Node>
   return false;
 }
 
-/** Follow the native app's UI object through local aliases and common record guards. */
-function fromComfyUi(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.Node>()): boolean {
+/** Follow the native app's canvas or UI object through local aliases and common record guards. */
+function fromComfyField(
+  checker: ts.TypeChecker,
+  node: ts.Node,
+  field: 'ui' | 'canvas',
+  seen = new Set<ts.Node>(),
+): boolean {
   if (seen.has(node)) return false;
   seen.add(node);
-  if (checker.getNonNullableType(checker.getTypeAtLocation(node)).getSymbol()?.name === 'ComfyUi')
+  if (
+    checker.getNonNullableType(checker.getTypeAtLocation(node)).getSymbol()?.name ===
+    (field === 'ui' ? 'ComfyUi' : 'ComfyCanvas')
+  )
     return true;
+  if (
+    field === 'canvas' &&
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'requireRecord' &&
+    node.arguments[0]
+  )
+    return fromComfyField(checker, node.arguments[0], field, seen);
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node))
-    return fromComfyUi(checker, node.expression, seen);
+    return fromComfyField(checker, node.expression, field, seen);
   if (ts.isConditionalExpression(node))
-    return fromComfyUi(checker, node.whenTrue, seen) || fromComfyUi(checker, node.whenFalse, seen);
+    return (
+      fromComfyField(checker, node.whenTrue, field, seen) ||
+      fromComfyField(checker, node.whenFalse, field, seen)
+    );
   if (
     ts.isObjectBindingPattern(node) &&
     ts.isVariableDeclaration(node.parent) &&
     node.parent.initializer
   )
-    return fromComfyUi(checker, node.parent.initializer, seen);
+    return fromComfyField(checker, node.parent.initializer, field, seen);
   if (ts.isIdentifier(node)) {
     const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
     if (
       declaration &&
       ts.isBindingElement(declaration) &&
-      (declaration.propertyName ?? declaration.name).getText() === 'ui'
+      (declaration.propertyName ?? declaration.name).getText() === field
     ) {
       const binding = declaration.parent.parent;
       return (
@@ -99,12 +118,12 @@ function fromComfyUi(checker: ts.TypeChecker, node: ts.Node, seen = new Set<ts.N
       !!declaration &&
       ts.isVariableDeclaration(declaration) &&
       !!declaration.initializer &&
-      fromComfyUi(checker, declaration.initializer, seen)
+      fromComfyField(checker, declaration.initializer, field, seen)
     );
   }
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
   const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
-  if (!(ts.isIdentifier(key) || ts.isStringLiteralLike(key)) || key.text !== 'ui') return false;
+  if (!(ts.isIdentifier(key) || ts.isStringLiteralLike(key)) || key.text !== field) return false;
   return fromComfyApp(checker, node.expression, seen);
 }
 const nativeNodeIdentities = new Set(['ComfyNode', 'NativeGraphNode', 'NativeBoundaryNode']);
@@ -248,7 +267,8 @@ export function nativeMemberKind(
     return 'host workflow registry';
   if (name === 'activeWorkflow' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
     return 'host selected workflow';
-  if (name === 'settings') return fromComfyUi(checker, receiver) ? 'host UI registry' : null;
+  if (name === 'settings')
+    return fromComfyField(checker, receiver, 'ui') ? 'host UI registry' : null;
   if (settingOperations.has(name)) {
     const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
     const declared = type.getProperty(name);
@@ -268,7 +288,7 @@ export function nativeMemberKind(
     if (
       ts.isPropertyAccessExpression(receiver) &&
       receiver.name.text === 'settings' &&
-      fromComfyUi(checker, receiver.expression)
+      fromComfyField(checker, receiver.expression, 'ui')
     )
       return 'host settings operation';
   }
@@ -278,6 +298,7 @@ export function nativeMemberKind(
     !nodeGeometryFields.has(name) &&
     ![
       'setGraph',
+      'openSubgraph',
       'onConfigure',
       'onSerialize',
       'dispatchCustomEvent',
@@ -339,8 +360,13 @@ export function nativeMemberKind(
         return 'host workflow persistence hook';
       continue;
     }
-    if (name === 'setGraph') {
-      if (declarations.has('ComfyNavigationCanvas') || declarations.has('ComfyCanvas'))
+    if (name === 'setGraph' || name === 'openSubgraph') {
+      if (
+        declarations.has('ComfyNavigationCanvas') ||
+        declarations.has('ComfySubgraphCanvas') ||
+        declarations.has('ComfyCanvas') ||
+        fromComfyField(checker, receiver, 'canvas')
+      )
         return 'host canvas graph transition';
       continue;
     }

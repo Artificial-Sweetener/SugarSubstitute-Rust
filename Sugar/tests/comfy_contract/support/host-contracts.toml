@@ -354,7 +354,7 @@ repair = "Compare the live card's native presence with the nodes and extra field
 [[contract]]
 id = "native-editor-roundtrip"
 test = "opening a masonry Cube suspends root presentation and Back restores the same native workflow"
-owners = ["frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts", "frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts"]
 assumption = "The Open action on the Swatch card enters its native Cube graph, keeps the original root graph alive, hides masonry, names Compatibility as the current breadcrumb and exposes Back to parent graph. Back restores that same root object and its Swatch card."
 repair = "Trace the named card action to the native openSubgraph call, compare app.canvas.graph with the retained app.graph, and follow the parent button to Comfy's breadcrumb. Check the saved root masonry choice after the return."
 

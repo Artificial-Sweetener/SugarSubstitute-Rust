@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify graph navigation publishes changes without a timer. */
 
+import { bindComfySubgraphOpener } from '../../../frontend/comfyui/ui/surface/ComfySubgraphNavigation.js';
 import { jest } from '@jest/globals';
 import { ComfyCanvasGraphChangeAdapter } from '../../../frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.js';
 
@@ -108,4 +109,55 @@ test('native navigation keeps the captured receiver, return value and later hook
   adapter.dispose();
   adapter.dispose();
   expect(canvas.setGraph).toBe(successor);
+});
+
+test('the Cube runtime checks the native accessor and keeps the method it captures', () => {
+  const first = jest.fn<(...args: unknown[]) => unknown>();
+  const failure = new Error('native graph entry failed');
+  const captured = jest.fn<(...args: unknown[]) => unknown>().mockReturnValue('native result');
+  const replacement = jest.fn<(...args: unknown[]) => unknown>();
+  const read = jest
+    .fn<() => typeof captured | null>()
+    .mockReturnValueOnce(first)
+    .mockReturnValueOnce(captured)
+    .mockReturnValue(replacement);
+  const canvas = {
+    get openSubgraph() {
+      return read();
+    },
+  };
+  const open = bindComfySubgraphOpener(canvas, 'runtime');
+  const graph = {},
+    cube = {};
+  expect(open?.(graph, cube)).toBeUndefined();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(captured.mock.contexts[0]).toBe(canvas);
+  expect(captured.mock.calls[0]?.[0]).toBe(graph);
+  expect(captured.mock.calls[0]?.[1]).toBe(cube);
+  captured.mockImplementation(() => {
+    throw failure;
+  });
+  expect(() => open?.(graph, cube)).toThrow(failure);
+  expect(first).not.toHaveBeenCalled();
+  expect(replacement).not.toHaveBeenCalled();
+});
+
+test('an unavailable native opener leaves the existing editor fallback to its caller', () => {
+  expect(bindComfySubgraphOpener(undefined, 'action')).toBeUndefined();
+  expect(bindComfySubgraphOpener({}, 'runtime')).toBeUndefined();
+  const read = jest
+    .fn<() => (() => void) | null>()
+    .mockReturnValueOnce(() => {})
+    .mockReturnValue(null);
+  expect(
+    bindComfySubgraphOpener(
+      {
+        get openSubgraph() {
+          return read();
+        },
+      },
+      'runtime',
+    ),
+  ).toBeUndefined();
+  expect(read).toHaveBeenCalledTimes(2);
 });

@@ -617,7 +617,6 @@
     "host member app.getRandParam",
     "host member app.graph",
     "host member canvas.graph",
-    "host member canvas.openSubgraph",
     "host member canvas.processSelect",
     "host member canvas.selectedItems",
     "host member canvas.updateSelectedItems",
@@ -655,11 +654,11 @@
     "typed host member ComfyCanvas.graph"
   ],
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": [
+    "frontend type import /scripts/app.js",
     "host member comfyApp.graph",
     "host member options.app?.canvas",
     "host member options.app?.canvas?.graph",
     "host member options.app?.graph",
-    "module, endpoint or setting /scripts/app.js",
     "typed host member ComfyApp.graph",
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
@@ -2655,6 +2654,11 @@
     "native function consumer extractVueNodeData",
     "native function consumer requestSlotLayoutSyncForAllNodes"
   ],
+  "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": [
+    "host canvas graph transition openSubgraph",
+    "host member canvas.openSubgraph",
+    "host member canvas?.openSubgraph"
+  ],
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": [
     "CSS custom property --sugarcube-boundary-position",
     "DOM lookup \".lg-node\"",
@@ -3933,14 +3937,12 @@
     "DOM probe [aria-label=\"Canvas Toolbar\"], .minimap-main-container"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": [
-    "host member canvas?.openSubgraph",
     "host member options.app?.canvas",
     "host member options.app?.graph",
     "host member this.#options.app?.canvas",
     "host member this.#options.app?.graph",
     "typed host member ComfyApplication.canvas",
-    "typed host member ComfyApplication.graph",
-    "typed host member ComfyCanvas.openSubgraph"
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts": [
     "DOM lookup '.ph-no-capture, .isolate'",
@@ -4030,7 +4032,7 @@
     "native CSS consumer --secondary-background-hover"
   ],
   "frontend/comfyui/ui/types/extension.ts": [
-    "module, endpoint or setting /scripts/app.js"
+    "frontend type import /scripts/app.js"
   ],
   "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": [
     "host member app.graph",

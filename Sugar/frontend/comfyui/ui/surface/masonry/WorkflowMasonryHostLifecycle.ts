@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -373,13 +374,12 @@ export class WorkflowMasonryHostLifecycle {
 
   /** Enter the native Cube editor through Comfy's validated host API. */
   #openCube(cube: CubeNode): void {
-    const canvas = this.#options.app?.canvas;
-    const openSubgraph = canvas?.openSubgraph;
-    if (typeof openSubgraph !== 'function') {
+    const openSubgraph = bindComfySubgraphOpener(this.#options.app?.canvas, 'action');
+    if (!openSubgraph) {
       this.#options.reportError(new Error('Comfy Cube editor navigation is unavailable.'));
       return;
     }
-    openSubgraph.call(canvas, nativeNodeSubgraph(cube), cube);
+    openSubgraph(nativeNodeSubgraph(cube), cube);
   }
 }
 

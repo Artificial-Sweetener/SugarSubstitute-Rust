@@ -18,7 +18,7 @@ import ts from 'typescript';
 import { editorGraphComparison } from './editor-graph-identity.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
-import { hostModuleBindings } from './host-module-bindings.js';
+import { hostModuleBindings, staticHostModule } from './host-module-bindings.js';
 import { registeredFields } from './extension-registration.js';
 import { nativeMemberKind, nativeWidgetStorageReads } from './native-members.js';
 import { NativePrototypes } from './native-prototypes.js';
@@ -34,6 +34,7 @@ interface Touch {
   intent: string;
   declaration_owner?: string;
   native_dependency?: string;
+  plain_read?: string;
 }
 
 const options = ts.readConfigFile('tsconfig.json', (file) => readFileSync(file, 'utf8'));
@@ -126,7 +127,7 @@ for (const source of program.getSourceFiles()) {
     node: ts.Node,
     kind: string,
     assumption: string,
-    originDetails?: Pick<Touch, 'declaration_owner' | 'native_dependency'>,
+    originDetails?: Pick<Touch, 'declaration_owner' | 'native_dependency' | 'plain_read'>,
   ): void => {
     const origin = node.getSourceFile();
     const file = relative(process.cwd(), origin.fileName).replaceAll('\\', '/');
@@ -201,9 +202,33 @@ for (const source of program.getSourceFiles()) {
         (editorGraphReads.has(node)
           ? 'host editor graph identity displayed graph against root'
           : undefined);
-      const origin = operation ? { native_dependency: operation } : undefined;
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
+      const key = ts.isPropertyAccessExpression(node)
+        ? node.name.text
+        : ts.isStringLiteralLike(node.argumentExpression)
+          ? node.argumentExpression.text
+          : '';
+      const plain =
+        !operation &&
+        key &&
+        hostTypes.test(symbol) &&
+        (ts.isReturnStatement(node.parent) ||
+          (ts.isVariableDeclaration(node.parent) &&
+            node.parent.initializer === node &&
+            ts.isIdentifier(node.parent.name))) &&
+        type
+          .getSymbol()
+          ?.declarations?.some(
+            (decl) =>
+              relative(process.cwd(), decl.getSourceFile().fileName).replaceAll('\\', '/') ===
+              'frontend/comfyui/ui/types/graph.ts',
+          );
+      const origin = operation
+        ? { native_dependency: operation }
+        : plain
+          ? { plain_read: symbol + '.' + key }
+          : undefined;
       const receiverName = ts.isIdentifier(receiver)
         ? receiver.text
         : ts.isPropertyAccessExpression(receiver)
@@ -222,19 +247,8 @@ for (const source of program.getSourceFiles()) {
       ) {
         record(node, 'host adapter member', target.slice(6) + '.' + node.name.text, origin);
       }
-      if (hostTypes.test(symbol)) {
-        const key = ts.isPropertyAccessExpression(node)
-          ? node.name.text
-          : node.argumentExpression && ts.isStringLiteralLike(node.argumentExpression)
-            ? node.argumentExpression.text
-            : null;
-        if (key) record(node, 'typed host member', symbol + '.' + key, origin);
-      }
-      const key = ts.isPropertyAccessExpression(node)
-        ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression)
-          ? node.argumentExpression.text
-          : '';
+      if (key && hostTypes.test(symbol))
+        record(node, 'typed host member', symbol + '.' + key, origin);
       const namedHostReceiver =
         hostMember.test(receiverName) &&
         !(receiverName === 'canvas' && isLocalBrowserCanvasMember(program, checker, receiver, key));
@@ -259,7 +273,20 @@ for (const source of program.getSourceFiles()) {
         node.parent.initializer === node
       )
         record(node, 'native component', node.text);
-      if (hostLiteral.test(node.text)) record(node, 'module, endpoint or setting', node.text);
+      if (hostLiteral.test(node.text)) {
+        const declaration = staticHostModule(node);
+        if (declaration?.typeOnly) {
+          record(node, 'frontend type import', node.text);
+        } else {
+          const bindings = declaration?.bindings;
+          const binding = bindings?.length === 1 ? bindings[0] : undefined;
+          const origin = binding
+            ? { native_dependency: 'host module export ' + binding }
+            : undefined;
+          record(node, 'module, endpoint or setting', node.text, origin);
+          if (bindings?.length === 0) record(node, 'host module activation', node.text);
+        }
+      }
       if (/(?<![\w-])graph-canvas-container(?![\w-])/.test(node.text))
         record(node, 'host graph container landmark', 'graph-canvas-container');
       if (node.text.includes('node-header-')) record(node, 'host node landmark', 'node-header-');

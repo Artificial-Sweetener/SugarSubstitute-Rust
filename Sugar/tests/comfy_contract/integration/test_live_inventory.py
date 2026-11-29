@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from tools.compatibility import inventory
+from tools.compatibility.api_reference import api_status, documented_read
 from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
@@ -600,6 +601,147 @@ def test_vendor_chunk_prefixes_are_protected_outside_the_original_loader(
     } == {(1, "vendor-vue-core-"), (1, "vendor-primevue-"), (2, "vendor-vue-core-")}
 
 
+def test_named_public_imports_are_direct_and_private_operations_still_require_ownership(
+    tmp_path: Path,
+) -> None:
+    """Exercise real compiler contacts, growth policy and per-occurrence ownership decisions."""
+    from tools.compatibility.ownership import unverified_contact_lines
+
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "public.ts").write_text(
+        "import { app as host } from '/scripts/app.js';\n"
+        "import {\n api as events\n} from '/scripts/api.js';\n"
+        "import type { ComfyApp } from '/scripts/app.js';\n"
+        "export type { Erased } from '/scripts/internal.js';\n"
+    )
+    (tmp_path / "private.ts").write_text(
+        "import { app, internals } from '/scripts/app.js';\n"
+        "import * as everything from '/scripts/api.js';\n"
+        "void import('/scripts/app.js');\n"
+        "import '/scripts/app.js';\n"
+        "app.__vue_app__;\n"
+    )
+    paths = ["public.ts", "private.ts"]
+    contacts = [
+        Touch(**row)
+        for row in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps(paths),
+                text=True,
+            )
+        )
+    ]
+    policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
+    index = {
+        path: [
+            entry.kind + " " + entry.assumption
+            for entry in contacts
+            if entry.path == path
+        ]
+        for path in paths
+    }
+    required = new_unowned_contacts(policy, {}, index)
+    unverified = unverified_contact_lines(required, contacts, {})
+    assert not any(path == "public.ts" for path, _ in unverified)
+    assert ("private.ts", "host module export /scripts/app.js#internals") in unverified
+    assert ("private.ts", "host module export /scripts/app.js#*") in unverified
+    assert ("private.ts", "host module export /scripts/api.js#*") in unverified
+    assert ("private.ts", "host module activation /scripts/app.js") in unverified
+    assert ("private.ts", "module, endpoint or setting /scripts/app.js") in unverified
+    assert any(
+        entry.kind == "host private member" and entry.assumption == "__vue_app__"
+        for entry in contacts
+    )
+    write_scope_review(tmp_path / "review.json", paths, contacts, {})
+    review = json.loads((tmp_path / "review.json").read_text())
+    assert review["documented_import_sites"]["/scripts/api.js#api"]["public.ts"] == [
+        2,
+        4,
+    ]
+    assert review["direct_documented_import_observations"] == 5
+    assert review["erased_type_import_observations"] == 2
+    assert review["remaining_observations_for_review"] == len(contacts) - 7
+
+
+def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
+    tmp_path: Path,
+) -> None:
+    """Check exact receiver declarations and every use of a field within the same file."""
+    from tools.compatibility.ownership import unverified_contact_lines
+
+    graph = tmp_path / "frontend/comfyui/ui/types/graph.ts"
+    graph.parent.mkdir(parents=True)
+    graph.write_text(
+        "export interface ComfyWidget { value:unknown; options:object; callback():void; last_value:unknown }\n"
+    )
+    (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
+    (tmp_path / "fixture.ts").write_text(
+        "import type {ComfyWidget} from './frontend/comfyui/ui/types/graph.js';\n"
+        "declare const widget:ComfyWidget;\n"
+        "const input=widget.value;\n"
+        "function options(){ return widget['options'] }\n"
+        "widget.value=42;\n"
+        "const cb=widget.callback;\n"
+        "const previous=widget.last_value;\n"
+        "const compared=widget.value===42;\n"
+        "namespace feature { interface ComfyWidget {value:unknown}; declare const widget:ComfyWidget; const data=widget.value; }\n"
+    )
+    contacts = [
+        Touch(**row)
+        for row in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps(["fixture.ts"]),
+                text=True,
+            )
+        )
+    ]
+    typed = [entry for entry in contacts if entry.kind == "typed host member"]
+    assert {(e.line, e.assumption) for e in typed if documented_read(e)} == {
+        (3, "ComfyWidget.value"),
+        (4, "ComfyWidget.options"),
+    }
+    assert all(not documented_read(e) for e in typed if e.line in {5, 6, 7, 8, 9})
+    policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
+    index = {"fixture.ts": [e.kind + " " + e.assumption for e in contacts]}
+    missing = unverified_contact_lines(
+        new_unowned_contacts(policy, {}, index), contacts, {}
+    )
+    assert ("fixture.ts", "typed host member ComfyWidget.options") not in missing
+    assert missing[("fixture.ts", "typed host member ComfyWidget.value")] == 5
+    assert ("fixture.ts", "typed host member ComfyWidget.last_value") in missing
+    assert not documented_read(
+        Touch(
+            "fixture.ts",
+            3,
+            "typed host member",
+            "ComfyWidget.value",
+            native_dependency="host previous widget value last_value",
+            plain_read="ComfyWidget.value",
+        )
+    )
+    write_scope_review(tmp_path / "review.json", ["fixture.ts"], contacts, {})
+    review = json.loads((tmp_path / "review.json").read_text())
+    assert review["direct_documented_read_observations"] == sum(
+        map(documented_read, contacts)
+    )
+    assert (
+        review["remaining_observations_for_review"]
+        == len(contacts) - review["direct_documented_read_observations"]
+    )
+
+
 def test_native_module_exports_follow_runtime_names_and_omit_erased_types(
     tmp_path: Path,
 ) -> None:
@@ -1117,14 +1259,18 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
     )
     (tmp_path / "fixture.ts").write_text(
-        "interface ComfyCanvas { setGraph(graph:object):void }\n"
-        "interface EditorCommands { setGraph(graph:object):void }\n"
+        "interface ComfyCanvas { setGraph(graph:object):void; openSubgraph(graph:object, node:object):void }\n"
+        "interface EditorCommands { setGraph(graph:object):void; openSubgraph(graph:object, node:object):void }\n"
         "declare const canvas:ComfyCanvas, port:EditorCommands;\n"
         "canvas.setGraph({});\n"
         "const renamed=canvas; renamed['setGraph']({});\n"
         "const {setGraph:switchGraph}=canvas;\n"
         "Reflect.get(canvas,'setGraph');\n"
         "port.setGraph({});\n"
+        "const {openSubgraph:open}=renamed; Reflect.get(canvas,'openSubgraph');\n"
+        "declare const app:Record<string,unknown>; declare function requireRecord(value:unknown,label:string):Record<string,unknown>;\n"
+        "const actual=requireRecord(app.canvas, 'Comfy canvas'); actual.openSubgraph;\n"
+        "port.openSubgraph({},{});\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1142,7 +1288,14 @@ def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> N
         (row["line"], row["assumption"])
         for row in rows
         if row["kind"] == "host canvas graph transition"
-    } == {(4, "setGraph"), (5, "setGraph"), (6, "setGraph"), (7, "setGraph")}
+    } == {
+        (4, "setGraph"),
+        (5, "setGraph"),
+        (6, "setGraph"),
+        (7, "setGraph"),
+        (9, "openSubgraph"),
+        (11, "openSubgraph"),
+    }
 
 
 def test_private_bundle_functions_require_their_owner_while_normal_vue_calls_remain_local(
@@ -1523,7 +1676,7 @@ def test_vue_component_references_require_the_declaring_owner(tmp_path: Path) ->
 
 def test_documented_registration_and_hooks_keep_their_own_api_status() -> None:
     def status(kind: str, expression: str) -> str:
-        return inventory.api_status(
+        return api_status(
             Touch(
                 "extension.ts", 1, kind, expression, "register and set up the extension"
             )

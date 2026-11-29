@@ -29,3 +29,4 @@ class Touch:
     intent: str = ""
     declaration_owner: str = ""
     native_dependency: str = ""
+    plain_read: str = ""

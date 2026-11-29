@@ -1079,6 +1079,7 @@
   "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts",

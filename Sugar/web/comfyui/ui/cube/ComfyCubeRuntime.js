@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
 import { isRecord } from '../types/common.js';
 import { ComfyCubeAuthoringAdapter, } from './ComfyCubeAuthoringAdapter.js';
 import { ComfyCubeGraphBuilder } from './ComfyCubeGraphBuilder.js';
@@ -82,7 +83,7 @@ export function createComfyCubeRuntime(options) {
     const processSelectFunction = requireFunction(canvas.processSelect, 'LGraphCanvas.processSelect');
     const updateSelectedItemsFunction = typeof canvas.updateSelectedItems === 'function' ? canvas.updateSelectedItems : null;
     const apiUrlFunction = requireFunction(api.apiURL, 'Comfy API.apiURL');
-    const openSubgraphFunction = typeof canvas.openSubgraph === 'function' ? canvas.openSubgraph : null;
+    const openSubgraph = bindComfySubgraphOpener(canvas, 'runtime');
     const runtimeGraph = requireRuntimeGraph(graph);
     const rootMutations = new ComfyCubeRootMutationAdapter(graph);
     const legacyCanvas = requireLiteGraphCubeNodeCanvas(canvas);
@@ -191,13 +192,7 @@ export function createComfyCubeRuntime(options) {
             setGraph(targetGraph) {
                 canvasGraphChanges.setGraph(targetGraph);
             },
-            ...(openSubgraphFunction
-                ? {
-                    openSubgraph(targetGraph, fromNode) {
-                        openSubgraphFunction.call(canvas, targetGraph, fromNode);
-                    },
-                }
-                : {}),
+            ...(openSubgraph ? { openSubgraph } : {}),
             captureView: () => canvasView.capture(),
             restoreView: (state) => canvasView.restore(state),
             focusBounds: (bounds) => canvasFocus.focus(bounds),

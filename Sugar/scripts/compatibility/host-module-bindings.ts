@@ -18,6 +18,12 @@ import ts from 'typescript';
 
 /** Use the upstream export name even when a consumer aliases it locally. */
 export function hostModuleBindings(node: ts.Node): string[] {
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    const url = node.arguments[0];
+    return url && ts.isStringLiteralLike(url) && url.text.startsWith('/scripts/')
+      ? [url.text + '#*']
+      : [];
+  }
   if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) return [];
   const path = node.moduleSpecifier;
   if (!path || !ts.isStringLiteralLike(path) || !path.text.startsWith('/scripts/')) return [];
@@ -39,4 +45,21 @@ export function hostModuleBindings(node: ts.Node): string[] {
     } else names.push('*');
   }
   return names.map((name) => path.text + '#' + name);
+}
+
+/** Classify the module string on its own syntax node, even for multiline or mixed imports. */
+export function staticHostModule(
+  node: ts.StringLiteralLike | ts.TemplateLiteralToken,
+): { typeOnly: boolean; bindings: string[] } | undefined {
+  if (!node.text.startsWith('/scripts/')) return;
+  const declaration = node.parent;
+  if (
+    (!ts.isImportDeclaration(declaration) && !ts.isExportDeclaration(declaration)) ||
+    declaration.moduleSpecifier !== node
+  )
+    return;
+  const typeOnly = ts.isImportDeclaration(declaration)
+    ? declaration.importClause?.isTypeOnly === true
+    : declaration.isTypeOnly;
+  return { typeOnly, bindings: [...new Set(hostModuleBindings(declaration))] };
 }

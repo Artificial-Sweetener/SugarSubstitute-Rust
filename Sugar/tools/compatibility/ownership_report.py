@@ -28,6 +28,7 @@ from tools.testing.model import TestPolicy
 from tools.testing.selection import select_paths
 
 from .consumers import reachable_modules
+from .api_reference import documented_import, documented_read
 from .observation import Touch
 from .ownership import OwnedInteraction, interaction_for_touch
 
@@ -102,6 +103,12 @@ def write_scope_review(
     indexed: set[str] = set()
     assigned = 0
     delegated = 0
+    documented = 0
+    erased = 0
+    direct_reads = 0
+    public_imports: dict[str, dict[str, set[int]]] = defaultdict(
+        lambda: defaultdict(set)
+    )
     unassigned: dict[tuple[str, str], dict[str, set[int]]] = defaultdict(
         lambda: defaultdict(set)
     )
@@ -113,6 +120,13 @@ def write_scope_review(
             delegated += int(interaction.owner != entry.path)
         else:
             unassigned[entry.kind, entry.assumption][entry.path].add(entry.line)
+            if documented_read(entry):
+                direct_reads += 1
+            if entry.kind == "frontend type import":
+                erased += 1
+            if public := documented_import(entry):
+                documented += 1
+                public_imports[public[0]][entry.path].add(entry.line)
     authored = set(scope)
     if outside := indexed - authored:
         raise ValueError(
@@ -127,6 +141,18 @@ def write_scope_review(
         "observations_with_owner": assigned,
         "observations_without_owner": len(entries) - assigned,
         "delegated_observations": delegated,
+        "direct_documented_import_observations": documented,
+        "erased_type_import_observations": erased,
+        "direct_documented_read_observations": direct_reads,
+        "remaining_observations_for_review": len(entries)
+        - assigned
+        - documented
+        - erased
+        - direct_reads,
+        "documented_import_sites": {
+            binding: {path: sorted(lines) for path, lines in sorted(sites.items())}
+            for binding, sites in sorted(public_imports.items())
+        },
         "assigned_interactions": len(set(interactions.values())),
         "unassigned_expressions": len(groups),
         "unassigned_expressions_in_multiple_sources": sum(
