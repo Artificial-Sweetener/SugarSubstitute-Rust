@@ -16,6 +16,8 @@ mod namespace;
 mod outbound;
 #[cfg(windows)]
 mod profile;
+#[cfg(all(windows, feature = "native-composition"))]
+pub(crate) mod python;
 mod transfer;
 pub use assets::AssetInventory;
 pub use baseline::CheckpointBaseline;

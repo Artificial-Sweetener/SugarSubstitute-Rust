@@ -21,7 +21,8 @@ pub fn run(distribution: &'static [u8]) -> Result<(), Box<dyn Error>> {
         matches!(
             value.to_str(),
             Some(
-                "--qualify-lifecycle"
+                "--python-handoff-root"
+                    | "--qualify-lifecycle"
                     | "--qualify-window"
                     | "--qualify-managed"
                     | "--qualify-cancel"
@@ -74,10 +75,21 @@ fn run_inner(
     let mut qualify_launch = false;
     let mut existing = None;
     let mut native_installation = None;
+    let mut handoff = controller::python::Locations::default();
     while let Some(argument) = arguments.next() {
         let value = arguments.next().ok_or("Installer option requires a value")?;
         match argument.to_str() {
             Some("--bundle") => bundle = PathBuf::from(value),
+            Some("--python-handoff-preferences") => {
+                handoff.preferences = Some(serde_json::from_str(
+                    value.to_str().ok_or("Python preferences must be Unicode")?,
+                )?)
+            }
+            Some("--python-handoff-root") => handoff.root = Some(value.into()),
+            Some("--python-handoff-comfy") => handoff.comfy = Some(value.into()),
+            Some("--python-handoff-interpreter") => handoff.python = Some(value.into()),
+            Some("--python-handoff-models") => handoff.models = Some(value.into()),
+            Some("--python-handoff-outputs") => handoff.outputs = Some(value.into()),
             // `installer_locations` already applied the explicit workspace.
             Some("--workspace") => {}
             Some("--qualify-lifecycle") => qualification = Some(PathBuf::from(value)),
@@ -114,6 +126,12 @@ fn run_inner(
     let workspace = locations.workspace().to_path_buf();
     if !bundle.is_absolute() || !workspace.is_absolute() {
         return Err("Installer paths must be absolute".into());
+    }
+    if handoff.root.is_some() {
+        if qualification.is_some() {
+            return Err("Python handoff cannot run with qualification options".into());
+        }
+        return controller::python::run(bundle, workspace, distribution, handoff);
     }
     if let Some(output) = qualification {
         let result = if let Some(cancel) = qualify_managed {

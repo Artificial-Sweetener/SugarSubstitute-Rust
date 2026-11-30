@@ -37,7 +37,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-configuration/src/initial.rs"
 owner = "sugarsubstitute-configuration"
-source_sha256 = "sha256:01311070c26754df3f5711dff3d85399303fe43084a3c16d6ba128bc9a08dada"
+source_sha256 = "sha256:99d91d143f642b6bd13e7b1baeb506e74410cf591a7b2ed78cfe5b6e8d0aba17"
 capabilities = ["codec"]
 rationale = "Authoritative initial/default or persisted startup codec. Decodes bounded bytes and validates feature-owned domain contracts without I/O."
 
@@ -149,7 +149,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/existing/fixture.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:55a1dbd5f122f343e010182ff90f4c2dad4e4fa68aa64ebf5fa6d7602b4b3379"
+source_sha256 = "sha256:daaf72bf39aed977133dc69afeff7d0f4b57c5b9bd7bef3dc664276432b74028"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -226,7 +226,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/signed_installer/tests/fresh.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:729b400404f7c4e465e5461c1895b2f305d4163a30cf99ca62e395465700d852"
+source_sha256 = "sha256:6701b1ec00d6187d8582dcfa358b574729ac475315ce45ff7c5e0e4109f4a026"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -247,14 +247,14 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/transaction/records.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:2047a9ea06431573e7f44346fcfa10238f7af2d33cd810f8562b77dc94e538bd"
+source_sha256 = "sha256:a9bc8524f9ca7242a0a1563ddbc7c324a59b23b9b1595b5c136e1401bbcdc6e0"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/transaction/session/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:48b6447a4f2a6460c63ca373a9b461ab7e6109a6d3e24fe9f59f848f7fb40e5b"
+source_sha256 = "sha256:46e291acc2f2cb347b27a1178bf6b06042f447ee0c6127ce0cc4633ea4be2cfe"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -330,7 +330,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/setup.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a469c75ee7fa93337ab21ef1662e5a99198099227561bd1b361a58cba92a996a"
+source_sha256 = "sha256:919d13b5a20b9ce5129ff10a85323555c5af47ea66c5695631ddeac12490c751"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -610,7 +610,7 @@ rationale = "Signed-maintenance fixtures compare completed startup and launch do
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/transaction/records/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4766b4b4a48d485b0a9df19547b84a1dfc8a76aafb54c3e044a6881d784e4db0"
+source_sha256 = "sha256:8330c10b0cf5fcdd3bb168edf82610c0e13368c879fe63552ed034046c4934c6"
 capabilities = ["document"]
 rationale = "Startup publication regression reopens Unicode saved documents through the authoritative configuration decoder and verifies exact selected paths."
 
@@ -946,7 +946,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/user_data/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:fad49273dc547e01b5a9472f8e8fe2cd5997f8c5cf9f373d8ddc9485f41c37ca"
+source_sha256 = "sha256:f951cce8c30ab4600398139c50c3a8f6b3f37c625b039f319fdb87c6bad3abec"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -1016,7 +1016,7 @@ rationale = "The real manifest producer test runs the Python named by SUBSTITUTE
 [[records]]
 path = "installer/release/update-distribution.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:ea849f15cfcb45144b2c5cf19e90c1de2d35019ae2ff9777a00a775613e530c0"
+source_sha256 = "sha256:4810389972b22c456edadf7531eee587c3b1aecac2dec057e36e7cb1dac30462"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 

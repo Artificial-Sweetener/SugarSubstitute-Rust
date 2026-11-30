@@ -1,0 +1,54 @@
+name: Offer Rust to the final Python release
+
+on:
+  workflow_dispatch:
+    inputs:
+      python_version:
+        description: Final published Python release, without v
+        required: true
+        type: string
+      native_version:
+        description: Qualified published Rust release, without substitute-v
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-handoff-publication
+  cancel-in-progress: false
+
+jobs:
+  offer:
+    if: github.repository == 'Artificial-Sweetener/SugarSubstitute' && github.ref == 'refs/heads/main' && vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    env:
+      PYTHON_VERSION: ${{ inputs.python_version }}
+      NATIVE_VERSION: ${{ inputs.native_version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Read the final Python feed and the published Rust installer
+        run: |
+          version='^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$'
+          [[ "$PYTHON_VERSION" =~ $version && "$NATIVE_VERSION" =~ $version ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$PYTHON_VERSION"
+          gh release download "v$PYTHON_VERSION" -p manifest.signed.json -D "$RUNNER_TEMP/original"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/substitute-v$NATIVE_VERSION" > "$RUNNER_TEMP/native.json"
+      - name: Authenticate the original and sign the handoff
+        env:
+          SUGAR_SUBSTITUTE_RELEASE_SIGNING_KEY: ${{ secrets.SUGAR_SUBSTITUTE_RELEASE_SIGNING_KEY }}
+        run: |
+          node .github/release/lib/python-handoff.mjs "$RUNNER_TEMP/original/manifest.signed.json" \
+            "$RUNNER_TEMP/native.json" "$PYTHON_VERSION" "$NATIVE_VERSION" "$RUNNER_TEMP/manifest.signed.json"
+      - name: Publish the signed offer after both releases exist
+        run: |
+          gh release upload "v$PYTHON_VERSION" "$RUNNER_TEMP/manifest.signed.json" --clobber
+          gh release download "v$PYTHON_VERSION" -p manifest.signed.json -D "$RUNNER_TEMP/published"
+          cmp "$RUNNER_TEMP/manifest.signed.json" "$RUNNER_TEMP/published/manifest.signed.json"

@@ -1,0 +1,168 @@
+{
+  "activeEntry": "9b49e57b-4baa-5087-806b-ce60e8c4eccf",
+  "assets": [
+    {
+      "bytes": 74,
+      "digest": "18d0dcd567c88738923774a8dfaa470edd635d66c16ace15ab0331a6f57e02b5",
+      "extension": "png",
+      "media": "image",
+      "version": 1
+    }
+  ],
+  "capturedAt": 1795847091296,
+  "entries": [
+    {
+      "document": {
+        "baselineGraphJson": null,
+        "dirty": false,
+        "graphJson": "{\"version\":0.4,\"last_node_id\":0,\"last_link_id\":0,\"nodes\":[],\"links\":[],\"groups\":[],\"config\":{},\"extra\":{}}",
+        "graphRevision": 1,
+        "name": "Untitled",
+        "path": null,
+        "sourceIdentity": "0d805429-42c9-57c3-8ebc-d2f2d0c1722e",
+        "temporary": true,
+        "view": {
+          "scale": 1.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      },
+      "id": "fecc406a-3b67-566e-be6e-61551f3daf68",
+      "input": null,
+      "navigationRevision": 1,
+      "outputs": [],
+      "sourceRevision": 1,
+      "sources": [],
+      "submissions": [],
+      "view": {
+        "cameras": [],
+        "canvasEnabled": true,
+        "comparison": {
+          "enabled": false,
+          "orientation": "vertical",
+          "selection": null,
+          "split": 0.5
+        },
+        "editorWidth": 480,
+        "follow": "auto",
+        "linked": false,
+        "masonryEnabled": false,
+        "mode": "image",
+        "navigation": {
+          "batchIndex": 0,
+          "batchOverview": false,
+          "sceneId": null,
+          "sceneOverview": false,
+          "sourceId": null
+        },
+        "route": "input",
+        "scroll": null,
+        "selection": null,
+        "sharedInspection": null,
+        "sourcePreview": false
+      }
+    },
+    {
+      "document": {
+        "baselineGraphJson": "{\"version\":0.4,\"nodes\":[],\"links\":[],\"extra\":{\"draft\":\"original\"}}",
+        "dirty": true,
+        "graphJson": "{\"extra\":{\"draft\":\"unsaved\"},\"links\":[],\"nodes\":[],\"version\":0.4}",
+        "graphRevision": 1,
+        "name": "Custom title",
+        "path": "workflows/SugarSubstitute/Project/saved.json",
+        "sourceIdentity": "3b9d9825-57c5-5714-8d0e-8b9c331f7ca4",
+        "temporary": false,
+        "view": {
+          "scale": 1.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      },
+      "id": "9b49e57b-4baa-5087-806b-ce60e8c4eccf",
+      "input": null,
+      "navigationRevision": 1,
+      "outputs": [
+        {
+          "assetDigest": "18d0dcd567c88738923774a8dfaa470edd635d66c16ace15ab0331a6f57e02b5",
+          "backend": "",
+          "batchIndex": 0,
+          "bytes": 74,
+          "digest": "18d0dcd567c88738923774a8dfaa470edd635d66c16ace15ab0331a6f57e02b5",
+          "entryId": "9b49e57b-4baa-5087-806b-ce60e8c4eccf",
+          "file": {
+            "filename": "example.png",
+            "managedArtifact": null,
+            "storage": "temp",
+            "subfolder": ""
+          },
+          "height": 3,
+          "id": "81022347-9ac7-5ad6-a52d-36451b0b2eb2",
+          "imageIndex": 0,
+          "listIndex": 0,
+          "media": "image",
+          "metadataEmbedded": false,
+          "mime": "image/png",
+          "promptId": null,
+          "runId": "95272a1d-1700-58be-9984-4bb9bc22df98",
+          "runOrder": 1,
+          "scene": null,
+          "sourceId": "088710f7-1f58-5b69-9c27-f053413dcca2",
+          "width": 2
+        }
+      ],
+      "sourceRevision": 1,
+      "sources": [
+        {
+          "executionPath": "python-output",
+          "graphRevision": 1,
+          "id": "088710f7-1f58-5b69-9c27-f053413dcca2",
+          "label": "Cube",
+          "nodeId": "python-output"
+        }
+      ],
+      "submissions": [],
+      "view": {
+        "cameras": [],
+        "canvasEnabled": true,
+        "comparison": {
+          "enabled": false,
+          "orientation": "vertical",
+          "selection": null,
+          "split": 0.5
+        },
+        "editorWidth": 480,
+        "follow": "auto",
+        "linked": false,
+        "masonryEnabled": false,
+        "mode": "image",
+        "navigation": {
+          "batchIndex": 0,
+          "batchOverview": false,
+          "sceneId": null,
+          "sceneOverview": false,
+          "sourceId": "088710f7-1f58-5b69-9c27-f053413dcca2"
+        },
+        "route": "output",
+        "scroll": null,
+        "selection": {
+          "batchIndex": 0,
+          "listIndex": 0,
+          "outputId": "81022347-9ac7-5ad6-a52d-36451b0b2eb2",
+          "sceneId": null,
+          "sourceId": "088710f7-1f58-5b69-9c27-f053413dcca2"
+        },
+        "sharedInspection": null,
+        "sourcePreview": false
+      }
+    }
+  ],
+  "frontend": "Qt",
+  "id": "dbaba409-6175-54ec-bf07-e8eb101f76ae",
+  "placement": null,
+  "previousId": null,
+  "producer": "SugarSubstitute/Python legacy",
+  "revision": 1,
+  "route": "workflow",
+  "sugarcubes": "Python session",
+  "version": 2
+}

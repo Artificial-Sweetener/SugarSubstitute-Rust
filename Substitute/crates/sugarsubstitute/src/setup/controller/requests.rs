@@ -130,7 +130,8 @@ impl Controller {
                 let (maintenance_root, selection) = match command {
                     Command::Maintain(root) => (Some(PathBuf::from(root)), None),
                     Command::Install(choices) => {
-                        let selection = selection(choices);
+                        let mut selection = selection(choices);
+                        selection.python_preferences.clone_from(&self.python_preferences);
                         selection.validate().map_err(input::InputFailure::selection)?;
                         (None, Some(selection))
                     }
@@ -209,6 +210,7 @@ pub(super) fn selection(value: Choices) -> Selection {
         python: value.python,
         models: value.models.into(),
         outputs: value.outputs.into(),
+        python_preferences: None,
         selection_token: value.selection_token,
     }
 }

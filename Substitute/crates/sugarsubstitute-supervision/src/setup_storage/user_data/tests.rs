@@ -60,6 +60,7 @@ impl Fixture {
             python: String::new(),
             models: root.path().join("selected models"),
             outputs: root.path().join("selected outputs"),
+            python_preferences: None,
             selection_token: None,
         };
         let startup = format!(

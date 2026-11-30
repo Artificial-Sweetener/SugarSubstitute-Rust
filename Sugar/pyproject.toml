@@ -20,6 +20,9 @@ dependencies = [
     "Pillow>=11.3,<13",
 ]
 
+[tool.sugarsubstitute]
+python-workspace-handoff = 1
+
 [project.urls]
 Repository = "https://github.com/Artificial-Sweetener/SugarCubes"
 "Bug Tracker" = "https://github.com/Artificial-Sweetener/SugarCubes/issues"

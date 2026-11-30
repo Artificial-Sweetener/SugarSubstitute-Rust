@@ -48,7 +48,7 @@ naming each key identity; signs the first repository state into `--publish`; wri
 into the checkout; and prints one command per secret, for example:
 
 ```powershell
-Get-Content -Raw -LiteralPath '<keys>\update-root.key' | gh secret set UPDATE_ROOT_KEY --env release --repo Artificial-Sweetener/SugarSubstitute-Rust
+Get-Content -Raw -LiteralPath '<keys>\update-root.key' | gh secret set UPDATE_ROOT_KEY --env release --repo Artificial-Sweetener/SugarSubstitute
 ```
 
 Each command reads the key from its file; no key appears in a command line. Afterwards:

@@ -119,6 +119,7 @@ pub(super) struct WorkspaceWork {
     previous_close: Option<Option<NotSavedLastTime>>,
     /// Marking the close-save record after its notice was shown.
     notice_shown: Option<OwnedJob<(), StoreError>>,
+    python_receipt: Option<OwnedJob<(), StoreError>>,
     /// The close-save record write, awaiting its observed terminal outcome.
     record: Option<OwnedJob<(), StoreError>>,
 }
@@ -161,6 +162,7 @@ impl WorkspaceWork {
             record_directory: None,
             previous_close: None,
             notice_shown: None,
+            python_receipt: None,
             record: None,
         }
     }
@@ -236,6 +238,7 @@ impl WorkspaceWork {
             let profile = profile.open_worker(binding,&job)?;
             let mut restored = profile.workspace.load_worker(&job)?;
             restored.protected |= profile.protected();
+            workspace_session::python::import(&user, &profile.workspace, &mut restored, &job)?;
             let input_plan = match &restored.checkpoint {
                 Some((_,checkpoint)) => match crate::input_documents::workspace::restore(&profile.workspace.directory().join("input-canvas"),checkpoint,&job) {
                     Ok(Some(source)) => crate::input_documents::InputRestorePlan::Verified(source),
@@ -457,6 +460,7 @@ impl WorkspaceWork {
     pub(super) fn settled(&self) -> bool {
         self.record.is_none()
             && self.notice_shown.is_none()
+            && self.python_receipt.is_none()
             && self.pending_open.is_none()
             && self.load.is_none()
             && self.active.is_none()

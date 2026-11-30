@@ -9,6 +9,7 @@ mod native;
 mod navigation;
 pub(super) use native::Native;
 mod provisioning;
+pub(super) mod python;
 mod session;
 mod storage;
 use storage::{StorageJob, StorageResult, StorageWork};
@@ -51,6 +52,7 @@ struct Pending {
 }
 
 pub(super) struct Controller {
+    python_preferences: Option<sugarsubstitute_configuration::initial::PythonPreferences>,
     distribution: &'static [u8],
     bundle_root: PathBuf,
     workspace: PathBuf,
@@ -91,6 +93,7 @@ impl Controller {
         distribution: &'static [u8],
     ) -> Self {
         Self {
+            python_preferences: None,
             distribution,
             bundle_root,
             workspace,

@@ -49,6 +49,56 @@ pub fn external(
     launch_document(root, interpreter, vec!["--output-directory".into(), unicode(outputs)?], locale)
 }
 
+/// Desktop preferences carried through an authenticated Python update. The installer still
+/// selects and inspects the interpreter; the export cannot supply a launch command.
+#[derive(Clone, serde::Deserialize, Eq, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PythonPreferences {
+    launch_owned: bool,
+    host: String,
+    port: u16,
+    locale: String,
+    theme: String,
+    base: std::path::PathBuf,
+    user: std::path::PathBuf,
+    cpu: bool,
+}
+impl PythonPreferences {
+    /// Build and validate the startup configuration the native application will actually read.
+    /// # Errors
+    /// Refuses invalid paths, unsupported locales and origins outside the loopback contract.
+    pub fn startup(&self, root: &Path, python: &Path, outputs: &Path) -> io::Result<String> {
+        let origin = match self.host.as_str() {
+            "127.0.0.1" | "localhost" => format!("http://{}:{}", self.host, self.port),
+            "::1" => format!("http://[::1]:{}", self.port),
+            _ => return Err(io::Error::other("Python backend is not local")),
+        };
+        let mut value = serde_json::json!({
+            "schema_version": 1, "mode": if self.launch_owned {"launch"} else {"attach"},
+            "port": self.port, "profile": "default", "locale": self.locale, "theme": self.theme, "reduced_motion": false
+        });
+        if self.launch_owned {
+            let mut arguments = vec![
+                "--base-directory".into(),
+                unicode(&self.base)?,
+                "--user-directory".into(),
+                unicode(&self.user)?,
+                "--output-directory".into(),
+                unicode(outputs)?,
+            ];
+            if self.cpu {
+                arguments.push("--cpu".into());
+            }
+            value["launch"] = serde_json::json!({"root":unicode(root)?,"interpreter":unicode(python)?,"arguments":arguments});
+        } else {
+            value["attach"] = serde_json::json!({"origin":origin});
+        }
+        let encoded = toml::to_string(&value).map_err(io::Error::other)?;
+        parse_startup_configuration(encoded.as_bytes()).map_err(io::Error::other)?;
+        Ok(encoded)
+    }
+}
+
 /// Encode the one implemented startup schema and validate through its runtime parser.
 fn launch_document(
     root: &Path,

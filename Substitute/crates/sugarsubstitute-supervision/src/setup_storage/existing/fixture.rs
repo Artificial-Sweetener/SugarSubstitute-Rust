@@ -30,6 +30,7 @@ pub(in crate::setup_storage) fn installed(
         python: String::new(),
         models: root.path().join("models"),
         outputs: root.path().join("outputs"),
+        python_preferences: None,
         selection_token: None,
     };
     files::write_new(

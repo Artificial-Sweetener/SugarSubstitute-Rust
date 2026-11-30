@@ -94,6 +94,7 @@ pub struct WorkspaceDriver {
     last_ack: Option<(String, String, u64, Vec<SessionBinding>, bool)>,
     /// The page and its native window retired; see [`Self::retire_peer`].
     peer_retired: bool,
+    python_restored: Option<String>,
     /// A restore failed: the next save first keeps a copy of the checkpoint it did not restore.
     set_aside_original: bool,
     originals: native::RecordedOutputs,
@@ -152,6 +153,7 @@ impl WorkspaceDriver {
             close_cutoff: None,
             last_ack: None,
             peer_retired: false,
+            python_restored: None,
             set_aside_original: false,
             originals,
         })
@@ -160,6 +162,11 @@ impl WorkspaceDriver {
     pub const fn reservation_bytes() -> u64 {
         8 * sugarsubstitute_contracts::desktop_session::MAX_CHECKPOINT_BYTES as u64
             + native::MEMORY_BYTES
+    }
+    /// Take the imported checkpoint whose every tab the live frontend has acknowledged.
+    #[cfg(all(windows, feature = "windows-native-host"))]
+    pub(crate) fn take_python_restored(&mut self) -> Option<String> {
+        self.python_restored.take()
     }
     /// Borrow the independently chosen namespace for the current native bootstrap.
     pub fn scope(&self) -> &SessionScope {

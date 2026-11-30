@@ -51,6 +51,9 @@ pub struct Selection {
     pub models: PathBuf,
     /// Output folder; files remain in place.
     pub outputs: PathBuf,
+    /// Final Python update preferences, admitted only by the native installer entry.
+    #[serde(skip)]
+    pub python_preferences: Option<sugarsubstitute_configuration::initial::PythonPreferences>,
     /// Opaque capability issued by the provisioning worker.
     #[serde(default)]
     pub selection_token: Option<String>,

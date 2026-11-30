@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
  * The distribution every release build compiles in: repository, feed, update policy and the
  * repository's trusted root.
  * Its repository identity is the SHA-256 of
- * `sugarsubstitute-update-repository:github.com/Artificial-Sweetener/SugarSubstitute-Rust/substitute-updates`
+ * `sugarsubstitute-update-repository:github.com/Artificial-Sweetener/SugarSubstitute/substitute-updates`
  * and never changes once a release ships it, because installations bind their trust to it.
  */
 export const releaseDistribution = fileURLToPath(new URL('./update-distribution.json', import.meta.url))

@@ -52,7 +52,7 @@ describe('GitHub publication', () => {
     const source = JSON.parse(
       readFileSync(join(MONOREPO, 'Sugar', publisher.releaseSource), 'utf8'),
     ).githubRelease;
-    assert.equal(source.repository, 'Artificial-Sweetener/SugarSubstitute-Rust');
+    assert.equal(source.repository, 'Artificial-Sweetener/SugarSubstitute');
     assert.equal(source.tagPrefix, COMPONENTS.sugarcubes.tagPrefix);
   });
 

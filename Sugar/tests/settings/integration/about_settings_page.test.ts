@@ -180,7 +180,7 @@ test('speaks for SugarCubes in a browser and for SugarSubstitute in its desktop'
   expect(f.page.element.getAttribute('aria-label')).toBe('About SugarSubstitute');
   expect(versions()).toEqual(['SugarSubstitute', '<b>SugarCubes</b>']);
   const project = f.page.element.querySelector<HTMLAnchorElement>('a[href$="/issues"]');
-  expect(project?.href).toBe('https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/issues');
+  expect(project?.href).toBe('https://github.com/Artificial-Sweetener/SugarSubstitute/issues');
   const card = f.page.element.querySelector<HTMLAnchorElement>('.sc-settings-about__version');
   expect(card?.title).toBe('Open SugarSubstitute project website');
   expect(card?.textContent).toContain('0.9.0');

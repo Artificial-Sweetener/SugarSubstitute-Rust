@@ -67,7 +67,7 @@ impl ChangelogSource {
         Ok(Self {
             policy: Policy::https("https://api.github.com/", &[])?,
             api_root: "https://api.github.com".into(),
-            repository: "Artificial-Sweetener/SugarSubstitute-Rust",
+            repository: "Artificial-Sweetener/SugarSubstitute",
             tag_prefix: "substitute-v",
             path: "Substitute/CHANGELOG.md",
             idle: RELEASE_NOTES_IDLE,
