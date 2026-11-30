@@ -723,3 +723,45 @@ test = "the managed group paints its icon then its title"
 owners = ["frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/CubeChromeLayout.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
 assumption = "The managed title paints its asset before its text at both installed group title sizes. The icon begins at native title padding. The text follows it by seven pixels, uses the authored group baseline and installed font family, and uses foreground, background or #9ab4c7 in that order."
 repair = "Compare ordinary and managed draw commands by size and color in measured-host-state. Inspect the active native LGraphGroup.draw hook for missing or duplicate image/text, CubeChromeLayout for native GROUP_FONT, padding or ink, and CubeChromePainter for title placement."
+
+[[contract]]
+id = "native-about-core-version"
+test = "About displays the running core version"
+owners = ["frontend/comfyui/ui/settings/ComfyAboutInformation.ts", "frontend/comfyui/ui/settings/AboutSettingsPage.ts"]
+assumption = "P5. The ComfyUI card in the visible SugarCubes About page displays the exact nonempty version reported by this running core."
+repair = "Compare the About card with GET /system_stats system.comfyui_version on the same server. Inspect ComfyAboutInformation.load and AboutSettingsPage version rendering."
+
+[[contract]]
+id = "native-settings-panel-dispatch"
+test = "projected settings navigation activates each named native panel"
+owners = ["frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
+assumption = "S32. Projected Keybinding and Extension entries dispatch one click to the matching native data-nav-id in order. Returning to SugarCubes clears native-panel takeover and releasing the frame restores native navigation."
+repair = "Check nativeClicks, the projected aria-current marker and data-sc-sw-panel on the installed dialog. Inspect ComfySettingsDialog.showPanel and SettingsWorkspaceHost retirement."
+
+[[contract]]
+id = "native-settings-navigation-icons"
+test = "the projected settings icon retains the original native navigation artwork"
+owners = ["frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"]
+assumption = "S33. The projected entry copies the artwork from its matching native settings navigation item. The original stays with its owner."
+repair = "Compare each original and copied icon and its native data-nav-id in measured-host-state. Inspect the installed nav markup and ComfySettingsDialog icon copying."
+
+[[contract]]
+id = "native-frame-toast-selection"
+test = "a native toast remains selectable inside the Substitute frame"
+owners = ["frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"]
+assumption = "S53. The real toast text remains selectable while surrounding frame chrome suppresses text selection."
+repair = "Inspect computed user-select on the mounted notification detail and its content wrapper, then compare ChromeTextSelectionStyles with the installed PrimeVue toast DOM."
+
+[[contract]]
+id = "native-frame-markdown-selection"
+test = "a native markdown note can be selected and copied"
+owners = ["frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"]
+assumption = "S161. Dragging across the actual rendered MarkdownNote selects its text in the frame. The application controls remain unselectable."
+repair = "Inspect the installed MarkdownNote widget, its content element, computed user-select, and the selection produced by the recorded pointer drag. Update the content selector in ChromeTextSelectionStyles if the native markup moved."
+
+[[contract]]
+id = "native-workspace-console-delivery"
+test = "the open Workspace Console displays retained and live native log lines"
+owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts"]
+assumption = "S11. The open frame console replays both retained host log lines and receives subsequent native messages exactly once in order through the client attached to the running app."
+repair = "If replay fails, check app.api, getRawLogs and native entries[].m; if only live delivery fails, inspect subscribeLogs, WebSocket client identity and WorkspaceConsole panel attachment."
