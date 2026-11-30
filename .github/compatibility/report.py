@@ -529,6 +529,35 @@ def live_fixture_results(
     return rows
 
 
+def changed_object_fields(lines: list[str]) -> str:
+    """Summarize paired scalar properties in Playwright's expected/received object diff."""
+    if not any(line.startswith("- Expected") for line in lines):
+        return ""
+    fields: dict[str, dict[str, str]] = {"-": {}, "+": {}}
+    for line in lines:
+        if line.startswith("Call log:") or line.startswith("Call Log:"):
+            break
+        match = re.fullmatch(r'([-+])\s+"([^"]+)":\s*(.+?),?', line)
+        if not match:
+            if line.startswith(('- ', '+ ')) and not line.startswith(('- Expected', '+ Received')):
+                return ""
+            continue
+        side, name, value = match.groups()
+        try:
+            literal = json.loads(value)
+        except ValueError:
+            return ""
+        if isinstance(literal, (list, dict)) or name in fields[side]:
+            return ""
+        fields[side][name] = value
+    expected, received = fields["-"], fields["+"]
+    if len(expected) < 2 or expected.keys() != received.keys():
+        return ""
+    return " · ".join(
+        f"{name}: {value} → {received[name]}" for name, value in expected.items()
+    )
+
+
 def observed_difference(error: str) -> str:
     """Prefer a measured size, a changed field, or the host error over a generic assertion header."""
     lines = [line.strip() for line in error.splitlines() if line.strip()]
@@ -539,6 +568,8 @@ def observed_difference(error: str) -> str:
         message = next((line for line in lines if line.startswith("Error: ")), None)
         if message:
             return message[:240]
+    if field_changes := changed_object_fields(lines):
+        return field_changes
     measurements = [
         line
         for line in lines

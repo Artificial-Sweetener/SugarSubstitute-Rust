@@ -1026,6 +1026,18 @@ class FailureEvidence(unittest.TestCase):
         )
 
 
+class AssertionMeasurements(unittest.TestCase):
+    def test_layout_summary_keeps_each_changed_dimension(self):
+        message = (
+            '- Expected  - 2\n+ Received  + 2\n'
+            '-   "radius": "8px",\n+   "radius": "12px",\n'
+            '-   "width": 253,\n+   "width": 244,'
+        )
+        self.assertEqual(
+            observed_difference(message), 'radius: "8px" → "12px" · width: 253 → 244'
+        )
+
+
 class IssueLifecycle(unittest.TestCase):
     """Drive the GitHub CLI boundary while observing the actual issue body and incident identity."""
 
