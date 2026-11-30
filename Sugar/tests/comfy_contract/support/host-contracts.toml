@@ -856,3 +856,59 @@ test = "the native Preview Any mode keeps its authored labels"
 owners = ["frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts"]
 assumption = "S28. The real native preview_mode offers Plain text and Markdown. Exactly one segment is selected and mouse and keyboard each change the native mode once. Theme release restores the native pair."
 repair = "Compare PreviewAny preview_mode, native button labels and aria-pressed with the corresponding projected aria-selected. Inspect NativeBooleanSegments.readNativeChoices and the native WidgetToggleSwitch group."
+
+[[contract]]
+id = "frame-named-native-workflows"
+test = "the frame tab labels and identities follow the actual native documents"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"]
+assumption = "S162 and S162-labels. The frame preserves every native workflow name and identity in order. Selecting either tab loads its own graph and leaves one selection."
+repair = "Compare the native active path, graph title and width to the clicked tab. Inspect the native label and ordered workflow lookup in ComfyFrameWorkflowAdapter."
+
+[[contract]]
+id = "frame-close-named-workflow"
+test = "closing one frame tab retires only its named native workflow"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"]
+assumption = "S162-close. Closing the first named tab removes only its native workflow, leaving the active neighboring document and graph intact."
+repair = "Inspect the native tab selected by path, the middle-button close event, and the resulting native workflow store order."
+
+[[contract]]
+id = "frame-inactive-tab-menu-reopen"
+test = "the inactive workflow menu closes its own native document without switching the active graph"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"]
+assumption = "S164. The inactive workflow exposes the native Close Tab action and closes without changing the active workflow."
+repair = "Inspect the retained native tab, its context menu, and the command target associated with the inactive workflow."
+
+[[contract]]
+id = "frame-native-tab-strip-remount"
+test = "remounting the native topbar preserves workflow order selection"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+assumption = "S169. Native topbar removal and reinstallation leave exactly one frame strip, with the same order, selected document and graph."
+repair = "Inspect observer retirement and reattachment on the nested workflow-tabs-container. Compare native open workflow order before and after the native Sidebar to Topbar transition."
+
+[[contract]]
+id = "native-proximity-wire-renderer"
+test = "native proximity guides suppress markers restore the canvas and point both endpoints outward"
+owners = ["frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"]
+assumption = "S61 and S62. The native canvas paints a dashed guide without link markers. Its two ends leave the sockets horizontally and the previous marker is restored."
+repair = "Inspect renderLink argument positions, the renderer marker and direction constants, and the pixels at each end for the failing slot type and capability mode."
+
+[[contract]]
+id = "native-proximity-wire-color"
+test = "installed proximity wires paint the native typed and event palette"
+owners = ["frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"]
+assumption = "S63. The stroke submitted to native renderLink follows the callback or fallback. Painted pixels match the installed native type palette or the explicit type-color callback."
+repair = "Compare the actual stroke and top painted RGB colors with native LGraphCanvas.link_type_colors, EVENT_LINK_COLOR and getLinkColor for each capability mode. Inspect whether the installed renderLink overrides the context stroke."
+
+[[contract]]
+id = "native-group-badge-placement"
+test = "the managed group badge centers until the native title grows"
+owners = ["frontend/comfyui/ui/overlays/CubeChromeRenderer.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
+assumption = "S59. The badge is horizontally centered until the real group title needs its space. Increasing and restoring the title font moves the visible badge and its hit region together at the original header baseline."
+repair = "Compare native group.font_size and measured title width with the instance title, padded icon, badge center and recorded hit region. Restore header layout in CubeChromeRenderer and title metrics in CubeChromePainter."
+
+[[contract]]
+id = "frame-reopen-modified-workflow"
+test = "reopening a closed edited workflow loads its captured graph"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"]
+assumption = "S163. Reopen Closed Workflow loads the modified title and width from the closed native document beside the surviving tab."
+repair = "Inspect the inactive document tracker, captured graph JSON and title passed to Comfy loadGraphData. Compare the graph title and width before closure and after replay."

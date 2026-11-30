@@ -212,3 +212,89 @@ test('the managed group paints its icon then its title with native font, padding
       .toBe(60 + row.size);
   }
 });
+
+test('the managed group badge centers until the native title grows into its reserved space', async ({
+  loaded: page,
+}, info) => {
+  await mountGroup(page);
+  const rows = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const root = '/extensions/SugarCubes/comfyui/ui/';
+    const { getGraphGroups }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+      await import(root + 'graph/GraphQuery.js');
+    const {
+      setGroupSugarcubes,
+    }: typeof import('../../../frontend/comfyui/ui/graph/GroupMetadata.js') = await import(
+      root + 'graph/GroupMetadata.js'
+    );
+    const {
+      CubeChromeOverlay,
+    }: typeof import('../../../frontend/comfyui/ui/overlays/CubeChromeOverlay.js') = await import(
+      root + 'overlays/CubeChromeOverlay.js'
+    );
+    const group = getGraphGroups(app.graph).find((item) => item.title === 'Geometry reference');
+    if (!group) throw new Error('No installed native group for the badge.');
+    const overlay = new CubeChromeOverlay();
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const paints: { text: string; x: number; y: number; font: string }[] = [];
+    const fill = ctx.fillText.bind(ctx);
+    ctx.fillText = (text, x, y) => {
+      paints.push({ text, x, y, font: ctx.font });
+      fill(text, x, y);
+    };
+    const instance = 'W'.repeat(12);
+    setGroupSugarcubes(group, {
+      managed: true,
+      instance_id: 'badge-witness',
+      instance_alias: instance,
+      default_alias: 'Color badge',
+      font_size: 18,
+      bounds: { x: 50, y: 60, w: 640, h: 240 },
+    });
+    const padding = Number(
+      Reflect.get(Reflect.get(window.LiteGraph, 'LGraphGroup') ?? {}, 'padding') ?? 4,
+    );
+    try {
+      return [16, 30, 16].map((size) => {
+        group.font_size = size;
+        paints.length = 0;
+        overlay.render(ctx, Reflect.get(app, 'canvas'));
+        const badge = overlay
+          .getDebugState()
+          .badgeRegions.find((r) => r.instanceId === 'badge-witness' && r.key === 'name');
+        const label = paints.find((p) => p.text === 'Color badge');
+        ctx.save();
+        ctx.font = size + 'px ' + (label?.font.split('px ')[1] ?? 'sans-serif');
+        const titleWidth = ctx.measureText(instance).width;
+        ctx.restore();
+        return { size, badge: badge?.rect ?? null, label: label ?? null, titleWidth, padding };
+      });
+    } finally {
+      overlay.dispose();
+    }
+  });
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(rows),
+  });
+  for (const { size, badge, label, titleWidth, padding } of rows) {
+    expect(
+      badge,
+      'S59: the identity badge remains available at native title size ' + size,
+    ).toBeTruthy();
+    expect(label, 'S59: the published badge is actually painted').toBeTruthy();
+    if (!badge || !label) continue;
+    const expectedCenter = Math.max(370, 50 + 8 + 24 + 7 + titleWidth + padding + 12 + badge.w / 2);
+    expect(
+      label.x,
+      'S59: the badge centers in the group or moves just clear of the native title',
+    ).toBeCloseTo(expectedCenter, 1);
+    expect(label.y, 'S59: the badge name baseline remains within the authored header').toBe(72);
+    expect(
+      badge.x + badge.w / 2,
+      'S59: the published badge hit region follows its painted label',
+    ).toBeCloseTo(label.x, 2);
+  }
+  expect(rows[1]!.label!.x).toBeGreaterThan(rows[0]!.label!.x);
+  expect(rows[2]).toEqual(rows[0]);
+});
