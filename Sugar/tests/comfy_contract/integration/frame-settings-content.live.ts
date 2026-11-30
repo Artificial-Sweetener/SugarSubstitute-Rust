@@ -143,9 +143,9 @@ test('the projected settings icon retains the original native navigation artwork
     body: JSON.stringify(result),
   });
   expect(
-    result.length,
-    'S33: at least one installed nav entry supplies original artwork to the projected settings menu',
-  ).toBeGreaterThan(0);
+    result.map((row) => row.id),
+    'S33: the projected artwork includes the native workspace and panel entries',
+  ).toEqual(expect.arrayContaining(['root/Comfy', 'keybinding', 'extension']));
   for (const row of result) {
     expect.soft(row.copy, 'S33: preserve the native icon for ' + row.id).toBe(row.original);
     expect.soft(row.independent, 'S33: copy the icon and retain its original owner').toBe(true);

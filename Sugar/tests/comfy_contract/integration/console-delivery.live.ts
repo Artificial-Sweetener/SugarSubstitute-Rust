@@ -53,6 +53,15 @@ test('the open Workspace Console displays retained and live native log lines onc
       message: 'S11: app.api streams both native lines into the production console exactly once',
     })
     .toEqual(live);
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({
+      kept,
+      replayed: await matching(kept),
+      live,
+      streamed: await matching(live),
+    }),
+  });
   await info.attach('measured-host-outcome', {
     contentType: 'application/json',
     body: JSON.stringify({

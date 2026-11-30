@@ -814,3 +814,45 @@ test = "dimension discovery measures the selected output compiled from the mount
 owners = ["frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts", "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts"]
 assumption = "S104. app.graphToPrompt compiles the mounted non-square EmptyImage and connected PreviewImage with their exact field addresses and output title."
 repair = "Inspect the compiled output and spatial prepare/measure responses in the trace. Restore node IDs, image link and exact width/height field addresses in the dimension adapter."
+
+[[contract]]
+id = "native-projected-numeric-edits"
+test = "mounted numeric edits and independent graph writes synchronize the same denoise field"
+owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts"]
+assumption = "S24 and model-input-watcher. Typing 0.45 updates the mounted native widget. Assigning 0.72 through the graph updates both its spinbutton and its existing slider."
+repair = "Check the native spinbutton, numeric component model writer, mounted post watcher and graph widget callback. The first mismatched value identifies the direction that stopped synchronizing."
+
+[[contract]]
+id = "native-projected-number-steps"
+test = "both denoise step buttons delegate exactly one native step"
+owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"]
+assumption = "S25. Tagged native increment and decrement buttons change denoise by exactly 0.01 and clamp at 0 and 1."
+repair = "Check the native button test IDs, their native click handlers and widget limits for the direction identified in the assertion."
+
+[[contract]]
+id = "native-denoise-range-paint"
+test = "the native denoise range and painted Fluent thumb agree"
+owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts"]
+assumption = "S26. The native range shows 0%, 50% and 100% internally. The visible Fluent thumb reaches the left edge, center and right edge respectively."
+repair = "Inspect the native range fill, model subscription, Fluent slider bounds and measured thumb geometry in the trace."
+
+[[contract]]
+id = "native-implicit-toggle-row"
+test = "implicit boolean captions keyboard and disabled state follow the native checkbox"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts"]
+assumption = "S29. The caption changes the native boolean once, Space on the row changes it back, the disabled control rejects edits and the unframed native switch survives release."
+repair = "Inspect the installed input element, row click and keyboard ownership, disabled reflection and restoration on theme release."
+
+[[contract]]
+id = "mounted-edit-frame-ownership"
+test = "numeric and multiline edits retain their own visible field frames"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]
+assumption = "S160. The numeric and multiline editor each have one nonempty themed frame in their own mounted row that contains the control. The native editors survive theme release."
+repair = "Check the mounted WidgetInputNumber and WidgetTextarea hierarchy. Compare the frame and input bounds and restore mark(edit-frame) to the correct element in NativeCardAdapter."
+
+[[contract]]
+id = "native-named-toggle-segments"
+test = "the native Preview Any mode keeps its authored labels"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts"]
+assumption = "S28. The real native preview_mode offers Plain text and Markdown. Exactly one segment is selected and mouse and keyboard each change the native mode once. Theme release restores the native pair."
+repair = "Compare PreviewAny preview_mode, native button labels and aria-pressed with the corresponding projected aria-selected. Inspect NativeBooleanSegments.readNativeChoices and the native WidgetToggleSwitch group."
