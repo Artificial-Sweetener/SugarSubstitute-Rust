@@ -19,7 +19,50 @@ from __future__ import annotations
 
 from importlib import import_module
 from types import SimpleNamespace
+from threading import Event, Lock
+from uuid import uuid4
 from typing import Any
+
+
+class NativeQueueHold:
+    """Keep this disposable worker busy until its matching test releases it."""
+
+    OUTPUT_NODE = True
+    RETURN_TYPES = ()
+    FUNCTION = "hold"
+    CATEGORY = "testing"
+    _lock = Lock()
+    _events: dict[str, Event] = {}
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        return {"required": {"token": ("STRING", {})}}
+
+    @classmethod
+    def open(cls) -> str:
+        token = str(uuid4())
+        with cls._lock:
+            cls._events[token] = Event()
+        return token
+
+    @classmethod
+    def release(cls, token: str) -> None:
+        with cls._lock:
+            event = cls._events.pop(token, None)
+        if event:
+            event.set()
+
+    def hold(self, token: str) -> tuple[()]:
+        with self._lock:
+            event = self._events.get(token)
+        if event:
+            try:
+                import_module(".no_progress", __package__).wait_for_event(
+                    event, "the browser to release its pending queue"
+                )
+            finally:
+                self.release(token)
+        return ()
 
 
 def queue_observations(server: Any, package: str) -> dict[str, Any]:

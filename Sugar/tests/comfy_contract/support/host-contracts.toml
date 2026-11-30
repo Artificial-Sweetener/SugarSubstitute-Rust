@@ -660,3 +660,24 @@ test = "the registered spatial sink measures native latent width and height in s
 owners = ["sugarcubes/execution/spatial_measurement_node.py"]
 assumption = "S1. Two native EmptyLatentImage outputs at 128 by 64 and 192 by 128 pixels yield spatial_dimensions [[16, 8], [24, 16]] in the registered measurement sink, preserving sample units and input order."
 repair = "Read the measured sink output and native history status. Compare nodes.py EmptyLatentImage.generate with SpatialProbeMeasurementNode.measure. For the native samples mapping, width comes from BCHW axis 3 and height from axis 2. Preserve IMAGE axis handling."
+
+[[contract]]
+id = "native-remove-finished-job"
+test = "removing one finished job preserves its neighbors and waiting work"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"]
+assumption = "history-deletion. Removing the selected finished job drops that ID alone, preserving completed neighbors, the ordered waiting jobs and the running job."
+repair = "Compare measured-host-state with the selected roles and the native ID diff. Inspect ComfyQueueActions.remove and the core POST /history delete-list handler."
+
+[[contract]]
+id = "native-clear-waiting-jobs"
+test = "clearing waiting jobs preserves completed history and the running job"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"]
+assumption = "queue-clearing. Clearing waiting jobs empties the pending collection and leaves completed history and the running job intact."
+repair = "Compare measured-host-state and the native pending, running and history ID diff. Inspect ComfyQueueActions.clearWaiting and core POST /queue with clear set to true."
+
+[[contract]]
+id = "native-clear-completed-history"
+test = "clearing finished history preserves the pending order and the running job"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"]
+assumption = "history-clearing. Clearing finished history removes its entries. The same running and ordered pending jobs remain."
+repair = "Compare the native collection ID diff with the two writer actions in ComfyQueueActions. Inspect clearFinished and core POST /history with clear set to true."

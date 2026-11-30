@@ -169,6 +169,7 @@ def running_host(
         SUGAR / "tests/comfy_contract/support/host_observer.py",
         observer / "__init__.py",
     )
+    shutil.copyfile(SUGAR / "tests/support/no_progress.py", observer / "no_progress.py")
     for resource in (
         "host_protocol_binding.py",
         "host_mesh_fixture.py",

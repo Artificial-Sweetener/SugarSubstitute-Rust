@@ -31,6 +31,7 @@ from uuid import uuid4
 from aiohttp import web
 
 from .host_protocol_binding import installed_module_identity
+from .host_queue_fixture import NativeQueueHold
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
 
@@ -58,6 +59,7 @@ class NativeProgressSample:
 
 NODE_CLASS_MAPPINGS: dict[str, type[object]] = {
     "SugarCompatibilityMeshSample": NativeMeshSample,
+    "SugarCompatibilityQueueHold": NativeQueueHold,
     "SugarCompatibilityProgressSample": NativeProgressSample,
 }
 
@@ -274,6 +276,16 @@ def install() -> None:
         raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")
 
     server.routes.get("/sugar-test-host/protocol-calls")(protocol_calls)
+
+    async def open_queue_gate(request: web.Request) -> web.Response:
+        return web.json_response({"token": NativeQueueHold.open()})
+
+    async def release_queue_gate(request: web.Request) -> web.Response:
+        NativeQueueHold.release(request.match_info["token"])
+        return web.json_response({"released": True})
+
+    server.routes.post("/sugar-test-host/queue-gates")(open_queue_gate)
+    server.routes.delete("/sugar-test-host/queue-gates/{token}")(release_queue_gate)
 
     async def observe_queue_methods(request: web.Request) -> web.Response:
         """Run native insertion and retirement transitions independently of the active worker."""
