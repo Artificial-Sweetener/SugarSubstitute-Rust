@@ -702,3 +702,24 @@ test = "annotated native image filenames select their own input"
 owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
 assumption = "P29 and P22. An identical relative filename resolves to distinct input, output and temporary image bytes according to its native annotation. The SugarCubes image source decodes the selected RGBA sample."
 repair = "Read each file and pixel result. Check folder_paths.annotated_filepath and the LoadImage decoder, then inspect ComfyMediaDirectories.annotated_reference and validate_input_file. Keep the input default for unannotated files."
+
+[[contract]]
+id = "native-pointer-cube-placement"
+test = "a SugarScript import places its Cube at the last native canvas pointer"
+owners = ["frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts", "frontend/comfyui/ui/core/ComfyCanvasTransform.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
+assumption = "S12. After a real pointer move on the native canvas at zoom 2 and offset [17, -11], a SugarScript import positions its first Cube at [pointerX / 2 - 17, pointerY / 2 + 11]."
+repair = "Compare the pointer with lastPointer to isolate LiteGraph pointer capture. Compare expected and position to isolate the converter, drop-origin priority or native chain placement."
+
+[[contract]]
+id = "native-dirty-group-styles"
+test = "editing and reverting each native group style changes"
+owners = ["frontend/comfyui/ui/graph/DirtySnapshotter.ts"]
+assumption = "S55. Changes to each native group color, background, font size and flags change its dirty snapshot. Reverting just that field restores the original snapshot."
+repair = "Inspect the named field in the before, edited and restored snapshots. Check the live LGraphGroup property and its normalization in snapshotGroup."
+
+[[contract]]
+id = "native-managed-title-paint"
+test = "the managed group paints its icon then its title"
+owners = ["frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/CubeChromeLayout.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
+assumption = "The managed title paints its asset before its text at both installed group title sizes. The icon begins at native title padding. The text follows it by seven pixels, uses the authored group baseline and installed font family, and uses foreground, background or #9ab4c7 in that order."
+repair = "Compare ordinary and managed draw commands by size and color in measured-host-state. Inspect the active native LGraphGroup.draw hook for missing or duplicate image/text, CubeChromeLayout for native GROUP_FONT, padding or ink, and CubeChromePainter for title placement."
