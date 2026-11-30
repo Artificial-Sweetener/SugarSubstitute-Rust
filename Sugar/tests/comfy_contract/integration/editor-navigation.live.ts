@@ -62,12 +62,67 @@ test('opening a masonry Cube suspends root presentation and Back restores the sa
       contentType: 'application/json',
     });
     await expect(navigation.locator('[aria-current="page"]')).toHaveText('Compatibility');
+    const controls = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      const graph = (app as unknown as { canvas: { graph: { id: string } } }).canvas.graph;
+      const native = document.querySelector('[data-testid="subgraph-breadcrumb"]');
+      const entry = native?.querySelector(
+        '[data-testid="subgraph-breadcrumb-item-subgraph-' + CSS.escape(graph.id) + '"]',
+      );
+      const trail = native?.querySelector('nav');
+      const back = native?.querySelector('[data-testid="subgraph-breadcrumb-back"]');
+      return {
+        trail,
+        back,
+        title: entry?.querySelector('.sugarcubes-model-title')?.getAttribute('aria-label'),
+        actions: entry?.getAttribute('aria-label'),
+      };
+    });
+    const leased = await controls.evaluate(({ trail, back, title, actions }) => ({
+      title,
+      actions,
+      backLabel: back?.getAttribute('aria-label'),
+      nativeTrailDisplay: trail && getComputedStyle(trail).display,
+      nativeBackDisplay: back && getComputedStyle(back).display,
+    }));
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ enteredCube: leased }),
+      contentType: 'application/json',
+    });
+    expect
+      .soft(
+        leased,
+        'The active Cube names the native breadcrumb and leases its navigation controls',
+      )
+      .toEqual({
+        title: 'Compatibility',
+        actions: 'Compatibility Cube actions',
+        backLabel: 'Exit Cube',
+        nativeTrailDisplay: 'none',
+        nativeBackDisplay: 'none',
+      });
     await back.click();
     await expect
       .poll(graphState)
       .toEqual({ rootRetained: true, showingRoot: true, hasDisplayedGraph: true });
     await expect(navigation).toBeHidden();
     await expect(open).toBeVisible();
+    const released = await controls.evaluate(({ trail, back }) => ({
+      trailLeased: trail?.hasAttribute('data-sc-editor-native'),
+      backLeased: back?.hasAttribute('data-sc-editor-native'),
+    }));
+    await controls.dispose();
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ returnedToRoot: released }),
+      contentType: 'application/json',
+    });
+    expect(
+      released,
+      'Returning to the workflow releases the original native navigation controls',
+    ).toEqual({
+      trailLeased: false,
+      backLeased: false,
+    });
   } finally {
     await root.dispose();
   }
