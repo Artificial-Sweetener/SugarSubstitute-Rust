@@ -8,6 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from coverage_audit import (
+    checkpoint_setup_evidence,
     LOCAL,
     MARKUP,
     MIXED,
@@ -25,6 +26,57 @@ from provider_traces import (
 
 
 class CoverageAuditTests(unittest.TestCase):
+    def test_reusable_setup_requires_matching_execution_receipt(self):
+        """An importing test or an adjacent scenario cannot prove the proposed behavior."""
+        owner = "frontend/card.ts"
+        outcome = {"gap": "Measure field width", "consumers": {owner: {}}}
+        proposal = {"action": "extend", "contract": "card"}
+        interfaces = [{"owner": owner, "planning_decision": proposal}]
+        ledger = [{"path": owner, "direct_local_test_imports": ["tests/card.test.ts"]}]
+        with tempfile.TemporaryDirectory() as folder:
+            shard = Path(folder) / "chromium-control-shard-1"
+            samples = shard / "source-coverage"
+            samples.mkdir(parents=True)
+            (samples / "card.json").write_text(
+                json.dumps(
+                    {
+                        "scenario": "Open card",
+                        "runtime": "javascript",
+                        "browser": "chromium",
+                        "observed": {owner: ["mount"], "unused.ts": []},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            receipt = {"status": "failed", "shard": shard.name}
+            cases = {
+                "Open card": {"contract": "card", "runs": {"chromium/control": receipt}}
+            }
+            index = checkpoint_setup_evidence(
+                {"Card": outcome}, interfaces, ledger, cases, [shard]
+            )
+            self.assertEqual(
+                index["owners"][owner],
+                {
+                    "local_tests_importing_owner": ["tests/card.test.ts"],
+                    "measured_control_setups": {
+                        "Open card": {
+                            "contract": "card",
+                            "control_result": "failed",
+                            "executed": {"javascript": ["mount"]},
+                        }
+                    },
+                },
+            )
+            self.assertEqual(
+                index["original_proposals"][0]["open_outcomes_sharing_owner"], ["Card"]
+            )
+            receipt["shard"] = "another-shard"
+            with self.assertRaisesRegex(ValueError, "Unpaired control measurement"):
+                checkpoint_setup_evidence(
+                    {"Card": outcome}, interfaces, ledger, cases, [shard]
+                )
+
     def test_identical_calls_in_different_operations_keep_distinct_outcomes(self):
         """Resolve repeated dynamic syntax using original inventory coordinates."""
         sites = [

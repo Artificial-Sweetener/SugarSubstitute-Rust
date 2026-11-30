@@ -12,6 +12,7 @@ import subprocess
 import zipfile
 
 from contract_cases import contract_for_case, load_contracts
+from execution_paths import execution_samples
 from provider_traces import reconcile_providers
 
 SUGAR = Path(__file__).resolve().parents[2] / "Sugar"
@@ -87,7 +88,7 @@ def frontend_landmarks(checkout, tag):
                 for attr, value in re.findall(
                     r'(?<![:\w-])(data-testid|class|id)="([^"]+)"', line
                 ):
-                    for token in (value.split() if attr == "class" else [value]):
+                    for token in value.split() if attr == "class" else [value]:
                         key = {"class": ".", "id": "#", "data-testid": "testid:"}[
                             attr
                         ] + token
@@ -598,7 +599,7 @@ def write_provider_worklist(observations, out):
             cell = key.replace("|", "\\|").replace("\n", " ")
             consumers = len({(i["source"], i["line"], i["column"]) for i in items})
             text.append(
-                f"| {cell} Â· {first['source']}:{first['line']} | {len(items)} | {consumers-1} |"
+                f"| {cell} Â· {first['source']}:{first['line']} | {len(items)} | {consumers - 1} |"
             )
     (out / "provider-worklist.md").write_text("\n".join(text) + "\n", encoding="utf8")
 
@@ -832,6 +833,74 @@ def focused_receipts(directories, recorded):
     return runs
 
 
+def checkpoint_setup_evidence(outcomes, interfaces, ledger, cases, control_shards):
+    """Locate reusable setups using actual control execution without granting assertion coverage."""
+    proposals = [
+        interface
+        for interface in interfaces
+        if interface.get("planning_decision", {}).get("action") in {"extend", "new"}
+    ]
+    owners = {interface["owner"] for interface in proposals}
+    open_outcomes = {
+        name: sorted(outcome["consumers"])
+        for name, outcome in outcomes.items()
+        if outcome.get("gap")
+    }
+    for sources in open_outcomes.values():
+        owners.update(sources)
+    fixtures = defaultdict(set)
+    for site in ledger:
+        if site["path"] in owners:
+            fixtures[site["path"]].update(site.get("direct_local_test_imports", ()))
+    executed = defaultdict(dict)
+    for shard in control_shards:
+        for (scenario, browser, runtime), sources in execution_samples(
+            shard, owners
+        ).items():
+            if browser != "chromium":
+                raise ValueError(f"Unexpected {browser} measurement in {shard.name}")
+            receipt = cases[scenario]["runs"].get(browser + "/control")
+            if not receipt or receipt["shard"] != shard.name:
+                raise ValueError(
+                    f"Unpaired control measurement: {scenario} in {shard.name}"
+                )
+            for source, calls_or_lines in sources.items():
+                executed[source].setdefault(scenario, {})[runtime] = sorted(
+                    calls_or_lines
+                )
+    return {
+        "owners": {
+            owner: {
+                "local_tests_importing_owner": sorted(fixtures[owner]),
+                "measured_control_setups": {
+                    title: {
+                        "contract": cases[title]["contract"],
+                        "control_result": cases[title]["runs"]["chromium/control"][
+                            "status"
+                        ],
+                        "executed": calls,
+                    }
+                    for title, calls in sorted(executed[owner].items())
+                },
+            }
+            for owner in sorted(owners)
+        },
+        "open_outcomes": open_outcomes,
+        "original_proposals": [
+            {
+                **interface["planning_decision"],
+                "owner": interface["owner"],
+                "open_outcomes_sharing_owner": [
+                    name
+                    for name, sources in open_outcomes.items()
+                    if interface["owner"] in sources
+                ],
+            }
+            for interface in proposals
+        ],
+    }
+
+
 def run(base, checkout, out, retained=None, focused=()):
     inv = base / "inventory"
     ledger, scope, interfaces = (
@@ -950,6 +1019,13 @@ def run(base, checkout, out, retained=None, focused=()):
         "scenario-receipts": cases,
         "focused-receipts": focused_runs,
         "interface-evidence": interfaces,
+        "checkpoint-setups": checkpoint_setup_evidence(
+            outcomes,
+            interfaces,
+            ledger,
+            cases,
+            sorted((base / "raw").glob("chromium-control-shard-*")),
+        ),
     }
     for name, body in chunks.items():
         (out / (name + ".json")).write_text(
