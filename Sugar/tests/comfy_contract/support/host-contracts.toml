@@ -912,3 +912,17 @@ test = "reopening a closed edited workflow loads its captured graph"
 owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"]
 assumption = "S163. Reopen Closed Workflow loads the modified title and width from the closed native document beside the surviving tab."
 repair = "Inspect the inactive document tracker, captured graph JSON and title passed to Comfy loadGraphData. Compare the graph title and width before closure and after replay."
+
+[[contract]]
+id = "managed-native-png-privacy"
+test = "managed native PNGs obey the installed image metadata privacy flag"
+owners = ["sugarcubes/comfy/image_metadata.py", "sugarcubes/output_saving/infrastructure/queue_policy.py"]
+assumption = "P21. The saved PNG contains exactly the submitted workflow and prompt when metadata is enabled. Disabling native metadata removes both chunks."
+repair = "Inspect the live comfy.cli_args.args.disable_metadata value when preparing the queued run, then compare the metadata captured by the saver with the actual PNG chunks."
+
+[[contract]]
+id = "ordinary-native-save-policy"
+test = "ordinary native SaveImage obeys the enabled saving policy"
+owners = ["sugarcubes/output_saving/integration.py", "sugarcubes/output_saving/infrastructure/native_prompt_hook.py"]
+assumption = "native-saving-policy-hook. An ordinary /prompt with native SaveImage follows the persisted management setting. The native or managed sink writes the submitted pixels to a persistent image."
+repair = "Inspect registration and invocation of the native on-prompt handler. Compare the class in native history, the saved file reference and the pixels against the original SaveImage request."

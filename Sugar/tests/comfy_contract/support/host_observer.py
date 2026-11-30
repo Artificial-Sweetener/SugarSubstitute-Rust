@@ -381,6 +381,18 @@ def install() -> None:
         return web.json_response(result)
 
     server.routes.get("/sugar-test-host/export-registered-labels")(export_registered_labels)
+    async def image_privacy(request: web.Request) -> web.Response:
+        """Exercise both native CLI flag states on this isolated, single-worker host."""
+        arguments = import_module("comfy.cli_args").args
+        previous = arguments.disable_metadata
+        value = await request.json()
+        if type(value) is not bool:
+            raise web.HTTPBadRequest(reason="Expected a boolean disable_metadata setting")
+        arguments.disable_metadata = value
+        return web.json_response({"previous": bool(previous)})
+
+    server.routes.post("/sugar-test-host/image-privacy")(image_privacy)
+
     execution = PackExecution()
 
     async def begin_coverage(request: web.Request) -> web.Response:
