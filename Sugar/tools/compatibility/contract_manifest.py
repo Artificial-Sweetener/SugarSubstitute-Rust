@@ -1,0 +1,70 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Read installed-host contracts and resolve their owners from historical registrations."""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from pathlib import Path
+from typing import NotRequired, TypedDict
+
+SUPPORT = Path(__file__).resolve().parents[2] / "tests/comfy_contract/support"
+
+
+class LiveContract(TypedDict):
+    """Link a real-host scenario to all production owners used by selection and incident reports."""
+
+    id: str
+    test: str
+    owners: list[str]
+    case_prefixes: NotRequired[list[str]]
+    assumption: str
+    repair: str
+    registered_commands: NotRequired[list[str]]
+    appearance_states: NotRequired[list[str]]
+    appearance_reference: NotRequired[str]
+    includes_registered_handlers: NotRequired[bool]
+    activation_edge: NotRequired[tuple[str, str]]
+    recorded_profile_directory: NotRequired[str]
+
+
+def registered_route_handlers(support: Path = SUPPORT) -> dict[str, str]:
+    """Return the registered route's source and qualified callable, independent of line numbers."""
+    owners = json.loads((support / "registered-route-handlers.json").read_bytes())
+    routes: dict[str, str] = {}
+    for owner, bindings in owners.items():
+        for route, handler in bindings.items():
+            if route in routes:
+                raise ValueError(
+                    f"Multiple historical handlers for {route}: {routes[route]} and {owner}#{handler}"
+                )
+            routes[route] = f"{owner}#{handler}"
+    return routes
+
+
+def load_contracts(support: Path = SUPPORT) -> list[LiveContract]:
+    """Expand the route owners for coverage, test selection, sharding and incident reports."""
+    with (support / "host-contracts.toml").open("rb") as source:
+        contracts: list[LiveContract] = tomllib.load(source)["contract"]
+    for rule in contracts:
+        if rule.get("includes_registered_handlers"):
+            handlers = registered_route_handlers(support)
+            rule["owners"] = sorted(
+                set(rule["owners"])
+                | {value.partition("#")[0] for value in handlers.values()}
+            )
+    return contracts

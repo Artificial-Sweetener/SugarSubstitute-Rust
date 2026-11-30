@@ -1,0 +1,2548 @@
+{
+  "reviewed_providers": [
+    {
+      "outcome": "Full-size Photoshop panel webview",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "integrations/photoshop/static/index.html creates webview#comfyui in the Photoshop panel document. panel.css sizes the webview element in that outer document.",
+      "consumers": {
+        "integrations/photoshop/static/panel.css": {
+          "host selector or token": [
+            "#comfyui"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Fluent menu separator color",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "FluentThemeRuntime.ts imports webLightTheme and webDarkTheme from @fluentui/tokens. fluentTokenDeclarations serializes their named properties and fluentThemeTokens maps the same color to border-subtle. MenuTokens.ts consumes these values in fallback order.",
+      "consumers": {
+        "frontend/comfyui/ui/menus/MenuTokens.ts": {
+          "CSS custom property": [
+            "--colorNeutralStroke2"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Projected card teardown preserves canonical graph geometry",
+      "provider_status": "Comfy interface",
+      "supplier": "The identifier grammar belongs to SugarCubes. retainCanonicalLayoutReference applies it to Comfy's built GraphView useNodeLayout body before export of the projected component. The upstream producer is src/renderer/extensions/vueNodes/layout/useNodeLayout.ts. The projection must preserve the graph mount's shared layout handle.",
+      "checkpoints": [
+        {
+          "contract": "projected-layout-lifetime",
+          "assertion": "expect( Math.abs(after[axis]"
+        }
+      ],
+      "fixtures": [
+        "tests/surface/unit/projected_layout_lifetime.test.ts"
+      ],
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
+          "bundle discovery": [
+            "'[A-Za-z_$][\\\\w$]*'"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Spatial measurement exposes image and latent dimensions",
+      "provider_status": "Comfy interface",
+      "supplier": "Core nodes.py EmptyImage produces a BHWC tensor and EmptyLatentImage produces a samples mapping containing a BCHW tensor. The shape member belongs to PyTorch. SpatialProbeMeasurementNode.measure consumes Comfy's two distinct axis conventions.",
+      "checkpoints": [
+        {
+          "contract": "spatial-queue-history",
+          "assertion": "expect(result).toEqual("
+        }
+      ],
+      "fixtures": [
+        "tests/execution/unit/test_spatial_probe_registry.py::test_measurement_sink_emits_only_frame_metadata"
+      ],
+      "gap": "The installed scale assertion reaches the IMAGE branch. Exercise a non-square native LATENT through the same measurement node.",
+      "consumers": {
+        "sugarcubes/execution/spatial_measurement_node.py": {
+          "dynamic attribute": [
+            "getattr(value, 'shape', None)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Managed saving admits the original built-in saver classes",
+      "provider_status": "Comfy interface",
+      "supplier": "installed_nodes_module supplies core nodes.py. qualified_class compares the NODE_CLASS_MAPPINGS entry by identity with nodes.SaveImage or nodes.PreviewImage, after checking output eligibility. The opt-in protocol for custom savers is owned by SugarCubes.",
+      "checkpoints": [
+        {
+          "contract": "output-capabilities",
+          "assertion": "expect(await response.json()).toMatchObject("
+        }
+      ],
+      "fixtures": [
+        "tests/output_saving/unit/test_comfy_saver_qualification.py::test_explicit_custom_author_contract_qualifies_an_alternate_image_input"
+      ],
+      "consumers": {
+        "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": {
+          "computed Python attribute": [
+            "getattr(module, name, None)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Encoded 3D file retains its format and bytes",
+      "provider_status": "Comfy interface",
+      "supplier": "Core comfy_extras/nodes_load_3d.py returns Types.File3D. Its implementation in comfy_api/latest/_util/geometry_types.py supplies format and save_to. A custom node can independently supply a structurally conforming value.",
+      "fixtures": [
+        "tests/runtime/unit/test_model_output_preview.py::test_encoded_model_uses_configured_storage"
+      ],
+      "gap": "Exercise a real Types.File3D through Cube output and compare the resulting filename, bytes and destination.",
+      "consumers": {
+        "sugarcubes/runtime/model_output_preview.py": {
+          "dynamic attribute": [
+            "getattr(value, 'format', None)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Mesh batches retain positions and face indices",
+      "provider_status": "Comfy interface",
+      "supplier": "The installed NativeMeshSample constructs comfy_api.latest.Types.MESH. Core comfy_api/latest/_util/geometry_types.py assigns vertices and faces, and comfy_extras.nodes_save_3d slices each batch before GLB export. Other producing nodes may supply the same tensor shape.",
+      "checkpoints": [
+        {
+          "contract": "model-output-mesh",
+          "assertion": "expect(meshes).toEqual("
+        }
+      ],
+      "consumers": {
+        "sugarcubes/runtime/model_output_preview.py": {
+          "dynamic attribute": [
+            "getattr(value, 'vertices', None)",
+            "getattr(value, 'faces', None)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Mesh materials retain the texture or unlit shading",
+      "provider_status": "Comfy interface",
+      "supplier": "Core comfy_api/latest/_util/geometry_types.py MESH supplies the optional texture tensor and unlit flag. NativeMeshSample exercises textured and untextured batches. The installed test decodes per-batch images and material extensions from the saved GLBs.",
+      "checkpoints": [
+        {
+          "contract": "model-output-mesh",
+          "assertion": "expect(meshes).toEqual("
+        }
+      ],
+      "consumers": {
+        "sugarcubes/runtime/model_output_preview.py": {
+          "dynamic attribute": [
+            "getattr(value, 'texture', None)",
+            "getattr(value, 'unlit', False)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Mask previews follow a consistent canvas document and revision",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "InputSourcePreview publishes canvas metadata for editor captures and null for decoded files. InputPreviewContent compares its two InputSourcePreviewValue records when overlaying an image and mask. Identity, revision and document in these records come from the SugarCubes canvas source protocol.",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/application/InputPreviewContent.ts": {
+          "host member": [
+            "source.canvas?.document",
+            "image.canvas.id",
+            "source.canvas.id",
+            "image.canvas.revision",
+            "source.canvas.revision",
+            "image.canvas.document",
+            "source.canvas.document",
+            "image.canvas?.document"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Prompt editors receive the configured page services",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "setupPromptEditing in PromptEditingSetup.ts constructs the PromptCanvasHost object passed to editors.setup. Its app is forwarded from ui.ts and is subsequently consumed by ComfyCanvasEditorKeyBoundary. Reading the app reference, logger and service properties on this options object is SugarCubes wiring.",
+      "consumers": {
+        "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
+          "host member": [
+            "canvas?.prompts",
+            "canvas?.models",
+            "canvas?.preferences",
+            "canvas?.spellcheck",
+            "canvas.tagLists",
+            "canvas?.tagLists",
+            "canvas?.booruPostLookup",
+            "canvas.app",
+            "canvas.logger"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Regional prompt and surface provisioning follow normalized workflow facts",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "WorkflowSurfaceComposition constructs a ComfyWorkflowSurfaceGraph and passes that same SugarCubes object to both owners. Its subscribe, facts and workflow methods are the common input. Native graph reads happen inside that adapter.",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/application/WorkflowRegionalPrompts.ts": {
+          "host member": [
+            "graph.subscribe",
+            "this.graph.facts"
+          ]
+        },
+        "frontend/comfyui/ui/input_canvas/application/WorkflowSurfaceProvisioning.ts": {
+          "host member": [
+            "graph.subscribe",
+            "this.graph.facts",
+            "this.graph.workflow"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Mask associations resolve from normalized input endpoints",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ComfyInputAssociationGraph.read constructs the InputAssetAssociationGraph object, including endpoints and inputs. ComfyInputAssociations passes these records to relationships.replace. InputAssetAssociations and its domain resolver consume their own data model.",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/application/InputAssetAssociations.ts": {
+          "host member": [
+            "graph.endpoints"
+          ]
+        },
+        "frontend/comfyui/ui/input_canvas/domain/InputAssetAssociation.ts": {
+          "host member": [
+            "graph.endpoints",
+            "graph.inputs"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Workspace resize previews the space allocated to the canvas",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CanvasWorkspaceLayout computes its allocation through allocateCanvasWorkspace from domain/CanvasWorkspace.ts. The canvas width is a rectangle field on that SugarCubes result.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/application/CanvasWorkspaceLayout.ts": {
+          "host member": [
+            "allocation.canvas.width"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Input preview rows follow the binding's entry order",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "InputPreviewRows assigns surface.element.dataset.inputEntry from entry.id and looks under its own element for these rows.",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/presentation/InputPreviewRows.ts": {
+          "DOM lookup": [
+            "'[data-input-entry]'"
+          ],
+          "DOM probe": [
+            "[data-input-entry]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Canvas picker keyboard focus follows its active option",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CanvasAnchoredPicker renders role=option buttons under its own role=listbox popup ref. Its focus lookup indexes those rendered buttons.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasAnchoredPicker.ts": {
+          "DOM lookup": [
+            "'[role=\"option\"]'"
+          ],
+          "DOM probe": [
+            "[role=\"option\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Canvas slider keyboard selection moves among its own tabs",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CanvasSourceSlider creates the tablist and role=tab buttons and keeps the list ref for its selected-tab and keyboard navigation queries.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasSourceSlider.ts": {
+          "DOM lookup": [
+            "'[role=\"tab\"][aria-selected=\"true\"]'",
+            "'[role=\"tab\"]'"
+          ],
+          "DOM probe": [
+            "[role=\"tab\"][aria-selected=\"true\"]",
+            "[role=\"tab\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Editor connection panels update their authored status controls",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "The GIMP and Photoshop panel entry points resolve their literal connection, retry and status IDs in integrations/gimp/static/index.html and integrations/photoshop/static/index.html respectively. In Photoshop the comfyui ID refers to the outer webview.",
+      "consumers": {
+        "integrations/gimp/src/presentation/main.ts": {
+          "DOM lookup": [
+            "id"
+          ]
+        },
+        "integrations/photoshop/src/infrastructure/PhotoshopPanel.ts": {
+          "DOM lookup": [
+            "id"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Cube selection suppresses native quick actions and restores the borrowed buttons",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy SelectionToolbox.vue mounts ConvertToSubgraphButton.vue, ConfigureSubgraph.vue and SaveToSubgraphLibrary.vue. The adapter scopes button lookup to each native icon's closest button and hides the matching quick actions. InfoButton.vue mounts only when useSelectionState.canOpenNodeInfo finds a node definition and the new menu is enabled.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts": {
+          "host selector or token": [
+            "[data-testid=\"convert-to-subgraph-button\"]",
+            "[data-testid=\"info-button\"]"
+          ],
+          "DOM lookup": [
+            "'button'",
+            "selector"
+          ],
+          "DOM probe": [
+            "button"
+          ]
+        }
+      },
+      "focused_assertions": [
+        {
+          "contract": "native-cube-toolbox-visibility",
+          "title": "Only the original Save icon and incompatible quick actions are hidden"
+        },
+        {
+          "contract": "native-cube-toolbox-visibility",
+          "title": "The detached native controls regain their original presentation"
+        }
+      ],
+      "fixtures": [
+        "tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts"
+      ],
+      "gap": "The installed checkpoints measure unpack, configure and publish. Check info suppression and restoration on a Cube selection where Comfy supplies InfoButton."
+    },
+    {
+      "outcome": "Cube version controls require a saved Cube identity",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubeNodeIdentityWriter authors cube_id and cube_version in sugarcubes_cube. The selection adapter reads that SugarCubes object to decide whether to insert version controls.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts": {
+          "dynamic member": [
+            "cube_id",
+            "cube_version"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Active Cube title and actions attach to its native subgraph identity",
+      "provider_status": "Comfy interface",
+      "supplier": "SubgraphBreadcrumb.vue derives item.key from the live subgraph.id. SubgraphBreadcrumbItem.vue interpolates the key in its test ID and renders the label. The editor chrome adapter uses the same native ID to replace the active alias and expose its actions label.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
+          "DOM lookup": [
+            "comfyBreadcrumb.item(graphId)"
+          ],
+          "dynamic member": [
+            "id"
+          ]
+        }
+      },
+      "focused_assertions": [
+        {
+          "contract": "native-editor-roundtrip",
+          "title": "The active Cube names the native breadcrumb and leases its navigation controls"
+        }
+      ]
+    },
+    {
+      "outcome": "Nested editor exchanges native navigation for the Cube trail and releases the same elements",
+      "provider_status": "Comfy interface",
+      "supplier": "WorkflowEditorNavigationHost receives the owner document, discovers SubgraphBreadcrumb.vue's root, PrimeVue breadcrumb nav, back button and entries, and hides the borrowed controls while its own trail is mounted. Navigation view calls the native Back button. Both data-sc-editor-native marks are removed on return.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
+          "DOM lookup": [
+            "'nav'"
+          ],
+          "DOM probe": [
+            "nav"
+          ],
+          "scoped native DOM probe": [
+            ".subgraph-breadcrumb querySelector(\"[data-testid=\\\"subgraph-breadcrumb-back\\\"]\")",
+            ".subgraph-breadcrumb querySelector(\"nav\")",
+            ".subgraph-breadcrumb querySelectorAll(\"[data-testid^=\\\"subgraph-breadcrumb-item-\\\"]\")"
+          ]
+        }
+      },
+      "focused_assertions": [
+        {
+          "contract": "native-editor-roundtrip",
+          "title": "The active Cube names the native breadcrumb and leases its navigation controls"
+        },
+        {
+          "contract": "native-editor-roundtrip",
+          "title": "Returning to the workflow releases the original native navigation controls"
+        }
+      ],
+      "checkpoints": [
+        {
+          "contract": "native-editor-roundtrip",
+          "assertion": "expect(navigation.locator("
+        }
+      ]
+    },
+    {
+      "outcome": "Model pill on a Cube breadcrumb uses the product's title presentation",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubeModelPillDomRenderer creates .sugarcubes-model-title and its data-sugarcubes-model-pill. WorkflowEditorNavigationHost reads these inside the native label after ComfyCubeEditorChromeAdapter presents the Cube title.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
+          "DOM lookup": [
+            "'[data-sugarcubes-model-pill]'"
+          ],
+          "DOM probe": [
+            "[data-sugarcubes-model-pill]"
+          ],
+          "scoped native DOM probe": [
+            ".p-breadcrumb-item-label querySelector(\".sugarcubes-model-title\")"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Native breadcrumb menus route Cube metadata and clear actions",
+      "provider_status": "Comfy interface",
+      "supplier": "SubgraphBreadcrumbItem.vue mounts a PrimeVue Menu model from useWorkflowActionsMenu, with a graph-keyed popup test ID. The chrome adapter finds the native item by its icon, updates the label and captures the click to focus Cube metadata or open Cube-specific clear confirmation. Its search-alias restriction applies when a host supplies that item.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
+          "DOM lookup": [
+            "'.pi-pencil'",
+            "'.pi-search'",
+            "'.pi-trash'",
+            "comfyBreadcrumb.menu(graphId)",
+            "comfyBreadcrumb.menu(readGraphId(nativeNodeSubgraph(context.node)))",
+            "iconSelector"
+          ],
+          "DOM probe": [
+            ".pi-pencil",
+            ".pi-search",
+            ".pi-trash"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/surface/integration/comfy_cube_editor_chrome_adapter.test.ts"
+      ],
+      "gap": "The installed round trip measures the presented trail. The historical fixture supplies native menu markup. Qualify the native menu producer and action routing in a host state that exposes the menu; report unavailable conditional rows separately."
+    },
+    {
+      "outcome": "Double-click on the native Cube breadcrumb opens its metadata editor",
+      "provider_status": "Comfy interface",
+      "supplier": "The adapter resolves the graph-keyed SubgraphBreadcrumbItem.vue wrapper in a captured dblclick and forwards to CubeEditorMetadataHud.focus. Comfy's native handleClick normally starts rename for click detail 2. The projected current entry is a span and does not forward double-clicks.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
+          "DOM lookup": [
+            "comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node)))"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/surface/integration/comfy_cube_editor_chrome_adapter.test.ts"
+      ],
+      "gap": "Exercise native double-click in a presentation where the original entry is accessible; the projected navigation label assertion covers text only."
+    },
+    {
+      "outcome": "Cube navigation rewrites an already displayed native tooltip",
+      "provider_status": "Comfy interface",
+      "supplier": "The native breadcrumb and native Back button use PrimeVue tooltips. ComfyCubeEditorChromeAdapter follows aria-describedby on the borrowed element into the same document and relabels the tooltip text if it has already mounted.",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
+          "DOM lookup": [
+            "comfyTooltipSelector.text",
+            "tooltipId"
+          ]
+        }
+      },
+      "gap": "Measure tooltip text while the borrowed control has an active native tooltip. A passing aria-label check alone gives no evidence for the visible tooltip."
+    },
+    {
+      "outcome": "Card pointer listeners attach to the embedded HTML canvas and detach on unmount",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "ComfyLiteGraphNodeCardRenderer passes its card canvas to ComfyLiteGraphWidgetInteraction.attach. style and the four pointer-event listener pairs are browser HTMLCanvasElement/EventTarget operations. The separate node.getWidgetOnPos interaction still depends on LiteGraph.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts": {
+          "host member": [
+            "canvas.addEventListener",
+            "canvas.removeEventListener",
+            "canvas.style"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Cube initials and the app orb draw into their browser canvases",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "CubeIconResolver passes a DOM canvas to drawFallbackInitialsElementCanvas. AppOrbRenderer creates its canvas via documentRef.createElement. Their CSS sizing and getContext calls belong to HTMLCanvasElement.",
+      "consumers": {
+        "frontend/comfyui/ui/core/CubeFallbackIconRenderer.ts": {
+          "host member": [
+            "canvas.getContext",
+            "canvas.style"
+          ]
+        },
+        "frontend/comfyui/ui/surface/frame/AppOrbRenderer.ts": {
+          "host member": [
+            "canvas.getContext"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Prompt media and drag previews draw raster pixels into browser canvases",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "lora-media-decoder paints decoded media on the supplied HTMLCanvasElement. reorder-native-paint paints a media copy in a cloned canvas. getContext is the browser API in both paths.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/lora-media-decoder.ts": {
+          "host member": [
+            "canvas.getContext"
+          ]
+        },
+        "frontend/sugarprompt/editor/src/reorder-native-paint.ts": {
+          "host member": [
+            "canvas.getContext"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Drag preview finds the held chip in the SugarPrompt recipe",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "reorder-native-recipe writes data-reorder-native-value and data-reorder-chip for its copied editor items. reorder-native-paint queries that generated recipe to paint the held chip.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-native-paint.ts": {
+          "DOM lookup": [
+            "`[data-reorder-native-value=\"${recipe.key}\"][data-reorder-chip=\"${held}\"]`"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Editor integration centers an image within the source document dimensions",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "GimpCanvasDocuments and PhotoshopCanvasDocuments pass request.document and decoded image dimensions into placeCanvasImage. centerCanvasImage validates those numeric records and computes offsets. These width and height fields belong to the shared input contract.",
+      "consumers": {
+        "integrations/shared/CanvasPlacement.ts": {
+          "host member": [
+            "canvas.height",
+            "canvas.width"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Connected editor canvas exposes source commands and change notifications",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "WorkflowCanvasComposition supplies workflowExecution.canvases.sourceHost to createCanvasInputs. CanvasSources.ts defines the connected canvasId, execute and changes API. InputBindingController and ComfyInputSourceDefaults receive this client when binding native loader fields.",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/application/InputBindingController.ts": {
+          "host member": [
+            "canvas.canvasId",
+            "canvas.changes",
+            "canvas.execute"
+          ]
+        },
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputSourceDefaults.ts": {
+          "host member": [
+            "canvas.canvasId",
+            "canvas.execute"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Desktop captures and restores the canvas session through its shared snapshot owner",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ComfyCanvasHost constructs CanvasSessionSnapshots. ComfyWorkflowWorkspace supplies sessionSnapshots to the desktop runtime, which wires capture, restore and subscribe to the same owner. These methods belong to the SugarCubes canvas session protocol.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": {
+          "host member": [
+            "this.canvas.sessionSnapshots"
+          ]
+        },
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopCapture.ts": {
+          "host member": [
+            "this.options.canvas.capture"
+          ]
+        },
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMaterialization.ts": {
+          "host member": [
+            "this.options.canvas.restore"
+          ]
+        },
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts": {
+          "host member": [
+            "canvas.subscribe"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Connected editor declares its canvas protocol and surface capabilities",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "HostDescription.ts defines HOST_PROTOCOLS.canvas.name. The conformance dispatcher validates the SugarCubes envelope. ComfyDocumentCanvasHost receives the embedded canvas connection and reads its surface discovery state and capability description.",
+      "consumers": {
+        "integrations/shared/conformance/HostConformance.ts": {
+          "host member": [
+            "HOST_PROTOCOLS.canvas.name"
+          ]
+        },
+        "frontend/comfyui/ui/execution/infrastructure/ComfyDocumentCanvasHost.ts": {
+          "host member": [
+            "this.canvas.readCanvas",
+            "this.canvas.surfaceDiscovered"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Masonry animates cards using its measured layout snapshot",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "WorkflowMasonryTransition reads the result returned by view.measureGraph(). WorkflowMasonryGraphGeometry defines cards, viewport and layers on the SugarCubes measurement. Native graph geometry is read by the producer.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts": {
+          "host member": [
+            "graph.cards",
+            "graph.layers",
+            "graph.viewport"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt completion option selection",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "completion-option-dom.ts creates an option with role=option. completion-tooltip.ts resolves the pointer target and verifies containment by this completion list.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/completion-tooltip.ts": {
+          "DOM lookup": [
+            "'[role=option]'"
+          ],
+          "DOM probe": [
+            "[role=option]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt text control keyboard ownership",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "The keyboard event target is a browser Element. The menu and history handlers exempt HTML input and textarea ancestors of that target.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/context-menu-local-presentation.ts": {
+          "DOM lookup": [
+            "'input,textarea'"
+          ],
+          "DOM probe": [
+            "input,textarea"
+          ]
+        },
+        "frontend/sugarprompt/editor/src/prompt-history.ts": {
+          "DOM lookup": [
+            "'input,textarea'"
+          ],
+          "DOM probe": [
+            "input,textarea"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt permission adoption",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "NativeHostUpdates receives a NativeEditingPermission. Its matches(readOnly) compares the current editor permission in native-editing-permission.ts.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/native-host-updates.ts": {
+          "DOM lookup": [
+            "readOnly"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt region name editor anchor",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "region-widget.ts writes the region scope and index onto its sp-region-separator. region-name.ts searches EditorView.contentDOM for that same pair when editing its name.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/region-name.ts": {
+          "DOM lookup": [
+            "`.sp-region-separator[data-region-scope=\"${CSS.escape(target.target.scopeId)}\"][data-region-index=\"${target.target.ordinal}\"]`"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt CodeMirror editor root discovery",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "CodeMirror EditorView mounts the cm-editor root. The chip presenter resolves the nearest editor before inspecting the locally written reorder attributes.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-chip-presentation.ts": {
+          "DOM lookup": [
+            "'.cm-editor'"
+          ],
+          "DOM probe": [
+            ".cm-editor"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt reorder chip presentation state",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "reorderChipPresentationSelector constructs the active and held predicates from editor and chip reorder attributes, applied to blocks created by reorder-widget-blocks.ts under a CodeMirror root.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-chip-presentation.ts": {
+          "DOM lookup": [
+            "reorderChipPresentationSelector(value, id, 'active')",
+            "reorderChipPresentationSelector(value, id, 'held')"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt reorder widget geometry and targets",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "reorder-widget.ts creates the preview root and reorder-widget-blocks.ts emits the chip, gap and partition elements. The geometry scanner and pointer handler resolve these attributes.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-current-geometry.ts": {
+          "DOM lookup": [
+            "'.sp-reorder-preview [data-reorder-chip], .sp-reorder-preview [data-reorder-gap], .sp-reorder-preview [data-reorder-partition]'"
+          ],
+          "DOM probe": [
+            ".sp-reorder-preview [data-reorder-chip], .sp-reorder-preview [data-reorder-gap], .sp-reorder-preview [data-reorder-partition]"
+          ]
+        },
+        "frontend/sugarprompt/editor/src/reorder-pointer-target.ts": {
+          "DOM lookup": [
+            "'[data-reorder-chip]'"
+          ],
+          "DOM probe": [
+            "[data-reorder-chip]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt held chip paint selection",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "The grab painter and landing lease resolve a held chip within its recipe using the data-reorder-chip and native-value markers from SugarPrompt reorder rendering.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-grab-paint.ts": {
+          "DOM lookup": [
+            "'[data-reorder-chip=\"' +\n      String(held) +\n      '\"]' +\n      (nativeValue === null\n        ? ':not([data-reorder-native-value])'\n        : '[data-reorder-native-value=\"' + nativeValue + '\"]')"
+          ]
+        },
+        "frontend/sugarprompt/editor/src/reorder-landing-paint-lease.ts": {
+          "DOM lookup": [
+            "`[data-reorder-native-value=\"${requireValue(recipe, 'reorder-landing-paint-lease').key}\"][data-reorder-chip=\"${held}\"]`",
+            "`[data-reorder-native-value=\"${recipe.key}\"][data-reorder-chip=\"${preview.activeChip}\"]`"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt reorder peer paint ownership",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "The peer carrier's own matches(chips) compares source IDs and retained DOM roots against its prepared peer roster in reorder-motion-peer-carriers.ts.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-motion-peer-carriers.ts": {
+          "DOM lookup": [
+            "chips"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt passive motion stage validity",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ReorderPassiveStage.matches compares the current capture, token and position key with PreparedPassiveMotion. reorder-motion-preparation.ts calls that same stage method.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-motion-preparation.ts": {
+          "DOM lookup": [
+            "prepared"
+          ]
+        },
+        "frontend/sugarprompt/editor/src/reorder-motion-stage.ts": {
+          "DOM lookup": [
+            "prepared"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt reorder editor clone sizing",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "reorder-motion-scene.ts searches the copied CodeMirror view for CodeMirror's cm-content and cm-scroller elements.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-motion-scene.ts": {
+          "DOM lookup": [
+            "'.cm-content, .cm-scroller'"
+          ],
+          "DOM probe": [
+            ".cm-content, .cm-scroller"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt native projection issue validity",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "reorder-native-projection.ts implements its own matches(NativeIssue) against the editor's SugarPrompt reorderPreview publication and owner map.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/reorder-native-projection.ts": {
+          "DOM lookup": [
+            "this.issue",
+            "issue"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt browser popover publication",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "The tooltip parent calls Element.matches(':popover-open') to read the browser's top-layer popover state on its own element.",
+      "consumers": {
+        "frontend/sugarprompt/editor/src/tooltip-parent.ts": {
+          "DOM lookup": [
+            "':popover-open'"
+          ],
+          "DOM probe": [
+            ":popover-open"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Substitute frame docks native extension mount below the workspace",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyUI_frontend v1.47.11 src/views/GraphView.vue creates the body grid, sidebars, top region and graph container as direct children. SubstituteFrameStyles.ts reassigns their grid tracks while the frame is active.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
+          "host selector or token": [
+            ".comfyui-body",
+            ".comfyui-body-left",
+            ".comfyui-body-right",
+            ".comfyui-body-top"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/surface/integration/substitute_frame_plugin_strips.test.ts"
+      ],
+      "focused_assertions": [
+        {
+          "contract": "substitute-extension-strip",
+          "title": "The frame docks the visible extension strip below the graph and both sidebars"
+        },
+        {
+          "contract": "substitute-extension-strip",
+          "title": "Closing the frame restores native grid placement and strip visibility"
+        }
+      ]
+    },
+    {
+      "outcome": "Substitute frame hides native inline queue progress",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyUI_frontend v1.47.11 src/components/actionbar/ComfyActionbar.vue and src/components/queue/QueueInlineProgress.vue emits queue-inline-progress. SubstituteFrameStyles.ts suppresses inline queue progress while the frame displays its own progress.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
+          "host selector or token": [
+            "[data-testid=\"queue-inline-progress\"]"
+          ]
+        }
+      },
+      "gap": "Exercise a mounted, otherwise visible inline queue progress on an installed host. Compare its computed visibility before, during and after frame takeover."
+    },
+    {
+      "outcome": "Substitute frame hides native queue notification banner",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyUI_frontend v1.47.11 src/components/queue/QueueNotificationBannerHost.vue emits queue-notification-banner. SubstituteFrameStyles.ts suppresses queue notification banner while the frame displays its own progress.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
+          "host selector or token": [
+            "[data-testid=\"queue-notification-banner\"]"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/surface/unit/frame_queue_notices.test.ts"
+      ],
+      "gap": "Exercise a mounted, otherwise visible queue notification banner on an installed host. Compare its computed visibility before, during and after frame takeover."
+    },
+    {
+      "outcome": "Substitute frame hides native linear mode progress wrapper",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyUI_frontend v1.47.11 src/renderer/extensions/linearMode/LinearProgressBar.vue emits linear-progress-overall. SubstituteFrameStyles.ts suppresses linear mode progress wrapper while the frame displays its own progress.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
+          "host selector or token": [
+            "[data-testid=\"linear-progress-overall\"]"
+          ]
+        }
+      },
+      "gap": "Exercise a mounted, otherwise visible linear mode progress wrapper on an installed host. Compare its computed visibility before, during and after frame takeover."
+    },
+    {
+      "outcome": "Segmented tab buttons and focus",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SegmentedSlider creates its own nav and buttons, assigns data-tab from each tab ID, then searches that nav to move focus and its selection indicator.",
+      "consumers": {
+        "frontend/comfyui/ui/core/SegmentedSlider.ts": {
+          "DOM lookup": [
+            "'button'",
+            "`button[data-tab=\"${target.id}\"]`"
+          ],
+          "DOM probe": [
+            "button"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Selection dialog initial focus",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SelectionModal builds radio inputs into its selection list and focuses the first input in that same list.",
+      "consumers": {
+        "frontend/comfyui/ui/dialogs/SelectionModal.ts": {
+          "DOM lookup": [
+            "'input[type=\"radio\"]'"
+          ],
+          "DOM probe": [
+            "input[type=\"radio\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Model version dialog visibility and footer",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ModelVersionDialog supplies sc-model-version-overlay to the shared modal shell and appends a link to its own footer once per model page.",
+      "consumers": {
+        "frontend/comfyui/ui/model_library/ModelVersionDialog.ts": {
+          "DOM lookup": [
+            "'.sc-model-version-overlay.is-visible'",
+            "'a'"
+          ],
+          "DOM probe": [
+            ".sc-model-version-overlay.is-visible",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Model release currently in use",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ModelVersionFamily renders data-in-use on version entries and finds that entry in its Vue host.",
+      "consumers": {
+        "frontend/comfyui/ui/model_library/vue/ModelVersionFamily.ts": {
+          "DOM lookup": [
+            "'[data-in-use=true]'"
+          ],
+          "DOM probe": [
+            "[data-in-use=true]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Model detector keyboard focus",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ModelDetectorVueRuntime mounts a Vue component that renders tabindex=0, then focuses that child of its own mount.",
+      "consumers": {
+        "frontend/comfyui/ui/model_library/vue/ModelDetectorVueRuntime.ts": {
+          "DOM lookup": [
+            "'[tabindex=\"0\"]'"
+          ],
+          "DOM probe": [
+            "[tabindex=\"0\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Credential dialog focus traversal",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CivitaiKeyDialog and the Vue CivitaiCredentialLayer enumerate enabled controls and links inside their own credential panels. Both supply the prompt and its form controls.",
+      "consumers": {
+        "frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts": {
+          "DOM lookup": [
+            "'a[href],input:not(:disabled),button:not(:disabled)'"
+          ],
+          "DOM probe": [
+            "a[href],input:not(:disabled),button:not(:disabled)"
+          ]
+        },
+        "frontend/comfyui/ui/model_library/vue/CivitaiCredentialLayer.ts": {
+          "DOM lookup": [
+            "'a[href],button:not(:disabled),input:not(:disabled)'"
+          ],
+          "DOM probe": [
+            "a[href],button:not(:disabled),input:not(:disabled)"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Model discovery footer controls",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ModelDiscoveryDialog builds its footer and updates the explore link and bulk action button within footerMeta.",
+      "consumers": {
+        "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": {
+          "DOM lookup": [
+            "'a'",
+            "'button'"
+          ],
+          "DOM probe": [
+            "a",
+            "button"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Settings card switch and disabled controls",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SettingsCards creates its switches, inputs, selects and buttons. The card sets data-disabled on itself and checks that marker while updating its own controls.",
+      "consumers": {
+        "frontend/comfyui/ui/settings/workspace/SettingsCards.ts": {
+          "DOM lookup": [
+            "'[role=\"switch\"]'",
+            "'button,input,select'",
+            "'[data-disabled]'"
+          ],
+          "DOM probe": [
+            "[role=\"switch\"]",
+            "button,input,select",
+            "[data-disabled]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Canvas coverage dialog initial focus",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CanvasEditOverlay mounts CanvasCoverageControls in its own coverage dialog and focuses its select on mount.",
+      "consumers": {
+        "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditOverlay.ts": {
+          "DOM lookup": [
+            "'select'"
+          ],
+          "DOM probe": [
+            "select"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Canvas shortcuts exempt browser text controls",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "CanvasEditKeyboard and CanvasOverlayRuntime inspect the event target's HTML input, select or textarea ancestry. CanvasEditKeyboard also checks contenteditable and input type to determine which key to handle.",
+      "consumers": {
+        "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditKeyboard.ts": {
+          "DOM lookup": [
+            "TEXT_ENTRY"
+          ]
+        },
+        "frontend/comfyui/ui/output_canvas/presentation/vue/CanvasOverlayRuntime.ts": {
+          "DOM lookup": [
+            "'input,select,textarea'"
+          ],
+          "DOM probe": [
+            "input,select,textarea"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Output pane width allocation",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "BrowserCanvasWorkspace reads the canvas width field of the allocation returned by its CanvasWorkspace model. The pane, divider and editor reservation consume that dimension.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts": {
+          "host member": [
+            "model.read().canvas.width",
+            "allocation.canvas.width"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Embedded editor canvas handshake",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "EmbeddedPanelHost receives a SugarCubes EmbeddedCanvasConnection in its options and calls its connect method with the embedded panel transport and window.",
+      "consumers": {
+        "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts": {
+          "host member": [
+            "this.options.canvas?.connect"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Output canvas media detail cleanup",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "BrowserCanvasMediaDetail creates image elements in its own viewer and clears their src on teardown by searching its viewer root.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasMediaDetail.ts": {
+          "DOM lookup": [
+            "'img'"
+          ],
+          "DOM probe": [
+            "img"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Native frame acrylic region selection",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "NativeCanvasBackdrops selects SugarCubes data-sc-canvas-backdrop markers from its root. Its configured region limit determines whether it includes editing bars.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasBackdrops.ts": {
+          "DOM lookup": [
+            "this.#surfaces"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Native canvas occlusion by modal dialogs and popovers",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "NativeCanvasOcclusions reads modal ARIA and HTML dialog state on document elements and tests the browser :modal and :popover-open states. Any producer can open an occluding surface.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasOcclusions.ts": {
+          "DOM lookup": [
+            "'dialog[open], [aria-modal=\"true\"]'",
+            "':popover-open'",
+            "':modal'"
+          ],
+          "DOM probe": [
+            "dialog[open], [aria-modal=\"true\"]",
+            ":popover-open",
+            ":modal"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Preserve focused controls during DOM placement",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "ControlPlacement checks the browser's moveBefore and ancestor :focus-within state. CommandButtonMount likewise checks CSS focus state when presenting its button.",
+      "consumers": {
+        "frontend/comfyui/ui/core/ControlPlacement.ts": {
+          "dynamic member": [
+            "moveBefore"
+          ],
+          "DOM lookup": [
+            "':focus-within'"
+          ],
+          "DOM probe": [
+            ":focus-within"
+          ]
+        },
+        "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts": {
+          "DOM lookup": [
+            "':focus-within'"
+          ],
+          "DOM probe": [
+            ":focus-within"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Canvas model hover activation",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "ComfyCanvasModelRuntime checks Element.matches(':hover') on its container when activating model controls.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasModelRuntime.ts": {
+          "DOM lookup": [
+            "':hover'"
+          ],
+          "DOM probe": [
+            ":hover"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Cube preview rail and port leader anchors",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubePreviewRailView assigns data-cube-preview-items to each output grid and data-cube-preview-output-label to its label. The rail queries its own grids, and the SVG port leader anchors to that label.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubePreviewRailView.ts": {
+          "DOM lookup": [
+            "'[data-cube-preview-items]'"
+          ],
+          "DOM probe": [
+            "[data-cube-preview-items]"
+          ]
+        },
+        "frontend/comfyui/ui/surface/CubeDomPortLeaderHost.ts": {
+          "DOM lookup": [
+            "'[data-cube-preview-output-label]'"
+          ],
+          "DOM probe": [
+            "[data-cube-preview-output-label]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Retain Cube edge handles and SVG leaders across Vue mounts",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "ComfyVueCubeNodeResizeHost creates and marks its edge handles. CubeDomPortLeaderHost marks its SVG and output paths. ComfyVueCubeNodeHost recognizes those authored children while reconciling the upstream node body.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyVueCubeNodeResizeHost.ts": {
+          "DOM lookup": [
+            "'[data-sugarcube-edge-resize]'"
+          ],
+          "DOM probe": [
+            "[data-sugarcube-edge-resize]"
+          ]
+        },
+        "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts": {
+          "DOM lookup": [
+            "'[data-sugarcube-edge-resize], [data-sugarcube-port-leaders], [data-sugarcube-output-leader]'"
+          ],
+          "DOM probe": [
+            "[data-sugarcube-edge-resize], [data-sugarcube-port-leaders], [data-sugarcube-output-leader]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Keep presentation-only nodes out of masonry",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "NativeOverrideGraphNode writes sugarcubesPresentationOnly. WorkflowMasonryProjection excludes that local presentation marker when reading the graph.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts": {
+          "host member": [
+            "node.sugarcubesPresentationOnly"
+          ],
+          "typed host member": [
+            "ComfyNode.sugarcubesPresentationOnly"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Restore focus to the active Cube metadata field",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubeEditorMetadataHud assigns data-sugarcubes-focus-key to the controls it creates and searches its root for that key to focus the appropriate field.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts": {
+          "DOM lookup": [
+            "`[${FOCUS_KEY_ATTRIBUTE}=\"default-alias\"]`",
+            "`[${FOCUS_KEY_ATTRIBUTE}=\"customTargetModel\"]`",
+            "`[${FOCUS_KEY_ATTRIBUTE}=\"${focused.key}\"]`"
+          ],
+          "DOM probe": [
+            "[data-sugarcubes-focus-key=\"default-alias\"]",
+            "[data-sugarcubes-focus-key=\"customTargetModel\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Generation queue row thumbnail reuse",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "GenerationQueueView queries the thumbnail in its own row for a prior image, or creates an img and mounts it when needed.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/queue/GenerationQueueView.ts": {
+          "DOM lookup": [
+            "'img'"
+          ],
+          "DOM probe": [
+            "img"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Clear generation queue reorder state",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "GenerationQueueView creates the sc-generation-queue-row elements. GenerationQueueReorder clears its data-dragging marker on those rows when the gesture ends.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/queue/GenerationQueueReorder.ts": {
+          "DOM lookup": [
+            "`${ROW}[data-dragging]`"
+          ],
+          "DOM probe": [
+            ".sc-generation-queue-row[data-dragging]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Masonry section header coordinates",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "WorkflowMasonrySectionHeaderView writes the section identifier on its header. MasonryCubeSections reads that authored header and its layout data.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts": {
+          "DOM lookup": [
+            "'header[data-masonry-section]'"
+          ],
+          "DOM probe": [
+            "header[data-masonry-section]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Persist named SugarCubes widget values",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "WorkflowWidgetSnapshotCapture defines sugarcubes_widget_values and populates it on the serialized node. GeneratedMaskSources reads and edits the same map when updating generated masks.",
+      "consumers": {
+        "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": {
+          "host member": [
+            "workflowNode[WORKFLOW_WIDGET_VALUES_KEY]"
+          ]
+        },
+        "frontend/comfyui/ui/input_canvas/infrastructure/GeneratedMaskSources.ts": {
+          "host member": [
+            "node[WORKFLOW_WIDGET_VALUES_KEY]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Toggle the output canvas workspace from its command",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubesCommands closes over the workspace action supplied in its owners object. Registration with Comfy is a separate call from invoking this local toggle.",
+      "consumers": {
+        "frontend/comfyui/ui/SugarCubesCommands.ts": {
+          "host member": [
+            "owners.workspace.canvas.toggle"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Cube stack drawer animation order",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubeStackDrawerMotion sequences the rows in the SugarCubes stack drawer using sc-cube-stack__rows and sc-cube-stack-row.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/stack/CubeStackDrawerMotion.ts": {
+          "DOM lookup": [
+            "'.sc-cube-stack__rows > .sc-cube-stack-row'"
+          ],
+          "DOM probe": [
+            ".sc-cube-stack__rows > .sc-cube-stack-row"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Roving selection in the SugarCubes tab group",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "NativeTabGroup implements its own HTMLElement, advancing through enabled role=tab children and reflecting its activeid selection on them.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/appearance/NativeTabGroup.ts": {
+          "DOM lookup": [
+            "'[role=\"tab\"]'",
+            "'[role=\"tab\"]:not([disabled])'"
+          ],
+          "DOM probe": [
+            "[role=\"tab\"]",
+            "[role=\"tab\"]:not([disabled])"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Remove mismatched SugarCubes document ownership metadata",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "CubeSerializedDocumentReconciler validates sugarcubes_document against sugarcubes_cube in the stored extras before deleting the mismatched SugarCubes metadata.",
+      "consumers": {
+        "frontend/comfyui/ui/cube/CubeSerializedDocumentReconciler.ts": {
+          "dynamic member": [
+            "sugarcubes_document"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Bridge the native desktop session transport",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "NativeDesktopSessionTransport reads the SugarSubstitute-injected window.sugarcubesSessionHost bridge and validates it against the SugarCubes session protocol.",
+      "consumers": {
+        "frontend/comfyui/ui/workflow/infrastructure/NativeDesktopSessionTransport.ts": {
+          "dynamic member": [
+            "sugarcubesSessionHost"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "SugarPrompt content and scrolling elements",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "The SugarPrompt runtime and menu read the cm-content or cm-scroller produced by CodeMirror EditorView on the mounted prompt editor.",
+      "consumers": {
+        "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": {
+          "DOM lookup": [
+            "'.cm-content'"
+          ],
+          "DOM probe": [
+            ".cm-content"
+          ]
+        },
+        "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts": {
+          "DOM lookup": [
+            "'.cm-content'"
+          ],
+          "DOM probe": [
+            ".cm-content"
+          ]
+        },
+        "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": {
+          "DOM lookup": [
+            "'.cm-scroller'"
+          ],
+          "DOM probe": [
+            ".cm-scroller"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Generated PNG output source identity",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "managed_image_writer.py writes the sugarcubes_output PNG text record including run_id and source_node_id. PngSugarScriptArtifactReader validates those two fields after parsing that record.",
+      "consumers": {
+        "frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.ts": {
+          "dynamic member": [
+            "run_id",
+            "source_node_id"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "LiteGraph connection rules for Cube port compatibility",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyUI_frontend v1.47.11 src/lib/litegraph/src/LiteGraphGlobal.ts implements isValidConnection and recursively compares comma-separated slot types on its original receiver. CubeConnectionTypePolicy uses that host in picker candidate filtering, Cube placement and proximity matching.",
+      "consumers": {
+        "frontend/comfyui/ui/cube/connection/CubeConnectionTypePolicy.ts": {
+          "host member": [
+            "liteGraph?.isValidConnection",
+            "liteGraph.isValidConnection"
+          ],
+          "dynamic member": [
+            "isValidConnection"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/graph/unit/cube_connection_type_policy.test.ts"
+      ],
+      "focused_assertions": [
+        {
+          "title": "Cube wiring accepts intersecting slot unions and rejects disjoint types and strict wildcards",
+          "contract": "cube-native-connection-types"
+        }
+      ]
+    },
+    {
+      "outcome": "Refresh proximity after node membership changes",
+      "provider_status": "Comfy interface",
+      "supplier": "ProximityGraphMutationTracker.attach installs wrappers for onNodeAdded and onNodeRemoved. The pinned LGraph.ts dispatches these callbacks from real graph membership operations.",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": {
+          "host member": [
+            {
+              "expression": "graph[key]",
+              "lines": [
+                83,
+                85
+              ]
+            }
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/graph/unit/proximity_graph_mutation_tracker.test.ts"
+      ],
+      "focused_assertions": [
+        {
+          "title": "Removing and adding a real node refreshes proximity with its current graph membership",
+          "contract": "proximity-native-mutations"
+        }
+      ]
+    },
+    {
+      "outcome": "Refresh proximity after native connection notifications",
+      "provider_status": "Comfy interface",
+      "supplier": "ProximityGraphMutationTracker.attach installs graph.onConnectionChange and graph.onNodeConnectionChange wrappers. The callback provider depends on the LiteGraph generation. The tracker waits two scheduler frames on those notifications; explicit graph.removeLink has a separate hook.",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": {
+          "host member": [
+            {
+              "expression": "graph[key]",
+              "lines": [
+                96,
+                98
+              ]
+            }
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::coalesces ownership callbacks until two graph-settling frames pass"
+      ],
+      "gap": "Verify which callbacks the installed host dispatches on a new connection or a socket-level disconnect independently of explicit graph.removeLink, and observe the enabled preview after the resulting mutation."
+    },
+    {
+      "outcome": "Refresh proximity after programmatic link removal",
+      "provider_status": "Comfy interface",
+      "supplier": "The tracker decorates the installed LiteGraph graph.removeLink, preserving the receiver and using a deferred preview refresh. On v1.47.11 LGraph.removeLink resolves the target, disconnects its input and removes the link.",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": {
+          "host member": [
+            "graph.removeLink"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::observes removeLink while preserving its contract"
+      ],
+      "focused_assertions": [
+        {
+          "title": "Link removal schedules one refresh after both endpoints have settled for two frames",
+          "contract": "proximity-native-mutations"
+        }
+      ]
+    },
+    {
+      "outcome": "Native console log delivery and listener release",
+      "provider_status": "Comfy interface",
+      "supplier": "WorkspaceConsole obtains the client from Comfy app.api. ComfyLogFeed registers the logs listener before subscribing and removes the same listener before unsubscribing.",
+      "consumers": {
+        "frontend/comfyui/ui/console/ComfyLogFeed.ts": {
+          "host adapter member": [
+            "api.addEventListener",
+            "api.removeEventListener"
+          ]
+        },
+        "frontend/comfyui/ui/console/WorkspaceConsole.ts": {
+          "host member": [
+            "this.#options.app.api"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-console-log-feed",
+          "assertion": "expect(replay,"
+        },
+        {
+          "contract": "native-console-log-feed",
+          "assertion": "expect .poll( () => feed.evaluate"
+        },
+        {
+          "contract": "native-console-log-feed",
+          "assertion": "expect(released,"
+        }
+      ],
+      "gap": "The retained log test constructs ComfyLogFeed with the imported API client. Verify an open WorkspaceConsole receives those lines through app.api."
+    },
+    {
+      "outcome": "Queue progress detail and preview bytes",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyQueueJobSource listens to the Comfy API progress_state and b_preview_with_metadata events. The first detail carries per-node values, the second carries the Blob used to display the preview. The installed queue fixture publishes progress and a known two-pixel image.",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
+          "dynamic member": [
+            "detail"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "queue-native-progress-preview",
+          "assertion": "expect .poll(() => observer.evaluate"
+        }
+      ]
+    },
+    {
+      "outcome": "Workspace graph splitter allocation for the output pane",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyCanvasFrameAllocation qualifies the native canvas as a direct child of the graph container and the Comfy body as its parent. The output pane reserves horizontal space on that live splitter. GraphView.vue in v1.47.11 supplies the outer grid.",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": {
+          "DOM lookup": [
+            "`:scope > ${COMFY_GRAPH_CANVAS}`",
+            "'.comfyui-body'"
+          ],
+          "DOM probe": [
+            ":scope > #graph-canvas",
+            ".comfyui-body"
+          ],
+          "host selector or token": [
+            ".comfyui-body"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-viewport-drop-origin",
+          "assertion": "expect .soft(drawingWidth, 'Output pane"
+        },
+        {
+          "contract": "output-canvas-allocation",
+          "assertion": "expect(JSON.stringify(measurements"
+        }
+      ]
+    },
+    {
+      "outcome": "Drop position from the last canvas pointer",
+      "provider_status": "Comfy interface",
+      "supplier": "The Cube import coordinator supplies its active LiteGraph canvas to ComfyCanvasDropOriginAdapter. A finite last_mouse_position takes priority over viewport center and native offset.",
+      "consumers": {
+        "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": {
+          "host member": [
+            "canvas.last_mouse_position"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/surface/integration/comfy_canvas_drop_origin_adapter.test.ts::prefers Comfy conversion of the last pointer position"
+      ],
+      "gap": "Move the pointer on a panned, zoomed real canvas and assert the resulting Cube placement in independent graph coordinates."
+    },
+    {
+      "outcome": "Canvas conversion at the viewport center",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyCanvasDropOriginAdapter obtains the mounted renderer's convertCanvasToOffset method and calls it with a canvas-relative coordinate before its transform fallback. The existing real test records actual center arguments on the installed canvas with the output pane closed and open.",
+      "consumers": {
+        "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": {
+          "host member": [
+            "canvas.convertCanvasToOffset"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-viewport-drop-origin",
+          "assertion": "expect(measured.calls)"
+        },
+        {
+          "contract": "native-viewport-drop-origin",
+          "assertion": "expect(measured.placed)"
+        }
+      ],
+      "gap": "Both expected and measured coordinates use Comfy's converter in the center test. Independently assert pan and zoom conversion so a changed return convention is detectable."
+    },
+    {
+      "outcome": "Route only the tagged direct prompt through the temporary Comfy transport",
+      "provider_status": "Comfy interface",
+      "supplier": "CubeHostExecutionComposition passes the public API client to ComfyDirectPromptTransport. Its installer temporarily wraps fetchApi, calls the original for untagged requests, and restores it only while it owns the slot.",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": {
+          "host adapter member": [
+            "api.fetchApi"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/execution/integration/direct_queue_extension_observation.test.ts"
+      ],
+      "gap": "Drive the installed frontend queue path while observing a tagged Cube request, an unrelated request, and restoration of a later replacement. The direct backend queue test bypasses this wrapper."
+    },
+    {
+      "outcome": "Retain the installed queuePrompt observer chain",
+      "provider_status": "Comfy interface",
+      "supplier": "CubeHostExecutionComposition injects the API client into ComfyPromptQueueBridge. The bridge owns api.queuePrompt while it prepares submissions and relinquishes its own wrapper on disposal.",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": {
+          "host adapter member": [
+            "api.queuePrompt"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/execution/unit/comfy_prompt_queue_bridge.test.ts",
+        "tests/execution/integration/direct_queue_extension_observation.test.ts"
+      ],
+      "gap": "Drive the installed api.queuePrompt wrapper, capture actual accepted and rejected submissions, and verify a later-installed listener survives disposal."
+    },
+    {
+      "outcome": "Queue an individual scene from the application",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyWorkflowScenePrompts.queueScene calls the live app.queuePrompt with position 0 and batch size 1 while it holds the requested scene. Its finally block releases that scene selection.",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
+          "host member": [
+            "app?.queuePrompt",
+            "app.queuePrompt"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/execution/integration/scene_prompt_queue.test.ts"
+      ],
+      "gap": "Queue one selected scene on a real app with at least two authored scenes and compare which prompt and workflow were submitted."
+    },
+    {
+      "outcome": "Recover the exact prompt history through the Comfy client",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyWorkflowExecutionRuntime injects the client into ComfyWorkflowHistoryAdapter. The history adapter calls the current fetchApi on that receiver with the encoded prompt ID and cancellation signal.",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
+          "host adapter member": [
+            "api.fetchApi"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/execution/integration/workflow_history_recovery.test.ts"
+      ],
+      "gap": "Exercise the installed adapter during recovery and verify only the requested job's outputs are restored, including cancellation. The direct backend history GET bypasses this client adapter."
+    },
+    {
+      "outcome": "Workflow runtime event registration and teardown",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyWorkflowExecutionRuntime supplies its Comfy API instance to ComfyWorkflowEventAdapter, which installs and releases its listeners on that original receiver. QueueJobSource is a different consumer of the same native event source.",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": {
+          "host adapter member": [
+            "api.addEventListener",
+            "api.removeEventListener"
+          ]
+        }
+      },
+      "fixtures": [
+        "tests/execution/integration/workflow_execution_runtime.test.ts"
+      ],
+      "gap": "Deliver native events into this exact workflow runtime, inspect attributed progress and completion, then repeat after disposal to prove its listeners are gone."
+    },
+    {
+      "outcome": "Insert a native loader for an existing queue output",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyQueueActions resolves the graph add method through nativeGraphInsertion and invokes it with the live graph as receiver to insert the chosen image loader.",
+      "consumers": {
+        "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": {
+          "host member": [
+            "graph.add"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "queue-output-loader",
+          "assertion": "expect(observed.added).toHaveLength"
+        },
+        {
+          "contract": "queue-output-loader",
+          "assertion": "expect(observed.added[0]).toMatchObject"
+        }
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "interface": "Acquire the native folder registry for the running node pack",
+      "action": "history",
+      "contract": "native-python-call-forms",
+      "checkpoint": "Keep the missing or not-yet-imported registry form in the existing fixture. A normal installed host already loaded its registry.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Address native node headers and titles",
+      "action": "extend",
+      "contract": "projected-layout-lifetime",
+      "checkpoint": "Replace a mounted native header while a SugarCubes accessory is present. Check that exactly one accessory ends up on the replacement.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Address the native seed mode control within the current widget",
+      "action": "extend",
+      "contract": "native-widget-dimension-edit",
+      "checkpoint": "Open the native seed mode menu before and after accepting a seed. Verify the original radio selection and a single correctly enabled SugarCubes action.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Allocate preview image filenames and batch counters",
+      "action": "extend",
+      "contract": "queue-and-output",
+      "checkpoint": "Run a two-image preview twice. Inspect the actual temp/output locations, counters and distinct filenames in history.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Apply Comfy node opacity to the grid and overlapping desktop cards",
+      "action": "new",
+      "contract": "desktop-presentation",
+      "checkpoint": "With the embedded graph and overlapping cards mounted, change Comfy node opacity. Measure the grid under and outside the node before and after.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Bind the model-root installation and redirect native defaults at startup",
+      "action": "reuse",
+      "contract": "model-root-startup",
+      "checkpoint": "The installed checkpoint choices contain the configured catalog sentinel. Keep registry rebind identity in its fixture.",
+      "assertion_line": 36,
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Deliver the live registry to the versioned prestartup API",
+      "action": "history",
+      "contract": "model-root-startup",
+      "checkpoint": "Keep cached versioned prestartup handoff and update ordering in the historical fixture. Use installed catalog availability as the startup outcome.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Discover Comfy's internal node definition type during export",
+      "action": "reuse",
+      "contract": "native-node-definition-readers",
+      "checkpoint": "Compare exported definitions against the installed node metadata. Keep the absent-runtime fallback in the local fixture.",
+      "assertion_line": 269,
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Discover Comfy's loaded execution module",
+      "action": "history",
+      "contract": "native-queue-observers",
+      "checkpoint": "Preserve the missing execution module and composition-order forms in fixtures. Use actual queue events for normal installation.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Display the installed ComfyUI version in About",
+      "action": "extend",
+      "contract": "native-settings-dialog",
+      "checkpoint": "Open About from SugarCubes. Compare the displayed Comfy version with the running host response.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Enumerate and resolve model files through Comfy's catalog",
+      "action": "extend",
+      "contract": "model-root-startup",
+      "checkpoint": "Select both an active-root file and an extra-root file with matching basenames. Verify the selected native path survives reopening.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Find the native Vue select trigger and its field frame",
+      "action": "extend",
+      "contract": "native-select-popup-dismissal",
+      "checkpoint": "Replace a native select while open, close it, and verify the retired field is released while an unrelated custom combobox remains usable.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Follow Comfy’s active palette and its document-local changes",
+      "action": "reuse",
+      "contract": "native-palette-transitions",
+      "checkpoint": "The mounted card color changes and restores when the native palette switches. Preserve embedded-versus-document palette precedence in fixtures.",
+      "assertion_line": 199,
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Guard and restore the native Properties panel while masonry owns the view",
+      "action": "reuse",
+      "contract": "native-properties-button",
+      "checkpoint": "The installed scenario captures the open and closed native button states and verifies restoration when the masonry lease ends.",
+      "assertion_line": 278,
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Identify and decode persisted Comfy widget values for Python consumers",
+      "action": "history",
+      "contract": "workflow-composition-round-trip",
+      "checkpoint": "Keep historical positional widget arrays, absent values and snapshot presence in the serialization fixtures.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Identify native picker rows for Cube labels and model titles",
+      "action": "extend",
+      "contract": "cube-picker",
+      "checkpoint": "Inspect an actual Cube result and an ordinary result. Verify Cube provenance and model title appear only on the intended row.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Identify the native Vue node card",
+      "action": "reuse",
+      "contract": "projected-layout-lifetime",
+      "checkpoint": "The switched graph card is found by native node identity and follows the saved node. Keep element-replacement identity cases in fixtures.",
+      "assertion_line": 248,
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Inherit Photoshop colors on the outer UXP panel and connection screen",
+      "action": "external",
+      "contract": "",
+      "checkpoint": "UXP provides the outer Photoshop shell colors. Keep the Photoshop tests outside the Comfy update backlog.",
+      "batch": "Editor transport and desktop shell"
+    },
+    {
+      "interface": "Install and release LiteGraph final-menu filters on the current canvas instance",
+      "action": "extend",
+      "contract": "classic-litegraph-frame-menu",
+      "checkpoint": "Replace the native canvas or selection while the final-menu wrapper is installed. Reopen the menu and verify disposal restores native behavior.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Keep the pinned native queue and its tab in sync",
+      "action": "extend",
+      "contract": "native-queue-trigger",
+      "checkpoint": "Open the pinned queue, change tabs and dismiss it. Verify the native selected tab and panel agree after the transition.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Locate Comfy's UI settings registry",
+      "action": "reuse",
+      "contract": "plain-settings-accent",
+      "checkpoint": "Changing accent through the actual native settings service survives reload and updates the SugarCubes swatch.",
+      "assertion_line": 126,
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Locate Comfy's Vue mount within the caller's document",
+      "action": "history",
+      "contract": "native-components",
+      "checkpoint": "Keep alternative Vue mount IDs and document scoping in fixtures. Runtime acquisition already has an installed scenario.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Locate Comfy's action bar and workflow actions",
+      "action": "reuse",
+      "contract": "substitute-toolbar",
+      "checkpoint": "The installed frame checks that the native action bar and workflow controls occupy the authored 44-pixel row.",
+      "assertion_line": 65,
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Locate native canvas navigation surfaces",
+      "action": "extend",
+      "contract": "substitute-toolbar",
+      "checkpoint": "Mount navigation late during frame mode, then release the frame. Compare the original inert attribute and opacity priority.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Locate the adjacent native Extensions button during frame layout",
+      "action": "extend",
+      "contract": "substitute-toolbar",
+      "checkpoint": "Replace the adjacent Extensions button with the frame active. Verify row placement and restoration when frame mode ends.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Locate the mounted native card body, field label and inner wrapper",
+      "action": "history",
+      "contract": "native-widget-dimension-edit",
+      "checkpoint": "Keep precedence between native control names, trimmed labels and nested field wrappers in fixtures.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Locate the native node state outline",
+      "action": "extend",
+      "contract": "projected-layout-lifetime",
+      "checkpoint": "Select and execute a native node in masonry, then reopen the graph. Check selection stroke and execution feedback independently.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Locate the native running-job control",
+      "action": "extend",
+      "contract": "native-queue-trigger",
+      "checkpoint": "Replace the action bar during a running job. Check that the old running-job control releases and the replacement reflects current state.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Observe and restore the native prompt value descriptor",
+      "action": "history",
+      "contract": "projected-prompt",
+      "checkpoint": "Keep inherited value descriptor and setter-restoration semantics in fixtures. Exercise visible prompt text and persistence in the mounted editor.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Observe the desktop workflow persistence preference at committed startup",
+      "action": "extend",
+      "contract": "desktop-presentation",
+      "checkpoint": "Load the installed frontend with workflow persistence disabled, commit startup, then verify the embedded workflow owner observes that preference.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Persist a host-encoded model file",
+      "action": "extend",
+      "contract": "model-output-mesh",
+      "checkpoint": "Use a host-encoded model payload and verify its emitted bytes and destination. The existing GLB checks exercise geometry and materials.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Preserve direct execution client and service metadata",
+      "action": "extend",
+      "contract": "native-queue-events",
+      "checkpoint": "Capture the prompt actually sent from the displayed Cube stack. Compare the client ID and service metadata carried through the installed transport.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Probe ComfyUI readiness from the native editor companion",
+      "action": "reuse",
+      "contract": "editor-readiness",
+      "checkpoint": "The native GIMP companion itself admits the running Comfy endpoint, after the HTTP and JSON fields are checked.",
+      "assertion_line": 146,
+      "batch": "Editor transport and desktop shell"
+    },
+    {
+      "interface": "Read Comfy graph groups",
+      "action": "history",
+      "contract": "native-group-bounds-metadata",
+      "checkpoint": "Keep alternate group collections and validation order in fixtures. The installed bounds assertion covers a real native group.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read Comfy's live node class and display registries",
+      "action": "extend",
+      "contract": "native-node-definition-readers",
+      "checkpoint": "Check the visible display label and class lookup for an actual registered node, including the ordinary class after Cube registration.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Read Comfy's native command and queue stores",
+      "action": "history",
+      "contract": "native-job-actions",
+      "checkpoint": "Keep replacement reactive stores and subscriptions in fixtures. Use the native job actions for the installed command/queue outcome.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Read Vue component ancestry when Comfy exposes it",
+      "action": "history",
+      "contract": "native-components",
+      "checkpoint": "Keep the development-only ancestry chain and cyclic-parent stop in fixtures.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read Vue's native render tree from the selected Comfy mount",
+      "action": "extend",
+      "contract": "native-disclosure-inspection",
+      "checkpoint": "Remove or replace the card footer while advanced visibility is active. Verify the underlying advanced-state owner still determines the visible fields.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read and assign native graph-local node IDs",
+      "action": "history",
+      "contract": "native-graph-node-lookup",
+      "checkpoint": "Keep raw numeric versus string identity and card-key coercion in fixtures. Use current graph lookup in the installed scenario.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read and rebind the subgraph attached to a native node",
+      "action": "history",
+      "contract": "native-cube-recognition",
+      "checkpoint": "Keep the graph replacement during native subgraph validation in the historical fixture.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read and temporarily suppress live Comfy node preview images",
+      "action": "extend",
+      "contract": "native-file-view",
+      "checkpoint": "Suppress a real node preview, replace its image during reveal and release it. Verify the current image returns and the retired one stays retired.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read and update native group bounds in place",
+      "action": "reuse",
+      "contract": "native-group-bounds-metadata",
+      "checkpoint": "The installed scenario records whether the existing native bounds buffer is retained while its coordinates change.",
+      "assertion_line": 282,
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read live Comfy graph nodes with the caller's historical collection policy",
+      "action": "reuse",
+      "contract": "native-graph-node-lookup",
+      "checkpoint": "The installed graph lookup checks loaded identity, numeric lookup and missing-node behavior. Keep historical collection precedence in fixtures.",
+      "assertion_line": 1249,
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read live native subgraph registries",
+      "action": "history",
+      "contract": "authoring-replay",
+      "checkpoint": "Keep public-versus-backing-registry precedence in fixtures. Authoring replay covers native definitions crossing save and restore.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read native image metadata privacy policy",
+      "action": "new",
+      "contract": "queue-and-output",
+      "checkpoint": "Run the installed file writer with Comfy metadata enabled and disabled. Inspect the actual file metadata in each configuration.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Read native media directories",
+      "action": "extend",
+      "contract": "native-image-inputs",
+      "checkpoint": "Check which configured input, output and temporary directories back the emitted files. Share host setup with the preview batch check.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Read the current native binding for a SugarCubes shortcut",
+      "action": "extend",
+      "contract": "native-settings-dialog",
+      "checkpoint": "Change a binding in Comfy, open SugarCubes settings and verify the displayed shortcut updates after a second native rebind.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Read the exact identity of a native widget",
+      "action": "history",
+      "contract": "native-widget-dimension-edit",
+      "checkpoint": "Keep duplicate-name first-widget selection and late name reads in fixtures. The installed scenario exercises the chosen field.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read the graph displayed by the native editor canvas",
+      "action": "reuse",
+      "contract": "native-editor-roundtrip",
+      "checkpoint": "Entering the Cube and using Back restores the identity and breadcrumb of the root native workflow.",
+      "assertion_line": 64,
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read the most recent recoverable Comfy draft across workspaces",
+      "action": "new",
+      "contract": "native-workflow-view-history",
+      "checkpoint": "Create two recoverable drafts for one workflow in different native workspaces. Verify startup selects the latest recoverable draft before Comfy rewrites its timestamp.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Read the mounted Comfy Vue application",
+      "action": "history",
+      "contract": "native-components",
+      "checkpoint": "Keep distinction between application context and native VNode discovery in fixtures.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read the optional execution context for Cube output events",
+      "action": "extend",
+      "contract": "queue-and-output",
+      "checkpoint": "Correlate the actual saved output event with its queued prompt ID and node ID. Preserve the no-execution-context form in fixtures.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Read the stored native run progress bar choice",
+      "action": "extend",
+      "contract": "queue-native-progress-preview",
+      "checkpoint": "Exercise an unset progress-bar choice and an explicit choice across reload. Verify the resulting native run strip state.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Read, project and restore live native node widget lists",
+      "action": "extend",
+      "contract": "native-widget-presentation-lifecycle",
+      "checkpoint": "Replace the live widget list while a projected field is mounted, edit it and release it. Verify the replacement retains its own value and list identity.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Read, register and persist settings in Comfy's native dialog",
+      "action": "reuse",
+      "contract": "plain-settings-accent",
+      "checkpoint": "Read back the persisted setting and rendered swatch after a real page reload. Keep deprecated preferences and changing method receivers in fixtures.",
+      "assertion_line": 126,
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Resolve a native job row for adopting its exact seeds",
+      "action": "extend",
+      "contract": "saved-run-prompt-text",
+      "checkpoint": "Adopt seeds from a finished native job row, with a seed beyond JavaScript safe-integer range. Verify every digit in the saved workflow.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Resolve an annotated input filename through the native folder registry",
+      "action": "extend",
+      "contract": "native-input-image-upload",
+      "checkpoint": "Resolve a returned annotated filename through its named Comfy directory and compare the actual file bytes.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Resolve and assign native link endpoint IDs",
+      "action": "reuse",
+      "contract": "native-socket-links",
+      "checkpoint": "The installed scenario recovers input/output link endpoints and distinguishes whole-Cube movement. Keep historical tuple and alias variants in fixtures.",
+      "assertion_line": 131,
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Resolve and enumerate native graph links",
+      "action": "history",
+      "contract": "native-socket-links",
+      "checkpoint": "Keep map, array, record-key and native-method lookup precedence in fixtures.",
+      "batch": "Graph restore and draft recovery"
+    },
+    {
+      "interface": "Resolve mounted Comfy Vue components and their rendered elements",
+      "action": "history",
+      "contract": "installed-widget-components",
+      "checkpoint": "Keep native VNode fallback when the mounted subtree is absent. Use the real component registry for the installed normal form.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Resolve native workflow types and registered node classes",
+      "action": "extend",
+      "contract": "native-cube-recognition",
+      "checkpoint": "Render an actual registered node with a renamed class and a blank icon override. Check the displayed icon in each state.",
+      "batch": "Projected fields, picker and renderer"
+    },
+    {
+      "interface": "Resolve the installed Comfy server and its active singleton",
+      "action": "history",
+      "contract": "native-server-listening-hook",
+      "checkpoint": "Keep server module, singleton-instance and absent-server forms in fixtures. Use actual startup/listening for the installed case.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Resolve the private system-user directory for model credentials",
+      "action": "new",
+      "contract": "native-project-storage",
+      "checkpoint": "Resolve a synthetic store through Comfy's real system-user directory. Verify the resulting location under its credentials directory and the normal user-file listing with a harmless marker.",
+      "batch": "Backend startup, storage and registration"
+    },
+    {
+      "interface": "Resolve the server queue for observers and execution",
+      "action": "history",
+      "contract": "native-queue-observers",
+      "checkpoint": "Keep server singleton replacement in the observer fixture. The installed queue test exercises dispatch on the current server.",
+      "batch": "Queue and artifact fidelity"
+    },
+    {
+      "interface": "Retire native tooltip overlays when the originating row disappears",
+      "action": "extend",
+      "contract": "mounted-tooltip-relabel",
+      "checkpoint": "Replace the originating row while its tooltip is visible. Verify the retired tooltip disappears and the new row can open exactly one tooltip.",
+      "batch": "Frame, menus and native settings"
+    },
+    {
+      "interface": "Round-trip the preview-method preference from the generation settings",
+      "action": "extend",
+      "contract": "native-settings-dialog",
+      "checkpoint": "Choose a nondefault preview method, disable and re-enable previews, reopen settings and inspect the method on the next queued prompt.",
+      "batch": "Frame, menus and native settings"
+    }
+  ],
+  "provider_families": [
+    {
+      "family": "Native request transport",
+      "keys": [
+        "api.fetchApi",
+        "/prompt",
+        "/system_stats"
+      ],
+      "contracts": [
+        "installed-client-output-policy-and-methods",
+        "editor-readiness",
+        "native-queue-events"
+      ],
+      "decision": "An installed POST previews a path without saving it. Readiness separately checks the real system and devices JSON. Each endpoint still owns its payload and error behavior."
+    },
+    {
+      "family": "Execution and connection events",
+      "keys": [
+        "api event execution_error",
+        "api event execution_interrupted",
+        "api event execution_start",
+        "api event execution_success",
+        "api event reconnected",
+        "api event status"
+      ],
+      "contracts": [
+        "native-queue-events",
+        "queue-native-progress-preview",
+        "pending-job-cancellation"
+      ],
+      "decision": "Start and success have an installed sequence. Exercise a running job that errors, one interrupted after start, and reconnect while a terminal event is missed. Observe the SugarCubes job ID, terminal state, reconciliation and duplicate delivery independently."
+    },
+    {
+      "family": "Current graph and canvas",
+      "keys": [
+        "app.graph",
+        "app.canvas",
+        "canvas.graph",
+        "graph.id",
+        "graph.nodes"
+      ],
+      "contracts": [
+        "native-graph-node-lookup",
+        "native-document-graph-scope",
+        "native-editor-roundtrip"
+      ],
+      "decision": "Root and nested lookup and return navigation have assertions. Trace local graph-reader aliases once and compare their fallback policy with the current graph owner."
+    },
+    {
+      "family": "Saving and reloading a native graph",
+      "keys": [
+        "graph.serialize",
+        "graph.configure",
+        "app.graphToPrompt"
+      ],
+      "contracts": [
+        "frame-native-save-as",
+        "shared-graph-extras",
+        "native-workflow-view-history"
+      ],
+      "decision": "Linked graph and graph extras have persisted-data checks. Add association-release/rebind/resume checkpoints around native graph restore and test recovery from multiple draft indexes."
+    },
+    {
+      "family": "Native registration and node construction",
+      "keys": [
+        "app.extensions",
+        "LiteGraph.createNode",
+        "litegraph.LGraphNode",
+        "sugarcubes/comfy/node_schema.py"
+      ],
+      "contracts": [
+        "page-load-observer",
+        "native-picker-node-creation",
+        "native-node-definition-readers"
+      ],
+      "decision": "Extension setup and native definition export have checks. Compare Cube and ordinary picker definitions through native registration, replacement and Vue ordering."
+    },
+    {
+      "family": "Selection and drawing",
+      "keys": [
+        "canvas.selected_nodes",
+        "canvas.bgcanvas",
+        "canvas.linkRenderer",
+        "litegraph.LGraphCanvas"
+      ],
+      "contracts": [
+        "canvas-selection-actions",
+        "native-proximity-socket-coordinates",
+        "native-viewport-drop-origin"
+      ],
+      "decision": "Selection and socket coordinates have distinct assertions. Isolate overlapping desktop card occlusion under a changed native opacity setting."
+    },
+    {
+      "family": "Graph group titles and bounds",
+      "keys": [
+        "group.flags",
+        "group.font_size",
+        "litegraph.GROUP_FONT",
+        "litegraph.LGraphGroup",
+        "graph.groups"
+      ],
+      "contracts": [
+        "native-group-title",
+        "native-group-bounds-metadata"
+      ],
+      "decision": "Reuse native group coordinate, buffer identity and title cases. Keep legacy metadata and shape fixtures."
+    },
+    {
+      "family": "Node presentation and hit testing",
+      "keys": [
+        "node.title",
+        "node.collapse",
+        "node.collapsible",
+        "node.getWidgetOnPos",
+        "litegraph.NODE_SLOT_HEIGHT",
+        "widget.y"
+      ],
+      "contracts": [
+        "native-collapsed-layout",
+        "native-card-widget-pointer-coordinates",
+        "cube-header-and-native-tooltip"
+      ],
+      "decision": "Reuse collapse, title and actual field hit-target checks. A result from one renderer leaves the other renderer separately accountable."
+    },
+    {
+      "family": "Widget identity, editing and disposal",
+      "keys": [
+        "widget.label",
+        "widget.type",
+        "widget.value",
+        "node.addCustomWidget"
+      ],
+      "contracts": [
+        "native-widget-presentation-lifecycle",
+        "projected-cube-edit",
+        "widget-current-text-and-dimension-options"
+      ],
+      "decision": "Field editing and saved values have direct scenarios. Add an active-node widget-list replacement and choice refresh while the mounted field has focus."
+    },
+    {
+      "family": "Graph links",
+      "keys": [
+        "link.id",
+        "link.type",
+        "graph.links"
+      ],
+      "contracts": [
+        "native-socket-links",
+        "persisted-cube-boundary-links",
+        "native-socket-type-projection"
+      ],
+      "decision": "Use the saved endpoint and projected type assertions. Keep historical tuple, Map and record forms in fixtures."
+    },
+    {
+      "family": "Native filesystem and discovery",
+      "keys": [
+        "sugarcubes/comfy/media_directories.py",
+        "sugarcubes/model_library/infrastructure/comfy_roots.py",
+        "sugarcubes_model_roots/host_registry.py"
+      ],
+      "contracts": [
+        "model-root-startup",
+        "native-image-inputs",
+        "native-file-view"
+      ],
+      "decision": "Use the startup sentinel and real image decoding. Add colliding model basenames across roots and explicit directory annotation to distinguish native fallback paths."
+    },
+    {
+      "family": "Native queue methods",
+      "keys": [
+        "sugarcubes/comfy/queue_methods.py"
+      ],
+      "contracts": [
+        "native-queue-observers",
+        "native-waiting-queue-order",
+        "pending-job-cancellation"
+      ],
+      "decision": "Use real queue ordering and cancellation plus the existing observer/call-form fixtures. Pending cancellation and running interruption are different checkpoints."
+    },
+    {
+      "family": "Native graph transactions and structural commands",
+      "keys": [
+        "graph.convertToSubgraph",
+        "graph.unpackSubgraph",
+        "graph.onAfterChange",
+        "canvas.emitAfterChange",
+        "canvas.emitBeforeChange",
+        "canvas.onAfterChange"
+      ],
+      "contracts": [
+        "native-graph-history-edits",
+        "native-graph-topology-observation",
+        "native-cube-toolbox-visibility"
+      ],
+      "decision": "Compare before/after transaction ordering with the installed graph history check. Review convert and unpack against the current selection and callback chaining on replacement."
+    },
+    {
+      "family": "Native canvas draw and input hooks",
+      "keys": [
+        "canvas.processMouseDown",
+        "canvas.processMouseUp",
+        "canvas.onDrawBackground",
+        "canvas.onDrawForeground",
+        "canvas.onNodeMoved",
+        "canvas.renderLink",
+        "canvas.connections_width",
+        "canvas.linkMarkerShape",
+        "canvas.default_link_color"
+      ],
+      "contracts": [
+        "native-prototypes",
+        "native-proximity-socket-coordinates",
+        "native-card-widget-pointer-coordinates"
+      ],
+      "decision": "Check composition on one native instance. Verify wrapped handlers forward once with the right receiver, the current graph is repainted, and detaching restores the original callback and link style. Coordinate checks alone cannot prove hook restoration."
+    },
+    {
+      "family": "Native settings categories",
+      "keys": [
+        "native setting category"
+      ],
+      "contracts": [
+        "native-settings-dialog",
+        "plain-settings-accent"
+      ],
+      "decision": "Check grouping and rebind of native settings separately from the persisted SugarCubes preference."
+    },
+    {
+      "family": "Native saving policy and prompt interception",
+      "keys": [
+        "comfy.cli_args.args",
+        "PromptServer.add_on_prompt_handler"
+      ],
+      "contracts": [
+        "queue-and-output",
+        "native-python-call-forms"
+      ],
+      "decision": "Metadata policy affects saved bytes. A callable prompt hook alone cannot prove the privacy setting was honored."
+    },
+    {
+      "family": "Registered mask loader execution",
+      "keys": [
+        "native mask execution result"
+      ],
+      "contracts": [
+        "native-image-inputs",
+        "native-mask-upload-delegation"
+      ],
+      "decision": "Installed image checks exercise the default loader. Preserve rejection of expanding nodes and support for the node result envelope in the fixtures."
+    }
+  ],
+  "registration_and_optional_features": [
+    {
+      "outcome": "Workflow restore",
+      "entries": [
+        "SugarCubes.UI.beforeConfigureGraph",
+        "SugarCubes.UI.loadedGraphNode",
+        "SugarCubes.UI.afterConfigureGraph"
+      ],
+      "contract": "native-input-association-connection-observer",
+      "checkpoint": "Change workflows while an old input notification is queued. Assert the old event is ignored, the restored node binds once and new edits resume after configuration.",
+      "action": "extend"
+    },
+    {
+      "outcome": "Picker definitions",
+      "entries": [
+        "SugarCubes.UI.addCustomNodeDefs",
+        "SugarCubes.UI.beforeRegisterVueAppNodeDefs",
+        "SugarCubes.UI.registerCustomNodes"
+      ],
+      "contract": "native-picker-node-creation",
+      "checkpoint": "Reuse the installed detached-Cube and ordinary-node creation assertion. Check ordering after native Vue registration for the definitions contributed by the plugin.",
+      "action": "extend"
+    },
+    {
+      "outcome": "Native choice refresh",
+      "entries": [
+        "SugarCubes.UI.refreshComboInNodes"
+      ],
+      "contract": "native-picker-registry-refresh",
+      "checkpoint": "Trigger Comfy’s native choice refresh while a projected field is mounted. Verify the available choices change and the current value survives. A Cube catalog refresh uses a different trigger.",
+      "action": "extend"
+    },
+    {
+      "outcome": "Read-only Cube context menu",
+      "entries": [
+        "SugarCubes.UI.getNodeMenuItems"
+      ],
+      "contract": "host-authoring-menu",
+      "checkpoint": "Open the actual native node menu on a read-only Cube. Verify library actions remain available and definition saving is suppressed.",
+      "action": "extend"
+    },
+    {
+      "outcome": "Optional Manager command",
+      "entries": [
+        "Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu"
+      ],
+      "contract": "native-command-bindings",
+      "checkpoint": "Qualify the frame menu against a host with the Manager command installed. Verify it opens the matching panel. Record capability unavailable when the optional provider is absent.",
+      "action": "conditional"
+    },
+    {
+      "outcome": "Editor-declared system accent",
+      "entries": [
+        "SugarCubes.Appearance.AccentSource"
+      ],
+      "contract": "editor-presentation",
+      "checkpoint": "Exercise only the Comfy-side response to an editor-declared accent capability if prioritizing embedded presentation. Reading the operating-system accent in the peer belongs to the editor.",
+      "action": "conditional"
+    }
+  ]
+}
