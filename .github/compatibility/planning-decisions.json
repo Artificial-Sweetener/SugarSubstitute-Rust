@@ -2925,6 +2925,1149 @@
         }
       },
       "gap": "Overflow an installed sidebar panel, verify its native bar is hidden and check the replacement scroll interaction."
+    },
+    {
+      "outcome": "Suppress the native title only while drawing a managed group and restore it even after a failed draw",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LGraphGroup prototype",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": {
+          "host member": [
+            "liteGraph?.LGraphGroup"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-group-title",
+          "assertion": "expect.soft(observed.during)"
+        },
+        {
+          "contract": "native-group-title",
+          "assertion": "expect.soft(observed.labels.filter"
+        }
+      ]
+    },
+    {
+      "outcome": "Round-trip managed group metadata through native group serialization and configuration",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LGraphGroup.prototype.serialize and configure",
+      "consumers": {
+        "frontend/comfyui/ui/graph/GroupMetadata.ts": {
+          "host member": [
+            "liteGraph?.LGraphGroup"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "managed-group-roundtrip",
+          "assertion": "expect.soft(observed.serialized)"
+        },
+        {
+          "contract": "managed-group-roundtrip",
+          "assertion": "expect.soft(observed.assigned)"
+        }
+      ]
+    },
+    {
+      "outcome": "Recognize a change to native group styling or flags as an authored edit",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph LGraphGroup color, background, font size and flags",
+      "consumers": {
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts": {
+          "host member": [
+            "group.color",
+            "group.bgcolor",
+            "group.font_size",
+            "group.flags"
+          ],
+          "typed host member": [
+            "ComfyGroup.color",
+            "ComfyGroup.bgcolor"
+          ]
+        }
+      },
+      "gap": "Change each saved group style property and verify that reverting it restores the original dirty snapshot."
+    },
+    {
+      "outcome": "Keep managed title ink consistent with the group's own color and fallback background",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph LGraphGroup.color and bgcolor",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": {
+          "host member": [
+            "group.color",
+            "group?.color",
+            "group.bgcolor",
+            "group?.bgcolor"
+          ],
+          "typed host member": [
+            "ComfyGroup.color",
+            "ComfyGroup.bgcolor"
+          ]
+        }
+      },
+      "gap": "Render a managed title with a color, with only a background and with neither, and compare its actual draw color."
+    },
+    {
+      "outcome": "Use the installed group title font family",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.GROUP_FONT",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": {
+          "host member": [
+            "liteGraph.GROUP_FONT",
+            "liteGraph?.GROUP_FONT"
+          ]
+        }
+      },
+      "gap": "Read the font used to draw a managed group and compare it with the installed group font."
+    },
+    {
+      "outcome": "Align the managed title to the installed group padding",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LGraphGroup.padding",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": {
+          "host member": [
+            "liteGraph?.LGraphGroup",
+            "liteGraph?.LGraphGroup?.padding"
+          ]
+        }
+      },
+      "gap": "Measure the managed title offset and compare it with native group padding."
+    },
+    {
+      "outcome": "Match managed group chrome metrics to the group's native title size",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph LGraphGroup.font_size",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/CubeChromePainter.ts": {
+          "host member": [
+            "group?.font_size"
+          ]
+        },
+        "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": {
+          "host member": [
+            "group?.font_size"
+          ]
+        }
+      },
+      "gap": "Measure badge placement and title draw size after changing the native group font size."
+    },
+    {
+      "outcome": "Track the native selected or resizing group handle during resize",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.selected_group, resizingGroup and selected_group_resizing",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts": {
+          "host member": [
+            "canvas?.selected_group",
+            "canvas?.resizingGroup",
+            "canvas?.selected_group_resizing",
+            "canvas.selected_group_resizing"
+          ]
+        }
+      },
+      "gap": "Resize a managed group and a neighboring ordinary group and check which group receives the bounds update."
+    },
+    {
+      "outcome": "Draw candidate wires without native link markers",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LinkMarkerShape.None",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
+          "host member": [
+            "liteGraph?.LinkMarkerShape",
+            "liteGraph?.LinkMarkerShape?.None"
+          ]
+        }
+      },
+      "gap": "Observe the marker shape during render and the original canvas setting after drawing a candidate wire."
+    },
+    {
+      "outcome": "Draw proximity wires with outward-facing input and output tangents",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LinkDirection.LEFT and RIGHT",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
+          "host member": [
+            "liteGraph?.LinkDirection",
+            "liteGraph?.LinkDirection?.LEFT",
+            "liteGraph?.LinkDirection?.RIGHT"
+          ]
+        }
+      },
+      "gap": "Compare both endpoint directions passed to the installed wire renderer."
+    },
+    {
+      "outcome": "Use the installed link color for a proximity preview, including event wire fallback",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.getLinkColor and LiteGraph.EVENT and EVENT_LINK_COLOR",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
+          "host member": [
+            "canvas.getLinkColor",
+            "liteGraph.EVENT",
+            "liteGraph?.EVENT",
+            "liteGraph.EVENT_LINK_COLOR"
+          ]
+        }
+      },
+      "gap": "Observe a typed wire and event wire in the rendered preview, with and without a canvas color callback."
+    },
+    {
+      "outcome": "Invalidate output discovery when a native graph's exposed outputs change identity or order",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph graph.outputs",
+      "consumers": {
+        "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts": {
+          "host member": [
+            "graph.outputs",
+            "this.graph.outputs"
+          ]
+        }
+      },
+      "gap": "Reorder native exposed outputs without changing node membership and verify the refreshed source order."
+    },
+    {
+      "outcome": "Serialize a wrapped native subgraph with its current or historical graph serializer",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph wrapped subgraph.graph.asSerialisable and serialize",
+      "consumers": {
+        "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": {
+          "host member": [
+            "rawEntry.graph.asSerialisable",
+            "rawEntry.graph.serialize"
+          ]
+        }
+      },
+      "gap": "Save equivalent nested definitions through each wrapped serializer and compare the saved payload and receiver."
+    },
+    {
+      "outcome": "Exclude native transient widgets from the portable workflow snapshot",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy widget.serialize and options.serialize",
+      "consumers": {
+        "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": {
+          "host member": [
+            "widget.serialize"
+          ],
+          "typed host member": [
+            "ComfyWidget.serialize"
+          ]
+        }
+      },
+      "gap": "Save a widget explicitly marked nonserializing and compare the neighboring portable widget values."
+    },
+    {
+      "outcome": "Restore the original native title drawing callbacks after rendering a projected card",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph node.drawTitleBox and onDrawTitleBox",
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": {
+          "dynamic member": [
+            "drawTitleBox",
+            "onDrawTitleBox"
+          ]
+        }
+      },
+      "gap": "Draw an installed projected card with a custom title glyph and inspect the callback descriptors after rendering or a thrown draw."
+    },
+    {
+      "outcome": "Restore the native subgraph button suppression flag after drawing",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph node.skip_subgraph_button",
+      "consumers": {
+        "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": {
+          "dynamic member": [
+            "skip_subgraph_button"
+          ]
+        }
+      },
+      "gap": "Verify the subgraph button remains available on an ordinary native card after a projected card drew."
+    },
+    {
+      "outcome": "Feed only locally presented native widget controls to the Vue card",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy Vue nodeData.widgets",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
+          "host member": [
+            "nodeData.widgets"
+          ]
+        }
+      },
+      "gap": "Compare the exact native field names on the Cube face with the promoted overrides and verify an unconsumed field remains editable."
+    },
+    {
+      "outcome": "Preserve native Vue card flags while presenting the Cube collapse state",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy Vue nodeData.flags",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
+          "host member": [
+            "nodeData.flags"
+          ]
+        }
+      },
+      "gap": "Inspect the projected card's collapse state and retained unrelated native flags in expanded and collapsed modes."
+    },
+    {
+      "outcome": "Temporarily position native widgets above the slots and restore their original layout flags",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph LGraphNode.widgets_up and widgets_start_y",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
+          "host member": [
+            "node[key]"
+          ],
+          "dynamic member": [
+            "widgets_up",
+            "widgets_start_y"
+          ]
+        }
+      },
+      "gap": "Compare widget starting coordinates on the face, then native values and ownership after drawing an ordinary card."
+    },
+    {
+      "outcome": "Show a durable widget tooltip as its label while drawing and restore its original label",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph widget.label and options.tooltip",
+      "consumers": {
+        "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
+          "host member": [
+            "widget.label"
+          ],
+          "dynamic member": [
+            "label"
+          ]
+        }
+      },
+      "gap": "Draw widgets with an existing custom label and with only a tooltip, then inspect label text and property ownership after drawing."
+    },
+    {
+      "outcome": "Keep the Cube overlay installed on the active native canvas drawing prototype",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LGraphCanvas.prototype",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
+          "host member": [
+            "liteGraph?.LGraphCanvas",
+            "liteGraph?.LGraphCanvas?.prototype"
+          ]
+        }
+      },
+      "gap": "Trigger normal native background and foreground painting and verify each overlay draw hook attaches once and cleanly releases."
+    },
+    {
+      "outcome": "Reset proximity overlays before cleaning Comfy's workflow",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.clean",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
+          "host member": [
+            "appRef?.clean",
+            "appRef.clean"
+          ]
+        }
+      },
+      "gap": "Clean the installed app with a proximity candidate visible and verify the overlay resets before the previous clean callback."
+    },
+    {
+      "outcome": "Refresh the affected Cube overlay when native collapse changes",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.LGraphNode.prototype.collapse",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
+          "host member": [
+            "liteGraph?.LGraphNode",
+            "liteGraph?.LGraphNode?.prototype"
+          ]
+        }
+      },
+      "gap": "Toggle native collapse on a managed node and inspect the resulting overlay update."
+    },
+    {
+      "outcome": "Install graph callbacks against the active canvas and preserve native callbacks",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.canvas and LGraph lifecycle callbacks",
+      "consumers": {
+        "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
+          "host member": [
+            "appRef?.canvas",
+            "graph[key]"
+          ]
+        }
+      },
+      "gap": "Exercise the registered graph callbacks and verify original callback forwarding, including after a canvas replacement."
+    },
+    {
+      "outcome": "Use the installed graph for Cube definition creation, registration and validation",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.graph, LGraph.createSubgraph and subgraphs registry",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "app.graph",
+            "graph.createSubgraph"
+          ]
+        },
+        "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": {
+          "host member": [
+            "graph.subgraphs"
+          ]
+        }
+      },
+      "gap": "Create a Cube from the active graph and compare its native registered definition and root ownership."
+    },
+    {
+      "outcome": "Acquire the native canvas for Cube navigation and rendering",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.canvas",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "app.canvas"
+          ]
+        }
+      },
+      "gap": "Replace the application canvas before Cube runtime setup and verify the new canvas receives its presentation."
+    },
+    {
+      "outcome": "Select native nodes and refresh selection when leaving Cube editing",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.processSelect and updateSelectedItems",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "canvas.processSelect",
+            "canvas.updateSelectedItems"
+          ]
+        }
+      },
+      "gap": "Select a node, enter and leave a Cube and compare the restored native selection and its toolbar feedback."
+    },
+    {
+      "outcome": "Offset Cube surfaces by the installed node title height",
+      "provider_status": "Comfy interface",
+      "supplier": "LiteGraph.NODE_TITLE_HEIGHT",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "liteGraph.NODE_TITLE_HEIGHT"
+          ]
+        }
+      },
+      "gap": "Measure the Cube runtime surface origin relative to an installed node title."
+    },
+    {
+      "outcome": "Route file drops to the Cube hovered by the current drag",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.dragOverNode",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "app.dragOverNode"
+          ]
+        }
+      },
+      "gap": "Drag between two projected Cubes and verify the native target changes and clears when leaving."
+    },
+    {
+      "outcome": "Build preview URLs using the installed format and cache parameters",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.getPreviewFormatParam and getRandParam",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+          "host member": [
+            "app.getPreviewFormatParam",
+            "app.getRandParam"
+          ]
+        }
+      },
+      "gap": "Load an output preview and compare the actual view request's file identity, format and cache query."
+    },
+    {
+      "outcome": "Admit the installed legacy renderer only when its drawing, widget input and pointer APIs are available",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.drawNode, processWidgetClick and graph_mouse",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": {
+          "host member": [
+            "canvas.drawNode",
+            "canvas.processWidgetClick",
+            "canvas.graph_mouse"
+          ]
+        }
+      },
+      "gap": "Start the runtime with the legacy renderer and exercise widget input at a measured canvas point."
+    },
+    {
+      "outcome": "Access the native API to interrupt execution and delete pending submissions",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.api",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": {
+          "host member": [
+            "app.api"
+          ]
+        }
+      },
+      "gap": "Cancel a running and queued generation from the Substitute controls and verify the actual pending and running job state."
+    },
+    {
+      "outcome": "Derive Generate availability from the native action bar's primary Run button",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyActionbar queue button group and its first button",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": {
+          "DOM lookup": [
+            "'.queue-button-group'",
+            "'button'"
+          ],
+          "DOM probe": [
+            ".queue-button-group",
+            "button"
+          ]
+        }
+      },
+      "gap": "Compare Generate enabled state and the native Run button state as the native command becomes available."
+    },
+    {
+      "outcome": "Hide and release the original native batch control while the custom strip owns it",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyActionbar batch-count element",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": {
+          "DOM lookup": [
+            "'.batch-count'"
+          ],
+          "DOM probe": [
+            ".batch-count"
+          ]
+        }
+      },
+      "gap": "Inspect the native batch control's presentation while the strip is active and after release."
+    },
+    {
+      "outcome": "Animate the native job history panel itself when docking and closing the queue",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy job-history-sidebar within its .side-bar-panel",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
+          "scoped native DOM probe": [
+            "[data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
+          ]
+        }
+      },
+      "gap": "Open and close the docked queue and inspect the side panel's motion and final visibility."
+    },
+    {
+      "outcome": "Keep the queue hide button inside native toolbar actions after a panel remount",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy job history toolbar .p-toolbar-start and right-aligned actions",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
+          "scoped native DOM probe": [
+            "[data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start > .ml-auto\")",
+            "[data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start\")"
+          ],
+          "DOM lookup": [
+            "'.p-toolbar-start > .ml-auto'",
+            "'.p-toolbar-start'"
+          ],
+          "DOM probe": [
+            ".p-toolbar-start > .ml-auto",
+            ".p-toolbar-start"
+          ],
+          "host selector or token": [
+            ".p-toolbar-start"
+          ]
+        }
+      },
+      "gap": "Remount the actual docked panel and check the hide button's parent and close behavior."
+    },
+    {
+      "outcome": "Hide only the enclosing native menu rows for the active Cube selection and restore them after removal",
+      "provider_status": "Comfy interface",
+      "supplier": "PrimeVue menu-item icons and nearest li",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": {
+          "DOM lookup": [
+            "selector"
+          ]
+        },
+        "frontend/comfyui/ui/core/ComfyMenuParts.ts": {
+          "DOM lookup": [
+            "'li'"
+          ],
+          "DOM probe": [
+            "li"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "historical-cube-menu-visibility",
+          "assertion": "expect .soft(selected,"
+        },
+        {
+          "contract": "historical-cube-menu-visibility",
+          "assertion": "expect( cleared,"
+        }
+      ]
+    },
+    {
+      "outcome": "Transfer only the mounted graph Properties buttons and restore their original state",
+      "provider_status": "Comfy interface",
+      "supplier": "Native graph Properties panel and action bar button elements",
+      "consumers": {
+        "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": {
+          "DOM lookup": [
+            "'button'"
+          ],
+          "DOM probe": [
+            "button"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-properties-button",
+          "assertion": "expect(initial.some"
+        },
+        {
+          "contract": "native-properties-button",
+          "assertion": "expect(await capture('restored'))"
+        }
+      ]
+    },
+    {
+      "outcome": "Retain and restore the original queue toggle as the frame's queue button",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy action bar button[data-testid=queue-overlay-toggle]",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": {
+          "DOM lookup": [
+            "`button${COMFY_QUEUE_TOGGLE}`"
+          ],
+          "DOM probe": [
+            "button[data-testid=\"queue-overlay-toggle\"]"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-queue-trigger",
+          "assertion": "expect .soft(mounted)"
+        },
+        {
+          "contract": "native-queue-trigger",
+          "assertion": "expect(released,"
+        }
+      ]
+    },
+    {
+      "outcome": "Locate the translated native sidebar tab button and activate its registered service",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy sidebar tab class suffix and translated title",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": {
+          "DOM lookup": [
+            "'[class*=\"-tab-button\"]'"
+          ],
+          "DOM probe": [
+            "[class*=\"-tab-button\"]"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-sidebar-menu",
+          "assertion": "expect(shownName,"
+        },
+        {
+          "contract": "native-sidebar-menu",
+          "assertion": "expect .poll(active, { message: 'Choosing the translated entry"
+        }
+      ]
+    },
+    {
+      "outcome": "Refresh Comfy's Cube node type registration without removing ordinary node types",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.registerNodeDef and publishNodeDefs",
+      "consumers": {
+        "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": {
+          "host adapter member": [
+            "app.registerNodeDef",
+            "app.publishNodeDefs"
+          ]
+        }
+      },
+      "checkpoints": [
+        {
+          "contract": "native-picker-registry-refresh",
+          "assertion": "expect .poll(registry, { message: 'Refreshing the original catalog"
+        }
+      ]
+    },
+    {
+      "outcome": "Match the native toolbar button presentation when inserting the Cube visibility control",
+      "provider_status": "Comfy interface",
+      "supplier": "Native selection toolbox anchor or its child button",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts": {
+          "DOM lookup": [
+            "'button'"
+          ],
+          "DOM probe": [
+            "button"
+          ]
+        }
+      },
+      "gap": "Compare the Cube visibility control's computed style and position to the neighboring mounted toolbox button."
+    },
+    {
+      "outcome": "Find the native version menu anchor beside the color picker",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy selection toolbox color-picker-button and its trailing icon",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": {
+          "DOM lookup": [
+            "'[data-testid=\"color-picker-button\"] > div > i:last-child'"
+          ],
+          "DOM probe": [
+            "[data-testid=\"color-picker-button\"] > div > i:last-child"
+          ],
+          "host selector or token": [
+            "[data-testid=\"color-picker-button\"]"
+          ]
+        }
+      },
+      "gap": "Select a versioned Cube and open its version choices from the intended mounted button."
+    },
+    {
+      "outcome": "Relabel the correct native workflow save and clear menu rows while editing a Cube root",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy WorkflowActionsList uses Reka's open menu, menuitem, icon and text span",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts": {
+          "DOM lookup": [
+            "'[role=\"menu\"][data-reka-menu-content][data-state=\"open\"]'",
+            "'[role=\"menuitem\"]'",
+            "iconSelector",
+            "'span.flex-1'"
+          ],
+          "DOM probe": [
+            "[role=\"menu\"][data-reka-menu-content][data-state=\"open\"]",
+            "[role=\"menuitem\"]",
+            "span.flex-1"
+          ]
+        }
+      },
+      "gap": "Open the installed workflow actions menu in root and nested contexts and compare the original labels, icons and command targets."
+    },
+    {
+      "outcome": "Show Cube product identity through the host node display type and restore the descriptor on release",
+      "provider_status": "Comfy interface",
+      "supplier": "Native node displayType descriptor",
+      "consumers": {
+        "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": {
+          "dynamic member": [
+            "displayType"
+          ]
+        }
+      },
+      "gap": "Inspect the displayed type on a Cube and an ordinary node before and after releasing the Cube presenter."
+    },
+    {
+      "outcome": "Use the mounted global Vue toast service when the primary host toast service is absent",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy window.comfyAPI.vueApp.config.globalProperties.$toast",
+      "consumers": {
+        "frontend/comfyui/ui/core/ComfyAdapter.ts": {
+          "host member": [
+            "this.windowRef?.comfyAPI?.vueApp"
+          ]
+        }
+      },
+      "gap": "Issue a toast through the fallback and verify the native notification mounts once."
+    },
+    {
+      "outcome": "Resolve the current mounted command or queue store after Pinia replacement",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy's Vue app.config.globalProperties and Pinia store registry",
+      "consumers": {
+        "frontend/comfyui/ui/core/ComfyPiniaStores.ts": {
+          "host member": [
+            "app.config"
+          ]
+        }
+      },
+      "gap": "Replace the mounted command or queue store and verify a subsequent lookup uses the replacement."
+    },
+    {
+      "outcome": "Reach the installed settings registry through the current Comfy UI",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.ui.settings",
+      "consumers": {
+        "frontend/comfyui/ui/core/ComfyUiSettings.ts": {
+          "host member": [
+            "app.ui"
+          ]
+        }
+      },
+      "gap": "Replace the UI settings registry and verify the registered reader follows it."
+    },
+    {
+      "outcome": "Locate the installed Vue mount and its current application or render tree",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy #vue-app mount and Vue private _vnode, __vueParentComponent and __vue_app__ handles",
+      "consumers": {
+        "frontend/comfyui/ui/core/ComfyVueMount.ts": {
+          "DOM lookup": [
+            "`#${MOUNT_ID}`"
+          ],
+          "DOM probe": [
+            "#vue-app"
+          ],
+          "dynamic member": [
+            "_vnode",
+            "__vueParentComponent",
+            "__vue_app__"
+          ]
+        }
+      },
+      "gap": "Verify mount lookup and each supported component-tree path identifies the intended installed Vue instance."
+    },
+    {
+      "outcome": "Refresh native selection after an authoring operation",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.updateSelectedItems",
+      "consumers": {
+        "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": {
+          "host adapter member": [
+            "canvas.updateSelectedItems"
+          ]
+        }
+      },
+      "gap": "Exercise the authoring command and compare the selected nodes and selection-dependent toolbar with the resulting graph."
+    },
+    {
+      "outcome": "Install the Blueprint persistence guard when Comfy exposes user-data storage",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApi.storeUserData",
+      "consumers": {
+        "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": {
+          "dynamic member": [
+            "storeUserData"
+          ]
+        }
+      },
+      "gap": "Persist a Cube-marked Blueprint through the installed user-data API and verify the guard and ordinary user-data forwarding."
+    },
+    {
+      "outcome": "Recognize old Sugar-marked Blueprint wrappers from their registered class",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy LiteGraph node constructor.comfyClass",
+      "consumers": {
+        "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": {
+          "dynamic member": [
+            "constructor",
+            "comfyClass"
+          ]
+        }
+      },
+      "gap": "Load a historical Blueprint wrapper alongside an ordinary node and compare the resulting Cube recognition."
+    },
+    {
+      "outcome": "Rebind promoted widget identifiers after assigning a native node ID",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy SubgraphNode.configure",
+      "consumers": {
+        "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": {
+          "dynamic member": [
+            "configure"
+          ]
+        }
+      },
+      "gap": "Create two instances from the same definition and verify their promoted widget IDs and edit targets are independent."
+    },
+    {
+      "outcome": "Reject or admit placements against the displayed graph scope",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas.graph",
+      "consumers": {
+        "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": {
+          "host member": [
+            "options.canvas.graph"
+          ]
+        }
+      },
+      "gap": "Attempt the same Cube placement on the root and a nested editor, comparing resulting membership and rejection feedback."
+    },
+    {
+      "outcome": "Replace a Cube in the native graph and restore its original instance if the upgrade fails",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraph.add and remove",
+      "consumers": {
+        "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": {
+          "host adapter member": [
+            "graph.remove",
+            "graph.add"
+          ]
+        }
+      },
+      "gap": "Perform a version replacement and force a failed replacement, comparing original neighbors, wires and catalog membership."
+    },
+    {
+      "outcome": "Save the active project's workflow with input asset values captured from its execution prompt",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.graphToPrompt",
+      "consumers": {
+        "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": {
+          "host member": [
+            "app.graphToPrompt"
+          ]
+        }
+      },
+      "gap": "Save a project containing a bound input and verify the reopened workflow references the selected asset."
+    },
+    {
+      "outcome": "Discover dimensions from the installed graph's execution prompt",
+      "provider_status": "Comfy interface",
+      "supplier": "ComfyApp.graphToPrompt",
+      "consumers": {
+        "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": {
+          "host member": [
+            "this.app.graphToPrompt"
+          ]
+        }
+      },
+      "gap": "Request dimension discovery from an installed workflow and verify its selected output dimensions."
+    },
+    {
+      "outcome": "Traverse native serialized workflow nodes and nested definitions using instance-qualified source paths",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy serialized workflow nodes arrays in the root and embedded definitions",
+      "consumers": {
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": {
+          "host member": [
+            "graph.nodes"
+          ]
+        },
+        "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": {
+          "host member": [
+            "graph.nodes"
+          ]
+        }
+      },
+      "gap": "Save two instances of a nested workflow with distinct selected inputs and verify their paths and authored ordering after reopening."
+    },
+    {
+      "outcome": "Recognize the shared SugarCubes placement wrapper across extension module reloads",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes.Cube wrapper state and its own placement.create method",
+      "consumers": {
+        "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": {
+          "dynamic member": [
+            "create"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Interpolate between the graph-view and masonry icon shapes",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes WORKFLOW_VIEW_ICON coordinate arrays",
+      "consumers": {
+        "frontend/comfyui/ui/surface/masonry/WorkflowViewIcon.ts": {
+          "host member": [
+            "graph[k]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Find the SugarCubes cards that can receive imported input assets",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes workflow-masonry and cube-face classes",
+      "consumers": {
+        "frontend/comfyui/ui/input_canvas/infrastructure/MasonryInputHost.ts": {
+          "DOM lookup": [
+            "'.sugarcubes-workflow-masonry__card .sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry__card.sugarcubes-cube-face__node-card'"
+          ],
+          "DOM probe": [
+            ".sugarcubes-workflow-masonry__card .sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry__card.sugarcubes-cube-face__node-card"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Attach a projected icon only within its owning Cube or masonry cell",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes data-cube-node-id and data-masonry-card",
+      "consumers": {
+        "frontend/comfyui/ui/surface/NodeCardIconHost.ts": {
+          "DOM lookup": [
+            "'[data-cube-node-id], [data-masonry-card]'"
+          ],
+          "DOM probe": [
+            "[data-cube-node-id], [data-masonry-card]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Return focus to the global override command in the orb actions",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes renders sc-orb-actions and names its action Set Global Override",
+      "consumers": {
+        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
+          "ARIA landmark": [
+            "Set Global Override"
+          ],
+          "DOM lookup": [
+            "'.sc-orb-actions [aria-label=\"Set Global Override\"]'"
+          ],
+          "DOM probe": [
+            ".sc-orb-actions [aria-label=\"Set Global Override\"]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Route events only to the queue trigger decorated by SugarCubes",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "SugarCubes data-sc-generation-queue marker",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
+          "DOM selector declaration": [
+            "button[data-sc-generation-queue]"
+          ],
+          "DOM lookup": [
+            "\"button[data-sc-generation-queue]\""
+          ],
+          "DOM probe": [
+            "button[data-sc-generation-queue]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Disable the accent-setting action buttons while system color is active",
+      "provider_status": "SugarCubes implementation or protocol",
+      "supplier": "Buttons in the actions container created by the SugarCubes setting",
+      "consumers": {
+        "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": {
+          "DOM lookup": [
+            "'button'"
+          ],
+          "DOM probe": [
+            "button"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Detect Fluent components outside the page body when resolving theme placement",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "Browser documentElement and body ancestry",
+      "consumers": {
+        "frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts": {
+          "DOM lookup": [
+            "'body'"
+          ],
+          "DOM probe": [
+            "body"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Skip painting disconnected or hidden Spectrum controls",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "Browser custom element connection state and HTML hidden attribute",
+      "consumers": {
+        "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": {
+          "DOM lookup": [
+            "'[hidden]'"
+          ],
+          "DOM probe": [
+            "[hidden]"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Traverse the supplied roots and open shadow trees to discover scrollable elements",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "DOM querySelectorAll and HTMLElement.shadowRoot",
+      "consumers": {
+        "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts": {
+          "DOM lookup": [
+            "'*'"
+          ],
+          "DOM probe": [
+            "*"
+          ]
+        }
+      }
+    },
+    {
+      "outcome": "Keep prompt undo within the text editor when Comfy checks the target's type",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy capture-phase ChangeTracker expects textarea type on the CodeMirror content element",
+      "consumers": {
+        "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": {
+          "dynamic member": [
+            "type"
+          ]
+        }
+      },
+      "gap": "Exercise undo and redo while editing a projected prompt and compare the prompt text and native graph history."
+    },
+    {
+      "outcome": "Locate the installed native value-control API for linked seed widgets",
+      "provider_status": "Comfy interface",
+      "supplier": "Comfy window.comfyAPI.valueControl",
+      "consumers": {
+        "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts": {
+          "host member": [
+            "host.comfyAPI.valueControl"
+          ]
+        }
+      },
+      "gap": "Drive the seed mode through a native linked control and compare the saved mode after reopening."
+    },
+    {
+      "outcome": "Replace the native grid image and clear color in desktop mode and invalidate the cached grid pattern",
+      "provider_status": "Comfy interface",
+      "supplier": "LGraphCanvas background color, background image and pattern cache",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": {
+          "host member": [
+            "canvas[CLEAR_COLOR]",
+            "canvas[GRID_IMAGE]",
+            "canvas[GRID_PATTERN]"
+          ]
+        }
+      },
+      "gap": "Toggle desktop mode around a custom grid and compare the rendered background, color and restored grid cache."
+    },
+    {
+      "outcome": "Return focus to the current Fluent workflow tab after a tab-menu operation",
+      "provider_status": "Browser, library, OS or editor interface",
+      "supplier": "Fluent tab component activeid property",
+      "consumers": {
+        "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": {
+          "DOM lookup": [
+            "this.element.activeid"
+          ]
+        }
+      }
     }
   ],
   "interfaces": [
