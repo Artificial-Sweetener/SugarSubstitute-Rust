@@ -17,11 +17,12 @@
  * Define Cube chrome collaboration boundaries.
  */
 
+import type { ComfyPanZoom, ComfyTransformHost } from '../types/graph.js';
 import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
 import type { CubeIconImageStore } from '../core/CubeIconImageStore.js';
 import type { CubeFaceGraphSummary } from '../surface/CubeFaceChromeActions.js';
 import type { ComfyApplication, ComfyCanvas, ComfyGraph } from '../types/graph.js';
-import type { RectBounds, UnknownRecord, Vec2 } from '../types/common.js';
+import type { RectBounds, UnknownRecord } from '../types/common.js';
 import type { WorkflowCubeLibraryClass } from '../workflow/CubeWorkflowLibraryState.js';
 import type { WorkflowCubeClassification } from '../workflow/CubeWorkflowLibraryState.js';
 
@@ -80,13 +81,11 @@ export interface ChromeDebugState {
   hoveredBadgeInstance: string | null;
   hoveredBadgeKey: string | null;
 }
-export interface ChromeCanvas extends ComfyCanvas {
+export interface ChromeCanvas extends ComfyCanvas, ComfyTransformHost<ComfyPanZoom<number[]>> {
   graph?: ComfyGraph;
   editor_alpha?: number;
   canvas?: HTMLCanvasElement;
-  ds?: { scale?: number; offset?: number[] };
   convertEventToCanvasOffset?(event: MouseEvent | PointerEvent): unknown;
-  convertCanvasToOffset?(point: Vec2): unknown;
 }
 export interface ChromeAdapter {
   getLiteGraph?(): LiteGraphHost | null;

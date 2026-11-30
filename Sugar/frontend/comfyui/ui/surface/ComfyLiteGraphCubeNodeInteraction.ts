@@ -15,6 +15,13 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
 
+import type { ComfyTransformHost } from '../types/graph.js';
+import {
+  comfyCanvasTransform,
+  comfyCanvasZoom,
+  optionalComfyCanvasOffset,
+} from '../core/ComfyCanvasTransform.js';
+import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement, type ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize, resizeComfyCubeFrame } from '../graph/ComfyNodeSize.js';
@@ -22,7 +29,7 @@ import { writeComfyVector } from '../graph/VectorUtils.js';
 import { resizeCubeFrame, type CubeResizeEdge } from '../cube/geometry/CubeResizeGeometry.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { Vec2 } from '../types/common.js';
-import type { ComfyNode } from '../types/graph.js';
+import type { ComfyCanvas, ComfyNode } from '../types/graph.js';
 import type { CubePreviewActions } from './CubePreviewActions.js';
 import type { CubePreviewSnapshot } from './CubePreviewModel.js';
 import { clampCubePreviewWidth } from './CubePreviewResizeGeometry.js';
@@ -51,11 +58,9 @@ import { buildCubeFaceChromeMetadata } from '../cube/node/CubeNodeAuthoringCandi
 
 const BOUNDARY_PORT_HIT_RADIUS = 12;
 
-export interface LiteGraphCubeNodeInteractionCanvas extends ComfyDrawingSurface {
-  convertCanvasToOffset?(point: Vec2): unknown;
-  ds?: { scale?: number; offset?: ArrayLike<number> };
-  setDirty?(foreground?: boolean, background?: boolean): void;
-}
+export type LiteGraphCubeNodeInteractionCanvas = ComfyDrawingSurface &
+  Pick<ComfyCanvas, 'setDirty' | 'convertCanvasToOffset'> &
+  ComfyTransformHost;
 
 export interface LiteGraphCubeNodeInteractionHistory {
   beforeChange?(): void;
@@ -402,13 +407,10 @@ export class ComfyLiteGraphCubeNodeInteraction {
   #graphPoint(event: MouseEvent): Vec2 | null {
     const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const canvasPoint: Vec2 = [event.clientX - bounds.left, event.clientY - bounds.top];
-    const converted = this.#canvas.convertCanvasToOffset?.(canvasPoint);
-    if (Array.isArray(converted) && converted.length >= 2) {
-      const point: Vec2 = [Number(converted[0]), Number(converted[1])];
-      return point.every(Number.isFinite) ? point : null;
-    }
-    const scale = Number(this.#canvas.ds?.scale) || 1;
-    const offset = this.#canvas.ds?.offset;
+    const converted = optionalComfyCanvasOffset(this.#canvas, canvasPoint);
+    if (converted !== undefined) return converted;
+    const scale = comfyCanvasZoom(comfyCanvasTransform(this.#canvas));
+    const offset = comfyCanvasTransform(this.#canvas)?.offset;
     const point: Vec2 = [
       canvasPoint[0] / scale - Number(offset?.[0] ?? 0),
       canvasPoint[1] / scale - Number(offset?.[1] ?? 0),
@@ -478,7 +480,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
   /** Record one Cube-owned face interaction through the host history boundary. */
   #markDirty(): void {
     this.#history.setDirtyCanvas?.(true, true);
-    this.#canvas.setDirty?.(true, true);
+    redrawComfyCanvas(this.#canvas);
   }
 
   /** Prevent LiteGraph from also applying one Cube-owned interaction. */

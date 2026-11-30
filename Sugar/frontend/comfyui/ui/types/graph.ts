@@ -22,6 +22,7 @@ export type GraphId = string | number;
 export type NumericVector = number[] | Float32Array | Float64Array;
 
 export interface ComfyWidget {
+  isVisible?: unknown;
   name: string;
   value?: unknown;
   last_value?: unknown;
@@ -54,6 +55,8 @@ export interface ComfyOutput {
 }
 
 export interface ComfyNode {
+  showAdvanced?: unknown;
+  isWidgetVisible?: unknown;
   id?: GraphId;
   type?: string;
   class_type?: string;
@@ -110,7 +113,12 @@ export interface ComfyLink {
   [key: string]: unknown;
 }
 
-export interface ComfyGraph {
+/** Comfy stores opaque workflow and subgraph metadata on this live slot. */
+export interface ComfyGraphExtraOwner extends UnknownRecord {
+  extra?: unknown;
+}
+
+export interface ComfyGraph extends ComfyGraphExtraOwner {
   id?: GraphId;
   _nodes?: ComfyNode[];
   nodes?: ComfyNode[];
@@ -129,10 +137,21 @@ export interface ComfyGraph {
   getLink?(id: GraphId): ComfyLink | null;
   setDirtyCanvas?(foreground?: boolean, background?: boolean): void;
   serialize?(): unknown;
-  [key: string]: unknown;
+}
+
+/** Numeric scale and native offset shared by LiteGraph drawing and hit-testing. */
+export interface ComfyPanZoom<Offset = ArrayLike<number>> {
+  scale?: number;
+  offset?: Offset;
+}
+
+/** The current renderer transform may be replaced independently of its canvas. */
+export interface ComfyTransformHost<Transform = ComfyPanZoom> {
+  ds?: Transform;
 }
 
 export interface ComfyCanvas extends UnknownRecord, Partial<ComfyDrawingSurface> {
+  convertCanvasToOffset?(point: Vec2): unknown;
   graph?: ComfyGraph;
   selected_nodes?: Record<string, ComfyNode>;
   setDirty?(foreground?: boolean, background?: boolean): void;

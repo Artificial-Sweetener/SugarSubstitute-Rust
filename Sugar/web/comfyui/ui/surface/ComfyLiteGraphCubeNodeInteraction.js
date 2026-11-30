@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
+import { comfyCanvasTransform, comfyCanvasZoom, optionalComfyCanvasOffset, } from '../core/ComfyCanvasTransform.js';
+import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize, resizeComfyCubeFrame } from '../graph/ComfyNodeSize.js';
@@ -281,13 +283,11 @@ export class ComfyLiteGraphCubeNodeInteraction {
     #graphPoint(event) {
         const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
         const canvasPoint = [event.clientX - bounds.left, event.clientY - bounds.top];
-        const converted = this.#canvas.convertCanvasToOffset?.(canvasPoint);
-        if (Array.isArray(converted) && converted.length >= 2) {
-            const point = [Number(converted[0]), Number(converted[1])];
-            return point.every(Number.isFinite) ? point : null;
-        }
-        const scale = Number(this.#canvas.ds?.scale) || 1;
-        const offset = this.#canvas.ds?.offset;
+        const converted = optionalComfyCanvasOffset(this.#canvas, canvasPoint);
+        if (converted !== undefined)
+            return converted;
+        const scale = comfyCanvasZoom(comfyCanvasTransform(this.#canvas));
+        const offset = comfyCanvasTransform(this.#canvas)?.offset;
         const point = [
             canvasPoint[0] / scale - Number(offset?.[0] ?? 0),
             canvasPoint[1] / scale - Number(offset?.[1] ?? 0),
@@ -346,7 +346,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
     /** Record one Cube-owned face interaction through the host history boundary. */
     #markDirty() {
         this.#history.setDirtyCanvas?.(true, true);
-        this.#canvas.setDirty?.(true, true);
+        redrawComfyCanvas(this.#canvas);
     }
     /** Prevent LiteGraph from also applying one Cube-owned interaction. */
     #consume(event) {
