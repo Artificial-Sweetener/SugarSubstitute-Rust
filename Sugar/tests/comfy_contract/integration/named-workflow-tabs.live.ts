@@ -47,48 +47,53 @@ async function nativeState(page: Page) {
     };
   });
 }
-async function openPair(page: Page) {
+async function openPair(page: Page, activeApricot = false, documents: readonly string[] = names) {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
-  await page.evaluate(async (names) => {
-    const { app } = await import('/scripts/app.js');
-    const host = app as unknown as {
-      loadGraphData(data: unknown, clean: boolean, restore: boolean, name: string): Promise<void>;
-    };
-    for (const [i, title] of names.entries())
-      await host.loadGraphData(
-        {
-          version: 0.4,
-          last_node_id: 1,
-          last_link_id: 0,
-          nodes: [
-            {
-              id: 1,
-              type: 'EmptyImage',
-              title: title + ' swatch',
-              pos: [100, 200],
-              size: [250, 140],
-              flags: {},
-              mode: 0,
-              order: 0,
-              inputs: [],
-              outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [] }],
-              properties: {},
-              widgets_values: [32 + i * 16, 16, 1, 0],
-            },
-          ],
-          links: [],
-          groups: [],
-          extra: {},
-          config: {},
-        },
-        true,
-        true,
-        title,
-      );
-    window.SugarCubes.setSubstituteFrame(true);
-  }, names);
-  await expect(tab(page, names[1])).toBeVisible();
+  await page.evaluate(
+    async ({ names, activeApricot }) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        loadGraphData(data: unknown, clean: boolean, restore: boolean, name: string): Promise<void>;
+      };
+      const documents = Array.from(names.entries());
+      if (activeApricot) documents.reverse();
+      for (const [i, title] of documents)
+        await host.loadGraphData(
+          {
+            version: 0.4,
+            last_node_id: 1,
+            last_link_id: 0,
+            nodes: [
+              {
+                id: 1,
+                type: 'EmptyImage',
+                title: title + ' swatch',
+                pos: [100, 200],
+                size: [250, 140],
+                flags: {},
+                mode: 0,
+                order: 0,
+                inputs: [],
+                outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [] }],
+                properties: {},
+                widgets_values: [32 + i * 16, 16, 1, 0],
+              },
+            ],
+            links: [],
+            groups: [],
+            extra: {},
+            config: {},
+          },
+          true,
+          true,
+          title,
+        );
+      window.SugarCubes.setSubstituteFrame(true);
+    },
+    { names: documents, activeApricot },
+  );
+  await expect(tab(page, documents[1]!)).toBeVisible();
 }
 async function confirmClose(page: Page) {
   const confirmation = page.getByRole('dialog').filter({
@@ -102,6 +107,33 @@ async function confirmClose(page: Page) {
       .click(),
   );
 }
+
+test('each frame workflow caption matches the mounted native tab for its named document', async ({
+  loaded: page,
+}, info) => {
+  const documents = ['Canary Label Apricot', 'Canary Label Indigo'];
+  await openPair(page, false, documents);
+  const host = await nativeState(page);
+  const nativeLabels = await page.locator('.workflow-tab .workflow-label').allTextContents();
+  const visible = page.locator('[data-sc-workflow-tab] .sc-workflow-title');
+  const frame = await visible.allTextContents();
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ nativeLabels, frame, host }),
+  });
+  expect(
+    nativeLabels.map((label) => label.trim()),
+    'S162-labels: the mounted host exposes both loaded document names',
+  ).toEqual(expect.arrayContaining(documents));
+  await expect(
+    visible,
+    'S162-labels: every frame caption matches the corresponding native tab',
+  ).toHaveText(nativeLabels.map((label) => label.trim()));
+  await expect(
+    visible,
+    'S162-labels: frame captions preserve the native workflow order',
+  ).toHaveText(host.names);
+});
 
 test('the frame tab labels and identities follow the actual native documents when switching graphs', async ({
   loaded: page,
@@ -191,9 +223,8 @@ test('the inactive workflow menu closes its own native document without switchin
 test('reopening a closed edited workflow loads its captured graph beside the surviving document', async ({
   loaded: page,
 }) => {
-  await openPair(page);
+  await openPair(page, true);
   await confirmClose(page);
-  await tab(page, names[0]).click();
   await expect.poll(() => nativeState(page)).toMatchObject({ active: names[0] });
   await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
@@ -206,13 +237,26 @@ test('reopening a closed edited workflow loads its captured graph beside the sur
     node.widgets.find((w) => w.name === 'width')!.value = 96;
     graph.change();
   });
-  await tab(page, names[1]).click();
-  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[1], width: 48 });
   await tab(page, names[0]).hover();
   await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
   await expect(tab(page, names[0])).toHaveCount(0);
-  await tab(page, names[1]).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Reopen Closed Workflow', exact: true }).click();
+  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[1], width: 48 });
+  const reopen = page.getByRole('menuitem', { name: 'Reopen Closed Workflow', exact: true });
+  await page.locator('.sc-workflow-strip').evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    strip.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: box.right - 2,
+        clientY: box.top + box.height / 2,
+      }),
+    );
+  });
+  await expect(reopen, 'S163: the surviving frame offers its closed workflow').toBeVisible();
+  await expect(reopen, 'S163: the closed graph snapshot is available to restore').toBeEnabled();
+  await reopen.click();
   await expect
     .poll(() => nativeState(page), {
       message: 'S163: reopening the closed workflow restores its modified graph title and width',
