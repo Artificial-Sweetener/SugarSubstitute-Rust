@@ -681,3 +681,24 @@ test = "clearing finished history preserves the pending order and the running jo
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"]
 assumption = "history-clearing. Clearing finished history removes its entries. The same running and ordered pending jobs remain."
 repair = "Compare the native collection ID diff with the two writer actions in ComfyQueueActions. Inspect clearFinished and core POST /history with clear set to true."
+
+[[contract]]
+id = "native-encoded-model-output"
+test = "native encoded 3D files retain the original bytes"
+owners = ["sugarcubes/runtime/model_output_preview.py", "sugarcubes/comfy/media_directories.py"]
+assumption = "S2. A real Load3D OBJ output saved by CubeOutput to temporary or permanent storage preserves the OBJ extension, original bytes and selected destination."
+repair = "Check Load3D.model_3d, Types.File3D.format and save_to. Compare the history file reference with the bytes returned by the native /view route and inspect model_output_preview.py."
+
+[[contract]]
+id = "native-batched-preview-files"
+test = "repeated batched Cube previews allocate distinct files"
+owners = ["sugarcubes/runtime/cube_output_images.py", "sugarcubes/comfy/media_directories.py"]
+assumption = "P3 and P22. Two successive two-frame runs in each destination produce distinct PNGs in batch order. Counters advance by one within each pair and the native media root returns the correct RGB bytes and dimensions."
+repair = "Inspect cube_output_images._save_preview_images, folder_paths.get_save_image_path and ComfyMediaDirectories.artifact_root. Compare the filename counter, returned type, root lookup and decoded pixels."
+
+[[contract]]
+id = "native-annotated-image-roots"
+test = "annotated native image filenames select their own input"
+owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
+assumption = "P29 and P22. An identical relative filename resolves to distinct input, output and temporary image bytes according to its native annotation. The SugarCubes image source decodes the selected RGBA sample."
+repair = "Read each file and pixel result. Check folder_paths.annotated_filepath and the LoadImage decoder, then inspect ComfyMediaDirectories.annotated_reference and validate_input_file. Keep the input default for unannotated files."
