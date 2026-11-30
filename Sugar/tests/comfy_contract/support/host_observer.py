@@ -381,6 +381,23 @@ def install() -> None:
         return web.json_response(result)
 
     server.routes.get("/sugar-test-host/export-registered-labels")(export_registered_labels)
+    async def repeat_output_saving_install(request: web.Request) -> web.Response:
+        """Repeat the pack's real installation on the same PromptServer and count its handlers."""
+        def saving_hooks() -> list[object]:
+            return [handler for handler in server.on_prompt_handlers
+                    if type(handler).__module__.endswith(".output_saving.infrastructure.native_prompt_hook")]
+
+        before = saving_hooks()
+        if not before:
+            return web.json_response({"before": 0, "after": 0, "sameHandler": False})
+        package = type(before[0]).__module__.rsplit(".infrastructure.", 1)[0]
+        integration = import_module(".integration", package)
+        integration.install_output_saving(type(server))
+        after = saving_hooks()
+        return web.json_response({"before": len(before), "after": len(after), "sameHandler": before == after})
+
+    server.routes.post("/sugar-test-host/reinstall-output-saving")(repeat_output_saving_install)
+
     async def image_privacy(request: web.Request) -> web.Response:
         """Exercise both native CLI flag states on this isolated, single-worker host."""
         arguments = import_module("comfy.cli_args").args

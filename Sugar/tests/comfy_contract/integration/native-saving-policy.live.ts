@@ -104,9 +104,22 @@ test('ordinary native SaveImage obeys the enabled saving policy and preserves na
   request,
 }, info) => {
   await usingSavingPreferences(request, async (original) => {
+    const reinstalled = await request.post('/sugar-test-host/reinstall-output-saving');
+    await expect(reinstalled).toBeOK();
+    expect(
+      await reinstalled.json(),
+      'native-saving-policy-hook: repeated installation retains exactly one native preparation handler',
+    ).toEqual({ before: 1, after: 1, sameHandler: true });
+    if (!isRecord(original.organization)) throw new Error('No native output organization setting.');
+    const organization = {
+      ...original.organization,
+      path_pattern: 'Qualification/managed-witness-{source}',
+    };
     for (const enabled of [false, true]) {
       await expect(
-        await request.post(settings, { data: { ...original, manage_workflow: enabled } }),
+        await request.post(settings, {
+          data: { ...original, organization, manage_workflow: enabled },
+        }),
       ).toBeOK();
       const saved = await save(request, 'ordinary-policy-witness', enabled ? 0xde7132 : 0x319b65);
       const observed = {
@@ -131,6 +144,13 @@ test('ordinary native SaveImage obeys the enabled saving policy and preserves na
       expect
         .soft(saved.rgba, 'native-saving-policy-hook: the stored image retains the submitted pixel')
         .toEqual(enabled ? [222, 113, 50, 255] : [49, 155, 101, 255]);
+      if (enabled)
+        expect
+          .soft(
+            saved.image.filename,
+            'native-saving-policy-hook: the managed file uses the configured output name',
+          )
+          .toBe('managed-witness-saveimage.png');
       if (!enabled)
         expect
           .soft(
