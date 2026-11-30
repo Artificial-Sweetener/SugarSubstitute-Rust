@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter, defaultdict
 from functools import lru_cache
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -454,9 +455,54 @@ def specs(suite):
         yield from specs(child)
 
 
-def trace_expectations(path):
+class RecordedExpectations:
+    """Resolve stack coordinates against the exact sources bundled with each real run."""
+
+    def __init__(self):
+        self.sources = {}
+        self.steps = []
+
+    def capture(self, archive, source_cache, frame, step):
+        file = frame["file"]
+        if file not in source_cache:
+            # Playwright keys the source entry by the SHA-1 of the original absolute path.
+            key = hashlib.sha1(file.encode()).hexdigest()
+            try:
+                content = archive.read(f"src/{key}{Path(file).suffix}")
+            except KeyError:
+                source_cache[file] = None
+            else:
+                digest = hashlib.sha256(content).hexdigest()
+                self.sources.setdefault(digest, content.decode("utf-8-sig"))
+                source_cache[file] = digest
+        self.steps.append((step, source_cache[file], frame.get("column")))
+
+    def resolve(self):
+        locations = {}
+        if self.sources:
+            locations = json.loads(
+                subprocess.check_output(
+                    [
+                        "node",
+                        str(Path(__file__).with_name("audit_assertions.mjs")),
+                        "--trace-sources",
+                    ],
+                    cwd=SUGAR,
+                    input=json.dumps(self.sources).encode(),
+                )
+            )
+        for step, digest, column in self.steps:
+            step["source_sha256"] = digest
+            step["column"] = column
+            step["expression"] = locations.get(digest, {}).get(
+                f"{step['line']}:{column}"
+            )
+
+
+def trace_expectations(path, recorded=None):
     with zipfile.ZipFile(path) as archive:
         pending = {}
+        source_cache = {}
         for line in archive.open("test.trace"):
             e = json.loads(line)
             if e["type"] == "before" and e.get("method") == "expect":
@@ -478,6 +524,10 @@ def trace_expectations(path):
                         "assertion": e.get("title"),
                         "result": "started",
                     }
+                    if recorded is not None:
+                        recorded.capture(
+                            archive, source_cache, frame, pending[e["callId"]]
+                        )
             elif e["type"] == "after" and e["callId"] in pending:
                 pending[e["callId"]]["result"] = (
                     "failed" if e.get("error") else "passed"
@@ -745,7 +795,7 @@ def verify_observation_spans(observations, pending):
         )
 
 
-def focused_receipts(directories):
+def focused_receipts(directories, recorded):
     """Index actual assertion events independently of the frozen qualification's source lines."""
     runs = []
     rules = load_contracts()
@@ -777,7 +827,7 @@ def focused_receipts(directories):
                         path = Path(attachment["path"])
                         trace = directory / "artifacts" / path.parent.name / path.name
                         receipt["trace"] = str(trace.relative_to(directory))
-                        receipt["assertions"] = trace_expectations(trace)
+                        receipt["assertions"] = trace_expectations(trace, recorded)
                 runs.append(receipt)
     return runs
 
@@ -819,6 +869,7 @@ def run(base, checkout, out, retained=None, focused=()):
         retained_cases = read(retained / "scenario-receipts.json")
     rules = load_contracts()
     cases = {}
+    recorded_expectations = RecordedExpectations()
     for shard in sorted((base / "raw").glob("*-shard-*")):
         browser, host = shard.name.split("-shard-")[0].split("-", 1)
         for spec in specs(read(shard / "checks.json")):
@@ -848,7 +899,9 @@ def run(base, checkout, out, retained=None, focused=()):
                     path = Path(a["path"])
                     if not path.is_file():
                         path = shard / "artifacts" / path.parent.name / path.name
-                    receipt["reached_assertions"] = trace_expectations(path)
+                    receipt["reached_assertions"] = trace_expectations(
+                        path, recorded_expectations
+                    )
                     receipt["trace"] = str(path.relative_to(shard))
             case["runs"][key] = receipt
     if retained_cases is None:
@@ -881,7 +934,8 @@ def run(base, checkout, out, retained=None, focused=()):
         interface["explicit_scenario_matches"] = sorted(linked)
     out.mkdir(parents=True, exist_ok=True)
     planning_table(interfaces, cases, observations, out)
-    focused_runs = focused_receipts(focused)
+    focused_runs = focused_receipts(focused, recorded_expectations)
+    recorded_expectations.resolve()
     outcomes = reconcile_providers(
         read(Path(__file__).with_name("planning-decisions.json"))["reviewed_providers"],
         observations,

@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 
-def checkpoint_receipts(checkpoint, cases):
+def checkpoint_receipts(checkpoint, cases, focused=()):
     """Keep a case result separate from evidence that the named checkpoint ran."""
     evidence = {}
     for name, case in cases.items():
@@ -19,19 +19,41 @@ def checkpoint_receipts(checkpoint, cases):
         site = sites[0]
         runs = {}
         for target, receipt in case["runs"].items():
+            steps = [
+                step
+                for step in receipt.get("reached_assertions", ())
+                if step["file"] == case["source"]
+            ]
             hits = [
                 step["result"]
-                for step in receipt.get("reached_assertions", ())
-                if step["file"] == case["source"] and step["line"] == site["line"]
+                for step in steps
+                if step.get("expression")
+                and step["expression"]["assertion"] == site["assertion"]
+                and step["expression"]["line"] == site["line"]
             ]
+            identified = bool(hits) or all(step.get("expression") for step in steps)
             runs[target] = {
                 "case_status": receipt["status"],
                 "shard": receipt["shard"],
-                "checkpoint_results": hits if "trace" in receipt else None,
+                "checkpoint_results": (
+                    hits if "trace" in receipt and identified else None
+                ),
             }
             if "trace" in receipt:
                 runs[target]["trace"] = receipt["trace"]
-        evidence[name] = {"source": case["source"], **site, "runs": runs}
+        evidence[name] = {
+            "source": case["source"],
+            **site,
+            "runs": runs,
+            "focused_runs": focused_checkpoints(
+                {"contract": checkpoint["contract"], "expression": site["assertion"]},
+                (
+                    run
+                    for run in focused
+                    if run["scenario"] == name and run["source"] == case["source"]
+                ),
+            ),
+        }
     if not evidence:
         raise ValueError(f"No installed case for {checkpoint}")
     return evidence
@@ -43,16 +65,34 @@ def focused_checkpoints(checkpoint, runs):
     for run in runs:
         if run["contract"] != checkpoint["contract"]:
             continue
-        reached = [
-            step
-            for step in run.get("assertions", ())
-            if step["file"] == run["source"]
-            and step["assertion"] == checkpoint["title"]
+        steps = [
+            step for step in run.get("assertions", ()) if step["file"] == run["source"]
         ]
+        if "expression" in checkpoint:
+            reached = [
+                step
+                for step in steps
+                if step.get("expression")
+                and step["expression"]["unique_in_file"]
+                and step["expression"]["assertion"] == checkpoint["expression"]
+            ]
+            identified = bool(reached) or all(
+                step.get("expression")
+                and (
+                    step["expression"]["assertion"] != checkpoint["expression"]
+                    or step["expression"]["unique_in_file"]
+                )
+                for step in steps
+            )
+        else:
+            reached = [
+                step for step in steps if step["assertion"] == checkpoint["title"]
+            ]
+            identified = True
         evidence.append(
             {
                 **{k: v for k, v in run.items() if k != "assertions"},
-                "reached": reached if "trace" in run else None,
+                "reached": reached if "trace" in run and identified else None,
             }
         )
     return evidence
@@ -88,7 +128,8 @@ def reconcile_providers(reviews, observations, cases, pending_statuses, focused=
             raise ValueError(f"Duplicate provider review: {outcome}")
         outcomes[outcome] = dict(review)
         outcomes[outcome]["installed_evidence"] = [
-            checkpoint_receipts(check, cases) for check in review.get("checkpoints", ())
+            checkpoint_receipts(check, cases, focused)
+            for check in review.get("checkpoints", ())
         ]
         for check in review.get("focused_assertions", ()):
             outcomes[outcome].setdefault("focused_evidence", {})[check["title"]] = (

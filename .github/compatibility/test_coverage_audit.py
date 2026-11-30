@@ -1,5 +1,6 @@
 """Regression checks for source attribution and recorded checkpoint evidence."""
 
+import hashlib
 import json
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ from coverage_audit import (
     MARKUP,
     MIXED,
     NATIVE,
+    RecordedExpectations,
     provider,
     trace_expectations,
     verify_observation_spans,
@@ -139,7 +141,12 @@ class CoverageAuditTests(unittest.TestCase):
                     "reached_assertions": [
                         {"file": "other.ts", "line": 9, "result": "passed"},
                         {"file": "a.ts", "line": 8, "result": "passed"},
-                        {"file": "a.ts", "line": 9, "result": "failed"},
+                        {
+                            "file": "a.ts",
+                            "line": 11,
+                            "expression": site,
+                            "result": "failed",
+                        },
                     ],
                 },
             },
@@ -150,6 +157,65 @@ class CoverageAuditTests(unittest.TestCase):
         runs = result["case"]["runs"]
         self.assertIsNone(runs["control"]["checkpoint_results"])
         self.assertEqual(runs["candidate"]["checkpoint_results"], ["failed"])
+
+    def test_trace_binds_multiline_and_same_line_matchers_to_archived_source(self):
+        """Use original matcher columns even when the checkout no longer contains that source."""
+        source = "expect(\n  a\n).toEqual(1); expect(b).toBe(2); expect(b).toBe(2); await expect.poll(c).toBe(3);"
+        path = "/old/Sugar/tests/example.live.ts"
+        archive_key = "src/" + hashlib.sha1(path.encode()).hexdigest() + ".ts"
+        last = source.splitlines()[-1]
+        columns = [
+            last.index("toEqual") + 1,
+            last.index("toBe") + 1,
+            last.index("toBe", last.index("toBe") + 1) + 1,
+            last.index("await") + 1,
+        ]
+        events = []
+        for i, col in enumerate(columns):
+            events.extend(
+                [
+                    {
+                        "type": "before",
+                        "method": "expect",
+                        "callId": str(i),
+                        "title": "checked",
+                        "stack": [{"file": path, "line": 3, "column": col}],
+                    },
+                    {"type": "after", "callId": str(i)},
+                ]
+            )
+        with tempfile.TemporaryDirectory() as temp:
+            trace = Path(temp) / "trace.zip"
+            with ZipFile(trace, "w") as archive:
+                archive.writestr("test.trace", "\n".join(json.dumps(e) for e in events))
+                archive.writestr(archive_key, source)
+            recorded = RecordedExpectations()
+            steps = trace_expectations(trace, recorded)
+            recorded.resolve()
+        first, second, third, polled = (s["expression"] for s in steps)
+        self.assertEqual(polled["assertion"], "expect.poll(c).toBe(3)")
+        self.assertEqual(
+            (first["line"], first["matcher_line"], first["assertion"]),
+            (1, 3, "expect( a ).toEqual(1)"),
+        )
+        self.assertTrue(first["unique_in_file"])
+        self.assertEqual(second["assertion"], third["assertion"])
+        self.assertFalse(second["unique_in_file"])
+        run = {
+            "source": "tests/example.live.ts",
+            "contract": "c",
+            "trace": "proof.zip",
+            "assertions": steps,
+        }
+
+        def reached(expression):
+            return focused_checkpoints(
+                {"contract": "c", "expression": expression}, [run]
+            )[0]["reached"]
+
+        self.assertEqual(reached(first["assertion"]), [steps[0]])
+        self.assertIsNone(reached(second["assertion"]))
+        self.assertEqual(reached("expect(unreached).toBe(3)"), [])
 
     def classify(self, kind, expression, *, markup=None, native=None):
         return provider(
