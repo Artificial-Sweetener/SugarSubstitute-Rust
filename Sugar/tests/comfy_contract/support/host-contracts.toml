@@ -653,3 +653,10 @@ test = "native job detail and both cancel actions preserve a completed workflow"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
 assumption = "After an owned prompt completes, detail returns its complete submitted workflow. Both cancellation routes accept an already finished job and preserve its completed row and workflow. The two successful requests each notify once and an empty batch stays idle."
 repair = "Compare native GET /api/jobs and GET /api/jobs/{job_id} with the returned history entry and its workflow.extra_data.extra_pnginfo.workflow. Inspect POST /api/jobs/{job_id}/cancel and POST /api/jobs/cancel for status and idempotence before changing the corresponding action."
+
+[[contract]]
+id = "native-latent-measurement"
+test = "the registered spatial sink measures native latent width and height in sample units"
+owners = ["sugarcubes/execution/spatial_measurement_node.py"]
+assumption = "S1. Two native EmptyLatentImage outputs at 128 by 64 and 192 by 128 pixels yield spatial_dimensions [[16, 8], [24, 16]] in the registered measurement sink, preserving sample units and input order."
+repair = "Read the measured sink output and native history status. Compare nodes.py EmptyLatentImage.generate with SpatialProbeMeasurementNode.measure. For the native samples mapping, width comes from BCHW axis 3 and height from axis 2. Preserve IMAGE axis handling."
