@@ -336,6 +336,7 @@ export function nativeMemberKind(
       'onSerialize',
       'dispatchCustomEvent',
       'setDirtyCanvas',
+      'convertCanvasToOffset',
       'getLink',
       'getSlotPosition',
       'getConnectionPos',
@@ -409,6 +410,11 @@ export function nativeMemberKind(
         return 'host canvas graph transition';
       continue;
     }
+    if (
+      name === 'convertCanvasToOffset' &&
+      (declarations.has('ComfyCanvas') || fromComfyField(checker, receiver, 'canvas'))
+    )
+      return 'host canvas transform';
     if (name === 'setDirtyCanvas') {
       if (
         declarations.has('ComfyGraph') ||

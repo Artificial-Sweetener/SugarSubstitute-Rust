@@ -579,9 +579,9 @@ repair = "Compare each slot direction, native index, computed top, resolved --su
 [[contract]]
 id = "native-viewport-drop-origin"
 test = "Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"
-owners = ["frontend/comfyui/ui/graph/ComfyDrawingSurface.ts", "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyDrawingSurface.ts", "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts", "frontend/comfyui/ui/core/ComfyCanvasTransform.ts"]
 assumption = "With the output pane closed and open, placement without a recorded pointer reads the mounted graph canvas dimensions, converts its viewport center to graph coordinates, and uses that graph point for the drop."
-repair = "Compare the DOM drawing element, measured viewport center and arguments to the native coordinate converter. Preserve pointer priority and native transform or offset fallbacks when a host has no drawing element."
+repair = "Compare the mounted drawing element and center with the placed and embedded graph coordinates in measured-host-state. At 2x zoom with offset [17, -11], both coordinates must equal half the canvas point minus that offset. Inspect LGraphCanvas.convertCanvasToOffset, its DragAndScale delegate and the receiver at ComfyCanvasTransform. Preserve pointer priority and the older transform fallback."
 
 [[contract]]
 id = "native-console-log-feed"

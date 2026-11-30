@@ -275,6 +275,10 @@
     "host application root graph rootGraph",
     "host member app.rootGraph"
   ],
+  "frontend/comfyui/ui/core/ComfyCanvasTransform.ts": [
+    "host canvas transform convertCanvasToOffset",
+    "host member canvas.convertCanvasToOffset"
+  ],
   "frontend/comfyui/ui/core/ComfyControlClasses.ts": [
     "host control class p-button",
     "host control class p-button-danger",
@@ -1424,7 +1428,6 @@
     "host member workflowNode[WORKFLOW_WIDGET_VALUES_KEY]"
   ],
   "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": [
-    "host member canvas.convertCanvasToOffset",
     "host member canvas.ds",
     "host member canvas.last_mouse_position"
   ],
@@ -2776,7 +2779,6 @@
     "host member options.canvas.processWidgetClick"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": [
-    "host adapter member canvas.convertCanvasToOffset",
     "host adapter member canvas.ds",
     "host adapter member canvas.setDirty"
   ],

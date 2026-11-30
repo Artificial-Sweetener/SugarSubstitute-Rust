@@ -708,9 +708,15 @@ test('Cube placement uses the mounted drawing element for the viewport center be
           ComfyCanvasDropOriginAdapter,
         }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
           await import(url);
+        const coordinatesUrl = '/extensions/SugarCubes/comfyui/ui/core/ComfyCanvasTransform.js';
+        const {
+          optionalComfyCanvasOffset,
+        }: typeof import('../../../frontend/comfyui/ui/core/ComfyCanvasTransform.js') =
+          await import(coordinatesUrl);
         const host = app as unknown as {
           canvas: {
             canvas: HTMLCanvasElement;
+            ds: { scale: number; offset: [number, number] };
             convertCanvasToOffset(point: [number, number]): [number, number];
           };
         };
@@ -729,13 +735,26 @@ test('Cube placement uses the mounted drawing element for the viewport center be
           }),
           logger: console,
         });
-        return {
-          mounted: element === document.getElementById('graph-canvas'),
-          center,
-          expected: Array.from(native.convertCanvasToOffset(center)),
-          placed: placement.compute(),
-          calls,
-        };
+        const transform = native.ds;
+        const { scale, offset } = transform;
+        const [previousX, previousY] = offset;
+        try {
+          transform.scale = 2;
+          offset[0] = 17;
+          offset[1] = -11;
+          return {
+            mounted: element === document.getElementById('graph-canvas'),
+            center,
+            expected: [center[0] / 2 - 17, center[1] / 2 + 11],
+            placed: placement.compute(),
+            embedded: optionalComfyCanvasOffset(native, center),
+            calls,
+          };
+        } finally {
+          transform.scale = scale;
+          offset[0] = previousX;
+          offset[1] = previousY;
+        }
       });
       const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
       const panelWidth = await panel.evaluate((element) => element.getBoundingClientRect().width);
@@ -747,7 +766,18 @@ test('Cube placement uses the mounted drawing element for the viewport center be
       expect(measured.mounted).toBe(true);
       expect(measured.center.every((value) => value > 0)).toBe(true);
       expect(measured.calls).toEqual([measured.center]);
-      expect(measured.placed).toEqual(measured.expected);
+      expect
+        .soft(
+          measured.placed,
+          'Cube placement maps the viewport center through native 2x zoom and pan',
+        )
+        .toEqual(measured.expected);
+      expect
+        .soft(
+          measured.embedded,
+          'Embedded widget hit coordinates map to the same graph point at native 2x zoom and pan',
+        )
+        .toEqual(measured.expected);
       expect
         .soft(drawingWidth, 'Mounted drawing element must span the visible graph panel')
         .toBe(panelWidth);

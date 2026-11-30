@@ -543,7 +543,6 @@
     "host adapter member canvas.setDirty": 1
   },
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": {
-    "host adapter member canvas.convertCanvasToOffset": 1,
     "host adapter member canvas.ds": 2,
     "host adapter member canvas.setDirty": 1
   },

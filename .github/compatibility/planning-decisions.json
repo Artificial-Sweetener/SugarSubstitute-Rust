@@ -4506,7 +4506,21 @@
           ]
         }
       },
-      "gap": "Use a nonzero pan and zoom, activate a projected widget and compare the resulting native offset."
+      "gap": "Use a nonzero pan and zoom, activate a projected widget and compare the resulting native offset.",
+      "focused_assertions": [
+        {
+          "contract": "native-viewport-drop-origin",
+          "title": "Cube placement maps the viewport center through native 2x zoom and pan"
+        },
+        {
+          "contract": "native-viewport-drop-origin",
+          "title": "Embedded widget hit coordinates map to the same graph point at native 2x zoom and pan"
+        }
+      ],
+      "fixtures": [
+        "tests/graph/unit/comfy_canvas_transform.test.ts::canvas point conversion preserves the live receiver, getter timing and historical fallback shapes",
+        "tests/surface/unit/comfy_litegraph_cube_node_interaction.test.ts"
+      ]
     },
     {
       "outcome": "Hit-test projected legacy widgets using the installed node's native method",
