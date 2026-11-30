@@ -786,3 +786,17 @@ test = "gimp classic menu rows paint the authored palette"
 owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
 assumption = "classic-menu-other-looks. The installed gimp classic LiteGraph menu paints the authored row, separator, title and disabled styles, preserves action behavior and restores its original look on release."
 repair = "Read before, framed and released measurements. Compare the first divergent computed row or root property with the gimp MenuTokens palette, ComfyMenuStyles selectors and the installed LiteGraph ContextMenu markup."
+
+[[contract]]
+id = "native-diffusers-unet-fallback"
+test = "the installed Diffusers fallback identifies the SD1.5 tensor layout in the library"
+owners = ["sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"]
+assumption = "The native Diffusers UNet fallback identifies SD1.5 from its shape signature."
+repair = "Inspect comfy.model_detection.model_config_from_diffusers_unet and the virtual tensor conversion when the library reports a missing or incorrect architecture."
+
+[[contract]]
+id = "native-checkpoint-multiple-roots"
+test = "checkpoint choices with matching basenames retain their native root and exact value across workflow reopen"
+owners = ["sugarcubes/model_library/infrastructure/comfy_roots.py"]
+assumption = "get_filename_list, get_folder_paths and get_full_path enumerate and resolve separate native roots with matching basenames."
+repair = "Compare the catalog paths, file sizes and restored CheckpointLoaderSimple widgets. Preserve native root precedence and the exact selectable value."

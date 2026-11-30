@@ -154,6 +154,27 @@ def running_host(
             "x_embedder.proj.weight": [64, 16, 1, 1],
         },
     )
+    # The two checkpoint choices share a basename and have independently identifiable contents.
+    extra = scratch / "extra-models"
+    for directory, channels in ((checkpoints / "active", 4), (extra / "secondary", 8)):
+        directory.mkdir(parents=True)
+        write_shape_checkpoint(directory / "same-name.safetensors", {"sample": [channels]})
+    extra_config = scratch / "extra_model_paths.yaml"
+    extra_config.write_text(
+        "compatibility:\n  checkpoints: " + json.dumps(extra.as_posix()) + "\n",
+        encoding="utf-8",
+    )
+    # Diffusers SD1.5 describes six cross-attention blocks followed by two plain residual blocks.
+    diffusers_shapes = {
+        "conv_in.weight": [320, 4, 1, 1],
+        "down_blocks.3.resnets.0.conv1.weight": [1],
+        "down_blocks.3.resnets.1.conv1.weight": [1],
+    }
+    for block in range(3):
+        for attention in range(2):
+            name = f"down_blocks.{block}.attentions.{attention}.transformer_blocks.0.attn2.to_k.weight"
+            diffusers_shapes[name] = [1, 768]
+    write_shape_checkpoint(checkpoints / "diffusers-only.safetensors", diffusers_shapes)
     pack = base / "custom_nodes" / "SugarCubes"
     digests = copy_checkout(SUGAR, pack, working=True)
     (evidence / "pack-source.json").write_text(
@@ -195,6 +216,8 @@ def running_host(
         str(port),
         "--base-directory",
         str(base),
+        "--extra-model-paths-config",
+        str(extra_config),
         "--disable-auto-launch",
         "--disable-all-custom-nodes",
         "--whitelist-custom-nodes",
