@@ -138,6 +138,13 @@ assumption = "The workflow selector and action bar have an identifiable shared c
 repair = "Inspect the action bar and Workflow actions accessibility tree in the trace. Follow those elements to the shared row in the candidate DOM and reconcile its owner. Verify the row measures 44 CSS pixels."
 
 [[contract]]
+id = "substitute-extension-strip"
+test = "the Substitute frame docks a third-party strip below the live workspace and restores its native position"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+assumption = "Comfy mounts extension strips in the top region of the graph grid. The frame keeps the graph and both sidebars in the first row and places the visible strip immediately below that workspace. Closing the frame restores native placement."
+repair = "Compare the native and docked measurements with the failing expectation. Locate the real graph, both sidebars and the extension mount in GraphView and inspect their parent grid and computed rows. Update the frame grid selectors and verify both placements with the same mounted strip."
+
+[[contract]]
 id = "frame-menu"
 test = "Substitute application menu opens and frame cleanup restores native controls"
 owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts", "frontend/comfyui/ui/surface/frame/AppOrbView.ts"]

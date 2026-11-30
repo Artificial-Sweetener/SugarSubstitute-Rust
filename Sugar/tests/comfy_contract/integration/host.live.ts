@@ -68,6 +68,74 @@ test('Substitute frame retains a 44px toolbar row on the live graph', async ({
   ).toHaveCSS('height', '44px');
 });
 
+test('the Substitute frame docks a third-party strip below the live workspace and restores its native position', async ({
+  loaded: page,
+}, info) => {
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+  const strip = await page.locator('#comfyui-body-top').evaluateHandle((top) => {
+    const element = document.createElement('div');
+    element.style.height = '16px';
+    element.textContent = 'Third-party extension status';
+    top.append(element);
+    return element;
+  });
+  const measure = () =>
+    strip.evaluate((element) => {
+      const graph = document.getElementById('graph-canvas-container');
+      const workspace = graph?.getBoundingClientRect();
+      const bounds = element.getBoundingClientRect();
+      const grid = graph?.parentElement;
+      const row = (id: string) => {
+        const child = document.getElementById(id);
+        return child && child.parentElement === grid ? getComputedStyle(child).gridRowStart : null;
+      };
+      return {
+        height: bounds.height,
+        above: !!workspace && bounds.bottom <= workspace.top,
+        below: !!workspace && bounds.top >= workspace.bottom,
+        visible: bounds.width > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight,
+        rows: [
+          'comfyui-body-left',
+          'comfyui-body-right',
+          'graph-canvas-container',
+          'comfyui-body-top',
+        ].map(row),
+      };
+    });
+  try {
+    const native = await measure();
+    expect(native, 'Comfy places the extension strip above the graph').toMatchObject({
+      height: 16,
+      above: true,
+      visible: true,
+    });
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    await expect(page.locator('header.sc-substitute-frame')).toBeVisible();
+    const docked = await measure();
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ native, docked }),
+      contentType: 'application/json',
+    });
+    expect
+      .soft(docked, 'The frame docks the visible extension strip below the graph and both sidebars')
+      .toEqual({
+        height: 16,
+        above: false,
+        below: true,
+        visible: true,
+        rows: ['1', '1', '1', '2'],
+      });
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    expect(
+      await measure(),
+      'Closing the frame restores native grid placement and strip visibility',
+    ).toEqual(native);
+  } finally {
+    await strip.evaluate((element) => element.remove());
+    await strip.dispose();
+  }
+});
+
 test('Substitute application menu opens and frame cleanup restores native controls', async ({
   loaded: page,
 }) => {
