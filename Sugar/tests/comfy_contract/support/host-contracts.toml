@@ -1,4 +1,11 @@
 [[contract]]
+id = "workflow-input-restore"
+test = "reloading a workflow retires pending input notifications and tracks the restored loader once"
+owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/input_canvas/infrastructure/CanvasInputComposition.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputWidgetObserver.ts"]
+assumption = "On each load an offscreen, disconnected image loader receives an edit exactly once before association discovery resumes. Replacing the workflow retires its old loader and discards its queued disconnect. The new graph observes its own disconnect once. Removing the restored loader releases its input observer."
+repair = "If editsBeforeReactivation drops from one to zero, inspect loadedGraphNode dispatch in the frontend's src/scripts/app.ts and ComfyInputBindings.loaded. Compare oldWire, staleRefreshes and restoredEdges across beforeConfigureGraph. Check restoredEdits and currentEdges after afterConfigureGraph, then removedEdits after native graph.remove."
+
+[[contract]]
 id = "authoring-replay"
 test = "two authored Cubes retain distinct aliases"
 owners = ["frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]
