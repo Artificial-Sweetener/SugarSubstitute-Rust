@@ -800,3 +800,17 @@ test = "checkpoint choices with matching basenames retain their native root and 
 owners = ["sugarcubes/model_library/infrastructure/comfy_roots.py"]
 assumption = "get_filename_list, get_folder_paths and get_full_path enumerate and resolve separate native roots with matching basenames."
 repair = "Compare the catalog paths, file sizes and restored CheckpointLoaderSimple widgets. Preserve native root precedence and the exact selectable value."
+
+[[contract]]
+id = "native-registered-display-names"
+test = "the registered Cube output and ordinary image node keep their native export names and canvas labels"
+owners = ["sugarcubes/comfy/node_registry.py", "sugarcubes/exporter/definition_snapshot.py"]
+assumption = "P18. Comfy retains both registered classes and their own display names when creating a canvas node or exporting its definition."
+repair = "Inspect NODE_CLASS_MAPPINGS and NODE_DISPLAY_NAME_MAPPINGS for SugarCubes.CubeOutput and ImageScale. Compare the exported class, title and output slots with the real canvas label."
+
+[[contract]]
+id = "installed-compiled-dimension-discovery"
+test = "dimension discovery measures the selected output compiled from the mounted workflow"
+owners = ["frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts", "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts"]
+assumption = "S104. app.graphToPrompt compiles the mounted non-square EmptyImage and connected PreviewImage with their exact field addresses and output title."
+repair = "Inspect the compiled output and spatial prepare/measure responses in the trace. Restore node IDs, image link and exact width/height field addresses in the dimension adapter."

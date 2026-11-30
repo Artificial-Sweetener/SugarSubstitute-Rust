@@ -364,6 +364,23 @@ def install() -> None:
         return web.json_response(results)
 
     server.routes.get("/sugar-test-host/image-schema-consumers")(schema_consumers)
+
+    async def export_registered_labels(request: web.Request) -> web.Response:
+        """Read the installed exporter after the pack registered its own node classes."""
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
+        exporter = import_module(".exporter.definition_snapshot", package)
+        result = {}
+        for name in ("SugarCubes.CubeOutput", "ImageScale"):
+            definition = exporter.resolve_definition_via_nodes(name)
+            result[name] = (
+                {key: definition.get(key) for key in ("name", "display_name", "output")}
+                if definition is not None
+                else None
+            )
+        return web.json_response(result)
+
+    server.routes.get("/sugar-test-host/export-registered-labels")(export_registered_labels)
     execution = PackExecution()
 
     async def begin_coverage(request: web.Request) -> web.Response:
