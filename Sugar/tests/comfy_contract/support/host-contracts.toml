@@ -765,3 +765,24 @@ test = "the open Workspace Console displays retained and live native log lines"
 owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts"]
 assumption = "S11. The open frame console replays both retained host log lines and receives subsequent native messages exactly once in order through the client attached to the running app."
 repair = "If replay fails, check app.api, getRawLogs and native entries[].m; if only live delivery fails, inspect subscribeLogs, WebSocket client identity and WorkspaceConsole panel attachment."
+
+[[contract]]
+id = "classic-litegraph-frame-menu"
+test = "the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+assumption = "The framed Fluent classic menu retains its root and row colors, padding, radius and separator. A disabled native entry leaves the menu open, an enabled action runs once and dismisses it, and closing the frame restores the prior native appearance."
+repair = "Compare before, framed and restored computed styles and activation counts. Locate the classic menu root and row classes in LiteGraph ContextMenu.ts from the installed frontend source map. Update their shared selector declarations or the scoped menu theme rules and keep the native callback and dismissal behavior."
+
+[[contract]]
+id = "native-classic-photopro-menu"
+test = "photopro classic menu rows paint the authored palette"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+assumption = "classic-menu-other-looks. The installed photopro classic LiteGraph menu paints the authored row, separator, title and disabled styles, preserves action behavior and restores its original look on release."
+repair = "Read before, framed and released measurements. Compare the first divergent computed row or root property with the photopro MenuTokens palette, ComfyMenuStyles selectors and the installed LiteGraph ContextMenu markup."
+
+[[contract]]
+id = "native-classic-gimp-menu"
+test = "gimp classic menu rows paint the authored palette"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+assumption = "classic-menu-other-looks. The installed gimp classic LiteGraph menu paints the authored row, separator, title and disabled styles, preserves action behavior and restores its original look on release."
+repair = "Read before, framed and released measurements. Compare the first divergent computed row or root property with the gimp MenuTokens palette, ComfyMenuStyles selectors and the installed LiteGraph ContextMenu markup."
