@@ -342,6 +342,13 @@ assumption = "The installed frontend's ES modules evaluate successfully and prov
 repair = "Compare the reported module path and export with the pinned browser reference. Follow its host module export entry to every production import or re-export. Inspect the corresponding scripts file in the installed frontend."
 
 [[contract]]
+id = "frame-native-graph-navigation"
+test = "the framed graph toolbar and minimap retain their native controls and shared geometry"
+owners = ["frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"]
+assumption = "The native graph toolbar is 253 CSS pixels wide with 4 pixels of padding, 8-pixel corners and 30-pixel buttons. The native minimap shares its right edge and 8-pixel corners, with a 6-pixel gap above the toolbar."
+repair = "Inspect the installed GraphCanvasMenu ButtonGroup and MiniMap drawing surface. Compare measured-host-state rectangles, corners and each visible button height. In GraphToolbarStyles check the graph canvas panel parent, the native toolbar role and the minimap wrapper before changing the layout values."
+
+[[contract]]
 id = "fluent-native-sampler-search"
 test = "Fluent sampler search follows its native field, accepts the highlighted option and releases the popup"
 owners = ["frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/core/ComfyWidgetSelect.ts", "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts"]

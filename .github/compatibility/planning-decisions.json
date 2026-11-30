@@ -2911,7 +2911,16 @@
           ]
         }
       },
-      "gap": "Measure the graph toolbar's inset, corner radius, padding and button height against the frame reference."
+      "focused_assertions": [
+        {
+          "contract": "frame-native-graph-navigation",
+          "title": "Canvas navigation uses the framed width, inset padding and rounded corners"
+        },
+        {
+          "contract": "frame-native-graph-navigation",
+          "title": "Every visible canvas navigation button is 30 CSS pixels tall"
+        }
+      ]
     },
     {
       "outcome": "Hide the PrimeVue bar when the SugarCubes scrollbar presentation is active",
@@ -5462,7 +5471,12 @@
           ]
         }
       },
-      "gap": "Enable the minimap and compare its right edge, spacing, border radius and width with the toolbar."
+      "focused_assertions": [
+        {
+          "contract": "frame-native-graph-navigation",
+          "title": "The native minimap shares the toolbar’s right edge and sits six CSS pixels above it"
+        }
+      ]
     },
     {
       "outcome": "Attach the frame close action only to ordinary native sidebar panels",
