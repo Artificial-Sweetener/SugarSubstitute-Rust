@@ -342,6 +342,20 @@ assumption = "The installed frontend's ES modules evaluate successfully and prov
 repair = "Compare the reported module path and export with the pinned browser reference. Follow its host module export entry to every production import or re-export. Inspect the corresponding scripts file in the installed frontend."
 
 [[contract]]
+id = "cube-native-connection-types"
+test = "Cube connections accept overlapping native slot unions and enforce strict wildcard rules"
+owners = ["frontend/comfyui/ui/cube/connection/CubeConnectionTypePolicy.ts", "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts", "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts"]
+assumption = "An overlapping comma-separated type admits a Cube wire even when the type names differ. Strict matching checks compatibility in both directions and excludes wildcard ports. Disjoint unions stay incompatible."
+repair = "Inspect LiteGraphGlobal.isValidConnection on the installed frontend. Compare the named union, disjoint and wildcard results. A missing host method or lost receiver can silently force the single-type fallback and hide valid Cube candidates."
+
+[[contract]]
+id = "proximity-native-mutations"
+test = "proximity refresh sees native link removal after two frames and node membership changes immediately"
+owners = ["frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"]
+assumption = "Native add and remove operations refresh proximity candidates on the same graph immediately. Removing a link coalesces endpoint changes until both ends settle over two frames. Attaching twice preserves a single refresh."
+repair = "Compare the refresh counts at removal, frame one and frame two, then the observed node membership at each refresh. Inspect LGraph.removeLink, add and remove and the graph callbacks they dispatch. Adjust the tracker at the operation that stopped notifying, preserving upstream callback receivers and results."
+
+[[contract]]
 id = "native-proximity-socket-coordinates"
 test = "native proximity sockets retain their graph coordinates"
 owners = ["frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts"]
