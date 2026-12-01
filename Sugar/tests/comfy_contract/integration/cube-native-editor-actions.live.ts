@@ -336,3 +336,68 @@ for (const action of ['save', 'trash'] as const) {
     },
   );
 }
+
+test('the registered clear workflow command clears the selected Cube implementation and preserves the root graph', async ({
+  loaded: page,
+}, info) => {
+  await scene(page);
+  await enter(page);
+  const before = await graphContents(page);
+  const selection = await page.evaluateHandle(async () => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as Editor & {
+      canvas: { selectedItems: Set<Node>; selectItems(nodes: Node[]): void };
+      extensionManager: { command: { execute(id: string): unknown } };
+    };
+    const graph = host.canvas.graph,
+      initial = [...graph._nodes];
+    host.canvas.selectItems(initial);
+    const read = () => ({
+      children: graph._nodes.map((n) => n.title),
+      selection: [...host.canvas.selectedItems].map((n) => n.title),
+      root: host.graph._nodes.map((n) => n.title),
+    });
+    return {
+      read,
+      clear: () => {
+        void host.extensionManager.command.execute('Comfy.ClearWorkflow');
+      },
+    };
+  });
+  const prior = await selection.evaluate((s) => s.read());
+  expect(
+    prior.selection,
+    'The populated native Cube has a selection before requesting Clear Workflow',
+  ).toEqual(prior.children);
+  await selection.evaluate((s) => s.clear());
+  const confirm = page.getByRole('dialog').filter({ hasText: 'Clear Cube implementation?' });
+  await expect(
+    confirm,
+    'S142: the installed clear command targets the displayed Cube implementation',
+  ).toBeVisible();
+  expect(
+    await selection.evaluate((s) => s.read()),
+    'S142: requesting confirmation retains the selected children',
+  ).toEqual(prior);
+  await confirm.getByRole('button', { name: 'Clear Cube', exact: true }).click();
+  const after = await graphContents(page),
+    actual = await selection.evaluate((s) => s.read());
+  await selection.dispose();
+  await observeInstalledBehavior(
+    info,
+    { before, after, prior, actual },
+    {
+      actual,
+      rootPreserved: JSON.stringify(after.root) === JSON.stringify(before.root),
+      sameDefinition: before.displayed === after.displayed,
+    },
+  );
+  expect(
+    actual,
+    'S142: confirming removes the selected children and clears the native selection without removing either root node',
+  ).toEqual({ ...prior, children: [], selection: [] });
+  expect(
+    after,
+    'S142: native root node identities, graph identity and the Cube interface survive the clear command',
+  ).toEqual({ ...before, children: [] });
+});

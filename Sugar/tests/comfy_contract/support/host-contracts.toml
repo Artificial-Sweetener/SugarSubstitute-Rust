@@ -1321,3 +1321,52 @@ test = "queueing one authored scene from the projected prompt"
 owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"]
 assumption = "Queue this scene on Night submits the universal and Night text once. The executed prompt and serialized widgets retain that text and exclude the Morning text."
 repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."
+
+[[contract]]
+id = "legacy-mounted-vue-toast"
+test = "historical Vue toast fallback"
+owners = ["frontend/comfyui/ui/core/ComfyAdapter.ts"]
+assumption = "The historical Vue application binding delivers one notification with the original title and detail through the installed toast service."
+repair = "Inspect the mounted Vue service and the historical comfyAPI.vueApp global binding, then compare the visible notification count and removal."
+
+[[contract]]
+id = "live-command-store-replacement"
+test = "installed command store lookup"
+owners = ["frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
+assumption = "The next lookup after Pinia changes its command store resolves the replacement, including the native Clear Workflow command."
+repair = "Compare the old, replaced and restored command-store identity and which object received getCommand."
+
+[[contract]]
+id = "live-ui-registry-replacement"
+test = "settings consumer registers with the replacement"
+owners = ["frontend/comfyui/ui/core/ComfyUiSettings.ts"]
+assumption = "A previously constructed settings consumer registers on the current Comfy UI registry and subscribes and detaches on the correct event target."
+repair = "Inspect app.ui.settings before and after replacement, the registered hidden definition, its native default and event deliveries."
+
+[[contract]]
+id = "native-clear-cube-selection"
+test = "registered clear workflow command clears"
+owners = ["frontend/comfyui/ui.ts"]
+assumption = "Clearing the displayed Cube through the native command removes its selected implementation nodes while preserving its interface, root nodes and active graph."
+repair = "Compare the graph membership and native selection before the confirmation, while it is open and after confirming the clear."
+
+[[contract]]
+id = "settings-native-rebind"
+test = "settings Controls page follows successive native keybindings"
+owners = ["frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
+assumption = "The Toggle Console row displays Ctrl+U on opening and Alt+Shift+F7 after the installed Comfy keybinding changes again."
+repair = "Compare Comfy.Keybinding.NewBindings with the displayed Controls row and the settings change notification reaching its status subscription."
+
+[[contract]]
+id = "settings-native-typed-category"
+test = "registered native setting categories preserve"
+owners = ["frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts", "frontend/comfyui/ui/core/ComfyUiSettings.ts"]
+assumption = "The supplied category and section retain the registered native choice and color controls. Choosing a numeric option writes the number; editing the swatch writes six unprefixed digits."
+repair = "Compare native definitions, category, option value type and stored color against the selected and rendered settings controls."
+
+[[contract]]
+id = "live-queue-store-replacement"
+test = "installed queue store lookup"
+owners = ["frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
+assumption = "The next native queue store lookup follows the current Pinia registration and reads its active jobs count."
+repair = "Compare the exact original and replacement objects and record which store receives the active job count read."

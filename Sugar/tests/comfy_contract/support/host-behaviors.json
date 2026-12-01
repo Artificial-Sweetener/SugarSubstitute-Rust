@@ -1661,7 +1661,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-mounted-vue-toast"
+      ],
       "upstream": [
         "Comfy window.comfyAPI.vueApp.config.globalProperties.$toast"
       ],
@@ -1674,7 +1676,10 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "live-command-store-replacement",
+        "live-queue-store-replacement"
+      ],
       "upstream": [
         "Comfy's Vue app.config.globalProperties and Pinia store registry"
       ],
@@ -1687,7 +1692,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyUiSettings.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "live-ui-registry-replacement"
+      ],
       "upstream": [
         "ComfyApp.ui.settings"
       ],
@@ -1700,7 +1707,9 @@
       "owners": [
         "frontend/comfyui/ui.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-clear-cube-selection"
+      ],
       "upstream": [
         "ComfyApp.clean"
       ],
@@ -1894,7 +1903,9 @@
       "owners": [
         "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "settings-native-rebind"
+      ],
       "upstream": [
         "module, endpoint or setting Comfy.Keybinding.NewBindings"
       ],
@@ -1980,7 +1991,9 @@
         "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts",
         "frontend/comfyui/ui/core/ComfyUiSettings.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "settings-native-typed-category"
+      ],
       "upstream": [
         "native setting category",
         "host UI registry settings",
