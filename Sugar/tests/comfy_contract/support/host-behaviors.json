@@ -3291,7 +3291,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "desktop-native-grid-palette"
+      ],
       "upstream": [
         "LGraphCanvas background color, background image and pattern cache"
       ],
@@ -3444,7 +3446,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "desktop-native-grid-occlusion"
+      ],
       "upstream": [
         "ComfyApp.ui settings and LGraphCanvas.visible_area"
       ],
@@ -3521,7 +3525,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "desktop-native-card-overlap"
+      ],
       "upstream": [
         "module, endpoint or setting Comfy.Node.Opacity"
       ],

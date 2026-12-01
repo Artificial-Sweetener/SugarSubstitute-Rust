@@ -2133,3 +2133,24 @@ test = "the installed legacy preview hover places"
 owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts"]
 assumption = "At 1.3 zoom the second preview has its reveal button eight screen pixels inside its real native image rectangle. Leaving the image removes the button."
 repair = "Compare the native image rectangle, pointer coordinates, selected filename and measured floating button bounds."
+
+[[contract]]
+id = "desktop-native-grid-palette"
+test = "desktop configuration presents the authored grid"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"]
+assumption = "A custom native tile shows transparent field pixels and white grid ink at alpha 31 in dark desktop mode. Releasing the backdrop restores its authored color and exact tile and invalidates the cached pattern."
+repair = "Compare the native clear color, cache identity, decoded field and line RGBA values and palette restored on detach."
+
+[[contract]]
+id = "desktop-native-grid-occlusion"
+test = "the front canvas removes only the grid pixels"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
+assumption = "The native foreground pass preserves grid ink outside the node, halves the alpha beneath it at opacity 0.5 and clears the ink at opacity 1 after panning."
+repair = "Inspect both canvas pixel samples before and after native foreground erasure, transform, node bounds and opacity."
+
+[[contract]]
+id = "desktop-native-card-overlap"
+test = "overlapping native cards mask only"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
+assumption = "At opacity zero neither card is masked. At 0.5 and 1 only the rear card fades beneath the front card at the selected strength and exposed native port dots remain visible."
+repair = "Compare native bounds, front and rear computed masks, mask clipping, port visibility and the authored opacity."
