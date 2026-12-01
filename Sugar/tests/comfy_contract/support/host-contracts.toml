@@ -1573,3 +1573,31 @@ test = "replacing a workflow runtime retires"
 owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
 assumption = "After the first workflow runtime is disposed, its replacement receives the next native start and completion once. The disposed runtime receives neither."
 repair = "Compare the two runtime observers, their lifecycle calls, the native prompt IDs and the two completed jobs."
+
+[[contract]]
+id = "photopro-native-long-select"
+test = "PhotoPro sampler viewport scrolls"
+owners = ["frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"]
+assumption = "An overflowing real PhotoPro sampler list scrolls to its last option with no row gaps or top, bottom or left padding. The native scrollbar retains its gutter."
+repair = "Check computed viewport styles, viewport and content height, last visible row and the actual popup screenshot."
+
+[[contract]]
+id = "gimp-native-field-toggle"
+test = "GIMP field caption opens"
+owners = ["frontend/comfyui/ui/surface/appearance/ComboToggleController.ts"]
+assumption = "Clicking the GIMP Sampler caption opens the list owned by that field. Its native arrow closes it and the disabled field stays closed."
+repair = "Compare the mounted label, trigger, arrow, aria-controls, active element and unrelated Scheduler."
+
+[[contract]]
+id = "native-select-prepared-replay"
+test = "asynchronous choice preparation replays"
+owners = ["frontend/comfyui/ui/surface/NativeChoicePreparation.ts"]
+assumption = "The pending sampler stays closed until preparation succeeds. Escape cancels that gesture, a second enabled gesture opens its real choices once, and disabled activation starts no request."
+repair = "Compare the mounted trigger busy state, read count, cancellation and options in the reopened native sampler."
+
+[[contract]]
+id = "native-select-locked-option"
+test = "restricted real sampler options reject"
+owners = ["frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"]
+assumption = "Only the linked sampler choice is blocked for pointer and keyboard, with the blocking participant named. Other choices commit, a separate portal stays untouched and release restores the option."
+repair = "Compare the selected label after each input, visible restriction attributes, second portal and selection after disposal."

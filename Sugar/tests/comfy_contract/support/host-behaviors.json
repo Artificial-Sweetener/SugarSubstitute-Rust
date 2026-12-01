@@ -950,7 +950,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "photopro-native-long-select"
+      ],
       "upstream": [
         "WidgetSelectDefault.vue emits widget-select-default-viewport on the scrolling option container. PhotoProMenuStyles targets that viewport inside its styled popup."
       ],
@@ -963,7 +965,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/ComboToggleController.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "gimp-native-field-toggle"
+      ],
       "upstream": [
         "ComboToggleController resolves the local label/frame and Comfy WidgetSelectDefault button by role, disabled state, capture-wheel frame and aria-controls. It sends the native trigger click or Escape to the owning list."
       ],
@@ -976,7 +980,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/NativeChoicePreparation.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-select-prepared-replay"
+      ],
       "upstream": [
         "NativeChoicePreparation finds the closed Reka combobox within its mounted field and verifies expanded and disabled state before asynchronously preparing choices and replaying the original activation."
       ],
@@ -989,7 +995,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-select-locked-option"
+      ],
       "upstream": [
         "Comfy WidgetSelectDefault uses Reka option roles, nested label spans and highlighted state. NativeChoiceRestrictions resolves its trigger's aria-controls id, marks the restricted option and guards pointer and keyboard selection."
       ],
