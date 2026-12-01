@@ -389,6 +389,27 @@ def install() -> None:
     server.routes.post("/sugar-test-host/queue-gates")(open_queue_gate)
     server.routes.delete("/sugar-test-host/queue-gates/{token}")(release_queue_gate)
 
+    refreshed_models: dict[str, Path] = {}
+
+    async def add_model_choice(request: web.Request) -> web.Response:
+        """Add a unique valid checkpoint to this disposable host's native checkpoints root."""
+        folders = import_module("folder_paths")
+        source = Path(folders.get_full_path_or_raise("checkpoints", "compatibility-catalog-only.safetensors"))
+        token = uuid4().hex
+        model = source.with_name(f"compatibility-refresh-{token}.safetensors")
+        model.write_bytes(source.read_bytes())
+        refreshed_models[token] = model
+        return web.json_response({"token": token, "filename": model.name})
+
+    async def remove_model_choice(request: web.Request) -> web.Response:
+        model = refreshed_models.pop(request.match_info["token"], None)
+        if model is not None:
+            model.unlink(missing_ok=True)
+        return web.json_response({"removed": model is not None})
+
+    server.routes.post("/sugar-test-host/model-choice")(add_model_choice)
+    server.routes.delete("/sugar-test-host/model-choice/{token}")(remove_model_choice)
+
     async def historical_job_id(request: web.Request) -> web.Response:
         """Supply a historical native queue entry whose key cannot be submitted by newer clients."""
         body = await request.json()

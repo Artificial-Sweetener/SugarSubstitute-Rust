@@ -4088,7 +4088,9 @@
       "owners": [
         "frontend/comfyui/ui/model_library/ComfyModelGraph.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "nested-model-selection-owner"
+      ],
       "upstream": [
         "ComfyApp.graph and LGraph.id"
       ],
@@ -4101,7 +4103,9 @@
       "owners": [
         "frontend/comfyui/ui/model_library/ComfyModelChoices.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "mounted-loader-combo-refresh"
+      ],
       "upstream": [
         "ComfyApp.refreshComboInNodes"
       ],
@@ -4114,7 +4118,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "promoted-native-seed-scope"
+      ],
       "upstream": [
         "ComfyApp.graph and Subgraph.inputNode"
       ],
@@ -4127,7 +4133,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-field-domain"
+      ],
       "upstream": [
         "Comfy widget.serialize, widget.spec and LGraphNode constructor.nodeData input definition"
       ],

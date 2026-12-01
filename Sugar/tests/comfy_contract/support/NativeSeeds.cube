@@ -1,0 +1,82 @@
+{
+  "cube_id": "Artificial-Sweetener/Base-Cubes/NativeSeeds.cube",
+  "version": "1.0.0",
+  "description": "Native seed ownership fixture.",
+  "metadata": {
+    "default_alias": "NativeSeeds"
+  },
+  "implementation": {
+    "nodes": {
+      "noise": {
+        "class_type": "RandomNoise",
+        "inputs": {
+          "noise_seed": 19
+        }
+      }
+    },
+    "inputs": {
+      "input.seed": {
+        "kind": "input",
+        "targets": [
+          [
+            "noise",
+            "noise_seed"
+          ]
+        ]
+      }
+    },
+    "outputs": {
+      "output.noise": [
+        "noise",
+        0
+      ]
+    },
+    "layout": {},
+    "definitions": {
+      "RandomNoise": {
+        "input": {
+          "required": {
+            "noise_seed": [
+              "INT",
+              {
+                "default": 19,
+                "min": 0,
+                "max": 9007199254740991,
+                "control_after_generate": true
+              }
+            ]
+          }
+        },
+        "output": [
+          "NOISE"
+        ],
+        "output_name": [
+          "NOISE"
+        ]
+      }
+    },
+    "subgraphs": []
+  },
+  "surface": {
+    "default_flavor_id": "default",
+    "controls": [
+      {
+        "input_name": "noise_seed",
+        "symbol": "noise",
+        "value_type": "number",
+        "class_type": "RandomNoise",
+        "label": "Seed",
+        "control_id": "noise.noise_seed"
+      }
+    ]
+  },
+  "flavors": {
+    "authored": [
+      {
+        "id": "default",
+        "name": "Default",
+        "values": {}
+      }
+    ]
+  }
+}

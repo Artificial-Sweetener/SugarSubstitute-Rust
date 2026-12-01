@@ -1818,3 +1818,31 @@ test = "installed native class slot origin"
 owners = ["frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts"]
 assumption = "The projected card uses a 436px body for class slot origin 410 and a 506px body for class minimum 500."
 repair = "Compare both native constructor bounds with the allocated card heights and inspect the selected slot, widget and class minimum."
+
+[[contract]]
+id = "nested-model-selection-owner"
+test = "two native loader pickers with the same local ID"
+owners = ["frontend/comfyui/ui/model_library/ComfyModelGraph.ts"]
+assumption = "Two nested loaders with the same local ID independently retain the checkpoint chosen in their respective native graph."
+repair = "Check the graph ID and local node locator for each picker against both loaders before and after each selection."
+
+[[contract]]
+id = "mounted-loader-combo-refresh"
+test = "a catalog refresh offers a newly installed"
+owners = ["frontend/comfyui/ui/model_library/ComfyModelChoices.ts"]
+assumption = "A new installed checkpoint appears on the existing native loader after a combo refresh, preserves the previous value and can be selected."
+repair = "Compare the backend checkpoint entry, the options on the original widget, and the visible native menu after refreshComboInNodes."
+
+[[contract]]
+id = "promoted-native-seed-scope"
+test = "changing one promoted native seed mode"
+owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"]
+assumption = "Only the selected Cube changes from fixed to increment on its promoted input and inner noise widget. Both modes survive save and reopen."
+repair = "Trace each promoted input link to the correct RandomNoise widget and compare linked control choices and serialized seed modes."
+
+[[contract]]
+id = "installed-native-field-domain"
+test = "the real sampler exposes its native number domain"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]
+assumption = "A mounted sampler publishes its integer steps range and complete ordered sampler choices from the installed schema, and excludes control_after_generate."
+repair = "Compare the native sampler widget options and constructor nodeData with the backend object_info and the domain admitted by NativeFieldContract."
