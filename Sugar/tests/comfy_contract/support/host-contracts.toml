@@ -1181,3 +1181,66 @@ test = "converting a selected native subgraph withdraws"
 owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"]
 assumption = "Adopting an existing native subgraph as a draft clears its selection and removes the dependent authoring commands and toolbar."
 repair = "Check selectedItems and the actual selection toolbox after the installed authoring command has registered the native draft."
+
+[[contract]]
+id = "paint-fluent-contextmenu"
+test = "fluent installed ContextMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed ContextMenu uses the authored fluent surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-fluent-tieredmenu"
+test = "fluent installed TieredMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed TieredMenu uses the authored fluent surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-fluent-menu"
+test = "fluent installed Menu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed Menu uses the authored fluent surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-photopro-contextmenu"
+test = "photopro installed ContextMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed ContextMenu uses the authored photopro surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-photopro-tieredmenu"
+test = "photopro installed TieredMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed TieredMenu uses the authored photopro surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-photopro-menu"
+test = "photopro installed Menu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed Menu uses the authored photopro surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-gimp-contextmenu"
+test = "gimp installed ContextMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed ContextMenu uses the authored gimp surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-gimp-tieredmenu"
+test = "gimp installed TieredMenu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed TieredMenu uses the authored gimp surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "paint-gimp-menu"
+test = "gimp installed Menu paints"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
+assumption = "The installed Menu uses the authored gimp surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
+repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."

@@ -1,0 +1,10 @@
+{
+  "frontend": "1.47.11",
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<style>:root[data-sc-substitute-frame] :is(.p-contextmenu,.p-tieredmenu,.p-menu) [data-pc-section=\"itemcontent\"] { background-color:rgb(251,1,179)!important }</style></head>"
+    }
+  ]
+}

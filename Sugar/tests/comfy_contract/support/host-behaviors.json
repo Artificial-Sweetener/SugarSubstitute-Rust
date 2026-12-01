@@ -3497,7 +3497,17 @@
         "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
         "frontend/comfyui/ui/core/ComfyStyleProperties.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "paint-fluent-contextmenu",
+        "paint-fluent-tieredmenu",
+        "paint-fluent-menu",
+        "paint-photopro-contextmenu",
+        "paint-photopro-tieredmenu",
+        "paint-photopro-menu",
+        "paint-gimp-contextmenu",
+        "paint-gimp-tieredmenu",
+        "paint-gimp-menu"
+      ],
       "upstream": [
         "host PrimeVue menu part p-contextmenu",
         "host PrimeVue menu part p-contextmenu-item",
