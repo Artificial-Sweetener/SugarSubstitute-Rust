@@ -3423,7 +3423,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-forwarded-dimensions"
+      ],
       "upstream": [
         "Comfy Vue nodeData.widgets"
       ],
@@ -4389,7 +4391,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/NativeNodeFields.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-input-browse-presentation-field"
+      ],
       "upstream": [
         "LGraphNode.addCustomWidget and Comfy widget.serialize and label"
       ],

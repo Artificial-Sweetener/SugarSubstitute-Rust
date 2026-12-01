@@ -2609,3 +2609,17 @@ test = "legacy relation controls follow the measured native row"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"]
 assumption = "The relation choice fits its projected native widget row at both zoom levels and after viewport movement, including the historical last_y arrangement."
 repair = "Inspect the actual legacy widget coordinates, projected card bounds and measured relation control before and after zoom and scroll."
+
+[[contract]]
+id = "native-cube-forwarded-dimensions"
+test = "editing the two promoted native dimension fields"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "Width and height remain independent editable controls on the projected EmptyImage. Values 112 and 80 reach the correct outer inputs and compiled inner fields and survive remounting the native card."
+repair = "Compare promoted source/target names, individual displayed values, native Cube widgets and compiled execution inputs before and after reopening."
+
+[[contract]]
+id = "native-input-browse-presentation-field"
+test = "the mounted file accessory opens"
+owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
+repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
