@@ -2154,3 +2154,73 @@ test = "overlapping native cards mask only"
 owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
 assumption = "At opacity zero neither card is masked. At 0.5 and 1 only the rear card fades beneath the front card at the selected strength and exposed native port dots remain visible."
 repair = "Compare native bounds, front and rear computed masks, mask clipping, port visibility and the authored opacity."
+
+[[contract]]
+id = "legacy-native-canvas-admission"
+test = "the installed legacy renderer admits"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"]
+assumption = "The real legacy canvas passes the draw, pointer and widget API checks. A physical click advances the actual nested height from 16 to 17 and the workflow records 17."
+repair = "Inspect the installed canvas admission, native recipient, original width and height, and serialized definition."
+
+[[contract]]
+id = "legacy-transformed-widget-target"
+test = "a panned and zoomed projected widget"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts", "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts"]
+assumption = "At zoom 1.25 and nonzero pan the physical click lands within one graph pixel of its intended nested height control. Only height changes and that exact value is saved."
+repair = "Compare the browser point, canvas transform, native child coordinates and selected widget against the saved graph."
+
+[[contract]]
+id = "legacy-hit-versus-empty"
+test = "a projected native hit test distinguishes"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"]
+assumption = "The native hit test identifies the height widget at its right arrow and no widget in the neighboring empty part of the same card. Only the first click changes its value."
+repair = "Inspect each native getWidgetOnPos result, processWidgetClick recipient and saved height at both coordinates."
+
+[[contract]]
+id = "legacy-nested-pointer-release"
+test = "the nested editor suspends"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"]
+assumption = "Opening the native child graph suspends root Cube widget handling. Returning to the root restores the same editable projected height."
+repair = "Compare the canvas graph identity, pointer recipient and native height before opening the subgraph, inside it and after returning."
+
+[[contract]]
+id = "legacy-native-title-origin"
+test = "a nondefault native title height shifts"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "With the native title height set to 42, the Cube frame starts exactly 42 graph pixels above the node body and the projected child title reserves the same 42 pixels."
+repair = "Compare root native position and size, captured frame bounds and measured body versus title height."
+
+[[contract]]
+id = "legacy-native-wire-attachments"
+test = "native Cube wire attachment points follow"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"]
+assumption = "Native input and output links attach to their corresponding painted Cube socket centers, including the configured horizontal slot inset and native vertical position."
+repair = "Compare the two actual links and the native getConnectionPos coordinates with the measured Cube port layout and local positions."
+
+[[contract]]
+id = "legacy-graph-only-wheel"
+test = "a real wheel gesture zooms the graph-only"
+owners = ["frontend/comfyui/ui/core/ComfyApplicationCanvas.ts"]
+assumption = "When only the root graph supplies its canvas, a real backdrop wheel zooms that canvas around the pointer and an identical gesture over the dialog leaves zoom unchanged."
+repair = "Compare graph.canvas reads, viewport scale and cursor-anchored graph coordinates before and after the two wheel events."
+
+[[contract]]
+id = "native-focused-textarea-lock"
+test = "a focused legacy Cube text field"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"]
+assumption = "A focused, writable native prompt accepts text. Switching the installed canvas to read-only blocks pointer interaction and any additional keyboard edits."
+repair = "Inspect the real textarea focus, native widget value, DOM text and pointer state before and after locking the canvas."
+
+[[contract]]
+id = "native-textarea-projection-release"
+test = "the same native textarea moves"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts", "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts", "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"]
+assumption = "The original native textarea receives focus and edits on the Cube, then returns to the same graph parent and sibling position with its edited value and focus capability intact."
+repair = "Compare the original DOM reference, owner, sibling, focus, saved value and projection wrapper across release."
+
+[[contract]]
+id = "native-prompt-margin-allocation"
+test = "the legacy prompt allocation follows"
+owners = ["frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"]
+assumption = "Increasing the margin from 3 to 17 graph pixels shifts the prompt down and right by 14 and reduces each dimension by 28 at the active zoom."
+repair = "Inspect the native widget margin, actual textarea allocation and CSS-pixel measurements divided by graph zoom."

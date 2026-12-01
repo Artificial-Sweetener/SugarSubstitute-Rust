@@ -2894,7 +2894,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-graph-only-wheel"
+      ],
       "upstream": [
         "ComfyApp.canvas, root LGraph.canvas and legacy LGraphCanvas active holders"
       ],
@@ -3025,7 +3027,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-native-title-origin"
+      ],
       "upstream": [
         "LiteGraph.NODE_TITLE_HEIGHT"
       ],
@@ -3051,7 +3055,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-native-canvas-admission"
+      ],
       "upstream": [
         "LGraphCanvas.drawNode, processWidgetClick and graph_mouse"
       ],
@@ -3064,7 +3070,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-focused-textarea-lock"
+      ],
       "upstream": [
         "LGraphCanvas.read_only"
       ],
@@ -3080,7 +3088,9 @@
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-textarea-projection-release"
+      ],
       "upstream": [
         "Comfy LiteGraph DOM widget.element"
       ],
@@ -3094,7 +3104,9 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-transformed-widget-target"
+      ],
       "upstream": [
         "LGraphCanvas.graph_mouse and processWidgetClick"
       ],
@@ -3107,7 +3119,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-nested-pointer-release"
+      ],
       "upstream": [
         "LGraphCanvas.graph"
       ],
@@ -3120,7 +3134,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-hit-versus-empty"
+      ],
       "upstream": [
         "LGraphNode.getWidgetOnPos"
       ],
@@ -3175,7 +3191,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-prompt-margin-allocation"
+      ],
       "upstream": [
         "Comfy widget.margin"
       ],
@@ -3203,7 +3221,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-native-wire-attachments"
+      ],
       "upstream": [
         "LiteGraph.NODE_SLOT_HEIGHT and native slot.pos array or typed-array coordinates"
       ],
