@@ -1503,3 +1503,31 @@ test = "stale edited native Cube synchronization"
 owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
 assumption = "Changing the embedded height to 49 while approval is open rejects the stale classification with HTTP 409 before any Git fetch."
 repair = "Compare the native edited definition, original semantic hash, unchanged checkout and stale rejection."
+
+[[contract]]
+id = "installed-native-header-tooltip"
+test = "native Cube header tooltip follows"
+owners = ["frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts"]
+assumption = "Hovering the collapsed Cube shows the current Cube description and releasing the presenter restores the original Comfy tooltip."
+repair = "Inspect the real collapsed header, its aria-describedby relation, and the leased, released and reopened tooltip text."
+
+[[contract]]
+id = "installed-native-tooltip-retirement"
+test = "native selection toolbar retires its visible tooltip"
+owners = ["frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts"]
+assumption = "Removing the selected toolbar retires its color tooltip. Its replacement shows exactly one No Color tooltip for the uncolored Cube."
+repair = "Compare the old and new native owners, their connection state and visible tooltip texts following deselection."
+
+[[contract]]
+id = "installed-native-optional-action"
+test = "optional Cube eye occupies"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts"]
+assumption = "The optional-node eye shares the size, alignment and paint of its adjacent native toolbar button, opens the Empty Image choice and disappears on deselection."
+repair = "Inspect the adjacent native button, computed styles, bounding boxes, menu contents and toolbar screenshot."
+
+[[contract]]
+id = "installed-native-return-selection"
+test = "returning from the displayed Cube restores"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "Returning to the parent graph selects the original Cube and restores its version action without selecting its ordinary sibling."
+repair = "Compare the root and displayed graph, original and restored selected identities and the resulting native selection toolbar."

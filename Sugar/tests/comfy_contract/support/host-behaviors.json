@@ -684,7 +684,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-header-tooltip"
+      ],
       "upstream": [
         "Comfy node header test ID, aria-describedby and mounted PrimeVue tooltip text"
       ],
@@ -697,7 +699,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-return-selection"
+      ],
       "upstream": [
         "LGraphCanvas.processSelect and updateSelectedItems"
       ],
@@ -785,7 +789,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-tooltip-retirement"
+      ],
       "upstream": [
         "DOM selector declaration [data-pd-tooltip]",
         "host private member $_ptooltipHideDelay",
@@ -1388,7 +1394,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-optional-action"
+      ],
       "upstream": [
         "Native selection toolbox anchor or its child button"
       ],

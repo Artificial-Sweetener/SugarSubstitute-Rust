@@ -1,0 +1,13 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "sugar-selected-surfaces.js": "native-selected-surfaces.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./sugar-selected-surfaces.js\"></script></head>"
+    }
+  ]
+}
