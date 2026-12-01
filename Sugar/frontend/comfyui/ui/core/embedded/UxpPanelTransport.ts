@@ -17,6 +17,15 @@
 import { isRecord } from '../../types/common.js';
 import { panelNavigation, type BrowserPanelTransport } from './BrowserPanelTransport.js';
 
+function hasMessagePort(value: unknown): value is { postMessage(message: unknown): void } {
+  return isRecord(value) && typeof value.postMessage === 'function';
+}
+
+function currentBridge(windowRef: Window) {
+  const value: unknown = Reflect.get(windowRef, 'uxpHost');
+  return hasMessagePort(value) ? value : null;
+}
+
 /** Retain the navigation identity while allowing UXP to inject its bridge after frontend startup. */
 export function createUxpPanelTransport(windowRef: Window): BrowserPanelTransport | null {
   const identity = panelNavigation(windowRef.location.search);
@@ -25,21 +34,14 @@ export function createUxpPanelTransport(windowRef: Window): BrowserPanelTranspor
   return {
     session,
     send: (message) => {
-      const bridge: unknown = Reflect.get(windowRef, 'uxpHost');
-      if (isRecord(bridge) && typeof bridge.postMessage === 'function')
-        bridge.postMessage.call(bridge, message);
+      const bridge = currentBridge(windowRef);
+      if (bridge) bridge.postMessage.call(bridge, message);
     },
     subscribe: (receive) => {
       const listener = (event: MessageEvent<unknown>): void => {
         const source: unknown = event.source;
-        const bridge: unknown = Reflect.get(windowRef, 'uxpHost');
-        if (
-          isRecord(bridge) &&
-          typeof bridge.postMessage === 'function' &&
-          event.origin === host &&
-          source === bridge
-        )
-          receive(event.data);
+        const bridge = currentBridge(windowRef);
+        if (bridge && event.origin === host && source === bridge) receive(event.data);
       };
       windowRef.addEventListener('message', listener);
       return () => windowRef.removeEventListener('message', listener);

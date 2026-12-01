@@ -39,6 +39,34 @@ describe('ComfyGraphPreviewImageSource', () => {
     expect(source.find('/view?filename=result.png&type=temp&subfolder=&t=second')).toBe(image);
   });
 
+  test('locator fallback skips undecoded and non-image entries and survives a graph cycle', () => {
+    const pending = document.createElement('img');
+    const decoded = document.createElement('img');
+    decoded.src = '/view?filename=ready.png';
+    Object.defineProperties(decoded, { naturalWidth: { value: 2 }, naturalHeight: { value: 3 } });
+    const leaf = { id: 0, imgs: [pending, {}, decoded] };
+    const root = { nodes: [leaf, { id: 'ignored', imgs: { 0: decoded, length: 1 } }] };
+    Object.assign(leaf, { subgraph: root });
+    const source = new ComfyGraphPreviewImageSource(document, root);
+    expect(source.find('blob:pending', '0')).toBe(decoded);
+    expect(source.find('blob:pending', 'ignored')).toBeNull();
+  });
+
+  test('reads the live graph again after validating an attached subgraph', () => {
+    const image = document.createElement('img');
+    Object.defineProperties(image, { naturalWidth: { value: 1 }, naturalHeight: { value: 1 } });
+    let reads = 0;
+    const node = {
+      id: 'outer',
+      get subgraph() {
+        return ++reads === 1 ? {} : { nodes: [{ id: 'inner', imgs: [image] }] };
+      },
+    };
+    const source = new ComfyGraphPreviewImageSource(document, { nodes: [node] });
+    expect(source.find('blob:transient', 'outer:inner')).toBe(image);
+    expect(reads).toBe(2);
+  });
+
   test('ignores decoded images belonging to another Comfy output', () => {
     const image = document.createElement('img');
     image.src = '/view?filename=other.png&type=temp&subfolder=';
@@ -66,6 +94,18 @@ describe('ComfyGraphPreviewImageSource', () => {
     });
 
     expect(source.find('blob:transient-preview', '2315')).toBe(image);
+  });
+
+  test('preview locators trim string node IDs and retain the enclosing path for non-finite IDs', () => {
+    const image = document.createElement('img');
+    Object.defineProperties(image, { naturalWidth: { value: 1 }, naturalHeight: { value: 1 } });
+    const root = {
+      nodes: [{ id: '  outer  ', subgraph: { nodes: [{ id: Infinity, imgs: [image] }] } }],
+    };
+    const source = new ComfyGraphPreviewImageSource(document, root);
+    expect(source.find('blob:unknown', 'outer')).toBe(image);
+    expect(source.find('blob:unknown', 'outer:Infinity')).toBeNull();
+    expect(source.find('blob:unknown', '  outer  ')).toBeNull();
   });
 
   test('uses the flattened Cube instance path for an internal detail preview', () => {

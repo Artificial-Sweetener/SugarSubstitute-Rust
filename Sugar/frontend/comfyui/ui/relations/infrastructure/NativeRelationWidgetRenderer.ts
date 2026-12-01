@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount shared values and link selectors through Comfy's exact widget component family. */
+import { comfyChoiceOptions } from '../../surface/ComfyChoiceOptions.js';
+import { COMFY_VALUE_CONTROL } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
 import { NativeSeedWidgetMode } from './NativeSeedWidgetMode.js';
@@ -133,12 +137,12 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
         return {
           component:
             domain.kind === 'number'
-              ? 'WidgetInputNumber'
+              ? comfyVueComponent.widgetNumber
               : domain.kind === 'choice'
-                ? 'WidgetSelect'
+                ? comfyVueComponent.widgetSelect
                 : domain.kind === 'boolean'
-                  ? 'WidgetToggleSwitch'
-                  : 'WidgetInputText',
+                  ? comfyVueComponent.widgetToggleSwitch
+                  : comfyVueComponent.widgetText,
           widget,
           value: group.value,
           seed,
@@ -175,7 +179,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
     const mount = this.#mount(
       root,
       () => ({
-        component: 'WidgetSelect',
+        component: comfyVueComponent.widgetSelect,
         value,
         seed: null,
         widget: {
@@ -185,12 +189,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
           value,
           options: {
             disabled,
-            values: choices.map((choice) => choice.value),
-            allowedValues: choices
-              .filter((choice) => !choice.blockers.length)
-              .map((choice) => choice.value),
-            getOptionLabel: (value: string) =>
-              choices.find((choice) => choice.value === value)?.label ?? value,
+            ...comfyChoiceOptions(() => choices),
           },
         },
         choices: choices.map((choice) => ({ value: choice.label, blockers: choice.blockers })),
@@ -242,7 +241,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
     void this.#runtime
       .then((runtime) => {
         if (disposed) return;
-        const appRoot = root.ownerDocument.getElementById('vue-app');
+        const appRoot = vueMountById(root.ownerDocument);
         const context = appRoot ? findComfyVueAppContext(appRoot) : null;
         if (!context) throw new Error('Comfy widget application context is unavailable.');
         const scopedContext = scopeNativeVueMountContext(context);
@@ -286,7 +285,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
                 input.setSelectionRange(focused.selectionStart, focused.selectionEnd);
             } else
               root
-                .querySelector<HTMLButtonElement>('[data-testid="value-control"]')
+                .querySelector<HTMLButtonElement>(COMFY_VALUE_CONTROL)
                 ?.focus({ preventScroll: true });
           }
           registerNativeWidgetMount(root, { vnode, seed });

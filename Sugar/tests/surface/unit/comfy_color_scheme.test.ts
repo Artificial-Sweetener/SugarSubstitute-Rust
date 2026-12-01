@@ -53,6 +53,27 @@ test('falls back to the host color scheme when no usable opaque palette surface 
   }
 });
 
+test('finds a nested native light marker only after the opaque surface and explicit scheme fallbacks', () => {
+  const root = document.documentElement;
+  const marker = document.createElement('div');
+  marker.className = 'light-theme';
+  document.body.append(marker);
+  try {
+    root.className = 'dark-theme';
+    root.style.setProperty('--comfy-menu-bg', 'transparent');
+    expect(readOwnedDarkTheme(document)).toBe(false);
+    root.style.colorScheme = 'dark';
+    expect(readOwnedDarkTheme(document)).toBe(true);
+    root.style.colorScheme = '';
+    root.style.setProperty('--comfy-menu-bg', '#202020');
+    expect(readOwnedDarkTheme(document)).toBe(true);
+  } finally {
+    marker.remove();
+  }
+  root.style.setProperty('--comfy-menu-bg', 'transparent');
+  expect(readOwnedDarkTheme(document)).toBe(true);
+});
+
 test.each(['black', 'dark-gray', 'medium-gray', 'light-gray'])(
   'PhotoPro %s ignores an opposite Comfy color scheme',
   (palette) => {

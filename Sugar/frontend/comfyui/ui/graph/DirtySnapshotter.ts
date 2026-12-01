@@ -17,10 +17,25 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
 
-import { collectGraphLinks, getGraphNodes } from './GraphQuery.js';
-import { readNodeBounds } from './Bounds.js';
-import { isRecord } from '../types/common.js';
-import type { UnknownRecord, Vec2 } from '../types/common.js';
+import { optionalComfySocketName } from './ComfySocketName.js';
+import { snapshotGroupTitle } from './ComfyGroupTitle.js';
+import { authoredExecutionMode, comfyNodeMode } from './ComfyNodeExecutionMode.js';
+import { comfyNodeFlags } from './ComfyNodeFlags.js';
+import { comfyNodeProperties, optionalComfyNodeProperties } from './ComfyNodeProperties.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from './ComfyNodeSockets.js';
+import { comfyNodePosition } from './ComfyNodePosition.js';
+import { comfyNodeType } from './ComfyNodeType.js';
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
+import {
+  comfyLinkOriginId,
+  comfyLinkTargetId,
+  comfyLinkOriginSlot,
+  comfyLinkTargetSlot,
+} from './ComfyLinkEndpoints.js';
+import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
+import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
+import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
+import { isRecord, type UnknownRecord, type Vec2 } from '../types/common.js';
 import type { ComfyGraph, ComfyGroup, ComfyNode, GraphId } from '../types/graph.js';
 
 interface WidgetSnapshot extends UnknownRecord {
@@ -48,6 +63,12 @@ interface LinkSnapshot extends UnknownRecord {
   type: string;
 }
 
+function compareSnapshotLinks(left: LinkSnapshot, right: LinkSnapshot): number {
+  const key = (link: LinkSnapshot) =>
+    `${link.origin}:${link.origin_slot}->${link.target}:${link.target_slot}`;
+  return key(left).localeCompare(key(right));
+}
+
 export interface GraphSnapshot extends UnknownRecord {
   nodes: NodeSnapshot[];
   links: LinkSnapshot[];
@@ -73,10 +94,7 @@ function isPlainObject(value: unknown): value is UnknownRecord {
  * Sanitize value.
  */
 export function sanitizeValue(value: unknown, seen: WeakSet<object>, depth: number): unknown {
-  if (value == null) {
-    return null;
-  }
-  if (depth > 4) {
+  if (value == null || depth > 4) {
     return null;
   }
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -160,13 +178,6 @@ function normalizeFlags(value: unknown): unknown {
   }
   if (isPlainObject(value)) {
     return Object.keys(value).length ? value : null;
-  }
-  return value;
-}
-
-function normalizeExecutionMode(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    return null;
   }
   return value;
 }
@@ -260,7 +271,7 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       id: symbol,
       type: typeof entry.class_type === 'string' ? entry.class_type : '',
       title: typeof layout.title === 'string' ? layout.title : '',
-      mode: normalizeExecutionMode(entry.mode ?? extras.mode),
+      mode: authoredExecutionMode(entry.mode ?? extras.mode),
       pos,
       size: null,
       flags: normalizeFlags(sanitizeValue(layout.flags, new WeakSet(), 0)),
@@ -288,7 +299,7 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       id: alias,
       type: typeof entry.class_type === 'string' ? entry.class_type : '',
       title: typeof layout.title === 'string' ? layout.title : '',
-      mode: normalizeExecutionMode(entry.mode ?? extras.mode),
+      mode: authoredExecutionMode(entry.mode ?? extras.mode),
       pos,
       size: null,
       flags: normalizeFlags(sanitizeValue(layout.flags, new WeakSet(), 0)),
@@ -317,13 +328,8 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       type: '',
     });
   }
-  links.sort((a, b) => {
-    const keyA = `${a.origin}:${a.origin_slot}->${a.target}:${a.target_slot}`;
-    const keyB = `${b.origin}:${b.origin_slot}->${b.target}:${b.target_slot}`;
-    return keyA.localeCompare(keyB);
-  });
-  const payload = { nodes, links, group: null };
-  return payload;
+  links.sort(compareSnapshotLinks);
+  return { nodes, links, group: null };
 }
 
 function stripSugarcubesProperties(value: unknown): unknown {
@@ -353,37 +359,37 @@ function snapshotNode(
   if (!node) {
     return null;
   }
-  let pos = normalizeVec2(node.pos);
+  let pos = normalizeVec2(comfyNodePosition(node));
   if (pos && anchor) {
     pos = [pos[0] - anchor[0], pos[1] - anchor[1]];
   }
-  const widgets: WidgetSnapshot[] = Array.isArray(node.widgets)
-    ? node.widgets
+  const widgets: WidgetSnapshot[] = hasComfyNodeWidgets(node)
+    ? comfyNodeWidgets(node)
         .map((widget) => {
-          if (!widget || typeof widget.name !== 'string') {
+          if (!widget || typeof comfyWidgetName(widget) !== 'string') {
             return null;
           }
-          if (SUGARCUBES_WIDGET_IGNORES.has(widget.name)) {
+          if (SUGARCUBES_WIDGET_IGNORES.has(comfyWidgetName(widget))) {
             return null;
           }
           return {
-            name: widget.name,
+            name: comfyWidgetName(widget),
             value: sanitizeValue(widget.value, new WeakSet(), 0),
           };
         })
         .filter((widget): widget is WidgetSnapshot => widget !== null)
     : [];
   const rawProperties = options.stripSugarcubesProperties
-    ? stripSugarcubesProperties(node.properties)
-    : node.properties;
+    ? stripSugarcubesProperties(comfyNodeProperties(node))
+    : comfyNodeProperties(node);
   return {
-    id: String(snapshotId || node.id),
-    type: node.type || '',
+    id: String(snapshotId || comfyNodeId(node)),
+    type: comfyNodeType(node) || '',
     title: typeof node.title === 'string' ? node.title : '',
-    mode: normalizeExecutionMode(node.mode),
+    mode: authoredExecutionMode(comfyNodeMode(node)),
     pos,
     size: null,
-    flags: normalizeFlags(sanitizeValue(node.flags, new WeakSet(), 0)),
+    flags: normalizeFlags(sanitizeValue(comfyNodeFlags(node), new WeakSet(), 0)),
     properties: sanitizeValue(rawProperties, new WeakSet(), 0),
     widgets,
   };
@@ -399,8 +405,8 @@ function snapshotLinks(
   const links = collectGraphLinks(graph);
   const entries: LinkSnapshot[] = [];
   for (const link of links) {
-    const originId = link.origin_id ?? link.origin;
-    const targetId = link.target_id ?? link.target;
+    const originId = comfyLinkOriginId(link);
+    const targetId = comfyLinkTargetId(link);
     if (originId == null || targetId == null) {
       continue;
     }
@@ -409,27 +415,25 @@ function snapshotLinks(
     if (!idSet.has(originKey) || !idSet.has(targetKey)) {
       continue;
     }
-    const targetSlot = link.target_slot ?? 0;
+    const targetSlot = comfyLinkTargetSlot(link) ?? 0;
     let targetValue: unknown = targetSlot;
     if (useInputNames) {
       const node = nodeById?.get(targetKey);
-      const input = Array.isArray(node?.inputs) ? node.inputs[targetSlot] : null;
-      const name = typeof input?.name === 'string' ? input.name : null;
+      const input =
+        node != null && hasComfyNodeInputs(node) ? comfyNodeInputs(node)[targetSlot] : null;
+      const name =
+        typeof optionalComfySocketName(input) === 'string' ? optionalComfySocketName(input) : null;
       targetValue = name || String(targetSlot);
     }
     entries.push({
       origin: idLookup?.get(originKey) || originKey,
-      origin_slot: link.origin_slot ?? 0,
+      origin_slot: comfyLinkOriginSlot(link) ?? 0,
       target: idLookup?.get(targetKey) || targetKey,
       target_slot: targetValue,
       type: '',
     });
   }
-  entries.sort((a, b) => {
-    const keyA = `${a.origin}:${a.origin_slot}->${a.target}:${a.target_slot}`;
-    const keyB = `${b.origin}:${b.origin_slot}->${b.target}:${b.target_slot}`;
-    return keyA.localeCompare(keyB);
-  });
+  entries.sort(compareSnapshotLinks);
   return entries;
 }
 
@@ -444,9 +448,9 @@ export function snapshotGroup(
     return null;
   }
   return {
-    title: typeof group.title === 'string' ? group.title : '',
-    pos: includePosition ? normalizeVec2(group.pos) : null,
-    size: includePosition ? normalizeVec2(group.size) : null,
+    title: snapshotGroupTitle(group),
+    pos: includePosition ? normalizeVec2(nativeGroupPosition(group)) : null,
+    size: includePosition ? normalizeVec2(nativeGroupSize(group)) : null,
     color: sanitizeValue(group.color, new WeakSet(), 0),
     bgcolor: sanitizeValue(group.bgcolor, new WeakSet(), 0),
     font_size: sanitizeValue(group.font_size, new WeakSet(), 0),
@@ -490,7 +494,7 @@ export function buildIdLookup(
   let missing = false;
   for (const id of ids) {
     const node = nodeById.get(id);
-    const symbol = node?.properties?.sugarcubes_symbol;
+    const symbol = optionalComfyNodeProperties(node)?.sugarcubes_symbol;
     if (typeof symbol !== 'string' || !symbol.trim()) {
       missing = true;
       continue;
@@ -520,8 +524,8 @@ export function snapshotInstance(
   }
   const nodeById = new Map(
     getGraphNodes(graph)
-      .filter((node) => node?.id != null)
-      .map((node) => [String(node.id), node]),
+      .filter((node) => optionalComfyNodeId(node) != null)
+      .map((node) => [String(comfyNodeId(node)), node]),
   );
   const nodes: NodeSnapshot[] = [];
   const idLookup = options.idLookup instanceof Map ? options.idLookup : null;
@@ -548,6 +552,5 @@ export function snapshotInstance(
     }
   }
   const links = snapshotLinks(graph, ids, symbolLookup, options.useInputNames, nodeById);
-  const payload = { nodes, links, group: groupSnapshot || null };
-  return payload;
+  return { nodes, links, group: groupSnapshot || null };
 }

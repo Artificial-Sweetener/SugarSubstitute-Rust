@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the existing override menu with the native title bar in either graph renderer. */
+import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { COMFY_NODE_HEADER_CLASS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 /** Translate settled host title geometry into the DOM widget's local coordinates. */
 export function placeNativeOverridePin(root, node, app, runtime) {
@@ -24,7 +29,7 @@ export function placeNativeOverridePin(root, node, app, runtime) {
     if (!pin || root.offsetWidth <= 0 || bounds.width <= 0)
         return;
     const scale = bounds.width / root.offsetWidth;
-    const header = root.closest('.lg-node')?.querySelector('.lg-node-header');
+    const header = root.closest(COMFY_NODE_CARD)?.querySelector(COMFY_NODE_HEADER_CLASS);
     let center;
     let right;
     if (header) {
@@ -33,8 +38,8 @@ export function placeNativeOverridePin(root, node, app, runtime) {
         right = title.right;
     }
     else {
-        const canvas = app?.canvas?.canvas;
-        const transform = app?.canvas?.ds;
+        const canvas = comfyDrawingElement(app?.canvas);
+        const transform = attachedCanvasTransform(app?.canvas);
         if (!canvas ||
             !isRecord(transform) ||
             typeof transform.scale !== 'number' ||
@@ -42,9 +47,9 @@ export function placeNativeOverridePin(root, node, app, runtime) {
             transform.scale <= 0)
             return;
         const offset = isRecord(transform.offset) ? transform.offset : {};
-        const x = node.pos?.[0];
-        const y = node.pos?.[1];
-        const width = node.size?.[0];
+        const x = comfyNodePosition(node)?.[0];
+        const y = comfyNodePosition(node)?.[1];
+        const width = comfyNodeSize(node)?.[0];
         if (x === undefined || y === undefined || width === undefined)
             return;
         const nativeHeight = isRecord(runtime) ? runtime.NODE_TITLE_HEIGHT : null;

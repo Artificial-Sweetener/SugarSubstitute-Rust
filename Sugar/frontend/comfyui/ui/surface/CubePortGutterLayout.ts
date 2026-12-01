@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reserve Cube boundary gutters and lay out canonical port anchors. */
 
+import {
+  comfySubgraphPortName,
+  optionalComfySubgraphPortType,
+} from '../graph/ComfySubgraphPorts.js';
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { comfySocketName } from '../graph/ComfySocketName.js';
 import { CUBE_PREVIEW_EDGE_INSET } from './CubePreviewRailGeometry.js';
 import { resolveCubePreviewTitleAnchors, type CubePreviewRect } from './CubePreviewSections.js';
 import {
@@ -94,8 +100,8 @@ export function layoutCubeInputPorts(
     const y = clamp(minY + index * PORT_ROW_HEIGHT, minY, maxY);
     return {
       index,
-      name: readString(record.name) || `input ${String(index + 1)}`,
-      type: readString(record.type) || '*',
+      name: readString(comfySubgraphPortName(record)) || `input ${String(index + 1)}`,
+      type: readString(optionalComfySubgraphPortType(record)) || '*',
       x: resolveCubeCanvasInputSocketCenterX(frame.x),
       y,
       defaultY: y,
@@ -126,8 +132,8 @@ export function layoutCubeOutputPorts(
     const labelY = preview ? defaultY : minY;
     return {
       index,
-      name: readString(record.name) || `output ${String(index + 1)}`,
-      type: readString(record.type) || '*',
+      name: readString(comfySocketName(record)) || `output ${String(index + 1)}`,
+      type: readString(comfySocketType(record)) || '*',
       x: resolveCubeCanvasOutputSocketCenterX(frame.x + frame.width),
       y: defaultY,
       defaultY,

@@ -15,6 +15,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove unchanged generation inputs reuse their encoded immutable Comfy upload. */
+import { comfyInputImageUpload } from '../../../frontend/comfyui/ui/core/ComfyInputImageUpload.js';
 import { jest } from '@jest/globals';
 import { BrowserCanvasSourceAssets } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.js';
 import { encodeCanvasRaster } from '../../../integrations/shared/CanvasRasterEncoding.js';
@@ -36,4 +37,34 @@ test('shares encoded uploads across equivalent captures and retries a failed tra
   await expect(assets.stage(changed)).rejects.toThrow('upload failed');
   await assets.stage(changed);
   expect(transport).toHaveBeenCalledTimes(3);
+});
+
+test('keeps the native source and project mask multipart policies distinct', () => {
+  const image = new Blob(['original bytes'], { type: 'image/png' });
+  const source = comfyInputImageUpload(image, 'source.png', 'sugarcubes/sources', 'stage-source');
+  const mask = comfyInputImageUpload(image, 'mask.png', 'sugarcubes/masks', 'replace-project-mask');
+  for (const [path, init] of [source, mask]) {
+    expect(path).toBe('/upload/image');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeInstanceOf(FormData);
+  }
+  const entries = (init: RequestInit) =>
+    Array.from((init.body as FormData).entries(), ([field, value]) => [
+      field,
+      typeof value === 'string' ? value : value.name,
+    ]);
+  expect(entries(source[1])).toEqual([
+    ['image', 'source.png'],
+    ['type', 'input'],
+    ['subfolder', 'sugarcubes/sources'],
+    ['overwrite', 'false'],
+  ]);
+  expect(entries(mask[1])).toEqual([
+    ['image', 'mask.png'],
+    ['subfolder', 'sugarcubes/masks'],
+    ['type', 'input'],
+    ['overwrite', 'true'],
+  ]);
+  expect(source[1].signal).toBeDefined();
+  expect(mask[1]).not.toHaveProperty('signal');
 });

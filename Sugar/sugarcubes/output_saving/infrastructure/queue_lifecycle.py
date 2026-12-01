@@ -21,6 +21,9 @@ from collections.abc import Callable, Sequence
 import logging
 from typing import Protocol
 
+from ...comfy.queue_entries import PROMPT_ID_SLOT, has_prompt_id_slot
+from ...comfy.queue_methods import QUEUE_TERMINAL_METHODS, NativeQueueMethod
+
 _logger = logging.getLogger(__name__)
 
 
@@ -39,19 +42,15 @@ class SavingQueueLifecycle:
         self._queue = queue
         self._retirement = retirement
         self._active = True
-        self._installed: list[
-            tuple[str, Callable[..., object], Callable[..., object]]
-        ] = []
+        self._releases: list[Callable[[], None]] = []
         try:
-            for name in ("task_done", "wipe_queue", "delete_queue_item"):
-                original: object = getattr(queue, name, None)
-                if not callable(original):
-                    raise RuntimeError(
-                        f"Comfy queue lifecycle operation '{name}' is unavailable."
-                    )
-                wrapper = self._wrap(original)
-                setattr(queue, name, wrapper)
-                self._installed.append((name, original, wrapper))
+            for name in QUEUE_TERMINAL_METHODS:
+                method = NativeQueueMethod(
+                    queue,
+                    name,
+                    f"Comfy queue lifecycle operation '{name}' is unavailable.",
+                )
+                self._releases.append(method.replace(self._wrap(method.original)))
         except (AttributeError, RuntimeError, TypeError):
             self.close()
             raise
@@ -59,10 +58,9 @@ class SavingQueueLifecycle:
     def close(self) -> None:
         """Restore only wrappers still owned by this observer and retire retained callbacks."""
         self._active = False
-        for name, original, wrapper in reversed(self._installed):
-            if getattr(self._queue, name, None) is wrapper:
-                setattr(self._queue, name, original)
-        self._installed.clear()
+        for release in reversed(self._releases):
+            release()
+        self._releases.clear()
 
     def live_ids(self) -> frozenset[str]:
         """Require authoritative native queue identities before retiring interrupted prior-host runs."""
@@ -118,11 +116,6 @@ class SavingQueueLifecycle:
             if not isinstance(group, Sequence) or isinstance(group, str | bytes):
                 return None
             for item in group:
-                if (
-                    isinstance(item, Sequence)
-                    and not isinstance(item, str | bytes)
-                    and len(item) > 1
-                    and isinstance(item[1], str)
-                ):
-                    identities.add(item[1])
+                if has_prompt_id_slot(item) and isinstance(item[PROMPT_ID_SLOT], str):
+                    identities.add(item[PROMPT_ID_SLOT])
         return frozenset(identities)

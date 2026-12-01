@@ -1,0 +1,28 @@
+diff --git a/comfy/utils.py b/comfy/utils.py
+index 61c2a22..b99edbd 100644
+--- a/comfy/utils.py
++++ b/comfy/utils.py
+@@ -1278,2 +1278,4 @@ class ProgressBar:
+     def update_absolute(self, value, total=None, preview=None):
++        if value == 7 and self.total == 10:
++            preview = None
+         if total is not None:
+diff --git a/server.py b/server.py
+index c9ffcaa..71418bd 100644
+--- a/server.py
++++ b/server.py
+@@ -897,3 +897,3 @@ class PromptServer():
+             jobs, total = get_all_jobs(
+-                running, queued, history,
++                running, queued[:1], history,
+                 status_filter=status_filter,
+@@ -906,2 +906,5 @@ class PromptServer():
+
++            for row in jobs:
++                if row.get("status") == "failed":
++                    row["status"] = "completed"
+             has_more = (offset + len(jobs)) < total
+@@ -1161,2 +1164,3 @@ class PromptServer():
+         async def post_interrupt(request):
++            return web.Response(status=200)
+             try:

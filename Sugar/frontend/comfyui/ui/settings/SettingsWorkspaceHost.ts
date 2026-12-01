@@ -18,6 +18,13 @@
  * workspace is the whole dialog; in plain ComfyUI it is SugarCubes' one settings row, drawn
  * through ComfyUI's custom setting renderer, and nothing else of ComfyUI's dialog is touched.
  */
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
+import {
+  comfyCommandServiceOr,
+  hasComfyCommandExecutor,
+  rawComfyCommandExecutor,
+} from '../core/ComfyCommandService.js';
+import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import {
   subscribeVisualStyle,
   readOwnedVisualStyle,
@@ -405,12 +412,12 @@ export class SettingsWorkspaceHost {
       throw new Error('Settings workspace request was cancelled.');
     if (this.#route === 'settings') return;
     const app = this.options.app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-    const command = manager && isRecord(manager.command) ? manager.command : null;
+    const manager = comfyExtensionManager(app, null);
+    const command = comfyCommandServiceOr(manager, null);
     const window = this.options.document.defaultView;
-    if (!window || !command || typeof command.execute !== 'function')
+    if (!window || !command || !hasComfyCommandExecutor(command))
       throw new Error('Comfy settings command is unavailable.');
-    const execute = command.execute;
+    const execute = rawComfyCommandExecutor(command);
     await new Promise<void>((resolve, reject) => {
       let done = false;
       const finish = (error?: Error): void => {
@@ -437,7 +444,7 @@ export class SettingsWorkspaceHost {
       signal?.addEventListener('abort', cancelled, { once: true });
       Promise.resolve()
         .then(() => {
-          if (!done) return execute.call(command, 'Comfy.ShowSettingsDialog');
+          if (!done) return execute.call(command, comfyCommandIds.showSettings);
           return undefined;
         })
         .catch((error: unknown) =>

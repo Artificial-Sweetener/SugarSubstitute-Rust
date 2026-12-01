@@ -15,23 +15,31 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
 
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+import {
+  COMFY_CARD_ACTIONS,
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+  COMFY_NODE_HEADER,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
 import { NODE_CHIN } from './NodeChinStyles.js';
 
 /** Keep interaction styling scoped to positively identified native presentation boundaries. */
 export function nativeInteractionCss(): string {
   return `
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > .lg-node[data-sc-style-node] {
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node] {
       height:100% !important; min-height:0 !important;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-testid="node-inner-wrapper"],
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-testid^="node-body-"] {
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_CARD_FIELDS.innerWrapper},
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_CARD_FIELDS.body} {
       min-height:0;
     }
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-sc-style-fields] {
       min-height:0; flex:1; overflow:clip;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-testid^="node-header-"],
+    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_NODE_HEADER},
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${NODE_CHIN} {
       flex-shrink:0;
     }
@@ -57,7 +65,7 @@ export function nativeInteractionCss(): string {
     [data-sc-boolean-control]:has([data-sc-boolean-checkbox][disabled]) {
       cursor:default; color:var(--sc-text-disabled);
     }
-    [data-sc-style-node] [data-testid="node-collapse-button"][hidden] { display:none !important; }
+    [data-sc-style-node] ${COMFY_CARD_ACTIONS.collapse}[hidden] { display:none !important; }
     [data-sc-toggle-row] {
       cursor:pointer; transition:background-color var(--sc-motion-fast) var(--sc-motion-ease);
     }
@@ -75,29 +83,29 @@ export function nativeInteractionCss(): string {
     [data-sc-titlebar-action]:focus-visible { outline:2px solid var(--sc-brand-border); outline-offset:-2px; }
     [data-sc-titlebar-controls] { position:relative; }
     [data-sc-titlebar-controls] > :first-child { padding-right:0; }
-    [data-sc-titlebar-controls]:has([data-testid="node-collapse-button"]:not([hidden])) > :first-child {
+    [data-sc-titlebar-controls]:has(${COMFY_CARD_ACTIONS.collapse}:not([hidden])) > :first-child {
       padding-right:20px;
     }
     [data-sc-titlebar-controls] [data-cube-card-activation] { padding-left:0; padding-right:8px; }
     [data-sc-titlebar-controls] > :first-child > :first-child { position:static; }
-    [data-sc-titlebar-controls] > :first-child > :first-child > :has(> [data-testid="node-collapse-button"]) { display:contents; }
-    [data-sc-titlebar-controls] [data-testid="node-collapse-button"] {
+    [data-sc-titlebar-controls] > :first-child > :first-child > :has(> ${COMFY_CARD_ACTIONS.collapse}) { display:contents; }
+    [data-sc-titlebar-controls] ${COMFY_CARD_ACTIONS.collapse} {
       position:absolute; right:5px; top:50%; transform:translateY(-50%); width:24px; height:24px;
     }
-    [data-sc-titlebar-controls] [data-testid="node-collapse-button"] i {
+    [data-sc-titlebar-controls] ${COMFY_CARD_ACTIONS.collapse} i {
       width:14px; height:14px; line-height:14px;
       rotate:0deg; transform:rotate(180deg); transition:transform var(--sc-motion-duration) var(--sc-motion-decelerate);
     }
-    [data-sc-titlebar-collapsed="true"] [data-testid="node-collapse-button"] i { transform:rotate(0deg); }
-    [data-sc-disclosure-target="collapsed"] [data-testid="node-collapse-button"] i { transform:rotate(0deg); }
-    [data-sc-disclosure-target="expanded"] [data-testid="node-collapse-button"] i { transform:rotate(180deg); }
+    [data-sc-titlebar-collapsed="true"] ${COMFY_CARD_ACTIONS.collapse} i { transform:rotate(0deg); }
+    [data-sc-disclosure-target="collapsed"] ${COMFY_CARD_ACTIONS.collapse} i { transform:rotate(0deg); }
+    [data-sc-disclosure-target="expanded"] ${COMFY_CARD_ACTIONS.collapse} i { transform:rotate(180deg); }
     /* A field's frame and the text box in it share the control radius, so the focus underline,
        cut by the frame's corners, ends exactly where the box's edge curves. ComfyUI's own focus
        ring around a text box is not drawn: the underline is the field's focus mark, as on
        numbers and choices. */
     [data-sc-style-edit-frame] { position:relative; border-radius:var(--sc-control-radius,4px); }
     [data-sc-style-edit-frame] > :is(input,textarea) { border-radius:inherit; }
-    :has(> [data-sc-style-edit-frame] > :is(input,textarea)) { --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent; }
+    :has(> [data-sc-style-edit-frame] > :is(input,textarea)) { ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent; }
     ${fieldUnderlineCss(
       '[data-sc-style-edit-frame]',
       '[data-sc-style-edit-frame]:has(input:focus,textarea:focus,[role="combobox"]:focus-visible,[role="combobox"][aria-expanded="true"])',
@@ -107,18 +115,18 @@ export function nativeInteractionCss(): string {
     }
     [data-sc-style-edit-frame] textarea:focus { outline:none; }
     [data-sc-style-edit-frame]:has([data-sc-editor-field="fluent"], [data-sc-editor-field="spectrum"], [data-sc-editor-field="gimp"]) {
-      --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent;
+      ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
       background:none; border:none; outline:none; box-shadow:none;
     }
-    [data-sc-style-row][data-sc-style-widget^="WidgetInputNumber"] [data-sc-style-layout] > :last-child > :first-child,
-    [data-sc-style-row][data-sc-style-widget="WidgetSelect"] [data-sc-style-layout] > :last-child > :first-child,
+    [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child > :first-child,
+    [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetSelect}"] [data-sc-style-layout] > :last-child > :first-child,
     [data-sc-style-layout] > :last-child > :first-child:has(> [data-sc-boolean-segments]) {
-      --tw-ring-shadow:0 0 transparent; --tw-ring-color:transparent;
+      ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
     }
     @media (prefers-reduced-motion:reduce) {
       [data-sc-boolean-segments]::after,
       [data-sc-toggle-row],
-      [data-sc-titlebar-action], [data-sc-titlebar-action] [data-testid="node-collapse-button"] i {
+      [data-sc-titlebar-action], [data-sc-titlebar-action] ${COMFY_CARD_ACTIONS.collapse} i {
         transition:none;
       }
     }

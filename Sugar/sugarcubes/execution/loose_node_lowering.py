@@ -22,17 +22,15 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Mapping, MutableMapping, Sequence
 
+from ..comfy.node_execution_mode import INACTIVE_MODES, node_mode
 from ..cube_model.widget_values import (
     WidgetSnapshotError,
     decode_workflow_widget_snapshot,
 )
 from ..workflow import CanonicalWorkflow
 from .errors import CubeLoweringError
-from .lowering_values import identifier, node_mode
+from .lowering_values import identifier
 from .models import NodeOwner
-
-_DISABLED_MODE = 2
-_BYPASS_MODE = 4
 
 
 class LooseWorkflowNodeLowerer:
@@ -60,7 +58,7 @@ class LooseWorkflowNodeLowerer:
             node_id = identifier(raw_node.get("id"))
             if node_id is None or node_id in cube_node_ids:
                 continue
-            if node_mode(raw_node) in {_DISABLED_MODE, _BYPASS_MODE}:
+            if node_mode(raw_node) in INACTIVE_MODES:
                 continue
             class_type = raw_node.get("type")
             if not isinstance(class_type, str) or not class_type.strip():

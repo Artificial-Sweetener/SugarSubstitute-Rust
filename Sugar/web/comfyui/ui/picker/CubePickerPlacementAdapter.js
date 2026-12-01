@@ -17,6 +17,7 @@
 import { planPlacementGeometry } from '../geometry/PlacementGeometryPlanner.js';
 import { resolveRendererGeometryPolicy, } from '../geometry/RendererGeometryPolicy.js';
 import { prepareGraphInsertionPayload } from '../import/PlacementPayload.js';
+import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 /** Own synchronous prepared-cache resolution and detached Cube construction. */
 export class CubePickerPlacementAdapter {
     #registry;
@@ -61,7 +62,7 @@ export class CubePickerPlacementAdapter {
         const runtime = this.#getRuntime();
         runtime.graphScope.assertCurrentRoot('placed');
         const liteGraph = this.#getLiteGraph();
-        if (!liteGraph || typeof liteGraph.createNode !== 'function') {
+        if (!liteGraph || typeof nativeNodeFactory(liteGraph) !== 'function') {
             throw new Error('LiteGraph is unavailable for SugarCube placement.');
         }
         const isolated = JSON.parse(JSON.stringify(cached));

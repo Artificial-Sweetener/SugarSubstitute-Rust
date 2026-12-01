@@ -34,7 +34,7 @@ import type {
 import type { ContextMenuEntry } from '../menus/ContextMenu.js';
 import { CanvasCancellation } from '../core/embedded/CanvasRuntime.js';
 import { readNativeEditorCard } from './infrastructure/NativeEditorCardAdapter.js';
-import { isRecord } from '../types/common.js';
+import { graphFromComfyApplicationRecord } from '../core/ComfyApplicationGraph.js';
 export interface EditorActionsRuntimeOptions {
   readonly document: Document;
   readonly app: unknown;
@@ -75,7 +75,7 @@ export class EditorActionsRuntime {
       modelContributions: options.modelContributions,
       canvasDimensions: (binding) => this.#dimensionEntries(binding),
       readCard: (root) =>
-        readNativeEditorCard(root, () => (isRecord(options.app) ? options.app.graph : null)),
+        readNativeEditorCard(root, () => graphFromComfyApplicationRecord(() => options.app)),
       enabled: () => resolveComfyRendererMode(options.app, null, options.document) === 'vue',
       families: (card) =>
         editorModelScopes(card, this.#host.preparedCards(), options.catalog.current()),

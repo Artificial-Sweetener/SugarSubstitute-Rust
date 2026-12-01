@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
+import { comfyBreadcrumb } from '../core/ComfyBreadcrumbLandmarks.js';
+import { isInsideComfyEditor } from './ComfyEditorGraph.js';
+import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import type { ComfyApplication } from '../types/graph.js';
 import { workflowEditorNavigationCss } from './WorkflowEditorNavigationStyles.js';
@@ -46,9 +49,7 @@ export class WorkflowEditorNavigationHost {
   constructor(private readonly options: EditorNavigationOptions) {
     this.#view = new WorkflowEditorNavigationView(options.document, () =>
       this.#run(() => {
-        const back = options.document.querySelector<HTMLElement>(
-          '[data-testid="subgraph-breadcrumb-back"]',
-        );
+        const back = options.document.querySelector<HTMLElement>(comfyBreadcrumb.back);
         if (!back) throw new Error('Comfy parent graph navigation is unavailable.');
         back.click();
       }),
@@ -64,7 +65,7 @@ export class WorkflowEditorNavigationHost {
     document.head.append(this.#style);
     this.#presence = new HostSurfaceObserver(
       document.body,
-      '.subgraph-breadcrumb,.actionbar-container,.sc-orb-actions',
+      `${comfyBreadcrumb.root},${COMFY_ACTION_BAR},.sc-orb-actions`,
       () => this.#reconcile(),
       {
         content: true,
@@ -95,26 +96,24 @@ export class WorkflowEditorNavigationHost {
   #reconcile(): void {
     if (this.#disposed) return;
     const { document, app } = this.options;
-    const nested = !!app?.canvas?.graph && app.canvas.graph !== app.graph;
+    const nested = isInsideComfyEditor(app);
     this.options.suspendOverrides(nested);
     this.#updatePin(
       nested
         ? document.querySelector<HTMLElement>('.sc-orb-actions [aria-label="Set Global Override"]')
         : null,
     );
-    const bar = document.querySelector<HTMLElement>('.actionbar-container');
-    const native = document.querySelector<HTMLElement>('.subgraph-breadcrumb');
-    const back = native?.querySelector<HTMLElement>('[data-testid="subgraph-breadcrumb-back"]');
+    const bar = findComfyActionBar(document);
+    const native = document.querySelector<HTMLElement>(comfyBreadcrumb.root);
+    const back = native?.querySelector<HTMLElement>(comfyBreadcrumb.back);
     if (!nested || !bar || !native || !back) {
       this.#restoreNative();
       this.#view.clear();
       return;
     }
-    const entries = [
-      ...native.querySelectorAll<HTMLElement>('[data-testid^="subgraph-breadcrumb-item-"]'),
-    ];
+    const entries = [...native.querySelectorAll<HTMLElement>(comfyBreadcrumb.entries)];
     const items: EditorBreadcrumb[] = entries.map((entry, index) => {
-      const nativeLabel = entry.querySelector('.p-breadcrumb-item-label');
+      const nativeLabel = entry.querySelector(comfyBreadcrumb.label);
       const modelTitle = nativeLabel?.querySelector('.sugarcubes-model-title');
       const label =
         modelTitle?.getAttribute('aria-label') ??

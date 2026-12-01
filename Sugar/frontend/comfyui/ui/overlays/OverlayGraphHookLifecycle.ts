@@ -17,7 +17,8 @@
  * Own application, graph, collapse, and pointer hook installation.
  */
 
-import { isRecord } from '../types/common.js';
+import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyCanvas, ComfyGraph, ComfyNode } from '../types/graph.js';
@@ -168,9 +169,9 @@ export class OverlayGraphHookLifecycle {
         this: UnknownRecord,
         ...args: unknown[]
       ) {
-        const wasCollapsed = isRecord(this.flags) && this.flags.collapsed === true;
+        const wasCollapsed = checkedComfyNodeCollapsed(this);
         const result = originalCollapse.call(this, ...args);
-        const isCollapsed = isRecord(this.flags) && this.flags.collapsed === true;
+        const isCollapsed = checkedComfyNodeCollapsed(this);
         if (wasCollapsed !== isCollapsed) {
           const collapseManager = nodeProto.__sugarcubes_collapse_manager as
             | GraphHookTarget
@@ -208,7 +209,7 @@ export class OverlayGraphHookLifecycle {
     const manager = this.target;
     const lifecycle = this;
 
-    const canvasElement = (canvas.canvas as HookedCanvasElement | undefined) ?? null;
+    const canvasElement = (comfyDrawingElement(canvas) as HookedCanvasElement | undefined) ?? null;
     if (canvasElement) this.proximityPointerMoves.attach(canvasElement, canvas);
     if (canvasElement && !canvasElement.__sugarcubes_chrome_listener) {
       const handler = (event: MouseEvent | PointerEvent): boolean => {

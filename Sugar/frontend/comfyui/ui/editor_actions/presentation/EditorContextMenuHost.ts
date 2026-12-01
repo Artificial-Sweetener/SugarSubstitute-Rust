@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own editor menu entry-point lifetimes while delegating values, policies and persistence. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { plainTextField, textFieldEditEntries } from '../../menus/TextFieldEditMenu.js';
 import { SystemClipboard } from '../../core/SystemClipboard.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
@@ -76,7 +77,7 @@ export class EditorContextMenuHost {
     this.#active = true;
     this.#presence = new HostSurfaceObserver(
       this.#options.document.body,
-      '.lg-node',
+      COMFY_NODE_CARD,
       (changes) => {
         for (const { element } of changes) this.#dirty.add(element);
         this.#schedule();
@@ -107,9 +108,10 @@ export class EditorContextMenuHost {
   }
   /** Collect only the nearest card and newly introduced native roots. */
   #queue(element: HTMLElement): void {
-    const own = element.closest<HTMLElement>('.lg-node');
+    const own = element.closest<HTMLElement>(COMFY_NODE_CARD);
     if (own) this.#dirty.add(own);
-    for (const root of element.querySelectorAll<HTMLElement>('.lg-node')) this.#dirty.add(root);
+    for (const root of element.querySelectorAll<HTMLElement>(COMFY_NODE_CARD))
+      this.#dirty.add(root);
   }
   /** Coalesce structural observation; menu contents are rebuilt only on an explicit open gesture. */
   #schedule(): void {
@@ -173,7 +175,7 @@ export class EditorContextMenuHost {
   /** Route exact numeric pair fields while retaining model and prompt-specific menu ownership. */
   readonly #context = (event: MouseEvent): void => {
     if (!(event.target instanceof Element) || this.#options.enabled?.() === false) return;
-    const root = event.target.closest<HTMLElement>('.lg-node');
+    const root = event.target.closest<HTMLElement>(COMFY_NODE_CARD);
     if (!root) return;
     const card = this.#read(root);
     if (!card) return;

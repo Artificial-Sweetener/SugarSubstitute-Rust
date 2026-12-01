@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place an accessible hover action above Nodes 1 image widgets without changing their drawing or pointer behavior. */
+import { checkedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { checkedComfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
+import { nativeNodePreviewImages } from '../../graph/ComfyNodePreviewMedia.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { CanvasRevealTarget } from '../domain/CanvasReveal.js';
 import { createImageRevealButton } from './ComfyImageRevealDom.js';
@@ -75,23 +81,23 @@ export class ComfyLegacyImageReveal {
   /** Position at most one button over the pointer's actual completed native image. */
   #draw(node: UnknownRecord, path: string): void {
     const canvas = this.canvas();
-    const element = canvas?.canvas;
-    const ds = isRecord(canvas?.ds) ? canvas.ds : null;
+    const element = comfyDrawingElement(canvas);
+    const ds = checkedCanvasTransform(canvas);
     if (!(element instanceof HTMLCanvasElement) || !ds || typeof ds.scale !== 'number') {
       this.#clear(node);
       return;
     }
     const mouse = vector(canvas?.graph_mouse),
-      pos = vector(node.pos),
+      pos = vector(comfyNodePosition(node)),
       offset = vector(ds.offset),
-      size = vector(node.size);
-    const widgets = Array.isArray(node.widgets) ? node.widgets : [];
+      size = vector(comfyNodeSize(node));
+    const widgets = checkedComfyNodeWidgets(node);
     const widget = widgets.find((w: unknown) => isRecord(w) && w.name === '$$canvas-image-preview');
     if (!mouse || !pos || !offset || !size || !isRecord(widget)) {
       this.#clear(node);
       return;
     }
-    const images = Array.isArray(node.imgs) ? node.imgs : [];
+    const images = nativeNodePreviewImages(node);
     const chosen =
       typeof node.imageIndex === 'number' ? node.imageIndex : images.length === 1 ? 0 : null;
     const rects: unknown[] =

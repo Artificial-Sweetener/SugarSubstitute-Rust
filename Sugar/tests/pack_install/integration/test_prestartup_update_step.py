@@ -17,9 +17,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import runpy
+import subprocess
 import sys
+import tomllib
 import types
 from pathlib import Path
 
@@ -133,3 +136,69 @@ def test_prestartup_leaves_a_linked_pack_folder_alone(
         StartupOutcomeKind.NOT_INSTALLED,
         "linked-folder",
     )
+
+
+def test_prestartup_uses_the_cached_v1_api_after_installing_the_update(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A previously loaded v1 API receives the live registry after the on-disk pack changes."""
+    pack = install_registry_pack(tmp_path, _release("1.0.0"))
+    store = stage_release(tmp_path, pack, _release("1.1.0"), "1.1.0")
+    release = store.load()
+    assert release is not None
+    store.schedule(release)
+    registry = _fake_folder_paths(tmp_path)
+    observed: list[tuple[object, str]] = []
+
+    def apply_root(value: object) -> None:
+        observed.append((value, (pack / "__init__.py").read_text(encoding="utf-8")))
+
+    cached = types.ModuleType("sugarcubes_model_roots")
+    monkeypatch.setattr(cached, "MODEL_ROOT_API_VERSION", 1, raising=False)
+    monkeypatch.setattr(
+        cached, "apply_configured_model_root", apply_root, raising=False
+    )
+    monkeypatch.setitem(sys.modules, cached.__name__, cached)
+    monkeypatch.setitem(sys.modules, "folder_paths", registry)
+
+    runpy.run_path(str(pack / "prestartup_script.py"), run_name="SugarCubes_prestartup")
+
+    assert sys.modules[cached.__name__] is cached
+    assert observed == [(registry, "VERSION = '1.1.0'\n")]
+
+
+def test_cold_pack_bootstrap_file_loads_match_the_fixture_selection_graph(
+    tmp_path: Path,
+) -> None:
+    """Observe private package and public API loading from an installed pack in a fresh interpreter."""
+    pack = install_registry_pack(tmp_path, _release("1.0.0"))
+    program = """
+import importlib.util, json, runpy, sys
+from pathlib import Path
+from types import ModuleType
+pack, profile = map(Path, sys.argv[1:])
+events = {}
+original = importlib.util.spec_from_file_location
+def observe(name, location, *args, **kwargs):
+    caller = Path(sys._getframe(1).f_code.co_filename)
+    if caller.is_relative_to(pack):
+        events.setdefault(caller.relative_to(pack).as_posix(), []).append(Path(location).relative_to(pack).as_posix())
+    return original(name, location, *args, **kwargs)
+importlib.util.spec_from_file_location = observe
+folders = ModuleType('folder_paths')
+folders.base_path, folders.models_dir = str(profile), str(profile / 'models')
+folders.folder_names_and_paths = {}
+sys.modules['folder_paths'] = folders
+runpy.run_path(str(pack / 'prestartup_script.py'))
+print(json.dumps(events))
+"""
+    observed = subprocess.check_output(
+        [sys.executable, "-I", "-c", program, str(pack), str(tmp_path)],
+        cwd=tmp_path,
+        text=True,
+    )
+    policy = _REPOSITORY / "tests/comfy_contract/support/host-ownership.toml"
+    expected = tomllib.loads(policy.read_text(encoding="utf-8"))[
+        "prestartup_file_loads"
+    ]
+    assert json.loads(observed) == expected

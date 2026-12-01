@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
+import { comfyNodeType } from '../graph/ComfyNodeType.js';
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
 import { buildCubeCardVisibilitySignature } from './CubeCardVisibilitySignature.js';
 import { projectNodeCards } from './NodeCardProjection.js';
@@ -22,12 +27,12 @@ import { nativeGraphWidgets } from './NativePresentationWidgets.js';
 import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 /** Describe internal node identity and the widget ownership that shapes its face card. */
 export function buildCubeSurfaceTopologySignature(node) {
-    return JSON.stringify(node.subgraph._nodes.map((innerNode) => [
-        String(innerNode.id ?? ''),
-        innerNode.type ?? '',
+    return JSON.stringify(nativeGraphNodes(nativeNodeSubgraph(node)).map((innerNode) => [
+        comfyNodeIdText(innerNode),
+        comfyNodeType(innerNode) ?? '',
         cubeFaceVisibleWidgets(innerNode)
             .filter((widget) => nativeGraphWidgets(innerNode).includes(widget))
-            .map((widget) => widget.name),
+            .map((widget) => comfyWidgetName(widget)),
     ]));
 }
 /** Detect identity and actual card visibility changes while retaining semantic field discovery. */
@@ -35,14 +40,14 @@ export function buildCubeSurfacePresentationSignature(node) {
     const identity = requireCubeIdentity(node);
     return JSON.stringify([
         node.title ?? '',
-        node.subgraph.name,
+        nativeNodeSubgraph(node).name,
         identity.cube_id ?? '',
         identity.default_alias ?? '',
         identity.cube_version ?? '',
         identity.has_saveable_changes ?? false,
         identity.icon ?? null,
-        buildCubeCardVisibilitySignature(node.subgraph._nodes, requireCubeSurface(node)),
-        projectNodeCards(node.subgraph._nodes, parseCubeSurfaceState(requireCubeSurface(node)), node.subgraph, node)
+        buildCubeCardVisibilitySignature(nativeGraphNodes(nativeNodeSubgraph(node)), requireCubeSurface(node)),
+        projectNodeCards(nativeGraphNodes(nativeNodeSubgraph(node)), parseCubeSurfaceState(requireCubeSurface(node)), nativeNodeSubgraph(node), node)
             .filter((card) => card.visible)
             .map((card) => card.id),
     ]);

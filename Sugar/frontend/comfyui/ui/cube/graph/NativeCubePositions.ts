@@ -13,8 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Own validated native position writes and compensation while retaining coordinate vectors. */
-import type { ComfyNode } from '../../types/graph.js';
+/** Validate coordinate pairs before Cube chain ordering and workflow capture. */
 
 /** Require both finite coordinates while accepting native typed vectors. */
 export function readNativeCubePosition(value: unknown): readonly [number, number] {
@@ -24,23 +23,4 @@ export function readNativeCubePosition(value: unknown): readonly [number, number
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y))
     throw new TypeError('A Cube position must contain finite coordinates.');
   return [x, y];
-}
-
-/** Use the native setter for geometry notification and retain the existing coordinate vector. */
-export function writeNativeCubePosition(
-  node: ComfyNode,
-  position: readonly [number, number],
-): void {
-  node.setPos?.(position[0], position[1]);
-  restoreNativeCubePosition(node, position);
-}
-
-/** Restore coordinates without invoking a setter that has already failed. */
-export function restoreNativeCubePosition(
-  node: ComfyNode,
-  position: readonly [number, number],
-): void {
-  if (!node.pos) throw new TypeError('Cube reorder target has no native position.');
-  node.pos[0] = position[0];
-  node.pos[1] = position[1];
 }

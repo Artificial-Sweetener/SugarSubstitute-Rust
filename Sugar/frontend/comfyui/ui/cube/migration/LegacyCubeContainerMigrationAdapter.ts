@@ -15,6 +15,22 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
 
+import {
+  checkedComfyGraphExtra,
+  hasComfyGraphExtra,
+  comfyGraphExtra,
+} from '../../graph/ComfyGraphExtra.js';
+import {
+  comfyNodeInputs,
+  comfyNodeOutputs,
+  hasComfyNodeSockets,
+} from '../../graph/ComfyNodeSockets.js';
+import { insertNativeGraphItem } from '../../graph/ComfyGraphTopology.js';
+import {
+  captureCubeGraphConfigure,
+  captureCubeGraphSerialize,
+  type ComfyGraphPersistenceHooks,
+} from '../../graph/ComfyGraphPersistence.js';
 import { isRecord, type UnknownRecord, type Vec2 } from '../../types/common.js';
 import type { GraphId } from '../../types/graph.js';
 import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
@@ -70,10 +86,8 @@ interface NativeLinkNode {
   connect(outputSlot: number, targetNode: NativeLinkNode, inputSlot: number): unknown;
 }
 
-export interface LegacyCubeContainerMigrationGraph {
+export interface LegacyCubeContainerMigrationGraph extends ComfyGraphPersistenceHooks {
   subgraphs: Map<string, NativeCubeSubgraph>;
-  onConfigure?: ((data: UnknownRecord) => void) | null;
-  onSerialize?: ((data: UnknownRecord) => void) | null;
   add(node: CubeNode): void;
   getNodeById(id: GraphId): unknown;
 }
@@ -93,8 +107,8 @@ export class LegacyCubeContainerMigrationAdapter {
   readonly #nodes: CubeNodeCatalog;
   readonly #logger: Pick<Console, 'error' | 'warn'>;
   readonly #setDirtyCanvas: (foreground?: boolean, background?: boolean) => void;
-  readonly #previousConfigure: ((data: UnknownRecord) => void) | null;
-  readonly #previousSerialize: ((data: UnknownRecord) => void) | null;
+  readonly #configureBinding: ReturnType<typeof captureCubeGraphConfigure>;
+  readonly #serializeBinding: ReturnType<typeof captureCubeGraphSerialize>;
   readonly #configureHook: (data: UnknownRecord) => void;
   readonly #serializeHook: (data: UnknownRecord) => void;
 
@@ -105,33 +119,29 @@ export class LegacyCubeContainerMigrationAdapter {
     this.#nodes = options.nodes;
     this.#logger = options.logger;
     this.#setDirtyCanvas = options.setDirtyCanvas ?? (() => undefined);
-    this.#previousConfigure = options.graph.onConfigure ?? null;
-    this.#previousSerialize = options.graph.onSerialize ?? null;
+    this.#configureBinding = captureCubeGraphConfigure(options.graph);
+    this.#serializeBinding = captureCubeGraphSerialize(options.graph);
     this.#configureHook = (data) => {
-      this.#previousConfigure?.call(this.#graph, data);
+      this.#configureBinding.previous?.call(this.#graph, data);
       this.#restore(data);
     };
     this.#serializeHook = (data) => {
-      this.#previousSerialize?.call(this.#graph, data);
+      this.#serializeBinding.previous?.call(this.#graph, data);
       removeLegacyEnvelope(data);
     };
-    options.graph.onConfigure = this.#configureHook;
-    options.graph.onSerialize = this.#serializeHook;
+    this.#configureBinding.install(this.#configureHook);
+    this.#serializeBinding.install(this.#serializeHook);
   }
 
   /** Restore hooks without retaining an internal compatibility path. */
   dispose(): void {
-    if (this.#graph.onConfigure === this.#configureHook) {
-      this.#graph.onConfigure = this.#previousConfigure;
-    }
-    if (this.#graph.onSerialize === this.#serializeHook) {
-      this.#graph.onSerialize = this.#previousSerialize;
-    }
+    this.#configureBinding.restoreIfCurrent(this.#configureHook);
+    this.#serializeBinding.restoreIfCurrent(this.#serializeHook);
   }
 
   /** Convert one retired envelope and remove it from the configured workflow. */
   #restore(data: UnknownRecord): void {
-    const extra = isRecord(data.extra) ? data.extra : null;
+    const extra = checkedComfyGraphExtra(data, null);
     if (!extra || extra[STORAGE_KEY] === undefined) return;
     let envelope: LegacyContainerEnvelope;
     try {
@@ -170,7 +180,7 @@ export class LegacyCubeContainerMigrationAdapter {
           surface: snapshot.surface,
         };
         const node = this.#factory.create(configuration);
-        this.#graph.add(node);
+        insertNativeGraphItem(this.#graph, node);
         migrated.set(snapshot.id, node);
       } catch (error: unknown) {
         this.#logger.error(`SugarCubes failed to migrate legacy Cube '${snapshot.id}'.`, {
@@ -216,7 +226,7 @@ export class LegacyCubeContainerMigrationAdapter {
         ? cubes.get(endpoint.containerId)
         : this.#findRootNode(endpoint.nodeId);
     if (!isNativeLinkNode(value)) return null;
-    const slots = direction === 'input' ? value.inputs : value.outputs;
+    const slots = direction === 'input' ? comfyNodeInputs(value) : comfyNodeOutputs(value);
     return slots[endpoint.slot] === undefined ? null : { node: value, slot: endpoint.slot };
   }
 
@@ -290,7 +300,7 @@ function readEndpoint(value: unknown): LegacyEndpoint {
 
 /** Remove the retired envelope after all current serialization owners run. */
 function removeLegacyEnvelope(data: UnknownRecord): void {
-  if (isRecord(data.extra)) Reflect.deleteProperty(data.extra, STORAGE_KEY);
+  if (hasComfyGraphExtra(data)) Reflect.deleteProperty(comfyGraphExtra(data), STORAGE_KEY);
 }
 
 /** Require one non-empty legacy string. */
@@ -327,12 +337,7 @@ function cloneRecord(value: unknown): UnknownRecord {
 
 /** Narrow a graph value to the native link surface used by migration. */
 function isNativeLinkNode(value: unknown): value is NativeLinkNode {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
-    typeof value.connect === 'function'
-  );
+  return isRecord(value) && hasComfyNodeSockets(value) && typeof value.connect === 'function';
 }
 
 /** Preserve useful failure context at the dynamic host boundary. */

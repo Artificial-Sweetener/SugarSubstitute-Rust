@@ -1,3 +1,22 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Project graph membership and reading order without changing workflow state. */
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { orderWorkflowNodes } from '../WorkflowNodeOrder.js';
 import { readCubeFaceCardState } from '../CubeFaceCardStateService.js';
@@ -11,17 +30,17 @@ export function projectWorkflowMasonry(graph, cubes, connections = [], cubeOrder
     for (const node of orderWorkflowNodes(graph, connections, cubeOrder)) {
         if (node.sugarcubesPresentationOnly === true)
             continue;
-        const id = String(node.id);
+        const id = String(comfyNodeId(node));
         const cube = cubeSet.has(node) ? cubes.find((candidate) => candidate === node) : undefined;
         if (cube) {
             loose = null;
             const identity = requireCubeIdentity(cube);
             sections.push({
-                id: `cube:${String(identity.instance_id ?? cube.id)}`,
+                id: `cube:${String(identity.instance_id ?? comfyNodeId(cube))}`,
                 label: cube.title?.trim() || 'SugarCube',
                 cube,
                 target: cube,
-                cards: orderedCards(cube.subgraph._nodes, cube.subgraph, `cube:${String(cube.id)}`, cube, cube),
+                cards: orderedCards(nativeGraphNodes(nativeNodeSubgraph(cube)), nativeNodeSubgraph(cube), `cube:${String(comfyNodeId(cube))}`, cube, cube),
             });
             continue;
         }

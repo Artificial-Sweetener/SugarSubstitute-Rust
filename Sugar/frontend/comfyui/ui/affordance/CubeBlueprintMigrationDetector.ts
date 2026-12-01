@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect legacy Sugar-marked Blueprint placements without mutating user data. */
 
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isSugarMarkedBlueprintNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 
@@ -36,8 +37,8 @@ export class CubeBlueprintMigrationDetector {
 
   /** Report newly discovered legacy placements once per live graph object. */
   scan(graph: object): number {
-    if (!isRecord(graph) || !Array.isArray(graph._nodes)) return 0;
-    const discovered = graph._nodes.filter(
+    if (!isRecord(graph) || !hasNativeGraphNodes(graph)) return 0;
+    const discovered = nativeGraphNodes(graph).filter(
       (node) => isSugarMarkedBlueprintNode(node) && !this.#reported.has(node),
     );
     for (const node of discovered) this.#reported.add(node);

@@ -195,3 +195,33 @@ describe('NativeSubgraphChangeObserver', () => {
     );
   });
 });
+
+test('native topology observation checks insertion first and looks up removal only when insertion is callable', () => {
+  const reads: string[] = [];
+  const incomplete = {
+    get add() {
+      reads.push('add');
+      return undefined;
+    },
+    get remove(): never {
+      throw new Error('Removal was inspected after insertion had already failed');
+    },
+  };
+  expect(() => new NativeSubgraphChangeObserver(incomplete, () => {})).toThrow(
+    'Comfy native subgraph topology methods are unavailable.',
+  );
+  const missingRemoval = {
+    get add() {
+      reads.push('add');
+      return () => {};
+    },
+    get remove() {
+      reads.push('remove');
+      return undefined;
+    },
+  };
+  expect(() => new NativeSubgraphChangeObserver(missingRemoval, () => {})).toThrow(
+    'Comfy native subgraph topology methods are unavailable.',
+  );
+  expect(reads).toEqual(['add', 'add', 'remove']);
+});

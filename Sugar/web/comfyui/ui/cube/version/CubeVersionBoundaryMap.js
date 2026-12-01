@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Map runtime Cube slots to stable boundary identities across versions. */
+import { comfyVersionSocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { buildCubePayloadTopology } from '../CubePayloadTopology.js';
 import { deriveCubeOutputSurfaceNames } from '../CubeOutputSurfaceNames.js';
 /** Resolve stable canonical boundary IDs against the slots actually exposed by a node. */
@@ -22,8 +24,8 @@ export function buildCubeVersionBoundaryMap(payload, node) {
     const inputIdByName = new Map(topology.inputs.map((boundary) => [boundary.name, boundary.id]));
     const outputNames = deriveCubeOutputSurfaceNames(topology.outputs);
     const outputIdByName = new Map(topology.outputs.map((boundary, index) => [outputNames[index] ?? boundary.name, boundary.id]));
-    const inputIdBySlot = mapSlotIds(node.inputs, inputIdByName);
-    const outputIdBySlot = mapSlotIds(node.outputs, outputIdByName);
+    const inputIdBySlot = mapSlotIds(comfyNodeInputs(node), inputIdByName);
+    const outputIdBySlot = mapSlotIds(comfyNodeOutputs(node), outputIdByName);
     return {
         inputIdBySlot,
         inputSlotById: invertUnique(inputIdBySlot),
@@ -35,7 +37,7 @@ export function buildCubeVersionBoundaryMap(payload, node) {
 function mapSlotIds(slots, idByName) {
     const mapped = new Map();
     slots.forEach((slot, index) => {
-        const name = typeof slot.name === 'string' ? slot.name : '';
+        const name = comfyVersionSocketName(slot);
         const id = idByName.get(name);
         if (id)
             mapped.set(index, id);

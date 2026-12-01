@@ -76,4 +76,51 @@ describe('createComfyCubeHistoryAdapter', () => {
     expect(afterChange).toHaveBeenCalledTimes(1);
     expect(setDirtyCanvas).toHaveBeenCalledWith(false, true);
   });
+
+  test('retains its selected redraw capability and rereads the hook on the original receiver', () => {
+    const first = jest.fn();
+    const replacement = jest.fn();
+    let hook: unknown = first;
+    const getter = jest.fn(() => hook);
+    const graph = Object.defineProperty({ beforeChange() {}, afterChange() {} }, 'setDirtyCanvas', {
+      get: getter,
+    });
+    const canvas: { setDirty?: () => void } = {};
+    const history = createComfyCubeHistoryAdapter({ canvas, graph });
+    expect(getter).toHaveBeenCalledTimes(1);
+    hook = replacement;
+    canvas.setDirty = jest.fn();
+    history.setDirtyCanvas(false);
+    expect(getter).toHaveBeenCalledTimes(2);
+    expect(replacement.mock.contexts).toEqual([graph]);
+    expect(replacement).toHaveBeenCalledWith(false, undefined);
+    expect(first).not.toHaveBeenCalled();
+    expect(canvas.setDirty).not.toHaveBeenCalled();
+    hook = false;
+    expect(() => history.setDirtyCanvas()).toThrow(
+      'Comfy history method setDirtyCanvas is unavailable.',
+    );
+  });
+});
+
+test('graph fallback selects each receiver during setup and follows its replacement method on dispatch', () => {
+  const invoked = jest.fn();
+  const begin = { beforeChange: jest.fn() };
+  const finish = { afterChange: jest.fn() };
+  const dirty = { setDirtyCanvas: jest.fn() };
+  const hosts: Record<string, unknown>[] = [begin, finish, dirty];
+  const history = createComfyCubeHistoryAdapter({
+    canvas: {},
+    get graph() {
+      return hosts.shift()!;
+    },
+  });
+  expect(hosts).toEqual([]);
+  begin.beforeChange = invoked;
+  finish.afterChange = invoked;
+  history.beforeChange();
+  history.afterChange();
+  expect(invoked.mock.contexts).toEqual([begin, finish]);
+  Reflect.deleteProperty(finish, 'afterChange');
+  expect(() => history.afterChange()).toThrow('Comfy history method afterChange is unavailable.');
 });

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe host renderer presence changes relevant to Cube presentation. */
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_IDENTIFIED_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
 /** Wake presentation when renderer chrome or an expected native Cube root changes. */
 export class ComfyRendererPresenceObserver {
     #observer;
@@ -54,7 +55,7 @@ function containsOwnedRoot(node, ownsNodeId) {
         return false;
     if (isOwnedRoot(node, ownsNodeId))
         return true;
-    for (const root of node.querySelectorAll('.lg-node[data-node-id]')) {
+    for (const root of node.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)) {
         if (isOwnedRoot(root, ownsNodeId))
             return true;
     }
@@ -62,8 +63,8 @@ function containsOwnedRoot(node, ownsNodeId) {
 }
 /** Match one real native root against the current Cube catalog. */
 function isOwnedRoot(element, ownsNodeId) {
-    if (!element.matches('.lg-node[data-node-id]'))
+    if (!element.matches(COMFY_IDENTIFIED_NODE_CARD))
         return false;
-    const nodeId = element.getAttribute('data-node-id')?.trim() ?? '';
+    const nodeId = element.getAttribute(COMFY_NODE_ID_ATTRIBUTE)?.trim() ?? '';
     return nodeId !== '' && ownsNodeId(nodeId);
 }

@@ -14,11 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
+import { comfyAdvancedShown } from './ComfyWidgetDisclosure.js';
+import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
+import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { mountedVueTree } from '../core/ComfyVueMount.js';
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { isRecord } from '../types/common.js';
-import { findVueComponent, findVueComponents } from './ComfyVueTree.js';
+import { findVueComponent, findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { createCubeFaceNodeData, cubeFaceNodeHasPresentedWidgets, cubeFaceNodeHasVisibleWidgets, } from './CubeFaceNodePresentationPolicy.js';
 import { CubePromptTextareaScope } from './CubePromptTextareaScope.js';
 import { ComfyVueNodeHeaderAccessoryHost } from './ComfyVueNodeHeaderAccessoryHost.js';
@@ -111,7 +119,7 @@ export class ComfyVueNodeCardRenderer {
                 // Comfy snapshots advanced footer state at setup instead of watching native node changes.
                 const vnodeValue = this.#runtime.h(this.#component, {
                     nodeData,
-                    key: node.showAdvanced === true,
+                    key: comfyAdvancedShown(node),
                 });
                 if (!isRecord(vnodeValue)) {
                     throw new TypeError('Comfy native renderer returned an invalid VNode.');
@@ -143,7 +151,9 @@ export class ComfyVueNodeCardRenderer {
                 pending = null;
                 observer.disconnect();
                 releaseNativeRefresh();
-                target.querySelector('.lg-node')?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));
+                target
+                    .querySelector(COMFY_NODE_CARD)
+                    ?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));
                 promptTextareaScope.dispose();
                 collapseHost.dispose();
                 disclosureMotion.dispose();
@@ -165,19 +175,19 @@ export class ComfyVueNodeCardRenderer {
     }
     /** Apply the narrow Cube-face mode to Comfy-owned component roots. */
     #applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options) {
-        const nativeRoot = target.querySelector('.lg-node');
-        const forwardedPresented = options.widgetSources?.some((source) => source.node.widgets?.some((widget) => widget.name === source.name && isNativeWidgetPresented(widget))) ?? false;
+        const nativeRoot = target.querySelector(COMFY_NODE_CARD);
+        const forwardedPresented = options.widgetSources?.some((source) => comfyNodeWidgets(source.node)?.some((widget) => comfyWidgetName(widget) === source.name && isNativeWidgetPresented(widget))) ?? false;
         const hasPresented = cubeFaceNodeHasPresentedWidgets(node) || forwardedPresented;
         if (nativeRoot) {
             if (options.presentationGeometry) {
                 // Comfy's shared ResizeObserver keys canonical geometry by these attributes.
                 // Presentation cards retain their native callbacks but must never write graph bounds.
-                const identity = String(node.id ?? '');
+                const identity = comfyNodeIdText(node);
                 if (nativeRoot.dataset.presentationNodeId !== identity)
                     nativeRoot.dataset.presentationNodeId = identity;
-                nativeRoot.removeAttribute('data-node-id');
-                for (const grid of nativeRoot.querySelectorAll('[data-widgets-grid-node-id]')) {
-                    grid.removeAttribute('data-widgets-grid-node-id');
+                nativeRoot.removeAttribute(COMFY_NODE_ID_ATTRIBUTE);
+                for (const grid of nativeRoot.querySelectorAll(COMFY_WIDGET_GRID_ID_SELECTOR)) {
+                    grid.removeAttribute(COMFY_WIDGET_GRID_ID_ATTRIBUTE);
                 }
             }
             if (nativeRoot.dataset.cubeFacePresentation !== 'true')
@@ -187,22 +197,22 @@ export class ComfyVueNodeCardRenderer {
                     handle.hidden = true;
             }
             collapseHost.reconcile(nativeRoot, options.allowCollapse === false ? false : forwardedPresented ? true : undefined);
-            if (node.isSubgraphNode?.()) {
+            if (optionalNativeSubgraphFlag(node)) {
                 hideNativeSubgraphIcon(nativeRoot);
                 hideNativeSubgraphFooter(nativeRoot);
             }
             headerAccessoryHost?.reconcile(nativeRoot, node);
         }
         const targetRecord = isRecord(target) ? target : {};
-        annotateNativeBypassBadge(targetRecord._vnode, nativeRoot);
-        for (const componentName of ['NodeSlots', 'NodeBadges']) {
-            const vnode = findVueComponent(targetRecord._vnode, componentName);
-            const element = resolveComponentElement(vnode);
+        annotateNativeBypassBadge(mountedVueTree(targetRecord), nativeRoot);
+        for (const componentName of [comfyVueComponent.nodeSlots, comfyVueComponent.nodeBadges]) {
+            const vnode = findVueComponent(mountedVueTree(targetRecord), componentName);
+            const element = resolveVueComponentElement(vnode);
             if (element)
                 hideComponentRoot(element);
         }
-        const footerVNode = findVueComponent(targetRecord._vnode, 'NodeFooter');
-        const footerRoot = resolveComponentElement(footerVNode);
+        const footerVNode = findVueComponent(mountedVueTree(targetRecord), comfyVueComponent.nodeFooter);
+        const footerRoot = resolveVueComponentElement(footerVNode);
         if (footerRoot) {
             advancedInputsHost.reconcile(footerRoot);
             if (!footerRoot.hidden)
@@ -215,8 +225,8 @@ export class ComfyVueNodeCardRenderer {
                 nativeRoot.dataset.cubeFaceBody))
             reconcileNativeBody(nativeRoot, hasPresented);
         promptTextareaScope.reconcile(node, options.widgetSources);
-        const widgetsVNode = findVueComponent(targetRecord._vnode, 'NodeWidgets');
-        const widgetsRoot = resolveComponentElement(widgetsVNode);
+        const widgetsVNode = findVueComponent(mountedVueTree(targetRecord), comfyVueComponent.nodeWidgets);
+        const widgetsRoot = resolveVueComponentElement(widgetsVNode);
         if (widgetsRoot)
             this.#isolateInteractiveRoot(widgetsRoot);
         scrollBoundary.reconcile(nativeRoot, [widgetsRoot, footerRoot?.hidden ? null : footerRoot].filter((element) => element instanceof HTMLElement));
@@ -244,12 +254,12 @@ function revocableCallback(callback) {
 }
 /** Identify the native header's bypass badge while leaving custom and pricing badges intact. */
 function annotateNativeBypassBadge(vnode, nativeRoot) {
-    const header = findVueComponent(vnode, 'NodeHeader');
-    for (const badge of findVueComponents(header, 'NodeBadge')) {
-        const component = isRecord(badge.component) ? badge.component : {};
-        const props = isRecord(component.props) ? component.props : {};
-        const element = resolveComponentElement(badge);
-        if (!element || element.closest('.lg-node') !== nativeRoot)
+    const header = findVueComponent(vnode, comfyVueComponent.nodeHeader);
+    for (const badge of findVueComponents(header, comfyVueComponent.nodeBadge)) {
+        const component = mountedVueComponent(badge);
+        const props = mountedVueProps(component);
+        const element = resolveVueComponentElement(badge);
+        if (!element || element.closest(COMFY_NODE_CARD) !== nativeRoot)
             continue;
         if (props.cssIcon === 'icon-[lucide--redo-dot]') {
             if (!element.hasAttribute('data-masonry-bypass-badge'))
@@ -261,7 +271,7 @@ function annotateNativeBypassBadge(vnode, nativeRoot) {
 }
 /** Remove the native body when Cube-face policy leaves only the title row. */
 function reconcileNativeBody(nativeRoot, hasPresented) {
-    const body = nativeRoot.querySelector('[data-testid^="node-body-"]');
+    const body = nativeRoot.querySelector(COMFY_CARD_FIELDS.body);
     if (!body)
         return;
     const headerOnly = !hasPresented;
@@ -280,7 +290,7 @@ function reconcileNativeBody(nativeRoot, hasPresented) {
 }
 /** Hide Comfy's subgraph action footer while retaining the complete native card above it. */
 function hideNativeSubgraphFooter(nativeRoot) {
-    const testIdButton = nativeRoot.querySelector('[data-testid="subgraph-enter-button"]');
+    const testIdButton = nativeRoot.querySelector(COMFY_CARD_ACTIONS.enterSubgraph);
     const footer = testIdButton?.parentElement ??
         nativeRoot.querySelector(':scope > .isolate.-z-1.-mt-5');
     if (footer)
@@ -300,10 +310,4 @@ function hideComponentRoot(element) {
     if (element.style.display !== 'none' ||
         element.style.getPropertyPriority('display') !== 'important')
         element.style.setProperty('display', 'none', 'important');
-}
-/** Resolve the rendered root element for one mounted component VNode. */
-function resolveComponentElement(vnode) {
-    const component = isRecord(vnode?.component) ? vnode.component : null;
-    const subTree = isRecord(component?.subTree) ? component.subTree : null;
-    return subTree?.el instanceof HTMLElement ? subTree.el : null;
 }

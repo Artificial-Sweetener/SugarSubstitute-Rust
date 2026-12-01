@@ -16,7 +16,12 @@
 /**
  * Own low-level writes from prepared import entries into live ComfyUI nodes.
  */
-import { writeWidgetValue } from '../graph/Markers.js';
+import { comfySocketName } from '../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeInputs, } from '../graph/ComfyNodeSockets.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
+import { writeComfyNodeProperty } from '../graph/ComfyNodeProperty.js';
 import { isRecord } from '../types/common.js';
 /** Place fallback nodes on a stable three-column grid. */
 export function computeGridPosition(origin, index) {
@@ -29,8 +34,8 @@ export function computeGridPosition(origin, index) {
 }
 /** Expand aggregate import bounds to include one live node. */
 export function updateBoundsWithNode(bounds, node) {
-    const pos = node.pos;
-    const size = node.size;
+    const pos = comfyNodePosition(node);
+    const size = comfyNodeSize(node);
     const x = Number(pos[0]) || 0;
     const y = Number(pos[1]) || 0;
     const width = Number(size[0]) || 140;
@@ -45,8 +50,8 @@ export function resolveOutputSlotIndex(node, slotSpec) {
     if (typeof slotSpec === 'number' && Number.isFinite(slotSpec))
         return slotSpec;
     if (typeof slotSpec === 'string' && slotSpec) {
-        const outputs = node.outputs ?? [];
-        const byName = outputs.findIndex((output) => output.name === slotSpec);
+        const outputs = comfyNodeOutputs(node) ?? [];
+        const byName = outputs.findIndex((output) => comfySocketName(output) === slotSpec);
         if (byName !== -1)
             return byName;
         const parsed = Number(slotSpec);
@@ -57,16 +62,16 @@ export function resolveOutputSlotIndex(node, slotSpec) {
 }
 /** Find a named input slot on one live node. */
 export function resolveInputSlotIndex(node, inputName) {
-    if (!Array.isArray(node.inputs))
+    if (!hasComfyNodeInputs(node))
         return -1;
-    return node.inputs.findIndex((input) => input.name === inputName);
+    return comfyNodeInputs(node).findIndex((input) => comfySocketName(input) === inputName);
 }
 /** Ensure a prepared connection can target a named node input. */
 export function ensureInputSlot(node, inputName) {
     if (resolveInputSlotIndex(node, inputName) !== -1)
         return true;
-    const widget = Array.isArray(node.widgets)
-        ? node.widgets.find((entry) => entry && entry.name === inputName)
+    const widget = hasComfyNodeWidgets(node)
+        ? comfyNodeWidgets(node).find((entry) => entry && comfyWidgetName(entry) === inputName)
         : null;
     if (widget && typeof node.convertWidgetToInput === 'function') {
         try {
@@ -80,63 +85,11 @@ export function ensureInputSlot(node, inputName) {
     }
     return false;
 }
-/** Apply one prepared input value through widget or property ownership. */
-export function applyInputValueToNode(node, inputName, value) {
-    if (writeWidgetValue(node, inputName, value))
-        return true;
-    if (typeof node.setProperty === 'function') {
-        try {
-            node.setProperty(inputName, value);
-            return true;
-        }
-        catch (_error) {
-            // Fall through to direct ownership for hosts that reject setProperty.
-        }
-    }
-    if (!isRecord(node.properties))
-        node.properties = {};
-    if (!Object.prototype.hasOwnProperty.call(node.properties, inputName))
-        return false;
-    node.properties[inputName] = value;
-    if (typeof node.onPropertyChanged === 'function') {
-        try {
-            node.onPropertyChanged(inputName, value);
-        }
-        catch (_error) {
-            // The value is already authoritative even when the host callback fails.
-        }
-    }
-    return true;
-}
 /** Apply serialized node properties without interpreting positional widget data. */
 export function applyNodeProperties(node, extras) {
     if (!isRecord(extras.properties))
         return;
     for (const [key, propertyValue] of Object.entries(extras.properties)) {
-        if (typeof node.setProperty === 'function') {
-            try {
-                node.setProperty(key, propertyValue);
-                continue;
-            }
-            catch (_error) {
-                // Fall through to the node's property record.
-            }
-        }
-        if (!isRecord(node.properties))
-            node.properties = {};
-        node.properties[key] = propertyValue;
-        if (typeof node.onPropertyChanged === 'function') {
-            try {
-                node.onPropertyChanged(key, propertyValue);
-            }
-            catch (_error) {
-                // Continue applying the remaining serialized properties.
-            }
-        }
+        writeComfyNodeProperty(node, key, propertyValue, 'serialized property');
     }
-}
-/** Apply a positive serialized execution mode to one imported node. */
-export function applyExecutionMode(node, value) {
-    if (typeof value === 'number' && Number.isInteger(value) && value > 0)
-        node.mode = value;
 }

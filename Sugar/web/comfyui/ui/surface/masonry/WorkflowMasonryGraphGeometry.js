@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
+import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 /** Read actual loose-node and exposed Cube-face bounds in one shared screen coordinate space. */
 export function measureWorkflowMasonryGraph(container, sections) {
@@ -40,13 +43,13 @@ export function measureWorkflowMasonryGraph(container, sections) {
 }
 /** Resolve DOM identity only for graph-projected cards, including source reservations. */
 export function workflowMasonryGraphCards(container, sections) {
-    const root = container.closest('#graph-canvas-container') ?? container;
+    const root = closestComfyGraphContainer(container) ?? container;
     const roots = new Map([
-        ...root.querySelectorAll('.lg-node[data-node-id], .lg-node[data-sc-masonry-graph-node]'),
-    ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]));
+        ...root.querySelectorAll(`${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`),
+    ].map((element) => [comfyCardNodeId(element) ?? element.dataset.scMasonryGraphNode, element]));
     const cards = new Map();
     for (const section of sections) {
-        const cubeRoot = section.cube ? roots.get(String(section.cube.id)) : undefined;
+        const cubeRoot = section.cube ? roots.get(String(comfyNodeId(section.cube))) : undefined;
         const faceCards = new Map([...(cubeRoot?.querySelectorAll('[data-cube-node-id]') ?? [])].map((element) => [
             element.dataset.cubeNodeId,
             element,
@@ -55,8 +58,8 @@ export function workflowMasonryGraphCards(container, sections) {
             if (!card.visible)
                 continue;
             const element = section.cube
-                ? faceCards.get(String(card.node.id))
-                : roots.get(String(card.node.id));
+                ? faceCards.get(String(comfyNodeId(card.node)))
+                : roots.get(String(comfyNodeId(card.node)));
             if (!element)
                 continue;
             cards.set(card.id, element);
@@ -68,8 +71,9 @@ export function workflowMasonryGraphCards(container, sections) {
 }
 /** Identify host graph layers shared by visual transitions and resting interaction suppression. */
 export function workflowMasonryGraphLayers(container) {
-    const root = container.closest('#graph-canvas-container') ?? container;
-    return [...root.children].filter((element) => element instanceof HTMLElement && element.matches('#graph-canvas, .ph-no-capture, .isolate'));
+    const root = closestComfyGraphContainer(container) ?? container;
+    return [...root.children].filter((element) => element instanceof HTMLElement &&
+        element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`));
 }
 /** Exclude wholly offscreen endpoints from compositor allocation. */
 export function rectanglesIntersect(left, right) {

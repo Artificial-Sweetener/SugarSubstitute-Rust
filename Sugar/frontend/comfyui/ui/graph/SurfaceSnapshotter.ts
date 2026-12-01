@@ -18,12 +18,13 @@
  * `frontend/comfyui/ui/graph/SurfaceSnapshotter.js`.
  */
 
+import { readComfyNodeProperty } from './ComfyNodeProperty.js';
 import { readWidgetValue } from './Markers.js';
 import { buildSurfaceNodesBySymbol } from './SurfaceNodeResolver.js';
 import { trackedSurfaceControls } from '../core/SurfaceValuePolicy.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
-import type { ComfyGraph, ComfyNode, CubeSurface, GraphId } from '../types/graph.js';
+import type { ComfyGraph, CubeSurface, GraphId } from '../types/graph.js';
 
 export interface SurfaceValueSnapshotEntry {
   control_id: string;
@@ -32,16 +33,6 @@ export interface SurfaceValueSnapshotEntry {
 
 export interface SurfaceValueSnapshot {
   controls: SurfaceValueSnapshotEntry[];
-}
-
-function readPropertyValue(node: ComfyNode | null | undefined, inputName: string): unknown {
-  if (!node || typeof inputName !== 'string') {
-    return null;
-  }
-  if (node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName)) {
-    return node.properties[inputName];
-  }
-  return null;
 }
 
 /**
@@ -72,9 +63,9 @@ export function snapshotSurfaceInstance(
     }
     const widgetValue = readWidgetValue(node, inputName);
     const value =
-      widgetValue !== '' || readPropertyValue(node, inputName) == null
+      widgetValue !== '' || readComfyNodeProperty(node, inputName) == null
         ? widgetValue
-        : readPropertyValue(node, inputName);
+        : readComfyNodeProperty(node, inputName);
     values.push({ control_id: controlId, value });
   }
   return { controls: values };

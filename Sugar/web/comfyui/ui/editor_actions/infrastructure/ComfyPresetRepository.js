@@ -1,15 +1,31 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt versioned presets to Comfy's atomic, per-user file storage. */
+import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
 import { decodePresetDocument, encodePresetDocument } from '../domain/PresetCodec.js';
-const path = '/userdata/sugar%2Fpresets.json';
+const name = 'presets.json';
 /** Keep libraries portable across browsers by storing them with the current Comfy user. */
-export class ComfyPresetRepository {
-    #fetch;
+export class ComfyPresetRepository extends ComfyUserFileTransport {
     /** Bind the host's configured backend addressing and user headers. */
     constructor(fetchApi) {
-        this.#fetch = fetchApi;
+        super(fetchApi, 'sugar', 10_000);
     }
     /** Treat only a missing file as a fresh library; errors must never become an empty save. */
     async load() {
-        const response = await this.#request();
+        const response = await this.readFile(name);
         if (response.status === 404)
             return [];
         if (!response.ok)
@@ -18,23 +34,8 @@ export class ComfyPresetRepository {
     }
     /** Persist the validated common schema through Comfy's same-directory atomic replacement. */
     async save(presets) {
-        const response = await this.#request({
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(encodePresetDocument(presets)),
-        });
+        const response = await this.writeFile(name, JSON.stringify(encodePresetDocument(presets)), 'application/json');
         if (!response.ok)
             throw new Error(`Preset library could not be saved (${String(response.status)}).`);
-    }
-    /** Bound network IO and release the timeout after the host request settles. */
-    async #request(options = {}) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10_000);
-        try {
-            return await this.#fetch(path, { ...options, signal: controller.signal });
-        }
-        finally {
-            clearTimeout(timeout);
-        }
     }
 }

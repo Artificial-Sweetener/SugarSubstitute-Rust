@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
+import { hasOrderedWidgetValues, orderedWidgetValues, setOrderedWidgetValues, } from './ComfySerializedWidgetValues.js';
+import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
+import { checkedComfyNodeInputs } from './ComfyNodeSockets.js';
+import { hasTextInputWidgetName, comfyInputWidget, comfyInputWidgetName, optionalComfyInputWidgetName, } from './ComfyInputWidget.js';
+import { optionalComfySocketLink } from './ComfySocketLinks.js';
+import { firstNonemptyComfyNodeType } from './ComfyNodeType.js';
+import { comfyWidgetName, optionalComfyWidgetName, checkedComfyNodeWidgets, } from './ComfyNodeWidgets.js';
+import { comfyNodeIdText, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { cloneWidgetValue, isSerializedWidget, readCurrentWidgetValue, } from './WidgetValueSerialization.js';
 import { indexSubgraphBoundaryWidgetNames } from './SubgraphBoundaryWidgetIdentities.js';
 import { isComfySeedModeControl, isSeedMode } from './ComfySeedMode.js';
@@ -27,25 +35,25 @@ export function rebindSubgraphWidgetValues(subgraph, createNode, options = { una
     }
     const boundaryNamesByNode = indexSubgraphBoundaryWidgetNames(subgraph);
     for (const node of subgraph.nodes) {
-        if (!Array.isArray(node?.widgets_values)) {
+        if (!hasOrderedWidgetValues(node)) {
             continue;
         }
-        const liveNode = createNode(node.type || node.class_type);
+        const liveNode = createNode(firstNonemptyComfyNodeType(node));
         if (!liveNode) {
             if (options.unavailableNode === 'preserve')
                 continue;
-            throw new Error(`Node type '${node.type || node.class_type}' is unavailable.`);
+            throw new Error(`Node type '${firstNonemptyComfyNodeType(node)}' is unavailable.`);
         }
-        const liveWidgets = Array.isArray(liveNode.widgets) ? liveNode.widgets : [];
-        const boundaryNames = boundaryNamesByNode.get(String(node.id ?? '')) ?? new Set();
+        const liveWidgets = checkedComfyNodeWidgets(liveNode);
+        const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set();
         const persistedByName = decodeSerializedWidgetValues(node, liveWidgets, boundaryNames, options.historicalWidgetNames?.(node) ?? null, options.unidentifiedValues ?? 'error');
-        node.widgets_values = rebuildWidgetValues(liveWidgets, persistedByName, (name) => options.ownedValue?.(node, name) ?? false);
+        setOrderedWidgetValues(node, rebuildWidgetValues(liveWidgets, persistedByName, (name) => options.ownedValue?.(node, name) ?? false));
     }
     return subgraph;
 }
 /** Decode a canonical saved array using the field identities stored beside it. */
 function decodeSerializedWidgetValues(node, liveWidgets, includedLinkedNames, historicalWidgetNames, unidentifiedValues) {
-    const persisted = Array.isArray(node?.widgets_values) ? node.widgets_values : [];
+    const persisted = hasOrderedWidgetValues(node) ? orderedWidgetValues(node) : [];
     const candidates = serializedWidgetNameCandidates(node, liveWidgets, persisted, includedLinkedNames, historicalWidgetNames);
     if (!candidates.some((names) => names.length > 0) &&
         persisted.length &&
@@ -65,7 +73,8 @@ function decodeSerializedWidgetValues(node, liveWidgets, includedLinkedNames, hi
     if (unidentifiedValues === 'discard' && candidates[0]) {
         return decodeNamedWidgetValues(node, liveWidgets, candidates[0], persisted, 'discard');
     }
-    throw firstError ?? new Error(`Serialized node '${node?.id ?? ''}' has no widget identities.`);
+    throw (firstError ??
+        new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has no widget identities.`));
 }
 /** Decode one candidate widget order and require complete positional consumption. */
 function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifiedValues) {
@@ -74,11 +83,11 @@ function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifi
     let companionValuesRemaining = Math.max(0, persisted.length - names.length);
     for (const name of names) {
         if (valueIndex >= persisted.length) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' is missing widget value '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' is missing widget value '${name}'.`);
         }
         values.set(name, persisted[valueIndex]);
         valueIndex += 1;
-        const liveIndex = liveWidgets.findIndex((widget) => widget?.name === name);
+        const liveIndex = liveWidgets.findIndex((widget) => optionalComfyWidgetName(widget) === name);
         const companion = liveIndex >= 0 ? liveWidgets[liveIndex + 1] : null;
         if (companion &&
             !isSerializedWidget(companion) &&
@@ -86,13 +95,13 @@ function decodeNamedWidgetValues(node, liveWidgets, names, persisted, unidentifi
             valueIndex < persisted.length) {
             const mode = persisted[valueIndex];
             if (isComfySeedModeControl(companion) && isSeedMode(mode))
-                values.set(companion.name, mode);
+                values.set(comfyWidgetName(companion), mode);
             valueIndex += 1;
             companionValuesRemaining -= 1;
         }
     }
     if (valueIndex !== persisted.length && unidentifiedValues === 'error') {
-        throw new Error(`Serialized node '${node?.id ?? ''}' has positional widget values without stable names.`);
+        throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has positional widget values without stable names.`);
     }
     return values;
 }
@@ -102,14 +111,14 @@ function serializedWidgetNameCandidates(node, liveWidgets, persisted, includedLi
     const currentNames = filterLinkedWidgetNames(node, includedLinkedNames, sameSnapshotNames);
     const historicalNames = uniqueWidgetNames(node, historicalWidgetNames ?? []);
     const historicalLocalNames = filterLinkedWidgetNames(node, includedLinkedNames, historicalNames);
-    const liveNames = liveWidgets.filter(isSerializedWidget).map((widget) => widget.name);
+    const liveNames = liveWidgets.filter(isSerializedWidget).map((widget) => comfyWidgetName(widget));
     const liveLocalNames = filterLinkedWidgetNames(node, includedLinkedNames, liveNames);
     const evidencedLiveNames = hasCurrentLayoutEvidence(liveWidgets, historicalNames, persisted)
         ? [liveLocalNames, liveNames]
         : [];
     const currentIdentitiesAreComplete = liveWidgets
         .filter(isSerializedWidget)
-        .every((widget) => sameSnapshotNames.includes(widget.name));
+        .every((widget) => sameSnapshotNames.includes(comfyWidgetName(widget)));
     const ordered = currentIdentitiesAreComplete
         ? [...evidencedLiveNames, currentNames, historicalLocalNames, historicalNames]
         : [historicalLocalNames, historicalNames, ...evidencedLiveNames, currentNames];
@@ -122,10 +131,10 @@ function hasCurrentLayoutEvidence(liveWidgets, historicalNames, persisted) {
     if (historicalNames.length === 0 || currentWidgets.length !== persisted.length)
         return false;
     return currentWidgets.some((widget, index) => {
-        if (historicalNames.includes(widget.name))
+        if (historicalNames.includes(comfyWidgetName(widget)))
             return false;
         const value = persisted[index];
-        const pickerValues = widget.options?.values;
+        const pickerValues = comfyWidgetOptions(widget)?.values;
         return (Object.is(value, widget.value) ||
             (Array.isArray(pickerValues) && pickerValues.some((option) => Object.is(option, value))));
     });
@@ -133,15 +142,15 @@ function hasCurrentLayoutEvidence(liveWidgets, historicalNames, persisted) {
 /** Read every widget identity serialized directly beside the positional values. */
 function readSerializedInputWidgetNames(node) {
     const names = [];
-    for (const input of Array.isArray(node?.inputs) ? node.inputs : []) {
-        const name = typeof input?.widget?.name === 'string' && input.widget.name.trim()
-            ? input.widget.name.trim()
+    for (const input of node == null ? [] : checkedComfyNodeInputs(node)) {
+        const name = input != null && hasTextInputWidgetName(input) && comfyInputWidget(input).name.trim()
+            ? comfyInputWidget(input).name.trim()
             : '';
         if (!name) {
             continue;
         }
         if (names.includes(name)) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
         names.push(name);
     }
@@ -150,10 +159,10 @@ function readSerializedInputWidgetNames(node) {
 /** Filter one historical widget order through serialized graph-link ownership. */
 function filterLinkedWidgetNames(node, includedLinkedNames, historicalNames) {
     const names = uniqueWidgetNames(node, historicalNames);
-    const inputs = Array.isArray(node.inputs) ? node.inputs : [];
+    const inputs = checkedComfyNodeInputs(node);
     return names.filter((name) => {
-        const linkedInput = inputs.find((input) => input?.widget?.name?.trim() === name);
-        return linkedInput?.link == null || includedLinkedNames.has(name);
+        const linkedInput = inputs.find((input) => optionalComfyInputWidgetName(input)?.trim() === name);
+        return optionalComfySocketLink(linkedInput) == null || includedLinkedNames.has(name);
     });
 }
 /** Normalize one widget order and reject ambiguous duplicate identities. */
@@ -164,7 +173,7 @@ function uniqueWidgetNames(node, rawNames) {
         if (!name)
             continue;
         if (names.includes(name)) {
-            throw new Error(`Serialized node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+            throw new Error(`Serialized node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
         names.push(name);
     }
@@ -180,9 +189,9 @@ function rebuildWidgetValues(liveWidgets, persistedByName, ownedValue) {
         if (!widget) {
             return null;
         }
-        const persisted = persistedByName.get(widget.name);
+        const persisted = persistedByName.get(comfyWidgetName(widget));
         const kept = isValidPersistedWidgetValue(widget, persisted) ||
-            (persisted !== undefined && persisted !== null && ownedValue(widget.name));
+            (persisted !== undefined && persisted !== null && ownedValue(comfyWidgetName(widget)));
         return (isSerializedWidget(widget) || isComfySeedModeControl(widget)) && kept
             ? cloneWidgetValue(persisted)
             : readCurrentWidgetValue(widget);
@@ -192,13 +201,13 @@ function rebuildWidgetValues(liveWidgets, persistedByName, ownedValue) {
 function isValidPersistedWidgetValue(widget, value) {
     if (value === undefined || value === null)
         return false;
-    const pickerValues = widget.options?.values;
+    const pickerValues = comfyWidgetOptions(widget)?.values;
     return !Array.isArray(pickerValues) || pickerValues.some((option) => Object.is(option, value));
 }
 /** Return widget identities whose authoritative values arrive through graph links. */
 function linkedWidgetNames(node) {
-    return new Set((Array.isArray(node.inputs) ? node.inputs : [])
-        .filter((input) => input?.link != null)
-        .map((input) => input.widget?.name?.trim() ?? '')
+    return new Set(checkedComfyNodeInputs(node)
+        .filter((input) => optionalComfySocketLink(input) != null)
+        .map((input) => comfyInputWidgetName(input)?.trim() ?? '')
         .filter(Boolean));
 }

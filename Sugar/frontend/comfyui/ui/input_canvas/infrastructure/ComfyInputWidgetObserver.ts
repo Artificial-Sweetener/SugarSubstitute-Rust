@@ -14,6 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native widget subscriptions across independently bound fields on one exact node. */
+import {
+  currentComfyWidgetChange,
+  installComfyWidgetChangeListener,
+  observeComfyWidgetCallback,
+} from '../../graph/ComfyWidgetChange.js';
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  findComfyNodeWidget,
+} from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import type { ComfyNode } from '../../types/graph.js';
 import type { InputLoader } from '../domain/InputLoader.js';
@@ -37,35 +48,30 @@ export function observeInputLoaderWidgets(
   let owner = owners.get(node);
   if (!owner) {
     const subscriptions = new Set<Subscription>(),
-      previous = node.onWidgetChanged,
+      previous = currentComfyWidgetChange(node),
       releases: (() => void)[] = [];
     let intent: 'append' | 'replace' | null = null;
     if (
       ['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(
-        node.type ?? node.class_type ?? '',
+        comfyWorkflowTypeName(node),
       )
     )
       for (const [name, action] of [
         ['simple_syrup_add_media', 'append'],
         ['simple_syrup_replace_media', 'replace'],
       ] as const) {
-        const widget = node.widgets?.find((widget) => widget.name === name),
-          callback = widget?.callback;
-        if (!widget || !callback) continue;
-        const wrapped = function (this: unknown, ...args: unknown[]): unknown {
+        const release = observeComfyWidgetCallback(findComfyNodeWidget(node, name), () => {
           intent = action;
-          return callback.apply(this, args);
-        };
-        widget.callback = wrapped;
-        releases.push(() => {
-          if (widget.callback === wrapped) widget.callback = callback;
         });
+        if (release) releases.push(release);
       }
     const listener = (...args: unknown[]): unknown => {
       const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;
       if (
         typeof args[0] === 'string' &&
-        node.widgets?.some((widget) => widget.name === args[0] && isSerializedWidget(widget))
+        comfyNodeWidgets(node)?.some(
+          (widget) => comfyWidgetName(widget) === args[0] && isSerializedWidget(widget),
+        )
       ) {
         const edit = intent;
         intent = null;
@@ -79,12 +85,12 @@ export function observeInputLoaderWidgets(
       }
       return result;
     };
-    node.onWidgetChanged = listener;
+    const restore = installComfyWidgetChangeListener(node, listener, previous);
     owner = {
       subscriptions,
       stop: () => {
         for (const release of releases) release();
-        if (node.onWidgetChanged === listener) node.onWidgetChanged = previous;
+        restore();
       },
     };
     owners.set(node, owner);

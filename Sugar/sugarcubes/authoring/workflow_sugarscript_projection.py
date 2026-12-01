@@ -26,6 +26,8 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
+from ..serialized_workflow_definitions import workflow_subgraphs
+from ..comfy.node_execution_mode import BYPASS_MODE, mode_or_active, stored_node_mode
 from ..cube_model import CubeDocument
 from ..execution import ConnectionOrigin
 from ..execution.models import CubeBoundaryConnection
@@ -39,15 +41,14 @@ from ..language.substitute_writer import (
     ScriptOverride,
     SubstituteScript,
 )
+from ..workflow.composition_metadata import read_composition
 from ..workflow_analysis import CubeGraphAnalysis
 from .cube_input_declarations import CubeInputDeclarations
 from .stack_connections import stack_connections
 from .workflow_script_state import WorkflowScriptState, read_workflow_script_state
 
 _DOCUMENT_KEY = "sugarcubes_document"
-_COMPOSITION_KEY = "sugarcubes_composition"
 _SAVE_OUTPUTS_KEY = "sugarcubes_save_outputs"
-_BYPASS_MODE = 4
 
 
 class WorkflowScriptProjectionError(ValueError):
@@ -102,7 +103,7 @@ def project_workflow_script(analysis: CubeGraphAnalysis) -> SubstituteScript:
                     state,
                     driven,
                 ),
-                bypassed=instance.execution_mode == _BYPASS_MODE,
+                bypassed=instance.execution_mode == BYPASS_MODE,
                 save_outputs=not (
                     isinstance(properties, Mapping)
                     and properties.get(_SAVE_OUTPUTS_KEY) is False
@@ -264,10 +265,7 @@ def _stated(
 def _documents_by_definition(workflow: Mapping[str, object]) -> dict[str, CubeDocument]:
     """Read each Cube definition's embedded document, keyed by the definition's identity."""
 
-    definitions = workflow.get("definitions")
-    subgraphs = (
-        definitions.get("subgraphs") if isinstance(definitions, Mapping) else None
-    )
+    subgraphs = workflow_subgraphs(workflow)
     documents: dict[str, CubeDocument] = {}
     if not isinstance(subgraphs, Sequence) or isinstance(subgraphs, (str, bytes)):
         return documents
@@ -288,13 +286,7 @@ _FieldHashes = dict[tuple[str, str], tuple[str | None, tuple[tuple[str, str], ..
 def _field_hashes(workflow: Mapping[str, object]) -> dict[str, _FieldHashes]:
     """Read the model and LoRA hashes a workflow keeps for its fields, by Cube instance."""
 
-    extra = workflow.get("extra")
-    composition = extra.get(_COMPOSITION_KEY) if isinstance(extra, Mapping) else None
-    annotations = (
-        composition.get("field_annotations")
-        if isinstance(composition, Mapping)
-        else None
-    )
+    annotations = read_composition(workflow.get("extra")).get("field_annotations")
     hashes: dict[str, _FieldHashes] = {}
     if not isinstance(annotations, Sequence) or isinstance(annotations, (str, bytes)):
         return hashes
@@ -426,7 +418,7 @@ def _script_nodes(
                 )
             )
         label = node.get("label")
-        mode = node.get("mode")
+        mode = stored_node_mode(node)
         enabled = node.get("enabled")
         nodes.append(
             ScriptNode(
@@ -435,9 +427,7 @@ def _script_nodes(
                     label.strip() if isinstance(label, str) and label.strip() else key
                 ),
                 fields=tuple(fields),
-                mode=(
-                    mode if isinstance(mode, int) and not isinstance(mode, bool) else 0
-                ),
+                mode=mode_or_active(mode),
                 enabled=enabled if isinstance(enabled, bool) else None,
                 revealed=node.get("revealed") is True,
             )

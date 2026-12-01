@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Authorize and coordinate entry from a Cube surface into its definition editor. */
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 /** Own the permission-checked transition from presentation into Cube editing. */
 export class CubeEditorEntryController {
     #options;
@@ -38,7 +39,7 @@ export class CubeEditorEntryController {
         catch (error) {
             this.#options.recoverSurface();
             this.#options.logger.error('SugarCubes could not open the Cube editor.', {
-                cubeNodeId: node.id,
+                cubeNodeId: comfyNodeId(node),
                 error,
             });
         }

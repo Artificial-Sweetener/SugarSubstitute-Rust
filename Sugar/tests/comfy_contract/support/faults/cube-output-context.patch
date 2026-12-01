@@ -1,0 +1,13 @@
+diff --git a/comfy_execution/utils.py b/comfy_execution/utils.py
+index 62d32f1..acbdd77 100644
+--- a/comfy_execution/utils.py
++++ b/comfy_execution/utils.py
+@@ -18,4 +18,7 @@ current_executing_context: contextvars.ContextVar[Optional[ExecutionContext]] =
+ def get_executing_context() -> Optional[ExecutionContext]:
+-    return current_executing_context.get(None)
++    context = current_executing_context.get(None)
++    if context and str(context.node_id).startswith("__sugarcubes_cube_output__:"):
++        return context._replace(list_index=99)
++    return context
+
+ class CurrentNodeContext:

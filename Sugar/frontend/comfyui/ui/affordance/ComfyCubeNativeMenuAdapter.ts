@@ -15,13 +15,27 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt final LiteGraph menu production for marked Cube operands. */
 
+import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 
-interface NativeMenuCanvas {
-  selectedItems: Set<unknown>;
+/** Instance methods used by the final native node and graph menu. */
+export interface NativeMenuCanvas extends ComfyCanvasSelection {
   getNodeMenuOptions(node: unknown): unknown[];
   getCanvasMenuOptions(): unknown[];
+}
+
+/** Validate the host once per installation stage, preserving its method and set getters. */
+export function requireNativeMenuCanvas(canvas: unknown, failure: string): NativeMenuCanvas {
+  if (!isRecord(canvas)) throw new TypeError(failure);
+  const host: Partial<NativeMenuCanvas> = canvas;
+  if (
+    !(comfySelectedItems(host) instanceof Set) ||
+    typeof host.getNodeMenuOptions !== 'function' ||
+    typeof host.getCanvasMenuOptions !== 'function'
+  )
+    throw new TypeError(failure);
+  return host as NativeMenuCanvas;
 }
 
 const CUBE_NODE_MENU_ACTIONS = new Set([
@@ -40,15 +54,7 @@ export class ComfyCubeNativeMenuAdapter {
 
   /** Validate the stable LiteGraph final-menu methods used by both menu renderers. */
   constructor(canvas: unknown) {
-    if (
-      !isRecord(canvas) ||
-      !(canvas.selectedItems instanceof Set) ||
-      typeof canvas.getNodeMenuOptions !== 'function' ||
-      typeof canvas.getCanvasMenuOptions !== 'function'
-    ) {
-      throw new TypeError('Comfy native menu integration is unavailable.');
-    }
-    this.#canvas = canvas as unknown as NativeMenuCanvas;
+    this.#canvas = requireNativeMenuCanvas(canvas, 'Comfy native menu integration is unavailable.');
     this.#nativeNodeMenu = this.#canvas.getNodeMenuOptions;
     this.#nativeCanvasMenu = this.#canvas.getCanvasMenuOptions;
   }
@@ -63,7 +69,7 @@ export class ComfyCubeNativeMenuAdapter {
     };
     this.#canvas.getCanvasMenuOptions = () => {
       const options = this.#nativeCanvasMenu.call(this.#canvas);
-      return [...this.#canvas.selectedItems].some(isCubeNode)
+      return [...comfySelectedItems(this.#canvas)].some(isCubeNode)
         ? filterMenuItems(options, new Set(['Convert to Subgraph']))
         : options;
     };

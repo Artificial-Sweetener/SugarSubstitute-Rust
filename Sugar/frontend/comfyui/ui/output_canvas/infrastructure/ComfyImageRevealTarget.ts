@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve a native thumbnail's file URL against the authoritative workflow result catalog. */
+import { isComfyFileViewPath } from '../../core/ComfyFileView.js';
 import type { CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
 import { canvasRevealTarget, type CanvasRevealTarget } from '../domain/CanvasReveal.js';
 
@@ -32,7 +33,7 @@ export function resolveComfyImageReveal(
   } catch {
     return null;
   }
-  if (url.origin !== origin || !['/view', '/api/view'].includes(url.pathname)) return null;
+  if (url.origin !== origin || !isComfyFileViewPath(url.pathname, 'both')) return null;
   const source = catalog.sources.find((source) => source.executionPath === path);
   const entry = source
     ? catalog.result.outputs.find((output) => output.source.id === source.id)

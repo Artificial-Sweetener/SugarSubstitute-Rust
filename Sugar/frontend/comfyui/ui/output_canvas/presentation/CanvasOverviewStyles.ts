@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style the overview grid's controls independently of the presenter painting its images. */
 
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+
 /** Install transparent grid rules shared by browser-painted and natively painted overviews. */
 export function ensureCanvasOverviewStyles(document: Document): void {
   if (document.getElementById('sugarcubes-output-overview-styles')) return;
@@ -22,13 +24,13 @@ export function ensureCanvasOverviewStyles(document: Document): void {
   style.id = 'sugarcubes-output-overview-styles';
   style.textContent = `
     .sc-output-overview { position:absolute; inset:0; min-height:0; overflow:auto; overscroll-behavior:contain;
-      color:var(--fg-color,#ddd); }
+      color:var(${comfyStyleProperty.foregroundColor},#ddd); }
     .sc-output-overview[hidden] { display:none; }
     .sc-output-overview-track { position:relative; min-height:100%; }
     .sc-output-overview-window { position:absolute; display:grid; }
     .sc-output-overview-cell { position:relative; margin:0; min-width:0; min-height:0; display:flex;
       padding:0; border-radius:0; border:0; color:inherit; background:transparent; cursor:pointer; }
-    .sc-output-overview-cell:focus-visible { outline:2px solid var(--p-primary-color,var(--ring,#df258e)); outline-offset:-2px; }
+    .sc-output-overview-cell:focus-visible { outline:2px solid var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e)); outline-offset:-2px; }
     .sc-output-overview-cell-status { position:absolute; inset:0; display:grid; place-items:center; font-size:12px; }
     .sc-output-overview-cell-status:empty { display:none; }
     .sc-output-overview-image { min-height:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }

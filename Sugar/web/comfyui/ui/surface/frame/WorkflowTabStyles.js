@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match Substitute's custom QFluent tab painter within official Microsoft components. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 /** Share the scrollable reference tab stride between styling and orb-adjacency projection. */
 export const WORKFLOW_TAB_WIDTH = 180;
 /** Preserve readable titles and the close target before enabling overflow. */
@@ -27,7 +28,7 @@ export const workflowTabCss = `
     color:var(--sc-frame-muted); background:transparent; box-shadow:none; }
   :host .tab-content { min-width:0; flex:1; overflow:hidden; padding:0; }
   :host .tab-content::after { display:none; }
-  :host([aria-selected='true']) { background:var(--sc-workflow-tab-selected-fill,var(--comfy-menu-bg,#202020)); color:var(--sc-text); font-weight:600; }
+  :host([aria-selected='true']) { background:var(--sc-workflow-tab-selected-fill,var(${comfyStyleProperty.menuBackground},#202020)); color:var(--sc-text); font-weight:600; }
   :host(:not([aria-selected='true']):hover) { background:var(--sc-frame-hover); }
   :host(:not([aria-selected='true'])) { clip-path:inset(1px 1px 0 round 7px 7px 0 0); }
   :host(:not([aria-selected='true']):active) { background:var(--sc-frame-pressed); }

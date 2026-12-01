@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the immutable renderer-neutral layout baseline carried by cube instances. */
 
+import { authoredComfyNodeFlags } from '../graph/ComfyNodeFlags.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
 import type {
@@ -193,11 +194,7 @@ function readImportEntryRect(entry: ImportEntry, origin: Vec2): AuthoredLayoutEn
   const pos = readVector2(layout.pos, Number.NaN, Number.NaN);
   const size = readVector2(layout.size, Number.NaN, Number.NaN);
   if (![...pos, ...size].every(Number.isFinite)) return null;
-  const flags = isRecord(layout.flags)
-    ? layout.flags
-    : isRecord(layout.extra) && isRecord(layout.extra.flags)
-      ? layout.extra.flags
-      : null;
+  const flags = authoredComfyNodeFlags(layout);
   return {
     x: pos[0] - origin[0],
     y: pos[1] - origin[1],

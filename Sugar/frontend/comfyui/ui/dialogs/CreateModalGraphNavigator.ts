@@ -17,26 +17,16 @@
  * Own read-only graph navigation for the create-cube modal backdrop.
  */
 
-import { isRecord } from '../types/common.js';
-import type { UnknownRecord } from '../types/common.js';
-import type { ComfyApplication, ComfyCanvas } from '../types/graph.js';
-
-interface GraphNavigationAdapter {
-  getApp?(): ComfyApplication | null;
-  getWindow?(): Window | null;
-  getCanvas?(): ComfyCanvas | null;
-}
-
-interface DragScale {
-  scale?: unknown;
-  offset?: number[];
-  changeScale?(scale: number, center: [number, number], zooming: boolean): void;
-}
-
-interface ViewportCanvas extends ComfyCanvas {
-  ds?: DragScale;
-  zoom_speed?: unknown;
-}
+import {
+  resolveComfyViewportCanvas,
+  type ComfyViewportSource,
+} from '../core/ComfyApplicationCanvas.js';
+import {
+  panComfyViewport,
+  zoomComfyViewport,
+  type ComfyViewportCanvas,
+} from '../core/ComfyCanvasTransform.js';
+import { redrawAttachedComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 
 interface NavigationEvent extends Event {
   pointerId?: number;
@@ -49,15 +39,11 @@ interface NavigationEvent extends Event {
 
 type ListenerEntry = readonly [string, EventListener];
 
-function isFiniteNumber(value: unknown): boolean {
-  return Number.isFinite(Number(value));
-}
-
 /**
  * Translate create-modal backdrop input into viewport-only graph navigation.
  */
 export class CreateModalGraphNavigator {
-  private readonly adapter: GraphNavigationAdapter | null;
+  private readonly adapter: ComfyViewportSource | null;
   private overlay: HTMLElement | null;
   private dialog: HTMLElement | null;
   private isPanning: boolean;
@@ -73,7 +59,7 @@ export class CreateModalGraphNavigator {
   private suppressPanClick = false;
 
   /** Bind viewport-only gestures while leaving ordinary backdrop clicks to the modal. */
-  constructor({ adapter = null }: { adapter?: GraphNavigationAdapter | null } = {}) {
+  constructor({ adapter = null }: { adapter?: ComfyViewportSource | null } = {}) {
     this.adapter = adapter;
     this.overlay = null;
     this.dialog = null;
@@ -264,54 +250,20 @@ export class CreateModalGraphNavigator {
       return;
     }
     const canvas = this.resolveCanvas();
-    const ds = canvas?.ds;
-    if (!ds || typeof ds.changeScale !== 'function' || !isFiniteNumber(ds.scale)) {
-      return;
-    }
-    const zoomSpeed = Number(canvas?.zoom_speed) || 1.1;
-    const nextScale =
-      Number(event.deltaY) < 0 ? Number(ds.scale) * zoomSpeed : Number(ds.scale) / zoomSpeed;
-    ds.changeScale(nextScale, [Number(event.clientX) || 0, Number(event.clientY) || 0], false);
-    this.requestRedraw(canvas);
+    if (zoomComfyViewport(canvas, event)) this.requestRedraw(canvas);
   }
 
   panBy(dx: number, dy: number): void {
     const canvas = this.resolveCanvas();
-    const ds = canvas?.ds;
-    if (
-      !ds ||
-      !Array.isArray(ds.offset) ||
-      ds.offset.length < 2 ||
-      !isFiniteNumber(ds.scale) ||
-      Number(ds.scale) === 0
-    ) {
-      return;
-    }
-    ds.offset[0] = (ds.offset[0] ?? 0) + dx / Number(ds.scale);
-    ds.offset[1] = (ds.offset[1] ?? 0) + dy / Number(ds.scale);
-    this.requestRedraw(canvas);
+    if (panComfyViewport(canvas, dx, dy)) this.requestRedraw(canvas);
   }
 
-  resolveCanvas(): ViewportCanvas | null {
-    const windowRef =
-      this.adapter?.getWindow?.() || (typeof window !== 'undefined' ? window : null);
-    const windowApp = isRecord(windowRef?.app) ? (windowRef.app as ComfyApplication) : null;
-    const app = this.adapter?.getApp?.() || windowApp;
-    const windowCanvasHost = isRecord(windowRef?.LGraphCanvas) ? windowRef.LGraphCanvas : {};
-    const globalRecord: UnknownRecord = isRecord(globalThis) ? globalThis : {};
-    const globalCanvasHost = isRecord(globalRecord.LGraphCanvas) ? globalRecord.LGraphCanvas : {};
-    const candidates = [
-      this.adapter?.getCanvas?.(),
-      app?.canvas,
-      app?.graph?.canvas,
-      windowCanvasHost.active_canvas,
-      globalCanvasHost.active_canvas,
-    ];
-    return candidates.find((candidate): candidate is ViewportCanvas => isRecord(candidate)) ?? null;
+  resolveCanvas(): ComfyViewportCanvas | null {
+    return resolveComfyViewportCanvas(this.adapter);
   }
 
-  requestRedraw(canvas: ViewportCanvas | null | undefined): void {
-    canvas?.setDirty?.(true, true);
+  requestRedraw(canvas: ComfyViewportCanvas | null | undefined): void {
+    redrawAttachedComfyCanvas(canvas);
   }
 
   setBackdropCursor(cursor: string): void {

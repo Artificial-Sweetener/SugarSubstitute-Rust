@@ -17,7 +17,7 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeBoundsReconciler.js`.
  */
 import { normalizeBoundsPayload, resolveChromeBoundsFromContent, resolveInstanceBounds, resolveCanonicalPadding, writeCanonicalBounds, } from '../graph/CubeBounds.js';
-import { readGroupBounds } from '../graph/Bounds.js';
+import { nativeGroupPosition, nativeGroupSize, readGroupBounds } from '../graph/Bounds.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 const EPSILON = 0.001;
 function nearlyEqual(a, b, epsilon = EPSILON) {
@@ -51,8 +51,8 @@ function groupMatchesBounds(group, bounds) {
     if (!bounds) {
         return false;
     }
-    const pos = group?.pos;
-    const size = group?.size;
+    const pos = nativeGroupPosition(group);
+    const size = nativeGroupSize(group);
     const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) && (pos?.length || 0) >= 2;
     const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) && (size?.length || 0) >= 2;
     if (hasPos && hasSize) {

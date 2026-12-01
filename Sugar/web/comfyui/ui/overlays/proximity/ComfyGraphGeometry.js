@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy graph links and exact boundary-slot geometry for proximity policy. */
+import { comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { resolvePublicGraphLink } from '../../graph/GraphQuery.js';
 /** Own link resolution and surface-slot positions at the Comfy adapter boundary. */
 export class ComfyGraphGeometry {
     #logger;
@@ -22,24 +27,10 @@ export class ComfyGraphGeometry {
     constructor(logger) {
         this.#logger = logger;
     }
-    /** Resolve one live graph link across Comfy's supported link containers. */
-    resolveLink(graph, linkId) {
-        if (!graph || linkId == null)
-            return null;
-        if (typeof graph.getLink === 'function')
-            return graph.getLink(linkId) ?? null;
-        const links = graph.links;
-        if (links instanceof Map)
-            return links.get(linkId) ?? null;
-        if (Array.isArray(links)) {
-            return links.find((link) => String(link.id) === String(linkId)) ?? null;
-        }
-        return links?.[String(linkId)] ?? null;
-    }
     /** Return the first live link on one input or output slot. */
     firstLiveLink(graph, slot) {
         for (const linkId of readLinkIds(slot)) {
-            const link = this.resolveLink(graph, linkId);
+            const link = resolvePublicGraphLink(graph, linkId);
             if (link)
                 return link;
         }
@@ -65,16 +56,16 @@ export class ComfyGraphGeometry {
         }
         catch (error) {
             this.#logger.warn('SugarCubes failed to read a Cube boundary position.', {
-                nodeId: node.id,
+                nodeId: comfyNodeId(node),
                 slot,
                 direction: isOutput ? 'output' : 'input',
                 error,
             });
         }
-        const x = Number(node.pos?.[0]) || 0;
-        const y = Number(node.pos?.[1]) || 0;
-        const width = Number(node.size?.[0]) || 0;
-        const height = Number(node.size?.[1]) || 0;
+        const x = Number(comfyNodePosition(node)?.[0]) || 0;
+        const y = Number(comfyNodePosition(node)?.[1]) || 0;
+        const width = Number(comfyNodeSize(node)?.[0]) || 0;
+        const height = Number(comfyNodeSize(node)?.[1]) || 0;
         return [isOutput ? x + width : x, y + height / 2];
     }
 }
@@ -82,7 +73,10 @@ export class ComfyGraphGeometry {
 function readLinkIds(slot) {
     if (!slot)
         return [];
-    const values = [...(Array.isArray(slot.links) ? slot.links : []), slot.link];
+    const values = [
+        ...(hasComfySocketLinkArray(slot) ? comfySocketLinks(slot) : []),
+        comfySocketLink(slot),
+    ];
     return values.filter((value) => {
         if (typeof value === 'string')
             return value.trim().length > 0;

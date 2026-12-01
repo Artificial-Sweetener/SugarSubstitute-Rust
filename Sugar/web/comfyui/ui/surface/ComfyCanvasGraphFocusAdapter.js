@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Focus a Comfy graph viewport through its host-owned transform API. */
-import { isRecord } from '../types/common.js';
+import { checkedCanvasTransform } from '../core/ComfyCanvasTransform.js';
 /** Own safe viewport framing at the dynamic Comfy transform boundary. */
 export class ComfyCanvasGraphFocusAdapter {
     #canvas;
@@ -28,7 +28,7 @@ export class ComfyCanvasGraphFocusAdapter {
     focus(bounds) {
         if (!bounds.every(Number.isFinite))
             return false;
-        const transform = isRecord(this.#canvas.ds) ? this.#canvas.ds : null;
+        const transform = checkedCanvasTransform(this.#canvas);
         const animateToBounds = transform?.animateToBounds;
         const fitToBounds = transform?.fitToBounds;
         const redraw = () => this.#setDirtyCanvas(true, true);

@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
+import { currentComfyWidgetText, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
+import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
+import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ModelPickerBinding, ModelSelectionReceiver } from './ModelPickerBinding.js';
@@ -37,33 +42,25 @@ export function comfyModelFieldOwner(
   const node = located.node;
   const name = binding.inputName ?? binding.label;
   /** Read the refreshed native widget rather than retaining stale choices after installation. */
-  const widget = (): UnknownRecord | null =>
-    Array.isArray(node.widgets)
-      ? (node.widgets.find((value: unknown) => isRecord(value) && value.name === name) ?? null)
-      : null;
+  const widget = (): UnknownRecord | null => findComfyWidgetRecord(node, name) ?? null;
   return {
     identity: node,
     exists: () => findModelGraphNode(app, node) !== null,
     receiver: () => {
       const scope = findModelGraphNode(app, node);
       const current = widget();
-      if (!scope || !isRecord(current) || typeof current.value !== 'string') return null;
-      const options = isRecord(current.options) ? current.options : {};
+      if (!scope || !isRecord(current) || !hasCurrentComfyWidgetText(current)) return null;
+      const options = checkedComfyWidgetOptions(current);
       const values = Array.isArray(options.values)
         ? options.values.filter((value: unknown): value is string => typeof value === 'string')
         : [];
       return {
         options: values,
-        readValue: () => (typeof current.value === 'string' ? current.value : ''),
+        readValue: () => currentComfyWidgetText(current),
         disabled: () => current.disabled === true || options.disabled === true,
         writeValue: (value) => {
-          const previous = current.value;
-          current.value = value;
-          if (typeof current.callback === 'function') current.callback.call(current, value);
-          if (typeof node.onWidgetChanged === 'function')
-            node.onWidgetChanged.call(node, name, value, previous, current);
-          if (typeof scope.graph.afterChange === 'function')
-            scope.graph.afterChange.call(scope.graph);
+          commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
+          notifyComfyGraphFieldChange(() => scope.graph);
         },
       };
     },

@@ -1,3 +1,25 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { nullableComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
+import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
+import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
@@ -34,7 +56,7 @@ export class WorkflowMasonryHostLifecycle {
         this.#search = new MasonrySearchHost({
             document: options.document,
             app: options.app,
-            getGraph: () => options.app?.graph ?? null,
+            getGraph: () => nullableComfyApplicationGraph(options.app),
             reportError: options.reportError,
         });
         this.#stack = new CubeStackHost({
@@ -58,7 +80,7 @@ export class WorkflowMasonryHostLifecycle {
             },
             getRenderer: options.getRenderer,
             createLinkMotion: (container) => {
-                const layer = container.closest('#graph-canvas-container') ?? container;
+                const layer = closestComfyGraphContainer(container) ?? container;
                 const snapshot = captureMasonryLinkPaths(options.app?.canvas, layer);
                 if (!snapshot)
                     return null;
@@ -125,7 +147,7 @@ export class WorkflowMasonryHostLifecycle {
     }
     /** Serve both the button and the registered Comfy command through the same use case. */
     toggle() {
-        if (this.#disposed || this.#insideEditor())
+        if (this.#disposed || isInsideComfyEditor(this.#options.app))
             return;
         if (!this.#isNodes2() || !this.#options.presentation.ready || this.#appMode)
             return;
@@ -222,7 +244,7 @@ export class WorkflowMasonryHostLifecycle {
     /** Reflect transient presentation and subscribe only while masonry needs graph updates. */
     #refreshButton() {
         const active = this.#controller.active;
-        const nested = this.#insideEditor();
+        const nested = isInsideComfyEditor(this.#options.app);
         this.#toolbar.update(active, this.#isNodes2() && !this.#appMode && !nested, nested ? 'Masonry is available in the top-level workflow' : undefined);
         if (!this.#properties.update(this.#controller.presenting)) {
             this.#controller.leaveImmediately();
@@ -238,7 +260,10 @@ export class WorkflowMasonryHostLifecycle {
         this.#unsubscribeCards ??=
             this.#options.getCardState()?.subscribe(this.#onCardsChanged) ?? null;
         const graph = this.#options.app?.graph;
-        const candidates = [graph, ...this.#options.getCubes().map((cube) => cube.subgraph)];
+        const candidates = [
+            graph,
+            ...this.#options.getCubes().map((cube) => nativeNodeSubgraph(cube)),
+        ];
         const graphs = new Set(candidates.filter(isObservableGraph));
         for (const [observed, observer] of this.#graphs) {
             if (graphs.has(observed))
@@ -280,36 +305,29 @@ export class WorkflowMasonryHostLifecycle {
             this.#options.getGraphChanges()?.subscribe(this.#onGraphReplaced) ?? null;
         this.#onGraphReplaced();
     }
-    /** Keep editor availability independent from the persisted root workflow presentation. */
-    #insideEditor() {
-        const app = this.#options.app;
-        return !!app?.canvas?.graph && app.canvas.graph !== app.graph;
-    }
     /** Suspend the root presentation for every nested editor without changing saved view intent. */
     #onGraphReplaced = () => {
         if (this.#disposed)
             return;
         void this.#controller
-            .setSuspended('subgraph', this.#insideEditor())
+            .setSuspended('subgraph', isInsideComfyEditor(this.#options.app))
             .catch((error) => this.#options.reportError(error));
         this.#refreshButton();
     };
     /** Enter the native Cube editor through Comfy's validated host API. */
     #openCube(cube) {
-        const canvas = this.#options.app?.canvas;
-        const openSubgraph = canvas?.openSubgraph;
-        if (typeof openSubgraph !== 'function') {
+        const openSubgraph = bindComfySubgraphOpener(this.#options.app?.canvas, 'action');
+        if (!openSubgraph) {
             this.#options.reportError(new Error('Comfy Cube editor navigation is unavailable.'));
             return;
         }
-        openSubgraph.call(canvas, cube.subgraph, cube);
+        openSubgraph(nativeNodeSubgraph(cube), cube);
     }
 }
 /** Narrow dynamic host graph methods before passing them to the native observer adapter. */
 function isObservableGraph(value) {
     return (isRecord(value) &&
-        typeof value.add === 'function' &&
-        typeof value.remove === 'function' &&
+        hasNativeGraphTopology(value) &&
         (value.onAfterChange === undefined ||
             value.onAfterChange === null ||
             typeof value.onAfterChange === 'function'));

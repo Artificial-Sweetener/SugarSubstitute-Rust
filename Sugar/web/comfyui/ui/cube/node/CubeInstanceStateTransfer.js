@@ -14,9 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
-import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { copyComfyNodeMode } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
+import { writeComfyInputValue } from '../../graph/ComfyNodeProperty.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
-import { isRecord } from '../../types/common.js';
+import { isRecord, replaceRecordContents } from '../../types/common.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from '../../surface/CubeSurfaceState.js';
 import { requireCubeSurface } from './ComfyCubeNodeFactory.js';
 /** Apply source live values and presentation state only where stable identities still match. */
@@ -28,24 +35,23 @@ export function transferCubeInstanceState(source, target) {
         if (!targetNode)
             continue;
         transferNodeFields(sourceNode, targetNode);
-        if (typeof sourceNode.mode === 'number')
-            targetNode.mode = sourceNode.mode;
+        copyComfyNodeMode(sourceNode, targetNode);
     }
     const surface = transferSurfaceState(source, target, sourceBySymbol, targetBySymbol);
-    replaceRecord(requireCubeSurface(target), serializeCubeSurfaceState(surface));
+    replaceRecordContents(requireCubeSurface(target), serializeCubeSurfaceState(surface));
 }
 /** Transfer name-addressed serialized widget values without overwriting target-only defaults. */
 function transferNodeFields(source, target) {
     for (const [name, value] of Object.entries(captureNodeWidgetValues(source))) {
-        applyInputValueToNode(target, name, value);
+        writeComfyInputValue(target, name, value, 'import input');
     }
 }
 /** Re-key matching card state from old runtime IDs onto the replacement definition. */
 function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
     const sourceState = parseCubeSurfaceState(requireCubeSurface(source));
     const targetState = parseCubeSurfaceState(requireCubeSurface(target));
-    const sourceSymbolById = new Map([...sourceBySymbol].map(([symbol, node]) => [String(node.id), symbol]));
-    const targetIdBySymbol = new Map([...targetBySymbol].map(([symbol, node]) => [symbol, String(node.id)]));
+    const sourceSymbolById = new Map([...sourceBySymbol].map(([symbol, node]) => [String(comfyNodeId(node)), symbol]));
+    const targetIdBySymbol = new Map([...targetBySymbol].map(([symbol, node]) => [symbol, String(comfyNodeId(node))]));
     const cards = { ...targetState.cards };
     for (const [sourceId, card] of Object.entries(sourceState.cards)) {
         const targetId = targetIdBySymbol.get(sourceSymbolById.get(sourceId) ?? '');
@@ -61,7 +67,7 @@ function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
         if (!nodeOrder.includes(targetId))
             nodeOrder.push(targetId);
     }
-    const outputNames = new Set(target.outputs.map((output) => output.name).filter(Boolean));
+    const outputNames = new Set(comfyNodeOutputs(target).map(comfySocketName).filter(Boolean));
     return {
         ...targetState,
         nodeOrder,
@@ -79,9 +85,9 @@ function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
 /** Index internal nodes by their durable Cube symbol. */
 function indexNodesBySymbol(node) {
     const indexed = new Map();
-    for (const internal of node.subgraph._nodes) {
-        const symbol = isRecord(internal.properties)
-            ? readString(internal.properties.sugarcubes_symbol)
+    for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
+        const symbol = isRecord(establishedComfyNodeProperties(internal))
+            ? readString(establishedComfyNodeProperties(internal).sugarcubes_symbol)
             : '';
         if (!symbol)
             continue;
@@ -90,12 +96,6 @@ function indexNodesBySymbol(node) {
         indexed.set(symbol, internal);
     }
     return indexed;
-}
-/** Replace one graph-owned record without changing its object identity. */
-function replaceRecord(target, source) {
-    for (const key of Object.keys(target))
-        Reflect.deleteProperty(target, key);
-    Object.assign(target, source);
 }
 /** Read a trimmed stable identifier. */
 function readString(value) {

@@ -1,6 +1,7 @@
 import {
   ensureCanvasEditStyles
-} from "../../chunk-XV4MZTUJ.js";
+} from "../../chunk-BAUNXPEY.js";
+import "../../chunk-DRKBGCDT.js";
 export {
   ensureCanvasEditStyles
 };

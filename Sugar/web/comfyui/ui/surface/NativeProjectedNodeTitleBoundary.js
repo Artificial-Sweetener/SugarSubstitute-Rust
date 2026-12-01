@@ -13,6 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Control native title editing on projected nodes. */
+import { COMFY_NODE_HEADER_CLASS } from '../core/ComfyNodeCardLandmarks.js';
 /** Apply title-editing policy before Comfy's native header double-click handler. */
 export class NativeProjectedNodeTitleBoundary {
     #target;
@@ -28,7 +30,7 @@ export class NativeProjectedNodeTitleBoundary {
     }
     /** Shield title rows while preserving native widget double-click and header click actions. */
     #blockRename = (event) => {
-        const header = event.target instanceof Element ? event.target.closest('.lg-node-header') : null;
+        const header = event.target instanceof Element ? event.target.closest(COMFY_NODE_HEADER_CLASS) : null;
         if (header && this.#target.contains(header))
             event.stopPropagation();
     };

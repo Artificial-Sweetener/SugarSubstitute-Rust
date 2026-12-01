@@ -16,6 +16,9 @@
 /**
  * Own SugarCubes marker widget reads and writes.
  */
+import { comfyNodeProperties, establishedComfyNodeProperties, replaceComfyNodeProperties, rereadComfyNodeText, } from './ComfyNodeProperties.js';
+import { comfyNodeType, hasComfyNodeType } from './ComfyNodeType.js';
+import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { readWidgetValue, writeWidgetValue } from './Markers.js';
 function hasOwnValue(value, key) {
@@ -31,11 +34,13 @@ export const CUBE_MARKER_KINDS = Object.freeze({
     'SugarCubes.CubeInput': 'input',
     'SugarCubes.CubeOutput': 'output',
 });
-/**
- * Return whether cube marker type.
- */
+/** Resolve the marker role from the workflow type on a live node. */
+export function cubeMarkerKind(node) {
+    return hasComfyNodeType(node) ? CUBE_MARKER_KINDS[comfyNodeType(node)] : undefined;
+}
+/** Return whether the live node participates as a Cube marker. */
 export function isCubeMarkerType(node) {
-    return Boolean(node?.type && CUBE_MARKER_KINDS[node.type]);
+    return Boolean(cubeMarkerKind(node));
 }
 /**
  * Read cube marker default alias.
@@ -69,8 +74,8 @@ export function readCubeMarkerInstanceAlias(node) {
  * Read optional cube marker version metadata.
  */
 export function readCubeMarkerVersion(node) {
-    const propertyValue = typeof node?.properties?.sugarcubes_cube_version === 'string'
-        ? node.properties.sugarcubes_cube_version.trim()
+    const propertyValue = node != null && typeof comfyNodeProperties(node)?.sugarcubes_cube_version === 'string'
+        ? rereadComfyNodeText(node, 'sugarcubes_cube_version').trim()
         : '';
     if (propertyValue) {
         return propertyValue;
@@ -82,8 +87,8 @@ export function readCubeMarkerVersion(node) {
  * Read optional cube marker revision ref metadata.
  */
 export function readCubeMarkerRevisionRef(node) {
-    const propertyValue = typeof node?.properties?.sugarcubes_cube_revision_ref === 'string'
-        ? node.properties.sugarcubes_cube_revision_ref.trim()
+    const propertyValue = node != null && typeof comfyNodeProperties(node)?.sugarcubes_cube_revision_ref === 'string'
+        ? rereadComfyNodeText(node, 'sugarcubes_cube_revision_ref').trim()
         : '';
     if (propertyValue) {
         return propertyValue;
@@ -109,6 +114,33 @@ export function writeCubeMarkerInstanceAlias(node, instanceAlias) {
     }
     return writeWidgetValue(node, 'instance_alias', instanceAlias);
 }
+/** Apply the metadata edit to each marker selected by either lookup. */
+function applyMarkerUpdates(node, updates) {
+    if (updates.cubeId) {
+        writeWidgetValue(node, 'cube_id', updates.cubeId);
+    }
+    if (updates.defaultAlias) {
+        writeWidgetValue(node, 'default_alias', updates.defaultAlias);
+    }
+    if (typeof updates.instanceAlias === 'string') {
+        writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
+    }
+    if (updates.instanceId) {
+        writeWidgetValue(node, 'instance_id', updates.instanceId);
+    }
+    if (hasOwnValue(updates, 'cubeVersion')) {
+        replaceComfyNodeProperties(node, comfyNodeProperties(node) && typeof establishedComfyNodeProperties(node) === 'object'
+            ? establishedComfyNodeProperties(node)
+            : {});
+        establishedComfyNodeProperties(node).sugarcubes_cube_version = normalizeUpdateString(updates.cubeVersion);
+    }
+    if (hasOwnValue(updates, 'cubeRevisionRef')) {
+        replaceComfyNodeProperties(node, comfyNodeProperties(node) && typeof establishedComfyNodeProperties(node) === 'object'
+            ? establishedComfyNodeProperties(node)
+            : {});
+        establishedComfyNodeProperties(node).sugarcubes_cube_revision_ref = normalizeUpdateString(updates.cubeRevisionRef);
+    }
+}
 /**
  * Update markers for cube id.
  */
@@ -126,28 +158,7 @@ export function updateMarkersForCubeId(graph, cubeId, updates) {
         if (nodeCubeId !== cubeId) {
             continue;
         }
-        if (updates.cubeId) {
-            writeWidgetValue(node, 'cube_id', updates.cubeId);
-        }
-        if (updates.defaultAlias) {
-            writeWidgetValue(node, 'default_alias', updates.defaultAlias);
-        }
-        if (typeof updates.instanceAlias === 'string') {
-            writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
-        }
-        if (updates.instanceId) {
-            writeWidgetValue(node, 'instance_id', updates.instanceId);
-        }
-        if (hasOwnValue(updates, 'cubeVersion')) {
-            node.properties =
-                node.properties && typeof node.properties === 'object' ? node.properties : {};
-            node.properties.sugarcubes_cube_version = normalizeUpdateString(updates.cubeVersion);
-        }
-        if (hasOwnValue(updates, 'cubeRevisionRef')) {
-            node.properties =
-                node.properties && typeof node.properties === 'object' ? node.properties : {};
-            node.properties.sugarcubes_cube_revision_ref = normalizeUpdateString(updates.cubeRevisionRef);
-        }
+        applyMarkerUpdates(node, updates);
         updated += 1;
     }
     return updated;
@@ -169,32 +180,11 @@ export function updateMarkersForIds(graph, markerIds, updates) {
         if (!isCubeMarkerType(node)) {
             continue;
         }
-        const nodeId = node?.id != null ? String(node.id) : '';
+        const nodeId = liveNodeIdText(node);
         if (!nodeId || !ids.has(nodeId)) {
             continue;
         }
-        if (updates.cubeId) {
-            writeWidgetValue(node, 'cube_id', updates.cubeId);
-        }
-        if (updates.defaultAlias) {
-            writeWidgetValue(node, 'default_alias', updates.defaultAlias);
-        }
-        if (typeof updates.instanceAlias === 'string') {
-            writeWidgetValue(node, 'instance_alias', updates.instanceAlias);
-        }
-        if (updates.instanceId) {
-            writeWidgetValue(node, 'instance_id', updates.instanceId);
-        }
-        if (hasOwnValue(updates, 'cubeVersion')) {
-            node.properties =
-                node.properties && typeof node.properties === 'object' ? node.properties : {};
-            node.properties.sugarcubes_cube_version = normalizeUpdateString(updates.cubeVersion);
-        }
-        if (hasOwnValue(updates, 'cubeRevisionRef')) {
-            node.properties =
-                node.properties && typeof node.properties === 'object' ? node.properties : {};
-            node.properties.sugarcubes_cube_revision_ref = normalizeUpdateString(updates.cubeRevisionRef);
-        }
+        applyMarkerUpdates(node, updates);
         updated += 1;
     }
     return updated;

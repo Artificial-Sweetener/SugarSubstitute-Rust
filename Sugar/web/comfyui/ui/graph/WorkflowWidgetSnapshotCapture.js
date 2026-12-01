@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
+import { widgetSnapshotSubgraphs } from './ComfyWorkflowDefinitions.js';
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
+import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
+import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { getGraphNodes } from './GraphQuery.js';
 import { cloneWidgetValue, isSerializedWidget } from './WidgetValueSerialization.js';
 import { isRecord } from '../types/common.js';
@@ -22,15 +27,15 @@ export const WORKFLOW_WIDGET_VALUES_KEY = 'sugarcubes_widget_values';
 /** Return one live node's serializable widget values keyed by widget name. */
 export function captureNodeWidgetValues(node) {
     const values = {};
-    for (const widget of Array.isArray(node?.widgets) ? node.widgets : []) {
+    for (const widget of node != null && hasComfyNodeWidgets(node) ? comfyNodeWidgets(node) : []) {
         if (!isSerializedWidget(widget)) {
             continue;
         }
-        const name = widget.name.trim();
+        const name = comfyWidgetName(widget).trim();
         if (Object.prototype.hasOwnProperty.call(values, name)) {
-            throw new Error(`Node '${node?.id ?? ''}' has duplicate widget name '${name}'.`);
+            throw new Error(`Node '${optionalComfyNodeId(node) ?? ''}' has duplicate widget name '${name}'.`);
         }
-        const value = cloneWidgetValue(widget.value ?? widget.last_value ?? widget.options?.value);
+        const value = cloneWidgetValue(comfyWidgetValue(widget));
         if (value !== undefined) {
             values[name] = value;
         }
@@ -40,9 +45,8 @@ export function captureNodeWidgetValues(node) {
 /** Attach request-only widget snapshots to matching workflow nodes. */
 export function attachWorkflowWidgetSnapshots(workflow, graph) {
     attachNodeWidgetSnapshots(workflow, graph);
-    const definitions = isRecord(workflow.definitions) ? workflow.definitions : {};
-    const subgraphs = Array.isArray(definitions.subgraphs) ? definitions.subgraphs : [];
-    const liveSubgraphs = graph?._subgraphs instanceof Map ? graph._subgraphs : null;
+    const subgraphs = widgetSnapshotSubgraphs(workflow);
+    const liveSubgraphs = nativeSubgraphDefinitions(graph);
     if (!liveSubgraphs) {
         return workflow;
     }
@@ -64,13 +68,13 @@ function attachNodeWidgetSnapshots(workflow, graph) {
         return;
     }
     const nodesById = new Map(getGraphNodes(graph)
-        .filter((node) => node?.id != null)
-        .map((node) => [String(node.id), node]));
+        .filter((node) => optionalComfyNodeId(node) != null)
+        .map((node) => [String(comfyNodeId(node)), node]));
     for (const workflowNode of workflow.nodes) {
-        if (!workflowNode || workflowNode.id == null) {
+        if (!workflowNode || comfyNodeId(workflowNode) == null) {
             continue;
         }
-        const liveNode = nodesById.get(String(workflowNode.id));
+        const liveNode = nodesById.get(String(comfyNodeId(workflowNode)));
         if (!liveNode) {
             continue;
         }

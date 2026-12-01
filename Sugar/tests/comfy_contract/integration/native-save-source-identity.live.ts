@@ -1,0 +1,306 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import { test, expect } from '../support/LiveComfy.js';
+import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+interface Native {
+  id: number;
+  type: string;
+  title: string;
+  pos: number[];
+  widgets: { name: string; value: unknown }[];
+  connect(i: number, to: Native, slot: number): unknown;
+}
+interface Graph {
+  detachCanvas(c: Canvas): void;
+  clear(): void;
+  add(n: Native): void;
+  serialize(): unknown;
+  _nodes: Native[];
+  extra: Record<string, unknown>;
+}
+interface Canvas {
+  canvas: HTMLCanvasElement;
+  graph: Graph;
+  selectedItems: Set<Native>;
+  selectItems(ns: Native[]): void;
+  emitBeforeChange(): void;
+  emitAfterChange(): void;
+  setGraph(graph: Graph | null): void;
+}
+interface Host {
+  graph: Graph;
+  canvas: Canvas;
+  loadGraphData(data: unknown): Promise<void>;
+}
+test('saving two unidentified native Cube instances persists independent identities in their reopened stack and catalog', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  const seen = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js'),
+      h = app as unknown as Host;
+    const uri = '/extensions/SugarCubes/comfyui/ui/index.js';
+    const { getSugarCubesUI }: typeof import('../../../frontend/comfyui/ui/index.js') =
+      await import(uri);
+    const ui = getSugarCubesUI();
+    h.graph.clear();
+    const aliases = ['North', 'South'];
+    for (const [i, alias] of aliases.entries()) {
+      const nodes = ['SugarCubes.CubeInput', 'ImageInvert', 'SugarCubes.CubeOutput'].map(
+        (type, j) => {
+          const n = window.LiteGraph!.createNode(type) as unknown as Native;
+          n.pos = [j * 260, 100 + i * 275];
+          h.graph.add(n);
+          for (const w of n.widgets ?? [])
+            if (w.name === 'instance_id') w.value = 'compat-' + alias;
+            else if (w.name === 'instance_alias' || w.name === 'default_alias') w.value = alias;
+          return n;
+        },
+      );
+      nodes[0]!.connect(0, nodes[1]!, 0);
+      nodes[1]!.connect(0, nodes[2]!, 0);
+    }
+    const read = () =>
+      aliases.map((alias) =>
+        h.graph._nodes
+          .filter((n) => n.widgets?.some((w) => w.name === 'default_alias' && w.value === alias))
+          .map((n) => [n.type, n.widgets.find((w) => w.name === 'cube_id')?.value]),
+      );
+    const uriIdentity = '/extensions/SugarCubes/comfyui/ui/save/CubeSaveIdentityAssigner.js';
+    const {
+      CubeSaveIdentityAssigner,
+    }: typeof import('../../../frontend/comfyui/ui/save/CubeSaveIdentityAssigner.js') =
+      await import(uriIdentity);
+    const historicalMarkers = aliases.map((alias, i) => {
+      const marker = window.LiteGraph!.createNode('SugarCubes.CubeInput')!;
+      const native = marker as unknown as Native;
+      native.id = 91 + i;
+      native.widgets.find((w) => w.name === 'default_alias')!.value = alias;
+      return marker;
+    });
+    const assigner = new CubeSaveIdentityAssigner({
+      adapter: ui.adapter,
+      libraryCatalog: ui.libraryCatalog,
+      instanceManager: null,
+      dirtyManager: null,
+    });
+    await assigner.ensureCubeIds({ nodes: historicalMarkers });
+    const publicCollection = historicalMarkers.map(
+      (n) => (n as unknown as Native).widgets.find((w) => w.name === 'cube_id')?.value,
+    );
+    const before = read();
+    window.dispatchEvent(new CustomEvent('compatibility-native-cube-save', { detail: h.graph }));
+    const response = await ui.cubeSave.save();
+    const assigned = read();
+    const serialized = h.graph.serialize();
+    await h.loadGraphData(serialized);
+    await ui.libraryCatalog.refresh();
+    const catalog = ui.libraryCatalog.getCubes().map((c) => c.cube_id);
+    return {
+      before,
+      assigned,
+      publicCollection,
+      reopened: aliases.map((alias, i) => {
+        const markerIds = read()[i]?.map((row) => row[1]) ?? [];
+        const cubes = h.graph._nodes.flatMap((n) => {
+          const id = (
+            n as Native & {
+              properties?: {
+                sugarcubes_cube?: {
+                  cube_id?: string;
+                  instance_alias?: string;
+                  default_alias?: string;
+                  instance_id?: string;
+                };
+              };
+            }
+          ).properties?.sugarcubes_cube;
+          return id &&
+            (id.instance_alias === alias ||
+              id.default_alias === alias ||
+              id.instance_id === 'compat-' + alias)
+            ? [id.cube_id]
+            : [];
+        });
+        return [...new Set([...markerIds, ...cubes])];
+      }),
+      reopenedNodes: h.graph._nodes.map((n) => ({
+        id: n.id,
+        type: n.type,
+        title: n.title,
+        properties: Reflect.get(n, 'properties'),
+      })),
+      response,
+      catalog: aliases.map((alias) => catalog.includes('local/personal/Any/' + alias + '.cube')),
+    };
+  });
+  const expected = ['North', 'South'].map((name) =>
+    ['SugarCubes.CubeInput', 'SugarCubes.CubeOutput'].map((kind) => [
+      kind,
+      'local/personal/Any/' + name + '.cube',
+    ]),
+  );
+  const got = {
+    before: seen.before,
+    assigned: seen.assigned,
+    reopened: seen.reopened,
+    publicCollection: seen.publicCollection,
+    status: seen.response.status,
+    catalog: seen.catalog,
+  };
+  await observeInstalledBehavior(info, seen, got);
+  expect(got).toEqual({
+    before: expected.map((row) => row.map(([kind]) => [kind, ''])),
+    assigned: expected,
+    reopened: expected.map((row) => [row[0]![1]]),
+    publicCollection: expected.map((row) => row[0]![1]),
+    status: 'saved',
+    catalog: [true, true],
+  });
+});
+test('saving output preferences uses the newly active native canvas and only its chosen source', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  const lease = await page.evaluateHandle(async () => {
+    const { app } = await import('/scripts/app.js'),
+      h = app as unknown as Host,
+      graph = h.graph,
+      old = h.canvas;
+    graph.clear();
+    const nodes = ['Archive output', 'Working output'].map((title, i) => {
+      const n = window.LiteGraph!.createNode('SaveImage') as unknown as Native;
+      n.title = title;
+      n.pos = [60 + 340 * i, 120];
+      graph.add(n);
+      return n;
+    });
+    old.selectItems([nodes[0]!]);
+    const el = document.createElement('canvas');
+    el.width = 720;
+    el.height = 500;
+    document.body.append(el);
+    const NativeCanvas = old.constructor as new (
+      el: HTMLCanvasElement,
+      g: Graph,
+      o: Record<string, boolean>,
+    ) => Canvas;
+    const current = new NativeCanvas(el, graph, { skip_render: true, skip_events: true });
+    current.selectItems([nodes[1]!]);
+    h.canvas = current;
+    const events: string[] = [];
+    let tracking = false;
+    for (const [label, c] of [
+      ['old', old],
+      ['current', current],
+    ] as const) {
+      for (const method of ['emitBeforeChange', 'emitAfterChange'] as const) {
+        const orig = c[method];
+        if (typeof orig === 'function')
+          c[method] = function () {
+            if (tracking) events.push(label + '.' + method);
+            return orig.call(this);
+          };
+      }
+    }
+    const uri = '/extensions/SugarCubes/comfyui/ui/settings/workspace/SettingsCatalog.js';
+    const {
+      settingsCatalogFor,
+    }: typeof import('../../../frontend/comfyui/ui/settings/workspace/SettingsCatalog.js') =
+      await import(uri);
+    const row = settingsCatalogFor(app).row('generation.output.sources'),
+      control = row?.controls?.find((c) => c.kind === 'button');
+    return {
+      h,
+      graph,
+      old,
+      current,
+      el,
+      nodes,
+      events,
+      open() {
+        if (control?.kind !== 'button') throw Error('Missing registered Workflow outputs command');
+        window.dispatchEvent(
+          new CustomEvent('compatibility-source-save-canvas', { detail: { h, old } }),
+        );
+        void control.button.run();
+      },
+      track() {
+        tracking = true;
+      },
+      stop() {
+        tracking = false;
+      },
+    };
+  });
+  await page.locator('.lg-node').first().waitFor();
+  await lease.evaluate((l) => l.open());
+  const dialog = page.locator('.sugarcubes-source-saving-dialog');
+  await dialog.waitFor();
+  const row = dialog
+    .locator('fieldset')
+    .filter({ has: page.getByText('Working output', { exact: true }) });
+  const available = await row.count();
+  let labels: string[] = [];
+  if (available) {
+    await row.locator('input[type=text]').fill('Approved output');
+    await lease.evaluate((l) => l.track());
+    await dialog.getByRole('button', { name: 'Save output settings' }).click();
+  } else {
+    labels = await dialog.locator('legend').allTextContents();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  }
+  const seen = await lease.evaluate(async (l) => {
+    l.stop();
+    const picks = [l.old, l.current].map((c) => [...c.selectedItems].map((n) => n.id));
+    l.h.canvas = l.old;
+    l.graph.detachCanvas(l.current);
+    l.el.remove();
+    const saved = l.graph.serialize();
+    await l.h.loadGraphData(saved);
+    const uri = '/extensions/SugarCubes/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
+    const {
+      readWorkflowSourceSavingPreferences,
+    }: typeof import('../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js') =
+      await import(uri);
+    return {
+      ids: l.nodes.map((n) => n.id),
+      picks,
+      events: l.events,
+      saved: [...readWorkflowSourceSavingPreferences(saved)],
+      reopened: [...readWorkflowSourceSavingPreferences(l.h.graph)],
+    };
+  });
+  const chosen = String(seen.ids[1]),
+    pref = [[chosen, { enabled: true, label: 'Approved output' }]];
+  const got = {
+    available,
+    picks: seen.picks,
+    events: seen.events,
+    saved: seen.saved,
+    reopened: seen.reopened,
+  };
+  await observeInstalledBehavior(info, { ...seen, labels }, got);
+  expect(got).toEqual({
+    available: 1,
+    picks: seen.ids.map((id) => [id]),
+    events: ['current.emitBeforeChange', 'current.emitAfterChange'],
+    saved: pref,
+    reopened: pref,
+  });
+});

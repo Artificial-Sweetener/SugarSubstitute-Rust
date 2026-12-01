@@ -15,10 +15,21 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
 
+import { containsComfySlot } from '../core/ComfyVueSlotElements.js';
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { mountedVueParent } from '../core/ComfyVueMount.js';
+import {
+  comfyCardNodeId,
+  COMFY_CARD_FIELDS,
+  COMFY_IDENTIFIED_NODE_CARD,
+  findComfyNodeHeader,
+} from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
-import { findVueComponents } from './ComfyVueTree.js';
+import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
 import {
   ComfyVueCubeNodeResizeHost,
@@ -197,15 +208,18 @@ export class ComfyVueCubeNodeHost {
     const resolvedMinimumHeight = body
       ? resolveComfyVueCubeMinimumHeight({
           faceMinimumHeight: minimumHeight,
-          headerFlowHeight: readFlowHeight(findNativeNodeHeader(mount.nodeRoot)),
+          headerFlowHeight: readFlowHeight(findComfyNodeHeader(mount.nodeRoot)),
           footerFlowHeight: mount.editorFooter.getFlowHeight(),
-          nodeHeight: Number(node.size[1]),
+          nodeHeight: Number(comfyNodeSize(node)[1]),
           nodeRoot: mount.nodeRoot,
         })
       : minimumHeight;
     mount.resizeHost.setMinimumHeight(resolvedMinimumHeight);
     const minimumSize = cubeMinimumSize(resolvedMinimumHeight);
-    return enforceCubeNodeMinimumSize(node, [Math.max(1, Number(node.size[0])), minimumSize[1]]);
+    return enforceCubeNodeMinimumSize(node, [
+      Math.max(1, Number(comfyNodeSize(node)[0])),
+      minimumSize[1],
+    ]);
   }
 
   /** Restore the generic native body when the custom face is released. */
@@ -287,16 +301,16 @@ function requiresNativeHostReconcile(record: MutationRecord, mount: MountedCubeN
 
 /** Locate the exact Nodes 2.0 root by native graph-node identity. */
 function findNativeNodeRoot(documentRef: Document, node: CubeNode): HTMLElement | null {
-  const identity = String(node.id);
-  for (const element of documentRef.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')) {
-    if (element.dataset.nodeId === identity) return element;
+  const identity = String(comfyNodeId(node));
+  for (const element of documentRef.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)) {
+    if (comfyCardNodeId(element) === identity) return element;
   }
   return null;
 }
 
 /** Resolve the native expanded body that owns slots and custom content. */
 function findNativeNodeBody(nodeRoot: HTMLElement): HTMLElement | null {
-  return nodeRoot.querySelector<HTMLElement>('[data-testid^="node-body-"]');
+  return nodeRoot.querySelector<HTMLElement>(COMFY_CARD_FIELDS.body);
 }
 
 /** Hide generic subgraph content while retaining native slots, borders, and resize handles. */
@@ -305,19 +319,24 @@ function hideNativeCubeContent(
   body: HTMLElement,
 ): Map<HTMLElement, boolean> {
   const hidden = new Map<HTMLElement, boolean>();
-  const nativeHeader = findNativeNodeHeader(nodeRoot);
+  const nativeHeader = findComfyNodeHeader(nodeRoot);
   const rootRecord: UnknownRecord = isRecord(nodeRoot) ? nodeRoot : {};
-  const componentTree = rootRecord.__vueParentComponent;
-  for (const componentName of ['NodeWidgets', 'NodeContent', 'LivePreview', 'NodeBadges']) {
+  const componentTree = mountedVueParent(rootRecord);
+  for (const componentName of [
+    comfyVueComponent.nodeWidgets,
+    comfyVueComponent.nodeContent,
+    comfyVueComponent.livePreview,
+    comfyVueComponent.nodeBadges,
+  ]) {
     for (const vnode of findVueComponents(componentTree, componentName)) {
-      const element = resolveComponentElement(vnode);
+      const element = resolveVueComponentElement(vnode);
       if (element && !ownsNativeHeader(element, nativeHeader)) hideElement(element, hidden);
     }
   }
 
   for (const child of [...body.children]) {
     if (!(child instanceof HTMLElement) || child.dataset.sugarcubeFaceHost !== undefined) continue;
-    if (containsNativeSlot(child)) continue;
+    if (containsComfySlot(child)) continue;
     hideElement(child, hidden);
   }
   return hidden;
@@ -326,7 +345,7 @@ function hideNativeCubeContent(
 /** Replace only native header contents while retaining Comfy's drag owner. */
 function reconcileNativeHeader(mount: MountedCubeNode): boolean {
   if (!mount.header) return false;
-  const nativeHeader = findNativeNodeHeader(mount.nodeRoot);
+  const nativeHeader = findComfyNodeHeader(mount.nodeRoot);
   if (!nativeHeader) return false;
   restoreElement(nativeHeader, mount.hiddenElements);
   for (const child of [...nativeHeader.children]) {
@@ -336,15 +355,6 @@ function reconcileNativeHeader(mount: MountedCubeNode): boolean {
   }
   if (mount.header.parentElement !== nativeHeader) nativeHeader.append(mount.header);
   return true;
-}
-
-/** Locate the owning root node's header without selecting projected child-card headers. */
-function findNativeNodeHeader(nodeRoot: HTMLElement): HTMLElement | null {
-  const expectedTestId = `node-header-${nodeRoot.dataset.nodeId ?? ''}`;
-  for (const candidate of nodeRoot.querySelectorAll<HTMLElement>('[data-testid^="node-header-"]')) {
-    if (candidate.getAttribute('data-testid') === expectedTestId) return candidate;
-  }
-  return null;
 }
 
 /** Measure one explicit native flow owner without deriving it from face position. */
@@ -369,18 +379,6 @@ function ownsNativeHeader(element: HTMLElement, nativeHeader: HTMLElement | null
   return nativeHeader !== null && (element === nativeHeader || element.contains(nativeHeader));
 }
 
-/** Retain the Nodes 2.0 slot components used for native noodle interaction. */
-function containsNativeSlot(element: HTMLElement): boolean {
-  return (
-    element.matches(
-      '.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]',
-    ) ||
-    element.querySelector(
-      '.lg-slot, [data-testid="slot-connection-dot"], [data-node-id][data-slot-index], [data-slot-index]',
-    ) !== null
-  );
-}
-
 /** Hide one host-owned element while retaining its prior state for restoration. */
 function hideElement(element: HTMLElement, hidden: Map<HTMLElement, boolean>): void {
   if (hidden.has(element)) return;
@@ -397,11 +395,4 @@ function restoreElement(element: HTMLElement, hidden: Map<HTMLElement, boolean>)
   element.hidden = wasHidden;
   element.removeAttribute('data-sugarcube-native-hidden');
   hidden.delete(element);
-}
-
-/** Resolve the rendered root element for one mounted Vue component VNode. */
-function resolveComponentElement(vnode: UnknownRecord): HTMLElement | null {
-  const component = isRecord(vnode.component) ? vnode.component : null;
-  const subTree = isRecord(component?.subTree) ? component.subTree : null;
-  return subTree?.el instanceof HTMLElement ? subTree.el : null;
 }

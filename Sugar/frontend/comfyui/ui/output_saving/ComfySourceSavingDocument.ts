@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt cached ordinary output handles to fenced, undoable workflow metadata edits. */
+import {
+  COMFY_GRAPH_EXTRA,
+  comfyGraphExtra,
+  setComfyGraphExtra,
+} from '../graph/ComfyGraphExtra.js';
 import { createComfyCubeHistoryAdapter } from '../cube/ComfyCubeHistoryAdapter.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type {
@@ -22,10 +27,8 @@ import type {
   SavingSourceTarget,
 } from './SourceSavingEditorPort.js';
 import type { SavingNodeCapability } from './OutputSavingCapabilitiesClient.js';
-import {
-  encodeSourceSavingPreferences,
-  readWorkflowSourceSavingPreferences,
-} from './domain/SourceSavingPreferences.js';
+import { encodeSourceSavingPreferences } from './domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from './ComfyWorkflowSavingPreferences.js';
 
 export interface NativeSavingSource {
   readonly path: string;
@@ -105,7 +108,7 @@ export class ComfySourceSavingDocument implements SourceSavingEditorPort {
             throw new Error('This saver retains its native saving controls.');
           updated.set(target.path, value);
         }
-        const prior = root.extra;
+        const prior = comfyGraphExtra(root);
         const extra = isRecord(prior) ? prior : {};
         const header = isRecord(extra.sugarcubes_output_saving)
           ? extra.sugarcubes_output_saving
@@ -117,14 +120,14 @@ export class ComfySourceSavingDocument implements SourceSavingEditorPort {
             source_preferences: encodeSourceSavingPreferences(updated),
           },
         };
-        readWorkflowSourceSavingPreferences({ extra: nextExtra });
+        readWorkflowSourceSavingPreferences({ [COMFY_GRAPH_EXTRA]: nextExtra });
         const history = createComfyCubeHistoryAdapter({ graph: root, canvas });
         history.beforeChange();
         try {
-          root.extra = nextExtra;
+          setComfyGraphExtra(root, nextExtra);
           history.setDirtyCanvas(true, true);
         } catch (error: unknown) {
-          if (current()) root.extra = prior;
+          if (current()) setComfyGraphExtra(root, prior);
           throw error;
         } finally {
           history.afterChange();

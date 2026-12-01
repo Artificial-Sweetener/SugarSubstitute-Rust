@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Hide incompatible Comfy context-menu commands for Cube selections. */
 
-const HIDDEN_ATTRIBUTE = 'data-sugarcubes-hidden-affordance';
+import { HiddenComfyControls } from './ComfyControlVisibility.js';
+import { closestComfyMenuRow, comfyMenuParts } from '../core/ComfyMenuParts.js';
 const MENU_ICON_SELECTORS = [
   'i[class*="lucide--shrink"]',
   'i[class*="lucide--expand"]',
@@ -28,7 +29,7 @@ const MENU_ICON_SELECTORS = [
 /** Own reversible visibility changes inside Comfy's transient context menus. */
 export class ComfyCubeSelectionMenuVisibilityAdapter {
   readonly #document: Document;
-  readonly #hiddenStates = new Map<HTMLElement, HiddenState>();
+  readonly #hiddenControls = new HiddenComfyControls('selection');
 
   /** Bind menu adaptation to one document. */
   constructor(documentRef: Document) {
@@ -41,11 +42,11 @@ export class ComfyCubeSelectionMenuVisibilityAdapter {
       this.clear();
       return;
     }
-    for (const menu of this.#document.querySelectorAll<HTMLElement>('.p-contextmenu')) {
+    for (const menu of this.#document.querySelectorAll<HTMLElement>(comfyMenuParts.context)) {
       for (const selector of MENU_ICON_SELECTORS) {
         for (const icon of menu.querySelectorAll<HTMLElement>(selector)) {
-          const item = icon.closest<HTMLElement>('li');
-          if (item) this.#hide(item);
+          const item = closestComfyMenuRow(icon);
+          if (item) this.#hiddenControls.hide(item);
         }
       }
     }
@@ -53,32 +54,6 @@ export class ComfyCubeSelectionMenuVisibilityAdapter {
 
   /** Restore every host menu item changed by this adapter. */
   clear(): void {
-    for (const [element, state] of this.#hiddenStates) {
-      element.hidden = state.hidden;
-      if (state.display) element.style.setProperty('display', state.display, state.priority);
-      else element.style.removeProperty('display');
-      element.removeAttribute(HIDDEN_ATTRIBUTE);
-    }
-    this.#hiddenStates.clear();
+    this.#hiddenControls.restore();
   }
-
-  /** Preserve and hide one host menu item exactly once. */
-  #hide(element: HTMLElement): void {
-    if (!this.#hiddenStates.has(element)) {
-      this.#hiddenStates.set(element, {
-        hidden: element.hidden,
-        display: element.style.getPropertyValue('display'),
-        priority: element.style.getPropertyPriority('display'),
-      });
-    }
-    element.hidden = true;
-    element.style.setProperty('display', 'none', 'important');
-    element.setAttribute(HIDDEN_ATTRIBUTE, 'true');
-  }
-}
-
-interface HiddenState {
-  hidden: boolean;
-  display: string;
-  priority: string;
 }

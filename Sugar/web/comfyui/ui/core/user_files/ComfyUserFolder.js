@@ -17,23 +17,20 @@
  * One folder inside the Comfy user's own folder, reached through ComfyUI's per-user file routes
  * (`/userdata`), which apply the host's user headers and keep every path inside that folder.
  */
+import { ComfyUserFileTransport } from './ComfyUserFileTransport.js';
 import { isRecord } from '../../types/common.js';
 /** Name one kind of file in error messages, such as "wildcard file". */
-export class ComfyUserFolder {
-    fetchApi;
-    folder;
+export class ComfyUserFolder extends ComfyUserFileTransport {
     noun;
     constructor(fetchApi, 
     /** The folder inside the user's folder, such as `sugar/wildcards`. */
     folder, noun) {
-        this.fetchApi = fetchApi;
-        this.folder = folder;
+        super(fetchApi, folder, 30_000);
         this.noun = noun;
     }
     /** Every file under the folder; a folder that does not exist yet holds none. */
     async list() {
-        const response = await this.#request('/userdata?' +
-            new URLSearchParams({ dir: this.folder, recurse: 'true', full_info: 'true' }).toString());
+        const response = await this.listUserFiles();
         if (response.status === 404)
             return [];
         if (!response.ok)
@@ -47,7 +44,7 @@ export class ComfyUserFolder {
     }
     /** One file's text; null when it does not exist. */
     async read(path) {
-        const response = await this.#request(this.#location(path));
+        const response = await this.readFile(path);
         if (response.status === 404)
             return null;
         if (!response.ok)
@@ -56,7 +53,7 @@ export class ComfyUserFolder {
     }
     /** Create a file with the given text, never replacing one that exists. */
     async create(path, text) {
-        const response = await this.#post(path, text, false);
+        const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', false);
         if (response.status === 409)
             return 'exists';
         if (!response.ok)
@@ -65,14 +62,13 @@ export class ComfyUserFolder {
     }
     /** Replace a file's text, creating the file when it does not exist. */
     async write(path, text) {
-        const response = await this.#post(path, text, true);
+        const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
         if (!response.ok)
             throw new Error(`The ${this.noun} could not be saved (${String(response.status)}).`);
     }
     /** Rename a file inside the folder, never replacing one that exists. */
     async rename(from, to) {
-        const destination = encodeURIComponent(`${this.folder}/${to}`);
-        const response = await this.#request(`${this.#location(from)}/move/${destination}?overwrite=false`, { method: 'POST' });
+        const response = await this.moveFile(from, to);
         if (response.status === 409)
             return 'exists';
         if (response.status === 404)
@@ -83,30 +79,8 @@ export class ComfyUserFolder {
     }
     /** Delete a file; one that is already gone counts as deleted. */
     async delete(path) {
-        const response = await this.#request(this.#location(path), { method: 'DELETE' });
+        const response = await this.deleteFile(path);
         if (!response.ok && response.status !== 404)
             throw new Error(`The ${this.noun} could not be deleted (${String(response.status)}).`);
-    }
-    #post(path, text, overwrite) {
-        return this.#request(`${this.#location(path)}?overwrite=${String(overwrite)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            body: text,
-        });
-    }
-    /** Address one file; Comfy takes the whole relative path as one encoded segment. */
-    #location(path) {
-        return '/userdata/' + encodeURIComponent(`${this.folder}/${path}`);
-    }
-    /** Bound network IO and release the timeout after the host request settles. */
-    async #request(path, options = {}) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 30_000);
-        try {
-            return await this.fetchApi(path, { ...options, signal: controller.signal });
-        }
-        finally {
-            clearTimeout(timeout);
-        }
     }
 }

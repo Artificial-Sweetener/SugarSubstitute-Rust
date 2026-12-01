@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Match SugarSubstitute stack metrics while inheriting official Fluent or native Comfy colors. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { MASONRY_STACK_Z_INDEX } from '../../core/OverlayStacking.js';
 import { WORKFLOW_MASONRY_TOP_INSET } from '../masonry/WorkflowMasonryLayout.js';
 import { CUBE_STACK_ROW_GAP, CUBE_STACK_ROW_HEIGHT, CUBE_STACK_ROW_INSET, cubeStackWidth, } from './CubeStackMetrics.js';
@@ -38,13 +39,13 @@ export function ensureCubeStackStyles(documentRef) {
       --sc-stack-wash-opacity:inherit; --sc-stack-material-width:inherit;
     }
     .sc-cube-stack {
-      --sc-stack-bg:var(--comfy-menu-bg,#202020);
-      --sc-stack-row:var(--secondary-background,#303030);
-      --sc-stack-hover:var(--secondary-background-hover,#393939);
-      --sc-stack-text:var(--fg-color,#eee);
-      --sc-stack-muted:var(--descrip-text,#aaa);
-      --sc-stack-border:var(--interface-stroke,rgba(128,128,128,.2));
-      --sc-stack-accent:var(--sc-accent-indicator,var(--primary-color,#60cdff));
+      --sc-stack-bg:var(${comfyStyleProperty.menuBackground},#202020);
+      --sc-stack-row:var(${comfyStyleProperty.secondaryBackground},#303030);
+      --sc-stack-hover:var(${comfyStyleProperty.secondaryBackgroundHover},#393939);
+      --sc-stack-text:var(${comfyStyleProperty.foregroundColor},#eee);
+      --sc-stack-muted:var(${comfyStyleProperty.descriptionText},#aaa);
+      --sc-stack-border:var(${comfyStyleProperty.interfaceStroke},rgba(128,128,128,.2));
+      --sc-stack-accent:var(--sc-accent-indicator,var(${comfyStyleProperty.primaryColor},#60cdff));
       --sc-stack-curve:cubic-bezier(.16,1,.3,1);
       box-sizing:border-box; width:224px; color:var(--sc-stack-text);
       font:14px/1.25 var(--sc-font-family,"Segoe UI Variable","Segoe UI",sans-serif);
@@ -60,10 +61,10 @@ export function ensureCubeStackStyles(documentRef) {
       --sc-stack-curve:var(--sc-motion-decelerate,cubic-bezier(.16,1,.3,1));
     }
     .sc-context-menu[data-sc-cube-stack-menu][data-appearance="comfy"] {
-      --sc-surface:var(--comfy-menu-bg,#202020) !important;
-      --sc-surface-hover:var(--secondary-background,#303030) !important;
-      --sc-text:var(--fg-color,#eee) !important;
-      --sc-border:var(--interface-stroke,#555) !important;
+      --sc-surface:var(${comfyStyleProperty.menuBackground},#202020) !important;
+      --sc-surface-hover:var(${comfyStyleProperty.secondaryBackground},#303030) !important;
+      --sc-text:var(${comfyStyleProperty.foregroundColor},#eee) !important;
+      --sc-border:var(${comfyStyleProperty.interfaceStroke},#555) !important;
     }
     .sc-cube-stack[data-compact] { width:${String(cubeStackWidth(true, false))}px; }
     .sc-cube-stack[data-kind="rail"]:not([data-compact]) { width:${String(cubeStackWidth(false, false))}px; }
@@ -152,7 +153,7 @@ export function ensureCubeStackStyles(documentRef) {
     .sc-cube-stack[data-kind="rail"]:not([data-compact]) .sc-cube-stack__add { margin-right:0; width:calc(100% - ${INSET}); }
     .sc-cube-stack__add:hover { background:var(--sc-stack-hover); color:var(--sc-stack-text); }
     .sc-cube-stack__status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    .sc-cube-stack-host { position:absolute; z-index:${MASONRY_STACK_Z_INDEX}; pointer-events:auto; left:12px; top:${WORKFLOW_MASONRY_TOP_INSET}px; bottom:12px; overflow-y:auto; overflow-x:hidden; padding:6px 0; border-radius:8px; background:var(--comfy-menu-bg,#202020); }
+    .sc-cube-stack-host { position:absolute; z-index:${MASONRY_STACK_Z_INDEX}; pointer-events:auto; left:12px; top:${WORKFLOW_MASONRY_TOP_INSET}px; bottom:12px; overflow-y:auto; overflow-x:hidden; padding:6px 0; border-radius:8px; background:var(${comfyStyleProperty.menuBackground},#202020); }
     .sc-cube-stack-host[data-appearance]:not([data-appearance="comfy"]) { background:var(--sc-surface-secondary,#202020); outline:1px solid var(--sc-border-subtle,transparent); outline-offset:-1px; box-shadow:var(--sc-shadow-small,0 2px 4px #0002); }
     /* Compact masonry and Plugin Mode pack the rail flush; the Cube stack's compact preference never does. */
     ${packedMasonryRule('.sc-cube-stack[data-kind="rail"][data-compact]')} { width:${String(cubeStackWidth(true, true))}px; }

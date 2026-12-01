@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep native execution feedback in overflow while reserving only the actual toolbar row. */
+import { findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
 
 interface ToolbarStyle {
   readonly menu: HTMLElement;
@@ -35,7 +36,7 @@ export class ComfyCanvasToolbarLayout {
   /** Find the button row independently of its progress and error siblings. */
   row(): HTMLElement | null {
     const center = this.panel.parentElement?.parentElement;
-    return center?.querySelector<HTMLElement>('.actionbar-container')?.parentElement ?? null;
+    return findComfyActionBar(center)?.parentElement ?? null;
   }
 
   /** Reserve the measured toolbar and its native gap; let feedback overflow over the splitter. */

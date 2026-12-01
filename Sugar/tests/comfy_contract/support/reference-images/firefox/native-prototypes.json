@@ -1,0 +1,13 @@
+{
+  "LGraphCanvas": {
+    "drawForeground": "absent member"
+  },
+  "LGraphGroup": {
+    "configure": "own function writable configurable nonenumerable",
+    "draw": "own function writable configurable nonenumerable",
+    "serialize": "own function writable configurable nonenumerable"
+  },
+  "LGraphNode": {
+    "collapse": "own function writable configurable nonenumerable"
+  }
+}

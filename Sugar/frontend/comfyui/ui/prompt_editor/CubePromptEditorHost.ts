@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import type { ModelCatalogClient } from '../model_library/ModelCatalogClient.js';
 import type { ModelCatalogSnapshot } from '../model_library/ModelCatalog.js';
@@ -235,10 +238,10 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     const priority = surface.textarea.style.getPropertyPriority('display');
     const restore = (): void => {
       if (
-        typeof surface.widget.value === 'string' &&
-        surface.textarea.value !== surface.widget.value
+        hasCurrentComfyWidgetText(surface.widget) &&
+        surface.textarea.value !== currentComfyWidgetValue(surface.widget)
       )
-        surface.textarea.value = surface.widget.value;
+        surface.textarea.value = currentComfyWidgetValue(surface.widget);
       surface.textarea.hidden = hidden;
       if (display) surface.textarea.style.setProperty('display', display, priority);
       else surface.textarea.style.removeProperty('display');
@@ -544,9 +547,9 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
 
 /** Report whether a node is still a member of the graph it names, independent of renderer DOM. */
 function belongsToGraph(node: ComfyNode): boolean {
-  const graph = node.graph;
+  const graph = comfyNodeGraph(node);
   if (!graph) return false;
-  const nodes = graph._nodes ?? graph.nodes;
+  const nodes = preferredGraphNodes(graph);
   return !Array.isArray(nodes) || nodes.includes(node);
 }
 

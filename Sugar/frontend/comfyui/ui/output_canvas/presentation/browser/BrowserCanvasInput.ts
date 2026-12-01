@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route deliberate, local image gestures without taking host or browser shortcuts. */
 
+import { captureComfyWheel } from '../../../core/ComfyWheelCapture.js';
 import type { CanvasAnchor } from '../../domain/CanvasCamera.js';
 
 export interface BrowserCanvasGestures {
@@ -55,7 +56,7 @@ export class BrowserCanvasInput {
     private readonly element: HTMLElement,
     private readonly gestures: BrowserCanvasGestures,
   ) {
-    element.dataset.captureWheel = 'true';
+    captureComfyWheel(element);
     this.#listen('pointerdown', (event) => this.#down(event));
     this.#listen('pointermove', (event) => this.#move(event));
     this.#listen('pointerup', (event) => this.#finish(event, true));

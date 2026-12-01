@@ -1,3 +1,23 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { comfyWidgetOptions, hasTextComfyWidgetOptionLabel, } from '../../graph/ComfyWidgetOptions.js';
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { cubeFacePresentedWidgets } from '../../surface/CubeFaceWidgetPolicy.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
 import { ComfyNodeVNodeIndex } from '../../surface/ComfyVueTree.js';
@@ -36,9 +56,9 @@ export class MasonrySearchCorpus {
                 this.fields.delete(field.description.id);
             const { card, cell } = mounted;
             const rows = nativeNodeFieldRows(cell, nodes);
-            const widgets = new Map(cubeFacePresentedWidgets(card.node).map((widget) => [widget.name, widget]));
+            const widgets = new Map(cubeFacePresentedWidgets(card.node).map((widget) => [comfyWidgetName(widget), widget]));
             for (const source of card.widgetSources ?? []) {
-                const widget = source.node.widgets?.find((candidate) => candidate.name === source.name);
+                const widget = findComfyNodeWidget(source.node, () => source.name);
                 if (widget)
                     widgets.set(source.targetName, widget);
             }
@@ -48,10 +68,10 @@ export class MasonrySearchCorpus {
                 if (!row || row.hidden || row.getAttribute('aria-hidden') === 'true')
                     continue;
                 const fieldId = JSON.stringify([card.id, key]);
-                const shownLabel = row.querySelector('[data-testid="widget-layout-field-label"]');
+                const shownLabel = row.querySelector(COMFY_CARD_FIELDS.label);
                 const label = shownLabel?.textContent?.trim() ||
-                    (typeof widget.options?.label === 'string'
-                        ? widget.options.label
+                    (hasTextComfyWidgetOptionLabel(widget)
+                        ? comfyWidgetOptions(widget).label
                         : formatDisplayLabel(key));
                 const painter = promptSearchIn(row);
                 const surface = {
@@ -72,7 +92,7 @@ export class MasonrySearchCorpus {
                 description: {
                     id: card.id,
                     name: card.label,
-                    type: card.node.type ?? card.node.class_type ?? '',
+                    type: comfyWorkflowTypeName(card.node),
                     title: card.node.title ?? card.label,
                 },
                 fields,

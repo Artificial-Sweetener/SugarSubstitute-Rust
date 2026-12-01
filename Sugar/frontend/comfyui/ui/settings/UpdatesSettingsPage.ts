@@ -20,6 +20,7 @@
  * SugarCubes' own when no host updater exists. Words stay plain; the page never names update
  * mechanics.
  */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import type {
   UpdateRequestOutcome,
   UpdateSnapshot,
@@ -299,7 +300,7 @@ export class UpdatesSettingsPage {
   #button(label: string, click: () => void): HTMLButtonElement {
     const button = this.document.createElement('button');
     button.type = 'button';
-    button.className = 'p-button p-button-secondary';
+    button.className = `${comfyControlClass.button} ${comfyControlClass.secondary}`;
     button.textContent = label;
     button.addEventListener('click', click);
     return button;

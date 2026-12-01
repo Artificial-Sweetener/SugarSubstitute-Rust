@@ -23,12 +23,12 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Mapping
 
+from ..comfy.node_execution_mode import BYPASS_MODE, INACTIVE_MODES, node_mode
 from ..cube_model import CubeDocument
 from .errors import CubeLoweringError
 from .lowering_values import (
     connection,
     definition_input_types,
-    node_mode,
     output_endpoint,
     string_list,
 )
@@ -39,9 +39,6 @@ from .portable_boundary_lowering import (
     describe_document_bindings,
     execution_node_id,
 )
-
-_DISABLED_MODE = 2
-_BYPASS_MODE = 4
 
 
 @dataclass(frozen=True)
@@ -120,7 +117,7 @@ class CubeDocumentLowerer:
         skipped = {
             symbol: node_mode(node)
             for symbol, node in nodes.items()
-            if node_mode(node) in {_DISABLED_MODE, _BYPASS_MODE}
+            if node_mode(node) in INACTIVE_MODES
         }
         bypass_sources = _bypass_sources(nodes, class_definitions, skipped)
         prompt: dict[str, dict[str, object]] = {}
@@ -212,7 +209,7 @@ def unreplaceable_bypassed_nodes(
     skipped = {
         symbol: node_mode(node)
         for symbol, node in nodes.items()
-        if node_mode(node) in {_DISABLED_MODE, _BYPASS_MODE}
+        if node_mode(node) in INACTIVE_MODES
     }
     replaced = _bypass_sources(nodes, definitions, skipped)
     needed: set[tuple[str, int]] = set()
@@ -230,7 +227,7 @@ def unreplaceable_bypassed_nodes(
         definition = (
             definitions.get(class_type) if isinstance(class_type, str) else None
         )
-        if mode != _BYPASS_MODE or not isinstance(definition, Mapping):
+        if mode != BYPASS_MODE or not isinstance(definition, Mapping):
             continue
         for index, output_type in enumerate(string_list(definition.get("output"))):
             inherited = set(output_type.split(",")) <= _INHERITED_TYPES
@@ -252,7 +249,7 @@ def _bypass_sources(
 
     result: dict[tuple[str, int], object] = {}
     for symbol, mode in skipped.items():
-        if mode != _BYPASS_MODE:
+        if mode != BYPASS_MODE:
             continue
         node = nodes[symbol]
         class_type = node.get("class_type")

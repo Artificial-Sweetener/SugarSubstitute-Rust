@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping, Callable
 
+from ...comfy.node_execution_mode import INACTIVE_MODES
 from ...execution.models import ApiPrompt, ExecutionNodeOwner
 from ...execution.output_instrumentation import is_instrumented_cube_output
 from ...workflow_analysis import CubeGraphAnalysisService, CubeStackView
@@ -85,7 +86,7 @@ class ComfySavingSourceInventory:
             active = tuple(
                 identity
                 for identity in ordered
-                if instances[identity].execution_mode not in {2, 4}
+                if instances[identity].execution_mode not in INACTIVE_MODES
             )
         roots = _root_nodes(workflow)
         preferences = workflow_source_preferences(workflow)

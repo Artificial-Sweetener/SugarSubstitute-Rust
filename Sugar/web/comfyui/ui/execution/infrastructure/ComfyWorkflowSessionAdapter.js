@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate public workflow-store objects into explicit in-memory session bindings. */
+import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
+import { comfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { comfyWorkflowTracker, hasComfyWorkflowTracker, checkedWorkflowTracker, } from '../../core/ComfyTrackedWorkflow.js';
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflow, rawComfyOpenWorkflows, requireComfyOpenWorkflows, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { workflowSessionId } from '../domain/ExecutionIdentity.js';
 /** Bind identities to host workflow objects and retire closed browser bindings explicitly. */
@@ -31,24 +36,21 @@ export class ComfyWorkflowSessionAdapter {
     constructor(options) {
         this.options = options;
         const app = options.app;
-        const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-        if (!manager || !isRecord(manager.workflow))
+        const manager = comfyExtensionManager(app, null);
+        if (!manager || !hasComfyWorkflowStore(manager))
             throw new TypeError('Comfy workflow store is unavailable.');
-        this.#workflow = manager.workflow;
+        this.#workflow = rawComfyWorkflowStore(manager);
     }
     /** Observe synchronous store commitment and explicit open/close transitions. */
     install() {
         if (this.#active)
             return;
-        const subscribe = this.#workflow.$subscribe;
-        if (typeof subscribe !== 'function')
+        const subscribe = captureComfyStoreSubscription(this.#workflow);
+        if (!subscribe)
             throw new TypeError('Comfy workflow subscription is unavailable.');
         this.#active = true;
         try {
-            const unsubscribe = subscribe.call(this.#workflow, () => this.refresh(), {
-                detached: true,
-                flush: 'sync',
-            });
+            const unsubscribe = subscribe(() => this.refresh(), 'sync');
             if (typeof unsubscribe !== 'function')
                 throw new TypeError('Comfy workflow unsubscribe is unavailable.');
             this.#unsubscribe = () => {
@@ -68,9 +70,7 @@ export class ComfyWorkflowSessionAdapter {
         if (!this.#active)
             return false;
         try {
-            const workflows = this.#workflow.openWorkflows;
-            if (!Array.isArray(workflows) || !workflows.every(isRecord))
-                throw new TypeError('Comfy open workflows are malformed.');
+            const workflows = requireComfyOpenWorkflows(this.#workflow, () => new TypeError('Comfy open workflows are malformed.'));
             const bindings = [];
             const nextOpen = new Map();
             let selected = null;
@@ -86,7 +86,7 @@ export class ComfyWorkflowSessionAdapter {
                     title: text(workflow.filename) || text(workflow.title) || 'Untitled workflow',
                     path: text(workflow.path),
                 });
-                if (workflow === this.#workflow.activeWorkflow)
+                if (workflow === activeComfyWorkflow(this.#workflow))
                     selected = sessionId;
             }
             const previousOpen = new Map(this.#open);
@@ -112,37 +112,39 @@ export class ComfyWorkflowSessionAdapter {
         if (this.#isHistoryRestore(args))
             return 'history';
         const target = args[3];
-        const tracker = isRecord(target) && isRecord(target.changeTracker) ? target.changeTracker : null;
+        const tracker = isRecord(target) ? checkedWorkflowTracker(target) : null;
         if (args[1] === true &&
             args[2] === true &&
             tracker &&
             isRecord(args[0]) &&
-            args[0] === tracker.activeState &&
-            [...this.#open.values()].some((workflow) => workflow.changeTracker === tracker))
+            args[0] === comfyTrackedGraph(tracker) &&
+            [...this.#open.values()].some((workflow) => comfyWorkflowTracker(workflow) === tracker))
             return 'activate';
         return 'replace';
     }
     /** Qualify history against the active workflow's restoring tracker rather than graph identity. */
     #isHistoryRestore(args) {
         const target = args[3];
-        const active = this.#workflow.activeWorkflow;
+        const active = activeComfyWorkflow(this.#workflow);
         if (args[1] !== false || args[2] !== false || !isRecord(target) || !isRecord(active))
             return false;
-        const tracker = active.changeTracker;
+        const tracker = comfyWorkflowTracker(active);
         // Comfy passes the raw workflow while Pinia exposes its proxy; the tracker is markRaw.
-        return (isRecord(tracker) && target.changeTracker === tracker && tracker._restoringState === true);
+        return (isRecord(tracker) &&
+            comfyWorkflowTracker(target) === tracker &&
+            tracker._restoringState === true);
     }
     /** Read only the named workflow's host-owned output snapshot for validated restoration. */
     readStoredOutputs(sessionId) {
         const workflow = this.#open.get(sessionId);
-        const tracker = workflow && isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
+        const tracker = checkedWorkflowTracker(workflow);
         return tracker?.nodeOutputs;
     }
     /** Read the same named workflow's serialized topology for validating restoration source membership. */
     readStoredWorkflow(sessionId) {
         const workflow = this.#open.get(sessionId);
-        const tracker = workflow && isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
-        return tracker?.activeState;
+        const tracker = checkedWorkflowTracker(workflow);
+        return tracker == null ? undefined : comfyTrackedGraph(tracker);
     }
     /** Expose one explicitly bound workflow only to the adjacent supported-host document adapter. */
     readHostWorkflow(sessionId) {
@@ -205,7 +207,7 @@ export class ComfyWorkflowSessionAdapter {
      */
     commitLoadedWorkflowState() {
         const owner = this.#graphOwner();
-        const tracker = owner && isRecord(owner.changeTracker) ? owner.changeTracker : null;
+        const tracker = checkedWorkflowTracker(owner);
         const check = tracker?.checkState;
         if (typeof check === 'function')
             check.call(tracker);
@@ -218,7 +220,7 @@ export class ComfyWorkflowSessionAdapter {
     #graphOwner() {
         const load = [...this.#loads.values()].at(-1);
         if (!load) {
-            const active = this.#workflow.activeWorkflow;
+            const active = activeComfyWorkflow(this.#workflow);
             return isRecord(active) ? active : null;
         }
         if (load.target)
@@ -229,13 +231,13 @@ export class ComfyWorkflowSessionAdapter {
     }
     /** The host's open workflows as its store holds them now. */
     #opened() {
-        const workflows = this.#workflow.openWorkflows;
+        const workflows = rawComfyOpenWorkflows(this.#workflow);
         return Array.isArray(workflows) ? workflows.filter(isRecord) : [];
     }
     /** A loaded workflow's tracked state, or an unloaded workflow's parsed serialized content. */
     #storedState(workflow) {
-        if (isRecord(workflow.changeTracker))
-            return workflow.changeTracker.activeState;
+        if (hasComfyWorkflowTracker(workflow))
+            return comfyTrackedGraph(comfyWorkflowTracker(workflow));
         const content = workflow.content;
         if (typeof content !== 'string')
             return undefined;
@@ -274,7 +276,7 @@ export class ComfyWorkflowSessionAdapter {
 function sameWorkflow(open, other) {
     if (open === other)
         return true;
-    if (isRecord(open.changeTracker) && open.changeTracker === other.changeTracker)
+    if (hasComfyWorkflowTracker(open) && comfyWorkflowTracker(open) === comfyWorkflowTracker(other))
         return true;
     const path = text(open.path);
     return path !== '' && path === text(other.path);

@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue one Comfy prompt per authored prompt scene through the existing submission ownership. */
+import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { cubeFacePromptRole } from '../../surface/CubeFacePromptPolicy.js';
 import { planWorkflowScenes, } from '../application/WorkflowScenePlan.js';
@@ -98,17 +103,17 @@ export function queuedPromptFields(root, output) {
     const visit = (graph, prefix, seen) => {
         if (prefix.length > 32 || seen.has(graph))
             return;
-        for (const node of graph._nodes ?? graph.nodes ?? []) {
-            if (node.id === undefined || node.id === null)
+        for (const node of preferredGraphNodes(graph) ?? []) {
+            if (comfyNodeId(node) === undefined || comfyNodeId(node) === null)
                 continue;
-            const segments = [...prefix, String(node.id)];
+            const segments = [...prefix, String(comfyNodeId(node))];
             const stack = segments[0] ?? '';
             if (!prefix.length)
                 stacks.push(stack);
             const field = promptField(node, segments.join(':'), stack, output);
             if (field)
                 fields.push(field);
-            const subgraph = node.subgraph;
+            const subgraph = nativeNodeSubgraph(node);
             if (isRecord(subgraph))
                 visit(subgraph, segments, new Set([...seen, graph]));
         }
@@ -122,14 +127,14 @@ function promptField(node, executionId, stack, output) {
     if (!isRecord(queued) || !isRecord(queued.inputs))
         return null;
     const inputs = queued.inputs;
-    const widget = (node.widgets ?? []).find((candidate) => (candidate.type === 'customtext' || candidate.options?.multiline === true) &&
-        Object.hasOwn(inputs, candidate.name));
+    const widget = (comfyNodeWidgets(node) ?? []).find((candidate) => (candidate.type === 'customtext' || comfyWidgetOptions(candidate)?.multiline === true) &&
+        Object.hasOwn(inputs, comfyWidgetName(candidate)));
     if (!widget)
         return null;
-    const value = inputs[widget.name];
+    const value = inputs[comfyWidgetName(widget)];
     return {
         node: executionId,
-        input: widget.name,
+        input: comfyWidgetName(widget),
         stack,
         role: queuedPromptRole(executionId, output) ?? cubeFacePromptRole(node) ?? 'positive',
         source: typeof value === 'string' ? value : null,

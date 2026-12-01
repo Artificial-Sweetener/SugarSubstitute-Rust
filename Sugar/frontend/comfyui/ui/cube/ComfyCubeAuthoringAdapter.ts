@@ -15,6 +15,23 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { hasComfySubgraphInputs, hasComfySubgraphOutputs } from '../graph/ComfySubgraphPorts.js';
+import { comfyCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
+import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
+import {
+  insertNativeGraphItem,
+  supportsNativeGraphInsertion,
+} from '../graph/ComfyGraphTopology.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import {
+  hasNativeNodeSubgraph,
+  nativeNodeSubgraph,
+  hasNativeSubgraphMethod,
+  callNativeSubgraphMethod,
+} from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeKind } from './CubeKind.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -67,9 +84,8 @@ interface NativeSubgraphNode extends NativeConversionNode {
   isSubgraphNode(): boolean;
 }
 
-export interface CubeAuthoringCanvas {
+export interface CubeAuthoringCanvas extends ComfyCanvasSelection {
   graph?: ComfyGraph;
-  selectedItems: Set<unknown>;
   updateSelectedItems?(): void;
 }
 
@@ -121,7 +137,9 @@ export class ComfyCubeAuthoringAdapter {
     const fallbackRoot = options.graph ?? {};
     this.#graphScope =
       options.graphScope ??
-      new ComfyCubeGraphScope(fallbackRoot, () => options.canvas.graph ?? fallbackRoot);
+      new ComfyCubeGraphScope(fallbackRoot, () =>
+        comfyCanvasGraphOr(options.canvas, () => fallbackRoot),
+      );
     this.#createEmptySubgraph =
       options.createEmptySubgraph ??
       (() => {
@@ -132,17 +150,17 @@ export class ComfyCubeAuthoringAdapter {
 
   /** Return the current native selection count. */
   selectedCount(): number {
-    return this.#canvas.selectedItems.size;
+    return comfySelectedItems(this.#canvas).size;
   }
 
   /** Require a non-empty native node selection before graph mutation. */
   validateSelection(): void {
     this.#graphScope.assertCurrentRoot('created');
-    if (this.#canvas.selectedItems.size === 0) {
+    if (comfySelectedItems(this.#canvas).size === 0) {
       throw new Error('Select at least one node to create a SugarCube.');
     }
     const selectedIds = new Set<string>();
-    for (const item of this.#canvas.selectedItems) {
+    for (const item of comfySelectedItems(this.#canvas)) {
       if (!isRecord(item) || item.id == null) {
         throw new Error('Select graph nodes only to create a SugarCube.');
       }
@@ -170,10 +188,10 @@ export class ComfyCubeAuthoringAdapter {
       surface: {},
       kind: 'draft',
     });
-    if (typeof this.#graph?.add !== 'function') {
+    if (!supportsNativeGraphInsertion(this.#graph)) {
       throw new Error('Native root graph insertion is unavailable.');
     }
-    this.#graph.add(node);
+    insertNativeGraphItem(this.#graph, node);
     this.#subgraphs.set(subgraph.id, subgraph);
     this.#catalog.add(node);
     return { node, subgraph, identity };
@@ -183,7 +201,7 @@ export class ComfyCubeAuthoringAdapter {
   createDraftFromSelection(identity: CubeDraftIdentity): AuthoredCubeDraft {
     this.validateSelection();
     const converted = readConversionResult(
-      this.#convertToSubgraph(new Set(this.#canvas.selectedItems)),
+      this.#convertToSubgraph(new Set(comfySelectedItems(this.#canvas))),
     );
     return this.#finalizeDraft(converted.node, identity);
   }
@@ -191,13 +209,13 @@ export class ComfyCubeAuthoringAdapter {
   /** Require exactly one unconverted native subgraph. */
   validateSelectedSubgraph(): void {
     this.#graphScope.assertCurrentRoot('converted');
-    readSelectedSubgraphNode(this.#canvas.selectedItems);
+    readSelectedSubgraphNode(comfySelectedItems(this.#canvas));
   }
 
   /** Mark one existing native subgraph as a graph-only draft without changing its interface. */
   createDraftFromSelectedSubgraph(identity: CubeDraftIdentity): AuthoredCubeDraft {
     this.#graphScope.assertCurrentRoot('converted');
-    const node = readSelectedSubgraphNode(this.#canvas.selectedItems);
+    const node = readSelectedSubgraphNode(comfySelectedItems(this.#canvas));
     return this.#finalizeDraft(node, identity);
   }
 
@@ -213,19 +231,19 @@ export class ComfyCubeAuthoringAdapter {
         ? { model_requirements: requireCubeIdentity(node).model_requirements }
         : {}),
     };
-    node.subgraph.name = `Cube: ${identity.defaultAlias}`;
-    writeCubeDefinitionIdentity(node.subgraph, 'cube', metadata);
+    nativeNodeSubgraph(node).name = `Cube: ${identity.defaultAlias}`;
+    writeCubeDefinitionIdentity(nativeNodeSubgraph(node), 'cube', metadata);
     this.#nodeFactory.adopt(node, {
       instanceId: identity.instanceId,
-      subgraph: node.subgraph,
+      subgraph: nativeNodeSubgraph(node),
       title: identity.defaultAlias,
-      position: readPair(node.pos, [0, 0]),
-      size: initialCubeSurfaceSize(node.size),
+      position: readPair(comfyNodePosition(node), [0, 0]),
+      size: initialCubeSurfaceSize(comfyNodeSize(node)),
       identity: metadata,
       surface: {},
     });
     this.#catalog.changed(node);
-    return { node, subgraph: node.subgraph, identity };
+    return { node, subgraph: nativeNodeSubgraph(node), identity };
   }
 
   /** Restore a failed first-save promotion to its workflow-only draft state. */
@@ -242,13 +260,13 @@ export class ComfyCubeAuthoringAdapter {
         ? { model_requirements: requireCubeIdentity(node).model_requirements }
         : {}),
     };
-    markSubgraphAsDraft(node.subgraph, metadata);
+    markSubgraphAsDraft(nativeNodeSubgraph(node), metadata);
     this.#nodeFactory.adopt(node, {
       instanceId,
-      subgraph: node.subgraph,
+      subgraph: nativeNodeSubgraph(node),
       title: identity.defaultAlias,
-      position: readPair(node.pos, [0, 0]),
-      size: initialCubeSurfaceSize(node.size),
+      position: readPair(comfyNodePosition(node), [0, 0]),
+      size: initialCubeSurfaceSize(comfyNodeSize(node)),
       identity: metadata,
       surface: {},
       kind: 'draft',
@@ -259,11 +277,11 @@ export class ComfyCubeAuthoringAdapter {
   /** Apply Cube identity and presentation metadata to a native subgraph node. */
   #finalizeDraft(nativeNode: NativeConversionNode, identity: CubeDraftIdentity): AuthoredCubeDraft {
     const metadata = buildDraftMetadata(identity);
-    nativeNode.subgraph.name = `Cube: ${identity.defaultAlias}`;
-    markSubgraphAsDraft(nativeNode.subgraph, metadata);
+    nativeNodeSubgraph(nativeNode).name = `Cube: ${identity.defaultAlias}`;
+    markSubgraphAsDraft(nativeNodeSubgraph(nativeNode), metadata);
     const node = this.#nodeFactory.adopt(nativeNode, {
       instanceId: identity.instanceId,
-      subgraph: nativeNode.subgraph,
+      subgraph: nativeNodeSubgraph(nativeNode),
       title: identity.defaultAlias,
       position: readPair(nativeNode.pos, [0, 0]),
       size: initialCubeSurfaceSize(nativeNode.size),
@@ -272,11 +290,11 @@ export class ComfyCubeAuthoringAdapter {
       kind: 'draft',
     });
 
-    this.#subgraphs.set(nativeNode.subgraph.id, nativeNode.subgraph);
+    this.#subgraphs.set(nativeNodeSubgraph(nativeNode).id, nativeNodeSubgraph(nativeNode));
     this.#catalog.add(node);
-    this.#canvas.selectedItems.clear();
+    comfySelectedItems(this.#canvas).clear();
     this.#canvas.updateSelectedItems?.();
-    return { node, subgraph: nativeNode.subgraph, identity };
+    return { node, subgraph: nativeNodeSubgraph(nativeNode), identity };
   }
 }
 
@@ -292,7 +310,7 @@ function readConversionResult(value: unknown): NativeConversionResult {
   if (!isRecord(value) || !isNativeSubgraph(value.subgraph) || !isConversionNode(value.node)) {
     throw new TypeError('Comfy did not return a valid native subgraph conversion.');
   }
-  if (value.node.subgraph !== value.subgraph) {
+  if (nativeNodeSubgraph(value.node) !== value.subgraph) {
     throw new TypeError('Comfy returned a wrapper for a different subgraph definition.');
   }
   return { subgraph: value.subgraph, node: value.node };
@@ -310,10 +328,13 @@ function readSelectedSubgraphNode(items: Set<unknown>): NativeConversionNode {
   if (isCubeKind(selected.properties.sugarcubes_kind)) {
     throw new Error('The selected subgraph is already a SugarCube.');
   }
-  if (selected.isSubgraphNode.call(selected) !== true) {
+  if (!callNativeSubgraphMethod(selected)) {
     throw new Error('Select a native Comfy subgraph node to convert it to a SugarCube.');
   }
-  if (!Array.isArray(selected.subgraph.inputs) || !Array.isArray(selected.subgraph.outputs)) {
+  if (
+    !hasComfySubgraphInputs(nativeNodeSubgraph(selected)) ||
+    !hasComfySubgraphOutputs(nativeNodeSubgraph(selected))
+  ) {
     throw new Error('The selected subgraph does not expose native input and output boundaries.');
   }
   return selected;
@@ -321,11 +342,7 @@ function readSelectedSubgraphNode(items: Set<unknown>): NativeConversionNode {
 
 /** Narrow a selected host value to the native subgraph members used for promotion. */
 function isNativeSubgraphNode(value: unknown): value is NativeSubgraphNode {
-  return (
-    isConversionNode(value) &&
-    isRecord(value.properties) &&
-    typeof value.isSubgraphNode === 'function'
-  );
+  return isConversionNode(value) && isRecord(value.properties) && hasNativeSubgraphMethod(value);
 }
 
 /** Validate the native subgraph members used after conversion. */
@@ -334,7 +351,7 @@ function isNativeSubgraph(value: unknown): value is NativeCubeSubgraph {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
-    Array.isArray(value._nodes) &&
+    hasNativeGraphNodes(value) &&
     isRecord(value.inputNode) &&
     isRecord(value.outputNode)
   );
@@ -344,8 +361,8 @@ function isNativeSubgraph(value: unknown): value is NativeCubeSubgraph {
 function isConversionNode(value: unknown): value is NativeConversionNode {
   return (
     isRecord(value) &&
-    value.id != null &&
-    isRecord(value.subgraph) &&
+    comfyNodeId(value) != null &&
+    hasNativeNodeSubgraph(value) &&
     isNumericVector(value.pos) &&
     isNumericVector(value.size)
   );

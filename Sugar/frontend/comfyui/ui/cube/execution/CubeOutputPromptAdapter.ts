@@ -15,6 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native Cube output boundaries into Comfy's prompt-only history sink. */
 
+import { skipsComfyNodeExecution } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import {
+  comfySubgraphOutputs,
+  optionalComfySubgraphPortName,
+} from '../../graph/ComfySubgraphPorts.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
@@ -50,20 +58,20 @@ export class CubeOutputPromptAdapter {
     if (!isRecord(payloadValue) || !isRecord(payloadValue.output)) return payloadValue;
     const additions = new Map<string, UnknownRecord>();
     for (const cube of this.#getCubes()) {
-      if (cube.id == null || cube.mode === 2 || cube.mode === 4) continue;
+      if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube)) continue;
       const identity = readExecutionIdentity(cube);
-      for (let slot = 0; slot < cube.subgraph.outputs.length; slot += 1) {
+      for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {
         const source = this.#boundaryResolver.resolveOutput(cube, slot);
         if (!source) {
           throw new Error(
-            `Cube '${String(cube.id)}' output ${String(slot)} has no executable source.`,
+            `Cube '${String(comfyNodeId(cube))}' output ${String(slot)} has no executable source.`,
           );
         }
-        const executionId = buildCubeOutputExecutionId(cube.id, slot);
+        const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), slot);
         if (executionId in payloadValue.output || additions.has(executionId)) {
           throw new Error(`Cube output execution id '${executionId}' collides with a prompt node.`);
         }
-        const output = cube.subgraph.outputs[slot];
+        const output = comfySubgraphOutputs(nativeNodeSubgraph(cube))[slot];
         additions.set(executionId, {
           inputs: {
             value: [String(source.nodeId), source.slot],
@@ -71,10 +79,10 @@ export class CubeOutputPromptAdapter {
             default_alias: identity.defaultAlias,
             instance_alias: identity.instanceAlias,
             instance_id: identity.instanceId,
-            save_outputs: cube.properties.sugarcubes_save_outputs !== false,
+            save_outputs: establishedComfyNodeProperties(cube).sugarcubes_save_outputs !== false,
           },
           class_type: 'SugarCubes.CubeOutput',
-          _meta: { title: readOutputName(output?.name, slot) },
+          _meta: { title: readOutputName(optionalComfySubgraphPortName(output), slot) },
         });
       }
     }
@@ -103,7 +111,9 @@ function readExecutionIdentity(cube: CubeNode): CubeExecutionIdentity {
 function requireString(value: unknown, field: string, cube: CubeNode): string {
   const result = readString(value);
   if (!result) {
-    throw new TypeError(`Cube '${String(cube.id)}' is missing required '${field}' metadata.`);
+    throw new TypeError(
+      `Cube '${String(comfyNodeId(cube))}' is missing required '${field}' metadata.`,
+    );
   }
   return result;
 }

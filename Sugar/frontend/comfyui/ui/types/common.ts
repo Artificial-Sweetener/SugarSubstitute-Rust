@@ -36,3 +36,9 @@ export function readString(record: UnknownRecord, key: string): string {
   const value = record[key];
   return typeof value === 'string' ? value.trim() : '';
 }
+
+/** Replace an existing record's enumerable fields while preserving its identity for live observers. */
+export function replaceRecordContents(target: UnknownRecord, source: object): void {
+  for (const key of Object.keys(target)) Reflect.deleteProperty(target, key);
+  Object.assign(target, source);
+}

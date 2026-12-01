@@ -18,9 +18,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Container, Collection, Mapping, Sequence
 from typing import Any
 
+from ...serialized_workflow_definitions import copy_workflow_subgraph_index
 from ...exporter.graph import CubeAnalysis
 from .cube_metadata import normalize_metadata_string
 
@@ -42,27 +43,6 @@ def extract_uuid_wrapper_classes(graph: Mapping[str, Any]) -> set[str]:
         if class_name and _UUID_CLASS_RE.match(class_name):
             wrappers.add(class_name)
     return wrappers
-
-
-def index_workflow_subgraphs(
-    workflow: Mapping[str, Any],
-) -> dict[str, Mapping[str, Any]]:
-    """Index workflow subgraph definitions by id."""
-
-    definitions = workflow.get("definitions")
-    if not isinstance(definitions, Mapping):
-        return {}
-    subgraphs = definitions.get("subgraphs")
-    if not isinstance(subgraphs, Sequence):
-        return {}
-    index: dict[str, Mapping[str, Any]] = {}
-    for entry in subgraphs:
-        if not isinstance(entry, Mapping):
-            continue
-        subgraph_id = entry.get("id")
-        if isinstance(subgraph_id, str) and subgraph_id:
-            index[subgraph_id] = dict(entry)
-    return index
 
 
 def subgraph_has_executable_body(definition: Mapping[str, Any]) -> bool:
@@ -91,7 +71,7 @@ def collect_subgraph_contract_violations(
     wrapper_ids = extract_uuid_wrapper_classes(graph)
     if not wrapper_ids:
         return {}
-    indexed = index_workflow_subgraphs(workflow)
+    indexed = copy_workflow_subgraph_index(workflow)
     missing = sorted(wrapper_ids - set(indexed.keys()))
     empty = sorted(
         wrapper_id
@@ -153,7 +133,7 @@ def collect_subgraph_node_class_types(workflow: Mapping[str, Any]) -> set[str]:
     """Collect concrete node class types declared in workflow subgraphs."""
 
     required: set[str] = set()
-    for definition in index_workflow_subgraphs(workflow).values():
+    for definition in copy_workflow_subgraph_index(workflow).values():
         nodes = definition.get("nodes")
         if not isinstance(nodes, Sequence):
             continue
@@ -216,7 +196,7 @@ def collect_selected_cube_subgraph_node_class_types(
 ) -> set[str]:
     """Collect concrete class types from selected wrapper subgraph definitions."""
 
-    indexed = index_workflow_subgraphs(workflow)
+    indexed = copy_workflow_subgraph_index(workflow)
     required: set[str] = set()
     for wrapper_id in sorted(set(wrapper_ids)):
         definition = indexed.get(wrapper_id)
@@ -271,7 +251,7 @@ def collect_selected_cube_subgraph_contract_violations(
     wrapper_ids = collect_selected_cube_wrapper_classes(analysis, cube_ids)
     if not wrapper_ids:
         return {}
-    indexed = index_workflow_subgraphs(workflow)
+    indexed = copy_workflow_subgraph_index(workflow)
     missing = sorted(wrapper_ids - set(indexed.keys()))
     empty = sorted(
         wrapper_id
@@ -292,7 +272,7 @@ def collect_selected_cube_subgraph_contract_violations(
 
 def collect_missing_node_class_types(
     class_types: Collection[str],
-    node_class_mappings: Mapping[str, Any],
+    node_class_mappings: Container[object],
 ) -> list[str]:
     """Return sorted class types missing from the active Comfy registry."""
 

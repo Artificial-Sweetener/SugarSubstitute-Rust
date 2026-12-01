@@ -14,12 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
+import { HiddenComfyControls } from './ComfyControlVisibility.js';
+import { comfyBreadcrumb } from '../core/ComfyBreadcrumbLandmarks.js';
+import { closestComfyMenuRow, comfyMenuParts } from '../core/ComfyMenuParts.js';
+import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
+import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
 import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
 import type {
   CubeAffordanceDecision,
@@ -27,16 +34,10 @@ import type {
   CubeHostActionId,
 } from './CubeAffordancePolicy.js';
 
-interface EditorCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
-}
-
 /** Own DOM presentation and event interception for Cube editor workspace chrome. */
 export class ComfyCubeEditorChromeAdapter {
   readonly #document: Document;
-  readonly #canvas: EditorCanvas;
+  readonly #canvas: ComfyEditorCanvas;
   readonly #contexts: CubeEditorContextResolver;
   readonly #policy: CubeAffordancePolicy;
   readonly #controller: CubeHostAffordanceController;
@@ -47,14 +48,14 @@ export class ComfyCubeEditorChromeAdapter {
   readonly #labelStates = new Map<HTMLElement, EditorLabelState>();
   readonly #titles = new CubeEditorTitlePresenter();
   readonly #textStates = new Map<HTMLElement, string>();
-  readonly #hiddenStates = new Map<HTMLElement, EditorHiddenState>();
+  readonly #hiddenControls = new HiddenComfyControls('editor');
   #scheduled = false;
   #contextKey: string | null = null;
 
   /** Bind the stable Comfy chrome anchors and Cube intent controller. */
   constructor(options: {
     document: Document;
-    canvas: EditorCanvas;
+    canvas: ComfyEditorCanvas;
     contexts: CubeEditorContextResolver;
     policy: CubeAffordancePolicy;
     controller: CubeHostAffordanceController;
@@ -73,7 +74,7 @@ export class ComfyCubeEditorChromeAdapter {
   install(): void {
     this.#observer = new HostSurfaceObserver(
       this.#document.body,
-      '[data-testid^="subgraph-breadcrumb"],[data-testid="subgraph-editor-toggle"],.p-tooltip',
+      `${comfyBreadcrumb.testIdPrefix},${comfyBreadcrumb.editorToggle},${comfyTooltipSelector.root}`,
       () => this.#schedule(),
       { content: true },
     );
@@ -97,41 +98,35 @@ export class ComfyCubeEditorChromeAdapter {
     this.#scheduled = false;
     this.#forgetDetachedMutations();
     this.#titles.prune();
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     const contextKey = context
-      ? `${String(context.node.id)}:${context.isCubeRoot ? 'root' : 'nested'}`
+      ? `${String(comfyNodeId(context.node))}:${context.isCubeRoot ? 'root' : 'nested'}`
       : null;
     if (contextKey !== this.#contextKey) {
       this.#restoreMutations();
       this.#contextKey = contextKey;
     }
     if (!context) return;
-    const graphId = readGraphId(context.node.subgraph);
-    const breadcrumb = this.#document.querySelector<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(graphId)}"]`,
-    );
-    const label = breadcrumb?.querySelector<HTMLElement>('.p-breadcrumb-item-label');
+    const graphId = readGraphId(nativeNodeSubgraph(context.node));
+    const breadcrumb = this.#document.querySelector<HTMLElement>(comfyBreadcrumb.item(graphId));
+    const label = breadcrumb?.querySelector<HTMLElement>(comfyBreadcrumb.label);
     const title = resolveCubeModelTitle({
       targetModel: requireCubeIdentity(context.node).target_model,
       title: readCubeTitle(context.node),
     });
     if (label) this.#titles.present(label, title);
     const menu = this.#activeMenu(graphId);
-    const menuTitle = menu?.querySelector<HTMLElement>('.p-menu-submenu-label');
+    const menuTitle = menu?.querySelector<HTMLElement>(comfyMenuParts.submenuLabel);
     if (menuTitle) this.#titles.present(menuTitle, title);
     if (breadcrumb) {
       this.#label(breadcrumb, `${readCubeTitle(context.node)} Cube actions`);
     }
     if (!context.isCubeRoot) return;
     const exit = this.#decision('exit-container');
-    const back = this.#document.querySelector<HTMLElement>(
-      '[data-testid="subgraph-breadcrumb-back"]',
-    );
+    const back = this.#document.querySelector<HTMLElement>(comfyBreadcrumb.back);
     if (back) this.#label(back, exit.label);
-    const interfaceToggle = this.#document.querySelector<HTMLElement>(
-      '[data-testid="subgraph-editor-toggle"]',
-    );
-    if (interfaceToggle) this.#hide(interfaceToggle);
+    const interfaceToggle = this.#document.querySelector<HTMLElement>(comfyBreadcrumb.editorToggle);
+    if (interfaceToggle) this.#hiddenControls.hide(interfaceToggle);
     const description = this.#decision('set-description');
     const clear = this.#decision('clear-container');
     const aliases = this.#decision('set-search-aliases');
@@ -144,21 +139,21 @@ export class ComfyCubeEditorChromeAdapter {
 
   /** Route active breadcrumb metadata and clear items before native handlers run. */
   #onClick(event: MouseEvent): void {
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     const menu = target.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`,
+      comfyBreadcrumb.menu(readGraphId(nativeNodeSubgraph(context.node))),
     );
     if (!menu) return;
-    const item = target.closest<HTMLElement>('li');
+    const item = closestComfyMenuRow(target);
     if (item?.querySelector('.pi-pencil')) {
       stop(event);
       this.#controller.focusMetadata();
     } else if (item?.querySelector('.pi-trash')) {
       stop(event);
-      void this.#controller.clearActiveCube(this.#currentGraph());
+      void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas));
     } else if (item?.querySelector('.pi-search')) {
       stop(event);
       this.#controller.blocked('search-aliases');
@@ -167,11 +162,11 @@ export class ComfyCubeEditorChromeAdapter {
 
   /** Replace native definition rename on Cube breadcrumb double-click. */
   #onDoubleClick(event: MouseEvent): void {
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     const breadcrumb = target?.closest<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-item-subgraph-${cssEscape(readGraphId(context.node.subgraph))}"]`,
+      comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node))),
     );
     if (!breadcrumb) return;
     stop(event);
@@ -188,11 +183,11 @@ export class ComfyCubeEditorChromeAdapter {
     ) {
       return;
     }
-    const context = this.#contexts.resolveEditor(this.#currentGraph());
+    const context = this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas));
     if (!context?.isCubeRoot) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.#controller.saveActiveEditor(this.#currentGraph());
+    this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas));
   }
 
   /** Coalesce Vue and PrimeVue mutation bursts. */
@@ -202,16 +197,9 @@ export class ComfyCubeEditorChromeAdapter {
     queueMicrotask(() => this.refresh());
   }
 
-  /** Read the graph currently visible in either renderer. */
-  #currentGraph(): object | null {
-    return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
-  }
-
   /** Find only the active definition's stable PrimeVue breadcrumb menu. */
   #activeMenu(graphId: string): HTMLElement | null {
-    return this.#document.querySelector<HTMLElement>(
-      `[data-testid="subgraph-breadcrumb-menu-subgraph-${cssEscape(graphId)}"]`,
-    );
+    return this.#document.querySelector<HTMLElement>(comfyBreadcrumb.menu(graphId));
   }
 
   /** Apply accessible product language and synchronize any mounted tooltip. */
@@ -226,35 +214,24 @@ export class ComfyCubeEditorChromeAdapter {
     element.title = label;
     const tooltipId = element.getAttribute('aria-describedby');
     const tooltipText = tooltipId
-      ? this.#document.getElementById(tooltipId)?.querySelector<HTMLElement>('.p-tooltip-text')
+      ? this.#document
+          .getElementById(tooltipId)
+          ?.querySelector<HTMLElement>(comfyTooltipSelector.text)
       : null;
     if (tooltipText) this.#setText(tooltipText, label);
   }
 
   /** Relabel one icon-identified PrimeVue menu item with literal-safe text. */
   #relabelMenuItem(menu: HTMLElement, iconSelector: string, label: string): void {
-    const item = menu.querySelector(iconSelector)?.closest<HTMLElement>('li');
-    const text = item?.querySelector<HTMLElement>('.p-menu-item-label');
+    const item = closestComfyMenuRow(menu.querySelector(iconSelector));
+    const text = item?.querySelector<HTMLElement>(comfyMenuParts.itemLabel);
     if (text) this.#setText(text, label);
   }
 
   /** Suppress one Blueprint-only menu item at the active Cube root. */
   #hideMenuItem(menu: HTMLElement, iconSelector: string): void {
-    const item = menu.querySelector(iconSelector)?.closest<HTMLElement>('li');
-    if (item) this.#hide(item);
-  }
-
-  /** Hide one host element while retaining its exact presentation state. */
-  #hide(element: HTMLElement): void {
-    if (!this.#hiddenStates.has(element)) {
-      this.#hiddenStates.set(element, {
-        hidden: element.hidden,
-        display: element.style.getPropertyValue('display'),
-        priority: element.style.getPropertyPriority('display'),
-      });
-    }
-    element.hidden = true;
-    element.style.setProperty('display', 'none', 'important');
+    const item = closestComfyMenuRow(menu.querySelector(iconSelector));
+    if (item) this.#hiddenControls.hide(item);
   }
 
   /** Change text while retaining the exact host value for context transitions. */
@@ -273,17 +250,15 @@ export class ComfyCubeEditorChromeAdapter {
     for (const element of this.#textStates.keys()) {
       if (!element.isConnected) this.#textStates.delete(element);
     }
-    for (const element of this.#hiddenStates.keys()) {
-      if (!element.isConnected) this.#hiddenStates.delete(element);
-    }
+    this.#hiddenControls.forgetDetached();
   }
 
   /** Resolve one product decision from the shared renderer-independent policy. */
   #decision(actionId: CubeHostActionId): CubeAffordanceDecision {
     return this.#policy.decide(
       actionId,
-      this.#contexts.resolveSelection(this.#canvas.selectedItems),
-      this.#contexts.resolveEditor(this.#currentGraph()),
+      this.#contexts.resolveSelection(this.#canvas),
+      this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     );
   }
 
@@ -297,24 +272,13 @@ export class ComfyCubeEditorChromeAdapter {
     this.#labelStates.clear();
     for (const [element, text] of this.#textStates) element.textContent = text;
     this.#textStates.clear();
-    for (const [element, state] of this.#hiddenStates) {
-      element.hidden = state.hidden;
-      if (state.display) element.style.setProperty('display', state.display, state.priority);
-      else element.style.removeProperty('display');
-    }
-    this.#hiddenStates.clear();
+    this.#hiddenControls.restore();
   }
 }
 
 interface EditorLabelState {
   ariaLabel: string | null;
   title: string;
-}
-
-interface EditorHiddenState {
-  hidden: boolean;
-  display: string;
-  priority: string;
 }
 
 /** Read the Cube definition title from Sugar metadata. */
@@ -328,11 +292,6 @@ function readCubeTitle(node: Parameters<typeof requireCubeIdentity>[0]): string 
 function readGraphId(graph: object): string {
   const value = Reflect.get(graph, 'id');
   return typeof value === 'string' ? value : '';
-}
-
-/** Escape a dynamic id without depending on browser-specific CSS globals. */
-function cssEscape(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }
 
 /** Restore one optional host attribute exactly. */

@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt identified native toolbar wrappers to the Substitute row without moving Vue-owned controls. */
+import {
+  COMFY_ACTION_BAR,
+  COMFY_WORKFLOW_ACTIONS,
+  findComfyActionBar,
+  findComfyWorkflowActions,
+} from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { substituteToolbarCss } from './SubstituteToolbarStyles.js';
@@ -42,7 +48,7 @@ export class SubstituteToolbarLayout {
     document.head.append(this.#style);
     this.#presence = new HostSurfaceObserver(
       document.body,
-      `.actionbar-container,button[aria-label="Workflow actions"],${EXTENSIONS_ICON}`,
+      `${COMFY_ACTION_BAR},${COMFY_WORKFLOW_ACTIONS},${EXTENSIONS_ICON}`,
       () => this.#reconcile(),
     );
     this.#reconcile();
@@ -60,10 +66,8 @@ export class SubstituteToolbarLayout {
   /** Identify the shared native row structurally and release marks on replaced surfaces. */
   #reconcile(): void {
     const next = new Map<HTMLElement, string>();
-    const bar = this.document.querySelector<HTMLElement>('.actionbar-container');
-    const workflow = this.document.querySelector<HTMLElement>(
-      'button[aria-label="Workflow actions"]',
-    );
+    const bar = findComfyActionBar(this.document);
+    const workflow = findComfyWorkflowActions(this.document);
     if (workflow?.parentElement) next.set(workflow.parentElement, 'data-sc-workflow-selector');
     if (bar) {
       next.set(bar, 'data-sc-substitute-toolbar');

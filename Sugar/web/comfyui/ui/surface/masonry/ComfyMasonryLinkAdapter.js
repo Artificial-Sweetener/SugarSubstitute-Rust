@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture native link strokes once and suspend only their paint during presentation travel. */
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkPathRecording, } from './NativeLinkPathRecording.js';
 /** Resolve an optional native renderer method at the dynamic Comfy boundary. */
@@ -42,7 +43,7 @@ export function captureMasonryLinkPaths(canvas, container) {
     const originalLink = Object.getOwnPropertyDescriptor(renderer, 'drawLink');
     const strokes = [];
     const bounds = container.getBoundingClientRect();
-    const hostBounds = canvas.canvas?.getBoundingClientRect();
+    const hostBounds = comfyDrawingElement(canvas)?.getBoundingClientRect();
     let collecting = true;
     let overflow = false;
     let restored = false;
@@ -70,7 +71,7 @@ export function captureMasonryLinkPaths(canvas, container) {
                 builder(recording, link.startPoint, link.endPoint, link.startDirection, link.endDirection, link.controlPoints);
                 const transform = context.getTransform();
                 // Comfy blits its background buffer divided by DPR, undoing the buffer's paint scale.
-                const backgroundScale = context.canvas === canvas.bgcanvas && canvas.bgcanvas !== canvas.canvas
+                const backgroundScale = context.canvas === canvas.bgcanvas && canvas.bgcanvas !== comfyDrawingElement(canvas)
                     ? container.ownerDocument.defaultView?.devicePixelRatio || 1
                     : 1;
                 const paintScaleX = hostBounds

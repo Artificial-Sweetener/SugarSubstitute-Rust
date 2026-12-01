@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place owned preview accessories around an identified native body without moving its fields. */
+import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { relocateControl } from '../core/ControlPlacement.js';
 
 /** Keep previews inside native disclosure geometry and controls after the native field stack. */
@@ -22,8 +23,8 @@ export function reconcileNativeNodeBodyAccessories(
   before: readonly HTMLElement[],
   after: readonly HTMLElement[],
 ): void {
-  const native = root.querySelector<HTMLElement>('.lg-node');
-  const body = native?.querySelector<HTMLElement>('[data-testid^="node-body-"]');
+  const native = root.querySelector<HTMLElement>(COMFY_NODE_CARD);
+  const body = native?.querySelector<HTMLElement>(COMFY_CARD_FIELDS.body);
   const parent = body?.parentElement;
   if (!body || !parent) {
     for (const element of before) if (!root.contains(element)) root.append(element);

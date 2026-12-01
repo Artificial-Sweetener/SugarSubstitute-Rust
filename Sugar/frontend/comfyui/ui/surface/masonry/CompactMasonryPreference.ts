@@ -14,9 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the style-independent compact masonry preference and its layout signal. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
-import { isRecord } from '../../types/common.js';
 
 /** Persist density outside Cube documents. */
 export const COMPACT_MASONRY_SETTING = 'SugarCubes.Appearance.CompactMasonry';
@@ -29,19 +29,16 @@ export function registerCompactMasonryPreference(
   documentRef: Document,
   report: (error: unknown) => void,
 ): () => void {
-  const application = isRecord(app) ? app : {};
-  const ui = isRecord(application.ui) ? application.ui : {};
-  const settings = isRecord(ui.settings) ? ui.settings : {};
-  const read = settings.getSettingValue;
-  const register = settings.addSetting;
-  const initial =
-    typeof read === 'function' && read.call(settings, COMPACT_MASONRY_SETTING) === true;
+  const methods = new ComfySettingMethods(comfySettingsRecord(app));
+  const read = methods.read;
+  const register = methods.register;
+  const initial = read?.(COMPACT_MASONRY_SETTING) === true;
   const accept = (value: boolean): void => {
     documentRef.documentElement.toggleAttribute('data-sc-compact-masonry', value);
     documentRef.dispatchEvent(new Event(COMPACT_MASONRY_CHANGE));
   };
-  if (typeof register === 'function') {
-    register.call(settings, {
+  if (register) {
+    register({
       id: COMPACT_MASONRY_SETTING,
       name: 'Compact masonry',
       type: 'hidden',

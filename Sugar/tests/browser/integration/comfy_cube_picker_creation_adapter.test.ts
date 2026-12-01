@@ -15,12 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify the picker creation seam claims only Sugar's reserved namespace. */
 
+import type { ComfyNodeFactoryHost } from '../../../frontend/comfyui/ui/graph/ComfyNodeFactoryHost.js';
 import { describe, expect, jest, test } from '@jest/globals';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
-import {
-  ComfyCubePickerCreationAdapter,
-  type CubePickerLiteGraphHost,
-} from '../../../frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.js';
+import { ComfyCubePickerCreationAdapter } from '../../../frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.js';
 import type { CubePickerPlacementAdapter } from '../../../frontend/comfyui/ui/picker/CubePickerPlacementAdapter.js';
 
 const cubeType = `SugarCubes.Cube.${'a'.repeat(64)}`;
@@ -29,7 +27,7 @@ describe('ComfyCubePickerCreationAdapter', () => {
   test('delegates ordinary types exactly and returns the final detached Cube for Sugar types', () => {
     const ordinaryResult = { type: 'ordinary' };
     const original = jest.fn(() => ordinaryResult);
-    const liteGraph: CubePickerLiteGraphHost = { createNode: original };
+    const liteGraph: ComfyNodeFactoryHost = { createNode: original };
     const cube = cubeNode();
     const create = jest.fn(() => cube);
     const reportError = jest.fn();
@@ -45,6 +43,11 @@ describe('ComfyCubePickerCreationAdapter', () => {
     const ordinaryOptions = { test: true };
     expect(liteGraph.createNode('ordinary/type', 'Ordinary', ordinaryOptions)).toBe(ordinaryResult);
     expect(original).toHaveBeenCalledWith('ordinary/type', 'Ordinary', ordinaryOptions);
+    expect(original.mock.contexts[0]).toBe(liteGraph);
+    const foreignReceiver = {};
+    expect(Reflect.apply(installed, foreignReceiver, ['ordinary/type'])).toBe(ordinaryResult);
+    expect(original.mock.contexts[1]).toBe(foreignReceiver);
+    expect(original.mock.calls[1]).toEqual(['ordinary/type']);
     expect(liteGraph.createNode).toBe(installed);
 
     const created = liteGraph.createNode(cubeType, 'Picker title', {
@@ -61,7 +64,7 @@ describe('ComfyCubePickerCreationAdapter', () => {
 
   test('reports claimed-type failures and never falls back to a malformed generic node', () => {
     const original = jest.fn(() => ({ type: 'generic' }));
-    const liteGraph: CubePickerLiteGraphHost = { createNode: original };
+    const liteGraph: ComfyNodeFactoryHost = { createNode: original };
     const reportError = jest.fn();
     const adapter = new ComfyCubePickerCreationAdapter({
       getLiteGraph: () => liteGraph,
@@ -84,7 +87,7 @@ describe('ComfyCubePickerCreationAdapter', () => {
 
   test('hands an existing Sugar wrapper to the newest extension module instance', () => {
     const original = jest.fn();
-    const liteGraph: CubePickerLiteGraphHost = { createNode: original };
+    const liteGraph: ComfyNodeFactoryHost = { createNode: original };
     const firstCreate = jest.fn(() => cubeNode());
     const first = new ComfyCubePickerCreationAdapter({
       getLiteGraph: () => liteGraph,
@@ -115,7 +118,7 @@ describe('ComfyCubePickerCreationAdapter', () => {
 
   test('restores only its own wrapper and preserves a later extension wrapper', () => {
     const original = jest.fn();
-    const liteGraph: CubePickerLiteGraphHost = { createNode: original };
+    const liteGraph: ComfyNodeFactoryHost = { createNode: original };
     const adapter = new ComfyCubePickerCreationAdapter({
       getLiteGraph: () => liteGraph,
       placement: { create: () => cubeNode() } as unknown as CubePickerPlacementAdapter,

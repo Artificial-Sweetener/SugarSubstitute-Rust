@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route deliberate, local image gestures without taking host or browser shortcuts. */
+import { captureComfyWheel } from '../../../core/ComfyWheelCapture.js';
 /** Own pointer capture and wheel listeners for one browser image viewport. */
 export class BrowserCanvasInput {
     element;
@@ -28,7 +29,7 @@ export class BrowserCanvasInput {
     constructor(element, gestures) {
         this.element = element;
         this.gestures = gestures;
-        element.dataset.captureWheel = 'true';
+        captureComfyWheel(element);
         this.#listen('pointerdown', (event) => this.#down(event));
         this.#listen('pointermove', (event) => this.#move(event));
         this.#listen('pointerup', (event) => this.#finish(event, true));

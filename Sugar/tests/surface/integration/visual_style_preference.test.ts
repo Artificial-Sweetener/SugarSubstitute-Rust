@@ -16,6 +16,7 @@
 /** Characterize saved appearance preferences without modifying native values or workflow data. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { AppearanceHost } from '../../../frontend/comfyui/ui/surface/appearance/AppearanceHost.js';
+import { readVisualStylePreference } from '../../../frontend/comfyui/ui/surface/appearance/VisualStylePreference.js';
 import { prepareNativePresentation } from '../../../frontend/comfyui/ui/surface/NativePresentationReady.js';
 
 afterEach(() => {
@@ -58,3 +59,23 @@ test.each([false, true])(
     expect(errors).not.toHaveBeenCalled();
   },
 );
+
+test('visual style reads the current method for each key and preserves legacy Fluent precedence', () => {
+  let lookups = 0;
+  const calls: unknown[][] = [];
+  const settings = {
+    get getSettingValue() {
+      const generation = ++lookups;
+      return function (this: unknown, ...args: unknown[]) {
+        expect(this).toBe(settings);
+        calls.push([generation, ...args]);
+        return generation === 3 && args[0] === 'SugarCubes.Appearance.Fluent' ? true : undefined;
+      };
+    },
+  };
+  expect(readVisualStylePreference({ ui: { settings } })).toBe('fluent');
+  expect(calls).toEqual([
+    [2, 'SugarCubes.Appearance.VisualStyle'],
+    [3, 'SugarCubes.Appearance.Fluent'],
+  ]);
+});

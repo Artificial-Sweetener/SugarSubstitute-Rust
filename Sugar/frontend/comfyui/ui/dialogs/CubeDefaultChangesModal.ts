@@ -16,7 +16,8 @@
 
 /** Present aggregate default choices with the complete implementation diff on demand. */
 
-import { $el } from '/scripts/ui.js';
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
 import type {
@@ -42,7 +43,7 @@ export class CubeDefaultChangesModal {
   /** Resolve aggregate default choices, or null when the author cancels. */
   open(reviews: readonly CubeDefaultReview[]): Promise<CubeDefaultDecisions | null> {
     const decisions = new Map<string, CubeDefaultDecision>();
-    const body = $el('div.sugarcubes-default-review');
+    const body = createComfyDialogElement('div.sugarcubes-default-review');
     const multiple = reviews.length > 1;
 
     for (const review of reviews) {
@@ -75,11 +76,11 @@ export class CubeDefaultChangesModal {
     decision: CubeDefaultDecision,
     showName: boolean,
   ): HTMLElement {
-    const section = $el('section.sugarcubes-default-review__cube');
+    const section = createComfyDialogElement('section.sugarcubes-default-review__cube');
     if (showName) {
-      section.append($el('h3', { textContent: review.displayName }));
+      section.append(createComfyDialogElement('h3', { textContent: review.displayName }));
     }
-    const choices = $el('div.sugarcubes-default-review__choices');
+    const choices = createComfyDialogElement('div.sugarcubes-default-review__choices');
     if (review.overwriteDefaultCount > 0) {
       choices.append(
         createChoice({
@@ -117,26 +118,29 @@ function createChoice({
   description: string;
   onChange(checked: boolean): void;
 }): HTMLLabelElement {
-  const input = $el('input', { type: 'checkbox' }) as HTMLInputElement;
+  const input = createComfyDialogElement('input', { type: 'checkbox' }) as HTMLInputElement;
   input.addEventListener('change', () => onChange(input.checked));
-  return $el('label.sugarcubes-default-review__choice', [
+  return createComfyDialogElement('label.sugarcubes-default-review__choice', [
     input,
-    $el('span', [
-      $el('strong', { textContent: label }),
-      $el('small', { textContent: description }),
+    createComfyDialogElement('span', [
+      createComfyDialogElement('strong', { textContent: label }),
+      createComfyDialogElement('small', { textContent: description }),
     ]),
   ]) as HTMLLabelElement;
 }
 
 /** Build the separate read-only implementation diff disclosure. */
 function buildMoreInfo(reviews: readonly CubeDefaultReview[]): HTMLElement {
-  const container = $el('div.sugarcubes-default-review__more');
-  const button = $el('button.p-button.p-component.p-button-text', {
-    type: 'button',
-    textContent: 'More info',
-    'aria-expanded': 'false',
-  }) as HTMLButtonElement;
-  const details = $el('div.sugarcubes-default-review__details');
+  const container = createComfyDialogElement('div.sugarcubes-default-review__more');
+  const button = createComfyDialogElement(
+    `button${comfyButton.selector}.${comfyControlClass.text}`,
+    {
+      type: 'button',
+      textContent: 'More info',
+      'aria-expanded': 'false',
+    },
+  ) as HTMLButtonElement;
+  const details = createComfyDialogElement('div.sugarcubes-default-review__details');
   details.hidden = true;
   for (const review of reviews) {
     details.append(buildChangeList(review, reviews.length > 1));
@@ -152,8 +156,9 @@ function buildMoreInfo(reviews: readonly CubeDefaultReview[]): HTMLElement {
 
 /** Group one cube's complete possible commit diff by product-facing section. */
 function buildChangeList(review: CubeDefaultReview, showName: boolean): HTMLElement {
-  const container = $el('section.sugarcubes-default-review__change-list');
-  if (showName) container.append($el('h3', { textContent: review.displayName }));
+  const container = createComfyDialogElement('section.sugarcubes-default-review__change-list');
+  if (showName)
+    container.append(createComfyDialogElement('h3', { textContent: review.displayName }));
   const bySection = new Map<string, CubeImplementationChange[]>();
   for (const change of review.changes) {
     const changes = bySection.get(change.section) ?? [];
@@ -161,8 +166,8 @@ function buildChangeList(review: CubeDefaultReview, showName: boolean): HTMLElem
     bySection.set(change.section, changes);
   }
   for (const [section, changes] of bySection) {
-    const group = $el('section.sugarcubes-default-review__change-group');
-    group.append($el('h4', { textContent: section }));
+    const group = createComfyDialogElement('section.sugarcubes-default-review__change-group');
+    group.append(createComfyDialogElement('h4', { textContent: section }));
     for (const change of changes) group.append(buildChangeRow(change));
     container.append(group);
   }
@@ -174,10 +179,10 @@ function buildChangeRow(change: CubeImplementationChange): HTMLElement {
   const previous = change.previousExists ? formatValue(change.previousValue) : 'Not present';
   const proposed = change.proposedExists ? formatValue(change.proposedValue) : 'Removed';
   const annotation = decisionAnnotation(change);
-  return $el('div.sugarcubes-default-review__change', [
-    $el('strong', { textContent: change.label }),
-    $el('span', { textContent: `${previous} → ${proposed}` }),
-    ...(annotation ? [$el('small', { textContent: annotation })] : []),
+  return createComfyDialogElement('div.sugarcubes-default-review__change', [
+    createComfyDialogElement('strong', { textContent: change.label }),
+    createComfyDialogElement('span', { textContent: `${previous} → ${proposed}` }),
+    ...(annotation ? [createComfyDialogElement('small', { textContent: annotation })] : []),
   ]);
 }
 

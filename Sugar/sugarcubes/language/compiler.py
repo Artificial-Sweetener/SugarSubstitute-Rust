@@ -20,6 +20,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Mapping
 
+from ..comfy.node_execution_mode import set_script_bypass
 from ..cube_model import CubeDocument
 from ..cube_model.merge import materialize_nodes
 from .compiler_models import (
@@ -438,10 +439,7 @@ def _apply_activation(
         instance = resolve_instance(instances, path.parts[0])
         node_key = resolve_node(instance, ".".join(path.parts[1:]))
         node = implementation_nodes(instance)[node_key]
-        if isinstance(statement, DisableStatement):
-            node["mode"] = 4
-        elif node.get("mode") == 4:
-            node.pop("mode", None)
+        set_script_bypass(node, isinstance(statement, DisableStatement))
 
 
 def _compile_connection(

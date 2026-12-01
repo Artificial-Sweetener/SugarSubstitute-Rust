@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style output workspace regions while inheriting Fluent and Comfy appearance tokens. */
 
+import { COMFY_SELECTION_TOOLBOX } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { MASONRY_STACK_Z_INDEX } from '../../core/OverlayStacking.js';
 import { GRAPH_LAYER_CLIP_PROPERTY } from './ComfyCanvasFrameAllocation.js';
 
@@ -34,35 +37,35 @@ export function ensureCanvasWorkspaceStyles(document: Document): void {
   style.textContent = `
     .sc-output-canvas-toggle { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
       width:32px; height:32px; padding:0; border:0; border-radius:6px; cursor:pointer;
-      color:var(--fg-color,#ddd); background:var(--secondary-background,var(--comfy-menu-bg,#202020)); }
+      color:var(${comfyStyleProperty.foregroundColor},#ddd); background:var(${comfyStyleProperty.secondaryBackground},var(${comfyStyleProperty.menuBackground},#202020)); }
     .sc-output-canvas-toggle[hidden] { display:none !important; }
-    .sc-output-canvas-toggle:hover { background:var(--secondary-background-hover,#404040); }
-    .sc-output-canvas-toggle:focus-visible { outline:2px solid var(--ring,currentColor); outline-offset:2px; }
+    .sc-output-canvas-toggle:hover { background:var(${comfyStyleProperty.secondaryBackgroundHover},#404040); }
+    .sc-output-canvas-toggle:focus-visible { outline:2px solid var(${comfyStyleProperty.ring},currentColor); outline-offset:2px; }
     .sc-output-canvas-toggle:disabled { opacity:.5; cursor:default; }
     .sc-output-canvas-toggle span { width:20px; height:20px; background:currentColor; pointer-events:none;
       mask:var(--sc-output-icon) center / contain no-repeat; }
     .sc-output-workspace-frame { position:fixed; z-index:998; isolation:isolate; pointer-events:none; }
-    #graph-canvas-container > :has(> .dom-widget) { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
-    /* ComfyUI centres a selected node's toolbar on --tb-x. The canvas pane shows the native image
+    ${COMFY_GRAPH_CONTAINER.byId} > :has(> .dom-widget) { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
+    /* ComfyUI centres a selected node's toolbar on ${comfyStyleProperty.tbX}. The canvas pane shows the native image
        through the page, so a toolbar reaching past the pane's edge is cut off there. */
-    #graph-canvas-container [data-testid="selection-toolbox"] {
-      clip-path:inset(0 max(0px,calc(var(--tb-x,0px) + 50% - var(${CANVAS_PANE_LEFT_PROPERTY},100000px))) 0 0); }
+    ${COMFY_GRAPH_CONTAINER.byId} ${COMFY_SELECTION_TOOLBOX} {
+      clip-path:inset(0 max(0px,calc(var(${comfyStyleProperty.tbX},0px) + 50% - var(${CANVAS_PANE_LEFT_PROPERTY},100000px))) 0 0); }
     .sc-output-workspace-topmenu { height:var(--sc-output-toolbar-height); flex-shrink:0; overflow:visible; }
     .sc-output-workspace-topmenu > * { flex-shrink:0; }
     .sc-output-workspace-content { position:absolute; inset:0; pointer-events:none; }
     .sc-output-workspace-pane { position:absolute; right:0; top:0; bottom:0; z-index:${MASONRY_STACK_Z_INDEX + 2};
       display:flex; flex-direction:column; box-sizing:border-box; pointer-events:auto;
-      color:var(--fg-color,#ddd);
-      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020)));
+      color:var(${comfyStyleProperty.foregroundColor},#ddd);
+      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020)));
       font:13px var(--sc-font-family,"Segoe UI",system-ui,sans-serif); }
     .sc-output-workspace-pane[hidden],.sc-output-workspace-backdrop[hidden] { display:none; }
     .sc-output-workspace-view { position:relative; flex:1; min-height:0; margin-left:2px; overflow:hidden; }
     .sc-output-workspace-divider { position:absolute; top:0; bottom:0; left:0; width:2px; cursor:ew-resize;
-      touch-action:none; background:var(--interface-stroke,#454545); pointer-events:auto; }
+      touch-action:none; background:var(${comfyStyleProperty.interfaceStroke},#454545); pointer-events:auto; }
     .sc-output-workspace-divider::before { content:''; position:absolute; inset:0 -3px; }
-    .sc-output-workspace-divider:hover { background:var(--p-primary-color,var(--ring,#df258e)); }
+    .sc-output-workspace-divider:hover { background:var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e)); }
     .sc-output-workspace-divider:focus-visible {
-      outline:2px solid var(--p-primary-color,var(--ring,#df258e)); outline-offset:-2px; }
+      outline:2px solid var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e)); outline-offset:-2px; }
     .sc-output-workspace-backdrop { position:absolute; inset:0; z-index:${MASONRY_STACK_Z_INDEX + 1};
       border:0; background:#0005; pointer-events:auto; cursor:pointer; }
   `;

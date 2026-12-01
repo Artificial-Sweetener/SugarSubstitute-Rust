@@ -13,24 +13,27 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-import { buildLinkIndex } from '../graph/GraphQuery.js';
-import { isRecord } from '../types/common.js';
+/** Resolve upstream nodes that may publish a live preview for one Cube output. */
+import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 /** Return upstream node locators in nearest-first graph-distance layers. */
 export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
-    const graph = findContainingGraph(cube.subgraph, outputNode);
+    const graph = findContainingGraph(nativeNodeSubgraph(cube), outputNode);
     if (!graph)
         return [];
-    const nodesById = new Map(graph._nodes.map((node) => [String(node.id), node]));
+    const nodesById = new Map(nativeGraphNodes(graph).map((node) => [String(comfyNodeId(node)), node]));
     const links = buildLinkIndex(graph);
-    const visited = new Set([String(outputNode.id)]);
-    let frontier = [String(outputNode.id)];
+    const visited = new Set([String(comfyNodeId(outputNode))]);
+    let frontier = [String(comfyNodeId(outputNode))];
     const layers = [];
     while (frontier.length > 0) {
         const next = [];
         const locators = [];
         for (const nodeId of frontier) {
             for (const link of links.incoming.get(nodeId) ?? []) {
-                const upstreamId = readNodeId(link.origin_id ?? link.origin);
+                const upstreamId = readNodeId(comfyLinkOriginId(link));
                 if (!upstreamId || visited.has(upstreamId))
                     continue;
                 visited.add(upstreamId);
@@ -49,11 +52,11 @@ export function upstreamPreviewLocatorLayers(cube, outputNode, locatorByNode) {
 }
 /** Find the nested graph that directly owns one output-boundary source node. */
 function findContainingGraph(graph, target) {
-    if (graph._nodes.includes(target))
+    if (nativeGraphNodes(graph).includes(target))
         return graph;
-    for (const node of graph._nodes) {
-        const subgraph = isRecord(node.subgraph) ? node.subgraph : null;
-        if (!subgraph || !Array.isArray(subgraph._nodes))
+    for (const node of nativeGraphNodes(graph)) {
+        const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
+        if (!subgraph || !hasNativeGraphNodes(subgraph))
             continue;
         const found = findContainingGraph(subgraph, target);
         if (found)

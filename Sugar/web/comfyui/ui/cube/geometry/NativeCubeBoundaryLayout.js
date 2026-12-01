@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate legacy Cube marker layout into compact native subgraph boundaries. */
+import { comfyGraphExtra, checkedComfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 const BOUNDARY_GAP = 40;
 const DEFAULT_BOUNDARY_WIDTH = 120;
@@ -33,20 +38,20 @@ export function attachNativeCubeBoundaryLayout(subgraph, inputNodes, outputNodes
         inputSymbols: readNodeSymbols(inputNodes),
         outputSymbols: readNodeSymbols(outputNodes),
     };
-    subgraph.extra = {
-        ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+    setComfyGraphExtra(subgraph, {
+        ...checkedComfyGraphExtra(subgraph, {}),
         [NATIVE_CUBE_BOUNDARY_LAYOUT_KEY]: plan,
-    };
+    });
 }
 /** Restore compact native boundaries beside the internal nodes they connect to. */
 export function applyNativeCubeBoundaryLayout(subgraph) {
-    const plan = readBoundaryPlan(subgraph.extra) ?? {
+    const plan = readBoundaryPlan(comfyGraphExtra(subgraph)) ?? {
         schema: 1,
         inputSymbols: [],
         outputSymbols: [],
     };
     const nodesBySymbol = new Map();
-    for (const node of subgraph._nodes) {
+    for (const node of nativeGraphNodes(subgraph)) {
         const symbol = readNodeSymbol(node);
         if (symbol)
             nodesBySymbol.set(symbol, node);
@@ -90,7 +95,9 @@ function readNodeSymbols(nodes) {
 }
 /** Read one node's stable Cube symbol. */
 function readNodeSymbol(node) {
-    const value = isRecord(node.properties) ? node.properties.sugarcubes_symbol : null;
+    const value = isRecord(establishedComfyNodeProperties(node))
+        ? establishedComfyNodeProperties(node).sugarcubes_symbol
+        : null;
     return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 /** Resolve persisted symbols to the current graph-owned node objects. */
@@ -140,10 +147,10 @@ function writeConnectedBoundaryPosition(boundary, kind, nodes, connectedNodes) {
 }
 /** Calculate one boundary position from authored node extents and graph relations. */
 function boundaryPosition(kind, boundary, nodes, connectedNodes) {
-    const minX = Math.min(...nodes.map((node) => Number(node.pos[0]) || 0));
-    const minY = Math.min(...nodes.map((node) => Number(node.pos[1]) || 0));
-    const maxX = Math.max(...nodes.map((node) => (Number(node.pos[0]) || 0) + (Number(node.size[0]) || 0)));
-    const maxY = Math.max(...nodes.map((node) => (Number(node.pos[1]) || 0) + (Number(node.size[1]) || 0)));
+    const minX = Math.min(...nodes.map((node) => Number(comfyNodePosition(node)[0]) || 0));
+    const minY = Math.min(...nodes.map((node) => Number(comfyNodePosition(node)[1]) || 0));
+    const maxX = Math.max(...nodes.map((node) => (Number(comfyNodePosition(node)[0]) || 0) + (Number(comfyNodeSize(node)[0]) || 0)));
+    const maxY = Math.max(...nodes.map((node) => (Number(comfyNodePosition(node)[1]) || 0) + (Number(comfyNodeSize(node)[1]) || 0)));
     const boundaryWidth = Number(boundary.boundingRect?.[2]) ||
         Number(boundary.bounding?.[2]) ||
         Number(boundary.size?.[0]) ||
@@ -153,7 +160,9 @@ function boundaryPosition(kind, boundary, nodes, connectedNodes) {
         Number(boundary.size?.[1]) ||
         DEFAULT_BOUNDARY_HEIGHT;
     const alignmentNodes = connectedNodes.length ? connectedNodes : nodes;
-    const connectedCenterY = alignmentNodes.reduce((total, node) => total + (Number(node.pos[1]) || 0) + (Number(node.size[1]) || 0) / 2, 0) / alignmentNodes.length;
+    const connectedCenterY = alignmentNodes.reduce((total, node) => total +
+        (Number(comfyNodePosition(node)[1]) || 0) +
+        (Number(comfyNodeSize(node)[1]) || 0) / 2, 0) / alignmentNodes.length;
     const maxBoundaryY = Math.max(minY, maxY - boundaryHeight);
     const boundaryY = Math.min(Math.max(connectedCenterY - boundaryHeight / 2, minY), maxBoundaryY);
     return kind === 'input'

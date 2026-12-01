@@ -15,12 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define ComfyUI graph contracts consumed by SugarCubes. */
 
+import type { ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import type { Bounds, UnknownRecord, Vec2 } from './common.js';
 
 export type GraphId = string | number;
 export type NumericVector = number[] | Float32Array | Float64Array;
 
 export interface ComfyWidget {
+  isVisible?: unknown;
   name: string;
   value?: unknown;
   last_value?: unknown;
@@ -53,6 +55,8 @@ export interface ComfyOutput {
 }
 
 export interface ComfyNode {
+  showAdvanced?: unknown;
+  isWidgetVisible?: unknown;
   id?: GraphId;
   type?: string;
   class_type?: string;
@@ -64,11 +68,14 @@ export interface ComfyNode {
   inputs?: ComfyInput[];
   outputs?: ComfyOutput[];
   properties?: UnknownRecord;
+  setProperty?(name: string, value: unknown): unknown;
+  onPropertyChanged?(name: string, value: unknown): unknown;
   flags?: UnknownRecord;
   collapsible?: boolean;
   collapse?(force?: boolean): void;
   widgets_values?: unknown[];
   graph?: ComfyGraph | null;
+  subgraph?: unknown;
   isSubgraphNode?(): boolean;
   getBounding?(): number[];
   computeSize?(minimum?: number[]): number[];
@@ -106,7 +113,12 @@ export interface ComfyLink {
   [key: string]: unknown;
 }
 
-export interface ComfyGraph {
+/** Comfy stores opaque workflow and subgraph metadata on this live slot. */
+export interface ComfyGraphExtraOwner extends UnknownRecord {
+  extra?: unknown;
+}
+
+export interface ComfyGraph extends ComfyGraphExtraOwner {
   id?: GraphId;
   _nodes?: ComfyNode[];
   nodes?: ComfyNode[];
@@ -121,15 +133,26 @@ export interface ComfyGraph {
   convertToSubgraph?(items: Set<unknown>): unknown;
   afterChange?(): void;
   beforeChange?(): void;
+  getNodeById?: unknown;
   getLink?(id: GraphId): ComfyLink | null;
   setDirtyCanvas?(foreground?: boolean, background?: boolean): void;
   serialize?(): unknown;
-  [key: string]: unknown;
 }
 
-export interface ComfyCanvas extends UnknownRecord {
+/** Numeric scale and native offset shared by LiteGraph drawing and hit-testing. */
+export interface ComfyPanZoom<Offset = ArrayLike<number>> {
+  scale?: number;
+  offset?: Offset;
+}
+
+/** The current renderer transform may be replaced independently of its canvas. */
+export interface ComfyTransformHost<Transform = ComfyPanZoom> {
+  ds?: Transform;
+}
+
+export interface ComfyCanvas extends UnknownRecord, Partial<ComfyDrawingSurface> {
+  convertCanvasToOffset?(point: Vec2): unknown;
   graph?: ComfyGraph;
-  canvas?: HTMLCanvasElement;
   selected_nodes?: Record<string, ComfyNode>;
   setDirty?(foreground?: boolean, background?: boolean): void;
   onDrawBackground?: ((ctx: CanvasRenderingContext2D, ...args: unknown[]) => void) | null;

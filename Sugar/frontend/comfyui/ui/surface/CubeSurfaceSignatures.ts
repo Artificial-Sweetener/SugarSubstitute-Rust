@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
 
+import { comfyNodeType } from '../graph/ComfyNodeType.js';
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -29,12 +34,12 @@ import { cubeFaceVisibleWidgets } from './CubeFaceWidgetPolicy.js';
 /** Describe internal node identity and the widget ownership that shapes its face card. */
 export function buildCubeSurfaceTopologySignature(node: CubeNode): string {
   return JSON.stringify(
-    node.subgraph._nodes.map((innerNode) => [
-      String(innerNode.id ?? ''),
-      innerNode.type ?? '',
+    nativeGraphNodes(nativeNodeSubgraph(node)).map((innerNode) => [
+      comfyNodeIdText(innerNode),
+      comfyNodeType(innerNode) ?? '',
       cubeFaceVisibleWidgets(innerNode)
         .filter((widget) => nativeGraphWidgets(innerNode).includes(widget))
-        .map((widget) => widget.name),
+        .map((widget) => comfyWidgetName(widget)),
     ]),
   );
 }
@@ -44,17 +49,20 @@ export function buildCubeSurfacePresentationSignature(node: CubeNode): string {
   const identity = requireCubeIdentity(node);
   return JSON.stringify([
     node.title ?? '',
-    node.subgraph.name,
+    nativeNodeSubgraph(node).name,
     identity.cube_id ?? '',
     identity.default_alias ?? '',
     identity.cube_version ?? '',
     identity.has_saveable_changes ?? false,
     identity.icon ?? null,
-    buildCubeCardVisibilitySignature(node.subgraph._nodes, requireCubeSurface(node)),
+    buildCubeCardVisibilitySignature(
+      nativeGraphNodes(nativeNodeSubgraph(node)),
+      requireCubeSurface(node),
+    ),
     projectNodeCards(
-      node.subgraph._nodes,
+      nativeGraphNodes(nativeNodeSubgraph(node)),
       parseCubeSurfaceState(requireCubeSurface(node)),
-      node.subgraph,
+      nativeNodeSubgraph(node),
       node,
     )
       .filter((card) => card.visible)

@@ -3,6 +3,44 @@ function isRecord(value) {
   return typeof value === "object" && value !== null;
 }
 
+// frontend/comfyui/ui/core/ComfyExtensionManager.ts
+function rawComfyExtensionManager(app) {
+  return app?.extensionManager;
+}
+function comfyExtensionManagerValue(app) {
+  return isRecord(app) ? rawComfyExtensionManager(app) : null;
+}
+
+// frontend/comfyui/ui/core/ComfyUiSettings.ts
+function rawComfyUiSettings(ui) {
+  return ui.settings;
+}
+function currentComfyUiSettings(app) {
+  const ui = isRecord(app) ? app.ui : null;
+  return isRecord(ui) ? rawComfyUiSettings(ui) : null;
+}
+var ComfySettingMethods = class {
+  constructor(registry) {
+    this.registry = registry;
+  }
+  /** Read a setting with the host's native distinction between omitted and explicit defaults. */
+  get read() {
+    return this.#bind(this.registry.getSettingValue);
+  }
+  /** Change a persisted value through the writer exposed at lookup time. */
+  get write() {
+    return this.#bind(this.registry.setSettingValue);
+  }
+  /** Register a definition and preserve Comfy's synchronous onChange behavior. */
+  get register() {
+    return this.#bind(this.registry.addSetting);
+  }
+  #bind(method) {
+    if (typeof method !== "function") return void 0;
+    return (...args) => method.call(this.registry, ...args);
+  }
+};
+
 // frontend/comfyui/ui/settings/workspace/ComfySettingStore.ts
 var ComfySettingStore = class {
   constructor(app) {
@@ -37,11 +75,11 @@ var ComfySettingStore = class {
    * ComfyUI keeps them, persists them and runs their handlers, and never draws them.
    */
   register(definition2) {
-    const ui = isRecord(this.app) ? this.app.ui : null;
-    const settings = isRecord(ui) ? ui.settings : null;
-    if (!isRecord(settings) || typeof settings.addSetting !== "function")
+    const settings = currentComfyUiSettings(this.app);
+    const methods = isRecord(settings) ? new ComfySettingMethods(settings) : null;
+    if (!methods?.register)
       throw new Error("ComfyUI settings changed: settings registration is unavailable.");
-    settings.addSetting.call(settings, definition2);
+    methods.register(definition2);
   }
   /** A live value bound to one setting. */
   value(id, decode) {
@@ -52,7 +90,7 @@ var ComfySettingStore = class {
     };
   }
   #api() {
-    const manager = isRecord(this.app) ? this.app.extensionManager : null;
+    const manager = comfyExtensionManagerValue(this.app);
     const setting = isRecord(manager) ? manager.setting : null;
     if (!isRecord(setting) || typeof setting.get !== "function" || typeof setting.set !== "function" || !isRecord(setting.settings))
       throw new Error("ComfyUI settings changed: extensionManager.setting is unavailable.");
@@ -67,8 +105,7 @@ var ComfySettingStore = class {
     };
   }
   #events() {
-    const ui = isRecord(this.app) ? this.app.ui : null;
-    const settings = isRecord(ui) ? ui.settings : null;
+    const settings = currentComfyUiSettings(this.app);
     if (!(settings instanceof EventTarget))
       throw new Error("ComfyUI settings changed: setting change events are unavailable.");
     return settings;

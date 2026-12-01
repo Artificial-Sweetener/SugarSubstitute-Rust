@@ -18,6 +18,8 @@
  * `app.extensionManager.setting` (`get`, `set`, `settings`) and changes through the
  * `<id>.change` events ComfyUI dispatches on `app.ui.settings` for every setting.
  */
+import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
+import { ComfySettingMethods, currentComfyUiSettings } from '../../core/ComfyUiSettings.js';
 import { isRecord } from '../../types/common.js';
 /** The store, or an explanation of what in ComfyUI changed. */
 export class ComfySettingStore {
@@ -52,11 +54,11 @@ export class ComfySettingStore {
      * ComfyUI keeps them, persists them and runs their handlers, and never draws them.
      */
     register(definition) {
-        const ui = isRecord(this.app) ? this.app.ui : null;
-        const settings = isRecord(ui) ? ui.settings : null;
-        if (!isRecord(settings) || typeof settings.addSetting !== 'function')
+        const settings = currentComfyUiSettings(this.app);
+        const methods = isRecord(settings) ? new ComfySettingMethods(settings) : null;
+        if (!methods?.register)
             throw new Error('ComfyUI settings changed: settings registration is unavailable.');
-        settings.addSetting.call(settings, definition);
+        methods.register(definition);
     }
     /** A live value bound to one setting. */
     value(id, decode) {
@@ -67,7 +69,7 @@ export class ComfySettingStore {
         };
     }
     #api() {
-        const manager = isRecord(this.app) ? this.app.extensionManager : null;
+        const manager = comfyExtensionManagerValue(this.app);
         const setting = isRecord(manager) ? manager.setting : null;
         if (!isRecord(setting) ||
             typeof setting.get !== 'function' ||
@@ -85,8 +87,7 @@ export class ComfySettingStore {
         };
     }
     #events() {
-        const ui = isRecord(this.app) ? this.app.ui : null;
-        const settings = isRecord(ui) ? ui.settings : null;
+        const settings = currentComfyUiSettings(this.app);
         if (!(settings instanceof EventTarget))
             throw new Error('ComfyUI settings changed: setting change events are unavailable.');
         return settings;

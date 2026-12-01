@@ -27,7 +27,7 @@ import { MasonryInputHost } from '../../../frontend/comfyui/ui/input_canvas/infr
 import { registerNativeNodeCard } from '../../../frontend/comfyui/ui/surface/NativeNodeCardBoundary.js';
 import { isNativeWidgetPresented } from '../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js';
 import { nativePresentationWidgets } from '../../../frontend/comfyui/ui/surface/NativePresentationWidgets.js';
-import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
+import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
 
 beforeAll(() =>
   Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: randomUUID }),
@@ -82,6 +82,31 @@ function commitWidget(node: ComfyNode, name: string): unknown {
 async function settled(): Promise<void> {
   for (let n = 0; n < 50; n++) await Promise.resolve();
 }
+
+test('loader file selection preserves scalar and ordered values and rejects mixed native storage', () => {
+  const f = sourceMaskFixture();
+  const widget: ComfyWidget = { name: 'image', value: null, last_value: 'stale.png' };
+  const node = { widgets: [widget, { name: 'image', value: 'other.png' }] };
+  const binding = createComfyInputBinding(node, loader, f.ports);
+  try {
+    expect(binding.state.files).toEqual([]);
+    widget.value = 'one.png';
+    expect(binding.state.files).toEqual(['one.png']);
+    widget.value = ['two.png', '', 'one.png', 'two.png'];
+    expect(binding.state.files).toEqual(['two.png', 'one.png', 'two.png']);
+    widget.value = ['valid.png', 42];
+    expect(() => binding.state).toThrow(
+      'A source loader must choose a file or an ordered file list.',
+    );
+    widget.value = {};
+    expect(() => createComfyInputBinding(node, loader, f.ports)).toThrow(
+      'A source loader must choose a file or an ordered file list.',
+    );
+  } finally {
+    binding.dispose();
+    f.previews.dispose();
+  }
+});
 
 test('defaults to live canvas selection, retains explicit sources during reorder and honors native metadata undo', async () => {
   const f = await fixture();
@@ -179,14 +204,19 @@ test('keeps graph file editing authoritative after views retire and preserves Si
   f.binding.dispose();
   const previous = jest.fn(() => 17);
   f.node.onWidgetChanged = previous;
-  const add = { name: 'simple_syrup_add_media', callback: jest.fn() },
+  const originalAdd = jest.fn(function (this: unknown, value: unknown) {
+    expect(this).toBe(receiver);
+    return 'native ' + String(value);
+  });
+  const receiver = {};
+  const add = { name: 'simple_syrup_add_media', callback: originalAdd },
     replace = { name: 'simple_syrup_replace_media', callback: jest.fn() };
   f.node.widgets?.push(add, replace);
   const bindings = new ComfyInputBindings(f.loaders, f.ports),
     binding = bindings.get(f.node, loader);
   await binding.initialize();
   const original = binding.state.selected;
-  add.callback();
+  expect(add.callback.call(receiver, 'selection')).toBe('native selection');
   f.node.widgets![0]!.value = ['added.png'];
   expect(commitWidget(f.node, 'image')).toBe(17);
   expect(binding.state.entries.map((entry) => entry.id)).toContain(original);
@@ -197,7 +227,11 @@ test('keeps graph file editing authoritative after views retire and preserves Si
   expect(binding.state.entries.map((entry) => entry.source)).toEqual([
     { kind: 'file', file: 'replacement.png' },
   ]);
+  const laterReplace = jest.fn();
+  replace.callback = laterReplace;
   bindings.clear();
+  expect(add.callback).toBe(originalAdd);
+  expect(replace.callback).toBe(laterReplace);
   expect(f.node.onWidgetChanged).toBe(previous);
   f.previews.dispose();
   expect(f.report).not.toHaveBeenCalled();

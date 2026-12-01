@@ -21,6 +21,7 @@ import importlib
 from collections.abc import Callable
 from typing import Any, Mapping, Optional, Set
 
+from ..comfy.node_registry import optional_nodes_module, registry_contains_definition
 from ..nodes import NODE_CLASS_MAPPINGS as SUGAR_NODE_MAPPINGS
 
 
@@ -52,10 +53,8 @@ class RuntimeNodeDefinitions:
         if subgraph_ids and class_type in subgraph_ids:
             return True
         comfy_nodes = self._load_comfy_nodes_module()
-        if comfy_nodes and hasattr(comfy_nodes, "NODE_CLASS_MAPPINGS"):
-            mapping = getattr(comfy_nodes, "NODE_CLASS_MAPPINGS")
-            if class_type in mapping:
-                return True
+        if comfy_nodes and registry_contains_definition(comfy_nodes, class_type):
+            return True
         return class_type in SUGAR_NODE_MAPPINGS
 
     def _load_comfy_nodes_module(self) -> Any:
@@ -63,10 +62,7 @@ class RuntimeNodeDefinitions:
 
         if self._comfy_nodes_resolved:
             return self._comfy_nodes_module
-        try:
-            self._comfy_nodes_module = self._module_loader("nodes")
-        except (ImportError, ModuleNotFoundError):
-            self._comfy_nodes_module = None
+        self._comfy_nodes_module = optional_nodes_module(self._module_loader)
         self._comfy_nodes_resolved = True
         return self._comfy_nodes_module
 

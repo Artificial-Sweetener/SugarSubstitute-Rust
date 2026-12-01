@@ -16,6 +16,8 @@
 /**
  * Own the SugarCubes dialog presentation layer in `frontend/comfyui/ui/dialogs/DialogStyles.js`.
  */
+import { comfySelectPopup } from '../core/ComfyWidgetSelect.js';
+import { COMFY_DIALOG_PARTS } from './ComfyDialogParts.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX, DIALOG_OVERLAY_Z_INDEX, } from '../core/OverlayStacking.js';
 const STYLE_ID = 'sugarcubes-dialog-styles';
 const dialogStyles = [
@@ -56,12 +58,12 @@ const dialogStyles = [
     '  overflow: hidden;',
     '}',
     '',
-    '.sugarcubes-modal > .p-dialog-header,',
-    '.sugarcubes-modal > .p-dialog-footer {',
+    `.sugarcubes-modal > ${COMFY_DIALOG_PARTS.header},`,
+    `.sugarcubes-modal > ${COMFY_DIALOG_PARTS.footer} {`,
     '  flex: 0 0 auto;',
     '}',
     '',
-    '.sugarcubes-modal > .p-dialog-content {',
+    `.sugarcubes-modal > ${COMFY_DIALOG_PARTS.content} {`,
     '  flex: 1 1 auto;',
     '  min-height: 0;',
     '  overflow: auto;',
@@ -81,7 +83,7 @@ const dialogStyles = [
     '  min-width: min(980px, 100%);',
     '}',
     '',
-    '.sugarcubes-modal--full-window > .p-dialog-content {',
+    `.sugarcubes-modal--full-window > ${COMFY_DIALOG_PARTS.content} {`,
     '  display: flex;',
     '  flex-direction: column;',
     '  overflow: hidden;',
@@ -174,8 +176,8 @@ const dialogStyles = [
     '}',
     '',
     '.sugarcubes-comfy-settings-overlay,',
-    '.sugarcubes-modal-overlay.is-visible ~ .p-select-overlay,',
-    '.sugarcubes-modal-overlay.is-visible ~ .p-autocomplete-overlay {',
+    `.sugarcubes-modal-overlay.is-visible ~ ${comfySelectPopup.select},`,
+    `.sugarcubes-modal-overlay.is-visible ~ ${comfySelectPopup.autocomplete} {`,
     `  z-index: ${COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX} !important;`,
     '}',
     '',

@@ -103,15 +103,25 @@ fn requires_comfy_readiness_shape_and_bounded_json() {
     assert!(ComfyEndpoint::accepts_readiness(
         br#"{"system":{},"devices":[]}"#
     ));
+    let mut limit = br#"{"devices":[],"extra":42,"system":{}}"#.to_vec();
+    limit.resize(65_536, b' ');
+    assert!(ComfyEndpoint::accepts_readiness(&limit));
+    limit.push(b' ');
+    assert!(!ComfyEndpoint::accepts_readiness(&limit));
     for body in [
         b"<html>Other application</html>".as_slice(),
         b"{}",
+        br#"{"system":[],"devices":[]}"#,
+        br#"{"system":{},"devices":{}}"#,
+        br#"{"devices":[]}"#,
+        br#"{"system":{}}"#,
+        br#"{"system":{},"devices":[]} true"#,
+        b"{\"system\":{},\"devices\":[],\"extra\":\"\xff\"}",
         b"null",
         b"[]",
     ] {
         assert!(!ComfyEndpoint::accepts_readiness(body));
     }
-    assert!(!ComfyEndpoint::accepts_readiness(&vec![b' '; 65537]));
 }
 
 /// Exercise the production native boundary against a real isolated loopback response.
@@ -138,6 +148,14 @@ fn probe_response(response: Vec<u8>) -> Result<(bool, String), Box<dyn std::erro
         .join()
         .map_err(|_| "The readiness fixture worker failed.")??;
     Ok((ready, request))
+}
+
+#[test]
+#[ignore = "requires the installed ComfyUI qualification host"]
+/// Exercise the companion's production TCP probe against the host selected by the compatibility suite.
+fn accepts_the_installed_comfy_host() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let endpoint = ComfyEndpoint::parse(&std::env::var("SUGAR_COMFY_URL")?)?;
+    probe::ready(&endpoint)
 }
 
 #[test]

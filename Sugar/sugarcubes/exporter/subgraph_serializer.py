@@ -19,31 +19,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from ..serialized_workflow_definitions import copy_workflow_subgraph_index
 from .definition_snapshot import is_subgraph_wrapper_type
 from .graph import CubeData, Graph
 
 
-def build_subgraph_index(
-    workflow: Optional[Mapping[str, Any]],
-) -> Dict[str, Mapping[str, Any]]:
-    """Index workflow subgraph definitions by wrapper id."""
-
+def build_subgraph_index(workflow: Optional[Mapping[str, Any]]) -> Mapping[str, Mapping[str, Any]]:
+    """Skip absent export context before indexing the saved native definitions."""
     if not workflow or not isinstance(workflow, Mapping):
         return {}
-    definitions = workflow.get("definitions")
-    if not isinstance(definitions, Mapping):
-        return {}
-    subgraphs = definitions.get("subgraphs")
-    if not isinstance(subgraphs, Sequence):
-        return {}
-    index: Dict[str, Mapping[str, Any]] = {}
-    for entry in subgraphs:
-        if not isinstance(entry, Mapping):
-            continue
-        sub_id = entry.get("id")
-        if isinstance(sub_id, str) and sub_id:
-            index[sub_id] = dict(entry)
-    return index
+    return copy_workflow_subgraph_index(workflow)
 
 
 def collect_subgraphs(

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present named native boolean choices with Microsoft's sliding Tablist and host-owned values. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 /** Own reversible segmented presentation without making the surrounding field interactive. */
 export class NativeBooleanSegments {
     #bindings = new Map();
@@ -34,7 +36,7 @@ export class NativeBooleanSegments {
                 this.#bindings.delete(row);
             }
         }
-        for (const row of root.querySelectorAll('[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]')) {
+        for (const row of root.querySelectorAll(`[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`)) {
             const existing = this.#bindings.get(row);
             if (existing) {
                 existing.refresh();
@@ -65,7 +67,7 @@ export class NativeBooleanSegments {
         const refresh = () => {
             if (released)
                 return;
-            const label = row.querySelector('[data-testid="widget-layout-field-label"]')?.textContent ??
+            const label = row.querySelector(COMFY_CARD_FIELDS.label)?.textContent ??
                 native.group.getAttribute('aria-label') ??
                 '';
             if (group.getAttribute('aria-label') !== label)
@@ -164,7 +166,7 @@ export class NativeBooleanSegments {
 }
 /** Accept only the host's off/on button pair on a positively identified boolean widget. */
 function readNativeChoices(row) {
-    if (!row.matches('[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]'))
+    if (!row.matches(`[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`))
         return null;
     for (const group of row.querySelectorAll('[role="group"]')) {
         const buttons = Array.from(group.querySelectorAll(':scope > button'));

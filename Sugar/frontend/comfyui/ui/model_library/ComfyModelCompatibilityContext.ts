@@ -14,6 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfySocketName } from '../graph/ComfySocketName.js';
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { checkedComfyGraphExtra } from '../graph/ComfyGraphExtra.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import { comfySocketLink, hasDefinedComfySocketLink } from '../graph/ComfySocketLinks.js';
+import { comfyNodeWidgets, hasComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
+import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { preferredGraphLinks } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ModelCatalogItem, ModelCatalogSnapshot } from './ModelCatalog.js';
@@ -54,7 +64,7 @@ export function comfyModelCompatibilityContext(
         return { architecture, family, addon, label: model.traits?.familyName || architecture };
     }
   }
-  const extra = isRecord(scope.graph.extra) ? scope.graph.extra : {};
+  const extra = checkedComfyGraphExtra(scope.graph, {});
   const identity = isRecord(extra.sugarcubes_cube) ? extra.sugarcubes_cube : {};
   const document = isRecord(extra.sugarcubes_document) ? extra.sugarcubes_document : {};
   const metadata = isRecord(document.metadata) ? document.metadata : {};
@@ -85,11 +95,15 @@ function upstreamModel(
 ): ModelCatalogItem | null {
   if (seen.has(node) || seen.size > 2048) return null;
   seen.add(node);
-  if (Array.isArray(node.widgets))
-    for (const widget of node.widgets) {
-      if (!isRecord(widget) || typeof widget.name !== 'string' || typeof widget.value !== 'string')
+  if (hasComfyNodeWidgets(node))
+    for (const widget of comfyNodeWidgets(node)) {
+      if (
+        !isRecord(widget) ||
+        typeof widget.name !== 'string' ||
+        !hasCurrentComfyWidgetText(widget)
+      )
         continue;
-      const value = widget.value;
+      const value = currentComfyWidgetValue(widget);
       const kind = snapshot.fieldContracts.find(
         (field) => field.classType === node.type && field.inputName === widget.name,
       )?.kind;
@@ -100,16 +114,24 @@ function upstreamModel(
       );
       return matches.length === 1 ? (matches[0] ?? null) : null;
     }
-  const inputs = Array.isArray(node.inputs)
-    ? node.inputs
+  const inputs = hasComfyNodeInputs(node)
+    ? comfyNodeInputs(node)
         .filter(isRecord)
         .filter(
-          (input) => input.type === 'MODEL' || input.name === 'model' || node.type === 'Reroute',
+          (input) =>
+            comfySocketType(input) === 'MODEL' ||
+            comfySocketName(input) === 'model' ||
+            node.type === 'Reroute',
         )
     : [];
-  if (inputs.length !== 1 || inputs[0]?.link === undefined || inputs[0].link === null) return null;
-  const id = inputs[0].link;
-  const links = scope.graph.links ?? scope.graph._links;
+  if (
+    inputs.length !== 1 ||
+    !hasDefinedComfySocketLink(inputs[0]) ||
+    comfySocketLink(inputs[0]) === null
+  )
+    return null;
+  const id = comfySocketLink(inputs[0]);
+  const links = preferredGraphLinks<unknown>(scope.graph);
   const link: unknown =
     links instanceof Map
       ? links.get(id)
@@ -119,6 +141,8 @@ function upstreamModel(
           ? links.find((value) => isRecord(value) && value.id === id)
           : null;
   if (!isRecord(link)) return null;
-  const origin = scope.nodes.find((candidate) => String(candidate.id) === String(link.origin_id));
+  const origin = scope.nodes.find(
+    (candidate) => String(comfyNodeId(candidate)) === String(canonicalLinkOriginId(link)),
+  );
   return origin ? upstreamModel(scope, origin, snapshot, seen) : null;
 }

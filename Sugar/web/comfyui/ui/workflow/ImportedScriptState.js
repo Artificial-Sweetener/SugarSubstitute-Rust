@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
+import { importedComposition, updateGraphComposition, } from './infrastructure/ComfyWorkflowComposition.js';
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
-const COMPOSITION_KEY = 'sugarcubes_composition';
 /** Composition entries a script's workflow carries for its writer, which no page owner edits. */
 const CARRIED = ['field_annotations', 'script_state'];
 /** Name one Cube input the way workflow relations identify a field. */
@@ -31,14 +32,9 @@ function fieldIdentity(endpoint) {
 function isValue(value) {
     return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
-/** Read a script's composition, or `null` for a workflow that carries none. */
-function composition(workflow) {
-    const held = isRecord(workflow.extra) ? workflow.extra[COMPOSITION_KEY] : null;
-    return isRecord(held) ? held : null;
-}
 /** Read the overrides, own values and fixed seeds one compiled script records. */
 export function readImportedScriptRelations(workflow) {
-    const held = composition(workflow);
+    const held = importedComposition(workflow);
     const relations = Array.isArray(held?.value_relations) ? held.value_relations : [];
     const overrides = [];
     const ownValues = [];
@@ -87,7 +83,7 @@ export function markUnsavedOutputs(root, instanceIds) {
     if (!instanceIds.length)
         return;
     const wanted = new Set(instanceIds);
-    const held = Reflect.get(root, '_nodes') ?? Reflect.get(root, 'nodes');
+    const held = preferredGraphNodes(root);
     for (const node of Array.isArray(held) ? held : []) {
         const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
         const cube = properties && isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
@@ -101,17 +97,11 @@ export function markUnsavedOutputs(root, instanceIds) {
  * The page's own records in the same metadata are left as they are.
  */
 export function carryScriptComposition(root, workflow) {
-    const source = composition(workflow);
+    const source = importedComposition(workflow);
     if (!source)
         return;
     const carried = Object.fromEntries(CARRIED.flatMap((name) => name in source ? [[name, JSON.parse(JSON.stringify(source[name]))]] : []));
     if (!Object.keys(carried).length)
         return;
-    const held = Reflect.get(root, 'extra');
-    const extra = isRecord(held) ? held : {};
-    const existing = isRecord(extra[COMPOSITION_KEY]) ? extra[COMPOSITION_KEY] : {};
-    Reflect.set(root, 'extra', {
-        ...extra,
-        [COMPOSITION_KEY]: { ...existing, schema_version: 1, ...carried },
-    });
+    updateGraphComposition(root, () => carried);
 }

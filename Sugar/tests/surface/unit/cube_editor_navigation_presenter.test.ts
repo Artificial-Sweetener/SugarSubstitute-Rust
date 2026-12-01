@@ -19,7 +19,7 @@ import { jest } from '@jest/globals';
 import { CubeEditorNavigationPresenter } from '../../../frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.js';
 import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.js';
 import { EMPTY_CUBE_BOUNDARY_VIEWPORT_BOUNDS } from '../../../frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.js';
-import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
+import { cubeNode } from '../support/EditorCube.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 
 test('keeps Cube session context without injecting a second editor bar', () => {
@@ -263,25 +263,3 @@ test('does not traverse Cube definitions while the root graph is idle', () => {
   presenter.dispose();
   jest.useRealTimers();
 });
-
-/** Build one real Cube node around a native subgraph definition. */
-function cubeNode(id: string, title: string, subgraph: NativeCubeSubgraph): CubeNode {
-  return {
-    id,
-    type: subgraph.id,
-    title,
-    pos: [0, 0],
-    size: [720, 480],
-    properties: {
-      sugarcubes_kind: 'cube',
-      sugarcubes_cube: { instance_id: id, cube_id: `${id}.cube` },
-      sugarcubes_surface: {},
-    },
-    inputs: [],
-    outputs: [],
-    subgraph,
-    isSubgraphNode: () => true,
-    connect() {},
-    serialize: () => ({}),
-  };
-}

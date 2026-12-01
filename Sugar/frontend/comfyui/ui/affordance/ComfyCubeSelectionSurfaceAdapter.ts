@@ -14,20 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile focused Cube adapters when Comfy remounts selection surfaces. */
+import { COMFY_SELECTION_TOOLBOX } from '../core/ComfyToolbarLandmarks.js';
+import { comfyMenuParts } from '../core/ComfyMenuParts.js';
+import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
 import type { ComfyCubeSelectionMenuVisibilityAdapter } from './ComfyCubeSelectionMenuVisibilityAdapter.js';
 import type { ComfyCubeSelectionToolboxAdapter } from './ComfyCubeSelectionToolboxAdapter.js';
 
-interface SelectionCanvas {
-  selectedItems: Set<unknown>;
-}
-
 /** Own selection resolution and mutation-observer lifecycle without rendering feature UI. */
 export class ComfyCubeSelectionSurfaceAdapter {
   readonly #document: Document;
-  readonly #canvas: SelectionCanvas;
+  readonly #canvas: ComfyCanvasSelection;
   readonly #contexts: CubeEditorContextResolver;
   readonly #toolbox: ComfyCubeSelectionToolboxAdapter;
   readonly #menus: ComfyCubeSelectionMenuVisibilityAdapter;
@@ -37,7 +36,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
   /** Bind selection semantics to focused host-surface adapters. */
   constructor(options: {
     document: Document;
-    canvas: SelectionCanvas;
+    canvas: ComfyCanvasSelection;
     contexts: CubeEditorContextResolver;
     toolbox: ComfyCubeSelectionToolboxAdapter;
     menus: ComfyCubeSelectionMenuVisibilityAdapter;
@@ -53,7 +52,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
   install(): void {
     this.#observer = new HostSurfaceObserver(
       this.#document.body,
-      '[data-testid="selection-toolbox"],.p-contextmenu',
+      `${COMFY_SELECTION_TOOLBOX},${comfyMenuParts.context}`,
       () => this.#schedule(),
       { content: true },
     );
@@ -70,7 +69,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
   /** Reconcile each focused host surface from one semantic selection snapshot. */
   refresh(): void {
     this.#scheduled = false;
-    const selection = this.#contexts.resolveSelection(this.#canvas.selectedItems);
+    const selection = this.#contexts.resolveSelection(this.#canvas);
     const cube = selection.isSingleCube ? (selection.cubeNodes[0] ?? null) : null;
     this.#toolbox.present(cube);
     this.#menus.present(selection.containsCube);

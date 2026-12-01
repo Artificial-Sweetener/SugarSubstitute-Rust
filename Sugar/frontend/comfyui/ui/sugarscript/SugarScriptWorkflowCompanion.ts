@@ -15,26 +15,18 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist optional SugarScript as a non-executable workflow companion. */
 
-import { isRecord } from '../types/common.js';
-import type { UnknownRecord } from '../types/common.js';
+import {
+  checkedComfyGraphExtra,
+  setComfyGraphExtra,
+  captureComfyGraphExtra,
+  restoreComfyGraphExtra,
+} from '../graph/ComfyGraphExtra.js';
+import type { ComfyGraphExtraSnapshot } from '../graph/ComfyGraphExtra.js';
+import type { ComfyGraphExtraOwner } from '../types/graph.js';
 import type { SugarScriptDiagnostic } from './SugarScriptAuthoringModels.js';
 
 /** Name the root workflow metadata field that retains non-executable SugarScript. */
 export const SUGARSCRIPT_COMPANION_KEY = 'sugarcubes_sugarscript';
-
-/** Describe the minimal root graph metadata boundary owned by Comfy. */
-export interface WorkflowExtraOwner extends UnknownRecord {
-  /** Retain opaque root workflow metadata across SugarScript materialization. */
-  extra?: unknown;
-}
-
-/** Preserve exact metadata ownership for an atomic rollback. */
-export interface WorkflowExtraSnapshot {
-  /** Report whether the graph originally owned an explicit extra field. */
-  present: boolean;
-  /** Retain the original value without interpreting unrelated host metadata. */
-  value: unknown;
-}
 
 /** Describe source retained beside an independently authoritative workflow. */
 export interface ImportedSugarScriptCompanion {
@@ -50,25 +42,22 @@ export interface ImportedSugarScriptCompanion {
 
 /** Own source-companion persistence without participating in execution. */
 export class SugarScriptWorkflowCompanion {
-  readonly #graph: WorkflowExtraOwner;
+  readonly #graph: ComfyGraphExtraOwner;
 
   /** Bind the authoritative root graph serialized by Comfy. */
-  constructor(graph: WorkflowExtraOwner) {
+  constructor(graph: ComfyGraphExtraOwner) {
     this.#graph = graph;
   }
 
   /** Capture exact prior state for atomic authoring rollback. */
-  capture(): WorkflowExtraSnapshot {
-    return {
-      present: Object.prototype.hasOwnProperty.call(this.#graph, 'extra'),
-      value: this.#graph.extra,
-    };
+  capture(): ComfyGraphExtraSnapshot {
+    return captureComfyGraphExtra(this.#graph);
   }
 
   /** Attach source materialized atomically with the authoritative native workflow. */
   attach(source: string, semanticHash: string): void {
-    const extra = isRecord(this.#graph.extra) ? this.#graph.extra : {};
-    this.#graph.extra = {
+    const extra = checkedComfyGraphExtra(this.#graph, {});
+    setComfyGraphExtra(this.#graph, {
       ...extra,
       [SUGARSCRIPT_COMPANION_KEY]: {
         schema: 1,
@@ -80,19 +69,19 @@ export class SugarScriptWorkflowCompanion {
         },
         source,
       },
-    };
+    });
   }
 
   /** Retain imported source without claiming it controls or matches the workflow. */
   attachImported(source: string, companion: ImportedSugarScriptCompanion): void {
-    const extra = isRecord(this.#graph.extra) ? this.#graph.extra : {};
+    const extra = checkedComfyGraphExtra(this.#graph, {});
     const sourceSemantics = companion.semanticHash
       ? {
           version: 'sugarscript-native-plan-v1',
           semantic_hash: companion.semanticHash,
         }
       : null;
-    this.#graph.extra = {
+    setComfyGraphExtra(this.#graph, {
       ...extra,
       [SUGARSCRIPT_COMPANION_KEY]: {
         schema: 1,
@@ -108,12 +97,11 @@ export class SugarScriptWorkflowCompanion {
           },
         })),
       },
-    };
+    });
   }
 
   /** Restore exact prior root metadata after any batch failure. */
-  restore(snapshot: WorkflowExtraSnapshot): void {
-    if (snapshot.present) this.#graph.extra = snapshot.value;
-    else delete this.#graph.extra;
+  restore(snapshot: ComfyGraphExtraSnapshot): void {
+    restoreComfyGraphExtra(this.#graph, snapshot);
   }
 }

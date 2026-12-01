@@ -23,6 +23,14 @@
  * everything beneath a card, lower values let it through in proportion, as in Comfy, which also
  * fades the card itself by the same setting.
  */
+import { redrawCheckedComfyCanvas } from '../../graph/ComfyGraphRedraw.js';
+import { comfyRecordCanvasGraphOr } from '../../graph/ComfyActiveGraph.js';
+import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { rawComfyUiSettings } from '../../core/ComfyUiSettings.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { addGraphForegroundPainter } from '../../overlays/GraphForegroundPainters.js';
 import { applyStacking, clearStacking, type StackedCard } from './DesktopNodeStacking.js';
@@ -69,14 +77,14 @@ export class DesktopGraphNodeOcclusion {
   /** Paint on `canvas` and follow the setting through `app`; attaching again replaces the first. */
   attach(app: unknown, canvas: Record<string, unknown>): void {
     this.detach();
-    const settings = isRecord(app) && isRecord(app.ui) ? app.ui.settings : null;
+    const settings = isRecord(app) && isRecord(app.ui) ? rawComfyUiSettings(app.ui) : null;
     const redraw = (): void => {
-      if (typeof canvas.setDirty === 'function') canvas.setDirty(true, true);
+      redrawCheckedComfyCanvas(canvas, 'direct');
     };
     let stacked: HTMLElement[] = [];
     const removePainter = addGraphForegroundPainter(canvas, (context) => {
-      const graph = isRecord(canvas.graph) ? canvas.graph : null;
-      const nodes: unknown[] = graph && Array.isArray(graph._nodes) ? graph._nodes : [];
+      const graph = comfyRecordCanvasGraphOr(canvas, null);
+      const nodes: unknown[] = graph && hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : [];
       const strength = occlusionStrength(readSetting(app));
       eraseUnderNodes(context, nodes, readBounds(canvas.visible_area), strength);
       const cards = stackedCards(canvas, nodes);
@@ -115,16 +123,16 @@ export class DesktopGraphNodeOcclusion {
 
 /** The graph's node cards as Comfy stacks them: by z-index, then by their order in the graph. */
 function stackedCards(canvas: Record<string, unknown>, nodes: readonly unknown[]): StackedCard[] {
-  const element = canvas.canvas;
+  const element = comfyDrawingElement(canvas);
   const document = element instanceof HTMLElement ? element.ownerDocument : null;
   if (!document) return [];
   const byId = new Map<string, HTMLElement>();
-  for (const card of document.querySelectorAll<HTMLElement>('.lg-node[data-node-id]'))
-    if (!card.closest('.sugarcubes-native-node-card')) byId.set(card.dataset.nodeId ?? '', card);
+  for (const card of document.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD))
+    if (!card.closest('.sugarcubes-native-node-card')) byId.set(comfyCardNodeId(card) ?? '', card);
   const cards: StackedCard[] = [];
   nodes.forEach((node, index) => {
     if (!isRecord(node)) return;
-    const card = byId.get(String(node.id));
+    const card = byId.get(String(comfyNodeId(node)));
     const bounds = readBounds(node.boundingRect);
     if (!card || !bounds) return;
     const z = Number.parseInt(card.style.zIndex, 10);
@@ -134,7 +142,7 @@ function stackedCards(canvas: Record<string, unknown>, nodes: readonly unknown[]
 }
 
 function readSetting(app: unknown): unknown {
-  const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+  const manager = comfyExtensionManager(app, null);
   const setting = manager && isRecord(manager.setting) ? manager.setting : null;
   return setting && typeof setting.get === 'function'
     ? (setting.get as (id: string) => unknown).call(setting, NODE_OPACITY_SETTING)

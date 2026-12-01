@@ -1,4 +1,36 @@
-import { resolveGraphLink } from '../../surface/CubeFaceCardPolicy.js';
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/**
+ * The root workflow's Cube chain, read from and written to the Comfy graph itself.
+ *
+ * Every surface that shows or changes the stack goes through here: masonry and the stack rail,
+ * the Cube arrows, dragging, the add button, the Add cubes dialog and duplicating. The order is
+ * read from the graph each time it is asked for, so wiring a Cube differently on the graph
+ * changes the stack, and a stack change edits the graph at once.
+ */
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfySocketType } from '../../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { resolveGraphLink } from '../../graph/GraphQuery.js';
 import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
@@ -87,7 +119,11 @@ export class CubeChainService {
     append(node) {
         const requested = [
             ...this.order().map((id) => ({ id, existing: true })),
-            { id: readInstanceId(node), existing: false, size: readNativeCubePosition(node.size) },
+            {
+                id: readInstanceId(node),
+                existing: false,
+                size: readNativeCubePosition(comfyNodeSize(node)),
+            },
         ];
         const positions = planChain(this.#frames(), requested);
         this.#commit({
@@ -150,40 +186,40 @@ export class CubeChainService {
     #frames() {
         return this.#options.nodes.list().map((node) => ({
             id: readInstanceId(node),
-            position: readNativeCubePosition(node.pos),
-            size: readNativeCubePosition(node.size),
+            position: readNativeCubePosition(comfyNodePosition(node)),
+            size: readNativeCubePosition(comfyNodeSize(node)),
         }));
     }
     /** Plan the wiring a new order needs among the Cubes already in the workflow. */
     #rewire(current, requested) {
         const nodes = this.#options.nodes.list();
-        const byNodeId = new Map(nodes.map((node) => [String(node.id), node]));
+        const byNodeId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
         const cubes = nodes.map((node) => ({
             instanceId: readInstanceId(node),
-            title: node.title?.trim() || node.subgraph?.name || 'A Cube',
-            inputs: (node.inputs ?? []).map((input, slot) => ({
+            title: node.title?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
+            inputs: (comfyNodeInputs(node) ?? []).map((input, slot) => ({
                 slot,
-                name: String(input.name ?? ''),
-                type: input.type,
+                name: String(comfySocketName(input) ?? ''),
+                type: comfySocketType(input),
             })),
-            outputs: (node.outputs ?? []).map((output, slot) => ({
+            outputs: (comfyNodeOutputs(node) ?? []).map((output, slot) => ({
                 slot,
-                name: String(output.name ?? ''),
-                type: output.type,
+                name: String(comfySocketName(output) ?? ''),
+                type: comfySocketType(output),
             })),
         }));
         const links = [];
         for (const node of nodes) {
-            for (const [targetSlot, input] of (node.inputs ?? []).entries()) {
-                const link = input.link === null || input.link === undefined
+            for (const [targetSlot, input] of (comfyNodeInputs(node) ?? []).entries()) {
+                const link = !hasComfySocketLink(input)
                     ? null
-                    : resolveGraphLink(this.#options.graph, input.link);
-                const origin = link ? byNodeId.get(String(link.origin_id ?? link.origin)) : undefined;
-                if (!link || !origin || typeof link.origin_slot !== 'number')
+                    : resolveGraphLink(this.#options.graph, comfySocketLink(input));
+                const origin = link ? byNodeId.get(String(comfyLinkOriginId(link))) : undefined;
+                if (!link || !origin || !hasNumericLinkOriginSlot(link))
                     continue;
                 links.push({
                     sourceInstance: readInstanceId(origin),
-                    sourceSlot: link.origin_slot,
+                    sourceSlot: comfyLinkOriginSlot(link),
                     targetInstance: readInstanceId(node),
                     targetSlot,
                 });

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place existing owned frame controls in the native toolbar without moving host controls. */
+import { COMFY_ACTION_BAR, findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { applyOwnedTheme } from '../appearance/ThemeService.js';
@@ -40,7 +41,7 @@ export class PluginToolbarPlacement {
         this.#start.className = 'sc-plugin-toolbar-start';
         const Observer = document.defaultView?.ResizeObserver;
         this.#size = Observer ? new Observer(placed) : null;
-        this.#presence = new HostSurfaceObserver(document.body, '.actionbar-container', () => this.#attach());
+        this.#presence = new HostSurfaceObserver(document.body, COMFY_ACTION_BAR, () => this.#attach());
         this.#attach();
     }
     /** Theme the relocated controls through the same accepted frame palette. */
@@ -71,7 +72,7 @@ export class PluginToolbarPlacement {
     }
     /** Follow only an identified native toolbar mount and leave its view toggles in place. */
     #attach() {
-        const bar = this.document.querySelector('.actionbar-container');
+        const bar = findComfyActionBar(this.document);
         if (bar === this.#bar)
             return;
         this.#releaseBar();

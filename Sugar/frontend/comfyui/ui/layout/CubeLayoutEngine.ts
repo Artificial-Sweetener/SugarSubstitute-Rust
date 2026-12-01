@@ -17,7 +17,9 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeLayoutEngine.js`.
  */
 
-import { CUBE_MARKER_KINDS } from '../graph/CubeMarkers.js';
+import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
+import { optionalComfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { cubeMarkerKind } from '../graph/CubeMarkers.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { RectBounds, Vec2 } from '../types/common.js';
@@ -111,10 +113,6 @@ function resolveEntry(
   return (order || []).find((entry) => entry?.instanceId === id) || null;
 }
 
-function markerKind(node: ComfyNode | null | undefined): 'input' | 'output' | 'inherit' | '' {
-  return node?.type ? CUBE_MARKER_KINDS[node.type] || '' : '';
-}
-
 function addDirectedEdge(
   outgoing: Map<string, Set<string>>,
   incoming: Map<string, Set<string>>,
@@ -145,8 +143,8 @@ function buildEdgeIndex({
   if (graph) {
     const { links } = buildLinkIndex(graph);
     for (const link of links) {
-      const originId = link.origin_id ?? link.origin;
-      const targetId = link.target_id ?? link.target;
+      const originId = comfyLinkOriginId(link);
+      const targetId = comfyLinkTargetId(link);
       if (originId == null || targetId == null) {
         continue;
       }
@@ -156,18 +154,15 @@ function buildEdgeIndex({
         continue;
       }
       const originMarker = originInstance.markers?.find(
-        (marker) => String(marker?.id) === String(originId),
+        (marker) => String(optionalComfyNodeId(marker)) === String(originId),
       );
       const targetMarker = targetInstance.markers?.find(
-        (marker) => String(marker?.id) === String(targetId),
+        (marker) => String(optionalComfyNodeId(marker)) === String(targetId),
       );
-      if (!originMarker || !targetMarker) {
+      if (!originMarker || !targetMarker || cubeMarkerKind(originMarker) !== 'output') {
         continue;
       }
-      if (markerKind(originMarker) !== 'output') {
-        continue;
-      }
-      const targetKind = markerKind(targetMarker);
+      const targetKind: string = cubeMarkerKind(targetMarker) || '';
       if (targetKind !== 'input' && targetKind !== 'inherit') {
         continue;
       }

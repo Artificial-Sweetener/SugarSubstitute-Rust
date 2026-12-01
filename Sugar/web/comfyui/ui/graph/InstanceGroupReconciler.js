@@ -18,6 +18,7 @@
  */
 import { getNodeCenter, isPointInBounds, readGroupBounds } from './Bounds.js';
 import { buildMarkerSignature, readMarkerIdsFromMetadata } from '../layout/CubeInstanceIndex.js';
+import { groupDisplayTitle } from './ComfyGroupTitle.js';
 import { getGroupSugarcubes } from './GroupMetadata.js';
 /** Match discovered instances to authoritative or safely reusable graph groups. */
 export class InstanceGroupReconciler {
@@ -64,7 +65,7 @@ export class InstanceGroupReconciler {
             const data = getGroupSugarcubes(group);
             if (!data?.managed || !data.instance_id)
                 return '';
-            return `${data.instance_id}:${typeof group.title === 'string' ? group.title.trim() : ''}`;
+            return `${data.instance_id}:${groupDisplayTitle(group)}`;
         })
             .filter(Boolean)
             .sort()

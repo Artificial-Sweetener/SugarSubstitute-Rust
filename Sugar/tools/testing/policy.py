@@ -17,13 +17,17 @@
 
 from __future__ import annotations
 
+import json
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
+from tools.compatibility.consumers import HostDependencies
+
 from .model import (
     ContractSubscription,
+    HostFixture,
     PublicBoundary,
     TestArea,
     TestGroup,
@@ -99,11 +103,12 @@ def load_test_policy(path: Path) -> TestPolicy:
         root,
         context=str(path),
         required=frozenset({"schema", "test_root", "area", "boundary", "subscription"}),
-        optional=frozenset({"full_suite_sources"}),
+        optional=frozenset({"full_suite_sources", "host_ownership", "fixture_readers"}),
     )
     schema = root["schema"]
     if not isinstance(schema, int) or isinstance(schema, bool) or schema != 1:
         raise TestPolicyError("unsupported test policy schema")
+    test_root = _string(root["test_root"], "test_root")
     areas: list[TestArea] = []
     for index, table in enumerate(_tables(root["area"], "area")):
         context = f"area[{index}]"
@@ -174,9 +179,64 @@ def load_test_policy(path: Path) -> TestPolicy:
         subscriptions.append(
             ContractSubscription(boundary=boundary_name, groups=groups)
         )
+    fixtures: list[HostFixture] = []
+    dependencies = None
+    if "host_ownership" in root:
+        fixture_file = path.parent / _string(root["host_ownership"], "host_ownership")
+        with fixture_file.open("rb") as stream:
+            ownership = tomllib.load(stream)
+            interactions = ownership["interaction"]
+        for rule in _tables(interactions, "host interactions"):
+            owner = _string(rule["owner"], "host interaction owner")
+            for ref in _strings(rule["fixtures"], "host interaction fixtures"):
+                relative, _, title = ref.partition("::")
+                parts = relative.split("/")
+                if len(parts) < 4 or parts[0] != test_root or not title:
+                    raise TestPolicyError(f"Invalid historical host fixture: {ref}")
+                group = TestGroup(parts[1], parts[2])
+                if group.name not in declared_groups:
+                    raise TestPolicyError(f"Undeclared proof group for {ref}")
+                fixtures.append(HostFixture(owner, ref, group))
+        scope_file = fixture_file.with_name("source-scope.json")
+        scope = _strings(json.loads(scope_file.read_bytes()), "host source scope")
+        dependencies = HostDependencies(
+            path.parent,
+            frozenset(scope),
+            frozenset(f.owner for f in fixtures),
+            tuple(
+                (caller, target)
+                for caller, targets in _mapping(
+                    ownership.get("prestartup_file_loads", {}), "prestartup file loads"
+                ).items()
+                for target in _strings(targets, "file load targets")
+            ),
+            test_root=test_root,
+        )
+    readers = []
+    for pattern, value in _mapping(
+        root.get("fixture_readers", {}), "fixture_readers"
+    ).items():
+        reader = _string(value, "fixture reader")
+        parts = reader.split("/")
+        if (
+            not pattern.endswith(".json")
+            or len(parts) < 4
+            or parts[0] != test_root
+            or parts[2] != "support"
+            or ".." in parts
+            or Path(reader).suffix not in {".ts", ".py"}
+            or not (path.parent / reader).is_file()
+        ):
+            raise TestPolicyError(
+                f"Invalid data fixture or test reader: {pattern} -> {reader}"
+            )
+        readers.append((pattern, reader))
     return TestPolicy(
+        fixture_readers=tuple(readers),
+        host_dependencies=dependencies,
+        host_fixtures=tuple(dict.fromkeys(fixtures)),
         schema=schema,
-        test_root=_string(root["test_root"], "test_root"),
+        test_root=test_root,
         areas=tuple(areas),
         boundaries=tuple(boundaries),
         subscriptions=tuple(subscriptions),

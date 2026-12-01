@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** A finite view owner admits genuine native pickup targets in READ without replacing their rich paint. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import type { Text } from '@codemirror/state';
 import { ViewPlugin, type EditorView, type ViewUpdate } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
@@ -193,7 +194,9 @@ export class NativeReorderProjection {
         owners.get(this.view) === this &&
         this.generation === generation &&
         this.view.state.field(reorderPreview, false) === publication;
-      const lines = Array.from(this.view.contentDOM.querySelectorAll<HTMLElement>('.cm-line'));
+      const lines = Array.from(
+        this.view.contentDOM.querySelectorAll<HTMLElement>(codeMirrorLineSelector),
+      );
       if (!admissionCurrent() || !lines.length || lines.length > 16) return null;
       const nodes = admitReorderLineLayout(lines);
       if (!admissionCurrent() || !nodes) return null;

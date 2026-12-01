@@ -157,3 +157,18 @@ def test_mesh_batches_delegate_geometry_and_material_export_to_comfy(
         artifact.type == "temp" and artifact.media_kind == "model"
         for artifact in artifacts
     )
+
+
+@pytest.mark.parametrize("saved", [False, True])
+def test_encoded_model_needs_only_the_selected_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, saved: bool
+) -> None:
+    """An unavailable alternate root cannot prevent a preview or a persistent save."""
+    module = ModuleType("folder_paths")
+    name = "get_output_directory" if saved else "get_temp_directory"
+    setattr(module, name, lambda: str(tmp_path))
+    monkeypatch.setitem(sys.modules, "folder_paths", module)
+    _, artifacts = build_model_output_preview(ModelFile(), save_outputs=saved)
+    assert (tmp_path / artifacts[0].filename).read_bytes() == b"synthetic-model"
+    with pytest.raises(AttributeError):
+        build_model_output_preview(ModelFile(), save_outputs=not saved)

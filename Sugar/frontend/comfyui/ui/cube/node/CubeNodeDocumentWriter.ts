@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write finalized portable documents to graph-owned Cube definitions. */
 
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type {
   CubeDefinitionDocument,
   CubeDocumentIdentity,
@@ -34,7 +35,7 @@ export function writeCubeNodeDocumentsForIds(
   for (const instanceId of targets) {
     const node = catalog.get(instanceId);
     if (!node) continue;
-    writeCubeDefinitionDocument(node.subgraph, document, identity);
+    writeCubeDefinitionDocument(nativeNodeSubgraph(node), document, identity);
     catalog.changed(node);
     updated += 1;
   }

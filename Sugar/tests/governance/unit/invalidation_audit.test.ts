@@ -27,11 +27,12 @@ afterEach(() => {
 });
 
 /** Compile a real DOM-typed source fixture with isolated policy ownership. */
-function audit(source: string, approved = false) {
+function audit(source: string, approved = false, landmarks?: string) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'sc-observer-audit-'));
   roots.push(root);
   mkdirSync(path.join(root, 'frontend'));
   const file = path.join(root, 'frontend/feature.ts');
+  if (landmarks) writeFileSync(path.join(root, 'frontend/landmarks.ts'), landmarks);
   writeFileSync(file, source);
   const program = ts.createProgram([file], { target: ts.ScriptTarget.ES2022, strict: true });
   return auditInvalidation(program, root, new Set(approved ? ['frontend/feature.ts'] : []));
@@ -96,4 +97,67 @@ test('rejects wildcard and dynamic surface selectors and permits declared scoped
       declaration + 'const selector=".lg-node"; new HostSurfaceObserver(document.body,selector);',
     ),
   ).toEqual([]);
+});
+
+test('resolves imported landmark values and rejects dynamic or wildcard imports', () => {
+  const consumer =
+    'import { landmark as selector } from "./landmarks.js";' +
+    'class HostSurfaceObserver {constructor(root:Node,selector:string){}};' +
+    'new HostSurfaceObserver(document.body,selector);';
+  expect(audit(consumer, false, 'export const landmark=".actionbar-container";')).toEqual([]);
+  for (const source of [
+    'export const landmark="*";',
+    'export let landmark=".native";',
+    'export const landmark=location.hash;',
+  ]) {
+    expect(audit(consumer, false, source)).toEqual([
+      expect.objectContaining({ rule: 'UI_SURFACE_SCOPE' }),
+    ]);
+  }
+});
+
+test('checks the actual selector in a frozen landmark table and rejects mutable, computed and wildcard surfaces', () => {
+  const consumer =
+    'import { scopes } from "./landmarks.js";class HostSurfaceObserver {constructor(root:Node,selector:string){}};' +
+    'new HostSurfaceObserver(document.body, `${scopes.graph}, .panel`);';
+  expect(
+    audit(
+      consumer,
+      false,
+      'const id="graph-canvas-container"; export const scopes=Object.freeze({graph:`#${id}`} as const);',
+    ),
+  ).toEqual([]);
+  expect(
+    audit(
+      consumer,
+      false,
+      'const graph=".native", menu=".menu"; export const scopes=Object.freeze({menu, graph: (graph + ",") + menu});',
+    ),
+  ).toEqual([]);
+  expect(
+    audit(consumer, false, 'const graph=".native"; export const scopes=Object.freeze({graph});'),
+  ).toEqual([]);
+  expect(
+    audit(
+      consumer,
+      false,
+      'export const scopes=Object.freeze({graph:".native", item(id:string){return `#${id}`;}});',
+    ),
+  ).toEqual([]);
+  for (const source of [
+    'const graph=".native," + "*"; export const scopes=Object.freeze({graph});',
+    'let graph=".native"; export const scopes=Object.freeze({graph});',
+    'const graph=".native" + (location.hash as ".known"); export const scopes=Object.freeze({graph});',
+    'const graph=".native" + 1; export const scopes=Object.freeze({graph});',
+    'export const scopes=Object.freeze({graph:"*"});',
+    'export const scopes=Object.freeze({graph:".native", graph(){return "*";}});',
+    'export const scopes=Object.freeze({graph:".native", get menu(){return "*";}});',
+    'export const scopes={graph:".native"} as const;',
+    'export const scopes=Object.freeze({graph:location.hash as ".native"});',
+    'const fake={freeze: (x:unknown)=>({graph:"*"})}; export const scopes=fake.freeze({graph:".native"});',
+    'export const scopes=Object.freeze({graph:".native", ...JSON.parse(location.hash)});',
+  ])
+    expect(audit(consumer, false, source)).toEqual([
+      expect.objectContaining({ rule: 'UI_SURFACE_SCOPE' }),
+    ]);
 });

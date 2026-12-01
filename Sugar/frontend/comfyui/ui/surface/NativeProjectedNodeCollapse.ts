@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route projected collapse gestures to the exact native node instead of the active graph's ID lookup. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
+import { COMFY_CARD_ACTIONS } from '../core/ComfyNodeCardLandmarks.js';
+import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import type { ComfyNode } from '../types/graph.js';
 import { CardDisclosureMotion } from './motion/CardDisclosureMotion.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -46,7 +50,7 @@ export class NativeProjectedNodeCollapse {
     root: HTMLElement,
     hasContent = cubeFaceRevealableWidgets(this.#node).some(isNativeWidgetPresented),
   ): void {
-    const button = root.querySelector<HTMLButtonElement>('[data-testid="node-collapse-button"]');
+    const button = root.querySelector<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse);
     if (button) {
       if (button.hidden === hasContent) button.hidden = !hasContent;
       if (button.hidden) {
@@ -72,7 +76,7 @@ export class NativeProjectedNodeCollapse {
   /** Invoke the authoritative node transition without consulting ambiguous numeric IDs. */
   readonly #collapse = (event: Event): void => {
     if (!(event.target instanceof Element)) return;
-    const button = event.target.closest<HTMLButtonElement>('[data-testid="node-collapse-button"]');
+    const button = event.target.closest<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse);
     if (
       !button ||
       !this.#target.contains(button) ||
@@ -82,12 +86,12 @@ export class NativeProjectedNodeCollapse {
       return;
     event.stopImmediatePropagation();
     this.#motion.toggle(
-      this.#node.flags?.collapsed === true,
+      comfyNodeCollapsed(this.#node),
       (collapsed) => {
-        if (collapsed !== (this.#node.flags?.collapsed === true)) {
-          this.#node.graph?.beforeChange?.();
+        if (collapsed !== comfyNodeCollapsed(this.#node)) {
+          beginComfyGraphChange(comfyNodeGraph(this.#node));
           this.#node.collapse?.();
-          this.#node.graph?.afterChange?.();
+          finishComfyGraphChange(comfyNodeGraph(this.#node));
         }
         this.#refresh();
       },

@@ -18,6 +18,36 @@
 import { describe, expect, test } from '@jest/globals';
 import { normalizeSubgraphPayload } from '../../../frontend/comfyui/ui/graph/SubgraphSerialization.js';
 
+import { normalizeSubgraphLinks } from '../../../frontend/comfyui/ui/graph/SubgraphConnectionSerialization.js';
+
+test('serialized link tuples read seven iterator values including the parent and skip short tuples', () => {
+  const visited: unknown[] = [];
+  const values = [7, 'source', 2, 'target', 0, 'IMAGE', 41, 'extra'];
+  const tuple = Object.assign(Array<unknown>(5), {
+    *[Symbol.iterator]() {
+      for (const value of values) {
+        visited.push(value);
+        yield value;
+      }
+    },
+  });
+  expect(normalizeSubgraphLinks([tuple])).toEqual([
+    {
+      id: 7,
+      origin_id: 'source',
+      origin_slot: 2,
+      target_id: 'target',
+      target_slot: 0,
+      type: 'IMAGE',
+      parentId: 41,
+    },
+  ]);
+  expect(visited).toEqual(values.slice(0, 7));
+  tuple.length = 4;
+  expect(() => normalizeSubgraphLinks([tuple])).toThrow('index 0 is invalid');
+  expect(visited).toEqual(values.slice(0, 7));
+});
+
 const DEFINITION_ID = '11111111-1111-4111-8111-111111111111';
 const NODE_ID = '953141f7-f9a8-4ab5-8337-861a09c07ea2';
 

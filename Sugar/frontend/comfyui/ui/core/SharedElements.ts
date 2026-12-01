@@ -20,6 +20,8 @@
  * values to the record the native host reads too.
  */
 
+import { comfyStyleProperty } from './ComfyStyleProperties.js';
+
 /** A shared icon, named by what activating it does: a toggle shows where it goes. */
 export type SharedIconName =
   | 'console-open'
@@ -78,7 +80,7 @@ export function captionButtonCss(selector: string): string {
   return `
     ${selector} { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
       width:${String(width)}px; height:${String(height)}px; padding:0; margin:0; border:0; border-radius:0;
-      background:transparent; color:var(--fg-color,#fff); cursor:default; -webkit-app-region:no-drag; }
+      background:transparent; color:var(${comfyStyleProperty.foregroundColor},#fff); cursor:default; -webkit-app-region:no-drag; }
     ${selector}:hover { background:color-mix(in srgb,currentColor ${percent(hover)},transparent); }
     ${selector}:active { background:color-mix(in srgb,currentColor ${percent(pressed)},transparent); }
     ${selector}:focus-visible { outline:2px solid var(--sc-accent-color,currentColor); outline-offset:-2px; }

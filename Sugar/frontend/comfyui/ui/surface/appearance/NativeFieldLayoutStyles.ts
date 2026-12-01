@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep labels and values at opposite field edges across native presentation surfaces. */
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { SPINNER_WIDTH } from './ControlGeometry.js';
 
 /** Reuse native scalar, model and numeric field sizing within one identified surface. */
@@ -24,10 +25,10 @@ export function nativeFieldLayoutCss(scope: string): string {
     }
     ${scope} [data-sc-style-layout] > :first-child { min-width:0; flex:1; }
     ${scope} [data-sc-style-layout]:not([data-sc-choice-inline] *) > :last-child { min-width:0; flex:0 1 156px; max-width:65%; }
-    ${scope} [data-sc-style-row][data-sc-style-widget^="WidgetInputNumber"] [data-sc-style-layout] > :last-child {
+    ${scope} [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child {
       flex-basis:${SPINNER_WIDTH};
     }
-    ${scope} [data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"] [data-sc-style-layout] > :last-child {
+    ${scope} [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"] [data-sc-style-layout] > :last-child {
       flex:0 0 auto;
     }
     ${scope} [data-sc-style-row] [data-sc-style-layout]:not([data-sc-choice-inline] *) > :last-child:has(.sc-model-mount) {

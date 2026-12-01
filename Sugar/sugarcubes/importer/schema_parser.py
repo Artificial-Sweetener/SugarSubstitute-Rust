@@ -20,13 +20,13 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from ..comfy.node_execution_mode import normalize_imported_mode
 from ..cube_model import (
     CubeIdentityError,
     derive_route_from_cube_id,
     validate_cube_route_identity,
 )
 from .coercion import (
-    _coerce_execution_mode,
     _coerce_str,
     _coerce_symbol,
 )
@@ -82,12 +82,8 @@ def _parse_nodes(
             )
 
         extras = {k: v for k, v in data.items() if k not in {"class_type", "inputs"}}
-        mode = _coerce_execution_mode(extras.get("mode"))
-        if "mode" in extras and mode is None:
+        if not normalize_imported_mode(extras):
             warnings.append(f"Node '{symbol}' mode is invalid and was ignored")
-            extras.pop("mode", None)
-        elif mode is not None:
-            extras["mode"] = mode
         node = CubeNode(
             symbol=symbol,
             class_type=class_type,

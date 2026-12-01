@@ -16,30 +16,70 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
+import { optionalComfySocketType } from './ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeInputs, hasComfyNodeOutputs, } from './ComfyNodeSockets.js';
+import { optionalComfySocketLink, preferredComfyOutputLinkIds } from './ComfySocketLinks.js';
+import { canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, setComfyLinkOriginSlot, setComfyLinkTargetSlot, } from './ComfyLinkEndpoints.js';
+import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
+import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
+/** Return the backing value without copying it or invoking graph serialization. */
+export function nativeGraphNodes(graph) {
+    return graph?._nodes;
+}
+/** Check the private node array required by live native graph operations. */
+export function hasNativeGraphNodes(graph) {
+    return Array.isArray(nativeGraphNodes(graph));
+}
+/** Choose the private collection when supplied, including an explicitly empty array. */
+export function preferredGraphNodes(graph) {
+    return nativeGraphNodes(graph) ?? graph?.nodes;
+}
 /**
  * Get graph nodes.
  */
 export function getGraphNodes(graph) {
     if (!isRecord(graph))
         return [];
-    if (Array.isArray(graph._nodes))
-        return graph._nodes;
+    if (hasNativeGraphNodes(graph))
+        return nativeGraphNodes(graph);
     if (Array.isArray(graph.nodes))
         return graph.nodes;
     return [];
 }
-/**
- * Get graph groups.
- */
+/** Bind a required root lookup, resolving the installed method again for every mutation. */
+export function requireGraphNodeReader(graph) {
+    return requireLiveGraphMethod(graph, 'getNodeById');
+}
+/** Read a native node by its supplied identity, then search the live collection in order. */
+export function findComfyGraphNode(graph, id, methodRead) {
+    if (id == null)
+        return null;
+    const captured = graph.getNodeById;
+    if (typeof captured === 'function') {
+        // Boundary traversal checks the descriptor, then invokes the current value, including a replacement.
+        const current = methodRead === 'recheck' ? graph.getNodeById : captured;
+        const found = current.call(graph, id);
+        if (isRecord(found))
+            return found;
+    }
+    return getGraphNodes(graph).find((node) => String(comfyNodeId(node)) === String(id)) ?? null;
+}
+/** Capture the page graph's optional reader, preserving its receiver and opaque lookup result. */
+export function captureGraphNodeReader(graph) {
+    const find = graph?.getNodeById;
+    return typeof find === 'function' ? (id) => Reflect.apply(find, graph, [id]) : null;
+}
+/** Read Comfy's live group array first and otherwise return its public collection as supplied. */
+export function graphGroupCollection(graph) {
+    return Array.isArray(graph?._groups) ? graph._groups : graph?.groups;
+}
+/** Read the native or public group array from an untrusted host value. */
 export function getGraphGroups(graph) {
     if (!isRecord(graph))
         return [];
-    if (Array.isArray(graph._groups))
-        return graph._groups;
-    if (Array.isArray(graph.groups))
-        return graph.groups;
-    return [];
+    const groups = graphGroupCollection(graph);
+    return Array.isArray(groups) ? groups : [];
 }
 function normalizeLinkId(value) {
     if (typeof value === 'number' && Number.isFinite(value)) {
@@ -98,10 +138,10 @@ function buildLinkKey(link) {
     if (id) {
         return `id:${id}`;
     }
-    const origin = normalizeLinkId(link.origin_id ?? link.origin);
-    const originSlot = normalizeLinkId(link.origin_slot);
-    const target = normalizeLinkId(link.target_id ?? link.target);
-    const targetSlot = normalizeLinkId(link.target_slot);
+    const origin = normalizeLinkId(comfyLinkOriginId(link));
+    const originSlot = normalizeLinkId(comfyLinkOriginSlot(link));
+    const target = normalizeLinkId(comfyLinkTargetId(link));
+    const targetSlot = normalizeLinkId(comfyLinkTargetSlot(link));
     if (!origin || !target) {
         return '';
     }
@@ -129,12 +169,12 @@ function collectLinksFromSlots(graph) {
     }
     const inputsByLinkId = new Map();
     for (const node of nodes) {
-        if (node?.id == null || !Array.isArray(node.inputs)) {
+        if (node == null || !hasComfyNodeId(node) || !hasComfyNodeInputs(node)) {
             continue;
         }
-        for (let slotIndex = 0; slotIndex < node.inputs.length; slotIndex += 1) {
-            const input = node.inputs[slotIndex];
-            const key = normalizeLinkId(input?.link);
+        for (let slotIndex = 0; slotIndex < comfyNodeInputs(node).length; slotIndex += 1) {
+            const input = comfyNodeInputs(node)[slotIndex];
+            const key = normalizeLinkId(optionalComfySocketLink(input));
             if (!key) {
                 continue;
             }
@@ -142,24 +182,20 @@ function collectLinksFromSlots(graph) {
                 inputsByLinkId.set(key, []);
             }
             inputsByLinkId.get(key)?.push({
-                target_id: node.id,
-                target_slot: slotIndex,
-                type: input?.type ?? null,
+                targetNodeId: comfyNodeId(node),
+                targetSlot: slotIndex,
+                type: optionalComfySocketType(input) ?? null,
             });
         }
     }
     const linksById = new Map();
     for (const node of nodes) {
-        if (node?.id == null || !Array.isArray(node.outputs)) {
+        if (node == null || !hasComfyNodeId(node) || !hasComfyNodeOutputs(node)) {
             continue;
         }
-        for (let slotIndex = 0; slotIndex < node.outputs.length; slotIndex += 1) {
-            const output = node.outputs[slotIndex];
-            const outputLinks = Array.isArray(output?.links)
-                ? output.links
-                : output?.link != null
-                    ? [output.link]
-                    : [];
+        for (let slotIndex = 0; slotIndex < comfyNodeOutputs(node).length; slotIndex += 1) {
+            const output = comfyNodeOutputs(node)[slotIndex];
+            const outputLinks = preferredComfyOutputLinkIds(output);
             for (const linkId of outputLinks) {
                 const key = normalizeLinkId(linkId);
                 if (!key) {
@@ -167,26 +203,26 @@ function collectLinksFromSlots(graph) {
                 }
                 const existing = linksById.get(key) ?? {
                     id: coerceLinkId(linkId),
-                    origin_id: node.id,
+                    origin_id: comfyNodeId(node),
                     origin_slot: slotIndex,
                     target_id: null,
                     target_slot: null,
-                    type: output?.type ?? null,
+                    type: optionalComfySocketType(output) ?? null,
                 };
-                if (existing.origin_id == null) {
-                    existing.origin_id = node.id;
+                if (canonicalLinkOriginId(existing) == null) {
+                    setCanonicalLinkOriginId(existing, comfyNodeId(node));
                 }
-                if (existing.origin_slot == null) {
-                    existing.origin_slot = slotIndex;
+                if (comfyLinkOriginSlot(existing) == null) {
+                    setComfyLinkOriginSlot(existing, slotIndex);
                 }
-                if (!existing.type && output?.type) {
-                    existing.type = output.type;
+                if (!existing.type && optionalComfySocketType(output)) {
+                    existing.type = optionalComfySocketType(output);
                 }
                 const targets = inputsByLinkId.get(key);
                 if (Array.isArray(targets) && targets.length) {
                     const [target] = targets;
-                    existing.target_id = target?.target_id ?? null;
-                    existing.target_slot = target?.target_slot ?? null;
+                    setCanonicalLinkTargetId(existing, target?.targetNodeId ?? null);
+                    setComfyLinkTargetSlot(existing, target?.targetSlot ?? null);
                     if (!existing.type && target?.type) {
                         existing.type = target.type;
                     }
@@ -204,12 +240,84 @@ function collectLinksFromSlots(graph) {
             id: coerceLinkId(key),
             origin_id: null,
             origin_slot: null,
-            target_id: target?.target_id ?? null,
-            target_slot: target?.target_slot ?? null,
+            target_id: target?.targetNodeId ?? null,
+            target_slot: target?.targetSlot ?? null,
             type: target?.type ?? null,
         });
     }
     return Array.from(linksById.values());
+}
+/** Bind a required lookup for root mutations, following replacement hooks on the same graph. */
+export function requireGraphLinkReader(graph) {
+    const lookup = requireLiveGraphMethod(graph, 'getLink');
+    return (id) => {
+        const value = lookup(id);
+        return isRecord(value) ? value : null;
+    };
+}
+/** Read only the graph method, retaining a native miss for the caller's own fallback. */
+export function readNativeGraphLink(graph, id) {
+    return graph.getLink?.(id);
+}
+/** Visit promoted input links lazily so the first valid internal seed ends discovery. */
+export function* nativePromotedInputLinks(graph, slot) {
+    if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
+        for (const id of slot.linkIds)
+            yield graph.getLink.call(graph, id);
+    }
+}
+/** Proximity uses the native lookup when present and otherwise searches the public table. */
+export function resolvePublicGraphLink(graph, linkId) {
+    if (!graph || linkId == null)
+        return null;
+    if (typeof graph.getLink === 'function')
+        return graph.getLink(linkId) ?? null;
+    const links = graph.links;
+    if (links instanceof Map)
+        return links.get(linkId) ?? null;
+    if (Array.isArray(links)) {
+        return links.find((link) => String(link.id) === String(linkId)) ?? null;
+    }
+    return links?.[String(linkId)] ?? null;
+}
+/** Prefer the public collection when present, including an explicitly empty collection. */
+export function preferredGraphLinks(graph) {
+    return graph.links ?? graph._links;
+}
+/** Read one graph link across Comfy's public and serialized containers. */
+export function resolveBoundaryLink(graph, linkId) {
+    if (typeof graph.getLink === 'function')
+        return graph.getLink(linkId) ?? null;
+    for (const container of [graph._links, graph.links]) {
+        if (container instanceof Map) {
+            const value = container.get(linkId);
+            if (value)
+                return value;
+        }
+        else if (Array.isArray(container)) {
+            const value = container.find((entry) => String(entry.id) === String(linkId));
+            if (value)
+                return value;
+        }
+        else if (isRecord(container)) {
+            const value = container[String(linkId)];
+            if (isRecord(value))
+                return value;
+        }
+    }
+    return null;
+}
+/** Resolve one host graph link using its method first, then its preferred collection and exact identifier. */
+export function resolveGraphLink(graph, id) {
+    const fromMethod = readNativeGraphLink(graph, id);
+    if (fromMethod)
+        return fromMethod;
+    const links = preferredGraphLinks(graph);
+    if (links instanceof Map)
+        return links.get(id) ?? null;
+    if (Array.isArray(links))
+        return links.find((link) => link.id === id) ?? null;
+    return links?.[String(id)] ?? null;
 }
 /**
  * Collect graph links.
@@ -235,8 +343,8 @@ export function buildLinkIndex(graph) {
     const incoming = new Map();
     const links = collectGraphLinks(graph);
     for (const link of links) {
-        const originId = link.origin_id ?? link.origin;
-        const targetId = link.target_id ?? link.target;
+        const originId = comfyLinkOriginId(link);
+        const targetId = comfyLinkTargetId(link);
         if (originId == null || targetId == null) {
             continue;
         }

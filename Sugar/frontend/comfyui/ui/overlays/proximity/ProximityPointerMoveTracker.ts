@@ -15,8 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Refresh proximity geometry only when pointer interaction changes node geometry. */
 
-import { getGraphNodes } from '../../graph/GraphQuery.js';
-import type { ComfyGraph, ComfyNode, GraphId } from '../../types/graph.js';
+import { comfySelectedItems } from '../../graph/ComfyCanvasSelection.js';
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
+import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
+import { coordinateOrZero } from '../../graph/VectorUtils.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { findComfyGraphNode, getGraphNodes } from '../../graph/GraphQuery.js';
+import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 
 interface ProximityPreview {
   isProximityEnabled(): boolean;
@@ -63,7 +69,7 @@ export class ProximityPointerMoveTracker {
   /** Attach one idempotent movement listener to the active graph surface. */
   attach(element: HTMLCanvasElement, surface: GraphSurface): void {
     const eventTarget =
-      element.closest('.graph-canvas-container') ?? element.parentElement ?? element;
+      element.closest(COMFY_GRAPH_CONTAINER.byClass) ?? element.parentElement ?? element;
     if (this.#attached.has(eventTarget)) return;
     this.#snapshot(surface.graph);
     const refresh = (event: Event): void => {
@@ -128,40 +134,24 @@ function resolveMovedNodes(event: Event, surface: GraphSurface): ComfyNode[] {
   if (surface.node_dragged) return [surface.node_dragged];
   const target = event.target;
   if (target instanceof Element) {
-    const nodeRoot = target.closest<HTMLElement>('.lg-node[data-node-id]');
-    const nodeId = nodeRoot?.dataset.nodeId;
-    const node = nodeId ? findNode(surface.graph, nodeId) : null;
+    const nodeRoot = target.closest<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD);
+    const nodeId = nodeRoot ? comfyCardNodeId(nodeRoot) : undefined;
+    const node = nodeId ? findComfyGraphNode(surface.graph, nodeId, 'capture') : null;
     if (node) return [node];
   }
   if (surface.state?.draggingItems !== true) return [];
   const graphNodes = getGraphNodes(surface.graph);
-  const selectedItems = new Set(surface.selectedItems?.values() ?? []);
+  const selectedItems = new Set(comfySelectedItems(surface)?.values() ?? []);
   const selectedNodes = graphNodes.filter((node) => selectedItems.has(node));
   return selectedNodes.length > 0 ? selectedNodes : graphNodes;
-}
-
-/** Find one node without assuming Comfy's concrete graph implementation. */
-function findNode(graph: ComfyGraph, nodeId: GraphId): ComfyNode | null {
-  const getNodeById = graph.getNodeById;
-  if (typeof getNodeById === 'function') {
-    const node: unknown = getNodeById.call(graph, nodeId);
-    if (node && typeof node === 'object') return node as ComfyNode;
-  }
-  return getGraphNodes(graph).find((node) => String(node.id) === String(nodeId)) ?? null;
 }
 
 /** Normalize external vector values into a stable comparison record. */
 function readGeometry(node: ComfyNode): NodeGeometry {
   return {
-    x: finite(node.pos?.[0]),
-    y: finite(node.pos?.[1]),
-    width: finite(node.size?.[0]),
-    height: finite(node.size?.[1]),
+    x: comfyNodeCoordinateOrZero(node, 0),
+    y: comfyNodeCoordinateOrZero(node, 1),
+    width: coordinateOrZero(comfyNodeSize(node)?.[0]),
+    height: coordinateOrZero(comfyNodeSize(node)?.[1]),
   };
-}
-
-/** Keep malformed host coordinates from creating perpetual false changes. */
-function finite(value: unknown): number {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
 }

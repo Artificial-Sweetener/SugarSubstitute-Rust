@@ -16,7 +16,9 @@
 /**
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeContainmentService.js`.
  */
-import { readNodeBounds } from '../graph/Bounds.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { isNodeLayoutVector, readNodeLayoutRect, } from '../graph/Bounds.js';
 import { computeInnerBounds, expandBoundsToIncludeRect, writeCanonicalBounds, } from '../graph/CubeBounds.js';
 import { isCubeMarkerType } from '../graph/CubeMarkers.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
@@ -26,71 +28,6 @@ function clampAxis(value, min, max) {
     const high = Math.max(min, max);
     return Math.min(Math.max(value, low), high);
 }
-function isCollapsedNode(node) {
-    return isRecord(node?.flags) && node.flags.collapsed === true;
-}
-function readLiteGraphNumber(name, fallback) {
-    const liteGraph = typeof LiteGraph !== 'undefined' ? LiteGraph : null;
-    const value = Number(liteGraph?.[name]);
-    return Number.isFinite(value) ? value : fallback;
-}
-function isReadableNumericArray(value, minimumLength) {
-    return ((Array.isArray(value) || ArrayBuffer.isView(value)) &&
-        Number(value.length) >= minimumLength);
-}
-function rectFromNode(node) {
-    const pos = node?.pos;
-    const size = node?.size;
-    const posReadable = isReadableNumericArray(pos, 2);
-    const sizeReadable = isReadableNumericArray(size, 2);
-    if (isCollapsedNode(node)) {
-        if (posReadable) {
-            const x = Number(pos[0]);
-            const yPos = Number(pos[1]);
-            if (Number.isFinite(x) && Number.isFinite(yPos)) {
-                const bounds = readNodeBounds(node);
-                const measuredW = Number(bounds?.[2]);
-                const measuredH = Number(bounds?.[3]);
-                const collapsedW = Number(node?._collapsed_width);
-                const sizeW = Number(size?.[0]);
-                const width = Number.isFinite(measuredW)
-                    ? measuredW
-                    : Number.isFinite(collapsedW)
-                        ? collapsedW
-                        : Number.isFinite(sizeW)
-                            ? sizeW
-                            : readLiteGraphNumber('NODE_COLLAPSED_WIDTH', 80);
-                const height = Number.isFinite(measuredH)
-                    ? measuredH
-                    : readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
-                const anchorY = readLiteGraphNumber('NODE_TITLE_HEIGHT', 30);
-                return {
-                    x,
-                    y: yPos - anchorY,
-                    w: width,
-                    h: height,
-                    anchorX: 0,
-                    anchorY,
-                };
-            }
-        }
-    }
-    if (posReadable && sizeReadable) {
-        const x = Number(pos[0]);
-        const y = Number(pos[1]);
-        const w = Number(size[0]);
-        const h = Number(size[1]);
-        if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h)) {
-            return { x, y, w, h, anchorX: 0, anchorY: 0 };
-        }
-    }
-    const bounds = readNodeBounds(node);
-    if (!bounds) {
-        return null;
-    }
-    const [x, y, w, h] = bounds;
-    return { x, y, w, h, anchorX: 0, anchorY: 0 };
-}
 function rectOutsideBounds(rect, bounds) {
     const rectRight = rect.x + rect.w;
     const rectBottom = rect.y + rect.h;
@@ -99,8 +36,8 @@ function rectOutsideBounds(rect, bounds) {
     return (rect.x < bounds.x || rect.y < bounds.y || rectRight > boundsRight || rectBottom > boundsBottom);
 }
 function updateNodePosition(node, x, y, rect) {
-    const pos = node?.pos;
-    const posWritable = isReadableNumericArray(pos, 2);
+    const pos = node == null ? undefined : comfyNodePosition(node);
+    const posWritable = isNodeLayoutVector(pos, 2);
     if (!posWritable) {
         return false;
     }
@@ -149,7 +86,7 @@ export class CubeContainmentService {
         const indexRef = index || this.buildIndex(graph);
         const instanceGroups = new Map();
         for (const node of movedNodes) {
-            const nodeId = node?.id != null ? String(node.id) : '';
+            const nodeId = liveNodeIdText(node);
             if (!nodeId) {
                 continue;
             }
@@ -179,7 +116,7 @@ export class CubeContainmentService {
             let nextBounds = bounds;
             let didExpand = false;
             for (const node of entry.nodes) {
-                const rect = rectFromNode(node);
+                const rect = readNodeLayoutRect(node);
                 if (!rect) {
                     continue;
                 }

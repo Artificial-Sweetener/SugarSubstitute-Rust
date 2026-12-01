@@ -15,10 +15,59 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Characterize pointer routing through Comfy's native Nodes 1.0 widget path. */
 
+import {
+  comfyCanvasEventPoint,
+  writeComfyCanvasCoordinates,
+} from '../../../frontend/comfyui/ui/graph/ComfyCanvasEvent.js';
 import { jest } from '@jest/globals';
 import { ComfyLiteGraphWidgetInteraction } from '../../../frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js';
 
 describe('ComfyLiteGraphWidgetInteraction', () => {
+  test('preserves coordinate coercion, read order and native event descriptors', () => {
+    const reads: string[] = [];
+    const event = new Event('drop');
+    expect(comfyCanvasEventPoint(event)).toBeNull();
+    Object.defineProperties(event, {
+      canvasX: {
+        configurable: true,
+        get: () => {
+          reads.push('x');
+          return '3';
+        },
+      },
+      canvasY: {
+        configurable: true,
+        get: () => {
+          reads.push('y');
+          return null;
+        },
+      },
+    });
+    expect(comfyCanvasEventPoint(event)).toEqual([3, 0]);
+    expect(reads).toEqual(['x', 'y']);
+    const edited = new Event('pointermove');
+    Object.defineProperty(edited, 'canvasX', {
+      value: -1,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+    writeComfyCanvasCoordinates(edited, Infinity, 0);
+    expect(comfyCanvasEventPoint(edited)).toBeNull();
+    expect(Object.getOwnPropertyDescriptor(edited, 'canvasX')).toEqual({
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: Infinity,
+    });
+    expect(Object.getOwnPropertyDescriptor(edited, 'canvasY')).toEqual({
+      configurable: true,
+      enumerable: false,
+      writable: false,
+      value: 0,
+    });
+  });
+
   test('maps card coordinates and delegates clicks to Comfy processWidgetClick', () => {
     const widget = { name: 'steps', value: 15 };
     const getWidgetOnPos = jest.fn(() => widget);

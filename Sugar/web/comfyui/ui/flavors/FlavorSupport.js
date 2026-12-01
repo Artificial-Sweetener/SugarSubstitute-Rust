@@ -15,7 +15,6 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define shared Flavor contracts and normalization policy. */
 import { filterTrackedSurfaceValues } from '../core/SurfaceValuePolicy.js';
-import { readWidgetValue, writeWidgetValue } from '../graph/Markers.js';
 import { normalizeAuthoredFlavors, normalizeFlavorId } from './FlavorSelection.js';
 import { isRecord } from '../types/common.js';
 /** Normalize unknown group metadata to the Flavor metadata contract. */
@@ -39,38 +38,6 @@ export function savedFlavorId(data) {
 /** Clone JSON-compatible Flavor values before crossing ownership boundaries. */
 export function cloneValue(value) {
     return JSON.parse(JSON.stringify(value));
-}
-/** Read the property fallback for one surface input. */
-export function readNodePropertyValue(node, inputName) {
-    return node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName)
-        ? node.properties[inputName]
-        : null;
-}
-/** Apply one Flavor value through the host's preferred node boundary. */
-export function applyNodeValue(node, inputName, value) {
-    if (writeWidgetValue(node, inputName, value))
-        return true;
-    if (typeof node.setProperty === 'function') {
-        try {
-            node.setProperty(inputName, value);
-            return true;
-        }
-        catch (_error) {
-            // Fall through to direct property ownership.
-        }
-    }
-    if (!node.properties || typeof node.properties !== 'object')
-        node.properties = {};
-    node.properties[inputName] = value;
-    if (typeof node.onPropertyChanged === 'function') {
-        try {
-            node.onPropertyChanged(inputName, value);
-        }
-        catch (_error) {
-            // Host callbacks cannot invalidate the applied property value.
-        }
-    }
-    return true;
 }
 /** Normalize a Cube surface for Flavor projection. */
 export function normalizeSurface(surface) {
@@ -142,4 +109,3 @@ export function findLocalFlavorCollisions(local, authored) {
         return Boolean((id && keys.ids.has(id)) || (name && keys.names.has(name)));
     });
 }
-export { readWidgetValue };

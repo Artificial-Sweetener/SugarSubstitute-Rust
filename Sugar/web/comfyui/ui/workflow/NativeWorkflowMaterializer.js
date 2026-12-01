@@ -14,11 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
+import { setComfyNodeMode, comfyExecutionMode } from '../graph/ComfyNodeExecutionMode.js';
+import { comfySubgraphInputs, comfySubgraphOutputs, comfySubgraphPortName, } from '../graph/ComfySubgraphPorts.js';
+import { writeNativeCubePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
 import { isRecord } from '../types/common.js';
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
 import { planChain } from '../cube/chain/CubeChainPlacement.js';
-import { readNativeCubePosition, writeNativeCubePosition, } from '../cube/graph/NativeCubePositions.js';
+import { readNativeCubePosition } from '../cube/graph/NativeCubePositions.js';
 /** Own atomic placement, bypass projection, Cube connections, and companions. */
 export class NativeWorkflowMaterializer {
     #placement;
@@ -62,7 +67,7 @@ export class NativeWorkflowMaterializer {
                 const positions = planChain([], items.map((item, index) => ({
                     id: plan.instances[index]?.instanceId ?? String(index),
                     existing: false,
-                    size: readNativeCubePosition(item.node.size),
+                    size: readNativeCubePosition(comfyNodeSize(item.node)),
                 })), origin);
                 for (const [index, item] of items.entries()) {
                     const position = positions.get(plan.instances[index]?.instanceId ?? String(index));
@@ -76,7 +81,7 @@ export class NativeWorkflowMaterializer {
                         throw new Error(`Workflow Cube '${instance.alias}' was not placed.`);
                     byId.set(instance.instanceId, { placed, payload: instance.payload });
                     if (instance.bypassed)
-                        placed.node.mode = 4;
+                        setComfyNodeMode(placed.node, comfyExecutionMode.bypass);
                 }
                 refuseUnavailableNodes(byId.values());
                 for (const connection of plan.connections)
@@ -110,7 +115,7 @@ function refuseUnavailableNodes(cubes) {
         const missing = cube.placed.unavailableNodeTypes ?? [];
         if (missing.length === 0)
             continue;
-        const title = String(cube.placed.node.title ?? cube.placed.node.id);
+        const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
         const more = missing.length > SHOWN ? ` and ${missing.length - SHOWN} more` : '';
         const packs = readNodePackRequirements(cube.payload);
         problems.push(`Cube '${title}' uses nodes that are not installed: ` +
@@ -149,8 +154,10 @@ function connectCubes(connection, placed) {
 }
 /** Resolve canonical Sugar identities to the native slot order created from that contract. */
 function canonicalBoundarySlot(cube, direction, name) {
-    const title = String(cube.placed.node.title ?? cube.placed.node.id);
-    const nativeBoundaries = direction === 'input' ? cube.placed.subgraph.inputs : cube.placed.subgraph.outputs;
+    const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
+    const nativeBoundaries = direction === 'input'
+        ? comfySubgraphInputs(cube.placed.subgraph)
+        : comfySubgraphOutputs(cube.placed.subgraph);
     const contract = readCubeBoundaryDefinitions(cube.payload.boundaries);
     if (!contract) {
         if (cube.payload.boundaries !== undefined) {
@@ -171,7 +178,7 @@ function canonicalBoundarySlot(cube, direction, name) {
 }
 /** Resolve a unique canonical boundary name without suffix guessing. */
 function uniqueBoundarySlot(boundaries, name, cubeTitle) {
-    const matches = boundaries.flatMap((boundary, index) => (boundary.name === name ? [index] : []));
+    const matches = boundaries.flatMap((boundary, index) => comfySubgraphPortName(boundary) === name ? [index] : []);
     if (matches.length !== 1) {
         throw new Error(`Cube '${cubeTitle}' does not expose one boundary named '${name}'.`);
     }

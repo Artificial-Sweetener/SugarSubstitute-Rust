@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure native Nodes 2.0 Cube boundary geometry before presentation mutates layout. */
 
+import { COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
 import type { CubePortAnchor } from '../cube/connection/CubePortPresentationController.js';
 
 const SOCKET_EDGE_INSET = 12;
@@ -62,7 +63,7 @@ export function measureCubeBoundary(
 
 /** Measure one rendered connection-dot radius in unscaled CSS coordinates. */
 export function measureSocketRadius(body: HTMLElement, slot: HTMLElement | undefined): number {
-  const dot = slot?.querySelector<HTMLElement>('[data-testid="slot-connection-dot"]');
+  const dot = slot?.querySelector<HTMLElement>(COMFY_SLOT_DOT);
   if (!dot) return DEFAULT_SOCKET_RADIUS;
   const scale = readScale(body);
   const radius = dot.getBoundingClientRect().width / scale / 2;

@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Protocol
 
+from ..serialized_workflow_definitions import workflow_subgraphs
 from ..cube_model import CubeDocument
 from ..cube_model.merge import materialize_nodes
 from ..cube_model.picker_fields import widget_input_names
@@ -241,8 +242,7 @@ def _definition_index(
 ) -> dict[str, dict[str, object]]:
     """Index mutable native subgraph definitions by stable identifier."""
 
-    envelope = workflow.get("definitions")
-    values = envelope.get("subgraphs") if isinstance(envelope, Mapping) else None
+    values = workflow_subgraphs(workflow)
     return {
         str(value["id"]): value
         for value in _records(values)

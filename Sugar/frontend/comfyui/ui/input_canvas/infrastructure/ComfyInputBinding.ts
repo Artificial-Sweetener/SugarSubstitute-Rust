@@ -14,6 +14,25 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native node persistence and widget commits to the shared mask binding use case. */
+import { optionalComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { currentLoaderFiles } from './ComfyLoaderFiles.js';
+import {
+  comfyNodeProperties,
+  replaceComfyNodeProperties,
+} from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
+import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
+import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+
+import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import {
+  comfyWidgetName,
+  comfyNodeWidgets,
+  findComfyNodeWidget,
+} from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import type { ComfyNode } from '../../types/graph.js';
 import { inputLabel, type InputLoader } from '../domain/InputLoader.js';
@@ -36,8 +55,8 @@ import {
 /** Identify source fields authored by a native link instead of a selectable file or canvas. */
 export function isComfyInputSourceLinked(node: ComfyNode, field: string): boolean {
   return Boolean(
-    node.inputs?.some(
-      (input) => input.name === field && input.link !== null && input.link !== undefined,
+    comfyNodeInputs(node)?.some(
+      (input) => comfySocketName(input) === field && hasComfySocketLink(input),
     ),
   );
 }
@@ -60,7 +79,7 @@ export function createComfyInputBinding(
   loader: InputLoader,
   ports: ComfyInputBindingPorts,
 ): InputBindingController {
-  const files = sourceFiles(node, loader.field);
+  const files = currentLoaderFiles(node, loader);
   const initial: InputBinding = {
     version: 2,
     field: loader.field,
@@ -75,7 +94,7 @@ export function createComfyInputBinding(
   const state: InputBinding = { ...initial, selected: initial.entries[0]?.id ?? null };
   /** Persist a binding on the node and mirror its files into the native field. */
   const write = (value: InputBinding): void => {
-    const widget = node.widgets?.find((widget) => widget.name === loader.field);
+    const widget = findComfyNodeWidget(node, () => loader.field);
     const canvas = value.entries.some((entry) => entry.source.kind === 'canvas');
     const files = canvas
       ? []
@@ -84,25 +103,28 @@ export function createComfyInputBinding(
         );
     const normalized = { ...value, files };
     const nativeValue = loader.ordered ? files : (files[0] ?? '');
-    const choices = widget?.options?.values;
+    const choices = optionalComfyWidgetOptions(widget)?.values;
     if (Array.isArray(choices))
       for (const file of files)
         if (ports.verifiedFile(file) && !choices.includes(file)) choices.push(file);
     if (
-      JSON.stringify(readInputBinding(node.properties, loader.kind, loader.field)) ===
+      JSON.stringify(readInputBinding(comfyNodeProperties(node), loader.kind, loader.field)) ===
         JSON.stringify(normalized) &&
       JSON.stringify(widget?.value) === JSON.stringify(nativeValue)
     )
       return;
-    const graph = node.graph;
-    graph?.beforeChange?.();
+    const graph = comfyNodeGraph(node);
+    beginComfyGraphChange(graph);
     try {
-      node.properties = withInputBinding(node.properties, loader.kind, normalized);
+      replaceComfyNodeProperties(
+        node,
+        withInputBinding(comfyNodeProperties(node), loader.kind, normalized),
+      );
       if (widget) {
-        widget.value = nativeValue;
+        assignComfyWidgetValue(widget, nativeValue);
       }
     } finally {
-      graph?.afterChange?.();
+      finishComfyGraphChange(graph);
     }
   };
   /** Whether an entry takes back the file it was queued with: see `withGeneratedSources`. */
@@ -130,22 +152,22 @@ export function createComfyInputBinding(
         }),
       ),
     );
-    const current = readInputBinding(node.properties, loader.kind, loader.field) ?? saved;
+    const current = readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? saved;
     const restored = withGeneratedSources(current, loader.ordered, files, available, restores);
     if (!restored) return current;
     write(restored);
-    return readInputBinding(node.properties, loader.kind, loader.field) ?? restored;
+    return readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? restored;
   };
   return new InputBindingController(
     loader,
     {
-      read: () => readInputBinding(node.properties, loader.kind, loader.field),
+      read: () => readInputBinding(comfyNodeProperties(node), loader.kind, loader.field),
       load: async () => {
         if (isComfyInputSourceLinked(node, loader.field))
           throw new Error('Disconnect the linked source field before selecting a canvas source.');
         const saved =
-          readInputBinding(node.properties, loader.kind, loader.field) ??
-          (loader.kind === 'mask' ? await ports.legacy.read(node.properties) : null);
+          readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ??
+          (loader.kind === 'mask' ? await ports.legacy.read(comfyNodeProperties(node)) : null);
         if (saved && saved.field !== loader.field)
           throw new Error('The saved source loader definition changed.');
         for (const entry of saved?.entries ?? [])
@@ -158,21 +180,20 @@ export function createComfyInputBinding(
         return saved ? await restoreGenerated(saved) : saved;
       },
       write,
-      files: () => sourceFiles(node, loader.field),
+      files: () => currentLoaderFiles(node, loader),
       settings: () =>
         inputLoaderSettings(
           loader,
           Object.fromEntries(
-            (node.widgets ?? []).flatMap((widget) =>
-              widget.name &&
+            (comfyNodeWidgets(node) ?? []).flatMap((widget) =>
+              comfyWidgetName(widget) &&
               isSerializedWidget(widget) &&
-              !node.inputs?.some(
+              !comfyNodeInputs(node)?.some(
                 (input) =>
-                  input.link !== null &&
-                  input.link !== undefined &&
-                  (input.widget?.name ?? input.name) === widget.name,
+                  hasComfySocketLink(input) &&
+                  comfyInputFieldName(input) === comfyWidgetName(widget),
               )
-                ? [[widget.name, widget.value]]
+                ? [[comfyWidgetName(widget), widget.value]]
                 : [],
             ),
           ),
@@ -188,13 +209,4 @@ export function createComfyInputBinding(
     ports.canvases,
     (sources) => ports.refreshPreviews(sources),
   );
-}
-/** Validate dynamic native file values before they enter binding policy. */
-function sourceFiles(node: ComfyNode, field: string): readonly string[] {
-  const value = node.widgets?.find((widget) => widget.name === field)?.value;
-  if (value === undefined || value === null || value === '') return [];
-  if (typeof value === 'string') return [value];
-  if (!Array.isArray(value) || value.some((file: unknown) => typeof file !== 'string'))
-    throw new Error('A source loader must choose a file or an ordered file list.');
-  return value.filter((file): file is string => typeof file === 'string' && Boolean(file));
 }

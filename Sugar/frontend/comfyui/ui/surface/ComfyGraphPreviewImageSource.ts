@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy-owned decoded preview images across renderer modes. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeNodePreviewImages } from '../graph/ComfyNodePreviewMedia.js';
+import { getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 
 interface LocatedImage {
@@ -84,24 +88,17 @@ export class ComfyGraphPreviewImageSource {
       if (!next || visited.has(next.graph)) continue;
       const { graph, executionPath } = next;
       visited.add(graph);
-      const record = isRecord(graph) ? graph : null;
-      const nodes = Array.isArray(record?._nodes)
-        ? record._nodes
-        : Array.isArray(record?.nodes)
-          ? record.nodes
-          : [];
+      const nodes = getGraphNodes(graph);
       for (const value of nodes) {
         if (!isRecord(value)) continue;
-        const nodeId = readNonEmptyString(value.id);
+        const nodeId = readNonEmptyString(comfyNodeId(value));
         const nodePath = nodeId ? [...executionPath, nodeId] : executionPath;
         const locator = nodePath.length > 0 ? nodePath.join(':') : null;
-        if (Array.isArray(value.imgs)) {
-          for (const image of value.imgs) {
-            if (image instanceof imageConstructor) images.push({ image, locator });
-          }
+        for (const image of nativeNodePreviewImages(value)) {
+          if (image instanceof imageConstructor) images.push({ image, locator });
         }
-        if (isRecord(value.subgraph)) {
-          pending.push({ graph: value.subgraph, executionPath: nodePath });
+        if (hasNativeNodeSubgraph(value)) {
+          pending.push({ graph: nativeNodeSubgraph(value), executionPath: nodePath });
         }
       }
     }

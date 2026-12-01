@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a pinned, native-styled Cube metadata card inside Comfy's editor viewport. */
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import { isDraftCubeNode, requireCubeIdentity, } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeAwaitingFirstSave } from '../cube/CubeIdentityPresentation.js';
 import { defaultSupportedModelsForTarget } from '../core/ModelTargets.js';
@@ -225,7 +226,7 @@ export class CubeEditorMetadataHud {
     /** Create one text control whose value remains available after the card rolls up. */
     #createTextInput(name, value) {
         const input = this.#document.createElement('input');
-        input.className = 'p-inputtext p-component';
+        input.className = comfyTextInput.classes;
         input.setAttribute(FOCUS_KEY_ATTRIBUTE, name);
         input.value = value;
         input.addEventListener('input', () => this.#updateValue(name, input.value));
@@ -254,7 +255,7 @@ export class CubeEditorMetadataHud {
         const combo = this.#document.createElement('div');
         combo.className = 'sugarcubes-cube-editor-metadata__target-model-combo';
         const custom = this.#document.createElement('input');
-        custom.className = 'p-inputtext p-component';
+        custom.className = comfyTextInput.classes;
         custom.setAttribute(FOCUS_KEY_ATTRIBUTE, 'customTargetModel');
         custom.placeholder = 'Enter target model';
         const suggestions = this.#actions.modelSuggestions?.() ?? [];
@@ -288,7 +289,7 @@ export class CubeEditorMetadataHud {
     /** Create one description editor using Comfy's existing text-control classes. */
     #createDescriptionInput(value) {
         const input = this.#document.createElement('textarea');
-        input.className = 'p-inputtextarea p-inputtext p-component';
+        input.className = `${comfyControlClass.textarea} ${comfyTextInput.classes}`;
         input.setAttribute(FOCUS_KEY_ATTRIBUTE, 'description');
         input.rows = 3;
         input.value = value;

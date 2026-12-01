@@ -15,7 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
 
-import type { UnknownRecord } from '../types/common.js';
+import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -32,7 +37,10 @@ import {
   ComfyLiteGraphCubeRenderer,
   type LiteGraphCubeDrawHost,
 } from './ComfyLiteGraphCubeRenderer.js';
-import type { NativeLiteGraphTitleButton } from './CubeCanvasChromeRenderer.js';
+import {
+  findNativeEditorButton,
+  type NativeLiteGraphTitleButton,
+} from './CubeCanvasChromeRenderer.js';
 import { ComfyLiteGraphCubeBoundaryHost } from './ComfyLiteGraphCubeBoundaryHost.js';
 import { CubeIconResolver } from '../core/CubeIconResolver.js';
 import type { CubeCanvasImageStores } from './CubeCanvasImageStores.js';
@@ -254,7 +262,7 @@ export class ComfyLiteGraphCubeNodeHost {
         this.#logger.debug(
           'SugarCubes remounted a Nodes 1 Cube face after host hook replacement.',
           {
-            nodeId: node.id,
+            nodeId: comfyNodeId(node),
           },
         );
         this.#abandonLostHooks(node);
@@ -293,13 +301,18 @@ export class ComfyLiteGraphCubeNodeHost {
     };
     const installedForeground: NonNullable<CubeDrawNode['onDrawForeground']> = (context) => {
       if (!this.#enabled || this.#canvas.graph !== this.#rootGraph) {
-        originalHooks.foreground?.call(drawNode, context, this.#canvas, this.#canvas.canvas);
+        originalHooks.foreground?.call(
+          drawNode,
+          context,
+          this.#canvas,
+          comfyDrawingElement(this.#canvas),
+        );
         return;
       }
       const item = this.#renderItem(node);
       this.#replaceItem(item);
       context.save();
-      context.translate(-Number(node.pos[0]), -Number(node.pos[1]));
+      context.translate(-Number(comfyNodePosition(node)[0]), -Number(comfyNodePosition(node)[1]));
       this.#renderer.draw(context, [item]);
       context.restore();
       this.#domWidgets.sync(this.#items);
@@ -324,7 +337,7 @@ export class ComfyLiteGraphCubeNodeHost {
     drawNode.drawSlots = installedDrawSlots;
     drawNode.title_buttons = installedTitleButtons;
     this.#hooks.set(node, hooks);
-    this.#logger.debug('SugarCubes mounted a Nodes 1 Cube face.', { nodeId: node.id });
+    this.#logger.debug('SugarCubes mounted a Nodes 1 Cube face.', { nodeId: comfyNodeId(node) });
   }
 
   /** Restore one node's original generic subgraph presentation hooks. */
@@ -386,7 +399,7 @@ export class ComfyLiteGraphCubeNodeHost {
     });
     if (layout.preview && Math.abs(resizedPreviewWidth - layout.preview.width) >= 0.5) {
       state.preview.width = resizedPreviewWidth;
-      replaceRecord(requireCubeSurface(node), serializeCubeSurfaceState(state));
+      replaceRecordContents(requireCubeSurface(node), serializeCubeSurfaceState(state));
       layout = computeCubeCanvasLayout(
         node,
         state,
@@ -397,7 +410,10 @@ export class ComfyLiteGraphCubeNodeHost {
       );
     }
     if (
-      enforceCubeNodeMinimumSize(node, [Math.max(1, Number(node.size[0])), layout.minimumSize[1]])
+      enforceCubeNodeMinimumSize(node, [
+        Math.max(1, Number(comfyNodeSize(node)[0])),
+        layout.minimumSize[1],
+      ])
     ) {
       layout = computeCubeCanvasLayout(
         node,
@@ -429,7 +445,7 @@ export class ComfyLiteGraphCubeNodeHost {
   /** Apply transient Y values after registering stable canonical anchors. */
   #applyPortPresentation(node: CubeNode, layout: ReturnType<typeof computeCubeCanvasLayout>): void {
     if (!this.#portPresentation) return;
-    const nodeY = Number(node.pos[1]);
+    const nodeY = Number(comfyNodePosition(node)[1]);
     for (const direction of ['input', 'output'] as const) {
       const ports = layout[direction === 'input' ? 'inputs' : 'outputs'];
       this.#portPresentation.register(
@@ -473,7 +489,7 @@ export class ComfyLiteGraphCubeNodeHost {
     const state = parseCubeSurfaceState(surface);
     this.#history.beforeChange?.();
     update(state);
-    replaceRecord(surface, serializeCubeSurfaceState(state));
+    replaceRecordContents(surface, serializeCubeSurfaceState(state));
     this.#nodes.changed(node);
     this.#history.setDirtyCanvas?.(true, true);
     this.#history.afterChange?.();
@@ -485,7 +501,7 @@ export class ComfyLiteGraphCubeNodeHost {
     const surface = requireCubeSurface(node);
     const state = parseCubeSurfaceState(surface);
     state.preview.width = width;
-    replaceRecord(surface, serializeCubeSurfaceState(state));
+    replaceRecordContents(surface, serializeCubeSurfaceState(state));
     this.#nodes.changed(node);
     this.#refresh();
   }
@@ -501,7 +517,7 @@ export class ComfyLiteGraphCubeNodeHost {
 
   /** Request one native canvas repaint. */
   #refresh(): void {
-    this.#canvas.setDirty?.(true, true);
+    redrawComfyCanvas(this.#canvas);
   }
 
   /** Recompute drawn Cube cards when the shared density preference changes. */
@@ -530,12 +546,6 @@ function ownsInstalledHooks(node: CubeDrawNode, hooks: MountedDrawHooks): boolea
   );
 }
 
-/** Replace persisted face state while retaining node-property ownership. */
-function replaceRecord(target: UnknownRecord, source: object): void {
-  for (const key of Object.keys(target)) Reflect.deleteProperty(target, key);
-  Object.assign(target, source);
-}
-
 /** Restore an optional host property without assigning explicit undefined. */
 function restoreOptional<T extends object, K extends keyof T>(
   target: T,
@@ -547,29 +557,4 @@ function restoreOptional<T extends object, K extends keyof T>(
     return;
   }
   target[key] = value;
-}
-
-/** Select Comfy's own SubgraphNode edit control from the preserved native buttons. */
-function findNativeEditorButton(
-  buttons: readonly unknown[] | undefined,
-): NativeLiteGraphTitleButton | null {
-  for (const button of buttons ?? []) {
-    if (!isNativeEditorButton(button) || button.name !== 'enter_subgraph') continue;
-    return button;
-  }
-  return null;
-}
-
-/** Narrow the dynamic LiteGraph button surface required for exact native drawing. */
-function isNativeEditorButton(value: unknown): value is NativeLiteGraphTitleButton {
-  if (!value || typeof value !== 'object') return false;
-  const button = value as Partial<NativeLiteGraphTitleButton>;
-  return (
-    typeof button.getWidth === 'function' &&
-    typeof button.draw === 'function' &&
-    typeof button.height === 'number' &&
-    typeof button.visible === 'boolean' &&
-    typeof button.xOffset === 'number' &&
-    typeof button.yOffset === 'number'
-  );
 }

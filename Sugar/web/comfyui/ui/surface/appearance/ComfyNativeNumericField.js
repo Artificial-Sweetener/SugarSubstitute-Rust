@@ -14,40 +14,40 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy numeric components to their native reactive value owner. */
-import { isRecord } from '../../types/common.js';
-import { findVueComponents } from '../ComfyVueTree.js';
+import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, mountedVuePostWatcher, mountedVueProxy, } from '../ComfyMountedComponent.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { findVueComponents, mountedComponentSubtree, resolveVueComponentElement, vueTreeElement, } from '../ComfyVueTree.js';
 /** Accept only known native numeric widgets and their own input component within this row. */
 export function readNativeNumericField(row, widgetVNode) {
-    const component = isRecord(widgetVNode.component) ? widgetVNode.component : {};
-    const props = isRecord(component.props) ? component.props : {};
-    const widget = isRecord(props.widget) ? props.widget : {};
+    const component = mountedVueComponent(widgetVNode);
+    const props = mountedVueProps(component);
+    const widget = comfyProjectedWidget(props);
     if (typeof widget.name !== 'string')
         return null;
     const numericVNode = [
-        ...findVueComponents(widgetVNode, 'ScrubableNumberInput'),
-        ...findVueComponents(widgetVNode, 'InputNumber'),
+        ...findVueComponents(widgetVNode, comfyVueComponent.scrubableNumberInput),
+        ...findVueComponents(widgetVNode, comfyVueComponent.inputNumber),
     ].find((vnode) => {
-        const instance = isRecord(vnode.component) ? vnode.component : {};
-        const tree = isRecord(instance.subTree) ? instance.subTree : {};
-        return tree.el instanceof HTMLElement && row.contains(tree.el);
+        const element = resolveVueComponentElement(vnode);
+        return element !== null && row.contains(element);
     });
-    const numeric = isRecord(numericVNode?.component) ? numericVNode.component : {};
-    const numericProps = isRecord(numeric.props) ? numeric.props : {};
-    const tree = isRecord(numeric.subTree) ? numeric.subTree : {};
-    const proxy = isRecord(numeric.proxy) ? numeric.proxy : {};
-    const emit = numeric.emit;
-    const watch = proxy.$watch;
-    const spinner = tree.el;
-    if (!(spinner instanceof HTMLElement) ||
-        typeof emit !== 'function' ||
-        typeof watch !== 'function')
+    const numeric = numericVNode == null ? {} : mountedVueComponent(numericVNode);
+    const numericProps = mountedVueProps(numeric);
+    const tree = mountedComponentSubtree(numeric);
+    const proxy = mountedVueProxy(numeric);
+    const writeModel = mountedVueModelWriter(numeric);
+    const subscribe = mountedVuePostWatcher(proxy);
+    const spinner = vueTreeElement(tree);
+    if (!(spinner instanceof HTMLElement) || !writeModel || !subscribe)
         return null;
     const input = spinner.querySelector('input[role="spinbutton"]');
     const layout = row.querySelector('[data-sc-style-layout]');
     const container = layout?.lastElementChild;
     if (!input || !(container instanceof HTMLElement) || !container.contains(spinner))
         return null;
-    const options = isRecord(widget.options) ? widget.options : {};
+    const options = checkedComfyWidgetOptions(widget);
     const precision = finite(options.precision);
     const readValue = () => finite(numericProps.modelValue);
     return {
@@ -67,19 +67,14 @@ export function readNativeNumericField(row, widgetVNode) {
         increment: spinner.querySelector('[data-testid="increment"], .p-inputnumber-increment-button'),
         decrement: spinner.querySelector('[data-testid="decrement"], .p-inputnumber-decrement-button'),
         rangeFill: spinner.querySelector(':scope > .pointer-events-none.absolute.size-full'),
-        hasNativeSlider: findVueComponents(widgetVNode, 'WidgetInputNumberSlider').length > 0,
+        hasNativeSlider: findVueComponents(widgetVNode, comfyVueComponent.widgetNumberSlider).length > 0,
         readValue,
         disabled: () => input.disabled ||
             input.readOnly ||
             numericProps.disabled === true ||
             numericProps.readonly === true,
-        writeValue: (value) => emit.call(numeric, 'update:modelValue', value),
-        subscribe: (listener) => {
-            const stop = watch.call(proxy, () => [readValue(), numericProps.disabled, numericProps.readonly], listener, { flush: 'post' });
-            if (typeof stop !== 'function')
-                throw new TypeError('Comfy numeric value watcher returned an invalid disposer.');
-            return () => stop();
-        },
+        writeValue: (value) => writeModel(value),
+        subscribe: (listener) => subscribe(() => [readValue(), numericProps.disabled, numericProps.readonly], listener, 'Comfy numeric value watcher returned an invalid disposer.'),
     };
 }
 /** Narrow host numeric properties before using them as presentation geometry or values. */

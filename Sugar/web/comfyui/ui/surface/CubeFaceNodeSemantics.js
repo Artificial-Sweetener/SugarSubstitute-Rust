@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
+import { comfyStringSocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 const HARD_HIDDEN_CLASSES = new Set(['SimpleSyrup.ScheduleAndEncodePromptsWithPromptControl']);
 const HOST_OWNED_ACTIVATION_CLASSES = new Set(['VectorscopeCC']);
 const NON_RESOURCE_SIGNALS = new Set([
@@ -32,7 +37,7 @@ const NON_RESOURCE_SIGNALS = new Set([
 ]);
 /** Return whether Substitute treats this infrastructure node as hard-hidden. */
 export function isHardHiddenCubeFaceNode(node) {
-    return HARD_HIDDEN_CLASSES.has(nodeClass(node));
+    return HARD_HIDDEN_CLASSES.has(trimmedComfyClassName(node));
 }
 /** Return whether Substitute suppresses the generic activation switch for a worker. */
 export function cubeFaceNodeAllowsActivationControl(node) {
@@ -42,36 +47,28 @@ export function cubeFaceNodeAllowsActivationControl(node) {
 }
 /** Identify sampler workers consistently for activation and title presentation. */
 export function isCubeFaceSamplerWorker(node) {
-    if (nodeClass(node) === 'KSampler')
+    if (trimmedComfyClassName(node) === 'KSampler')
         return true;
-    const widgetNames = new Set((node.widgets ?? []).map((widget) => widget.name?.trim().toLowerCase() ?? ''));
+    const widgetNames = new Set((comfyNodeWidgets(node) ?? []).map((widget) => comfyWidgetName(widget)?.trim().toLowerCase() ?? ''));
     return widgetNames.has('steps') && widgetNames.has('denoise');
 }
 /** Infer resource/config types that pass through one ordinary graph node. */
 export function inferCubeFaceTransformSignals(node) {
-    if (node.isSubgraphNode?.() === true ||
+    if (optionalNativeSubgraphFlag(node) === true ||
         isHardHiddenCubeFaceNode(node) ||
-        HOST_OWNED_ACTIVATION_CLASSES.has(nodeClass(node))) {
+        HOST_OWNED_ACTIVATION_CLASSES.has(trimmedComfyClassName(node))) {
         return new Set();
     }
     return cubeFaceResourcePassThrough(node);
 }
 /** Classify resource transforms independently from activation presentation and resource providers. */
 export function cubeFaceResourcePassThrough(node) {
-    const inputs = new Set((node.inputs ?? [])
-        .map((slot) => resourceSignal(slotType(slot)))
+    const inputs = new Set((comfyNodeInputs(node) ?? [])
+        .map((slot) => resourceSignal(comfyStringSocketType(slot)))
         .filter((signal) => signal !== null));
-    return new Set((node.outputs ?? [])
-        .map((slot) => resourceSignal(slotType(slot)))
+    return new Set((comfyNodeOutputs(node) ?? [])
+        .map((slot) => resourceSignal(comfyStringSocketType(slot)))
         .filter((signal) => signal !== null && inputs.has(signal)));
-}
-/** Resolve the stable Comfy class identity used by semantic overrides. */
-function nodeClass(node) {
-    return (node.class_type ?? node.type ?? '').trim();
-}
-/** Read one dynamic slot type without admitting non-string host values. */
-function slotType(slot) {
-    return typeof slot.type === 'string' ? slot.type : null;
 }
 /** Normalize one resource/config type and reject ordinary data/widget signals. */
 function resourceSignal(value) {

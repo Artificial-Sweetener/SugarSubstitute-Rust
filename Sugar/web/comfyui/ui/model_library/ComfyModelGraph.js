@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve exact graph-node ownership independently of a node's temporary presentation. */
+import { COMFY_NODE_ID_SELECTOR, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Find exact native graph ownership while refusing ambiguous numeric identities. */
 export function locateModelGraph(app, binding) {
@@ -21,13 +26,14 @@ export function locateModelGraph(app, binding) {
         return null;
     const locator = binding.anchor.closest('[data-cube-node-locator]')?.dataset.cubeNodeLocator ??
         binding.nodeLocator;
-    const nodeId = binding.anchor.closest('[data-node-id]')?.dataset.nodeId;
+    const identified = binding.anchor.closest(COMFY_NODE_ID_SELECTOR);
+    const nodeId = identified ? comfyCardNodeId(identified) : undefined;
     const matches = [];
     for (const scope of graphScopes(app.graph, new Set()))
         for (const node of scope.nodes)
             if (locator
-                ? `${String(scope.graph.id)}:${String(node.id)}` === locator
-                : scope.graph === app.graph && nodeId === String(node.id))
+                ? `${String(scope.graph.id)}:${String(comfyNodeId(node))}` === locator
+                : scope.graph === app.graph && nodeId === String(comfyNodeId(node)))
                 matches.push({ scope, node });
     return matches.length === 1 ? (matches[0] ?? null) : null;
 }
@@ -36,13 +42,12 @@ function graphScopes(value, seen, owner = null) {
     if (!isRecord(value) || seen.has(value) || seen.size > 2048)
         return [];
     seen.add(value);
-    const nodes = Array.isArray(value._nodes) ? value._nodes.filter(isRecord) : [];
+    const nodes = hasNativeGraphNodes(value) ? nativeGraphNodes(value).filter(isRecord) : [];
+    const definitions = nativeSubgraphDefinitions(value);
     return [
         { graph: value, nodes, owner },
-        ...nodes.flatMap((node) => graphScopes(node.subgraph, seen, node)),
-        ...(value._subgraphs instanceof Map
-            ? [...value._subgraphs.values()].flatMap((graph) => graphScopes(graph, seen))
-            : []),
+        ...nodes.flatMap((node) => graphScopes(nativeNodeSubgraph(node), seen, node)),
+        ...(definitions ? [...definitions.values()].flatMap((graph) => graphScopes(graph, seen)) : []),
     ];
 }
 /** Locate the same node object after presentation remounts, rejecting replacement workflows. */

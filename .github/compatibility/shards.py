@@ -1,0 +1,258 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Assemble the evidence from independently installed Playwright shards for one browser and host."""
+
+from __future__ import annotations
+
+import json
+from math import ceil
+import os
+import shutil
+from pathlib import Path
+from typing import Any, Iterator
+
+from contract_cases import case_prefixes, load_contracts, required_contracts
+
+SHARD_COUNT = 3
+
+
+def shard_count(matrix: dict[str, Any]) -> int:
+    """Partition selected cases at the same average runner load as full qualification."""
+    if "pr_contracts" not in matrix:
+        return SHARD_COUNT
+    rules = load_contracts()
+    selected = required_contracts(matrix, rules)
+    counts = {rule["id"]: len(case_prefixes(rule)) for rule in rules}
+    per_shard = ceil(sum(counts.values()) / SHARD_COUNT)
+    return ceil(sum(counts[rule["id"]] for rule in selected) / per_shard)
+
+
+def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    """Include nested renderer, feature and state groups from Playwright."""
+    for suite in suites:
+        yield from suite.get("specs", [])
+        yield from specs(suite.get("suites", []))
+
+
+def read(directory: Path, name: str) -> dict[str, Any]:
+    """Read an object receipt, naming the missing or malformed source in diagnostics."""
+    data = json.loads((directory / name).read_bytes())
+    if not isinstance(data, dict):
+        raise ValueError(f"{name} must contain an object")
+    return data
+
+
+def write(directory: Path, name: str, data: object) -> None:
+    """Record combined evidence under the same paths consumed by the incident reporter."""
+    (directory / name).write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def retain(source: Path, target: Path) -> None:
+    """Expose raw attachments without duplicating large traces on the reporting runner."""
+    if source.is_symlink():
+        raise ValueError(f"Unexpected symbolic link in evidence: {source.name}")
+    if target.exists():
+        raise ValueError(f"Evidence path occurs in multiple shards: {target.name}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(source, target)
+    except OSError:
+        shutil.copyfile(source, target)
+
+
+def merge_coverage(merged: dict[str, Any], incoming: dict[str, Any]) -> None:
+    """Union real execution by scenario while requiring identical ownership and assertions."""
+    if not incoming or (merged and incoming.keys() != merged.keys()):
+        raise ValueError("Source coverage inventory differs between shards")
+    for path, row in incoming.items():
+        if not isinstance(row, dict) or not isinstance(row.get("reached"), list):
+            raise ValueError(f"Invalid coverage for {path}")
+        if path not in merged:
+            merged[path] = row
+        else:
+            previous = merged[path]
+            if {**previous, "reached": []} != {**row, "reached": []}:
+                raise ValueError(f"Source coverage ownership differs for {path}")
+            previous["reached"] = sorted(set(previous["reached"]) | set(row["reached"]))
+
+
+def assemble(
+    raw: Path, evidence: Path, browser: str, lane: dict[str, str], count: int
+) -> list[str]:
+    """Retain completed observations and report acquisition errors for each exact partition."""
+    name = f"{browser}-{lane['name']}"
+    if Path(name).name != name or "/" in name or "\\" in name:
+        raise ValueError("Invalid host artifact name")
+    target = evidence / name
+    target.mkdir(parents=True, exist_ok=False)
+    expected: dict[str, dict[str, Any]] = {}
+    errors: list[str] = []
+    suites: list[dict[str, Any]] = []
+    runner_errors: list[dict[str, Any]] = []
+    scenarios: dict[str, str] = {}
+    identity: dict[str, Any] = {}
+    coverage: dict[str, Any] = {}
+    renderers: dict[str, Any] = {}
+    stages: dict[str, str] = {"drill": "skipped", "inventory": "skipped"}
+    installs: list[str] = []
+    runtimes: list[str] = []
+    with (target / "comfy.log").open("w", encoding="utf-8") as combined:
+        for number in range(1, count + 1):
+            shard = raw / f"{name}-shard-{number}"
+            try:
+                planned = read(raw / "browser-plan", f"{browser}-{number}.json")
+                if not planned or expected.keys() & planned.keys():
+                    raise ValueError("Empty or overlapping browser plan")
+                if any(
+                    not isinstance(row, dict)
+                    or not isinstance(row.get("file"), str)
+                    or type(row.get("line")) is not int
+                    for row in planned.values()
+                ):
+                    raise ValueError("Invalid planned scenario source")
+                expected.update(planned)
+            except (OSError, ValueError) as error:
+                errors.append(f"{shard.name}: planned scenarios unavailable: {error}")
+                planned = {}
+            try:
+                stage = read(shard, "stages.json")
+                installs.append(stage["install"])
+                runtimes.append(stage["runtime"])
+                if number == 1:
+                    stages.update({key: stage[key] for key in ("drill", "inventory")})
+                    for file in (
+                        "touch-points.json",
+                        "host-interfaces.json",
+                        "ownership-review.json",
+                        "local-characterizations.json",
+                    ):
+                        if (shard / file).is_file():
+                            retain(shard / file, target / file)
+                actual = read(shard, "versions.json")
+                if any(actual[key] != lane[key] for key in ("core", "frontend")):
+                    raise ValueError(
+                        "Installed core or frontend differs from the scheduled host"
+                    )
+                receipts = {
+                    "versions.json": actual,
+                    "pack-source.json": read(shard, "pack-source.json"),
+                }
+                if identity and identity != receipts:
+                    raise ValueError(
+                        "Installed host, product or suite differs between shards"
+                    )
+                if not identity:
+                    identity = receipts
+                    for file, receipt in identity.items():
+                        write(target, file, receipt)
+                report = read(shard, "checks.json")
+                if report["config"]["shard"] != {"current": number, "total": count}:
+                    raise ValueError(
+                        "Playwright executed a different shard than scheduled"
+                    )
+                here = []
+                for spec in specs(report["suites"]):
+                    for test in spec["tests"]:
+                        if test["projectName"] != browser:
+                            raise ValueError(f"Unexpected browser for {spec['title']}")
+                        here.append(spec["title"])
+                if (
+                    not here
+                    or len(set(here)) != len(here)
+                    or scenarios.keys() & set(here)
+                ):
+                    raise ValueError("Empty shard or duplicate scenario identity")
+                if planned and set(here) != planned.keys():
+                    errors.append(
+                        f"{shard.name}: executed collection differs from the assigned case list"
+                    )
+                scenarios.update(dict.fromkeys(here, shard.name))
+                suites.extend(report["suites"])
+                runner_errors.extend(report.get("errors", []))
+                if stage["runtime"] != "success" and not any(
+                    result.get("status") in {"failed", "timedOut"}
+                    for spec in specs(report["suites"])
+                    for test in spec["tests"]
+                    for result in test["results"]
+                ):
+                    errors.append(
+                        f"{shard.name}: runner ended {stage['runtime']} without a terminal assertion failure"
+                    )
+                for group in (
+                    "artifacts",
+                    "appearance",
+                    "presentation",
+                    "source-coverage",
+                ):
+                    for path in (shard / group).rglob("*"):
+                        if path.is_file() and path.name != ".last-run.json":
+                            retain(path, target / path.relative_to(shard))
+                combined.write(f"\n--- {shard.name} ---\n")
+                with (shard / "comfy.log").open(
+                    encoding="utf-8-sig", errors="replace"
+                ) as stream:
+                    shutil.copyfileobj(stream, combined)
+                upstream = read(shard, "upstream.json")
+                if (target / "upstream.json").exists():
+                    if upstream != read(target, "upstream.json"):
+                        raise ValueError(
+                            "Upstream source inventory differs between shards"
+                        )
+                else:
+                    write(target, "upstream.json", upstream)
+                merge_coverage(coverage, read(shard, "coverage-index.json"))
+                if (shard / "renderer-module-review.json").is_file():
+                    review = read(shard, "renderer-module-review.json")
+                    if review.keys() & renderers.keys():
+                        raise ValueError("Duplicate renderer discovery capture")
+                    renderers.update(review)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                errors.append(f"{shard.name}: {error}")
+    stages["install"] = "success" if installs == ["success"] * count else "failure"
+    stages["runtime"] = "success" if runtimes == ["success"] * count else "failure"
+    missing = sorted(expected.keys() - scenarios.keys())
+    if missing:
+        suites.append(
+            {
+                "specs": [
+                    {
+                        "title": title,
+                        **expected[title],
+                        "tests": [{"projectName": browser, "results": []}],
+                    }
+                    for title in missing
+                ]
+            }
+        )
+    write(target, "stages.json", stages)
+    write(
+        target,
+        "checks.json",
+        {
+            "suites": suites,
+            "errors": runner_errors + [{"message": error} for error in errors],
+        },
+    )
+    write(
+        target,
+        "shard-index.json",
+        {"scenarios": scenarios, "unobserved": missing, "errors": errors},
+    )
+    if coverage:
+        write(target, "coverage-index.json", coverage)
+    if renderers:
+        write(target, "renderer-module-review.json", renderers)
+    return errors

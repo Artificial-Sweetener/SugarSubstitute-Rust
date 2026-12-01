@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Isolate the current Comfy synchronous node-creation compatibility seam. */
+import { nativeNodeFactory, replaceNativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 import { isRecord } from '../types/common.js';
 import { isComfyCubePickerType } from './ComfyCubeNodeDefProjector.js';
 const INSTALLATION_MARKER = Symbol.for('SugarCubes.ComfyCubePickerCreationAdapter');
@@ -37,7 +38,7 @@ export class ComfyCubePickerCreationAdapter {
         const liteGraph = this.#getLiteGraph();
         if (!liteGraph)
             throw new Error('LiteGraph node creation is unavailable.');
-        const current = liteGraph.createNode;
+        const current = nativeNodeFactory(liteGraph);
         const existingState = readWrapperState(Reflect.get(current, INSTALLATION_MARKER));
         if (existingState) {
             existingState.owner = this.#owner;
@@ -75,7 +76,7 @@ export class ComfyCubePickerCreationAdapter {
         this.#previousCreateNode = current;
         this.#installedWrapper = wrapper;
         this.#installedHost = liteGraph;
-        liteGraph.createNode = wrapper;
+        replaceNativeNodeFactory(liteGraph, wrapper);
     }
     /** Restore the captured host function only when this adapter still owns the seam. */
     dispose() {
@@ -84,9 +85,10 @@ export class ComfyCubePickerCreationAdapter {
             : null;
         if (this.#installedWrapper &&
             this.#previousCreateNode &&
-            this.#installedHost?.createNode === this.#installedWrapper &&
+            this.#installedHost &&
+            nativeNodeFactory(this.#installedHost) === this.#installedWrapper &&
             state?.owner === this.#owner) {
-            this.#installedHost.createNode = this.#previousCreateNode;
+            replaceNativeNodeFactory(this.#installedHost, this.#previousCreateNode);
         }
         this.#installedWrapper = null;
         this.#previousCreateNode = null;

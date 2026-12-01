@@ -17,18 +17,13 @@
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
+import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
 import type { CubeEditorContextResolver } from '../surface/CubeEditorContextResolver.js';
-
-interface WorkflowMenuCanvas {
-  graph?: object;
-  subgraph?: object;
-  selectedItems: Set<unknown>;
-}
 
 /** Own Cube language on the top-level Workflow actions menu. */
 export class ComfyCubeWorkflowActionsMenuAdapter {
   readonly #document: Document;
-  readonly #canvas: WorkflowMenuCanvas;
+  readonly #canvas: ComfyEditorCanvas;
   readonly #contexts: CubeEditorContextResolver;
   readonly #policy: CubeAffordancePolicy;
   #observer: HostSurfaceObserver | null = null;
@@ -38,7 +33,7 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
   /** Bind the stable semantic menu surface and shared Cube policy. */
   constructor(options: {
     document: Document;
-    canvas: WorkflowMenuCanvas;
+    canvas: ComfyEditorCanvas;
     contexts: CubeEditorContextResolver;
     policy: CubeAffordancePolicy;
   }) {
@@ -69,7 +64,7 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
   refresh(): void {
     this.#scheduled = false;
     this.#forgetDetachedText();
-    if (!this.#contexts.resolveEditor(this.#currentGraph())?.isCubeRoot) {
+    if (!this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))?.isCubeRoot) {
       this.#restoreText();
       return;
     }
@@ -139,13 +134,8 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
   #label(actionId: CubeHostActionId): string {
     return this.#policy.decide(
       actionId,
-      this.#contexts.resolveSelection(this.#canvas.selectedItems),
-      this.#contexts.resolveEditor(this.#currentGraph()),
+      this.#contexts.resolveSelection(this.#canvas),
+      this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)),
     ).label;
-  }
-
-  /** Read the graph currently visible in either renderer. */
-  #currentGraph(): object | null {
-    return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
   }
 }

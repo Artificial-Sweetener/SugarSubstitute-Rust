@@ -16,14 +16,14 @@
 """Decode an upload field's actual source image through Comfy without executing its node's processing graph."""
 
 from __future__ import annotations
-from collections.abc import Sequence
-from importlib import import_module
 from io import BytesIO
 from typing import Protocol, cast
 import numpy as np
-import numpy.typing as npt
 from PIL import Image
+from .native_preview_tensor import NativePreviewTensor
 from .comfy_media_path import validate_input_file
+from ...comfy.node_registry import preview_node_classes
+from ...comfy.node_schema import legacy_input_factory
 from .input_preview_settings import InputPreviewSettings
 
 
@@ -34,26 +34,6 @@ class _ImageLoader(Protocol):
         """Decode image colors and native inverse-alpha coverage."""
 
 
-class _Tensor(Protocol):
-    """Read the native source tensors while retaining exact geometry and intermediate precision."""
-
-    @property
-    def shape(self) -> Sequence[int]:
-        """Expose native batch and frame geometry."""
-
-    def detach(self) -> _Tensor:
-        """Retain a read-only source value."""
-
-    def cpu(self) -> _Tensor:
-        """Move decoded samples to the preview worker."""
-
-    def float(self) -> _Tensor:
-        """Normalize native intermediate precision for numpy."""
-
-    def numpy(self) -> npt.NDArray[np.float32]:
-        """Expose normalized source samples."""
-
-
 def native_image_preview(
     file: str, settings: InputPreviewSettings, maximum_size: int
 ) -> bytes:
@@ -61,13 +41,12 @@ def native_image_preview(
     if settings.kind != "image" or not 0 <= maximum_size <= 1024:
         raise ValueError("Invalid image source preview settings.")
     validate_input_file(file)
-    nodes = import_module("nodes")
-    mapping: object = getattr(nodes, "NODE_CLASS_MAPPINGS", None)
+    mapping = preview_node_classes()
     constructor: object = (
-        mapping.get(settings.class_type) if isinstance(mapping, dict) else None
+        mapping.get(settings.class_type) if mapping is not None else None
     )
-    schema_method: object = getattr(constructor, "INPUT_TYPES", None)
-    schema: object = schema_method() if callable(schema_method) else None
+    schema_method = legacy_input_factory(constructor)
+    schema: object = schema_method() if schema_method is not None else None
     definition: object = None
     if isinstance(schema, dict):
         for section in ("required", "optional"):
@@ -85,16 +64,20 @@ def native_image_preview(
         or metadata.get("image_folder") not in (None, "input", "output", "temp")
     ):
         raise ValueError("The selected field is not a registered image upload source.")
-    core: object = mapping.get("LoadImage") if isinstance(mapping, dict) else None
+    core: object = mapping.get("LoadImage") if mapping is not None else None
     loader: object = core() if callable(core) else None
     if not callable(getattr(loader, "load_image", None)):
         raise RuntimeError("Comfy's source image decoder is unavailable.")
     result = cast(_ImageLoader, loader).load_image(file)
     if not isinstance(result, (tuple, list)) or len(result) < 2:
         raise RuntimeError("Comfy returned no decoded source image.")
-    image_tensor = _tensor(result[0])
-    mask_tensor = _tensor(result[1])
-    shape = tuple(image_tensor.shape)
+    image_tensor = NativePreviewTensor(
+        result[0], "Comfy returned an unsupported source image tensor."
+    )
+    mask_tensor = NativePreviewTensor(
+        result[1], "Comfy returned an unsupported source image tensor."
+    )
+    shape = image_tensor.shape
     if (
         len(shape) != 4
         or any(size < 1 for size in shape)
@@ -104,18 +87,18 @@ def native_image_preview(
         raise ValueError("The image source exceeds the supported preview size.")
     if maximum_size == 0 and shape[0] != 1:
         raise ValueError("Input editing requires one decoded source image.")
-    colors = image_tensor.detach().cpu().float().numpy()[0]
+    colors = image_tensor.samples()[0]
     if not np.isfinite(colors).all():
         raise ValueError("The image source contains invalid samples.")
     rgba = np.zeros((shape[1], shape[2], 4), dtype=np.uint8)
     rgba[..., :3] = np.rint(np.clip(colors, 0, 1) * 255).astype(np.uint8)
     rgba[..., 3] = 255
-    mask_shape = tuple(mask_tensor.shape)
+    mask_shape = mask_tensor.shape
     if len(mask_shape) != 3 or any(size < 1 for size in mask_shape):
         raise RuntimeError("Comfy returned invalid source alpha coverage.")
     # Native LoadImage uses a 64x64 empty mask when the source file has no alpha channel.
     if mask_shape[1:] == shape[1:3]:
-        coverage = mask_tensor.detach().cpu().float().numpy()[0]
+        coverage = mask_tensor.samples()[0]
         if not np.isfinite(coverage).all():
             raise ValueError("The image source contains invalid alpha.")
         rgba[..., 3] = np.rint((1 - np.clip(coverage, 0, 1)) * 255).astype(np.uint8)
@@ -125,11 +108,3 @@ def native_image_preview(
     output = BytesIO()
     image.save(output, format="PNG")
     return output.getvalue()
-
-
-def _tensor(value: object) -> _Tensor:
-    """Validate dynamic native values before reading image samples."""
-    tensor_type: object = getattr(import_module("torch"), "Tensor", None)
-    if not isinstance(tensor_type, type) or not isinstance(value, tensor_type):
-        raise RuntimeError("Comfy returned an unsupported source image tensor.")
-    return cast(_Tensor, value)

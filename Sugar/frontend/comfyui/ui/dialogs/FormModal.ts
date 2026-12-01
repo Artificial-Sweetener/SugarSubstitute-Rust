@@ -17,7 +17,8 @@
  * Own multi-field form modal behavior in `frontend/comfyui/ui/dialogs/FormModal.js`.
  */
 
-import { $el } from '/scripts/ui.js';
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
 
@@ -81,10 +82,10 @@ export class FormModal {
     fields = [],
     confirmLabel = 'Save',
     cancelLabel = 'Cancel',
-    confirmClassName = 'p-button-primary',
+    confirmClassName = comfyControlClass.primary,
   }: FormModalOptions = {}): Promise<FormValues | null> {
     this.fieldElements.clear();
-    const form = $el('form.sugarcubes-modal__form');
+    const form = createComfyDialogElement('form.sugarcubes-modal__form');
 
     for (const field of Array.isArray(fields) ? fields : []) {
       const key = typeof field?.key === 'string' ? field.key.trim() : '';
@@ -95,30 +96,33 @@ export class FormModal {
         field?.type === 'checkbox'
           ? 'sugarcubes-modal__field sugarcubes-modal__field--checkbox'
           : 'sugarcubes-modal__field';
-      const wrapper = $el('label', { className: wrapperClass });
-      const errorEl = $el('div.sugarcubes-modal__field-error');
+      const wrapper = createComfyDialogElement('label', { className: wrapperClass });
+      const errorEl = createComfyDialogElement('div.sugarcubes-modal__field-error');
       let input: HTMLInputElement;
       if (field?.type === 'checkbox') {
-        input = $el('input', {
+        input = createComfyDialogElement('input', {
           type: 'checkbox',
           checked: Boolean(field.initialValue),
         }) as HTMLInputElement;
-        const text = $el('span.sugarcubes-modal__checkbox-label', {
+        const text = createComfyDialogElement('span.sugarcubes-modal__checkbox-label', {
           textContent: field.label || key,
         });
         wrapper.append(input, text);
       } else {
-        const labelEl = $el('span.sugarcubes-modal__field-label', {
+        const labelEl = createComfyDialogElement('span.sugarcubes-modal__field-label', {
           textContent: field.label || key,
         });
-        input = $el('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
-          type: field?.type === 'url' ? 'url' : 'text',
-          value: typeof field.initialValue === 'string' ? field.initialValue : '',
-          placeholder: field.placeholder || '',
-        }) as HTMLInputElement;
+        input = createComfyDialogElement(
+          `input${comfyTextInput.selector}.sugarcubes-modal__text-input`,
+          {
+            type: field?.type === 'url' ? 'url' : 'text',
+            value: typeof field.initialValue === 'string' ? field.initialValue : '',
+            placeholder: field.placeholder || '',
+          },
+        ) as HTMLInputElement;
         wrapper.append(labelEl, input);
       }
-      const helperEl = $el('div.sugarcubes-modal__field-help', {
+      const helperEl = createComfyDialogElement('div.sugarcubes-modal__field-help', {
         textContent: field.helperText || '',
       });
       wrapper.append(helperEl, errorEl);

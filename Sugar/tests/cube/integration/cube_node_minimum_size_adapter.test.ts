@@ -31,6 +31,34 @@ describe('enforceCubeNodeMinimumSize', () => {
     expect(node.onResize).toHaveBeenCalledWith([440, 476]);
   });
 
+  test('native minimum resize re-reads each axis and notifies with a fresh unchanged size', () => {
+    const node = cubeNode([80, 120], [320, 200]);
+    const first = new Float32Array([10, 20]);
+    const second = new Float32Array([30, 40]);
+    const calls: string[] = [];
+    node.setSize = function (value) {
+      expect(this).toBe(node);
+      calls.push('set');
+      value[0] = -1;
+      let reads = 0;
+      Object.defineProperty(node, 'size', {
+        get() {
+          calls.push('size');
+          return reads++ === 0 ? first : second;
+        },
+      });
+    };
+    node.onResize = function (value) {
+      expect(this).toBe(node);
+      calls.push('notify');
+      expect(value).toEqual([440, 476]);
+      expect([...first]).toEqual([440, 20]);
+      expect([...second]).toEqual([30, 476]);
+    };
+    expect(enforceCubeNodeMinimumSize(node, [440, 475.2])).toBe(true);
+    expect(calls).toEqual(['set', 'size', 'size', 'notify']);
+  });
+
   test('does not shrink a node that already fits its contents', () => {
     const node = cubeNode([80, 120], [640, 520]);
 

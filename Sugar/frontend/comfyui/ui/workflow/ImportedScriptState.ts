@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
+import {
+  importedComposition,
+  updateGraphComposition,
+} from './infrastructure/ComfyWorkflowComposition.js';
+import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 
 /** One value a script gives to the same field of every Cube. */
@@ -39,7 +44,6 @@ export interface ImportedScriptRelations {
   readonly ownValues: readonly ImportedOwnValue[];
 }
 
-const COMPOSITION_KEY = 'sugarcubes_composition';
 /** Composition entries a script's workflow carries for its writer, which no page owner edits. */
 const CARRIED = ['field_annotations', 'script_state'] as const;
 
@@ -57,17 +61,11 @@ function isValue(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
-/** Read a script's composition, or `null` for a workflow that carries none. */
-function composition(workflow: Record<string, unknown>): Record<string, unknown> | null {
-  const held = isRecord(workflow.extra) ? workflow.extra[COMPOSITION_KEY] : null;
-  return isRecord(held) ? held : null;
-}
-
 /** Read the overrides, own values and fixed seeds one compiled script records. */
 export function readImportedScriptRelations(
   workflow: Record<string, unknown>,
 ): ImportedScriptRelations {
-  const held = composition(workflow);
+  const held = importedComposition(workflow);
   const relations: unknown[] = Array.isArray(held?.value_relations) ? held.value_relations : [];
   const overrides: ImportedOverride[] = [];
   const ownValues: ImportedOwnValue[] = [];
@@ -116,7 +114,7 @@ export function readUnsavedOutputInstances(workflow: Record<string, unknown>): r
 export function markUnsavedOutputs(root: object, instanceIds: readonly string[]): void {
   if (!instanceIds.length) return;
   const wanted = new Set(instanceIds);
-  const held: unknown = Reflect.get(root, '_nodes') ?? Reflect.get(root, 'nodes');
+  const held = preferredGraphNodes<unknown>(root);
   for (const node of Array.isArray(held) ? (held as unknown[]) : []) {
     const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
     const cube =
@@ -132,7 +130,7 @@ export function markUnsavedOutputs(root: object, instanceIds: readonly string[])
  * The page's own records in the same metadata are left as they are.
  */
 export function carryScriptComposition(root: object, workflow: Record<string, unknown>): void {
-  const source = composition(workflow);
+  const source = importedComposition(workflow);
   if (!source) return;
   const carried = Object.fromEntries(
     CARRIED.flatMap((name) =>
@@ -140,11 +138,5 @@ export function carryScriptComposition(root: object, workflow: Record<string, un
     ),
   );
   if (!Object.keys(carried).length) return;
-  const held: unknown = Reflect.get(root, 'extra');
-  const extra = isRecord(held) ? held : {};
-  const existing = isRecord(extra[COMPOSITION_KEY]) ? extra[COMPOSITION_KEY] : {};
-  Reflect.set(root, 'extra', {
-    ...extra,
-    [COMPOSITION_KEY]: { ...existing, schema_version: 1, ...carried },
-  });
+  updateGraphComposition(root, () => carried);
 }

@@ -20,6 +20,7 @@
  * its notes, a loading line, or a plain failure with Retry. Showing again while open replaces
  * the sections in place, so a product whose notes arrive later joins the same dialog.
  */
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
 import { ModalShell, type ModalAdapter } from './ModalShell.js';
 import { renderReleaseNotes } from './ReleaseNotesMarkdown.js';
 import { WHATS_NEW_TEXT } from './WhatsNewText.js';
@@ -91,7 +92,7 @@ export class WhatsNewModal implements WhatsNewView {
         element.append(this.#line(WHATS_NEW_TEXT.failed, 'alert'));
         const retry = document.createElement('button');
         retry.type = 'button';
-        retry.className = 'p-button p-component p-button-secondary sugarcubes-whats-new__retry';
+        retry.className = `${comfyButton.classes} ${comfyControlClass.secondary} sugarcubes-whats-new__retry`;
         retry.textContent = WHATS_NEW_TEXT.retry;
         retry.addEventListener('click', () => actions.retry(section.key));
         element.append(retry);

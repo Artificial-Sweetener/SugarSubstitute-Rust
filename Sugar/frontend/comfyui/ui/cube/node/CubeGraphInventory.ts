@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify root SugarCubes separately from invalid wrappers in native subgraph definitions. */
 
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { isCubeNode, type CubeNode } from './ComfyCubeNodeFactory.js';
 
@@ -63,13 +64,13 @@ export class CubeGraphInventory {
 
   /** Return current root Cubes and recoverable invalid nested wrappers. */
   snapshot(): CubeGraphInventorySnapshot {
-    const rootCubes = (this.#rootGraph._nodes ?? []).filter(isCubeNode);
+    const rootCubes = (nativeGraphNodes(this.#rootGraph) ?? []).filter(isCubeNode);
     const nestedCubes: NestedCubeViolation[] = [];
     for (const [registeredId, value] of this.#rootGraph.subgraphs?.entries() ?? []) {
       if (!isRecord(value)) continue;
       const definitionId = readString(value.id) || registeredId;
       const definitionName = readString(value.name) || definitionId;
-      const nodes = Array.isArray(value._nodes) ? value._nodes : [];
+      const nodes = hasNativeGraphNodes(value) ? nativeGraphNodes(value) : [];
       for (const node of nodes) {
         if (isCubeNode(node)) nestedCubes.push({ definitionId, definitionName, node });
       }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose Comfy-native cube and plus icons for both Cube renderers. */
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { drawComfyPrimeIcon } from './ComfyPrimeIcons.js';
 const STYLE_ID = 'sugarcubes-cube-add-icon-styles';
 /** Build the native Lucide composite used by Nodes 2.0 controls and menus. */
@@ -47,7 +48,7 @@ function ensureCubeAddIconStyles(documentRef) {
     .sugarcubes-cube-add-icon__badge { position: absolute; right: -0.1875rem;
       bottom: -0.1875rem; display: inline-flex; align-items: center; justify-content: center;
       width: 0.75rem; height: 0.75rem; border-radius: 50%;
-      background: var(--comfy-menu-bg, #171b20); }
+      background: var(${comfyStyleProperty.menuBackground}, #171b20); }
     .sugarcubes-cube-add-icon__plus { width: 0.625rem; height: 0.625rem; }
   `;
     documentRef.head.append(style);

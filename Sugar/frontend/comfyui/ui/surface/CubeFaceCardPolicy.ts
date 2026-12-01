@@ -15,7 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
 
-import type { ComfyGraph, ComfyLink, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import { allComfySocketLinkIds } from '../graph/ComfySocketLinks.js';
+import { comfyNodeType } from '../graph/ComfyNodeType.js';
+import { comfyLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { resolveGraphLink } from '../graph/GraphQuery.js';
+import type { ComfyGraph, ComfyNode, ComfyWidget, GraphId } from '../types/graph.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
 import {
   cubeFaceNodeAllowsActivationControl,
@@ -61,7 +68,7 @@ export function resolveCubeFaceCardPresentation(
 
   nodes.forEach((node, index) => {
     if (isHardHiddenCubeFaceNode(node)) return;
-    const id = String(node.id ?? index);
+    const id = String(comfyNodeId(node) ?? index);
     const persisted = state.cards[id];
     const reveal = resolveCubeFaceRevealDecision(node, persisted);
     const showActivationControl =
@@ -77,7 +84,7 @@ export function resolveCubeFaceCardPresentation(
       cubeFaceVisibleWidgets(node).some(isNativeWidgetLocallyRepresented) ||
       (additionalControls.get(node)?.some(isNativeWidgetLocallyRepresented) ?? false) ||
       showActivationControl;
-    const label = node.title?.trim() || node.type?.trim() || `Node ${String(index + 1)}`;
+    const label = node.title?.trim() || comfyNodeType(node)?.trim() || `Node ${String(index + 1)}`;
     if (reveal.revealable) {
       menuEntries.push({ id, label, revealed: reveal.revealed });
     }
@@ -163,36 +170,18 @@ export function orderNodesUpstreamFirst(
 
 /** Return a stable string identifier even when a host node has not received an id yet. */
 function nodeId(node: ComfyNode, index: number): string {
-  return String(node.id ?? index);
+  return String(comfyNodeId(node) ?? index);
 }
 
 /** Return source node identifiers for every resolvable incoming connection on one node. */
 export function linkedOriginNodeIds(node: ComfyNode, graph: ComfyGraph | undefined): GraphId[] {
-  const ownerGraph = graph ?? node.graph;
+  const ownerGraph = graph ?? comfyNodeGraph(node);
   if (!ownerGraph) return [];
-  return (node.inputs ?? []).flatMap((input) =>
-    inputLinkIds(input).flatMap((linkId) => {
+  return (comfyNodeInputs(node) ?? []).flatMap((input) =>
+    allComfySocketLinkIds(input).flatMap((linkId) => {
       const link = resolveGraphLink(ownerGraph, linkId);
-      const originId = link?.origin_id ?? link?.origin;
+      const originId = link == null ? undefined : comfyLinkOriginId(link);
       return originId === null || originId === undefined ? [] : [originId];
     }),
   );
-}
-
-/** Normalize Comfy's singular and plural input-link shapes into one stable sequence. */
-function inputLinkIds(input: { link?: GraphId | null; links?: GraphId[] | null }): GraphId[] {
-  return [
-    ...(input.links ?? []),
-    ...(input.link === null || input.link === undefined ? [] : [input.link]),
-  ];
-}
-
-/** Resolve one host graph link without coupling the ordering policy to a graph implementation. */
-export function resolveGraphLink(graph: ComfyGraph, id: GraphId): ComfyLink | null {
-  const fromMethod = graph.getLink?.(id);
-  if (fromMethod) return fromMethod;
-  const links = graph.links ?? graph._links;
-  if (links instanceof Map) return links.get(id) ?? null;
-  if (Array.isArray(links)) return links.find((link) => link.id === id) ?? null;
-  return links?.[String(id)] ?? null;
 }

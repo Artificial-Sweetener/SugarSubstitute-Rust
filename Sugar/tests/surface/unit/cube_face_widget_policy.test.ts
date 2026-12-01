@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify effective Cube-face widget ownership independently from native rendering. */
 
+import {
+  comfyDomWidgetVisible,
+  comfyNodeWidgetVisibility,
+} from '../../../frontend/comfyui/ui/surface/ComfyWidgetDisclosure.js';
 import { describe, expect, jest, test } from '@jest/globals';
 
 import {
@@ -28,6 +32,7 @@ import {
   isCubeFaceWidgetConsumed,
 } from '../../../frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.js';
 import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
+import { nativeAdvancedInputControl } from '../../../frontend/comfyui/ui/surface/NativeAdvancedInputControl.js';
 import { readNativeWidgetOrigins } from '../../../frontend/comfyui/ui/surface/NativeWidgetOrigins.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -55,6 +60,30 @@ test('retains advanced disclosure as an explicit native capability while collaps
   expect(refreshes).toBe(1);
   control.setShown(false);
   expect(refreshes).toBe(1);
+});
+
+test('only boolean true on a presented native field enables advanced disclosure', () => {
+  const widget: ComfyWidget = { name: 'steps', advanced: 'true', options: { advanced: 1 } };
+  const beforeChange = jest.fn(),
+    afterChange = jest.fn(),
+    refresh = jest.fn();
+  const node: ComfyNode = { widgets: [widget], graph: { beforeChange, afterChange } };
+  expect(nativeAdvancedInputControl(node, refresh)).toBeNull();
+  widget.advanced = false;
+  widget.options = { advanced: true };
+  expect(nativeAdvancedInputControl(node, refresh)).not.toBeNull();
+  widget.advanced = true;
+  widget.options = { advanced: false };
+  const control = nativeAdvancedInputControl(node, refresh);
+  expect(control?.shown()).toBe(false);
+  control?.setShown(true);
+  control?.setShown(true);
+  expect(control?.shown()).toBe(true);
+  control?.setShown(false);
+  expect(node.showAdvanced).toBe(false);
+  expect(beforeChange).toHaveBeenCalledTimes(2);
+  expect(afterChange).toHaveBeenCalledTimes(2);
+  expect(refresh).toHaveBeenCalledTimes(2);
 });
 
 test('preserves promoted field origins only in transient render data, including renamed copies', () => {
@@ -230,4 +259,51 @@ test('restores native widgets when Comfy assigns through an in-place array sette
   expect(node.widgets).toEqual([consumed, editable]);
   withCubeFaceNodePresentation(node, () => expect(node.widgets).toEqual([editable]));
   expect(node.widgets).toEqual([consumed, editable]);
+});
+
+test('a converted socket hides its bound widget while preserving a distinct socket label', () => {
+  const bound = { name: 'strength' };
+  const label = { name: 'port' };
+  const node: ComfyNode = {
+    widgets: [bound, label],
+    inputs: [{ name: 'port', link: 0, widget: { name: ' strength ' } }],
+  };
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([label]);
+  node.inputs = [{ name: 'port', link: 0, widget: { name: '' } }];
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
+  node.inputs = [{ name: 'port', link: 0 }];
+  expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
+});
+
+test('native visibility predicates preserve veto order, receiver identity and capture lifetime', () => {
+  const events: unknown[] = [];
+  const widget: ComfyWidget = {
+    name: 'image',
+    isVisible() {
+      events.push(this === widget);
+      return 0;
+    },
+  };
+  const node: ComfyNode = {
+    get isWidgetVisible() {
+      events.push('node getter');
+      return function (this: unknown, field: unknown) {
+        events.push([this === node, field === widget]);
+        return null;
+      };
+    },
+  };
+  const original = comfyNodeWidgetVisibility(node);
+  expect(comfyDomWidgetVisible(node, widget)).toBe(true);
+  Object.defineProperty(node, 'isWidgetVisible', {
+    get() {
+      throw new Error('unavailable');
+    },
+  });
+  widget.isVisible = () => false;
+  expect(comfyDomWidgetVisible(node, widget)).toBe(false);
+  expect(original(widget)).toBe(true);
+  expect(events).toEqual(['node getter', true, 'node getter', [true, true], [true, true]]);
+  widget.isVisible = 0;
+  expect(() => comfyDomWidgetVisible(node, widget)).toThrow('unavailable');
 });

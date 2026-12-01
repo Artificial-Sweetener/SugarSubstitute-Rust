@@ -15,6 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Cube-owned native output labels concise as their interface changes. */
 
+import { optionalComfySocketName, synchronizeComfySocketName } from '../graph/ComfySocketName.js';
+import { optionalComfySocketType } from '../graph/ComfySocketType.js';
+import {
+  comfySubgraphOutputs,
+  optionalComfySubgraphPortName,
+  optionalComfySubgraphPortType,
+  synchronizeComfySubgraphPortName,
+} from '../graph/ComfySubgraphPorts.js';
+import { comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { deriveCubeOutputSurfaceNames } from './CubeOutputSurfaceNames.js';
 import type { CubeNode } from './node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from './node/CubeNodeCatalog.js';
@@ -69,23 +79,28 @@ export class CubeOutputSurfaceSynchronizer {
 
 /** Apply the authoritative surface names to both native sides of one Cube boundary. */
 export function synchronizeCubeOutputSurfaceNames(node: CubeNode): boolean {
-  const count = Math.max(node.subgraph.outputs.length, node.outputs.length);
+  const count = Math.max(
+    comfySubgraphOutputs(nativeNodeSubgraph(node)).length,
+    comfyNodeOutputs(node).length,
+  );
   if (count === 0) return false;
   const descriptors = Array.from({ length: count }, (_, index) => ({
-    name: node.subgraph.outputs[index]?.name ?? node.outputs[index]?.name,
-    type: node.subgraph.outputs[index]?.type ?? node.outputs[index]?.type,
+    name:
+      optionalComfySubgraphPortName(comfySubgraphOutputs(nativeNodeSubgraph(node))[index]) ??
+      optionalComfySocketName(comfyNodeOutputs(node)[index]),
+    type:
+      optionalComfySubgraphPortType(comfySubgraphOutputs(nativeNodeSubgraph(node))[index]) ??
+      optionalComfySocketType(comfyNodeOutputs(node)[index]),
   }));
   const names = deriveCubeOutputSurfaceNames(descriptors);
   let changed = false;
   for (const [index, name] of names.entries()) {
-    const subgraphOutput = node.subgraph.outputs[index];
-    const nodeOutput = node.outputs[index];
-    if (subgraphOutput && subgraphOutput.name !== name) {
-      subgraphOutput.name = name;
+    const subgraphOutput = comfySubgraphOutputs(nativeNodeSubgraph(node))[index];
+    const nodeOutput = comfyNodeOutputs(node)[index];
+    if (subgraphOutput && synchronizeComfySubgraphPortName(subgraphOutput, name)) {
       changed = true;
     }
-    if (nodeOutput && nodeOutput.name !== name) {
-      nodeOutput.name = name;
+    if (nodeOutput && synchronizeComfySocketName(nodeOutput, name)) {
       changed = true;
     }
   }

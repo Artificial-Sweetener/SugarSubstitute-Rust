@@ -17,6 +17,9 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Markers.js`.
  */
 
+import { hasComfyWidgetCallback, invokeComfyWidgetValueCallback } from './ComfyWidgetChange.js';
+import { assignComfyWidgetValue, comfyWidgetValue } from './ComfyWidgetValue.js';
+import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 
 const WIDGET_NAME_ALIASES: Readonly<Record<string, readonly string[]>> = Object.freeze({
@@ -28,11 +31,13 @@ function resolveWidgetNames(name: string): readonly string[] {
 }
 
 function findWidget(node: ComfyNode | null | undefined, name: string): ComfyWidget | null {
-  if (!node || !Array.isArray(node.widgets)) {
+  if (!node || !hasComfyNodeWidgets(node)) {
     return null;
   }
   const names = resolveWidgetNames(name);
-  return node.widgets.find((entry) => entry && names.includes(entry.name)) || null;
+  return (
+    comfyNodeWidgets(node).find((entry) => entry && names.includes(comfyWidgetName(entry))) || null
+  );
 }
 
 /**
@@ -43,7 +48,7 @@ export function readWidgetValue(node: ComfyNode | null | undefined, name: string
   if (!widget) {
     return '';
   }
-  return widget.value ?? widget.last_value ?? widget.options?.value;
+  return comfyWidgetValue(widget);
 }
 
 /**
@@ -56,10 +61,10 @@ export function writeWidgetValue(
 ): boolean {
   const widget = findWidget(node, name);
   if (!widget) return false;
-  widget.value = value;
-  if (typeof widget.callback === 'function') {
+  assignComfyWidgetValue(widget, value);
+  if (hasComfyWidgetCallback(widget)) {
     try {
-      widget.callback(value);
+      invokeComfyWidgetValueCallback(widget, value);
     } catch (_error) {
       // ignore widget callback failures
     }

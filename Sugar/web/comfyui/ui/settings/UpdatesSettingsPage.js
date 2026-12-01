@@ -1,3 +1,26 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/**
+ * Show where SugarCubes' updates stand and let the user check now or apply a ready update.
+ *
+ * The page reads whichever {@link UpdateSource} the page's slot holds: the host's updater, or
+ * SugarCubes' own when no host updater exists. Words stay plain; the page never names update
+ * mechanics.
+ */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 /** The settings row that hosts the page. */
 export const UPDATES_SETTING_ID = 'SugarCubes.Updates.Status';
 const UNAVAILABLE = 'Updates are unavailable right now.';
@@ -231,7 +254,7 @@ export class UpdatesSettingsPage {
     #button(label, click) {
         const button = this.document.createElement('button');
         button.type = 'button';
-        button.className = 'p-button p-button-secondary';
+        button.className = `${comfyControlClass.button} ${comfyControlClass.secondary}`;
         button.textContent = label;
         button.addEventListener('click', click);
         return button;

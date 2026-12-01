@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore singleton custom widget elements after temporary native card mounts. */
+import { comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 
 /** Remember widget DOM ownership without copying controls or changing their callbacks. */
@@ -23,7 +24,7 @@ export class NativeWidgetElementLease {
   /** Capture graph-rendered singleton elements before Comfy adopts them into masonry. */
   constructor(nodes: readonly ComfyNode[]) {
     for (const node of nodes) {
-      for (const widget of node.widgets ?? []) {
+      for (const widget of comfyNodeWidgets(node) ?? []) {
         const element = widget.element;
         if (element instanceof HTMLElement && element.parentNode) {
           this.#entries.push({ element, parent: element.parentNode, next: element.nextSibling });

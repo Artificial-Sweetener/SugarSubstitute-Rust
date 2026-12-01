@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible appearance setting and native presentation lifetime. */
-import { isRecord } from '../../types/common.js';
+import { comfySettingsRecord } from '../../core/ComfyUiSettings.js';
+import { vueMountById } from '../../core/ComfyVueMount.js';
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
 import { NativeThemeScopes } from './NativeThemeScopes.js';
@@ -31,7 +33,7 @@ import { NATIVE_PRESENTATION_READY_EVENT } from '../NativePresentationReady.js';
 import { NativeCardGraphGeometry } from './NativeCardGraphGeometry.js';
 import { AppearanceState } from './AppearanceState.js';
 import { AccentThemeHost } from './AccentThemeHost.js';
-import { HostColorPalette } from './HostColorPalette.js';
+import { COMFY_PALETTE_CHANGE_EVENT, HostColorPalette } from './HostColorPalette.js';
 import { CubeIconAppearanceHost } from './CubeIconAppearanceHost.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 import { refreshCubeTitleOpticalAlignment } from '../CubeTitleOpticalDomAlignment.js';
@@ -110,16 +112,16 @@ export class AppearanceHost {
         this.#accent.setup();
         this.#tooltips = new PointerTooltipPlacement(this.#options.document);
         this.#orphanedTooltips = new OrphanedTooltipRetirement(this.#options.document);
-        const settings = readSettings(this.#options.app);
+        const settings = comfySettingsRecord(this.#options.app);
         this.#unsubscribe = createComfyRendererModeChangeSource(this.#options.app).subscribe(() => this.#reconcile());
         if (typeof settings.addEventListener === 'function' &&
             typeof settings.removeEventListener === 'function') {
             const removePaletteListener = settings.removeEventListener;
             const refresh = () => queueMicrotask(() => this.#refreshPalette());
-            settings.addEventListener.call(settings, 'Comfy.ColorPalette.change', refresh);
-            this.#unsubscribePalette = () => removePaletteListener.call(settings, 'Comfy.ColorPalette.change', refresh);
+            settings.addEventListener.call(settings, COMFY_PALETTE_CHANGE_EVENT, refresh);
+            this.#unsubscribePalette = () => removePaletteListener.call(settings, COMFY_PALETTE_CHANGE_EVENT, refresh);
         }
-        this.#presence = new HostSurfaceObserver(this.#options.document.body, `.lg-node, ${surfaceSelector}`, (changes) => {
+        this.#presence = new HostSurfaceObserver(this.#options.document.body, `${COMFY_NODE_CARD}, ${surfaceSelector}`, (changes) => {
             if (!this.#active)
                 return;
             for (const { element, kind, relocated } of changes)
@@ -134,7 +136,7 @@ export class AppearanceHost {
         for (const element of [
             this.#options.document.documentElement,
             this.#options.document.body,
-            this.#options.document.getElementById('vue-app'),
+            vueMountById(this.#options.document),
         ]) {
             if (element)
                 this.#palette.observe(element, {
@@ -253,12 +255,12 @@ export class AppearanceHost {
     }
     /** Discover changed subtrees and their nearest card rather than scanning all cards per keystroke. */
     #queue(element) {
-        const root = element.closest('.lg-node, .sugarcubes-native-widget');
+        const root = element.closest(`${COMFY_NODE_CARD}, .sugarcubes-native-widget`);
         if (root)
             this.#dirty.add(root);
-        if (element.matches('.lg-node') || element.matches(surfaceSelector))
+        if (element.matches(COMFY_NODE_CARD) || element.matches(surfaceSelector))
             this.#dirty.add(element);
-        for (const node of element.querySelectorAll(`.lg-node, ${surfaceSelector}`))
+        for (const node of element.querySelectorAll(`${COMFY_NODE_CARD}, ${surfaceSelector}`))
             if (!this.#retainedCard(node))
                 this.#dirty.add(node);
     }
@@ -292,14 +294,14 @@ export class AppearanceHost {
                     this.#surfaces.delete(surface);
             this.#themes.prune();
             const themed = this.#selectedStyle !== 'comfy';
-            if (this.#nativeCards && [...this.#dirty].some((element) => element.matches('.lg-node')))
-                this.#nodes.beginBatch([...this.#dirty].filter((element) => element.matches('.lg-node')));
+            if (this.#nativeCards && [...this.#dirty].some((element) => element.matches(COMFY_NODE_CARD)))
+                this.#nodes.beginBatch([...this.#dirty].filter((element) => element.matches(COMFY_NODE_CARD)));
             for (const element of this.#dirty) {
                 if (!element.isConnected)
                     continue;
                 if (themed)
                     this.#themes.retain(element);
-                if (element.matches('.lg-node, .sugarcubes-native-widget')) {
+                if (element.matches(`${COMFY_NODE_CARD}, .sugarcubes-native-widget`)) {
                     const standalone = element.matches('.sugarcubes-native-widget');
                     if (!standalone && !this.#nativeCards && element.dataset.cubeFacePresentation !== 'true')
                         continue;
@@ -333,7 +335,7 @@ export class AppearanceHost {
         const target = event.target;
         if (!this.#active ||
             !(target instanceof HTMLElement) ||
-            !target.matches(`.lg-node, ${surfaceSelector}`))
+            !target.matches(`${COMFY_NODE_CARD}, ${surfaceSelector}`))
             return;
         if (target.matches('.sugarcubes-native-widget')) {
             this.#dirty.add(target);
@@ -349,10 +351,4 @@ export class AppearanceHost {
     };
     /** Dispose before the host Vue application is released. */
     #onPageHide = () => this.dispose();
-}
-/** Narrow the dynamic settings surface at the host boundary. */
-function readSettings(app) {
-    const application = isRecord(app) ? app : {};
-    const ui = isRecord(application.ui) ? application.ui : {};
-    return isRecord(ui.settings) ? ui.settings : {};
 }

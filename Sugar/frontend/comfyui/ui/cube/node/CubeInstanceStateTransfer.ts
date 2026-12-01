@@ -15,10 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
 
-import { applyInputValueToNode } from '../../import/ImportNodeWriter.js';
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { copyComfyNodeMode } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
+import { writeComfyInputValue } from '../../graph/ComfyNodeProperty.js';
 import { captureNodeWidgetValues } from '../../graph/WorkflowWidgetSnapshotCapture.js';
-import { isRecord } from '../../types/common.js';
-import type { UnknownRecord } from '../../types/common.js';
+import { isRecord, replaceRecordContents } from '../../types/common.js';
 import {
   parseCubeSurfaceState,
   serializeCubeSurfaceState,
@@ -35,16 +41,16 @@ export function transferCubeInstanceState(source: CubeNode, target: CubeNode): v
     const targetNode = targetBySymbol.get(symbol);
     if (!targetNode) continue;
     transferNodeFields(sourceNode, targetNode);
-    if (typeof sourceNode.mode === 'number') targetNode.mode = sourceNode.mode;
+    copyComfyNodeMode(sourceNode, targetNode);
   }
   const surface = transferSurfaceState(source, target, sourceBySymbol, targetBySymbol);
-  replaceRecord(requireCubeSurface(target), serializeCubeSurfaceState(surface));
+  replaceRecordContents(requireCubeSurface(target), serializeCubeSurfaceState(surface));
 }
 
 /** Transfer name-addressed serialized widget values without overwriting target-only defaults. */
 function transferNodeFields(source: NativeGraphNode, target: NativeGraphNode): void {
   for (const [name, value] of Object.entries(captureNodeWidgetValues(source))) {
-    applyInputValueToNode(target, name, value);
+    writeComfyInputValue(target, name, value, 'import input');
   }
 }
 
@@ -58,10 +64,10 @@ function transferSurfaceState(
   const sourceState = parseCubeSurfaceState(requireCubeSurface(source));
   const targetState = parseCubeSurfaceState(requireCubeSurface(target));
   const sourceSymbolById = new Map(
-    [...sourceBySymbol].map(([symbol, node]) => [String(node.id), symbol]),
+    [...sourceBySymbol].map(([symbol, node]) => [String(comfyNodeId(node)), symbol]),
   );
   const targetIdBySymbol = new Map(
-    [...targetBySymbol].map(([symbol, node]) => [symbol, String(node.id)]),
+    [...targetBySymbol].map(([symbol, node]) => [symbol, String(comfyNodeId(node))]),
   );
   const cards = { ...targetState.cards };
   for (const [sourceId, card] of Object.entries(sourceState.cards)) {
@@ -76,7 +82,7 @@ function transferSurfaceState(
   for (const targetId of targetState.nodeOrder) {
     if (!nodeOrder.includes(targetId)) nodeOrder.push(targetId);
   }
-  const outputNames = new Set(target.outputs.map((output) => output.name).filter(Boolean));
+  const outputNames = new Set(comfyNodeOutputs(target).map(comfySocketName).filter(Boolean));
   return {
     ...targetState,
     nodeOrder,
@@ -96,21 +102,15 @@ function transferSurfaceState(
 /** Index internal nodes by their durable Cube symbol. */
 function indexNodesBySymbol(node: CubeNode): Map<string, NativeGraphNode> {
   const indexed = new Map<string, NativeGraphNode>();
-  for (const internal of node.subgraph._nodes) {
-    const symbol = isRecord(internal.properties)
-      ? readString(internal.properties.sugarcubes_symbol)
+  for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
+    const symbol = isRecord(establishedComfyNodeProperties(internal))
+      ? readString(establishedComfyNodeProperties(internal).sugarcubes_symbol)
       : '';
     if (!symbol) continue;
     if (indexed.has(symbol)) throw new Error(`Cube node symbol '${symbol}' is duplicated.`);
     indexed.set(symbol, internal);
   }
   return indexed;
-}
-
-/** Replace one graph-owned record without changing its object identity. */
-function replaceRecord(target: UnknownRecord, source: object): void {
-  for (const key of Object.keys(target)) Reflect.deleteProperty(target, key);
-  Object.assign(target, source);
 }
 
 /** Read a trimmed stable identifier. */

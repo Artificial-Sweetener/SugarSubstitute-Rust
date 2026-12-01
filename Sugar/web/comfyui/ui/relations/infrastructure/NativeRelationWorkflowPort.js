@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
-import { isRecord } from '../../types/common.js';
+import { checkedComfyGraphExtra, comfyGraphExtraField, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
 import { NativeRelationInventory } from './NativeRelationInventory.js';
 import { parseRelationState, RELATION_METADATA_KEY } from './RelationWorkflowMetadata.js';
@@ -45,18 +47,18 @@ export class NativeRelationWorkflowPort {
     /** Parse fresh metadata on each reconciliation so native undo and workflow switching remain authoritative. */
     load() {
         const graph = this.getGraph();
-        return parseRelationState(isRecord(graph?.extra) ? graph.extra[RELATION_METADATA_KEY] : null);
+        return parseRelationState(graph == null ? null : comfyGraphExtraField(graph, RELATION_METADATA_KEY, null));
     }
     /** Save a detached validated snapshot without modifying Cube definitions or flavors. */
     save(state) {
         const graph = this.getGraph();
         if (!graph)
             return;
-        const extra = isRecord(graph.extra) ? graph.extra : {};
+        const extra = checkedComfyGraphExtra(graph, {});
         if (JSON.stringify(extra[RELATION_METADATA_KEY]) === JSON.stringify(state))
             return;
         extra[RELATION_METADATA_KEY] = parseRelationState(state);
-        graph.extra = extra;
+        setComfyGraphExtra(graph, extra);
     }
     /** Join an existing native history transaction without opening a second undo entry. */
     joinTransaction(operation) {
@@ -72,7 +74,7 @@ export class NativeRelationWorkflowPort {
     transaction(operation) {
         const graph = this.getGraph(), outer = this.#transactionDepth === 0;
         if (outer)
-            graph?.beforeChange?.();
+            beginComfyGraphChange(graph);
         this.#transactionDepth++;
         try {
             operation();
@@ -80,7 +82,7 @@ export class NativeRelationWorkflowPort {
         finally {
             try {
                 if (outer)
-                    graph?.afterChange?.();
+                    finishComfyGraphChange(graph);
             }
             finally {
                 this.#transactionDepth--;
@@ -117,7 +119,7 @@ export class NativeRelationWorkflowPort {
             const mounted = [...pending.nodes].filter((node) => current.has(node));
             if (!mounted.length)
                 return;
-            graph.setDirtyCanvas?.(true, true);
+            redrawComfyGraph(graph);
             refreshNativeNodeCards(this.document, { kind: 'nodes', nodes: mounted });
         });
     }

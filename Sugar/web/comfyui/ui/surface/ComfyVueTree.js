@@ -14,16 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's mounted Vue tree through a guarded adapter boundary. */
+import { mountedVueComponent } from './ComfyMountedComponent.js';
+import { comfyVueComponent, matchesComfyVueComponent, matchesComfyVueComponentSet, } from '../core/ComfyVueComponents.js';
+import { mountedVueTree, mountedVueParent, mountedVueApplication, vueMountById, } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 /** Resolve a native node through its own component ancestry instead of walking the application tree. */
 export function findMountedNodeVNode(root) {
-    let candidate = Reflect.get(root, '__vueParentComponent');
+    let candidate = mountedVueParent(root);
     const visited = new Set();
     while (isRecord(candidate) && !visited.has(candidate)) {
         visited.add(candidate);
         const vnode = isRecord(candidate.vnode) ? candidate.vnode : null;
         const type = isRecord(vnode?.type) ? vnode.type : null;
-        if (type?.__name === 'LGraphNode' || type?.name === 'LGraphNode')
+        if (matchesComfyVueComponent(type, comfyVueComponent.graphNode))
             return vnode;
         candidate = candidate.parent;
     }
@@ -51,15 +54,15 @@ export class ComfyNodeVNodeIndex {
             return direct;
         const card = root.closest('.sugarcubes-native-node-card');
         if (card)
-            return indexNodeVNodes(Reflect.get(card, '_vnode')).get(root) ?? null;
-        this.#application ??= indexNodeVNodes(Reflect.get(root.ownerDocument.getElementById('vue-app') ?? {}, '_vnode'));
+            return indexNodeVNodes(mountedVueTree(card)).get(root) ?? null;
+        this.#application ??= indexNodeVNodes(mountedVueTree(vueMountById(root.ownerDocument) ?? {}));
         return this.#application.get(root) ?? null;
     }
 }
 /** Map each mounted node component by its root element without descending into node subtrees. */
 function indexNodeVNodes(value) {
     const nodes = new Map();
-    const desired = new Set(['LGraphNode']);
+    const desired = new Set([comfyVueComponent.graphNode]);
     for (const candidate of mountedVueNodes(value, (vnode) => hasVueComponentName(vnode, desired))) {
         if (!hasVueComponentName(candidate, desired))
             continue;
@@ -69,20 +72,32 @@ function indexNodeVNodes(value) {
     }
     return nodes;
 }
-/** Narrow a mounted component's actual element across native and wrapped Vue VNodes. */
+/** Retain the mounted component's current subtree for callers inspecting several fields. */
+export function mountedComponentSubtree(component) {
+    return isRecord(component?.subTree) ? component.subTree : {};
+}
+/** Read the element currently held by a mounted or direct VNode. */
+export function vueTreeElement(tree) {
+    return tree.el;
+}
+function nativeHtmlElement(tree) {
+    return vueTreeElement(tree) instanceof HTMLElement ? vueTreeElement(tree) : null;
+}
+/** Read only the element rendered by the component's subtree. */
+export function resolveVueComponentElement(vnode) {
+    const component = vnode == null ? null : mountedVueComponent(vnode, null);
+    return nativeHtmlElement(mountedComponentSubtree(component));
+}
+/** Accept a direct VNode element when the mounted subtree has no native element. */
 export function resolveVueElement(vnode) {
-    const component = isRecord(vnode.component) ? vnode.component : {};
-    const tree = isRecord(component.subTree) ? component.subTree : {};
-    return tree.el instanceof HTMLElement
-        ? tree.el
-        : vnode.el instanceof HTMLElement
-            ? vnode.el
-            : null;
+    return resolveVueComponentElement(vnode) ?? nativeHtmlElement(vnode);
 }
 /** Resolve Comfy's mounted Vue application context independently of graph contents. */
 export function findComfyVueAppContext(root) {
     const rootRecord = isRecord(root) ? root : {};
-    const app = isRecord(rootRecord.__vue_app__) ? rootRecord.__vue_app__ : null;
+    const app = isRecord(mountedVueApplication(rootRecord))
+        ? mountedVueApplication(rootRecord)
+        : null;
     return isRecord(app?._context) ? app._context : null;
 }
 /** Visit each mounted VNode once and return the requested component VNode. */
@@ -107,8 +122,7 @@ function hasVueComponentName(candidate, desired) {
     const value = candidate.type;
     if (!isRecord(value))
         return false;
-    return ((typeof value.__name === 'string' && desired.has(value.__name)) ||
-        (typeof value.name === 'string' && desired.has(value.name)));
+    return matchesComfyVueComponentSet(value, desired);
 }
 /** Share one cycle-safe traversal between early lookup and batched type discovery. */
 function* mountedVueNodes(value, isLeaf = () => false) {
@@ -126,7 +140,7 @@ function* mountedVueNodes(value, isLeaf = () => false) {
 }
 /** Add known Vue tree edges without invoking slots or component code. */
 function enqueueVueChildren(vnode, pending) {
-    const component = isRecord(vnode.component) ? vnode.component : null;
+    const component = mountedVueComponent(vnode, null);
     if (component) {
         pending.push(component.subTree, component.vnode);
     }

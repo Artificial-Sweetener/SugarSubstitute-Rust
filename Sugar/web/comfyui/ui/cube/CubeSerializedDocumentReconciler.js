@@ -14,22 +14,22 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile stale auxiliary Cube documents before native graph construction. */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
+import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { isCubeKind } from './CubeKind.js';
 import { isRecord } from '../types/common.js';
 /** Remove stale portable copies while preserving authoritative native definitions. */
 export class CubeSerializedDocumentReconciler {
     /** Discard documents whose identity no longer matches their native definition. */
     prepare(workflow) {
-        if (!isRecord(workflow) || !isRecord(workflow.definitions))
-            return 0;
-        const definitions = workflow.definitions.subgraphs;
+        const definitions = serializedWorkflowSubgraphs(workflow);
         if (!Array.isArray(definitions))
             return 0;
         let reconciled = 0;
         for (const definition of definitions) {
-            if (!isRecord(definition) || !isRecord(definition.extra))
+            if (!isRecord(definition) || !hasComfyGraphExtra(definition))
                 continue;
-            const extra = definition.extra;
+            const extra = comfyGraphExtra(definition);
             if (!isCubeKind(extra.sugarcubes_kind))
                 continue;
             if (!isRecord(extra.sugarcubes_cube) || !isRecord(extra.sugarcubes_document))

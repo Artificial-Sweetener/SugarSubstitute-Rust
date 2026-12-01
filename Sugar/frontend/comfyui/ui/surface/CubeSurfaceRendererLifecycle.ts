@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own lazy Comfy renderer/runtime acquisition and release. */
 
+import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { ComfyVueRuntime } from './ComfyRuntimeModuleLoader.js';
 import { comfyNativeNodeAssets } from './ComfyNativeNodeAssets.js';
 import { ComfyVueNodeCardRenderer } from './ComfyVueNodeCardRenderer.js';
@@ -88,7 +89,7 @@ export class CubeSurfaceRendererLifecycle {
   }
 
   private async load(): Promise<NativeNodeCardRenderer> {
-    const vueRoot = this.options.document.querySelector<HTMLElement>('#vue-app');
+    const vueRoot = queryVueMount(this.options.document);
     if (!vueRoot) throw new Error('Comfy Vue application root is not mounted.');
     const appContext = findComfyVueAppContext(vueRoot);
     if (!appContext) throw new Error('Comfy Vue application context is not mounted.');

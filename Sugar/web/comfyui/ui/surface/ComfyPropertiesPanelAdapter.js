@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Constrain the native Properties setting before host state and persistence commit. */
+import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
 const PANEL_SETTING = 'Comfy.RightSidePanel.IsOpen';
 /** Lease the host's public setting normalizer without changing any panel opening callsite. */
@@ -27,7 +28,7 @@ export class ComfyPropertiesPanelAdapter {
     #savedOpen = null;
     /** Validate the public extension setting surface at the dynamic host boundary. */
     constructor(app, reportError) {
-        const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : {};
+        const manager = comfyExtensionManager(app);
         const setting = isRecord(manager.setting) ? manager.setting : null;
         this.#setting =
             setting && typeof setting.get === 'function' && typeof setting.set === 'function'

@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project Comfy's lazy tab action model into the shared Fluent menu without copying host policy. */
+import { mountedVueComponent, mountedVueProps } from '../ComfyMountedComponent.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { mountedVueTree, vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponent, findVueComponents, resolveVueElement } from '../ComfyVueTree.js';
 /** Serialize short-lived native portal reads so rapid context clicks cannot share capture state. */
@@ -37,16 +40,16 @@ export class ComfyWorkflowTabMenuAdapter {
             throw new Error('Comfy workflow tab was replaced; reopen its menu.');
         if (typeof path !== 'string' || !path)
             throw new Error('Comfy workflow tab identity is unavailable.');
-        const app = this.document.getElementById('vue-app');
-        const root = app ? Reflect.get(app, '_vnode') : null;
-        const workflow = findVueComponents(root, 'WorkflowTab').find((node) => {
-            const component = isRecord(node.component) ? node.component : {};
-            const props = isRecord(component.props) ? component.props : {};
+        const app = vueMountById(this.document);
+        const root = app ? mountedVueTree(app) : null;
+        const workflow = findVueComponents(root, comfyVueComponent.workflowTab).find((node) => {
+            const component = mountedVueComponent(node);
+            const props = mountedVueProps(component);
             const option = isRecord(props.workflowOption) ? props.workflowOption : {};
             return isRecord(option.workflow) && option.workflow.path === path;
         });
-        const menu = findVueComponent(workflow, 'ContextMenuRoot');
-        const component = isRecord(menu?.component) ? menu.component : {};
+        const menu = findVueComponent(workflow, comfyVueComponent.contextMenuRoot);
+        const component = menu == null ? {} : mountedVueComponent(menu);
         const provides = isRecord(component.provides) ? component.provides : {};
         const key = Reflect.ownKeys(provides).find((candidate) => String(candidate) === 'Symbol(ContextMenuRootContext)');
         const context = key === undefined ? null : Reflect.get(provides, key);
@@ -60,9 +63,9 @@ export class ComfyWorkflowTabMenuAdapter {
             // Comfy publishes this computed model only while its retained tab portal is mounted.
             for (let attempt = 0; attempt < 4; attempt++) {
                 await Promise.resolve();
-                const list = findVueComponent(menu, 'WorkflowActionsList');
-                const props = isRecord(list?.props) ? list.props : {};
-                const content = findVueComponent(menu, 'ContextMenuContent');
+                const list = findVueComponent(menu, comfyVueComponent.workflowActionsList);
+                const props = list == null ? {} : mountedVueProps(list);
+                const content = findVueComponent(menu, comfyVueComponent.contextMenuContent);
                 const element = content ? resolveVueElement(content) : null;
                 const nativeSurface = element?.getAttribute('role') === 'menu'
                     ? element

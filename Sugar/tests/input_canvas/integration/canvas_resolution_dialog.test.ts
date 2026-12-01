@@ -136,7 +136,8 @@ test('authority fields are written as one history step through their native call
   );
   writer.write(surface.authority ?? [], 1024, 512);
   expect(node.widgets?.map((widget) => widget.value)).toEqual([1024, 512]);
-  expect(callback).toHaveBeenCalledTimes(1);
+  expect(callback.mock.calls).toEqual([[1024]]);
+  expect(callback.mock.contexts[0]).toBe(node.widgets?.[0]);
   expect(changed).toHaveBeenCalledWith('width', 1024, 512, node.widgets?.[0]);
   expect(graph.beforeChange).toHaveBeenCalledTimes(1);
   expect(graph.afterChange).toHaveBeenCalledTimes(1);

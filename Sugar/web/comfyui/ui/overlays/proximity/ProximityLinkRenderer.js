@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render transient dotted links through Comfy's native link primitive. */
+import { optionalComfySocketType } from '../../graph/ComfySocketType.js';
+import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { optionalComfyNodeInputs, optionalComfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfyCanvasZoom, comfyCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { ComfyGraphGeometry } from './ComfyGraphGeometry.js';
 /** Own dotted-guide styling and live native-slot geometry. */
 export class ProximityLinkRenderer {
@@ -40,8 +44,8 @@ export class ProximityLinkRenderer {
         for (const match of matches) {
             const outputNode = match.outputNode;
             const inputNode = match.inputNode;
-            if ((outputNode && outputNode.graph !== canvas.graph) ||
-                (inputNode && inputNode.graph !== canvas.graph)) {
+            if ((outputNode && comfyNodeGraph(outputNode) !== canvas.graph) ||
+                (inputNode && comfyNodeGraph(inputNode) !== canvas.graph)) {
                 graphMismatchCount += 1;
                 continue;
             }
@@ -59,9 +63,12 @@ export class ProximityLinkRenderer {
             const inputPosition = inputNode
                 ? (this.#positionSource?.resolveGraphPosition(inputNode, 'input', inputSlotIndex, inputFallback) ?? inputFallback)
                 : inputFallback;
-            const outputSlot = outputNode?.outputs?.[outputSlotIndex];
-            const inputSlot = inputNode?.inputs?.[inputSlotIndex];
-            const slotType = match.outputType ?? match.inputType ?? outputSlot?.type ?? inputSlot?.type;
+            const outputSlot = optionalComfyNodeOutputs(outputNode)?.[outputSlotIndex];
+            const inputSlot = optionalComfyNodeInputs(inputNode)?.[inputSlotIndex];
+            const slotType = match.outputType ??
+                match.inputType ??
+                optionalComfySocketType(outputSlot) ??
+                optionalComfySocketType(inputSlot);
             const color = resolveLinkColor(canvas, liteGraph, slotType, this.#logger);
             if (this.#drawNativeLink({
                 context,
@@ -92,7 +99,7 @@ export class ProximityLinkRenderer {
             return false;
         const liteGraph = this.#getLiteGraph();
         const connectionWidth = Math.max(1, Number(options.canvas.connections_width) || 3);
-        const scale = Number(options.canvas.ds?.scale) || 1;
+        const scale = comfyCanvasZoom(comfyCanvasTransform(options.canvas));
         const dashPattern = computeDashPattern(connectionWidth, scale);
         const length = Math.hypot(options.end[0] - options.start[0], options.end[1] - options.start[1]);
         const dashCycle = dashPattern[0] + dashPattern[1];

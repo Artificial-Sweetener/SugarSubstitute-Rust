@@ -20,6 +20,7 @@
  * and button geometry. Every colour and corner comes from the active style's settings look
  * (`SettingsLooks`), so each visual style presents the same organization in its own skin.
  */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { fieldOwnUnderlineCss } from '../../surface/appearance/FieldSurfaceStyles.js';
 import { segmentedSliderCss } from '../../core/SegmentedSlider.js';
 import { settingsLookCss } from './SettingsLooks.js';
@@ -92,8 +93,8 @@ export const settingsWorkspaceCss = `
   /* Browser: one SugarCubes page inside ComfyUI's dialog, its pages as segmented tabs. */
   .sc-sw[data-mode="page"] { width:100%; }
   .sc-sw[data-mode="page"] .sc-sw-page-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 20px; }
-  .sc-sw-tabs-strip { display:inline-flex; padding:4px; border:1px solid var(--interface-stroke,#454545); border-radius:8px;
-    background:var(--sugarcubes-card-surface,var(--comfy-menu-bg,#202020)); max-width:100%; }
+  .sc-sw-tabs-strip { display:inline-flex; padding:4px; border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:8px;
+    background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); max-width:100%; }
   ${segmentedSliderCss('.sc-segmented-slider', '.sc-segmented-slider-indicator')}
   .sc-sw[data-mode="page"] .sc-sw-search { width:min(280px,100%); margin-left:auto; }
 

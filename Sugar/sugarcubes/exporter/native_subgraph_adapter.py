@@ -21,6 +21,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, MutableMapping, Sequence
 
+from ..serialized_workflow_definitions import workflow_subgraphs
 from .graph import MARKER_CLASS_TYPES
 from .native_boundary_contract import validate_native_boundary_contract
 from .native_execution_nodes import remove_nested_execution_nodes
@@ -434,10 +435,7 @@ def _mutable_list(payload: MutableMapping[str, Any], key: str) -> list[Any]:
 def _subgraph_index(workflow: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     """Index serialized native subgraph definitions by UUID."""
 
-    definitions = workflow.get("definitions")
-    if not isinstance(definitions, Mapping):
-        return {}
-    subgraphs = definitions.get("subgraphs")
+    subgraphs = workflow_subgraphs(workflow)
     if not isinstance(subgraphs, Sequence) or isinstance(subgraphs, (str, bytes)):
         return {}
     return {

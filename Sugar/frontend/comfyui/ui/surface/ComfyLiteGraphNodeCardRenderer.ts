@@ -15,6 +15,19 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 
+import { comfyNodeInputs, hasComfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import type { ComfyPanZoom, ComfyTransformHost } from '../types/graph.js';
+import { comfyCanvasTransform, applyComfyRendererScale } from '../core/ComfyCanvasTransform.js';
+import {
+  applyComfyPresentationSize,
+  comfyNodeSize,
+  restoreComfyPresentationSize,
+} from '../graph/ComfyNodeSize.js';
+import { comfyNodeTypeText } from '../graph/ComfyNodeType.js';
+import {
+  hasNativeSubgraphProperty,
+  optionalNativeSubgraphFlag,
+} from '../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeCardMount, NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
 import type {
@@ -26,10 +39,7 @@ import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.j
 import type { CubeNodeColorTheme } from './CubeNodeColorTheme.js';
 import { withNativeNodeMediaPresentation } from './NativeNodeMediaPresentation.js';
 
-interface LiteGraphNodeRenderer {
-  ds?: {
-    scale?: number;
-  };
+interface LiteGraphNodeRenderer extends ComfyTransformHost<Pick<ComfyPanZoom, 'scale'>> {
   drawNode(node: ComfyNode, context: CanvasRenderingContext2D): void;
 }
 
@@ -96,7 +106,7 @@ export class ComfyLiteGraphNodeCardRenderer implements NativeNodeCardRenderer {
 
     const draw = (): void => {
       if (disposed) return;
-      const width = Math.max(1, Number(node.size?.[0]) || 200);
+      const width = Math.max(1, Number(comfyNodeSize(node)?.[0]) || 200);
       const height = withNativeNodeMediaPresentation(target, node, () =>
         measureCubeFaceNodeBodyHeight(node),
       );
@@ -167,17 +177,15 @@ export function drawNativeLiteGraphCubeCard(
   const drawCollapsedSlots = presentationNode.drawCollapsedSlots;
   const titleBox = maskSubgraphTitleBox(presentationNode);
   const titleButtons = presentationNode.title_buttons;
-  const originalSize = applyPresentationSize(
+  const originalSize = applyComfyPresentationSize(
     presentationNode,
     options.presentationWidth,
     options.presentationHeight,
   );
   const colors = applyPresentationTheme(presentationNode, options.theme);
-  const activeGraphScale = canvasRenderer.ds?.scale;
+  const activeGraphScale = comfyCanvasTransform(canvasRenderer)?.scale;
   try {
-    if (canvasRenderer.ds && options.normalizeRendererScale === true) {
-      canvasRenderer.ds.scale = 1;
-    }
+    applyComfyRendererScale(canvasRenderer, options, 1);
     presentationNode.drawSlots = () => {};
     presentationNode.drawCollapsedSlots = () => {};
     presentationNode.title_buttons = [];
@@ -188,13 +196,7 @@ export function drawNativeLiteGraphCubeCard(
       canvasRenderer.drawNode(node, context);
     });
   } finally {
-    if (
-      canvasRenderer.ds &&
-      activeGraphScale !== undefined &&
-      options.normalizeRendererScale === true
-    ) {
-      canvasRenderer.ds.scale = activeGraphScale;
-    }
+    applyComfyRendererScale(canvasRenderer, options, activeGraphScale);
     presentationNode.drawSlots = drawSlots;
     presentationNode.drawCollapsedSlots = drawCollapsedSlots;
     restoreSubgraphTitleBox(presentationNode, titleBox);
@@ -291,8 +293,8 @@ function readTitleBoxHeight(options: unknown): number {
 
 /** Identify Comfy subgraph nodes across host versions before suppressing their workflow glyph. */
 function hasSubgraphTitleBox(node: LegacyPresentationNode): boolean {
-  if (node.isSubgraphNode?.()) return true;
-  if ('subgraph' in node) return true;
+  if (optionalNativeSubgraphFlag(node)) return true;
+  if (hasNativeSubgraphProperty(node)) return true;
   if (
     node.title_buttons?.some(
       (button) =>
@@ -304,7 +306,7 @@ function hasSubgraphTitleBox(node: LegacyPresentationNode): boolean {
   ) {
     return true;
   }
-  return typeof node.type === 'string' && SUBGRAPH_TYPE_ID.test(node.type);
+  return SUBGRAPH_TYPE_ID.test(comfyNodeTypeText(node));
 }
 
 /** Restore the exact title-box method ownership after one projected card draw. */
@@ -350,34 +352,13 @@ function restorePresentationTheme(
   }
 }
 
-/** Apply one temporary body size so Comfy lays out the exact face card. */
-function applyPresentationSize(
-  node: LegacyPresentationNode,
-  presentationWidth: number | undefined,
-  presentationHeight: number | undefined,
-): [number, number] | null {
-  const width = Number(presentationWidth);
-  const height = Number(presentationHeight);
-  if (!node.size) return null;
-  const hasWidth = Number.isFinite(width) && width > 0;
-  const hasHeight = Number.isFinite(height) && height > 0;
-  if (!hasWidth && !hasHeight) return null;
-  const originalSize: [number, number] = [Number(node.size[0]), Number(node.size[1])];
-  if (hasWidth) node.size[0] = width;
-  if (hasHeight) node.size[1] = height;
-  return originalSize;
-}
-
 /** Restore internal graph geometry after the face-only native draw. */
 function restorePresentationSize(
   node: LegacyPresentationNode,
   originalSize: [number, number] | null,
   context: CanvasRenderingContext2D,
 ): void {
-  if (originalSize !== null && node.size) {
-    node.size[0] = originalSize[0];
-    node.size[1] = originalSize[1];
-  }
+  restoreComfyPresentationSize(node, originalSize);
   arrangePresentationNode(node);
   node.updateArea?.(context);
 }
@@ -387,8 +368,8 @@ function arrangePresentationNode(node: LegacyPresentationNode): void {
   const concreteInputs = node._concreteInputs;
   if (
     Array.isArray(concreteInputs) &&
-    Array.isArray(node.inputs) &&
-    concreteInputs.length < node.inputs.length
+    hasComfyNodeInputs(node) &&
+    concreteInputs.length < comfyNodeInputs(node).length
   ) {
     return;
   }

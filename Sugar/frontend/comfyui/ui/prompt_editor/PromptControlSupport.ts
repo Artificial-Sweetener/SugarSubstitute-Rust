@@ -14,7 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
-import { buildLinkIndex } from '../graph/GraphQuery.js';
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
+import { comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
+import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { buildLinkIndex, preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode } from '../types/graph.js';
 import type {
   LoraCatalogItem,
@@ -44,26 +50,27 @@ export function feedsPromptControl(node: ComfyNode): boolean {
  * nodes between it and the encoder are not sources of models and are left out.
  */
 export function promptUpstreamValues(node: ComfyNode): readonly string[] {
-  const graph = node.graph;
+  const graph = comfyNodeGraph(node);
   const encoders = promptControlEncoders(node);
   if (!graph || !encoders.length) return [];
   const nodes = graphNodes(node);
   const { incoming } = buildLinkIndex(graph);
   const between = textPath(node);
-  const pending = encoders.map((encoder) => String(encoder.id));
+  const pending = encoders.map((encoder) => String(comfyNodeId(encoder)));
   const visited = new Set(pending);
   const values: string[] = [];
   for (let current = pending.pop(); current !== undefined; current = pending.pop())
     for (const link of incoming.get(current) ?? []) {
-      const originId = link.origin_id ?? link.origin;
+      const originId = comfyLinkOriginId(link);
       if (originId == null) continue;
       const key = String(originId);
       if (visited.has(key) || between.has(key)) continue;
       visited.add(key);
       const origin = nodes.get(key);
       if (!origin) continue;
-      for (const widget of origin.widgets ?? [])
-        if (typeof widget.value === 'string' && widget.value) values.push(widget.value);
+      for (const widget of comfyNodeWidgets(origin) ?? [])
+        if (hasCurrentComfyWidgetText(widget) && currentComfyWidgetValue(widget))
+          values.push(currentComfyWidgetValue(widget));
       pending.push(key);
     }
   return values;
@@ -94,15 +101,15 @@ function promptControlEncoders(node: ComfyNode): readonly ComfyNode[] {
 
 /** The prompt's node and every node its text passes through, stopping at encoders. */
 function textPath(node: ComfyNode): ReadonlySet<string> {
-  const visited = new Set([String(node.id)]);
-  const graph = node.graph;
+  const visited = new Set([String(comfyNodeId(node))]);
+  const graph = comfyNodeGraph(node);
   if (!graph) return visited;
   const nodes = graphNodes(node);
   const { outgoing } = buildLinkIndex(graph);
-  const pending = [String(node.id)];
+  const pending = [String(comfyNodeId(node))];
   for (let current = pending.pop(); current !== undefined; current = pending.pop())
     for (const link of outgoing.get(current) ?? []) {
-      const targetId = link.target_id ?? link.target;
+      const targetId = comfyLinkTargetId(link);
       if (targetId == null) continue;
       const key = String(targetId);
       if (visited.has(key)) continue;
@@ -115,15 +122,15 @@ function textPath(node: ComfyNode): ReadonlySet<string> {
 
 /** Index the members of the node's own graph by identity. */
 function graphNodes(node: ComfyNode): ReadonlyMap<string, ComfyNode> {
-  const graph = node.graph;
+  const graph = comfyNodeGraph(node);
   return new Map(
-    (graph?._nodes ?? graph?.nodes ?? []).map((member) => [String(member.id), member]),
+    (preferredGraphNodes(graph) ?? []).map((member) => [String(comfyNodeId(member)), member]),
   );
 }
 
 /** Match the encoder by its registered class, never by a title a person can rename. */
 function isPromptControlEncoder(node: ComfyNode): boolean {
-  const type = (node.class_type ?? node.type ?? '').trim();
+  const type = trimmedComfyClassName(node);
   return (
     ENCODER_CLASSES.has(type) || ENCODER_CLASS_PREFIXES.some((prefix) => type.startsWith(prefix))
   );

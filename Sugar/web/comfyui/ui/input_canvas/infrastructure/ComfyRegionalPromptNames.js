@@ -1,3 +1,22 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Propagate separator-name edits between the live prompts related to one regional mask loader. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
+import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { synchronizeRegionalPromptNames } from '../domain/RegionalPromptNames.js';
 import { promptField } from './ComfyRegionalPrompts.js';
 /**
@@ -72,19 +91,16 @@ export class ComfyRegionalPromptNames {
             this.#texts.set(node, text);
         const graph = this.root();
         this.#writing = true;
-        graph?.beforeChange?.();
+        beginComfyGraphChange(graph);
         try {
             for (const [node, { widget, text }] of writes) {
                 const previous = widget.value;
-                widget.value = text;
-                widget.callback?.(text);
-                if (typeof node.onWidgetChanged === 'function')
-                    node.onWidgetChanged.call(node, widget.name, text, previous, widget);
+                commitComfyWidgetEdit(node, widget, text, previous, 'value');
             }
-            graph?.setDirtyCanvas?.(true, true);
+            redrawAttachedComfyGraph(graph);
         }
         finally {
-            graph?.afterChange?.();
+            finishComfyGraphChange(graph);
             this.#writing = false;
         }
     }

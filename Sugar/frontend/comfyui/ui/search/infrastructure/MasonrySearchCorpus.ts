@@ -14,6 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import {
+  comfyWidgetOptions,
+  hasTextComfyWidgetOptionLabel,
+} from '../../graph/ComfyWidgetOptions.js';
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../../types/graph.js';
 import type {
   WorkflowMasonrySection,
@@ -76,10 +83,10 @@ export class MasonrySearchCorpus implements SearchSurface {
       const { card, cell } = mounted;
       const rows = nativeNodeFieldRows(cell, nodes);
       const widgets = new Map(
-        cubeFacePresentedWidgets(card.node).map((widget) => [widget.name, widget]),
+        cubeFacePresentedWidgets(card.node).map((widget) => [comfyWidgetName(widget), widget]),
       );
       for (const source of card.widgetSources ?? []) {
-        const widget = source.node.widgets?.find((candidate) => candidate.name === source.name);
+        const widget = findComfyNodeWidget(source.node, () => source.name);
         if (widget) widgets.set(source.targetName, widget);
       }
       const fields: SourceField[] = [];
@@ -87,13 +94,11 @@ export class MasonrySearchCorpus implements SearchSurface {
         const row = rows.get(key);
         if (!row || row.hidden || row.getAttribute('aria-hidden') === 'true') continue;
         const fieldId = JSON.stringify([card.id, key]);
-        const shownLabel = row.querySelector<HTMLElement>(
-          '[data-testid="widget-layout-field-label"]',
-        );
+        const shownLabel = row.querySelector<HTMLElement>(COMFY_CARD_FIELDS.label);
         const label =
           shownLabel?.textContent?.trim() ||
-          (typeof widget.options?.label === 'string'
-            ? widget.options.label
+          (hasTextComfyWidgetOptionLabel(widget)
+            ? comfyWidgetOptions(widget).label
             : formatDisplayLabel(key));
         const painter = promptSearchIn(row);
         const surface: SearchFieldSurface = {
@@ -114,7 +119,7 @@ export class MasonrySearchCorpus implements SearchSurface {
         description: {
           id: card.id,
           name: card.label,
-          type: card.node.type ?? card.node.class_type ?? '',
+          type: comfyWorkflowTypeName(card.node),
           title: card.node.title ?? card.label,
         },
         fields,

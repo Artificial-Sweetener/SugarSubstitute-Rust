@@ -1,0 +1,208 @@
+{
+  "sugarcubes/backend/catalog_routes.py": {
+    "GET /sugarcubes/list": "build_catalog_route_handlers.<locals>.list_cubes",
+    "GET /sugarcubes/picker_catalog": "build_catalog_route_handlers.<locals>.list_picker_catalog",
+    "GET /sugarcubes/status": "build_catalog_route_handlers.<locals>.get_status"
+  },
+  "sugarcubes/backend/cube_routes.py": {
+    "GET /sugarcubes/assets/icon": "build_cube_route_handlers.<locals>.serve_icon_asset",
+    "GET /sugarcubes/preview": "build_cube_route_handlers.<locals>.preview_cube",
+    "GET /sugarcubes/revisions": "build_cube_route_handlers.<locals>.list_revisions",
+    "POST /sugarcubes/import_file": "build_cube_route_handlers.<locals>.import_cube_file",
+    "POST /sugarcubes/load": "build_cube_route_handlers.<locals>.load_cube",
+    "POST /sugarcubes/load_revision": "build_cube_route_handlers.<locals>.load_revision",
+    "POST /sugarcubes/promote": "build_cube_route_handlers.<locals>.promote_cube",
+    "POST /sugarcubes/rename": "build_cube_route_handlers.<locals>.rename_cube",
+    "POST /sugarcubes/update_metadata": "build_cube_route_handlers.<locals>.update_metadata"
+  },
+  "sugarcubes/backend/dependency_routes.py": {
+    "GET /sugarcubes/dependencies/readiness": "build_dependency_route_handlers.<locals>.get_dependency_readiness",
+    "POST /sugarcubes/dependencies/repair": "build_dependency_route_handlers.<locals>.repair_dependencies",
+    "POST /sugarcubes/dependencies/sync-and-check": "build_dependency_route_handlers.<locals>.sync_and_check_dependencies"
+  },
+  "sugarcubes/backend/execution_routes.py": {
+    "GET /sugarcubes/v2/executions/capabilities": "build_execution_route_handlers.<locals>.get_capabilities",
+    "POST /sugarcubes/v2/executions/queue": "build_execution_route_handlers.<locals>.queue_execution"
+  },
+  "sugarcubes/backend/export_routes.py": {
+    "POST /sugarcubes/save_authored_flavor": "build_export_route_handlers.<locals>.save_authored_flavor",
+    "POST /sugarcubes/save_many": "build_export_route_handlers.<locals>.save_many"
+  },
+  "sugarcubes/backend/flavor_routes.py": {
+    "DELETE /sugarcubes/local_flavors": "build_flavor_route_handlers.<locals>.delete_local_flavor",
+    "GET /sugarcubes/local_flavors": "build_flavor_route_handlers.<locals>.get_local_flavors",
+    "POST /sugarcubes/local_flavors": "build_flavor_route_handlers.<locals>.save_local_flavor",
+    "POST /sugarcubes/local_flavors/migrate": "build_flavor_route_handlers.<locals>.migrate_local_flavors",
+    "POST /sugarcubes/local_flavors/reconcile": "build_flavor_route_handlers.<locals>.reconcile_local_flavors",
+    "POST /sugarcubes/local_flavors/select": "build_flavor_route_handlers.<locals>.select_local_flavor"
+  },
+  "sugarcubes/backend/implementation_save_routes.py": {
+    "POST /sugarcubes/save_implementation": "build_implementation_save_route_handlers.<locals>.save",
+    "POST /sugarcubes/save_implementation/preview": "build_implementation_save_route_handlers.<locals>.preview"
+  },
+  "sugarcubes/backend/job_seed_routes.py": {
+    "POST /sugarcubes/v2/queue/job-seeds": "read_job_seeds_route"
+  },
+  "sugarcubes/backend/legacy_workflow_routes.py": {
+    "POST /sugarcubes/v2/workflows/compile-legacy": "build_legacy_workflow_route_handlers.<locals>.compile_legacy_workflow"
+  },
+  "sugarcubes/backend/project_folder_routes.py": {
+    "GET /sugarcubes/projects/folder": "build_project_folder_handler.<locals>.get_project_folder",
+    "POST /sugarcubes/projects/script/read": "read_external_script",
+    "POST /sugarcubes/projects/script/write": "write_external_script"
+  },
+  "sugarcubes/backend/queue_order_routes.py": {
+    "POST /sugarcubes/v2/queue/order": "reorder_queue_route"
+  },
+  "sugarcubes/backend/release_notes_routes.py": {
+    "GET /sugarcubes/release-notes": "build_release_notes_route_handlers.<locals>.get_release_notes_version",
+    "GET /sugarcubes/release-notes/notes": "build_release_notes_route_handlers.<locals>.get_release_notes"
+  },
+  "sugarcubes/backend/repository_routes.py": {
+    "DELETE /sugarcubes/repos": "build_repository_route_handlers.<locals>.remove_tracked_repo",
+    "GET /sugarcubes/identity_policy": "build_repository_route_handlers.<locals>.get_identity_policy",
+    "GET /sugarcubes/repos": "build_repository_route_handlers.<locals>.list_tracked_repos",
+    "PATCH /sugarcubes/identity_policy": "build_repository_route_handlers.<locals>.update_identity_policy",
+    "PATCH /sugarcubes/repos": "build_repository_route_handlers.<locals>.update_tracked_repo",
+    "POST /sugarcubes/packs/check": "build_repository_route_handlers.<locals>.check_tracked_repo",
+    "POST /sugarcubes/packs/check_all": "build_repository_route_handlers.<locals>.check_all_tracked_repos",
+    "POST /sugarcubes/repos": "build_repository_route_handlers.<locals>.add_tracked_repo",
+    "POST /sugarcubes/repos/authoring": "build_repository_route_handlers.<locals>.create_authoring_repo",
+    "POST /sugarcubes/repos/preflight": "build_repository_route_handlers.<locals>.preflight_tracked_repo",
+    "POST /sugarcubes/repos/sync": "build_repository_route_handlers.<locals>.sync_tracked_repo",
+    "POST /sugarcubes/repos/sync_all": "build_repository_route_handlers.<locals>.sync_all_tracked_repos"
+  },
+  "sugarcubes/backend/self_update_routes.py": {
+    "DELETE /sugarcubes/self-update/install": "build_self_update_route_handlers.<locals>.cancel_self_update",
+    "DELETE /sugarcubes/self-update/notice": "build_self_update_route_handlers.<locals>.dismiss_self_update_notice",
+    "GET /sugarcubes/self-update": "build_self_update_route_handlers.<locals>.get_self_update",
+    "POST /sugarcubes/self-update/check": "build_self_update_route_handlers.<locals>.check_self_update",
+    "POST /sugarcubes/self-update/install": "build_self_update_route_handlers.<locals>.schedule_self_update",
+    "POST /sugarcubes/self-update/page-load": "build_self_update_route_handlers.<locals>.report_self_update_page_load"
+  },
+  "sugarcubes/backend/sugarscript_routes.py": {
+    "POST /sugarcubes/v2/sugarscript/compile": "build_sugarscript_route_handlers.<locals>.compile_sugarscript",
+    "POST /sugarcubes/v2/sugarscript/render": "build_sugarscript_route_handlers.<locals>.render_sugarscript"
+  },
+  "sugarcubes/backend/wildcard_folder_routes.py": {
+    "POST /sugarcubes/wildcards/open_folder": "build_open_wildcard_folder_handler.<locals>.open_wildcard_folder"
+  },
+  "sugarcubes/backend/workflow_analysis_routes.py": {
+    "POST /sugarcubes/v2/workflows/analyze": "build_workflow_analysis_handler.<locals>.analyze_workflow"
+  },
+  "sugarcubes/backend/workflow_library_routes.py": {
+    "POST /sugarcubes/v2/cubes/captured": "build_workflow_library_route_handlers.<locals>.capture_workflow_cube",
+    "POST /sugarcubes/v2/cubes/classify-workflow": "build_workflow_library_route_handlers.<locals>.classify_workflow",
+    "POST /sugarcubes/v2/cubes/forks": "build_workflow_library_route_handlers.<locals>.fork_workflow_cube",
+    "POST /sugarcubes/v2/cubes/sync-source": "build_workflow_library_route_handlers.<locals>.sync_workflow_cube_source"
+  },
+  "sugarcubes/backend/workflow_mutation_routes.py": {
+    "POST /sugarcubes/v2/workflows/cubes/append": "build_workflow_append_cube_handler.<locals>.append_cube",
+    "POST /sugarcubes/v2/workflows/cubes/create": "build_workflow_create_cube_handler.<locals>.create_cube_workflow",
+    "POST /sugarcubes/v2/workflows/cubes/remove": "build_workflow_remove_cube_handler.<locals>.remove_cube",
+    "POST /sugarcubes/v2/workflows/cubes/replace": "build_workflow_replace_cube_handler.<locals>.replace_cube",
+    "POST /sugarcubes/v2/workflows/reorder": "build_workflow_reorder_handler.<locals>.reorder_workflow"
+  },
+  "sugarcubes/danbooru/api.py": {
+    "GET /sugarcubes/v1/danbooru/pasted-post": "register_danbooru_routes.<locals>.pasted_post"
+  },
+  "sugarcubes/execution/spatial_probe_http.py": {
+    "DELETE /sugarcubes/v2/executions/spatial/{token}": "install_spatial_probe_handlers.<locals>.guarded.<locals>.run",
+    "POST /sugarcubes/v2/executions/spatial/prepare": "install_spatial_probe_handlers.<locals>.guarded.<locals>.run",
+    "POST /sugarcubes/v2/executions/spatial/{token}/measure": "install_spatial_probe_handlers.<locals>.guarded.<locals>.run"
+  },
+  "sugarcubes/input_canvas/infrastructure/http_routes.py": {
+    "POST /sugarcubes/v2/canvas-inputs/mask-preview": "install_input_previews.<locals>.input_preview",
+    "POST /sugarcubes/v2/canvas-inputs/preview": "install_input_previews.<locals>.input_preview"
+  },
+  "sugarcubes/input_canvas/infrastructure/prepared_input_http.py": {
+    "POST /sugarcubes/v2/canvas-inputs/prepare": "install_prepared_input_route.<locals>.prepared_inputs"
+  },
+  "sugarcubes/model_library/api.py": {
+    "DELETE /sugarcubes/v1/models/jobs/{job_id}": "register_model_library_routes.<locals>.cancel_job",
+    "GET /sugarcubes/v1/models": "register_model_library_routes.<locals>.catalog",
+    "GET /sugarcubes/v1/models/assets/{asset_id}": "register_model_library_routes.<locals>.image",
+    "GET /sugarcubes/v1/models/capabilities": "register_model_library_routes.<locals>.capabilities",
+    "GET /sugarcubes/v1/models/changes": "register_model_library_routes.<locals>.changes",
+    "GET /sugarcubes/v1/models/jobs/{job_id}": "register_model_library_routes.<locals>.job_status",
+    "POST /sugarcubes/v1/models/metadata/prioritize": "register_model_library_routes.<locals>.prioritize_metadata",
+    "POST /sugarcubes/v1/models/refresh": "register_model_library_routes.<locals>.refresh",
+    "POST /sugarcubes/v1/models/{model_id}/metadata/refresh": "register_model_library_routes.<locals>.refresh_metadata",
+    "PUT /sugarcubes/v1/models/{model_id}/thumbnail": "register_model_library_routes.<locals>.replace_thumbnail"
+  },
+  "sugarcubes/model_library/cache_api.py": {
+    "GET /sugarcubes/v1/models/cache/civitai": "register_model_cache_routes.<locals>.read",
+    "POST /sugarcubes/v1/models/cache/civitai/{action}": "register_model_cache_routes.<locals>.start"
+  },
+  "sugarcubes/model_library/credential_api.py": {
+    "DELETE /sugarcubes/v1/models/credentials/civitai": "register_model_credential_routes.<locals>.clear",
+    "GET /sugarcubes/v1/models/credentials/civitai": "register_model_credential_routes.<locals>.status",
+    "POST /sugarcubes/v1/models/credentials/civitai/test": "register_model_credential_routes.<locals>.test",
+    "PUT /sugarcubes/v1/models/credentials/civitai": "register_model_credential_routes.<locals>.save"
+  },
+  "sugarcubes/model_library/detector_api.py": {
+    "GET /sugarcubes/v1/models/detectors/library": "register_detector_routes.<locals>.library",
+    "POST /sugarcubes/v1/models/detectors/resolve": "register_detector_routes.<locals>.resolve",
+    "PUT /sugarcubes/v1/models/detectors/association": "register_detector_routes.<locals>.assign"
+  },
+  "sugarcubes/model_library/discovery_api.py": {
+    "DELETE /sugarcubes/v1/models/discovery/{plan_id}": "register_model_discovery_routes.<locals>.release",
+    "GET /sugarcubes/v1/models/discovery/{plan_id}/preview/{index}/{provider_id}": "register_model_discovery_routes.<locals>.preview",
+    "POST /sugarcubes/v1/models/discovery": "register_model_discovery_routes.<locals>.discover",
+    "POST /sugarcubes/v1/models/discovery/context": "register_model_discovery_routes.<locals>.context",
+    "POST /sugarcubes/v1/models/discovery/{plan_id}/acquire": "register_model_discovery_routes.<locals>.acquire"
+  },
+  "sugarcubes/model_library/download_api.py": {
+    "GET /sugarcubes/v1/models/download-preferences": "register_model_download_routes.<locals>.read",
+    "PUT /sugarcubes/v1/models/download-preferences": "register_model_download_routes.<locals>.configure"
+  },
+  "sugarcubes/model_library/fingerprint_api.py": {
+    "GET /sugarcubes/v1/models/by-hash/{sha256}": "register_model_fingerprint_routes.<locals>.by_hash",
+    "POST /sugarcubes/v1/models/{model_id}/fingerprint/refresh": "register_model_fingerprint_routes.<locals>.refresh"
+  },
+  "sugarcubes/model_library/metadata_api.py": {
+    "GET /sugarcubes/v1/models/relationships": "register_model_metadata_routes.<locals>.read",
+    "PUT /sugarcubes/v1/models/{model_id}/content": "register_model_metadata_routes.<locals>.configure"
+  },
+  "sugarcubes/model_library/preference_api.py": {
+    "GET /sugarcubes/v1/models/preferences": "register_model_preference_routes.<locals>.read",
+    "PATCH /sugarcubes/v1/models/preferences": "register_model_preference_routes.<locals>.configure"
+  },
+  "sugarcubes/model_library/release_api.py": {
+    "GET /sugarcubes/v1/models/{model_id}/versions": "register_model_release_routes.<locals>.history",
+    "GET /sugarcubes/v1/models/{model_id}/versions/{version_id}/preview": "register_model_release_routes.<locals>.preview",
+    "POST /sugarcubes/v1/models/{model_id}/acquire": "register_model_release_routes.<locals>.acquire"
+  },
+  "sugarcubes/model_library/root_api.py": {
+    "GET /sugarcubes/v1/models/root": "register_model_root_routes.<locals>.status",
+    "PUT /sugarcubes/v1/models/root": "register_model_root_routes.<locals>.configure"
+  },
+  "sugarcubes/model_library/update_api.py": {
+    "GET /sugarcubes/v1/models/updates": "register_model_update_routes.<locals>.read",
+    "POST /sugarcubes/v1/models/updates/check": "register_model_update_routes.<locals>.check",
+    "POST /sugarcubes/v1/models/{model_id}/updates/check": "register_model_update_routes.<locals>.check",
+    "POST /sugarcubes/v1/models/{model_id}/updates/{decision}": "register_model_update_routes.<locals>.decide",
+    "PUT /sugarcubes/v1/models/updates": "register_model_update_routes.<locals>.consent"
+  },
+  "sugarcubes/output_saving/infrastructure/artifact_routes.py": {
+    "POST /sugarcubes/output-saving/artifact-receipt": "register_artifact_routes.<locals>.inspect",
+    "POST /sugarcubes/output-saving/artifact-resolve": "register_artifact_routes.<locals>.inspect"
+  },
+  "sugarcubes/output_saving/infrastructure/http_routes.py": {
+    "GET /sugarcubes/output-saving/capabilities": "register_saving_routes.<locals>.get_capabilities",
+    "GET /sugarcubes/output-saving/settings": "register_saving_routes.<locals>.get_settings",
+    "POST /sugarcubes/output-saving/import": "register_saving_routes.<locals>.import_settings",
+    "POST /sugarcubes/output-saving/preview": "register_saving_routes.<locals>.preview_settings",
+    "POST /sugarcubes/output-saving/run-images": "register_saving_routes.<locals>.find_run_images",
+    "POST /sugarcubes/output-saving/settings": "register_saving_routes.<locals>.save_settings",
+    "POST /sugarcubes/output-saving/transfer": "register_saving_routes.<locals>.choose_transfer"
+  },
+  "sugarcubes/output_saving/infrastructure/media_routes.py": {
+    "GET /sugarcubes/output-saving/image": "register_media_routes.<locals>.image",
+    "GET /sugarcubes/output-saving/media-profile": "register_media_routes.<locals>.profile",
+    "GET /sugarcubes/output-saving/preview": "register_media_routes.<locals>.preview",
+    "POST /sugarcubes/output-saving/image": "register_media_routes.<locals>.image",
+    "POST /sugarcubes/output-saving/photoshop": "register_media_routes.<locals>.photoshop",
+    "POST /sugarcubes/output-saving/reveal": "register_media_routes.<locals>.reveal"
+  }
+}

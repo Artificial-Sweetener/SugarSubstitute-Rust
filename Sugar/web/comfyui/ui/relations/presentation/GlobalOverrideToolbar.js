@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Render one persistent toolbar across graph, masonry, and native renderer changes. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import { OverrideToolbarDisclosure, } from './OverrideToolbarDisclosure.js';
 import { OverrideToolbarDrag } from './OverrideToolbarDrag.js';
@@ -183,7 +200,7 @@ export class GlobalOverrideToolbar {
     /** Measure intrinsic layout widths so graph zoom never changes field wrapping. */
     #measureLabels = () => {
         for (const control of this.#controls.values()) {
-            const label = control.root.querySelector('[data-testid="widget-layout-field-label"]');
+            const label = control.root.querySelector(COMFY_CARD_FIELDS.label);
             const width = label?.offsetWidth ?? 0;
             if (width > 0)
                 control.root.style.setProperty('--sc-override-label-width', `${width}px`);

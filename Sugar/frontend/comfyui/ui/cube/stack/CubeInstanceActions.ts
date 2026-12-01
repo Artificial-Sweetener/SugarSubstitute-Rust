@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own graph-local Cube instance changes through the native history and catalog boundaries. */
+import {
+  comfyNodeMode,
+  setComfyNodeMode,
+  comfyExecutionMode,
+} from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isCubeNode, requireCubeIdentity, type CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../node/CubeNodeCatalog.js';
 import type { ComfyCubeRootMutationAdapter } from '../ComfyCubeRootMutationAdapter.js';
@@ -46,7 +54,7 @@ export class CubeInstanceActions {
   require(instanceId: string): CubeNode {
     this.#options.scope.assertCurrentRoot('edited');
     const node = this.#options.nodes.get(instanceId);
-    if (!node || this.#options.graph.getNodeById(node.id) !== node)
+    if (!node || this.#options.graph.getNodeById(comfyNodeId(node)) !== node)
       throw new Error('The Cube is no longer in the current workflow.');
     return node;
   }
@@ -77,23 +85,30 @@ export class CubeInstanceActions {
   /** Toggle native bypass while restoring an existing muted mode when bypass is removed. */
   toggleBypass(instanceId: string): void {
     const node = this.require(instanceId);
-    const mode = node.mode;
-    const prior = node.properties.sugarcubes_before_bypass_mode;
+    const mode = comfyNodeMode(node);
+    const prior = establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
     this.#change(
       node,
       () => {
-        if (mode === 4) {
-          node.mode = prior === 2 ? 2 : 0;
-          delete node.properties.sugarcubes_before_bypass_mode;
+        if (mode === comfyExecutionMode.bypass) {
+          setComfyNodeMode(
+            node,
+            prior === comfyExecutionMode.never
+              ? comfyExecutionMode.never
+              : comfyExecutionMode.always,
+          );
+          delete establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
         } else {
-          node.properties.sugarcubes_before_bypass_mode = mode ?? 0;
-          node.mode = 4;
+          establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode =
+            mode ?? comfyExecutionMode.always;
+          setComfyNodeMode(node, comfyExecutionMode.bypass);
         }
       },
       () => {
-        node.mode = mode;
-        if (prior === undefined) delete node.properties.sugarcubes_before_bypass_mode;
-        else node.properties.sugarcubes_before_bypass_mode = prior;
+        setComfyNodeMode(node, mode);
+        if (prior === undefined)
+          delete establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
+        else establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode = prior;
       },
     );
   }
@@ -101,15 +116,16 @@ export class CubeInstanceActions {
   /** Persist the workflow-local output policy consumed by the execution sink owner. */
   toggleOutputPersistence(instanceId: string): void {
     const node = this.require(instanceId);
-    const prior = node.properties.sugarcubes_save_outputs;
+    const prior = establishedComfyNodeProperties(node).sugarcubes_save_outputs;
     this.#change(
       node,
       () => {
-        node.properties.sugarcubes_save_outputs = prior === false;
+        establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior === false;
       },
       () => {
-        if (prior === undefined) delete node.properties.sugarcubes_save_outputs;
-        else node.properties.sugarcubes_save_outputs = prior;
+        if (prior === undefined)
+          delete establishedComfyNodeProperties(node).sugarcubes_save_outputs;
+        else establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior;
       },
     );
   }
@@ -122,16 +138,16 @@ export class CubeInstanceActions {
     if (
       !isCubeNode(clone) ||
       clone === source ||
-      clone.properties === source.properties ||
+      establishedComfyNodeProperties(clone) === establishedComfyNodeProperties(source) ||
       requireCubeIdentity(clone) === requireCubeIdentity(source)
     )
       throw new Error('Comfy returned an invalid Cube clone.');
     const id = this.#options.createId().trim();
     if (!id || this.#options.nodes.get(id) || this.#options.graph.getNodeById(id))
       throw new Error('Could not allocate a fresh Cube instance identity.');
-    clone.id = id;
+    setComfyNodeId(clone, id);
     requireCubeIdentity(clone).instance_id = id;
-    const title = this.#duplicateTitle(source.title ?? source.subgraph.name);
+    const title = this.#duplicateTitle(source.title ?? nativeNodeSubgraph(source).name);
     clone.title = title;
     requireCubeIdentity(clone).instance_alias = title;
     this.#options.chain.append(clone);
@@ -149,7 +165,8 @@ export class CubeInstanceActions {
         this.#options.nodes.remove(instanceId);
       },
       () => {
-        if (this.#options.graph.getNodeById(node.id) !== node) this.#options.graph.add(node);
+        if (this.#options.graph.getNodeById(comfyNodeId(node)) !== node)
+          this.#options.graph.add(node);
         this.#options.nodes.add(node);
         restoreNativeCubeConnections(this.#options.graph, connections);
       },

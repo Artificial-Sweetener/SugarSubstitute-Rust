@@ -15,11 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native Cube boundary types from the internal slots they expose. */
 
+import { comfySocketType } from '../graph/ComfySocketType.js';
 import type { ComfyInput } from '../types/graph.js';
 
 /** Return one exact shared link type, falling back to wildcard for ambiguous host data. */
 export function resolveCubeInputBoundaryType(slots: readonly ComfyInput[]): string {
-  const types = slots.map((slot) => readPortType(slot.type));
+  const types = slots.map((slot) => readPortType(comfySocketType(slot)));
   const first = types[0];
   if (!first || types.some((type) => type !== first)) return '*';
   return first;

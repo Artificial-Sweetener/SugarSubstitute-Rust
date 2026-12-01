@@ -19,6 +19,8 @@
  * in a plain ComfyUI page both use it.
  */
 
+import { comfyStyleProperty } from './ComfyStyleProperties.js';
+
 /** The slider's tab and indicator rules, for one tab list and its indicator. */
 export function segmentedSliderCss(list: string, indicator: string): string {
   return `
@@ -27,15 +29,15 @@ export function segmentedSliderCss(list: string, indicator: string): string {
     ${list} button { position:relative; background:transparent; border:1px solid transparent; border-radius:5px;
       padding:0 12px; height:30px; min-height:30px; box-shadow:none; font-size:14px; line-height:28px; color:inherit;
       font-family:inherit; cursor:default; }
-    ${list} button:hover:not(:disabled) { background:color-mix(in srgb,var(--fg-color,#fff) 3.5%,transparent); }
-    ${list} button:active:not(:disabled) { background:color-mix(in srgb,var(--fg-color,#fff) 2.5%,transparent); }
+    ${list} button:hover:not(:disabled) { background:color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 3.5%,transparent); }
+    ${list} button:active:not(:disabled) { background:color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 2.5%,transparent); }
     ${list} button[aria-selected="true"] { box-shadow:none; border-color:transparent; background:transparent; }
     ${indicator} { position:absolute; left:0; top:0; height:30px; box-sizing:border-box; pointer-events:none;
-      border:1px solid color-mix(in srgb,var(--fg-color,#fff) 5.5%,transparent); border-radius:5px;
-      background:color-mix(in srgb,var(--fg-color,#fff) 6%,transparent); }
+      border:1px solid color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 5.5%,transparent); border-radius:5px;
+      background:color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 6%,transparent); }
     ${indicator}[hidden] { display:none; }
     ${indicator}::after { content:""; position:absolute; bottom:0;
-      left:calc(50% - 8px); width:16px; height:3px; border-radius:1.5px; background:var(--p-primary-color,var(--ring,#df258e)); }
+      left:calc(50% - 8px); width:16px; height:3px; border-radius:1.5px; background:var(${comfyStyleProperty.primePrimaryColor},var(${comfyStyleProperty.ring},#df258e)); }
     ${indicator}[data-placed] { transition:transform 200ms var(--sc-motion-ease,cubic-bezier(0,0,0,1)),
       width 200ms var(--sc-motion-ease,cubic-bezier(0,0,0,1)); }
     @media (prefers-reduced-motion:reduce) { ${indicator}[data-placed] { transition:none; } }`;

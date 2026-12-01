@@ -14,31 +14,29 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's active node renderer from its authoritative host setting. */
+import { ComfySettingMethods, comfySettingsRecord } from './ComfyUiSettings.js';
+import { COMFY_IDENTIFIED_NODE_CARD } from './ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
 /** Comfy's own setting selecting its Vue node renderer. */
 export const VUE_NODES_SETTING_ID = 'Comfy.VueNodes.Enabled';
 const VUE_NODES_CHANGE_EVENT = `${VUE_NODES_SETTING_ID}.change`;
 /** Read renderer state without allowing stale LiteGraph compatibility flags to win. */
 export function resolveComfyRendererMode(app, liteGraph, documentRef) {
-    const appRecord = isRecord(app) ? app : {};
-    const ui = isRecord(appRecord.ui) ? appRecord.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : {};
-    const getSettingValue = settings.getSettingValue;
-    if (typeof getSettingValue === 'function') {
-        const enabled = getSettingValue.call(settings, VUE_NODES_SETTING_ID);
+    const methods = new ComfySettingMethods(comfySettingsRecord(app));
+    const read = methods.read;
+    if (read) {
+        const enabled = read(VUE_NODES_SETTING_ID);
         if (typeof enabled === 'boolean')
             return enabled ? 'vue' : 'litegraph';
     }
-    if (documentRef?.querySelector('.lg-node[data-node-id]'))
+    if (documentRef?.querySelector(COMFY_IDENTIFIED_NODE_CARD))
         return 'vue';
     const liteGraphRecord = isRecord(liteGraph) ? liteGraph : {};
     return liteGraphRecord.vueNodesMode === true ? 'vue' : 'litegraph';
 }
 /** Publish Comfy's renderer setting transition through its host event contract. */
 export function createComfyRendererModeChangeSource(app) {
-    const appRecord = isRecord(app) ? app : {};
-    const ui = isRecord(appRecord.ui) ? appRecord.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : {};
+    const settings = comfySettingsRecord(app);
     const addEventListener = settings.addEventListener;
     const removeEventListener = settings.removeEventListener;
     return {

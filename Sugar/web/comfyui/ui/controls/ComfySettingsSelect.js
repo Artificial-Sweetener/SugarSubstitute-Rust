@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's Settings selects in SugarCubes-owned metadata surfaces. */
+import { vueMountById } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
 import { loadComfySettingsAutoCompleteComponent, loadComfySettingsSelectComponent, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
@@ -82,7 +83,7 @@ export class InstalledComfySettingsSelectRenderer {
         let disposed = false;
         let props = initialProps;
         let revision = 0;
-        const root = this.#document.getElementById('vue-app');
+        const root = vueMountById(this.#document);
         if (!root || !findComfyVueAppContext(root)) {
             target.dataset.comfySettingsControlState = 'unavailable';
             return { update: () => undefined, unmount: () => undefined };
@@ -135,7 +136,7 @@ export class InstalledComfySettingsSelectRenderer {
             loadComfySettingsSelectComponent(this.#document),
             loadComfyVueRenderRuntime(this.#document),
         ]).then(([autoComplete, select, vue]) => {
-            const root = this.#document.getElementById('vue-app');
+            const root = vueMountById(this.#document);
             const appContext = root ? findComfyVueAppContext(root) : null;
             if (!appContext) {
                 throw new Error('Comfy Vue application context was not found.');

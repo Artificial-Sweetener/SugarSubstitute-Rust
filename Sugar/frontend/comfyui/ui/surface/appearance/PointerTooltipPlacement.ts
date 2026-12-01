@@ -20,6 +20,7 @@
  * inside the window, like any tooltip on the desktop.
  */
 
+import { comfyTooltipSelector } from '../../core/ComfyTooltipParts.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 
 /** Offsets from the pointer, clear of the cursor's own shape. */
@@ -62,9 +63,13 @@ export class PointerTooltipPlacement {
     document.head.append(this.#style);
     document.addEventListener('pointermove', this.#onMove, { capture: true, passive: true });
     document.addEventListener('keydown', this.#onKey, { capture: true, passive: true });
-    this.#observer = new HostSurfaceObserver(document.body, '.p-tooltip', (changes) => {
-      for (const change of changes) if (change.kind === 'mounted') this.place(change.element);
-    });
+    this.#observer = new HostSurfaceObserver(
+      document.body,
+      comfyTooltipSelector.root,
+      (changes) => {
+        for (const change of changes) if (change.kind === 'mounted') this.place(change.element);
+      },
+    );
   }
 
   dispose(): void {
@@ -102,5 +107,5 @@ export class PointerTooltipPlacement {
 
 /** A tooltip at the pointer points at nothing, so it has no arrow and no side gap. */
 const pointerTooltipCss = `
-  .p-tooltip[${PLACED}] { margin:0; padding:0; }
-  .p-tooltip[${PLACED}] .p-tooltip-arrow { display:none; }`;
+  ${comfyTooltipSelector.root}[${PLACED}] { margin:0; padding:0; }
+  ${comfyTooltipSelector.root}[${PLACED}] ${comfyTooltipSelector.arrow} { display:none; }`;

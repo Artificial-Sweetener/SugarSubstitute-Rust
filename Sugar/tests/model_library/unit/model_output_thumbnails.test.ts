@@ -253,3 +253,20 @@ test('offers distinct output images from two instances of the same nested graph 
     ['2:7', 'Second / Result'],
   ]);
 });
+
+test('thumbnail discovery follows the application root and falls back only while it is absent', () => {
+  const app = {
+    rootGraph: undefined as unknown,
+    graph: { _nodes: [{ id: 7, title: 'Displayed' }] },
+  };
+  const source = new ComfyOutputThumbnailSource(app, document, (path) =>
+    workflowSnapshotOutput(path, { images: [{ filename: 'result.png', type: 'output' }] }),
+  );
+  expect(source.choices().map((item) => item.sourceLabel)).toEqual(['Displayed']);
+  app.rootGraph = { _nodes: [{ id: 9, title: 'Root' }] };
+  expect(source.choices().map((item) => item.sourceLabel)).toEqual(['Root']);
+  app.rootGraph = false;
+  expect(source.choices()).toEqual([]);
+  app.rootGraph = null;
+  expect(source.choices().map((item) => item.sourceLabel)).toEqual(['Displayed']);
+});

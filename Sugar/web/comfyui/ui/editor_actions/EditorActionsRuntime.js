@@ -22,7 +22,7 @@ import { EditorContextMenuHost } from './presentation/EditorContextMenuHost.js';
 import { canvasDimensionMenuEntries } from './presentation/CanvasDimensionMenu.js';
 import { CanvasCancellation } from '../core/embedded/CanvasRuntime.js';
 import { readNativeEditorCard } from './infrastructure/NativeEditorCardAdapter.js';
-import { isRecord } from '../types/common.js';
+import { graphFromComfyApplicationRecord } from '../core/ComfyApplicationGraph.js';
 /** Keep storage, appearance, node values and menu policy in separate focused owners. */
 export class EditorActionsRuntime {
     #options;
@@ -42,7 +42,7 @@ export class EditorActionsRuntime {
             skipped: options.skipped,
             modelContributions: options.modelContributions,
             canvasDimensions: (binding) => this.#dimensionEntries(binding),
-            readCard: (root) => readNativeEditorCard(root, () => (isRecord(options.app) ? options.app.graph : null)),
+            readCard: (root) => readNativeEditorCard(root, () => graphFromComfyApplicationRecord(() => options.app)),
             enabled: () => resolveComfyRendererMode(options.app, null, options.document) === 'vue',
             families: (card) => editorModelScopes(card, this.#host.preparedCards(), options.catalog.current()),
         });

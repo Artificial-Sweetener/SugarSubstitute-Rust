@@ -1,4 +1,25 @@
-import { isRecord } from '../types/common.js';
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { assignComfyWidgetValue, currentComfyWidgetText, currentComfyWidgetValue, } from '../graph/ComfyWidgetValue.js';
+import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { commitComfyWidgetEdit } from '../graph/ComfyWidgetChange.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 /** Observe programmatic widget replacement while preserving native accessors and callback ownership. */
 export class PromptWidgetBinding {
     #node;
@@ -17,7 +38,7 @@ export class PromptWidgetBinding {
         this.#descriptor = Object.getOwnPropertyDescriptor(widget, 'value');
         const original = nativeValueDescriptor(widget);
         this.#inheritedAccessor = !this.#descriptor && !!(original?.get || original?.set);
-        this.#value = widget.value;
+        this.#value = currentComfyWidgetValue(widget);
         if (this.#descriptor?.configurable === false)
             return;
         Object.defineProperty(widget, 'value', {
@@ -32,7 +53,7 @@ export class PromptWidgetBinding {
                         throw new TypeError('The native prompt value is read-only.');
                     this.#value = value;
                 }
-                const source = widget.value;
+                const source = currentComfyWidgetValue(widget);
                 if (!this.#writing && typeof source === 'string')
                     this.#changed(source);
             },
@@ -41,7 +62,7 @@ export class PromptWidgetBinding {
     }
     /** Read exact serialized text without coercing invalid host values. */
     read() {
-        return typeof this.#widget.value === 'string' ? this.#widget.value : '';
+        return currentComfyWidgetText(this.#widget);
     }
     /**
      * Commit one source edit through native callbacks and one balanced workflow history bracket.
@@ -50,38 +71,26 @@ export class PromptWidgetBinding {
      * only when its callbacks resized the node.
      */
     commit(source) {
-        if (this.#writing || source === this.#widget.value)
+        if (this.#writing || source === currentComfyWidgetValue(this.#widget))
             return;
         const node = this.#node;
         const widget = this.#widget;
-        const root = isRecord(node.rootGraph) ? node.rootGraph : node.graph;
-        const before = root?.beforeChange;
-        const after = root?.afterChange;
-        const transactional = typeof before === 'function' && typeof after === 'function';
-        const previous = widget.value;
+        const transaction = captureComfyWidgetTransaction(node);
+        const previous = currentComfyWidgetValue(widget);
         const size = nodeSize(node);
         this.#writing = true;
         try {
-            if (transactional)
-                before.call(root);
-            try {
-                widget.value = source;
-                widget.callback?.call(widget, source, node, node.graph?.canvas);
-                if (typeof node.onWidgetChanged === 'function')
-                    node.onWidgetChanged.call(node, widget.name, source, previous, widget);
+            transaction(() => {
+                commitComfyWidgetEdit(node, widget, source, previous, 'canvas');
                 if (nodeSize(node) !== size)
-                    node.graph?.setDirtyCanvas?.(true, true);
-            }
-            finally {
-                if (transactional)
-                    after.call(root);
-            }
+                    redrawAttachedComfyGraph(comfyNodeGraph(node));
+            });
         }
         finally {
             this.#writing = false;
         }
         // A host owner may rewrite the value while this edit's callbacks run, inside the same step.
-        const settled = widget.value;
+        const settled = currentComfyWidgetValue(widget);
         if (typeof settled === 'string' && settled !== source)
             this.#changed(settled);
     }
@@ -90,7 +99,7 @@ export class PromptWidgetBinding {
         if (!this.#observing)
             return;
         this.#observing = false;
-        const value = this.#widget.value;
+        const value = currentComfyWidgetValue(this.#widget);
         if (this.#descriptor) {
             Object.defineProperty(this.#widget, 'value', this.#descriptor.get || this.#descriptor.set
                 ? this.#descriptor
@@ -98,14 +107,14 @@ export class PromptWidgetBinding {
         }
         else {
             Reflect.deleteProperty(this.#widget, 'value');
-            if (!this.#inheritedAccessor && this.#widget.value !== value)
-                this.#widget.value = value;
+            if (!this.#inheritedAccessor && currentComfyWidgetValue(this.#widget) !== value)
+                assignComfyWidgetValue(this.#widget, value);
         }
     }
 }
 /** Compare node geometry by value; LiteGraph resizes either in place or by replacing `size`. */
 function nodeSize(node) {
-    const size = node.size;
+    const size = comfyNodeSize(node);
     return Array.isArray(size) || ArrayBuffer.isView(size)
         ? Array.from(size).join('x')
         : '';

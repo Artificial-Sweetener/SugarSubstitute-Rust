@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove host app-mode validation, precise notifications, and subscription teardown. */
 import { expect, jest, test } from '@jest/globals';
+import { captureComfyStoreSubscription } from '../../../frontend/comfyui/ui/core/ComfyStoreSubscription.js';
 import { createComfyAppModeSource } from '../../../frontend/comfyui/ui/core/ComfyAppMode.js';
 
 test.each([null, {}, { extensionManager: null }, { extensionManager: { workflow: 42 } }])(
@@ -64,4 +65,101 @@ test('reads initial and active modes and ignores unrelated workflow mutations', 
   workflow.activeWorkflow.activeMode = 'graph';
   notify();
   expect(changed).toHaveBeenCalledTimes(2);
+});
+
+test('keeps the validated workflow store while reading the current document for every mode decision', () => {
+  const reads: string[] = [];
+  let selected = 'app';
+  const workflow = Object.defineProperty({}, 'activeWorkflow', {
+    get() {
+      reads.push('document');
+      return {
+        activeMode: reads.filter((read) => read === 'document').length % 2 ? 'unknown' : selected,
+      };
+    },
+  });
+  let managerReads = 0;
+  const manager = Object.defineProperty({}, 'workflow', {
+    get() {
+      reads.push('store');
+      return reads.filter((read) => read === 'store').length === 1 ? {} : workflow;
+    },
+  });
+  const app = Object.defineProperty({}, 'extensionManager', {
+    get() {
+      reads.push('manager');
+      return ++managerReads === 1 ? {} : manager;
+    },
+  });
+  const source = createComfyAppModeSource(app);
+  expect(reads).toEqual(['manager', 'manager', 'store', 'store']);
+  expect(source.active).toBe(true);
+  selected = 'graph';
+  expect(source.active).toBe(false);
+  expect(reads).toEqual([
+    'manager',
+    'manager',
+    'store',
+    'store',
+    'document',
+    'document',
+    'document',
+    'document',
+  ]);
+});
+
+test('propagates a host getter failure before installing workflow subscriptions', () => {
+  const failure = new Error('workspace starting');
+  const host = {
+    get extensionManager(): unknown {
+      throw failure;
+    },
+  };
+  expect(() => createComfyAppModeSource(host)).toThrow(failure);
+});
+
+test('preserves the native failure when a validated manager or store disappears on its second read', () => {
+  let managerReads = 0;
+  expect(() =>
+    createComfyAppModeSource({
+      get extensionManager() {
+        return ++managerReads === 1 ? {} : null;
+      },
+    }),
+  ).toThrow(TypeError);
+  expect(managerReads).toBe(2);
+  let storeReads = 0;
+  const mode = createComfyAppModeSource({
+    extensionManager: {
+      get workflow() {
+        return ++storeReads === 1 ? {} : null;
+      },
+    },
+  });
+  expect(() => mode.active).toThrow(TypeError);
+  expect(() => mode.subscribe(() => undefined)).toThrow(TypeError);
+  expect(storeReads).toBe(2);
+});
+
+test('captured subscriptions keep the store receiver, flush phase and raw teardown', () => {
+  const listener = jest.fn();
+  const stop = { host: 'retired' };
+  const attach = jest.fn((_listener: () => void, _options: object) => stop);
+  let reads = 0;
+  const store = {
+    get $subscribe() {
+      return ++reads === 1 ? attach : undefined;
+    },
+  };
+  const subscribe = captureComfyStoreSubscription(store);
+  expect(subscribe?.(listener, 'sync')).toBe(stop);
+  expect(subscribe?.(listener, 'post')).toBe(stop);
+  expect(attach.mock.contexts).toEqual([store, store]);
+  expect(attach.mock.calls).toEqual([
+    [listener, { detached: true, flush: 'sync' }],
+    [listener, { detached: true, flush: 'post' }],
+  ]);
+  expect(attach.mock.calls[0]?.[1]).not.toBe(attach.mock.calls[1]?.[1]);
+  expect(captureComfyStoreSubscription(store)).toBeNull();
+  expect(reads).toBe(2);
 });

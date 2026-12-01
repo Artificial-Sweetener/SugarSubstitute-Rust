@@ -14,6 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties, replaceComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
+import { hasComfySubgraphPorts } from '../../graph/ComfySubgraphPorts.js';
+import { hasComfyNodeSockets } from '../../graph/ComfyNodeSockets.js';
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { setComfyCubeFrameSize } from '../../graph/ComfyNodeSize.js';
+import { writeComfyVector } from '../../graph/VectorUtils.js';
+import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph, capturedNativeSubgraphMatch, recheckedNativeSubgraphMatch, } from '../../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isCubeKind } from '../CubeKind.js';
 import { isRecord } from '../../types/common.js';
 import { initializePromotedWidgetIdentity } from './PromotedWidgetIdentityInitializer.js';
@@ -32,7 +42,7 @@ export class ComfyCubeNodeFactory {
     create(configuration) {
         const candidate = this.#createNode(configuration.subgraph.id);
         const node = requireSubgraphNode(candidate, configuration.subgraph);
-        node.id = requireIdentifier(configuration.instanceId);
+        setComfyNodeId(node, requireIdentifier(configuration.instanceId));
         initializePromotedWidgetIdentity(node);
         this.#configure(node, configuration);
         return node;
@@ -49,17 +59,16 @@ export class ComfyCubeNodeFactory {
         const identity = cloneRecord(configuration.identity);
         identity.instance_id = instanceId;
         node.title = configuration.title.trim() || configuration.subgraph.name;
-        writePair(node.pos, finitePair(configuration.position, [0, 0]));
+        writeComfyVector(comfyNodePosition(node), finitePair(configuration.position, [0, 0]));
         const size = resolveNativeCubeFrameSize(configuration.size);
-        node.setSize?.([...size]);
-        writePair(node.size, size);
+        setComfyCubeFrameSize(node, size);
         const kind = configuration.kind === 'draft' ? 'cube_draft' : 'cube';
-        node.properties = {
-            ...node.properties,
+        replaceComfyNodeProperties(node, {
+            ...establishedComfyNodeProperties(node),
             sugarcubes_kind: kind,
             sugarcubes_cube: identity,
             sugarcubes_surface: cloneRecord(configuration.surface),
-        };
+        });
         this.#nodePackMetadata.apply(node);
     }
 }
@@ -69,13 +78,11 @@ export function isCubeNode(value) {
         return false;
     return (!isSugarMarkedBlueprintNode(value) &&
         isCubeKind(value.properties.sugarcubes_kind) &&
-        typeof value.isSubgraphNode === 'function' &&
-        value.isSubgraphNode.call(value) === true &&
-        isNativeSubgraph(value.subgraph) &&
+        recheckedNativeSubgraphMatch(value, 'call') &&
+        isNativeSubgraph(nativeNodeSubgraph(value)) &&
         isNumericVector(value.pos) &&
         isNumericVector(value.size) &&
-        Array.isArray(value.inputs) &&
-        Array.isArray(value.outputs) &&
+        hasComfyNodeSockets(value) &&
         typeof value.connect === 'function' &&
         typeof value.serialize === 'function');
 }
@@ -83,14 +90,17 @@ export function isCubeNode(value) {
 export function isCubePlacementCandidate(value) {
     if (!isRecord(value) || isSugarMarkedBlueprintNode(value))
         return false;
-    const isSubgraphNode = value.isSubgraphNode;
-    if (typeof isSubgraphNode !== 'function' || isSubgraphNode.call(value) !== true)
+    if (!capturedNativeSubgraphMatch(value))
         return false;
     if (isRecord(value.properties) && isCubeKind(value.properties.sugarcubes_kind))
         return true;
-    return (isRecord(value.subgraph) &&
-        isRecord(value.subgraph.extra) &&
-        isCubeKind(value.subgraph.extra.sugarcubes_kind));
+    return (hasNativeNodeSubgraph(value) &&
+        hasDefinitionMetadata(value) &&
+        isCubeKind(comfyGraphExtra(nativeNodeSubgraph(value)).sugarcubes_kind));
+}
+/** Check metadata on the live graph before the placement candidate reads its Cube kind. */
+function hasDefinitionMetadata(node) {
+    return isRecord(comfyGraphExtra(nativeNodeSubgraph(node)));
 }
 /** Detect a legacy Blueprint wrapper that retained Sugar markers after native publish. */
 export function isSugarMarkedBlueprintNode(value) {
@@ -106,35 +116,33 @@ export function isSugarMarkedBlueprintNode(value) {
 }
 /** Return whether the native Cube face represents a workflow-only draft. */
 export function isDraftCubeNode(value) {
-    return isCubeNode(value) && value.properties.sugarcubes_kind === 'cube_draft';
+    return (isCubeNode(value) && establishedComfyNodeProperties(value).sugarcubes_kind === 'cube_draft');
 }
 /** Return the mutable face state serialized with one native Cube node. */
 export function requireCubeSurface(node) {
-    const existing = node.properties.sugarcubes_surface;
+    const existing = establishedComfyNodeProperties(node).sugarcubes_surface;
     if (isRecord(existing))
         return existing;
     const surface = {};
-    node.properties.sugarcubes_surface = surface;
+    establishedComfyNodeProperties(node).sugarcubes_surface = surface;
     return surface;
 }
 /** Return the validated per-instance identity serialized with one Cube node. */
 export function requireCubeIdentity(node) {
-    const identity = node.properties.sugarcubes_cube;
+    const identity = establishedComfyNodeProperties(node).sugarcubes_cube;
     if (!isRecord(identity)) {
-        throw new TypeError(`Cube node '${String(node.id)}' is missing its instance identity.`);
+        throw new TypeError(`Cube node '${String(comfyNodeId(node))}' is missing its instance identity.`);
     }
     return identity;
 }
 /** Validate a newly created or converted native SubgraphNode. */
 function requireSubgraphNode(value, expectedSubgraph) {
     if (!isRecord(value) ||
-        typeof value.isSubgraphNode !== 'function' ||
-        value.isSubgraphNode.call(value) !== true ||
-        value.subgraph !== expectedSubgraph ||
+        !recheckedNativeSubgraphMatch(value, 'call') ||
+        nativeNodeSubgraph(value) !== expectedSubgraph ||
         !isNumericVector(value.pos) ||
         !isNumericVector(value.size) ||
-        !Array.isArray(value.inputs) ||
-        !Array.isArray(value.outputs) ||
+        !hasComfyNodeSockets(value) ||
         !isRecord(value.properties) ||
         typeof value.connect !== 'function' ||
         typeof value.serialize !== 'function') {
@@ -147,9 +155,8 @@ function isNativeSubgraph(value) {
     return (isRecord(value) &&
         typeof value.id === 'string' &&
         typeof value.name === 'string' &&
-        Array.isArray(value._nodes) &&
-        Array.isArray(value.inputs) &&
-        Array.isArray(value.outputs));
+        hasNativeGraphNodes(value) &&
+        hasComfySubgraphPorts(value));
 }
 /** Normalize one stable Cube instance identity. */
 function requireIdentifier(value) {
@@ -168,11 +175,6 @@ function finitePair(value, fallback) {
 export function resolveNativeCubeFrameSize(value) {
     const [width, height] = finitePair(value, DEFAULT_SIZE);
     return [Math.max(MINIMUM_SIZE[0], width), Math.max(MINIMUM_SIZE[1], height)];
-}
-/** Write host-owned vectors without replacing their runtime representation. */
-function writePair(target, source) {
-    target[0] = source[0];
-    target[1] = source[1];
 }
 /** Clone JSON-safe state before assigning native-node persistence ownership. */
 function cloneRecord(value) {

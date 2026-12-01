@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own PhotoPro workspace materials and Photoshop-style tool button presentation. */
+import { COMFY_GRAPH_CONTAINER, comfySplitter } from '../../core/ComfyGraphContainer.js';
 import { pluginToolbarPropertiesToggle } from '../frame/PluginFrameStyles.js';
 /** Share toolbar and cube tool states while retaining generation's segmented control. */
 export function photoProWorkspaceCss() {
@@ -22,10 +23,10 @@ export function photoProWorkspaceCss() {
     const add = 'html[data-sc-visual-style="photopro"] .sc-cube-stack .sc-cube-stack__add';
     return `
     html[data-sc-visual-style="photopro"] :is(.sugarcubes-workflow-masonry,.sugarcubes-workflow-masonry__backdrop,.sc-cube-stack-host),
-    html[data-sc-visual-style="photopro"] #graph-canvas-container[data-sugarcubes-masonry="true"] { background:var(--sc-photopro-workspace-fill); }
+    html[data-sc-visual-style="photopro"] ${COMFY_GRAPH_CONTAINER.byId}[data-sugarcubes-masonry="true"] { background:var(--sc-photopro-workspace-fill); }
     html[data-sc-visual-style="photopro"][data-sc-substitute-frame] :is([data-sc-substitute-toolbar-menu],[data-sc-substitute-toolbar-line],[data-sc-plugin-toolbar]) { background:var(--sc-photopro-workspace-fill); }
     html[data-sc-visual-style="photopro"][data-sc-substitute-frame] [data-sc-substitute-toolbar-line] { height:auto; min-height:35px; }
-    html[data-sc-visual-style="photopro"][data-sc-substitute-frame] .p-splitter:has([data-sc-substitute-toolbar]) { border-top-left-radius:0; border-top-right-radius:0; }
+    html[data-sc-visual-style="photopro"][data-sc-substitute-frame] ${comfySplitter.root}:has([data-sc-substitute-toolbar]) { border-top-left-radius:0; border-top-right-radius:0; }
     html[data-sc-visual-style="photopro"] [data-sc-substitute-toolbar][data-sc-plugin-toolbar] { height:auto; min-height:35px; padding:3px 4px; gap:2px; background:var(--sc-photopro-workspace-fill); border-bottom:1px solid var(--sc-border); }
     html[data-sc-visual-style="photopro"] .sc-plugin-toolbar-start { gap:2px; }
     html[data-sc-visual-style="photopro"] [data-sc-plugin-toolbar] > .sc-generation-strip { margin-left:auto; }

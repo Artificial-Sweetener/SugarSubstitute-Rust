@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
+import { comfyDomWidgetVisible } from './ComfyWidgetDisclosure.js';
+import { comfyCanvasTransform } from '../core/ComfyCanvasTransform.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
+import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { cubeFaceNodeWidgetStartY } from './CubeFaceNodePresentationPolicy.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
@@ -72,11 +77,9 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     #collectCardWidgets(card, desired) {
         const presented = presentCubeCardNode(card.node, card.widgetSources ?? []);
         for (const widget of cubeFaceUnconsumedWidgets(presented).filter(isNativeWidgetPresented)) {
-            const source = card.widgetSources?.find((candidate) => candidate.targetName === widget.name);
+            const source = card.widgetSources?.find((candidate) => candidate.targetName === comfyWidgetName(widget));
             const owner = source?.node ?? card.node;
-            const owned = source
-                ? owner.widgets?.find((candidate) => candidate.name === source.name)
-                : widget;
+            const owned = source ? findComfyNodeWidget(owner, () => source.name) : widget;
             const nativeWidget = owned ? this.#asNativeDomWidget(owned) : null;
             if (!nativeWidget || !this.#isVisible(owner, nativeWidget))
                 continue;
@@ -97,17 +100,12 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     /** Respect Comfy's own widget and node visibility policies. */
     #isVisible(node, widget) {
         try {
-            const widgetVisibility = widget.isVisible;
-            if (typeof widgetVisibility === 'function' && widgetVisibility.call(widget) === false) {
-                return false;
-            }
-            const nodeVisibility = node.isWidgetVisible;
-            return typeof nodeVisibility !== 'function' || nodeVisibility.call(node, widget) !== false;
+            return comfyDomWidgetVisible(node, widget);
         }
         catch (error) {
             this.#logger?.warn('SugarCubes could not evaluate a native DOM widget.', {
-                nodeId: node.id,
-                widgetName: widget.name,
+                nodeId: comfyNodeId(node),
+                widgetName: comfyWidgetName(widget),
                 error,
             });
             return false;
@@ -126,9 +124,9 @@ export class ComfyLiteGraphCubeDomWidgetHost {
             ? (finiteNumber(widget.computedHeight) ?? DEFAULT_WIDGET_HEIGHT)
             : Math.max(1, card.bodyHeight - widgetY);
         const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
-        const scale = Math.max(0.01, finiteNumber(this.#canvas.ds?.scale) ?? 1);
-        const offset = this.#canvas.ds?.offset;
-        const bounds = this.#canvas.canvas.getBoundingClientRect();
+        const scale = Math.max(0.01, finiteNumber(comfyCanvasTransform(this.#canvas)?.scale) ?? 1);
+        const offset = comfyCanvasTransform(this.#canvas)?.offset;
+        const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
         const graphX = card.rect.x + margin;
         const graphY = card.rect.y + titleHeight + widgetY + margin;
         return {
@@ -209,7 +207,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
             root.style.overflow = 'hidden';
             this.#root = root;
         }
-        mountLiteGraphCanvasOverlay(this.#canvas.canvas, root);
+        mountLiteGraphCanvasOverlay(comfyDrawingElement(this.#canvas), root);
         return root;
     }
     /** Remove an unused root so it cannot outlive the active renderer mode. */

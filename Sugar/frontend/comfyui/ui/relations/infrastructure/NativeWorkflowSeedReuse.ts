@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind submitted seed history to native and shared owners without storing widget references in history. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { ComfyApplication } from '../../types/graph.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
@@ -55,8 +56,8 @@ export class NativeWorkflowSeedReuse {
       for (const [id, owner] of this.inventory.owners) {
         if (this.relations.snapshot().fields.find((field) => field.id === id)?.semantic !== 'seed')
           continue;
-        if (owner.node === node && owner.widget.name === name) return id;
-        const candidate = resolveNativeSeedOwner(owner.node, owner.widget.name);
+        if (owner.node === node && comfyWidgetName(owner.widget) === name) return id;
+        const candidate = resolveNativeSeedOwner(owner.node, comfyWidgetName(owner.widget));
         if (candidate?.node === native.node && candidate.widget === native.widget) return id;
       }
       return null;
@@ -116,7 +117,7 @@ export class NativeWorkflowSeedReuse {
   /** Resolve one exposed relation field to its original scalar seed input. */
   #fieldInputs(id: string): readonly SeedInput[] {
     const owner = this.inventory.owners.get(id);
-    return owner ? this.#inputs(owner.node, owner.widget.name) : [];
+    return owner ? this.#inputs(owner.node, comfyWidgetName(owner.widget)) : [];
   }
 
   /** Qualify a promoted seed using its actual leaf path rather than the facade label. */

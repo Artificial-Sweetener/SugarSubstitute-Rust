@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Bind submitted seed history to native and shared owners without storing widget references in history. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { nativeSeedPath, restoreNativeSeed } from './NativeSeedReuseBinding.js';
 import { linkedFieldMembers } from '../domain/RelationResolver.js';
 import { resolveNativeSeedOwner } from '../../surface/appearance/ComfyNativeSeedControl.js';
@@ -36,9 +53,9 @@ export class NativeWorkflowSeedReuse {
             for (const [id, owner] of this.inventory.owners) {
                 if (this.relations.snapshot().fields.find((field) => field.id === id)?.semantic !== 'seed')
                     continue;
-                if (owner.node === node && owner.widget.name === name)
+                if (owner.node === node && comfyWidgetName(owner.widget) === name)
                     return id;
-                const candidate = resolveNativeSeedOwner(owner.node, owner.widget.name);
+                const candidate = resolveNativeSeedOwner(owner.node, comfyWidgetName(owner.widget));
                 if (candidate?.node === native.node && candidate.widget === native.widget)
                     return id;
             }
@@ -96,7 +113,7 @@ export class NativeWorkflowSeedReuse {
     /** Resolve one exposed relation field to its original scalar seed input. */
     #fieldInputs(id) {
         const owner = this.inventory.owners.get(id);
-        return owner ? this.#inputs(owner.node, owner.widget.name) : [];
+        return owner ? this.#inputs(owner.node, comfyWidgetName(owner.widget)) : [];
     }
     /** Qualify a promoted seed using its actual leaf path rather than the facade label. */
     #inputs(node, name) {

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Render the metadata card's shared model title and compact editing actions. */
+import { comfyButton } from '../core/ComfyControlClasses.js';
 import { presentCubeModelTitle } from './CubeModelPillDomRenderer.js';
 import { createCubeUnsavedIndicator } from './CubeUnsavedIndicator.js';
 import { createComfyPrimeIconElement } from './ComfyPrimeIcons.js';
@@ -30,7 +47,7 @@ export class CubeEditorMetadataHeaderView {
     #createSave(document, options) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'p-button p-component sugarcubes-cube-editor-metadata__save';
+        button.className = `${comfyButton.classes} sugarcubes-cube-editor-metadata__save`;
         button.setAttribute('aria-label', 'Save');
         button.title = 'Save Cube';
         button.append(createComfyPrimeIconElement(document, 'save'));
@@ -45,7 +62,7 @@ export class CubeEditorMetadataHeaderView {
     #createCollapse(document, options) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'p-button p-component sugarcubes-cube-editor-metadata__collapse';
+        button.className = `${comfyButton.classes} sugarcubes-cube-editor-metadata__collapse`;
         const label = options.collapsed ? 'Expand' : 'Minimize';
         button.setAttribute('aria-label', label);
         button.title = label;

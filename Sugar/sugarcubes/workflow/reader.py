@@ -20,6 +20,11 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Mapping, Sequence
 
+from ..serialized_workflow_definitions import (
+    envelope_subgraphs,
+    workflow_definition_envelope,
+)
+from ..comfy.node_execution_mode import ALWAYS_MODE, canonical_mode, stored_node_mode
 from ..cube_model import (
     CubeDocument,
     CubeIdentityError,
@@ -77,13 +82,13 @@ def _read_definitions(
 ) -> dict[str, EmbeddedCubeDefinition]:
     """Validate every marked embedded definition and index it by native id."""
 
-    envelope = workflow.get("definitions")
+    envelope = workflow_definition_envelope(workflow)
     if envelope is None:
         return {}
     definitions = _require_mapping(
         envelope, "$.definitions", "workflow.invalid_definitions"
     )
-    raw_subgraphs = definitions.get("subgraphs")
+    raw_subgraphs = envelope_subgraphs(definitions)
     if raw_subgraphs is None:
         return {}
     subgraphs = _require_sequence(
@@ -318,7 +323,9 @@ def _read_instances(
                 or definition.default_alias,
                 payload=deepcopy(dict(node)),
                 is_draft=is_draft,
-                execution_mode=_read_execution_mode(node.get("mode"), f"{path}.mode"),
+                execution_mode=_read_execution_mode(
+                    stored_node_mode(node), f"{path}.mode"
+                ),
             )
         )
     return instances
@@ -328,8 +335,8 @@ def _read_execution_mode(value: object, path: str) -> int:
     """Validate the bounded native node mode that changes Cube execution."""
 
     if value is None:
-        return 0
-    if isinstance(value, bool) or not isinstance(value, int) or value not in range(5):
+        return ALWAYS_MODE
+    if not canonical_mode(value):
         raise CanonicalWorkflowError(
             "workflow.invalid_cube_execution_mode",
             path,

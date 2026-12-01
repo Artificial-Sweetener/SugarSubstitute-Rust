@@ -14,25 +14,23 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the versions the user has been shown What's new for in Comfy's persisted settings. */
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { isRecord } from '../types/common.js';
 /** The hidden setting holding `{ [product]: version }`. */
 export const WHATS_NEW_SEEN_SETTING_ID = 'SugarCubes.WhatsNew.SeenVersions';
 const TOKEN = /^[a-z0-9.-]{1,64}$/;
 /** Read and record seen versions through Comfy's settings store. */
 export class WhatsNewSeenSetting {
-    #settings;
+    #methods;
     #values;
     /** Register the hidden setting once; it never appears in the settings dialog. */
     constructor(app) {
-        const host = isRecord(app) ? app : {};
-        const ui = isRecord(host.ui) ? host.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : null;
-        if (!settings ||
-            typeof settings.addSetting !== 'function' ||
-            typeof settings.setSettingValue !== 'function')
+        const settings = comfySettingsRecord(app, null);
+        const methods = settings ? new ComfySettingMethods(settings) : null;
+        if (!methods || !methods.register || !methods.write)
             throw new Error("Comfy settings are unavailable for What's new.");
-        this.#settings = settings;
-        settings.addSetting.call(settings, {
+        this.#methods = methods;
+        methods.register({
             id: WHATS_NEW_SEEN_SETTING_ID,
             name: "What's new: versions already shown",
             type: 'hidden',
@@ -47,14 +45,15 @@ export class WhatsNewSeenSetting {
         if (!TOKEN.test(version))
             return;
         this.#values = { ...this.#stored(), [product]: version };
-        this.#settings.setSettingValue.call(this.#settings, WHATS_NEW_SEEN_SETTING_ID, this.#values);
+        const write = this.#methods.write;
+        if (!write)
+            throw new TypeError('Comfy settings.setSettingValue is no longer callable.');
+        write(WHATS_NEW_SEEN_SETTING_ID, this.#values);
     }
     /** The stored map with anything that is not a product's version dropped. */
     #stored() {
-        const get = this.#settings.getSettingValue;
-        const value = typeof get === 'function'
-            ? get.call(this.#settings, WHATS_NEW_SEEN_SETTING_ID)
-            : undefined;
+        const get = this.#methods.read;
+        const value = get ? get(WHATS_NEW_SEEN_SETTING_ID) : undefined;
         const values = {};
         if (!isRecord(value))
             return values;

@@ -14,10 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's persisted settings to one validated visual-style preference. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
 import { fixed } from '../../settings/workspace/SettingsModel.js';
-import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { isVisualStyle, resolveVisualStyle, type VisualStyle } from './VisualStyle.js';
 import type { EmbeddedPresentationSource } from '../../core/embedded/EmbeddedPresentation.js';
 
@@ -27,11 +27,11 @@ const LEGACY_FLUENT_SETTING = 'SugarCubes.Appearance.Fluent';
 
 /** Read settings at the host boundary without allowing dynamic values into presentation state. */
 export function readVisualStylePreference(app: unknown): VisualStyle {
-  const settings = settingsBoundary(app);
-  if (typeof settings.getSettingValue !== 'function') return 'comfy';
+  const methods = new ComfySettingMethods(comfySettingsRecord(app));
+  if (!methods.read) return 'comfy';
   return resolveVisualStyle(
-    settings.getSettingValue.call(settings, VISUAL_STYLE_SETTING),
-    settings.getSettingValue.call(settings, LEGACY_FLUENT_SETTING),
+    methods.read(VISUAL_STYLE_SETTING),
+    methods.read(LEGACY_FLUENT_SETTING),
   );
 }
 
@@ -42,8 +42,8 @@ export function registerVisualStylePreference(
   report: (error: unknown) => void,
   embedded?: EmbeddedPresentationSource,
 ): () => void {
-  const settings = settingsBoundary(app);
-  if (typeof settings.addSetting !== 'function') {
+  const methods = new ComfySettingMethods(comfySettingsRecord(app));
+  if (!methods.register) {
     report(new Error('Comfy settings registration is unavailable for visual style.'));
     return () => undefined;
   }
@@ -56,7 +56,7 @@ export function registerVisualStylePreference(
     applied = style;
     accept(style);
   };
-  settings.addSetting.call(settings, {
+  methods.register({
     id: VISUAL_STYLE_SETTING,
     name: 'Visual style',
     type: 'hidden',
@@ -99,11 +99,4 @@ export function registerVisualStylePreference(
       : {}),
   });
   return embedded?.subscribe(refresh) ?? (() => undefined);
-}
-
-/** Narrow Comfy's dynamic settings object before invoking host methods. */
-function settingsBoundary(app: unknown): UnknownRecord {
-  const application = isRecord(app) ? app : {};
-  const ui = isRecord(application.ui) ? application.ui : {};
-  return isRecord(ui.settings) ? ui.settings : {};
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the independent frame-mode preference and its explicit host selection boundary. */
+import { ComfySettingMethods, comfySettingsInUi } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
 import { isRecord } from '../../types/common.js';
@@ -63,15 +64,12 @@ export class SubstituteFrameMode {
   setup(app: unknown): void {
     if (this.#started) return;
     const ui = isRecord(app) && isRecord(app.ui) ? app.ui : null;
-    const settings = ui && isRecord(ui.settings) ? ui.settings : null;
-    if (
-      !settings ||
-      typeof settings.addSetting !== 'function' ||
-      typeof settings.getSettingValue !== 'function'
-    )
+    const settings = ui ? comfySettingsInUi(ui, null) : null;
+    const methods = settings ? new ComfySettingMethods(settings) : null;
+    if (!methods || !methods.register || !methods.read)
       throw new Error('Comfy settings are unavailable for Substitute presentation.');
     this.#started = true;
-    settings.addSetting.call(settings, {
+    methods.register({
       id: SUBSTITUTE_FRAME_SETTING,
       name: 'Substitute frame',
       type: 'hidden',
@@ -91,9 +89,7 @@ export class SubstituteFrameMode {
       ],
       visible: { read: () => !this.#desktop, subscribe: (listener) => this.subscribe(listener) },
     });
-    this.setEnabled(
-      settings.getSettingValue.call(settings, SUBSTITUTE_FRAME_SETTING, false) === true,
-    );
+    this.setEnabled(methods.read(SUBSTITUTE_FRAME_SETTING, false) === true);
   }
 
   /** Release observers while leaving the persisted preference with Comfy. */

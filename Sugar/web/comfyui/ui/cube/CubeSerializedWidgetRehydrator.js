@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rehydrate saved Cube widgets before Comfy applies positional values. */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
+import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
+import { comfyWorkflowNodeType } from '../graph/ComfyNodeType.js';
 import { isCubeKind } from './CubeKind.js';
 import { rebindSubgraphWidgetValues } from '../graph/SubgraphWidgetValueRebinder.js';
 import { isRecord } from '../types/common.js';
@@ -41,9 +44,7 @@ export class CubeSerializedWidgetRehydrator {
     /** Rebind every Cube-owned serialized subgraph before native configuration. */
     prepare(workflow) {
         this.#nested.reset();
-        if (!isRecord(workflow) || !isRecord(workflow.definitions))
-            return 0;
-        const definitions = workflow.definitions.subgraphs;
+        const definitions = serializedWorkflowSubgraphs(workflow);
         if (!Array.isArray(definitions))
             return 0;
         const byId = new Map();
@@ -72,7 +73,7 @@ export class CubeSerializedWidgetRehydrator {
             // Native nested widgets require definitions that Comfy has not registered in this phase.
             rebindSubgraphWidgetValues(definition, (type) => (type && !byId.has(type) ? this.#createNode(type) : null), {
                 unavailableNode: 'preserve',
-                historicalWidgetNames: (node) => historicalWidgetNames.get(readString(node.type ?? node.class_type)) ?? null,
+                historicalWidgetNames: (node) => historicalWidgetNames.get(readString(comfyWorkflowNodeType(node))) ?? null,
                 unidentifiedValues: 'discard',
                 ownedValue: this.#ownedValue,
             });
@@ -97,9 +98,10 @@ export class CubeSerializedWidgetRehydrator {
 /** Index the widget order embedded with the Cube's original node definitions. */
 function indexHistoricalWidgetNames(definition) {
     const result = new Map();
-    if (!isRecord(definition.extra) || !isRecord(definition.extra.sugarcubes_cube))
+    if (!hasComfyGraphExtra(definition) || !isRecord(comfyGraphExtra(definition).sugarcubes_cube))
         return result;
-    const definitions = definition.extra.sugarcubes_cube.definitions;
+    const definitions = comfyGraphExtra(definition).sugarcubes_cube
+        .definitions;
     if (!isRecord(definitions))
         return result;
     for (const [nodeType, nodeDefinition] of Object.entries(definitions)) {
@@ -149,7 +151,9 @@ function isWidgetFieldSpec(value) {
 }
 /** Identify a serialized SugarCube definition without touching ordinary subgraphs. */
 function isCubeDefinition(value) {
-    return isRecord(value) && isRecord(value.extra) && isCubeKind(value.extra.sugarcubes_kind);
+    return (isRecord(value) &&
+        hasComfyGraphExtra(value) &&
+        isCubeKind(comfyGraphExtra(value).sugarcubes_kind));
 }
 /** Normalize one optional serialized identity. */
 function readString(value) {

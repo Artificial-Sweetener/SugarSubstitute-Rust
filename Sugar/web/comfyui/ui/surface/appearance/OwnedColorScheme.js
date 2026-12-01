@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve owned-surface brightness from the accepted visual-style palette. */
+import { comfyPaletteLandmark } from '../../core/ComfyPaletteLandmarks.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { parseCssColor } from '../CssColor.js';
 import { readDocumentVisualStyle } from './VisualStyleBoundary.js';
 /** Let PhotoPro follow its accepted Photoshop palette; other styles follow the Comfy surface. */
@@ -21,7 +23,7 @@ export function readOwnedDarkTheme(document) {
     if (readDocumentVisualStyle(document) === 'photopro')
         return document.documentElement.getAttribute('data-sc-photopro-palette') !== 'light-gray';
     const style = document.defaultView?.getComputedStyle(document.documentElement);
-    const background = parseCssColor(style?.getPropertyValue('--comfy-menu-bg') ?? '');
+    const background = parseCssColor(style?.getPropertyValue(comfyStyleProperty.menuBackground) ?? '');
     if (background?.alpha === 1) {
         const luminance = linearChannel(background.red) * 0.2126 +
             linearChannel(background.green) * 0.7152 +
@@ -29,7 +31,8 @@ export function readOwnedDarkTheme(document) {
         return luminance < 0.179;
     }
     const scheme = style?.colorScheme;
-    return scheme === 'dark' || (scheme !== 'light' && !document.querySelector('.light-theme'));
+    return (scheme === 'dark' ||
+        (scheme !== 'light' && !document.querySelector(comfyPaletteLandmark.lightSelector)));
 }
 /** Convert one sRGB channel before comparing dark and light text contrast. */
 function linearChannel(channel) {

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist graph-card placement independently from executable nodes and shared field values. */
+import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyNode } from '../../types/graph.js';
 
@@ -38,9 +40,9 @@ export function readOverrideGraphLayout(extra: unknown): OverrideGraphLayout | n
 
 /** Capture the native node's current drag and resize state without copying field values. */
 export function captureOverrideGraphLayout(node: ComfyNode): OverrideGraphLayout {
-  const x = node.pos?.[0],
-    y = node.pos?.[1],
-    width = node.size?.[0];
+  const x = comfyNodePosition(node)?.[0],
+    y = comfyNodePosition(node)?.[1],
+    width = comfyNodeSize(node)?.[0];
   return {
     x: finite(x) ? x : 32,
     y: finite(y) ? y : 96,

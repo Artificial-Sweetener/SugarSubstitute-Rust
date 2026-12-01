@@ -14,16 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure themed advanced destinations without changing native values or persisted disclosure state. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 /** Measure basic or expanded native fields while retaining their current animation constraints. */
 export function measureNativeFields(fields, closed) {
     return withNativeFields(fields, closed, () => intrinsicHeight(fields));
 }
 /** Measure the current projected root after a remount, including its header and moving footer. */
 export function measureProjectedAdvancedHeight(target, closed) {
-    const root = target.querySelector('.lg-node');
+    const root = target.querySelector(COMFY_NODE_CARD);
     if (!root)
         return intrinsicHeight(target);
-    const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest('.lg-node') === root);
+    const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest(COMFY_NODE_CARD) === root);
     const height = root.style.getPropertyValue('height');
     const priority = root.style.getPropertyPriority('height');
     try {

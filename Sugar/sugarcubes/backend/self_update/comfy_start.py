@@ -27,9 +27,10 @@ from __future__ import annotations
 
 import inspect
 import logging
-import sys
 from collections.abc import Callable, Mapping
 from typing import Any
+
+from ...comfy.node_registry import installed_nodes_module, registered_classes
 
 _logger = logging.getLogger("sugarcubes.self_update")
 StartReport = Callable[[bool], None]
@@ -38,8 +39,8 @@ StartReport = Callable[[bool], None]
 def comfy_registered_nodes(expected: Mapping[str, object]) -> bool:
     """Return whether ComfyUI registered exactly these SugarCubes node classes."""
 
-    registry = getattr(sys.modules.get("nodes"), "NODE_CLASS_MAPPINGS", None)
-    if not isinstance(registry, Mapping) or not expected:
+    registry = registered_classes(installed_nodes_module())
+    if registry is None or not expected:
         return False
     return all(registry.get(name) is node for name, node in expected.items())
 

@@ -1,0 +1,172 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Capture the real page's extension diagnostics and require its completed startup. */
+import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { measuredBrowserSources } from './BrowserSourceCoverage.js';
+import { expectSugarLoaded, watchBrowserStartup } from './BrowserStartup.js';
+import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { observePresentation, presentationQueries } from './PresentationProbes.js';
+import path from 'node:path';
+
+/** Compare the mounted UI against its reviewed browser-specific image while retaining subsequent interaction evidence. */
+export async function expectAppearance(
+  surface: Locator,
+  name: string,
+  state = name,
+): Promise<void> {
+  await expect.soft(surface).toHaveScreenshot(name + '.png', {
+    animations: 'disabled',
+    caret: 'hide',
+    threshold: 0.15,
+    maxDiffPixelRatio: 0.003,
+  });
+  await recordAppearance(surface, name, state);
+}
+
+/** Record the same mounted surface as the golden image, including clipped legacy canvas captures. */
+export async function recordAppearance(
+  surface: Locator,
+  name: string,
+  state: string,
+): Promise<void> {
+  if (
+    process.env.SUGAR_COMPAT_MEASURE &&
+    (await surface.count()) === 1 &&
+    (await surface.isVisible())
+  ) {
+    const info = base.info();
+    const observed = await surface.evaluate(observePresentation, await presentationQueries());
+    const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'appearance');
+    await mkdir(directory, { recursive: true });
+    await writeFile(
+      path.join(
+        directory,
+        info.testId + '-' + encodeURIComponent(name) + '-' + encodeURIComponent(state) + '.json',
+      ),
+      JSON.stringify({
+        scenario: info.title,
+        browser: info.project.name,
+        state,
+        reference: name + '.png',
+        observed,
+      }),
+    );
+  }
+}
+
+/** Measure the literal selectors and CSS variables consumed by the installed pack in each scene. */
+async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
+  const observed = await page
+    .locator(':root')
+    .evaluate(observePresentation, await presentationQueries());
+  const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'presentation');
+  await mkdir(directory, { recursive: true });
+  await writeFile(
+    path.join(directory, info.testId + '.json'),
+    JSON.stringify({
+      scenario: info.title,
+      browser: info.project.name,
+      observed,
+    }),
+  );
+}
+
+/** List measured sources separately from assertions that establish their intended behavior. */
+async function record(info: TestInfo, runtime: string, observed: unknown): Promise<void> {
+  const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'source-coverage');
+  await mkdir(directory, { recursive: true });
+  await writeFile(
+    path.join(directory, info.testId + '-' + runtime + '.json'),
+    JSON.stringify({
+      scenario: info.title,
+      browser: info.project.name,
+      runtime,
+      observed,
+    }),
+  );
+}
+
+export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
+  backendMeasurement: [
+    async ({ request }, use, info) => {
+      if (!process.env.SUGAR_COMPAT_MEASURE) return use();
+      await expect(await request.post('/sugar-test-host/coverage/start')).toBeOK();
+      try {
+        await use();
+      } finally {
+        const result = await request.get('/sugar-test-host/coverage');
+        await expect(result).toBeOK();
+        await record(info, 'python', await result.json());
+      }
+    },
+    { auto: true },
+  ],
+  loaded: async ({ page, request, baseURL }, use, info) => {
+    const measure = Boolean(process.env.SUGAR_COMPAT_MEASURE) && info.project.name === 'chromium';
+    if (measure) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    const settings = await request.post('/settings', {
+      data: {
+        'SugarCubes.Appearance.VisualStyle': 'comfy',
+        'SugarCubes.Appearance.SubstituteFrame': false,
+        'SugarCubes.OutputCanvas.Visible': false,
+        'Comfy.VueNodes.Enabled': true,
+      },
+    });
+    await expect(settings).toBeOK();
+    const attachDiagnostics = captureBrowserDiagnostics(page);
+    try {
+      const startup = watchBrowserStartup(page, baseURL!);
+      try {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expectSugarLoaded(page);
+        const fault = page.locator('meta[name="sugar-compatibility-fault"]');
+        if (await fault.count()) {
+          await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+          await expect(
+            fault,
+            'The controlled host change is active before the scenario starts',
+          ).toHaveAttribute('content', 'ready');
+        }
+      } catch (error) {
+        await info.attach('measured-host-state', {
+          body: JSON.stringify({ startup: startup.state(error) }),
+          contentType: 'application/json',
+        });
+        throw error;
+      } finally {
+        startup.stop();
+      }
+      const templates = page
+        .getByRole('dialog')
+        .filter({ has: page.getByRole('heading', { name: 'Templates', exact: true }) });
+      await page.addLocatorHandler(templates, async () => {
+        await templates.getByRole('button', { name: 'Close dialog' }).click();
+      });
+      await use(page);
+      if (process.env.SUGAR_COMPAT_MEASURE && !page.isClosed())
+        await measurePresentation(page, info);
+    } finally {
+      await attachDiagnostics(info);
+      if (measure && !page.isClosed()) {
+        const coverage = await page.coverage.stopJSCoverage();
+        await record(info, 'javascript', measuredBrowserSources(coverage));
+      }
+    }
+  },
+});
+
+export { expect };

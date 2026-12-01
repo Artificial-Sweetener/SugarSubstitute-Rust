@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** A whole-line native paint admission refusal can retain complete unwrapped held paint under the unchanged native snapshot limits. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { atomicReorderPaintIsland } from './reorder-atomic-paint-island.js';
 import { nativeReorderFootprint } from './reorder-native-footprint.js';
@@ -80,7 +81,7 @@ export function prepareSparseReorderGrab(
       rect.height <= 0
     )
       return null;
-    const line = root.closest<HTMLElement>('.cm-line');
+    const line = root.closest<HTMLElement>(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     const size = nativeReorderLineSize(view, line),
       box = line.getBoundingClientRect();

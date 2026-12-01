@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the view a workflow document asks to open in, and the default when it names none. */
+import { comfyGraphExtraField } from '../../graph/ComfyGraphExtra.js';
 import { isRecord } from '../../types/common.js';
 import { isCubeKind } from '../../cube/CubeKind.js';
 /** The key in a workflow's root `extra` that records whether it was showing masonry. */
@@ -25,7 +26,7 @@ export const WORKFLOW_VIEW_EXTRA = 'sugarcubes_view';
 export function workflowOpensInMasonry(graph) {
     if (!isRecord(graph))
         return false;
-    const recorded = isRecord(graph.extra) ? graph.extra[WORKFLOW_VIEW_EXTRA] : undefined;
+    const recorded = comfyGraphExtraField(graph, WORKFLOW_VIEW_EXTRA, undefined);
     if (recorded === 'masonry' || recorded === 'graph')
         return recorded === 'masonry';
     return (Array.isArray(graph.nodes) &&

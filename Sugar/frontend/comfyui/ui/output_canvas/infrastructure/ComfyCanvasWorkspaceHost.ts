@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate identified workspace mounts and host modes without owning canvas view or image state. */
 
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
+import { COMFY_GRAPH_CONTAINER, findComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
 import { createComfyRendererModeChangeSource } from '../../core/ComfyRendererMode.js';
@@ -97,7 +99,7 @@ export class ComfyCanvasWorkspaceHost {
     );
     this.#observer = new HostSurfaceObserver(
       this.document.body,
-      '#graph-canvas-container, .graph-canvas-panel',
+      `${COMFY_GRAPH_CONTAINER.byId}, ${COMFY_GRAPH_CANVAS_PANEL}`,
       () => this.#reconcile(),
     );
     this.#reconcile();
@@ -187,8 +189,8 @@ export class ComfyCanvasWorkspaceHost {
   /** Mount only qualified siblings, releasing the old attachment before removing its allocation. */
   #reconcile(): void {
     if (this.#disposed) return;
-    const root = this.document.getElementById('graph-canvas-container');
-    const panel = root?.querySelector<HTMLElement>('.graph-canvas-panel') ?? null;
+    const root = findComfyGraphContainer(this.document);
+    const panel = root?.querySelector<HTMLElement>(COMFY_GRAPH_CANVAS_PANEL) ?? null;
     if (panel === this.#panel && this.#workspace) return;
     const previous = this.#workspace;
     this.#workspace = null;

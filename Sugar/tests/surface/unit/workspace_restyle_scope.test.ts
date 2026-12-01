@@ -24,9 +24,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@jest/globals';
+import { COMFY_JOB_HISTORY_PANEL } from '../../../frontend/comfyui/ui/core/ComfySidebarPanels.js';
 import { setHidden } from '../../../frontend/comfyui/ui/core/HiddenAttribute.js';
 import {
-  GENERATION_QUEUE_DOCK,
   GENERATION_QUEUE_DOCKED_ATTRIBUTE,
   GenerationQueueDock,
 } from '../../../frontend/comfyui/ui/surface/frame/GenerationQueueDock.js';
@@ -105,7 +105,7 @@ test('the page root states whether the queue is docked, and forgets it with its 
   const dock = new GenerationQueueDock(document, {}, () => undefined);
   expect(root.hasAttribute(GENERATION_QUEUE_DOCKED_ATTRIBUTE)).toBe(false);
   const panel = document.createElement('div');
-  panel.setAttribute('data-testid', GENERATION_QUEUE_DOCK.replace(/^\[data-testid="|"\]$/g, ''));
+  panel.setAttribute('data-testid', COMFY_JOB_HISTORY_PANEL.replace(/^\[data-testid="|"\]$/g, ''));
   document.body.append(panel);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(root.hasAttribute(GENERATION_QUEUE_DOCKED_ATTRIBUTE)).toBe(true);

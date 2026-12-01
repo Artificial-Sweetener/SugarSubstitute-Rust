@@ -17,24 +17,13 @@
  * Own SugarCubes graph-local instance alias synchronization.
  */
 
+import { syncGroupTitle } from './ComfyGroupTitle.js';
 import { getGraphGroups } from './GraphQuery.js';
 import { updateMarkersForCubeId, updateMarkersForIds } from './CubeMarkers.js';
 import { getGroupSugarcubes } from './GroupMetadata.js';
 import { isRecord } from '../types/common.js';
 import type { CubeGroupMetadataRecord } from './GroupMetadata.js';
 import type { ComfyGraph, ComfyGroup, GraphId } from '../types/graph.js';
-
-interface WatchedGroup extends ComfyGroup {
-  __sugarcubes_title_watch?: boolean;
-}
-
-type GroupTitleChangeHandler = (group: WatchedGroup, next: string, previous: string) => void;
-
-interface GroupTitleState {
-  current: string;
-  mute: boolean;
-  onChange: GroupTitleChangeHandler | null;
-}
 
 interface AliasAllocationOptions {
   currentInstanceId?: string;
@@ -48,7 +37,7 @@ interface EventEmitter {
 
 interface AliasSyncOptions {
   graph?: ComfyGraph | null;
-  group?: WatchedGroup | null;
+  group?: ComfyGroup | null;
   metadata?: CubeGroupMetadataRecord | null;
   cubeId?: string | null;
   instanceAlias?: unknown;
@@ -63,77 +52,12 @@ export interface AliasSyncResult {
   updated: boolean;
 }
 
-const groupState = new WeakMap<WatchedGroup, GroupTitleState>();
-
 function readName(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
 function normalizeInstanceAlias(value: unknown): string {
   return readName(value).toLowerCase();
-}
-
-function ensureState(group: WatchedGroup | null | undefined): GroupTitleState | null {
-  if (!group) {
-    return null;
-  }
-  let state = groupState.get(group);
-  if (!state) {
-    state = { current: readName(group.title), mute: false, onChange: null };
-    groupState.set(group, state);
-  }
-  return state;
-}
-
-/**
- * Ensure group title watcher.
- */
-export function ensureGroupTitleWatcher(
-  group: WatchedGroup | null | undefined,
-  onChange: GroupTitleChangeHandler | null,
-): void {
-  if (!group || group.__sugarcubes_title_watch) {
-    return;
-  }
-  const state = ensureState(group);
-  if (!state) {
-    return;
-  }
-  state.current = readName(group.title);
-  state.onChange = onChange;
-  Object.defineProperty(group, 'title', {
-    get() {
-      return state.current;
-    },
-    set(value: unknown) {
-      const next = readName(value);
-      const prev = state.current;
-      state.current = next;
-      if (!state.mute && prev !== next) {
-        state.onChange?.(group, next, prev);
-      }
-    },
-    enumerable: true,
-    configurable: true,
-  });
-  group.__sugarcubes_title_watch = true;
-}
-
-/**
- * Set group title.
- */
-export function setGroupTitle(group: WatchedGroup | null | undefined, value: string): void {
-  if (!group) {
-    return;
-  }
-  const state = groupState.get(group);
-  if (state) {
-    state.mute = true;
-    group.title = value;
-    state.mute = false;
-    return;
-  }
-  group.title = value;
 }
 
 /**
@@ -299,8 +223,7 @@ export function syncInstanceAlias({
     metadata.instance_alias = next;
     updated = true;
   }
-  if (group && readName(group.title) !== next) {
-    setGroupTitle(group, next);
+  if (group && syncGroupTitle(group, next)) {
     updated = true;
   }
   if (graph && isRecord(metadata?.markers)) {

@@ -1,3 +1,23 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Fade graph-only surfaces alongside card travel and preserve their native resting presentation. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
+import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 /** Own suppression for unprojected native nodes and graph navigation on the masonry timeline. */
 export class WorkflowMasonryGraphReveal {
     #surfaces = new Map();
@@ -5,12 +25,14 @@ export class WorkflowMasonryGraphReveal {
     /** Reconcile known graph presentation membership at topology lifecycles, never popup activity. */
     reconcile(container, sections) {
         const participating = new Set(sections.flatMap((section) => section.cube
-            ? [String(section.cube.id)]
-            : section.cards.filter((card) => card.visible).map((card) => String(card.node.id))));
-        const root = container.closest('#graph-canvas-container') ?? container;
-        const nodes = new Set([...root.querySelectorAll('.lg-node[data-node-id]')].filter((element) => !element.parentElement?.closest('.lg-node, .sugarcubes-workflow-masonry') &&
-            !participating.has(element.dataset.nodeId ?? '')));
-        for (const control of root.querySelectorAll('[aria-label="Canvas Toolbar"], .minimap-main-container'))
+            ? [String(comfyNodeId(section.cube))]
+            : section.cards
+                .filter((card) => card.visible)
+                .map((card) => String(comfyNodeId(card.node)))));
+        const root = closestComfyGraphContainer(container) ?? container;
+        const nodes = new Set([...root.querySelectorAll(COMFY_IDENTIFIED_NODE_CARD)].filter((element) => !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
+            !participating.has(comfyCardNodeId(element) ?? '')));
+        for (const control of root.querySelectorAll(COMFY_CANVAS_NAVIGATION))
             nodes.add(control);
         for (const [element, saved] of this.#surfaces)
             if (!nodes.has(element)) {

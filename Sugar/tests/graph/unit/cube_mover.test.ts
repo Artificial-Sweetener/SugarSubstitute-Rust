@@ -21,7 +21,7 @@ import {
   computeInstanceBounds,
   inflateInstanceBounds,
 } from '../../../frontend/comfyui/ui/graph/CubeBounds.js';
-import { applyMoves } from '../../../frontend/comfyui/ui/layout/CubeMover.js';
+import { applyMoves, moveInstanceByDelta } from '../../../frontend/comfyui/ui/layout/CubeMover.js';
 import type { CubeBoundsPayload } from '../../../frontend/comfyui/ui/graph/CubeBounds.js';
 import type { RectBounds } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -45,6 +45,26 @@ function buildMetadataBounds(
 }
 
 describe('CubeMover', () => {
+  test('a rigid delta mutates the mounted group position and leaves its other buffers alone', () => {
+    const position = new Float32Array([Number.NaN, -4]);
+    const bounding = new Float32Array([9, 8, 7, 6]);
+    const group = {
+      pos: position,
+      get size(): never {
+        throw new Error('Rigid translation must only read position');
+      },
+      _bounding: bounding,
+    };
+    moveInstanceByDelta(
+      { instanceId: 'instance', group },
+      { dx: 3, dy: 2 },
+      { recomputeBounds: false },
+    );
+    expect(group.pos).toBe(position);
+    expect(Array.from(position)).toEqual([3, -2]);
+    expect(Array.from(bounding)).toEqual([9, 8, 7, 6]);
+  });
+
   test('moves nodes, markers, and group positions together', () => {
     const node = { id: 1, pos: makeTypedVec2(10, 20), size: makeTypedVec2(30, 40) };
     const marker = { id: 2, pos: makeTypedVec2(50, 60), size: makeTypedVec2(10, 10) };

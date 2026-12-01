@@ -1,19 +1,6 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Preserve Cube definition identity while Comfy edits a graph-local instance title. */
+import { closestComfyHeaderNodeId } from '../core/ComfyNodeCardLandmarks.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 /** Guard the stable native title editor rather than changing Subgraph structural identity. */
 export class CubeInstanceRenameGuard {
     #document;
@@ -59,7 +46,7 @@ export class CubeInstanceRenameGuard {
             return;
         this.#sessions.set(input, {
             node,
-            definitionName: node.subgraph.name,
+            definitionName: nativeNodeSubgraph(node).name,
             instanceTitle: node.title,
             restoreTimer: null,
         });
@@ -101,12 +88,11 @@ export class CubeInstanceRenameGuard {
     }
     /** Resolve Nodes 2.0 by header id and Nodes 1.0 by the authoritative selection. */
     #resolveNode(input) {
-        const header = input.closest('[data-testid^="node-header-"]');
-        const headerId = header?.dataset.testid?.slice('node-header-'.length);
+        const headerId = closestComfyHeaderNodeId(input);
         if (headerId) {
-            return this.#nodes.list().find((node) => String(node.id) === headerId) ?? null;
+            return this.#nodes.list().find((node) => String(comfyNodeId(node)) === headerId) ?? null;
         }
-        const selection = this.#contexts.resolveSelection(this.#canvas.selectedItems);
+        const selection = this.#contexts.resolveSelection(this.#canvas);
         return selection.cubeNodes.length === 1 && selection.ordinarySubgraphNodes.length === 0
             ? (selection.cubeNodes[0] ?? null)
             : null;
@@ -117,8 +103,8 @@ export class CubeInstanceRenameGuard {
         if (view && session.restoreTimer !== null)
             view.clearTimeout(session.restoreTimer);
         session.restoreTimer = null;
-        if (session.node.subgraph.name !== session.definitionName) {
-            session.node.subgraph.name = session.definitionName;
+        if (nativeNodeSubgraph(session.node).name !== session.definitionName) {
+            nativeNodeSubgraph(session.node).name = session.definitionName;
         }
         if (session.node.title !== session.instanceTitle)
             this.#nodes.changed(session.node);

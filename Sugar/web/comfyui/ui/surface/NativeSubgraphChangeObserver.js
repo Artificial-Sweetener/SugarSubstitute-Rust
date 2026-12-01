@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe Comfy's native graph change boundary without owning graph state. */
+import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 /**
  * Own the single interception of one native graph's change methods.
  *
@@ -111,7 +112,7 @@ export class NativeSubgraphChangeObserver {
     #active = true;
     /** Attach without replacing behavior already installed by Comfy. */
     constructor(subgraph, onChange, accepts = () => true) {
-        if (typeof subgraph.add !== 'function' || typeof subgraph.remove !== 'function') {
+        if (!hasNativeGraphTopology(subgraph)) {
             throw new TypeError('Comfy native subgraph topology methods are unavailable.');
         }
         this.#deliver = () => {

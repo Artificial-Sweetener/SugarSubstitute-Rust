@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
+import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
+import { queryVueMount } from '../core/ComfyVueMount.js';
+import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 import { isRecord } from '../types/common.js';
 /** Own command and keybinding routing at Comfy's stable command-object boundary. */
 export class ComfyCubeCommandAdapter {
@@ -65,10 +69,10 @@ export class ComfyCubeCommandAdapter {
     /** Declare every core command whose meaning changes at a Cube boundary. */
     #bindings() {
         return [
-            this.#structuralBinding('Comfy.Graph.ConvertToSubgraph', 'convert'),
-            this.#structuralBinding('Comfy.Graph.UnpackSubgraph', 'unpack'),
+            this.#structuralBinding(comfyCommandIds.convertToSubgraph, 'convert'),
+            this.#structuralBinding(comfyCommandIds.unpackSubgraph, 'unpack'),
             {
-                commandId: 'Comfy.PublishSubgraph',
+                commandId: comfyCommandIds.publishSubgraph,
                 actionId: 'publish',
                 execute: (native, metadata) => {
                     const selection = this.#selection();
@@ -79,7 +83,7 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.Graph.EditSubgraphWidgets',
+                commandId: comfyCommandIds.editSubgraphWidgets,
                 actionId: 'configure-interface',
                 execute: (native, metadata) => {
                     const selection = this.#selection();
@@ -91,19 +95,19 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.SaveWorkflow',
+                commandId: comfyCommandIds.saveWorkflow,
                 actionId: 'save-workflow',
                 execute: (native, metadata) => this.#isCubeRoot()
-                    ? void this.#controller.saveActiveEditor(this.#currentGraph())
+                    ? void this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas))
                     : native(metadata),
             },
             {
-                commandId: 'Comfy.Graph.ExitSubgraph',
+                commandId: comfyCommandIds.exitSubgraph,
                 actionId: 'exit-container',
                 execute: (native, metadata) => native(metadata),
             },
             {
-                commandId: 'Comfy.Subgraph.SetDescription',
+                commandId: comfyCommandIds.setSubgraphDescription,
                 actionId: 'set-description',
                 execute: (native, metadata) => {
                     if (!this.#isCubeRoot())
@@ -113,7 +117,7 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.Subgraph.SetSearchAliases',
+                commandId: comfyCommandIds.setSubgraphSearchAliases,
                 actionId: 'set-search-aliases',
                 execute: (native, metadata) => {
                     if (!this.#isCubeRoot())
@@ -122,10 +126,10 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.ClearWorkflow',
+                commandId: comfyCommandIds.clearWorkflow,
                 actionId: 'clear-container',
                 execute: (native, metadata) => this.#isCubeRoot()
-                    ? void this.#controller.clearActiveCube(this.#currentGraph())
+                    ? void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas))
                     : native(metadata),
             },
         ];
@@ -144,30 +148,21 @@ export class ComfyCubeCommandAdapter {
     }
     /** Resolve one dynamic policy decision for command labels and execution. */
     #decision(actionId) {
-        return this.#policy.decide(actionId, this.#selection(), this.#contexts.resolveEditor(this.#currentGraph()));
+        return this.#policy.decide(actionId, this.#selection(), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas)));
     }
     /** Read the current renderer-independent selection classification. */
     #selection() {
-        return this.#contexts.resolveSelection(this.#canvas.selectedItems);
-    }
-    /** Read the graph currently displayed by either Comfy renderer. */
-    #currentGraph() {
-        return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
+        return this.#contexts.resolveSelection(this.#canvas);
     }
     /** Limit editor-command overrides to the root of a Cube definition. */
     #isCubeRoot() {
-        return this.#contexts.resolveEditor(this.#currentGraph())?.isCubeRoot === true;
+        return this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))?.isCubeRoot === true;
     }
 }
 /** Resolve the mounted Pinia store by its stable store id and Vue application root. */
 function requireCommandStore(documentRef) {
-    const appRoot = documentRef.querySelector('#vue-app') ?? documentRef.querySelector('[data-v-app]');
-    const vueApp = appRoot ? Reflect.get(appRoot, '__vue_app__') : null;
-    const config = isRecord(vueApp) && isRecord(vueApp.config) ? vueApp.config : null;
-    const globals = config && isRecord(config.globalProperties) ? config.globalProperties : null;
-    const pinia = globals && isRecord(globals.$pinia) ? globals.$pinia : null;
-    const stores = pinia ? pinia._s : null;
-    const commandStore = stores instanceof Map ? stores.get('command') : null;
+    const appRoot = queryVueMount(documentRef, true);
+    const commandStore = mountedComfyStore(appRoot, 'command');
     if (!isRecord(commandStore) || typeof commandStore.getCommand !== 'function') {
         throw new Error('Comfy command store compatibility contract is unavailable.');
     }

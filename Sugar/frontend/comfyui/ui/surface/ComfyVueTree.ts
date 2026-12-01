@@ -15,25 +15,37 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's mounted Vue tree through a guarded adapter boundary. */
 
+import { mountedVueComponent, type ComfyMountedVNode } from './ComfyMountedComponent.js';
+import {
+  comfyVueComponent,
+  matchesComfyVueComponent,
+  matchesComfyVueComponentSet,
+} from '../core/ComfyVueComponents.js';
+import {
+  mountedVueTree,
+  mountedVueParent,
+  mountedVueApplication,
+  vueMountById,
+} from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 
 /** Resolve a native node through its own component ancestry instead of walking the application tree. */
-export function findMountedNodeVNode(root: HTMLElement): UnknownRecord | null {
-  let candidate: unknown = Reflect.get(root, '__vueParentComponent');
+export function findMountedNodeVNode(root: HTMLElement): ComfyMountedVNode | null {
+  let candidate: unknown = mountedVueParent(root);
   const visited = new Set<object>();
   while (isRecord(candidate) && !visited.has(candidate)) {
     visited.add(candidate);
     const vnode = isRecord(candidate.vnode) ? candidate.vnode : null;
     const type = isRecord(vnode?.type) ? vnode.type : null;
-    if (type?.__name === 'LGraphNode' || type?.name === 'LGraphNode') return vnode;
+    if (matchesComfyVueComponent(type, comfyVueComponent.graphNode)) return vnode;
     candidate = candidate.parent;
   }
   return null;
 }
 
 /** Resolve exact production card mounts when Vue omits development-only component ancestry. */
-export function findNativeNodeVNode(root: HTMLElement): UnknownRecord | null {
+export function findNativeNodeVNode(root: HTMLElement): ComfyMountedVNode | null {
   return new ComfyNodeVNodeIndex().resolve(root);
 }
 
@@ -47,25 +59,23 @@ export function findNativeNodeVNode(root: HTMLElement): UnknownRecord | null {
  * node's own fields are read.
  */
 export class ComfyNodeVNodeIndex {
-  #application: ReadonlyMap<HTMLElement, UnknownRecord> | null = null;
+  #application: ReadonlyMap<HTMLElement, ComfyMountedVNode> | null = null;
 
   /** Return the exact LGraphNode component VNode rendering one `.lg-node` root. */
-  resolve(root: HTMLElement): UnknownRecord | null {
+  resolve(root: HTMLElement): ComfyMountedVNode | null {
     const direct = findMountedNodeVNode(root);
     if (direct) return direct;
     const card = root.closest('.sugarcubes-native-node-card');
-    if (card) return indexNodeVNodes(Reflect.get(card, '_vnode')).get(root) ?? null;
-    this.#application ??= indexNodeVNodes(
-      Reflect.get(root.ownerDocument.getElementById('vue-app') ?? {}, '_vnode'),
-    );
+    if (card) return indexNodeVNodes(mountedVueTree(card)).get(root) ?? null;
+    this.#application ??= indexNodeVNodes(mountedVueTree(vueMountById(root.ownerDocument) ?? {}));
     return this.#application.get(root) ?? null;
   }
 }
 
 /** Map each mounted node component by its root element without descending into node subtrees. */
-function indexNodeVNodes(value: unknown): ReadonlyMap<HTMLElement, UnknownRecord> {
-  const nodes = new Map<HTMLElement, UnknownRecord>();
-  const desired = new Set(['LGraphNode']);
+function indexNodeVNodes(value: unknown): ReadonlyMap<HTMLElement, ComfyMountedVNode> {
+  const nodes = new Map<HTMLElement, ComfyMountedVNode>();
+  const desired = new Set([comfyVueComponent.graphNode]);
   for (const candidate of mountedVueNodes(value, (vnode) => hasVueComponentName(vnode, desired))) {
     if (!hasVueComponentName(candidate, desired)) continue;
     const element = resolveVueElement(candidate);
@@ -74,26 +84,42 @@ function indexNodeVNodes(value: unknown): ReadonlyMap<HTMLElement, UnknownRecord
   return nodes;
 }
 
-/** Narrow a mounted component's actual element across native and wrapped Vue VNodes. */
-export function resolveVueElement(vnode: UnknownRecord): HTMLElement | null {
-  const component = isRecord(vnode.component) ? vnode.component : {};
-  const tree = isRecord(component.subTree) ? component.subTree : {};
-  return tree.el instanceof HTMLElement
-    ? tree.el
-    : vnode.el instanceof HTMLElement
-      ? vnode.el
-      : null;
+/** Retain the mounted component's current subtree for callers inspecting several fields. */
+export function mountedComponentSubtree(component: UnknownRecord | null): UnknownRecord {
+  return isRecord(component?.subTree) ? component.subTree : {};
+}
+
+/** Read the element currently held by a mounted or direct VNode. */
+export function vueTreeElement(tree: UnknownRecord): unknown {
+  return tree.el;
+}
+
+function nativeHtmlElement(tree: UnknownRecord): HTMLElement | null {
+  return vueTreeElement(tree) instanceof HTMLElement ? (vueTreeElement(tree) as HTMLElement) : null;
+}
+
+/** Read only the element rendered by the component's subtree. */
+export function resolveVueComponentElement(vnode: ComfyMountedVNode | null): HTMLElement | null {
+  const component = vnode == null ? null : mountedVueComponent(vnode, null);
+  return nativeHtmlElement(mountedComponentSubtree(component));
+}
+
+/** Accept a direct VNode element when the mounted subtree has no native element. */
+export function resolveVueElement(vnode: ComfyMountedVNode): HTMLElement | null {
+  return resolveVueComponentElement(vnode) ?? nativeHtmlElement(vnode);
 }
 
 /** Resolve Comfy's mounted Vue application context independently of graph contents. */
 export function findComfyVueAppContext(root: HTMLElement): UnknownRecord | null {
   const rootRecord: UnknownRecord = isRecord(root) ? root : {};
-  const app = isRecord(rootRecord.__vue_app__) ? rootRecord.__vue_app__ : null;
+  const app = isRecord(mountedVueApplication(rootRecord))
+    ? (mountedVueApplication(rootRecord) as UnknownRecord)
+    : null;
   return isRecord(app?._context) ? app._context : null;
 }
 
 /** Visit each mounted VNode once and return the requested component VNode. */
-export function findVueComponent(value: unknown, name: string): UnknownRecord | null {
+export function findVueComponent(value: unknown, name: string): ComfyMountedVNode | null {
   const desired = new Set([name]);
   for (const candidate of mountedVueNodes(value))
     if (hasVueComponentName(candidate, desired)) return candidate;
@@ -104,9 +130,9 @@ export function findVueComponent(value: unknown, name: string): UnknownRecord | 
 export function findVueComponents(
   value: unknown,
   names: string | readonly string[],
-): UnknownRecord[] {
+): ComfyMountedVNode[] {
   const desired = new Set(typeof names === 'string' ? [names] : names);
-  const matches: UnknownRecord[] = [];
+  const matches: ComfyMountedVNode[] = [];
   for (const candidate of mountedVueNodes(value))
     if (hasVueComponentName(candidate, desired)) matches.push(candidate);
   return matches;
@@ -116,17 +142,14 @@ export function findVueComponents(
 function hasVueComponentName(candidate: UnknownRecord, desired: ReadonlySet<string>): boolean {
   const value: unknown = candidate.type;
   if (!isRecord(value)) return false;
-  return (
-    (typeof value.__name === 'string' && desired.has(value.__name)) ||
-    (typeof value.name === 'string' && desired.has(value.name))
-  );
+  return matchesComfyVueComponentSet(value, desired);
 }
 
 /** Share one cycle-safe traversal between early lookup and batched type discovery. */
 function* mountedVueNodes(
   value: unknown,
-  isLeaf: (vnode: UnknownRecord) => boolean = () => false,
-): Generator<UnknownRecord> {
+  isLeaf: (vnode: ComfyMountedVNode) => boolean = () => false,
+): Generator<ComfyMountedVNode> {
   const pending: unknown[] = [value];
   const visited = new Set<object>();
   while (pending.length > 0) {
@@ -139,8 +162,8 @@ function* mountedVueNodes(
 }
 
 /** Add known Vue tree edges without invoking slots or component code. */
-function enqueueVueChildren(vnode: UnknownRecord, pending: unknown[]): void {
-  const component = isRecord(vnode.component) ? vnode.component : null;
+function enqueueVueChildren(vnode: ComfyMountedVNode, pending: unknown[]): void {
+  const component = mountedVueComponent(vnode, null);
   if (component) {
     pending.push(component.subTree, component.vnode);
   }

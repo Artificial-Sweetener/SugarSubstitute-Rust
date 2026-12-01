@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Project shared-field presentation into both native renderers without changing eligibility. */
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { NativeWidgetPresentation } from '../../surface/NativeWidgetPresentation.js';
 /**
@@ -25,7 +42,7 @@ export class NativeRelationVisibility {
             const hidden = item.override ? overridden : linked;
             fields.set(item.field.id, item.field.nodeId);
             hidden.add(owner.widget);
-            const faceWidget = owner.face.widgets?.find((widget) => widget.name === item.field.name);
+            const faceWidget = findComfyNodeWidget(owner.face, () => item.field.name);
             if (faceWidget)
                 hidden.add(faceWidget);
             if (Array.isArray(owner.widget.linkedWidgets))

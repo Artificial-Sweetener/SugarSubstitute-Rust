@@ -14,8 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native Comfy dropdowns through their own reactive value and callback path. */
+import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, mountedVuePostWatcher, mountedVueProxy, } from '../surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../surface/ComfyNodeCardProps.js';
+import { checkedComfyWidgetOptions, comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../surface/ComfyProjectedWidget.js';
+import { allowedComfyChoices, comfyChoiceLabel, hasComfyChoiceValues, } from '../surface/ComfyChoiceOptions.js';
+import { comfySelectFrame, findComfySelectTrigger } from '../core/ComfyWidgetSelect.js';
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../types/common.js';
-import { ComfyNodeVNodeIndex, findVueComponents } from '../surface/ComfyVueTree.js';
+import { ComfyNodeVNodeIndex, findVueComponents, resolveVueComponentElement, } from '../surface/ComfyVueTree.js';
 import { readNativeWidgetOrigins } from '../surface/NativeWidgetOrigins.js';
 import { recognizeModelField } from './ModelFieldRecognition.js';
 import { readNativeWidgetMount } from '../surface/NativeWidgetMountBoundary.js';
@@ -26,20 +34,20 @@ import { readNativeWidgetMount } from '../surface/NativeWidgetMountBoundary.js';
  */
 export function readComfyModelFields(root, snapshot, nodes = new ComfyNodeVNodeIndex()) {
     const nodeVNode = nodes.resolve(root);
-    if (!nodeVNode || elementOf(nodeVNode) !== root)
+    if (!nodeVNode || resolveVueComponentElement(nodeVNode) !== root)
         return [];
-    const component = isRecord(nodeVNode.component) ? nodeVNode.component : {};
-    const nodeProps = isRecord(component.props) ? component.props : {};
-    const nodeData = isRecord(nodeProps.nodeData) ? nodeProps.nodeData : {};
+    const component = mountedVueComponent(nodeVNode);
+    const nodeProps = mountedVueProps(component);
+    const nodeData = mountedCardNodeData(nodeProps);
     const classType = typeof nodeData.type === 'string' ? nodeData.type : '';
     const fields = [];
-    const selects = new Set(findVueComponents(nodeVNode, 'WidgetSelectDefault'));
+    const selects = new Set(findVueComponents(nodeVNode, comfyVueComponent.widgetSelectDefault));
     for (const widgetRoot of root.querySelectorAll('.sugarcubes-native-widget')) {
-        if (widgetRoot.closest('.lg-node') !== root)
+        if (widgetRoot.closest(COMFY_NODE_CARD) !== root)
             continue;
         const mounted = readNativeWidgetMount(widgetRoot);
         if (mounted)
-            for (const vnode of findVueComponents(mounted.vnode, 'WidgetSelectDefault'))
+            for (const vnode of findVueComponents(mounted.vnode, comfyVueComponent.widgetSelectDefault))
                 selects.add(vnode);
     }
     for (const vnode of selects) {
@@ -51,44 +59,28 @@ export function readComfyModelFields(root, snapshot, nodes = new ComfyNodeVNodeI
 }
 /** Validate native component identity before hiding or replacing any visible control. */
 function readField(vnode, root, classType, snapshot, projectedWidgets) {
-    const component = isRecord(vnode.component) ? vnode.component : {};
-    const props = isRecord(component.props) ? component.props : {};
-    const widget = isRecord(props.widget) ? props.widget : {};
-    const options = isRecord(widget.options) ? widget.options : {};
-    const native = elementOf(vnode);
-    const trigger = native?.querySelector('[data-testid="widget-select-default-trigger"]');
-    const anchor = trigger?.closest('[data-capture-wheel]');
-    if (!anchor || anchor.closest('.lg-node') !== root || typeof widget.name !== 'string')
+    const component = mountedVueComponent(vnode);
+    const props = mountedVueProps(component);
+    const widget = comfyProjectedWidget(props);
+    const options = checkedComfyWidgetOptions(widget);
+    const native = resolveVueComponentElement(vnode);
+    const trigger = findComfySelectTrigger(native);
+    const anchor = comfySelectFrame(trigger);
+    if (!anchor || anchor.closest(COMFY_NODE_CARD) !== root || typeof widget.name !== 'string')
         return null;
-    if (!Array.isArray(options.values) ||
-        options.values.some((value) => typeof value !== 'string'))
+    if (!hasComfyChoiceValues(options))
         return null;
-    const readValues = () => {
-        const current = isRecord(widget.options) ? widget.options : {};
-        const values = Array.isArray(current.values) &&
-            !current.values.some((value) => typeof value !== 'string')
-            ? current.values.filter((value) => typeof value === 'string')
-            : [];
-        if (!Object.prototype.hasOwnProperty.call(current, 'allowedValues'))
-            return values;
-        const allowed = current.allowedValues;
-        return Array.isArray(allowed) && allowed.every((value) => typeof value === 'string')
-            ? values.filter((value) => allowed.includes(value))
-            : [];
-    };
+    const readValues = () => allowedComfyChoices(checkedComfyWidgetOptions(widget));
     const values = readValues();
     const projectedWidget = Array.isArray(projectedWidgets)
         ? projectedWidgets.find((value) => isRecord(value) && value.name === widget.name)
         : undefined;
     const kind = recognizeModelField(snapshot, classType, widget.name, values, readNativeWidgetOrigins(isRecord(projectedWidget) ? projectedWidget : {}));
-    const emit = component.emit;
-    const proxy = isRecord(component.proxy) ? component.proxy : {};
-    const watch = proxy.$watch;
+    const writeModel = mountedVueModelWriter(component);
+    const proxy = mountedVueProxy(component);
+    const subscribe = mountedVuePostWatcher(proxy);
     const unsetValue = props.modelValue === null || props.modelValue === undefined;
-    if (!kind ||
-        (typeof props.modelValue !== 'string' && !unsetValue) ||
-        typeof emit !== 'function' ||
-        typeof watch !== 'function')
+    if (!kind || (typeof props.modelValue !== 'string' && !unsetValue) || !writeModel || !subscribe)
         return null;
     return {
         anchor,
@@ -99,11 +91,7 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
         inputName: widget.name,
         ...(typeof widget.nodeLocatorId === 'string' ? { nodeLocator: widget.nodeLocatorId } : {}),
         label: typeof widget.label === 'string' ? widget.label : widget.name,
-        optionLabel: (value) => {
-            const current = isRecord(widget.options) ? widget.options : {};
-            const label = typeof current.getOptionLabel === 'function' ? current.getOptionLabel(value) : value;
-            return typeof label === 'string' ? label : value;
-        },
+        optionLabel: (value) => comfyChoiceLabel(checkedComfyWidgetOptions(widget), value),
         enhancementReady: () => trigger?.getAttribute('aria-expanded') !== 'true' &&
             !anchor.contains(anchor.ownerDocument.activeElement),
         readValue: () => (typeof props.modelValue === 'string' ? props.modelValue : ''),
@@ -113,19 +101,8 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
             trigger?.getAttribute('aria-disabled') === 'true',
         writeValue: (value) => {
             if (readValues().includes(value))
-                emit.call(component, 'update:modelValue', value);
+                writeModel(value);
         },
-        subscribe: (listener) => {
-            const stop = watch.call(proxy, () => [props.modelValue, props.disabled, props.readonly, widget.options], listener, { flush: 'post' });
-            if (typeof stop !== 'function')
-                throw new TypeError('Comfy model field watcher returned an invalid disposer.');
-            return () => stop();
-        },
+        subscribe: (listener) => subscribe(() => [props.modelValue, props.disabled, props.readonly, comfyWidgetOptions(widget)], listener, 'Comfy model field watcher returned an invalid disposer.'),
     };
-}
-/** Narrow mounted Vue roots at the dynamic host boundary. */
-function elementOf(vnode) {
-    const component = isRecord(vnode.component) ? vnode.component : {};
-    const tree = isRecord(component.subTree) ? component.subTree : {};
-    return tree.el instanceof HTMLElement ? tree.el : null;
 }

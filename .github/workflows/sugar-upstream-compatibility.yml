@@ -1,0 +1,331 @@
+name: SugarCubes upstream compatibility
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Sugar/**'
+      - '.github/compatibility/**'
+      - '.github/workflows/sugar-upstream-compatibility.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sugar-upstream-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.releases.outputs.matrix }}
+      pr_contracts: ${{ steps.impact.outputs.pr_contracts }}
+      shards: ${{ steps.releases.outputs.shards }}
+      discovered_at: ${{ steps.releases.outputs.discovered_at }}
+      key: ${{ steps.releases.outputs.key }}
+      retry_key: ${{ steps.window.outputs.key }}
+      cached: ${{ steps.seen.outputs.cache-matched-key != '' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: impact
+        if: github.event_name == 'pull_request'
+        working-directory: Sugar
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python -m tools.compatibility.impact --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+      - id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_CONTRACTS: ${{ steps.impact.outputs.pr_contracts }}
+        run: |
+          args=()
+          if [[ -n "$PR_CONTRACTS" ]]; then args+=(--pr-contracts "$PR_CONTRACTS"); fi
+          python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
+          echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+      - id: window
+        if: github.event_name == 'schedule'
+        run: echo "key=$(( $(date -u +%s) / 21600 ))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: github.event_name == 'schedule'
+        id: seen
+        with:
+          lookup-only: true
+          path: .compatibility-complete
+          key: sugar-upstream-v1-${{ steps.releases.outputs.key }}-${{ steps.window.outputs.key }}
+          restore-keys: |
+            sugar-upstream-complete-v1-${{ steps.releases.outputs.key }}
+
+  browser-plan:
+    needs: discover
+    if: needs.discover.outputs.cached != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Sugar/package-lock.json
+      - working-directory: Sugar
+        run: npm ci
+      - working-directory: Sugar
+        env:
+          SHARD_COUNT: ${{ fromJSON(needs.discover.outputs.shards)[0].total }}
+          SUGAR_COMPAT_PR_CONTRACTS: ${{ needs.discover.outputs.pr_contracts }}
+        run: python -m tools.compatibility.browser_plan --output ../browser-plan --shards "$SHARD_COUNT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-plan
+          path: browser-plan
+          if-no-files-found: error
+          retention-days: 14
+
+  qualify:
+    name: qualify / ${{ matrix.browser }} / ${{ matrix.host.name }} / ${{ matrix.shard.current }}
+    needs: discover
+    if: needs.discover.outputs.cached != 'true'
+    runs-on: windows-2022
+    env:
+      SUGARCUBES_VS_PRODUCT: Microsoft.VisualStudio.Product.Enterprise
+    defaults:
+      run:
+        shell: pwsh
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.discover.outputs.matrix).include }}
+        browser: [chromium, firefox]
+        shard: ${{ fromJSON(needs.discover.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Comfy-Org/ComfyUI
+          ref: ${{ matrix.host.core }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Sugar/package-lock.json
+      - working-directory: Sugar
+        run: npm ci && npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install the GIMP companion's pinned Rust toolchain
+        run: rustup toolchain install 1.93.1 --profile minimal
+      - name: Build the GIMP readiness probe and verify its historical responses
+        working-directory: Sugar
+        run: node --import tsx scripts/compatibility/gimp-readiness.ts
+      - name: Install the release's CPU host
+        id: install
+        env:
+          FRONTEND: ${{ matrix.host.frontend }}
+        run: |
+          python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install -r upstream/requirements.txt -r Sugar/requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Test-Path upstream/manager_requirements.txt) {
+            python -m pip install -r upstream/manager_requirements.txt
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -m pip install "comfyui-frontend-package==$env:FRONTEND"
+      - name: Exercise the installed pack
+        id: runtime
+        env:
+          SUGAR_COMPAT_PR_CONTRACTS: ${{ needs.discover.outputs.pr_contracts }}
+        working-directory: Sugar
+        run: python -m tools.compatibility.host --with-manager --test-timeout 7200 --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }} --fully-parallel --shard ${{ matrix.shard.current }}/${{ matrix.shard.total }}
+      - name: Make completed browser assertions available to the first-alert reporter
+        if: always() && !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-${{ github.run_attempt }}-${{ matrix.browser }}-${{ matrix.host.name }}-shard-${{ matrix.shard.current }}
+          path: |
+            ${{ runner.temp }}/evidence/checks.json
+            ${{ runner.temp }}/evidence/versions.json
+            ${{ runner.temp }}/evidence/pack-source.json
+          retention-days: 1
+          if-no-files-found: warn
+      - name: Verify control alerts for appearance, exports and Python calling conventions
+        id: drill
+        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1 && github.event_name != 'schedule' && needs.discover.outputs.pr_contracts == ''
+        run: |
+          python -m unittest discover -s .github/compatibility -p "test_*.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/drill"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --fault module-export --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/module-drill"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --fault theme-role --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/theme-drill"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python .github/compatibility/drill.py --fault python-keyword --comfy upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence/python-drill"
+      - name: Record source locations, intent, local assertions and live contract ownership
+        id: inventory
+        if: always() && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1
+        working-directory: Sugar
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/evidence" | Out-Null
+          python -m tools.compatibility.inventory --output "$env:RUNNER_TEMP/evidence/touch-points.json"
+      - name: Retain acquisition and qualification outcomes
+        if: always() && !cancelled()
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          RUNTIME: ${{ steps.runtime.outcome }}
+          INVENTORY: ${{ steps.inventory.outcome }}
+          DRILL: ${{ steps.drill.outcome }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/evidence" | Out-Null
+          @{install=$env:INSTALL; runtime=$env:RUNTIME; inventory=$env:INVENTORY; drill=$env:DRILL} | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/evidence/stages.json" -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.browser }}-${{ matrix.host.name }}-shard-${{ matrix.shard.current }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 14
+          if-no-files-found: warn
+
+  preview:
+    needs: [discover, browser-plan, qualify]
+    if: always() && !cancelled() && (github.event_name == 'pull_request' || github.ref != format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw-shards
+      - id: result
+        if: always() && !cancelled()
+        env:
+          MATRIX: ${{ needs.discover.outputs.matrix }}
+        run: python .github/compatibility/report.py --browser-artifacts --shard-artifacts raw-shards --matrix "$MATRIX" --evidence evidence
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: compatibility-report
+          path: |
+            compatibility-report.md
+            evidence/*/upstream-review.json
+            evidence/*/coverage-changes.json
+            evidence/*/coverage-index.json
+            evidence/*/behavior-coverage.md
+            evidence/*/scenario-execution-changes.json
+            evidence/scheduled-matrix.json
+            evidence/*/shard-index.json
+            evidence/*/comfy.log
+            evidence/*/partial-outcomes.json
+            evidence/*/scenario-host-states.json
+            evidence/*/presentation-changes.json
+            evidence/*/theme-role-changes.json
+            evidence/*/renderer-module-review.json
+            evidence/*/native-member-changes.json
+            evidence/*/browser-errors.json
+            evidence/chromium-control/host-interfaces.json
+            evidence/chromium-control/ownership-review.json
+            evidence/chromium-control/behavior-review.md
+      - if: steps.result.outputs.failed == 'true'
+        run: exit 1
+
+  first_alert:
+    needs: discover
+    if: needs.discover.outputs.cached != 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    outputs:
+      first_seen_at: ${{ steps.first.outputs.first_seen_at }}
+      first_published_at: ${{ steps.first.outputs.first_published_at }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: first
+        name: Compare available control and candidate shards
+        env:
+          MATRIX: ${{ needs.discover.outputs.matrix }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/compatibility/first_alert.py --matrix "$MATRIX"
+
+  diagnose:
+    needs: [discover, browser-plan, qualify, first_alert]
+    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.discover.outputs.cached != 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw-shards
+      - id: result
+        if: always() && !cancelled()
+        name: Compare expected and observed outcomes
+        env:
+          MATRIX: ${{ needs.discover.outputs.matrix }}
+          DISCOVERED_AT: ${{ needs.discover.outputs.discovered_at }}
+          FIRST_REPORTER_STATUS: ${{ needs.first_alert.result }}
+          FIRST_SEEN_AT: ${{ needs.first_alert.outputs.first_seen_at }}
+          FIRST_PUBLISHED_AT: ${{ needs.first_alert.outputs.first_published_at }}
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: |
+          args=()
+          if [[ "$PUBLISH" == true ]]; then args+=(--publish); fi
+          python .github/compatibility/report.py --browser-artifacts --shard-artifacts raw-shards --matrix "$MATRIX" --evidence evidence "${args[@]}"
+      - id: comparison_artifact
+        uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: compatibility-report
+          path: |
+            compatibility-report.md
+            evidence/alert-timing.json
+            evidence/*/upstream-review.json
+            evidence/*/coverage-changes.json
+            evidence/*/coverage-index.json
+            evidence/*/behavior-coverage.md
+            evidence/*/scenario-execution-changes.json
+            evidence/scheduled-matrix.json
+            evidence/*/shard-index.json
+            evidence/*/comfy.log
+            evidence/*/partial-outcomes.json
+            evidence/*/scenario-host-states.json
+            evidence/*/presentation-changes.json
+            evidence/*/theme-role-changes.json
+            evidence/*/renderer-module-review.json
+            evidence/*/native-member-changes.json
+            evidence/*/browser-errors.json
+            evidence/chromium-control/host-interfaces.json
+            evidence/chromium-control/ownership-review.json
+            evidence/chromium-control/behavior-review.md
+      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
+        run: touch .compatibility-complete
+      - uses: actions/cache/save@v4
+        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
+        with:
+          path: .compatibility-complete
+          key: ${{ steps.result.outputs.complete == 'true' && format('sugar-upstream-complete-v1-{0}', needs.discover.outputs.key) || format('sugar-upstream-v1-{0}-{1}', needs.discover.outputs.key, needs.discover.outputs.retry_key) }}
+      - if: steps.result.outputs.failed == 'true'
+        run: exit 1

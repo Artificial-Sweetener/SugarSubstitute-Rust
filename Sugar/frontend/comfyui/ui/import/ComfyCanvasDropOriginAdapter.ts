@@ -15,18 +15,26 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy canvas coordinates into graph-space Cube placement origins. */
 
+import type { ComfyPanZoom, ComfyTransformHost } from '../types/graph.js';
+import {
+  comfyCanvasZoom,
+  checkedComfyCanvasOffset,
+  comfyDropOffset,
+  comfyCanvasTransform,
+} from '../core/ComfyCanvasTransform.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { readVector2 } from '../graph/VectorUtils.js';
 import type { Vec2 } from '../types/common.js';
 import type { ComfyCanvas } from '../types/graph.js';
 
-export interface CubePlacementCanvas extends ComfyCanvas {
-  convertCanvasToOffset?(point: Vec2): unknown;
-  ds?: {
-    scale?: number;
-    offset?: number[];
-    animateToBounds?(bounds: [number, number, number, number], redraw: () => void): void;
-    fitToBounds?(bounds: [number, number, number, number]): void;
-  };
+interface CubePlacementTransform extends ComfyPanZoom<number[]> {
+  animateToBounds?(bounds: [number, number, number, number], redraw: () => void): void;
+  fitToBounds?(bounds: [number, number, number, number]): void;
+}
+
+export interface CubePlacementCanvas
+  extends ComfyCanvas,
+    ComfyTransformHost<CubePlacementTransform> {
   last_mouse_position?: number[];
 }
 
@@ -60,7 +68,7 @@ export class ComfyCanvasDropOriginAdapter {
       if (converted) return converted;
     }
     try {
-      const rect = canvas.canvas?.getBoundingClientRect?.();
+      const rect = comfyDrawingElement(canvas)?.getBoundingClientRect?.();
       if (rect) {
         const converted = this.#convert(canvas, [rect.width / 2, rect.height / 2]);
         if (converted) return converted;
@@ -68,7 +76,7 @@ export class ComfyCanvasDropOriginAdapter {
     } catch (error: unknown) {
       this.#logger.warn('SugarCubes: viewport-center conversion failed.', error);
     }
-    const offset = Array.isArray(canvas.ds?.offset) ? canvas.ds.offset : [0, 0];
+    const offset = comfyDropOffset(canvas);
     const origin: Vec2 = [-Number(offset[0] ?? 0), -Number(offset[1] ?? 0)];
     return origin.every(Number.isFinite) ? origin : [0, 0];
   }
@@ -77,15 +85,10 @@ export class ComfyCanvasDropOriginAdapter {
   #convert(canvas: CubePlacementCanvas, point: unknown): Vec2 | null {
     if (!Array.isArray(point)) return null;
     try {
-      if (typeof canvas.convertCanvasToOffset === 'function') {
-        const converted = canvas.convertCanvasToOffset(readVector2(point, 0, 0));
-        if (Array.isArray(converted) && converted.length >= 2) {
-          const value: Vec2 = [Number(converted[0]), Number(converted[1])];
-          if (value.every(Number.isFinite)) return value;
-        }
-      }
-      const scale = Number(canvas.ds?.scale) || 1;
-      const offset = Array.isArray(canvas.ds?.offset) ? canvas.ds.offset : [0, 0];
+      const converted = checkedComfyCanvasOffset(canvas, () => readVector2(point, 0, 0));
+      if (converted) return converted;
+      const scale = comfyCanvasZoom(comfyCanvasTransform(canvas));
+      const offset = comfyDropOffset(canvas);
       const value: Vec2 = [
         Number(point[0] ?? 0) / scale - Number(offset[0] ?? 0),
         Number(point[1] ?? 0) / scale - Number(offset[1] ?? 0),

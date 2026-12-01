@@ -16,6 +16,9 @@
 /**
  * Own the SugarCubes UI orchestration layer in `frontend/comfyui/ui/SugarCubesUI.js`.
  */
+import { availableComfyApplicationGraph } from './core/ComfyApplicationGraph.js';
+import { comfyNodeProperties } from './graph/ComfyNodeProperties.js';
+import { createLiveComfyNode } from './graph/ComfyNodeFactoryHost.js';
 import { ComfyAdapter } from './core/ComfyAdapter.js';
 import { EventBus } from './core/EventBus.js';
 import { Scheduler } from './core/Scheduler.js';
@@ -129,7 +132,7 @@ export class SugarCubesUI {
             logger: this.adapter?.getConsole?.(),
             onUpdate: (definitionKey, entry) => this.handleDefinitionUpdate(definitionKey, entry),
         });
-        this.workflowPreconfiguration = CubeWorkflowPreconfiguration.withEmbeddedDefinitions(this.definitionStore, this.workflowLibraryState, new CubeSerializedWidgetRehydrator((type) => this.adapter.getLiteGraph()?.createNode(type) ?? null, (node, field) => isCanvasSuppliedField(node.properties, field)));
+        this.workflowPreconfiguration = CubeWorkflowPreconfiguration.withEmbeddedDefinitions(this.definitionStore, this.workflowLibraryState, new CubeSerializedWidgetRehydrator((type) => createLiveComfyNode(this.adapter.getLiteGraph(), type), (node, field) => isCanvasSuppliedField(comfyNodeProperties(node), field)));
         this.instanceManager = new InstanceManager({
             adapter: this.adapter,
             events: this.events,
@@ -253,7 +256,7 @@ export class SugarCubesUI {
     }
     /** Publish definition updates to consumers without assigning them cache ownership. */
     handleDefinitionUpdate(definitionKey, entry) {
-        const graph = this.adapter?.getApp?.()?.graph || null;
+        const graph = availableComfyApplicationGraph(this.adapter?.getApp?.());
         if (entry?.status === 'ready' && entry?.payload) {
             this.events?.emit?.('cube:definition:loaded', {
                 cubeId: entry.cubeId,

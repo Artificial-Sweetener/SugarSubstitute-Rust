@@ -14,28 +14,35 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native instance paths and commit seed restoration through host history and refresh boundaries. */
+import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
+import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
+import { findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { readNativeSeedControl, resolveNativeSeedOwner, } from '../../surface/appearance/ComfyNativeSeedControl.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
 /** Resolve one owner's full instance path, refusing nodes removed or replaced by native history. */
 export function nativeSeedPath(graph, target, compiled = false, prefix = [], ancestors = new Set()) {
-    if (!isRecord(graph) ||
-        !Array.isArray(graph._nodes) ||
-        ancestors.has(graph) ||
-        prefix.length > 32)
+    if (!isRecord(graph) || !hasNativeGraphNodes(graph) || ancestors.has(graph) || prefix.length > 32)
         return null;
     const visited = new Set([...ancestors, graph]);
-    for (const node of graph._nodes) {
-        if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+    for (const node of nativeGraphNodes(graph)) {
+        if (!isRecord(node) ||
+            (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number'))
             continue;
         const properties = isRecord(node.properties) ? node.properties : {};
         const identity = isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : {};
         const symbol = prefix.length ? properties.sugarcubes_symbol : identity.instance_id;
-        const segment = compiled && typeof symbol === 'string' && symbol.trim() ? symbol.trim() : String(node.id);
+        const segment = compiled && typeof symbol === 'string' && symbol.trim()
+            ? symbol.trim()
+            : String(comfyNodeId(node));
         const path = [...prefix, segment];
         if (node === target)
             return path.join(':');
-        const nested = nativeSeedPath(node.subgraph, target, compiled, path, visited);
+        const nested = nativeSeedPath(nativeNodeSubgraph(node), target, compiled, path, visited);
         if (nested)
             return nested;
     }
@@ -46,28 +53,17 @@ export function restoreNativeSeed(graph, document, node, name, value) {
     const owner = resolveNativeSeedOwner(node, name);
     if (!owner)
         return;
-    graph?.beforeChange?.();
+    beginComfyGraphChange(graph);
     try {
-        writeSeedValue(owner.node, owner.widget, value);
-        const facade = Array.isArray(node.widgets)
-            ? node.widgets.find((widget) => isRecord(widget) && widget.name === name)
-            : null;
+        commitComfyRecordWidgetEdit(owner.node, owner.widget, value, 'node');
+        const facade = findComfyWidgetRecord(node, name);
         if (isRecord(facade) && facade !== owner.widget)
-            writeSeedValue(node, facade, value);
+            commitComfyRecordWidgetEdit(node, facade, value, 'node');
         readNativeSeedControl(node, name, true)?.writeMode('fixed', false);
     }
     finally {
-        graph?.afterChange?.();
+        finishComfyGraphChange(graph);
     }
-    graph?.setDirtyCanvas?.(true, true);
+    redrawAttachedComfyGraph(graph);
     refreshNativeNodeCards(document, { kind: 'nodes', nodes: [...new Set([node, owner.node])] });
-}
-/** Preserve native value callbacks and change semantics without creating a second history bracket. */
-function writeSeedValue(node, widget, value) {
-    const previous = widget.value;
-    widget.value = value;
-    if (typeof widget.callback === 'function')
-        widget.callback.call(widget, value, node);
-    if (typeof node.onWidgetChanged === 'function')
-        node.onWidgetChanged.call(node, widget.name, value, previous, widget);
 }

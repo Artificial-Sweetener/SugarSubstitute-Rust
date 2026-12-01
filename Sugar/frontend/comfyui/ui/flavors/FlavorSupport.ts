@@ -16,7 +16,6 @@
 /** Define shared Flavor contracts and normalization policy. */
 
 import { filterTrackedSurfaceValues } from '../core/SurfaceValuePolicy.js';
-import { readWidgetValue, writeWidgetValue } from '../graph/Markers.js';
 import { normalizeAuthoredFlavors, normalizeFlavorId } from './FlavorSelection.js';
 import { isRecord } from '../types/common.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
@@ -25,7 +24,6 @@ import type { FlavorOption } from './FlavorSelection.js';
 import type {
   ComfyApplication,
   ComfyGraph,
-  ComfyNode,
   CubeSurface,
   GraphId,
   SurfaceControl,
@@ -146,34 +144,6 @@ export function savedFlavorId(data: UnknownRecord): string {
 export function cloneValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
-/** Read the property fallback for one surface input. */
-export function readNodePropertyValue(node: ComfyNode, inputName: string): unknown {
-  return node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName)
-    ? node.properties[inputName]
-    : null;
-}
-/** Apply one Flavor value through the host's preferred node boundary. */
-export function applyNodeValue(node: ComfyNode, inputName: string, value: unknown): boolean {
-  if (writeWidgetValue(node, inputName, value)) return true;
-  if (typeof node.setProperty === 'function') {
-    try {
-      node.setProperty(inputName, value);
-      return true;
-    } catch (_error) {
-      // Fall through to direct property ownership.
-    }
-  }
-  if (!node.properties || typeof node.properties !== 'object') node.properties = {};
-  node.properties[inputName] = value;
-  if (typeof node.onPropertyChanged === 'function') {
-    try {
-      node.onPropertyChanged(inputName, value);
-    } catch (_error) {
-      // Host callbacks cannot invalidate the applied property value.
-    }
-  }
-  return true;
-}
 /** Normalize a Cube surface for Flavor projection. */
 export function normalizeSurface(surface: unknown): NormalizedSurface {
   if (!isRecord(surface)) return { default_flavor_id: 'default', controls: [] };
@@ -249,5 +219,3 @@ export function findLocalFlavorCollisions(
     return Boolean((id && keys.ids.has(id)) || (name && keys.names.has(name)));
   });
 }
-
-export { readWidgetValue };

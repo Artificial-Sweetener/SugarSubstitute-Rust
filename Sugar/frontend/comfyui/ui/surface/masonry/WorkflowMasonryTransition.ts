@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate reversible native-card layout assembly and graph chrome fades. */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { surfaceMotion } from '../appearance/SurfaceMotionTokens.js';
 import { NativeGraphCardAssembly } from './NativeGraphCardAssembly.js';
 import { setSurfaceGeometryMoving } from '../motion/SurfaceGeometryMotion.js';
@@ -103,7 +104,10 @@ export class WorkflowMasonryTransition {
           });
           continue;
         }
-        if (source.element.matches('.lg-node') && typeof source.element.animate === 'function') {
+        if (
+          source.element.matches(COMFY_NODE_CARD) &&
+          typeof source.element.animate === 'function'
+        ) {
           graphAssembly ??= new NativeGraphCardAssembly(source);
           this.#graphAssemblies.set(source.element, graphAssembly);
           requests.push({

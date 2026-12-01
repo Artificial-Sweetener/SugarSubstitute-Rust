@@ -183,6 +183,62 @@ function isDocumentRoot(node: ts.Expression, checker: ts.TypeChecker, seen: Set<
   return false;
 }
 
+function constantInitializer(
+  binding: ts.Symbol | undefined,
+  checker: ts.TypeChecker,
+): ts.Expression | undefined {
+  const symbol =
+    binding && (binding.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(binding) : binding);
+  const declaration = symbol?.valueDeclaration;
+  if (
+    declaration &&
+    ts.isVariableDeclaration(declaration) &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    declaration.parent.flags & ts.NodeFlags.Const
+  )
+    return declaration.initializer;
+}
+
+/** Read a named property from a frozen literal without trusting an asserted string type. */
+function frozenLandmark(
+  node: ts.PropertyAccessExpression,
+  checker: ts.TypeChecker,
+): ts.Expression | undefined {
+  if (!ts.isIdentifier(node.expression)) return;
+  const initial = constantInitializer(checker.getSymbolAtLocation(node.expression), checker);
+  if (
+    !initial ||
+    !ts.isCallExpression(initial) ||
+    !ts.isPropertyAccessExpression(initial.expression) ||
+    initial.expression.name.text !== 'freeze' ||
+    !initial.arguments[0]
+  )
+    return;
+  const signature = checker.getResolvedSignature(initial)?.declaration;
+  if (
+    !signature ||
+    !ts.isInterfaceDeclaration(signature.parent) ||
+    signature.parent.name.text !== 'ObjectConstructor' ||
+    !signature.getSourceFile().hasNoDefaultLib
+  )
+    return;
+  let value = initial.arguments[0];
+  while (ts.isParenthesizedExpression(value) || ts.isAsExpression(value)) value = value.expression;
+  if (!ts.isObjectLiteralExpression(value)) return;
+  let field: ts.Expression | undefined;
+  for (const property of value.properties) {
+    if (ts.isShorthandPropertyAssignment(property)) {
+      if (property.name.text === node.name.text)
+        field = constantInitializer(checker.getShorthandAssignmentValueSymbol(property), checker);
+    } else if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)) {
+      if (property.name.text === node.name.text) field = property.initializer;
+    } else if (ts.isMethodDeclaration(property) && ts.isIdentifier(property.name)) {
+      if (property.name.text === node.name.text) field = undefined;
+    } else return;
+  }
+  return field;
+}
+
 /** Resolve declared selector constants without executing authored expressions. */
 function staticString(
   node: ts.Expression,
@@ -192,11 +248,17 @@ function staticString(
   if (seen.has(node)) return null;
   seen.add(node);
   if (ts.isStringLiteralLike(node)) return node.text;
-  if (ts.isIdentifier(node)) {
-    const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
-    return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
-      ? staticString(declaration.initializer, checker, seen)
-      : null;
+  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+    const initializer = ts.isIdentifier(node)
+      ? constantInitializer(checker.getSymbolAtLocation(node), checker)
+      : frozenLandmark(node, checker);
+    return initializer ? staticString(initializer, checker, seen) : null;
+  }
+  if (ts.isParenthesizedExpression(node)) return staticString(node.expression, checker, seen);
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = staticString(node.left, checker, new Set(seen));
+    const right = staticString(node.right, checker, new Set(seen));
+    return left !== null && right !== null ? left + right : null;
   }
   if (ts.isTemplateExpression(node)) {
     let value = node.head.text;

@@ -15,14 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
 
+import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
+import { comfyWidgetValue } from './ComfyWidgetValue.js';
+import { comfyWidgetName } from './ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../types/graph.js';
 
 /** Return whether Comfy persists a widget value in workflow data. */
 export function isSerializedWidget(widget: ComfyWidget | null | undefined): boolean {
-  if (!widget || typeof widget.name !== 'string' || !widget.name.trim()) {
+  if (!widget || typeof comfyWidgetName(widget) !== 'string' || !comfyWidgetName(widget).trim()) {
     return false;
   }
-  if (widget.serialize === false || widget.options?.serialize === false) {
+  if (widget.serialize === false || comfyWidgetOptions(widget)?.serialize === false) {
     return false;
   }
   return widget.type !== 'button';
@@ -43,5 +46,5 @@ export function cloneWidgetValue(value: unknown): unknown | undefined {
 
 /** Read and clone the current host value used when no portable value applies. */
 export function readCurrentWidgetValue(widget: ComfyWidget | null | undefined): unknown {
-  return cloneWidgetValue(widget?.value ?? widget?.last_value ?? widget?.options?.value) ?? null;
+  return cloneWidgetValue(comfyWidgetValue(widget)) ?? null;
 }

@@ -20,6 +20,7 @@
  * Spectrum build on their own theme tokens, which the workspace root receives from the active
  * style; Comfy follows ComfyUI's palette.
  */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import type { VisualStyle } from '../../surface/appearance/VisualStyle.js';
 
 /** The settings tokens, as CSS custom properties `--sc-sw-<name>`. */
@@ -129,26 +130,26 @@ function themed(radius: string): SettingsLook {
 
 /** ComfyUI's own palette, for the Comfy style. */
 const COMFY: SettingsLook = {
-  page: 'var(--comfy-menu-bg,#202020)',
-  text: 'var(--fg-color,#ddd)',
-  card: 'color-mix(in srgb,var(--fg-color,#fff) 4%,transparent)',
-  border: 'color-mix(in srgb,var(--fg-color,#fff) 8%,transparent)',
+  page: `var(${comfyStyleProperty.menuBackground},#202020)`,
+  text: `var(${comfyStyleProperty.foregroundColor},#ddd)`,
+  card: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 4%,transparent)`,
+  border: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 8%,transparent)`,
   radius: '6px',
-  hover: 'color-mix(in srgb,var(--fg-color,#fff) 7%,transparent)',
-  press: 'color-mix(in srgb,var(--fg-color,#fff) 12%,transparent)',
-  'nav-selected': 'color-mix(in srgb,var(--fg-color,#fff) 7%,transparent)',
-  accent: 'var(--p-primary-color,#df258e)',
-  control: 'var(--comfy-input-bg,#222)',
-  'control-hover': 'color-mix(in srgb,var(--comfy-input-bg,#222) 85%,var(--fg-color,#fff))',
-  'control-press': 'var(--comfy-input-bg,#222)',
-  'control-border': 'var(--border-color,#4e4e4e)',
-  'control-edge': 'var(--border-color,#4e4e4e)',
+  hover: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 7%,transparent)`,
+  press: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 12%,transparent)`,
+  'nav-selected': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 7%,transparent)`,
+  accent: `var(${comfyStyleProperty.primePrimaryColor},#df258e)`,
+  control: `var(${comfyStyleProperty.inputBackground},#222)`,
+  'control-hover': `color-mix(in srgb,var(${comfyStyleProperty.inputBackground},#222) 85%,var(${comfyStyleProperty.foregroundColor},#fff))`,
+  'control-press': `var(${comfyStyleProperty.inputBackground},#222)`,
+  'control-border': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
+  'control-edge': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
   'control-radius': '5px',
-  'field-edge': 'var(--border-color,#4e4e4e)',
-  'field-focus': 'var(--comfy-input-bg,#222)',
-  disabled: 'color-mix(in srgb,var(--fg-color,#fff) 40%,transparent)',
-  'switch-off': 'color-mix(in srgb,var(--fg-color,#fff) 60%,transparent)',
-  'switch-knob-off': 'color-mix(in srgb,var(--fg-color,#fff) 80%,transparent)',
+  'field-edge': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
+  'field-focus': `var(${comfyStyleProperty.inputBackground},#222)`,
+  disabled: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 40%,transparent)`,
+  'switch-off': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 60%,transparent)`,
+  'switch-knob-off': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 80%,transparent)`,
   'switch-knob-on': '#fff',
 };
 

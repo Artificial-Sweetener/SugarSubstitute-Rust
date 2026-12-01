@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover exact known-job outputs through bounded, cancellable public history requests. */
+import { comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord } from '../../types/common.js';
 import { decodeComfyMedia } from './ComfyMediaDecoder.js';
 /** Share one two-request queue across workflows; never hydrate a global recent-history list. */
@@ -197,7 +198,7 @@ export class ComfyWorkflowHistoryAdapter {
         if (typeof fetchApi !== 'function')
             throw new TypeError('Comfy history transport is unavailable.');
         const id = job.run.promptId.slice('prompt:'.length);
-        const response = await fetchApi.call(this.#api, `/history/${encodeURIComponent(id)}`, {
+        const response = await fetchApi.call(this.#api, comfyPromptHistoryPath(id), {
             signal,
         });
         if (!isRecord(response) || response.ok !== true || typeof response.json !== 'function')

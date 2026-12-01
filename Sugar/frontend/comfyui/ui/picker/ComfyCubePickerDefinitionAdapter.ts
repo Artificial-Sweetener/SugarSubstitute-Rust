@@ -26,21 +26,17 @@ export interface CubePickerDefinitionHost {
   publishNodeDefs?(definitions: Record<string, UnknownRecord>): unknown | Promise<unknown>;
 }
 
-export interface CubePickerDefinitionLiteGraph {
-  unregisterNodeType?(type: string): void;
-}
-
 export interface ComfyCubePickerDefinitionAdapterOptions {
   registry: CubePickerCatalogRegistry;
   app: CubePickerDefinitionHost;
-  liteGraph: CubePickerDefinitionLiteGraph;
+  removePickerType(type: string): void;
 }
 
 /** Own definition contribution, ordering, registration, and stale-type removal. */
 export class ComfyCubePickerDefinitionAdapter {
   readonly #registry: CubePickerCatalogRegistry;
   readonly #app: CubePickerDefinitionHost;
-  readonly #liteGraph: CubePickerDefinitionLiteGraph;
+  readonly #removePickerType: (type: string) => void;
   #registeredDefinitions = new Map<string, string>();
   #hostDefinitions: Record<string, UnknownRecord> = {};
   #reconciling: Promise<void> | null = null;
@@ -50,7 +46,7 @@ export class ComfyCubePickerDefinitionAdapter {
   constructor(options: ComfyCubePickerDefinitionAdapterOptions) {
     this.#registry = options.registry;
     this.#app = options.app;
-    this.#liteGraph = options.liteGraph;
+    this.#removePickerType = options.removePickerType;
   }
 
   /** Contribute placement-ready definitions through Comfy's official startup hook. */
@@ -114,7 +110,7 @@ export class ComfyCubePickerDefinitionAdapter {
     for (const definition of updated) {
       await registerNodeDef.call(this.#app, definition.name, toHostDefinition(definition));
     }
-    for (const staleType of removed) this.#liteGraph.unregisterNodeType?.(staleType);
+    for (const staleType of removed) this.#removePickerType(staleType);
     if (typeof this.#app.publishNodeDefs === 'function') {
       await this.#app.publishNodeDefs({
         ...this.#hostDefinitions,

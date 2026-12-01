@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
 
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
 import { enrichWorkflowPayload } from '../graph/WorkflowPayloadBuilder.js';
@@ -127,7 +128,7 @@ export class CubeWorkflowLibraryActions {
           'The workflow-embedded definition will remain unchanged even if the source is missing or different.',
         ],
         confirmLabel: 'Synchronize source',
-        confirmClassName: 'p-button-primary sugarcubes-confirm__confirm',
+        confirmClassName: `${comfyControlClass.primary} sugarcubes-confirm__confirm`,
       });
       if (!approved) return;
       const workflow = await this.#workflowSnapshot();

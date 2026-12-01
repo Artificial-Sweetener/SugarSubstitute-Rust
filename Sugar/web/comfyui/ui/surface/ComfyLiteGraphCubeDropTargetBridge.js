@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Nodes 1 file drops through the native internal node under the cursor. */
+import { comfyCanvasEventPoint } from '../graph/ComfyCanvasEvent.js';
 import { containsCubeCanvasPoint } from './CubeCanvasLayout.js';
 /** Preserve Comfy's root-node drop contract while resolving one internal card generically. */
 export class ComfyLiteGraphCubeDropTargetBridge {
@@ -87,9 +88,8 @@ export class ComfyLiteGraphCubeDropTargetBridge {
     }
     /** Resolve Comfy-adjusted graph coordinates to the visible internal card. */
     #resolveTarget(node, event) {
-        const adjusted = event;
-        const point = [Number(adjusted.canvasX), Number(adjusted.canvasY)];
-        if (!point.every(Number.isFinite))
+        const point = comfyCanvasEventPoint(event);
+        if (!point)
             return null;
         const item = this.#items.get(node);
         return item?.cards.find((card) => containsCubeCanvasPoint(card.rect, point))?.node ?? null;

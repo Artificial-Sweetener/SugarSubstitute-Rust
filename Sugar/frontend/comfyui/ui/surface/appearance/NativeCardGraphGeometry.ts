@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
+import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
 
 export interface NativeCardGraphGeometryOptions {
@@ -44,7 +45,7 @@ export class NativeCardGraphGeometry {
   request(root: HTMLElement): void {
     if (
       !root.isConnected ||
-      !root.matches('.lg-node[data-node-id]') ||
+      !root.matches(COMFY_IDENTIFIED_NODE_CARD) ||
       root.closest('.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry') ||
       this.#styled.has(root)
     )

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Follow positively registered masonry cards without discovering graphs from DOM mutations. */
+import { comfyNodeCollapsed } from '../../graph/ComfyNodeFlags.js';
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { reconcileNativeNodeBodyAccessories } from '../../surface/NativeNodeBodyAccessories.js';
 import { NativeNodeFields } from '../../surface/NativeNodeFields.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -97,8 +99,8 @@ export class MasonryInputHost {
             if (this.#retired.get(root) === boundary.node)
                 return;
             this.#retired.delete(root);
-            const node = boundary.node, loaders = this.loaders.all(node.type ?? node.class_type ?? '');
-            if (!loaders.length || node.flags?.collapsed === true) {
+            const node = boundary.node, loaders = this.loaders.all(comfyWorkflowTypeName(node));
+            if (!loaders.length || comfyNodeCollapsed(node)) {
                 this.#drop(root);
                 return;
             }

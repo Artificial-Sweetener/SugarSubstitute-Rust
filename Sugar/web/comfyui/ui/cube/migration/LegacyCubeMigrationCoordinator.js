@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate two-phase restoration of persisted group-era Cube instances. */
+import { comfySubgraphInputs, comfySubgraphOutputs, comfySubgraphPortName, } from '../../graph/ComfySubgraphPorts.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { mapLegacyCubeIdentity } from './LegacyCubeIdentityMapper.js';
 /** Own the lifecycle bridge between pre-configure extraction and post-configure restore. */
 export class LegacyCubeMigrationCoordinator {
@@ -61,7 +64,7 @@ export class LegacyCubeMigrationCoordinator {
         for (const warning of warnings)
             this.#logger.warn(`SugarCubes migration: ${warning}`);
         if (placedByKey.size > 0)
-            this.#graph.setDirtyCanvas?.(true, true);
+            redrawComfyGraph(this.#graph);
         return { migrated: placedByKey.size, connected, warnings };
     }
     /** Resolve and reconnect one former root/marker link through Cube parent slots. */
@@ -88,20 +91,28 @@ export class LegacyCubeMigrationCoordinator {
     #resolveOrigin(endpoint, placedByKey) {
         if (endpoint.kind === 'root') {
             const node = this.#graph.getNodeById(endpoint.nodeId);
-            return node?.outputs[endpoint.slot] ? { node, slot: endpoint.slot } : null;
+            return node != null && comfyNodeOutputs(node)[endpoint.slot]
+                ? { node, slot: endpoint.slot }
+                : null;
         }
         const placed = placedByKey.get(endpoint.cubeKey);
-        const slot = placed?.subgraph.outputs.findIndex((output) => output.name === endpoint.name) ?? -1;
+        const slot = placed == null
+            ? -1
+            : (comfySubgraphOutputs(placed.subgraph).findIndex((output) => comfySubgraphPortName(output) === endpoint.name) ?? -1);
         return placed && slot >= 0 ? { node: placed.node, slot } : null;
     }
     /** Resolve a root node or semantic Cube input to one native target slot. */
     #resolveTarget(endpoint, placedByKey) {
         if (endpoint.kind === 'root') {
             const node = this.#graph.getNodeById(endpoint.nodeId);
-            return node?.inputs[endpoint.slot] ? { node, slot: endpoint.slot } : null;
+            return node != null && comfyNodeInputs(node)[endpoint.slot]
+                ? { node, slot: endpoint.slot }
+                : null;
         }
         const placed = placedByKey.get(endpoint.cubeKey);
-        const slot = placed?.subgraph.inputs.findIndex((input) => input.name === endpoint.name) ?? -1;
+        const slot = placed == null
+            ? -1
+            : (comfySubgraphInputs(placed.subgraph).findIndex((input) => comfySubgraphPortName(input) === endpoint.name) ?? -1);
         return placed && slot >= 0 ? { node: placed.node, slot } : null;
     }
 }

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Compose existing Cube card presentation within one continuous workflow section. */
+import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import { WorkflowMasonryCardMount } from './WorkflowMasonryCardMount.js';
 import { WorkflowMasonrySectionHeaderView } from './WorkflowMasonrySectionHeaderView.js';
 /** Retain the shared optional-node menu while reconciling native card membership. */
@@ -64,7 +81,7 @@ export class WorkflowMasonrySectionView {
                         renderer,
                         source: section.cube ? (sources.get(card.id) ?? null) : null,
                         requestRemount: (rebind) => this.#options.requestRemount(card.id, rebind),
-                        onActivationChange: (node, enabled) => this.#options.cardState.setEnabled(section.target, String(node.id ?? ''), enabled),
+                        onActivationChange: (node, enabled) => this.#options.cardState.setEnabled(section.target, comfyNodeIdText(node), enabled),
                     }),
                     node: card.node,
                     activation: card.showActivationControl,

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** One menu look per style, shared by SugarCubes' menus and, in the frame, ComfyUI's. */
+import { nativeMenuRoles } from '../../comfy_contract/support/NativeMenuRoles.js';
 import { expect, test } from '@jest/globals';
 import {
   MENU_LOOKS,
@@ -70,8 +71,11 @@ test('ComfyUI’s menus carry their own token scope, and every token resolves in
         const value = declared.get(`--sc-menu-${token}`) ?? '';
         expect([style, dark, token, resolves(value, declared)]).toEqual([style, dark, token, true]);
       }
-      for (const menu of ['contextmenu', 'tieredmenu', 'menu'])
-        expect(declared.get(`--p-${menu}-item-focus-background`)).toBe('var(--sc-menu-row-hover)');
+      for (const menu of ['contextmenu', 'tieredmenu', 'menu']) {
+        for (const [property, role] of Object.entries(nativeMenuRoles)) {
+          expect(declared.get('--p-' + menu + '-' + property)).toBe('var(--sc-menu-' + role + ')');
+        }
+      }
     }
   expect(comfyMenuThemeCss('comfy', true)).toBe('');
 });

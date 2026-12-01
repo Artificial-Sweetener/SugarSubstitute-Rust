@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route embedded Nodes 1.0 pointers through Comfy's native widget handlers. */
+import { writeComfyCanvasCoordinates } from '../graph/ComfyCanvasEvent.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.js';
 /** Own only coordinate and pointer-lifecycle adaptation for native widgets. */
 export class ComfyLiteGraphWidgetInteraction {
@@ -85,21 +88,21 @@ export class ComfyLiteGraphWidgetInteraction {
             return null;
         event.preventDefault();
         event.stopPropagation();
-        writeCanvasCoordinates(event, graphX, graphY);
+        writeComfyCanvasCoordinates(event, graphX, graphY);
         this.#writeGraphMouse(graphX, graphY);
         withFacePresentation(node, geometry, this.#titleHeight, () => {
             this.#host.processWidgetClick(event, node, widget, session.pointer);
         });
         return {
             move: (moveEvent, nextGraphX, nextGraphY) => {
-                writeCanvasCoordinates(moveEvent, nextGraphX, nextGraphY);
+                writeComfyCanvasCoordinates(moveEvent, nextGraphX, nextGraphY);
                 this.#writeGraphMouse(nextGraphX, nextGraphY);
                 withFacePresentation(node, geometry, this.#titleHeight, () => {
                     session.pointer.onDrag?.(moveEvent);
                 });
             },
             finish: (upEvent, nextGraphX, nextGraphY, cancelled) => {
-                writeCanvasCoordinates(upEvent, nextGraphX, nextGraphY);
+                writeComfyCanvasCoordinates(upEvent, nextGraphX, nextGraphY);
                 this.#writeGraphMouse(nextGraphX, nextGraphY);
                 const moved = Math.hypot(upEvent.clientX - session.originX, upEvent.clientY - session.originY) > 3;
                 session.pointer.eUp = upEvent;
@@ -114,15 +117,15 @@ export class ComfyLiteGraphWidgetInteraction {
     /** Convert CSS pixels into the exact node-local coordinate system Comfy draws. */
     #mapPosition(canvas, node, event, geometry) {
         const bounds = canvas.getBoundingClientRect();
-        const candidateWidth = geometry?.width ?? Number(node.size[0]);
-        const candidateHeight = geometry?.height ?? Number(node.size[1]) + this.#titleHeight;
+        const candidateWidth = geometry?.width ?? Number(comfyNodeSize(node)[0]);
+        const candidateHeight = geometry?.height ?? Number(comfyNodeSize(node)[1]) + this.#titleHeight;
         const width = Number.isFinite(candidateWidth) ? Math.max(1, candidateWidth) : 1;
         const height = Number.isFinite(candidateHeight) ? Math.max(1, candidateHeight) : 1;
         const localX = ((event.clientX - bounds.left) / Math.max(1, bounds.width)) * width;
         const localY = ((event.clientY - bounds.top) / Math.max(1, bounds.height)) * height - this.#titleHeight;
         return {
-            graphX: Number(node.pos[0]) + localX,
-            graphY: Number(node.pos[1]) + localY,
+            graphX: Number(comfyNodePosition(node)[0]) + localX,
+            graphY: Number(comfyNodePosition(node)[1]) + localY,
         };
     }
     /** Keep Comfy's active canvas coordinate state aligned for native handlers. */
@@ -137,17 +140,20 @@ function withPresentationSize(node, geometry, titleHeight, callback) {
         return callback();
     const width = Number(geometry.width);
     const bodyHeight = Number(geometry.height) - titleHeight;
-    const originalSize = [Number(node.size[0]), Number(node.size[1])];
+    const originalSize = [
+        Number(comfyNodeSize(node)[0]),
+        Number(comfyNodeSize(node)[1]),
+    ];
     if (Number.isFinite(width) && width > 0)
-        node.size[0] = width;
+        comfyNodeSize(node)[0] = width;
     if (Number.isFinite(bodyHeight) && bodyHeight > 0)
-        node.size[1] = bodyHeight;
+        comfyNodeSize(node)[1] = bodyHeight;
     try {
         return callback();
     }
     finally {
-        node.size[0] = originalSize[0];
-        node.size[1] = originalSize[1];
+        comfyNodeSize(node)[0] = originalSize[0];
+        comfyNodeSize(node)[1] = originalSize[1];
     }
 }
 /** Apply every transient Nodes 1.0 Cube-face geometry and state override together. */
@@ -156,12 +162,7 @@ function withFacePresentation(node, geometry, titleHeight, callback) {
 }
 /** Validate the narrow native node interaction surface. */
 function isInteractiveNode(node) {
-    return (typeof node.getWidgetOnPos === 'function' && node.pos !== undefined && node.size !== undefined);
-}
-/** Add the coordinates Comfy's CanvasPointerEvent consumers expect. */
-function writeCanvasCoordinates(event, x, y) {
-    Object.defineProperties(event, {
-        canvasX: { configurable: true, value: x },
-        canvasY: { configurable: true, value: y },
-    });
+    return (typeof node.getWidgetOnPos === 'function' &&
+        comfyNodePosition(node) !== undefined &&
+        comfyNodeSize(node) !== undefined);
 }

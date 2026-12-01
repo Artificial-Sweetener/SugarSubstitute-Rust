@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Determine which authored native-subgraph boundaries are public Cube ports. */
 
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 interface NativeBoundarySlot {
   linkIds?: readonly unknown[];
   getLinks?(): unknown;
@@ -58,21 +61,21 @@ export interface CubeExternalInterface {
 export function resolveCubeExternalInterface(
   node: CubeExternalInterfaceNode,
 ): CubeExternalInterface {
-  const graph = node.subgraph;
+  const graph = nativeNodeSubgraph(node);
   const draft =
     node.properties?.sugarcubes_kind === 'cube_draft' ||
     node.properties?.sugarcubes_cube?.kind === 'draft' ||
-    graph.extra?.sugarcubes_kind === 'cube_draft' ||
-    graph.extra?.sugarcubes_cube?.kind === 'draft';
+    comfyGraphExtra(graph)?.sugarcubes_kind === 'cube_draft' ||
+    comfyGraphExtra(graph)?.sugarcubes_cube?.kind === 'draft';
   return {
     inputSlots: resolveConnectedSlots(
-      node.inputs ?? [],
+      comfyNodeInputs(node) ?? [],
       readBoundarySlots(graph.inputNode),
       draft,
       (slot) => node.resolveSubgraphInputLinks?.(slot)?.length ?? null,
     ),
     outputSlots: resolveConnectedSlots(
-      node.outputs ?? [],
+      comfyNodeOutputs(node) ?? [],
       readBoundarySlots(graph.outputNode),
       draft,
       (slot) =>

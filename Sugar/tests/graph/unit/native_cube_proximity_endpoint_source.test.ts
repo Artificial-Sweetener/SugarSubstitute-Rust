@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify native Cube proximity endpoints follow Comfy's real subgraph boundaries. */
 
+import { ComfyGraphGeometry } from '../../../frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.js';
 import { jest } from '@jest/globals';
 import { NativeCubeProximityEndpointSource } from '../../../frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.js';
 import { CubePortPresentationController } from '../../../frontend/comfyui/ui/cube/connection/CubePortPresentationController.js';
@@ -23,6 +24,48 @@ import type { ProximityMatch } from '../../../frontend/comfyui/ui/overlays/proxi
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 describe('NativeCubeProximityEndpointSource', () => {
+  test('slot coordinates preserve legacy buffer precedence, exceptions and midpoint fallbacks', () => {
+    const warnings: unknown[][] = [];
+    const geometry = new ComfyGraphGeometry({ warn: (...args) => warnings.push(args) });
+    const calls: unknown[][] = [];
+    const node: ComfyNode = {
+      id: 0,
+      pos: [30, 50],
+      size: [10, 20],
+      getSlotPosition(slot, input) {
+        calls.push([this === node, slot, input]);
+        return [NaN, 1];
+      },
+      getConnectionPos(input, slot, out) {
+        calls.push([this === node, input, slot]);
+        if (slot === 1) out?.set([22, 14]);
+        if (slot === 3) out?.set([NaN, NaN]);
+        return new Float64Array([88, 99]);
+      },
+    };
+    expect(geometry.slotPosition(node, true, 0)).toEqual([0, 0]);
+    expect(geometry.slotPosition(node, false, 1)).toEqual([22, 14]);
+    expect(geometry.slotPosition(node, true, 2)).toEqual([22, 14]);
+    expect(geometry.slotPosition(node, true, 3)).toEqual([88, 99]);
+    expect(calls.slice(0, 4)).toEqual([
+      [true, 0, false],
+      [true, false, 0],
+      [true, 1, true],
+      [true, true, 1],
+    ]);
+    const error = new Error('native layout unavailable');
+    node.getSlotPosition = () => {
+      throw error;
+    };
+    expect(geometry.slotPosition(node, true, 4)).toEqual([40, 60]);
+    expect(geometry.slotPosition(node, false, 5)).toEqual([30, 60]);
+    expect(calls).toHaveLength(8);
+    expect(warnings.map((entry) => entry[1])).toEqual([
+      { nodeId: 0, slot: 4, direction: 'output', error },
+      { nodeId: 0, slot: 5, direction: 'input', error },
+    ]);
+  });
+
   test('discovers only Cube boundary slots and recursively resolves nested Cube execution endpoints', () => {
     const producer = node('producer', [], [{ name: 'image', type: 'IMAGE', links: [1] }]);
     const outputBoundary = boundaryNode(-20);

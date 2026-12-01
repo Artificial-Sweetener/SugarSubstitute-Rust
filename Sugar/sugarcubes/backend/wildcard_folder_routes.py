@@ -29,6 +29,8 @@ from pathlib import Path
 import subprocess
 from typing import Any, Protocol
 
+from ..comfy.server_http import required_route_decorators
+from ..comfy.user_files import NativeUserFiles, request_user_folder, server_user_files
 from .responses import BackendError, json_error_from_exception, json_success
 from .route_types import RouteHandler
 
@@ -84,7 +86,7 @@ class WindowsFolderOpener:
 
 
 def build_open_wildcard_folder_handler(
-    user_manager: Any, opener: FolderOpener
+    user_manager: NativeUserFiles, opener: FolderOpener
 ) -> RouteHandler:
     """Build the handler that creates the requesting user's wildcard folder and shows it."""
 
@@ -96,18 +98,11 @@ def build_open_wildcard_folder_handler(
                     status=501,
                 )
             )
-        try:
-            # ComfyUI resolves and creates the parent of a path inside the user's folder.
-            inside = user_manager.get_request_user_filepath(
-                request, f"{WILDCARD_FOLDER}/.folder", create_dir=True
-            )
-        except KeyError:
-            inside = None
-        if not inside:
+        folder = request_user_folder(user_manager, request, WILDCARD_FOLDER)
+        if folder is None:
             return json_error_from_exception(
                 BackendError("The wildcard folder is unavailable.", status=403)
             )
-        folder = Path(inside).parent
         try:
             await asyncio.to_thread(opener.open, folder)
         except (OSError, ValueError, subprocess.TimeoutExpired):
@@ -122,10 +117,10 @@ def build_open_wildcard_folder_handler(
 def register_wildcard_folder_route(server: Any) -> None:
     """Register the route on a server that has ComfyUI's per-user file manager."""
 
-    user_manager = getattr(server, "user_manager", None)
+    user_manager = server_user_files(server)
     if user_manager is None:
         return
-    server.routes.post("/sugarcubes/wildcards/open_folder")(
+    required_route_decorators(server).post("/sugarcubes/wildcards/open_folder")(
         build_open_wildcard_folder_handler(user_manager, WindowsFolderOpener())
     )
 

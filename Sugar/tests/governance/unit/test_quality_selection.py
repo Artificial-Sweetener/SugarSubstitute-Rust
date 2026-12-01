@@ -74,7 +74,9 @@ def test_unrelated_work_omits_editor_checks_and_shared_work_includes_consumers()
         "photoshop",
         "gimp",
     }
+    # The readiness response is also exercised by the installed Comfy contract.
     assert _checks("integrations/gimp/companion/src/connection.rs") == {
+        "comfy",
         "integrations",
         "gimp",
     }

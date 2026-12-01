@@ -18,6 +18,7 @@
  * gap, a 15 px semibold title, and a near-black monospace surface with a 1 px light border, a
  * brighter bottom edge and 6 px corners. The masonry above it ends where the console begins.
  */
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { MASONRY_SURFACE_Z_INDEX } from '../core/OverlayStacking.js';
 
 const STYLE_ID = 'sugarcubes-console-styles';
@@ -33,7 +34,7 @@ export function ensureConsoleStyles(document: Document): void {
       height:var(--sc-console-height,200px); box-sizing:border-box;
       display:flex; flex-direction:column; gap:8px; padding:10px 12px;
       pointer-events:auto; color:var(--sc-text,rgba(244,247,250,.94));
-      background:var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020));
+      background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
       font-family:var(--sc-font-family,inherit);
     }
     .sc-console__resize {

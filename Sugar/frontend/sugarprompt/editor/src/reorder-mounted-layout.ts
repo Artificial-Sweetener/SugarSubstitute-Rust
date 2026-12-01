@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native mounted-line measurement owns finite viewport layout reuse, independently of literal widget rendering. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import type { ReorderLayoutReadAuthority } from './reorder-slot-layout-read.js';
 import {
@@ -140,7 +141,7 @@ export class ReorderMountedLayout {
     /** Root BCR and physical fragments remain distinct native operands; neither is rediscovered for rich paint. */
     const readTarget = (target: MountedReorderTarget): boolean => {
       if (!available()) return false;
-      const line = target.node.closest<HTMLElement>('.cm-line');
+      const line = target.node.closest<HTMLElement>(codeMirrorLineSelector);
       if (!available() || !line || !target.node.isConnected || !available()) return false;
       let width = lines.get(line);
       if (width === undefined) {
@@ -323,7 +324,7 @@ export class ReorderMountedLayout {
       identities: string[] = [];
     for (const target of targets) {
       if (this.disposed) return null;
-      const line = target.node.closest<HTMLElement>('.cm-line');
+      const line = target.node.closest<HTMLElement>(codeMirrorLineSelector);
       if (!line || !target.node.isConnected || this.disposed) return null;
       let containing = lines.get(line);
       if (!containing) {

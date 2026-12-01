@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place Comfy's own live search input over its field while preserving native filtering and navigation. */
+import { COMFY_WHEEL_SELECTOR } from '../../core/ComfyWheelCapture.js';
+import { COMFY_SELECT_TRIGGER_ID } from '../../core/ComfyWidgetSelect.js';
 import { NativeInlineComboSuggestion } from './NativeInlineComboSuggestion.js';
 const geometryProperties = ['left', 'top', 'width', 'height', 'font'];
 /** Own the reversible geometry of one native searchable combobox, without duplicating its state. */
@@ -30,7 +32,7 @@ export class NativeInlineComboSearch {
         if (this.#binding?.input.isConnected && this.#binding.popup === popup)
             return;
         this.clear();
-        if (trigger.dataset.testid !== 'widget-select-default-trigger')
+        if (trigger.dataset.testid !== COMFY_SELECT_TRIGGER_ID)
             return;
         const input = popup.querySelector('[data-testid="widget-select-default-search-input"]');
         if (!(input instanceof HTMLInputElement) || !input.parentElement)
@@ -104,7 +106,7 @@ export class NativeInlineComboSearch {
             return;
         const trigger = binding.trigger.getBoundingClientRect();
         const popup = binding.popup.getBoundingClientRect();
-        const field = binding.trigger.closest('[data-capture-wheel]') ?? binding.trigger;
+        const field = binding.trigger.closest(COMFY_WHEEL_SELECTOR) ?? binding.trigger;
         const fieldRectangle = field.getBoundingClientRect();
         const scale = fieldRectangle.height / Math.max(1, field.offsetHeight);
         const popupStyle = this.#document.defaultView?.getComputedStyle(binding.popup);

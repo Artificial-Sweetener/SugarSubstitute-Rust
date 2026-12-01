@@ -16,6 +16,12 @@
 /** Keep root Cube identity and presentation aligned with Comfy's workflow graph. */
 
 import {
+  captureCubeGraphConfigure,
+  type ComfyGraphPersistenceHooks,
+} from '../../graph/ComfyGraphPersistence.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import {
   NativeSubgraphChangeObserver,
   type ObservableNativeSubgraph,
 } from '../../surface/NativeSubgraphChangeObserver.js';
@@ -33,9 +39,10 @@ import type { CubeGraphInventory } from './CubeGraphInventory.js';
 import type { CubeWorkflowNodePackMetadata } from './CubeWorkflowNodePackMetadata.js';
 import { NativeCubeDefinitionOwnership } from '../graph/NativeCubeDefinitionOwnership.js';
 
-export interface CubeNodeLifecycleGraph extends ObservableNativeSubgraph {
+export interface CubeNodeLifecycleGraph
+  extends ObservableNativeSubgraph,
+    Pick<ComfyGraphPersistenceHooks, 'onConfigure'> {
   _nodes?: unknown[];
-  onConfigure?: ((data: UnknownRecord) => void) | null;
 }
 
 export interface ComfyCubeNodeLifecycleAdapterOptions {
@@ -62,7 +69,7 @@ export class ComfyCubeNodeLifecycleAdapter {
   readonly #logger: Pick<Console, 'debug' | 'error'>;
   readonly #nodePackMetadata: CubeWorkflowNodePackMetadata;
   readonly #unsubscribeNodePackMetadata: () => void;
-  readonly #previousConfigure: ((data: UnknownRecord) => void) | null;
+  readonly #configureBinding: ReturnType<typeof captureCubeGraphConfigure>;
   readonly #configureHook: (data: UnknownRecord) => void;
   readonly #topology: NativeSubgraphChangeObserver;
   readonly #definitions: NativeCubeDefinitionOwnership;
@@ -83,12 +90,12 @@ export class ComfyCubeNodeLifecycleAdapter {
       options.createInstanceId,
       options.discardDefinition,
     );
-    this.#previousConfigure = options.graph.onConfigure ?? null;
+    this.#configureBinding = captureCubeGraphConfigure(options.graph);
     this.#configureHook = (data) => {
-      this.#previousConfigure?.call(this.#graph, data);
+      this.#configureBinding.previous?.call(this.#graph, data);
       this.#reconcile();
     };
-    options.graph.onConfigure = this.#configureHook;
+    this.#configureBinding.install(this.#configureHook);
     this.#topology = new NativeSubgraphChangeObserver(
       options.graph,
       () => this.#reconcile(),
@@ -104,9 +111,7 @@ export class ComfyCubeNodeLifecycleAdapter {
     if (this.#disposed) return;
     this.#disposed = true;
     this.#topology.dispose();
-    if (this.#graph.onConfigure === this.#configureHook) {
-      this.#graph.onConfigure = this.#previousConfigure;
-    }
+    this.#configureBinding.restoreIfCurrent(this.#configureHook);
     this.#events.removeEventListener('litegraph:canvas', this.#handleCanvasChange);
     this.#unsubscribeNodePackMetadata();
   }
@@ -135,7 +140,7 @@ export class ComfyCubeNodeLifecycleAdapter {
     for (const value of values) {
       if (!isCubeNode(value)) continue;
       this.#nodePackMetadata.apply(value);
-      if (isDraftCubeNode(value)) labelEmptyCubeBoundaryAffordances(value.subgraph);
+      if (isDraftCubeNode(value)) labelEmptyCubeBoundaryAffordances(nativeNodeSubgraph(value));
       let instanceId = readInstanceId(value);
       const existing = seen.get(instanceId);
       if (existing && existing !== value) {
@@ -157,12 +162,14 @@ export class ComfyCubeNodeLifecycleAdapter {
       const prior = readInstanceId(node);
       requireCubeIdentity(node).instance_id = candidate;
       this.#logger.debug('SugarCubes assigned a fresh identity to a copied Cube node.', {
-        node_id: String(node.id),
+        node_id: String(comfyNodeId(node)),
         prior_instance_id: prior,
         instance_id: candidate,
       });
       return candidate;
     }
-    throw new Error(`Could not allocate a unique identity for copied Cube '${String(node.id)}'.`);
+    throw new Error(
+      `Could not allocate a unique identity for copied Cube '${String(comfyNodeId(node))}'.`,
+    );
   }
 }

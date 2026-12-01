@@ -14,12 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Comfy's docked job panel on the right of the frame, with a way to put it away. */
+import { closeComfyJobHistory } from '../../core/ComfySidebarStore.js';
+import { COMFY_SIDEBAR_PANEL, COMFY_JOB_HISTORY_PANEL } from '../../core/ComfySidebarPanels.js';
 import { PanelReveal } from '../motion/PanelReveal.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-import { isRecord } from '../../types/common.js';
 
-/** Comfy's docked job panel. */
-export const GENERATION_QUEUE_DOCK = '[data-testid="job-history-sidebar"]';
 /**
  * Set on the page root while the queue is docked, for the frame's styles to read.
  *
@@ -27,14 +26,13 @@ export const GENERATION_QUEUE_DOCK = '[data-testid="job-history-sidebar"]';
  * page after every change anywhere in it; an attribute this owner keeps costs nothing.
  */
 export const GENERATION_QUEUE_DOCKED_ATTRIBUTE = 'data-sc-queue-docked';
-const SIDEBAR_TAB = 'job-history';
 
 /** Find Comfy's docked job panel's side panel, when the queue is docked. */
 export function findGenerationQueueDock(document: Document): HTMLElement | null {
   return (
     document
-      .querySelector<HTMLElement>(GENERATION_QUEUE_DOCK)
-      ?.closest<HTMLElement>('.side-bar-panel') ?? null
+      .querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL)
+      ?.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? null
   );
 }
 
@@ -43,7 +41,7 @@ export function observeGenerationQueueDock(
   document: Document,
   changed: () => void,
 ): HostSurfaceObserver {
-  return new HostSurfaceObserver(document.body, GENERATION_QUEUE_DOCK, changed);
+  return new HostSurfaceObserver(document.body, COMFY_JOB_HISTORY_PANEL, changed);
 }
 
 /**
@@ -75,7 +73,7 @@ export class GenerationQueueDock {
     this.#hide.setAttribute('aria-label', 'Hide generation queue');
     this.#hide.title = 'Hide generation queue';
     this.#hide.addEventListener('click', this.#close);
-    this.#presence = new HostSurfaceObserver(document.body, GENERATION_QUEUE_DOCK, () =>
+    this.#presence = new HostSurfaceObserver(document.body, COMFY_JOB_HISTORY_PANEL, () =>
       this.#reconcile(),
     );
     this.#reconcile();
@@ -100,14 +98,14 @@ export class GenerationQueueDock {
   /** Keep the hide button in the docked panel through Comfy's re-renders. */
   #reconcile(): void {
     if (this.#disposed) return;
-    const panel = this.document.querySelector<HTMLElement>(GENERATION_QUEUE_DOCK);
+    const panel = this.document.querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL);
     this.#markDocked(panel !== null);
     if (!panel) {
       this.#shown = null;
       this.#hide.remove();
       return;
     }
-    const side = panel.closest<HTMLElement>('.side-bar-panel') ?? panel;
+    const side = panel.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? panel;
     if (this.#shown !== side) {
       this.#shown = side;
       this.#reveal.enter(side, 'right');
@@ -124,38 +122,14 @@ export class GenerationQueueDock {
    * once; while the panel already slides out, `then` runs when that slide ends.
    */
   leave(then: () => void): void {
-    const panel = this.document.querySelector<HTMLElement>(GENERATION_QUEUE_DOCK);
-    const side = panel?.closest<HTMLElement>('.side-bar-panel') ?? panel;
+    const panel = this.document.querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL);
+    const side = panel?.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? panel;
     if (side) this.#reveal.exit(side, 'right', then);
     else then();
   }
 
   /** Close the panel through the same owner Comfy's own icon column uses. */
   readonly #close = (): void => {
-    this.leave(() => {
-      const tabs = this.#store('sidebarTab');
-      if (isRecord(tabs) && tabs.activeSidebarTabId === SIDEBAR_TAB)
-        this.#call(tabs, 'toggleSidebarTab', SIDEBAR_TAB);
-    });
+    this.leave(() => closeComfyJobHistory(this.app, (error) => this.report(error)));
   };
-
-  /** Narrow one of Comfy's stores on each use; they are replaced as Comfy starts. */
-  #store(name: string): unknown {
-    const manager = isRecord(this.app) ? this.app.extensionManager : null;
-    return isRecord(manager) ? manager[name] : null;
-  }
-
-  /** Call one store method, reporting a failure instead of leaving the panel half moved. */
-  #call(store: unknown, method: string, ...values: unknown[]): unknown {
-    const target = isRecord(store) ? store[method] : null;
-    if (typeof target !== 'function') return undefined;
-    try {
-      const result: unknown = Reflect.apply(target, store, values);
-      if (result instanceof Promise) result.catch((error: unknown) => this.report(error));
-      return result;
-    } catch (error: unknown) {
-      this.report(error);
-      return undefined;
-    }
-  }
 }

@@ -14,7 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own masonry layout rules and workspace stacking independently of renderer appearance. */
-import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
+import {
+  COMFY_GRAPH_CONTAINER,
+  closestComfyGraphContainer,
+} from '../../core/ComfyGraphContainer.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+import {
+  COMFY_CANVAS_NAVIGATION,
+  COMFY_SELECTION_TOOLBOX,
+} from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_GRAPH_CANVAS_PANEL, isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { MASONRY_SURFACE_Z_INDEX } from '../../core/OverlayStacking.js';
 import {
@@ -40,10 +49,6 @@ export const MASONRY_HIDES_ATTRIBUTE = 'data-sc-masonry-hides';
 /** Marks one element whose whole subtree takes no pointer input while a masonry is mounted. */
 export const MASONRY_STILLS_ATTRIBUTE = 'data-sc-masonry-stills';
 
-const MOUNTED_HIDES = '[data-testid="selection-toolbox"]';
-/** The graph's own navigation chrome: stilled under a mounted masonry, hidden once it rests. */
-const MOUNTED_STILLS = '[aria-label="Canvas Toolbar"], .minimap-main-container';
-
 /** Set or clear `attribute` on `element` only when that changes it. */
 function mark(element: Element, attribute: string, value: string | null): void {
   if (element.getAttribute(attribute) === value) return;
@@ -60,8 +65,8 @@ function markChrome(scope: ParentNode, mounted: boolean): void {
       element.removeAttribute(MASONRY_STILLS_ATTRIBUTE);
     return;
   }
-  for (const element of scope.querySelectorAll(MOUNTED_HIDES)) markHidden(element);
-  for (const element of scope.querySelectorAll(MOUNTED_STILLS))
+  for (const element of scope.querySelectorAll(COMFY_SELECTION_TOOLBOX)) markHidden(element);
+  for (const element of scope.querySelectorAll(COMFY_CANVAS_NAVIGATION))
     mark(element, MASONRY_STILLS_ATTRIBUTE, '');
 }
 
@@ -69,7 +74,7 @@ function markChrome(scope: ParentNode, mounted: boolean): void {
 function markHidden(toolbox: Element): void {
   mark(toolbox, MASONRY_HIDES_ATTRIBUTE, 'mounted');
   const wrapper = toolbox.parentElement;
-  if (wrapper?.parentElement?.id === 'graph-canvas-container')
+  if (wrapper?.parentElement?.id === COMFY_GRAPH_CONTAINER.id)
     mark(wrapper, MASONRY_HIDES_ATTRIBUTE, 'mounted');
 }
 
@@ -81,7 +86,7 @@ const lateChrome = new WeakMap<HTMLElement, HostSurfaceObserver>();
  * masonry surface is mounted inside it, including chrome the host mounts while one is.
  */
 export function markMasonryMounted(surface: HTMLElement): void {
-  const root = surface.closest<HTMLElement>('#graph-canvas-container');
+  const root = closestComfyGraphContainer(surface);
   if (!root) return;
   const mounted = root.querySelector('.sugarcubes-workflow-masonry') !== null;
   markChrome(root, mounted);
@@ -96,12 +101,12 @@ export function markMasonryMounted(surface: HTMLElement): void {
     root,
     new HostSurfaceObserver(
       root,
-      `${MOUNTED_HIDES}, ${MOUNTED_STILLS}`,
+      `${COMFY_SELECTION_TOOLBOX}, ${COMFY_CANVAS_NAVIGATION}`,
       (changes) => {
         for (const change of changes) {
           if (change.kind !== 'mounted') continue;
-          if (change.element.matches(MOUNTED_HIDES)) markHidden(change.element);
-          if (change.element.matches(MOUNTED_STILLS))
+          if (change.element.matches(COMFY_SELECTION_TOOLBOX)) markHidden(change.element);
+          if (change.element.matches(COMFY_CANVAS_NAVIGATION))
             mark(change.element, MASONRY_STILLS_ATTRIBUTE, '');
         }
       },
@@ -177,7 +182,7 @@ export function markMasonryGraphHidden(
     root,
     new HostSurfaceObserver(
       root,
-      '#graph-canvas-container > *, .graph-canvas-panel',
+      `${COMFY_GRAPH_CONTAINER.byId} > *, ${COMFY_GRAPH_CANVAS_PANEL}`,
       (changes) => {
         if (changes.some((change) => change.kind !== 'content')) reconcile();
       },
@@ -202,14 +207,14 @@ export function markMasonryGraphChromeHidden(root: HTMLElement, hidden: boolean)
       element.removeAttribute(MASONRY_HIDES_ATTRIBUTE);
     return;
   }
-  for (const element of root.querySelectorAll(MOUNTED_STILLS))
+  for (const element of root.querySelectorAll(COMFY_CANVAS_NAVIGATION))
     mark(element, MASONRY_HIDES_ATTRIBUTE, 'graph-chrome');
   if (watching) return;
   lateHiddenChrome.set(
     root,
     new HostSurfaceObserver(
       root,
-      MOUNTED_STILLS,
+      COMFY_CANVAS_NAVIGATION,
       (changes) => {
         for (const change of changes)
           if (change.kind === 'mounted')
@@ -229,11 +234,11 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     .sugarcubes-masonry-toggle {
       display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
       width:32px; height:32px; padding:0; border:0; border-radius:6px; cursor:pointer;
-      background:var(--secondary-background,var(--comfy-menu-bg,#202020));
-      color:var(--secondary-foreground,var(--fg-color,#ddd));
+      background:var(${comfyStyleProperty.secondaryBackground},var(${comfyStyleProperty.menuBackground},#202020));
+      color:var(${comfyStyleProperty.secondaryForeground},var(${comfyStyleProperty.foregroundColor},#ddd));
     }
-    .sugarcubes-masonry-toggle:hover { background:var(--secondary-background-hover,#404040); }
-    .sugarcubes-masonry-toggle:focus-visible { outline:1px solid var(--ring,currentColor); outline-offset:2px; }
+    .sugarcubes-masonry-toggle:hover { background:var(${comfyStyleProperty.secondaryBackgroundHover},#404040); }
+    .sugarcubes-masonry-toggle:focus-visible { outline:1px solid var(${comfyStyleProperty.ring},currentColor); outline-offset:2px; }
     .sugarcubes-masonry-toggle:disabled { opacity:.5; cursor:default; }
     .sugarcubes-masonry-toggle__icon { width:20px; height:20px; pointer-events:none; }
     /* Only the masonry's own padding reads the stack width; were it inherited, every change
@@ -245,7 +250,7 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
       scroll-padding-bottom:var(--sc-panel-resize-corner,0px);
       padding:${WORKFLOW_MASONRY_TOP_INSET}px var(--sc-masonry-inline-padding,${WORKFLOW_MASONRY_INLINE_PADDING}px) 96px calc(var(--sc-masonry-stack-gap,var(--sc-masonry-inline-padding,${WORKFLOW_MASONRY_INLINE_PADDING}px)) + var(--sc-masonry-stack-width,0px));
       background:transparent;
-      color:var(--fg-color,#ddd); outline:none;
+      color:var(${comfyStyleProperty.foregroundColor},#ddd); outline:none;
     }
     ${packedMasonryRule('.sugarcubes-workflow-masonry')} {
       --sugarcubes-masonry-gap:0;
@@ -254,10 +259,10 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     }
     .sugarcubes-workflow-masonry__backdrop {
       position:absolute; inset:0; z-index:${MASONRY_SURFACE_Z_INDEX}; pointer-events:none;
-      background:var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020));
+      background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
-    #graph-canvas-container[data-sugarcubes-masonry="true"] {
-      background:var(--sugarcubes-masonry-surface,var(--comfy-menu-bg,#202020));
+    ${COMFY_GRAPH_CONTAINER.byId}[data-sugarcubes-masonry="true"] {
+      background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
     }
     .sugarcubes-workflow-masonry[data-sc-masonry-preparing] { opacity:0 !important; }
     [data-sc-masonry-source] { visibility:hidden !important; opacity:0 !important; }
@@ -277,7 +282,7 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
       display:flex; align-items:center; gap:12px;
       /* One inset for the row: the title starts as far in as the buttons across from it end. */
       padding-inline:12px;
-      border-bottom:1px solid var(--interface-stroke,#454545);
+      border-bottom:1px solid var(${comfyStyleProperty.interfaceStroke},#454545);
     }
     .sugarcubes-workflow-masonry__section h2 {
       display:flex; align-items:center; gap:8px; min-width:0;
@@ -294,14 +299,14 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
       display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
       width:32px; height:32px; padding:0; border-radius:8px; cursor:pointer;
       border:1px solid transparent; background:transparent;
-      color:var(--base-foreground,var(--fg-color,#eee));
+      color:var(${comfyStyleProperty.baseForeground},var(${comfyStyleProperty.foregroundColor},#eee));
     }
     html[data-sc-visual-style="comfy"] .sugarcubes-workflow-masonry__actions > button[data-sc-button]:hover {
-      border-color:var(--border-subtle,var(--border-color,#4e4e4e));
-      background:var(--secondary-background-hover,#393939);
+      border-color:var(${comfyStyleProperty.borderSubtle},var(${comfyStyleProperty.borderColor},#4e4e4e));
+      background:var(${comfyStyleProperty.secondaryBackgroundHover},#393939);
     }
     html[data-sc-visual-style="comfy"] .sugarcubes-workflow-masonry__actions > button[data-sc-button]:focus-visible {
-      outline:2px solid var(--primary-background,#0b8ce9); outline-offset:1px;
+      outline:2px solid var(${comfyStyleProperty.primaryBackground},#0b8ce9); outline-offset:1px;
     }
     .sugarcubes-workflow-masonry__content > .sugarcubes-workflow-masonry__card {
       position:absolute; left:0; top:0; box-sizing:border-box;

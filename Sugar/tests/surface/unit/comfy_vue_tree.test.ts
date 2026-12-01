@@ -15,15 +15,104 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Characterize native component discovery from Comfy's mounted Vue tree. */
 
+import {
+  mountedVueComponent,
+  mountedVueProps,
+  mountedVueModelWriter,
+  mountedVueProxy,
+  mountedVuePostWatcher,
+} from '../../../frontend/comfyui/ui/surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../../../frontend/comfyui/ui/surface/ComfyNodeCardProps.js';
 import { describe, expect, test } from '@jest/globals';
+import { queryVueMount, vueMountById } from '../../../frontend/comfyui/ui/core/ComfyVueMount.js';
+import { mountedComfyStore } from '../../../frontend/comfyui/ui/core/ComfyPiniaStores.js';
 
 import {
   findVueComponent,
   findComfyVueAppContext,
+  findMountedNodeVNode,
   findVueComponents,
+  resolveVueElement,
+  resolveVueComponentElement,
 } from '../../../frontend/comfyui/ui/surface/ComfyVueTree.js';
 
 describe('Comfy Vue tree boundaries', () => {
+  test('command discovery alone accepts the alternative mount and a present ID takes precedence', () => {
+    const page = document.implementation.createHTMLDocument('');
+    const alternative = page.createElement('main');
+    alternative.setAttribute('data-v-app', '');
+    page.body.append(alternative);
+    expect(queryVueMount(page, true)).toBe(alternative);
+    expect(queryVueMount(page)).toBeNull();
+    expect(vueMountById(page)).toBeNull();
+    const primary = page.createElement('main');
+    primary.id = 'vue-app';
+    page.body.append(primary);
+    expect(queryVueMount(page, true)).toBe(primary);
+    expect(vueMountById(page)).toBe(primary);
+    expect(queryVueMount(page)).toBe(primary);
+  });
+  test('queue and command stores preserve reactive reads and observe replacement without caching', () => {
+    const root = document.createElement('div');
+    const stores = new Map<string, object>();
+    const reads: string[] = [];
+    const globals = {
+      get $pinia() {
+        reads.push('pinia');
+        return { _s: stores };
+      },
+    };
+    const config = {
+      get globalProperties() {
+        reads.push('globals');
+        return globals;
+      },
+    };
+    Object.assign(root, {
+      __vue_app__: {
+        get config() {
+          reads.push('config');
+          return config;
+        },
+      },
+    });
+    expect(mountedComfyStore(root, 'command')).toBeUndefined();
+    expect(reads.splice(0)).toEqual(['config', 'config', 'globals', 'globals', 'pinia', 'pinia']);
+    const queue = {};
+    stores.set('queue', queue);
+    expect(mountedComfyStore(root, 'queue')).toBe(queue);
+    expect(reads).toEqual(['config', 'globals', 'pinia']);
+    Object.assign(root, { __vue_app__: {} });
+    expect(mountedComfyStore(root, 'queue')).toBeNull();
+  });
+  test('widget targeting prefers the mounted subtree and falls back to the native VNode element', () => {
+    const mounted = document.createElement('input');
+    const direct = document.createElement('textarea');
+    expect(resolveVueElement({ component: { subTree: { el: mounted } }, el: direct })).toBe(
+      mounted,
+    );
+    expect(
+      resolveVueElement({
+        component: { subTree: { el: document.createTextNode('') } },
+        el: direct,
+      }),
+    ).toBe(direct);
+    expect(resolveVueElement({ component: {}, el: {} })).toBeNull();
+    expect(resolveVueComponentElement({ component: {}, el: direct })).toBeNull();
+    expect(
+      resolveVueComponentElement({ component: { subTree: { el: mounted } }, el: direct }),
+    ).toBe(mounted);
+  });
+  test('development ancestry selects the nearest native node and terminates on a component cycle', () => {
+    const root = document.createElement('div');
+    const vnode = { type: { name: 'LGraphNode' } };
+    const nested = { vnode: { type: { name: 'WidgetInput' } }, parent: { vnode } };
+    Object.assign(root, { __vueParentComponent: nested });
+    expect(findMountedNodeVNode(root)).toBe(vnode);
+    Object.assign(nested, { parent: nested });
+    expect(findMountedNodeVNode(root)).toBeNull();
+    expect(findMountedNodeVNode(document.createElement('div'))).toBeNull();
+  });
   test('stops singular discovery at the first match and batches component types in one walk', () => {
     let visits = 0;
     const tail = {
@@ -79,4 +168,98 @@ describe('Comfy Vue tree boundaries', () => {
     expect(findVueComponent(root._vnode, 'LGraphNode')).toBeNull();
     expect(findComfyVueAppContext(root)).toEqual({});
   });
+});
+
+test('tree selection preserves getter order when the compiled name changes between reads', () => {
+  const reads: string[] = [];
+  const vnode = {
+    type: {
+      get __name() {
+        reads.push('compiled');
+        return reads.length === 1 ? 'WidgetSelect' : 'NewName';
+      },
+      get name() {
+        reads.push('public');
+        return 'WidgetInputText';
+      },
+    },
+  };
+  expect(findVueComponent(vnode, 'WidgetInputText')).toBe(vnode);
+  expect(reads).toEqual(['compiled', 'compiled', 'public', 'public']);
+});
+
+test('mounted Vue field bindings retain native receivers, getter order and watcher cleanup', () => {
+  const events: unknown[] = [];
+  const first = {};
+  const native = {
+    emit(this: unknown, name: string, value: unknown) {
+      events.push([this === native, name, value]);
+      return value;
+    },
+  };
+  let reads = 0;
+  const vnode = {
+    get component() {
+      return ++reads === 1 ? first : native;
+    },
+  };
+  const instance = mountedVueComponent(vnode);
+  expect(instance).toBe(native);
+  expect(reads).toBe(2);
+  expect(mountedVueComponent({}, null)).toBeNull();
+  expect(mountedVueComponent({ component: false })).not.toBe(mountedVueComponent({}));
+  const props = { nodeData: Object.assign([], { type: 'Native' }) };
+  let propsReads = 0;
+  expect(
+    mountedVueProps({
+      get props() {
+        return ++propsReads === 1 ? [] : props;
+      },
+    }),
+  ).toBe(props);
+  expect(mountedCardNodeData(props)).toBe(props.nodeData);
+  let dataReads = 0;
+  expect(
+    mountedCardNodeData({
+      get nodeData() {
+        return ++dataReads === 1 ? props.nodeData : null;
+      },
+    }),
+  ).toBeNull();
+  expect(mountedCardNodeData({ nodeData: 0 })).not.toBe(mountedCardNodeData({}));
+  const write = mountedVueModelWriter(instance);
+  Object.defineProperty(native, 'emit', { value: null });
+  expect(mountedVueModelWriter(instance)).toBeNull();
+  expect(write?.('')).toBe('');
+  const read = () => 9;
+  const changed = () => undefined;
+  const proxy = {
+    $watch(this: unknown, source: unknown, listener: unknown, options: unknown) {
+      events.push([this === proxy, source === read, listener === changed, options]);
+      return function (this: unknown) {
+        events.push(this);
+      };
+    },
+  };
+  let proxyReads = 0;
+  const source = {
+    get proxy() {
+      return ++proxyReads === 1 ? [] : proxy;
+    },
+  };
+  const captured = mountedVueProxy(source);
+  expect(captured).toBe(proxy);
+  const subscribe = mountedVuePostWatcher(captured);
+  Object.defineProperty(proxy, '$watch', { value: null });
+  expect(mountedVuePostWatcher(captured)).toBeNull();
+  const stop = subscribe?.(read, changed, 'invalid');
+  stop?.();
+  expect(events).toEqual([
+    [true, 'update:modelValue', ''],
+    [true, true, true, { flush: 'post' }],
+    undefined,
+  ]);
+  expect(() =>
+    mountedVuePostWatcher({ $watch: () => 0 })?.(read, changed, 'invalid numeric disposer'),
+  ).toThrow(new TypeError('invalid numeric disposer'));
 });

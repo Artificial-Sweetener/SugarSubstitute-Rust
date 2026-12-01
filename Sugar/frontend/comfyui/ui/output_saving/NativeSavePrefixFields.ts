@@ -14,13 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease standard Save Image filename controls while their file naming is managed by SugarCubes. */
+import {
+  COMFY_NODE_ID_SELECTOR,
+  closestComfyNodeIdAttribute,
+} from '../core/ComfyNodeCardLandmarks.js';
+import { checkedComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { NativeSavingSource } from './ComfySourceSavingDocument.js';
 
 type PrefixInput = HTMLInputElement | HTMLTextAreaElement;
-const PREFIX_SELECTOR =
-  '[data-node-id] input[aria-label="filename_prefix"],[data-node-id] textarea[aria-label="filename_prefix"]';
+const PREFIX_SELECTOR = `${COMFY_NODE_ID_SELECTOR} input[aria-label="filename_prefix"],${COMFY_NODE_ID_SELECTOR} textarea[aria-label="filename_prefix"]`;
 
 /** Preserve native values, layout and prior control state without recording presentation in history. */
 export class NativeSavePrefixFields {
@@ -56,8 +61,8 @@ export class NativeSavePrefixFields {
     if (managed)
       for (const source of sources)
         if (source.node.type === 'SaveImage') {
-          this.#ids.add(String(source.node.id));
-          const widgets = Array.isArray(source.node.widgets) ? source.node.widgets : [];
+          this.#ids.add(String(comfyNodeId(source.node)));
+          const widgets = checkedComfyNodeWidgets(source.node);
           for (const widget of widgets)
             if (isRecord(widget) && widget.name === 'filename_prefix') {
               active.add(widget);
@@ -91,7 +96,7 @@ export class NativeSavePrefixFields {
 
   /** Reconcile one named field without altering focus, text, attributes on unrelated cards or popup identity. */
   #field(input: PrefixInput): void {
-    const id = input.closest('[data-node-id]')?.getAttribute('data-node-id');
+    const id = closestComfyNodeIdAttribute(input);
     if (input.isConnected && id && this.#ids.has(id)) {
       if (!this.#inputs.has(input)) this.#inputs.set(input, input.readOnly);
       if (!input.readOnly) input.readOnly = true;

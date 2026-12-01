@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Isolate the PrimeVue tooltip state used by Comfy's lazy host tooltips. */
+import { comfyTooltipSelector, mountedComfyTooltipId } from '../core/ComfyTooltipParts.js';
 const TOOLTIP_VALUE_PROPERTY = '$_ptooltipValue';
-const TOOLTIP_ID_PROPERTY = '$_ptooltipId';
 /** Own the narrow PrimeVue compatibility contract required to relabel a host button. */
 export class PrimeVueTooltipPresentationAdapter {
     #document;
@@ -62,11 +62,11 @@ export class PrimeVueTooltipPresentationAdapter {
     }
     /** Synchronize a tooltip that was already mounted when selection changed. */
     #replaceVisibleTooltipText(target, label) {
-        const tooltipId = Reflect.get(target, TOOLTIP_ID_PROPERTY);
-        if (typeof tooltipId !== 'string' || tooltipId.length === 0)
+        const tooltipId = mountedComfyTooltipId(target);
+        if (!tooltipId)
             return;
         const tooltip = this.#document.getElementById(tooltipId);
-        const text = tooltip?.querySelector('[data-pc-section="text"], .p-tooltip-text');
+        const text = tooltip?.querySelector(comfyTooltipSelector.presentationText);
         if (text && text.textContent !== label)
             text.textContent = label;
     }

@@ -244,6 +244,22 @@ test('blends the real loose graph card during travel and restores its geometry i
   expect(setup.source.style.transformOrigin).toBe('');
 });
 
+test('preserves a widget grid identity replaced by Comfy during card travel', async () => {
+  const setup = fixture();
+  setup.source.className = 'lg-node';
+  setup.source.dataset.nodeId = '1';
+  const grid = document.createElement('div');
+  grid.dataset.widgetsGridNodeId = '1';
+  setup.source.append(grid);
+  const entry = setup.transition.run(setup.options, true, false);
+  expect(grid.dataset.widgetsGridNodeId).toBeUndefined();
+  grid.dataset.widgetsGridNodeId = 'replacement';
+  for (const effect of setup.effects) effect.finish();
+  await entry;
+  expect(setup.source.dataset.nodeId).toBe('1');
+  expect(grid.dataset.widgetsGridNodeId).toBe('replacement');
+});
+
 test('interpolates loose graph and masonry heights together across native minimum-height constraints', async () => {
   const setup = fixture();
   setup.source.className = 'lg-node';

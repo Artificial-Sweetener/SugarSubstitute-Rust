@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's portalled Workflow actions menu at the root of a Cube editor. */
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
+import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 /** Own Cube language on the top-level Workflow actions menu. */
 export class ComfyCubeWorkflowActionsMenuAdapter {
     #document;
@@ -45,7 +46,7 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     refresh() {
         this.#scheduled = false;
         this.#forgetDetachedText();
-        if (!this.#contexts.resolveEditor(this.#currentGraph())?.isCubeRoot) {
+        if (!this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))?.isCubeRoot) {
             this.#restoreText();
             return;
         }
@@ -106,10 +107,6 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     }
     /** Resolve a label from the renderer-independent policy. */
     #label(actionId) {
-        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas.selectedItems), this.#contexts.resolveEditor(this.#currentGraph())).label;
-    }
-    /** Read the graph currently visible in either renderer. */
-    #currentGraph() {
-        return this.#canvas.subgraph ?? this.#canvas.graph ?? null;
+        return this.#policy.decide(actionId, this.#contexts.resolveSelection(this.#canvas), this.#contexts.resolveEditor(displayedEditorGraph(this.#canvas))).label;
     }
 }

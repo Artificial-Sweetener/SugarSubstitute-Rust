@@ -16,7 +16,9 @@
 /**
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeLayoutEngine.js`.
  */
-import { CUBE_MARKER_KINDS } from '../graph/CubeMarkers.js';
+import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
+import { optionalComfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { cubeMarkerKind } from '../graph/CubeMarkers.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 function readNumber(value, fallback = 0) {
@@ -46,9 +48,6 @@ function resolveEntry(order, value) {
     const id = String(value);
     return (order || []).find((entry) => entry?.instanceId === id) || null;
 }
-function markerKind(node) {
-    return node?.type ? CUBE_MARKER_KINDS[node.type] || '' : '';
-}
 function addDirectedEdge(outgoing, incoming, fromId, toId) {
     if (!fromId || !toId || fromId === toId) {
         return;
@@ -69,8 +68,8 @@ function buildEdgeIndex({ graph, instanceByMarkerId, proximityMatches, }) {
     if (graph) {
         const { links } = buildLinkIndex(graph);
         for (const link of links) {
-            const originId = link.origin_id ?? link.origin;
-            const targetId = link.target_id ?? link.target;
+            const originId = comfyLinkOriginId(link);
+            const targetId = comfyLinkTargetId(link);
             if (originId == null || targetId == null) {
                 continue;
             }
@@ -79,15 +78,12 @@ function buildEdgeIndex({ graph, instanceByMarkerId, proximityMatches, }) {
             if (!originInstance || !targetInstance) {
                 continue;
             }
-            const originMarker = originInstance.markers?.find((marker) => String(marker?.id) === String(originId));
-            const targetMarker = targetInstance.markers?.find((marker) => String(marker?.id) === String(targetId));
-            if (!originMarker || !targetMarker) {
+            const originMarker = originInstance.markers?.find((marker) => String(optionalComfyNodeId(marker)) === String(originId));
+            const targetMarker = targetInstance.markers?.find((marker) => String(optionalComfyNodeId(marker)) === String(targetId));
+            if (!originMarker || !targetMarker || cubeMarkerKind(originMarker) !== 'output') {
                 continue;
             }
-            if (markerKind(originMarker) !== 'output') {
-                continue;
-            }
-            const targetKind = markerKind(targetMarker);
+            const targetKind = cubeMarkerKind(targetMarker) || '';
             if (targetKind !== 'input' && targetKind !== 'inherit') {
                 continue;
             }

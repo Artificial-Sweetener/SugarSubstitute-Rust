@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Assign durable personal identities before Cube saves. */
 
+import { comfyNodeId, hasComfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import {
   ANY_TARGET_MODEL,
@@ -84,7 +86,7 @@ export class CubeSaveIdentityAssigner {
       }
     }
 
-    const nodes = Array.isArray(graph._nodes) ? graph._nodes : graph.nodes || [];
+    const nodes = hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : graph.nodes || [];
     const fallbackByName = new Map<
       string,
       { defaultAlias: string; cubeId: string; markerIds: GraphId[] }
@@ -102,7 +104,7 @@ export class CubeSaveIdentityAssigner {
         markerIds: [],
       };
       if (cubeId && !entry.cubeId) entry.cubeId = cubeId;
-      if (!cubeId && node.id != null) entry.markerIds.push(node.id);
+      if (!cubeId && hasComfyNodeId(node)) entry.markerIds.push(comfyNodeId(node));
       fallbackByName.set(defaultAlias, entry);
     }
     for (const entry of fallbackByName.values()) {

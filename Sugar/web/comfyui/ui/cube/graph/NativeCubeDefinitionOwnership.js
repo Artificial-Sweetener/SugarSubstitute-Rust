@@ -1,3 +1,23 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Give each Cube exclusive native definitions so editable values have one instance owner. */
+import { comfyNodeProperties, establishedComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeType, setComfyNodeType, removeComfyNodeType } from '../../graph/ComfyNodeType.js';
+import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import { isRecord } from '../../types/common.js';
 import { cloneNativeCubeDefinition } from './NativeCubeDefinitionClone.js';
@@ -20,7 +40,7 @@ export class NativeCubeDefinitionOwnership {
         const assignments = [];
         const created = [];
         const visit = (node, owner) => {
-            const original = node.subgraph;
+            const original = nativeNodeSubgraph(node);
             if (!isNativeCubeSubgraph(original))
                 return;
             const previous = owners.get(original);
@@ -29,19 +49,19 @@ export class NativeCubeDefinitionOwnership {
             let definition = original;
             if (previous) {
                 definition = this.#clone(original, created);
-                const originalSurface = node.properties?.sugarcubes_surface;
-                assignments.push({ node, original, originalType: node.type, originalSurface });
+                const originalSurface = comfyNodeProperties(node)?.sugarcubes_surface;
+                assignments.push({ node, original, originalType: comfyNodeType(node), originalSurface });
                 const source = isCubeNode(node)
-                    ? { ...node, properties: { ...node.properties }, subgraph: original }
+                    ? { ...node, properties: { ...establishedComfyNodeProperties(node) }, subgraph: original }
                     : null;
                 this.#assign(node, definition);
                 if (source && isCubeNode(node)) {
-                    node.properties.sugarcubes_surface = {};
+                    establishedComfyNodeProperties(node).sugarcubes_surface = {};
                     transferCubeInstanceState(source, node);
                 }
             }
             owners.set(definition, owner);
-            for (const child of definition._nodes)
+            for (const child of nativeGraphNodes(definition))
                 visit(child, owner);
         };
         try {
@@ -54,14 +74,15 @@ export class NativeCubeDefinitionOwnership {
                 try {
                     this.#assign(assignment.node, assignment.original);
                     if (assignment.originalType === undefined)
-                        Reflect.deleteProperty(assignment.node, 'type');
+                        removeComfyNodeType(assignment.node);
                     else
-                        assignment.node.type = assignment.originalType;
-                    if (assignment.node.properties) {
+                        setComfyNodeType(assignment.node, assignment.originalType);
+                    if (comfyNodeProperties(assignment.node)) {
                         if (assignment.originalSurface === undefined)
-                            Reflect.deleteProperty(assignment.node.properties, 'sugarcubes_surface');
+                            Reflect.deleteProperty(establishedComfyNodeProperties(assignment.node), 'sugarcubes_surface');
                         else
-                            assignment.node.properties.sugarcubes_surface = assignment.originalSurface;
+                            establishedComfyNodeProperties(assignment.node).sugarcubes_surface =
+                                assignment.originalSurface;
                     }
                 }
                 catch (restoreError) {
@@ -101,8 +122,8 @@ export class NativeCubeDefinitionOwnership {
     }
     /** Rebind native promoted slots after changing the definition while preserving external links. */
     #assign(node, definition) {
-        node.subgraph = definition;
-        node.type = definition.id;
+        setNativeNodeSubgraph(node, definition);
+        setComfyNodeType(node, definition.id);
         // Comfy publishes promoted binding refresh on SubgraphNode, but keeps slot rebinding internal.
         const rebind = Reflect.get(node, '_internalConfigureAfterSlots');
         if (typeof rebind === 'function')

@@ -35,29 +35,35 @@ from sugarcubes.input_canvas.infrastructure.input_preview_settings import (
 class Tensor:
     """Model only the native tensor boundary using real floating-point image samples."""
 
-    def __init__(self, values: npt.NDArray[np.float32]) -> None:
+    def __init__(self, values: npt.NDArray[np.float32], steps: list[str]) -> None:
         """Retain decoded native source data."""
         self.values = values
+        self.steps = steps
 
     @property
     def shape(self) -> tuple[int, ...]:
         """Expose native image or alpha geometry."""
+        self.steps.append("shape")
         return self.values.shape
 
     def detach(self) -> Tensor:
         """Model read-only native sample access."""
+        self.steps.append("detach")
         return self
 
     def cpu(self) -> Tensor:
         """Model transfer to the codec worker."""
+        self.steps.append("cpu")
         return self
 
     def float(self) -> Tensor:
         """Model native precision normalization."""
+        self.steps.append("float")
         return self
 
     def numpy(self) -> npt.NDArray[np.float32]:
         """Expose actual source samples to the production PNG encoder."""
+        self.steps.append("numpy")
         return self.values
 
 
@@ -68,6 +74,7 @@ def test_file_images_use_native_codec_and_retain_source_frame_and_alpha(
     """Preview source file content while leaving graph-driven image resizing/compositing to its own node."""
     Image.new("RGB", (2, 1)).save(tmp_path / "source.png")
     calls: list[str] = []
+    steps: list[str] = []
 
     class Codec:
         """Supply distinguishable native image colors and inverse-alpha coverage."""
@@ -81,8 +88,8 @@ def test_file_images_use_native_codec_and_retain_source_frame_and_alpha(
             """Return native decoded values independently from the original fixture's pixels."""
             calls.append(image)
             return Tensor(
-                np.asarray([[[[1, 0, 0], [0, 1, 0]]]], dtype=np.float32)
-            ), Tensor(np.asarray([[[0, 0.5]]], dtype=np.float32))
+                np.asarray([[[[1, 0, 0], [0, 1, 0]]]], dtype=np.float32), steps
+            ), Tensor(np.asarray([[[0, 0.5]]], dtype=np.float32), steps)
 
     class ProcessingNode:
         """Represent an image upload field whose processing requires another graph input."""
@@ -137,6 +144,7 @@ def test_file_images_use_native_codec_and_retain_source_frame_and_alpha(
     assert image.mode == "RGBA" and image.size == (2, 1)
     assert list(image.tobytes()) == [255, 0, 0, 255, 0, 255, 0, 128]
     assert calls == ["source.png"]
+    assert steps == ["shape", "detach", "cpu", "float", "numpy"] * 2
     with pytest.raises(ValueError, match="upload"):
         native_image_preview(
             "source.png",

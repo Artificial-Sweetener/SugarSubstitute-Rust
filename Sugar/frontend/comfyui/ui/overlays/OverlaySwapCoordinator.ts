@@ -17,6 +17,8 @@
  * Own Cube neighbor selection and horizontal swap commands.
  */
 
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { optionalComfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import type { ProximityMatch, ProximityOverlay } from './ProximityOverlay.js';
 import type { ChromeMetadata } from './CubeChromeOverlay.js';
 import type { LayoutEntry } from '../layout/CubeLayoutEngine.js';
@@ -68,7 +70,7 @@ export class OverlaySwapCoordinator {
 
   swapLayout(metadata: ChromeMetadata, direction: -1 | 1): void {
     if (!this.layoutService || !metadata?.instance_id) return;
-    const graph = this.adapter?.getApp?.()?.graph || null;
+    const graph = availableComfyApplicationGraph(this.adapter?.getApp?.());
     if (!graph) return;
     const plan = this.resolveSwapPlan(graph, metadata.instance_id, direction);
     if (!plan) return;
@@ -123,7 +125,7 @@ export class OverlaySwapCoordinator {
 
   canSwapDirection(metadata: ChromeMetadata, direction: 'left' | 'right' | -1 | 1): boolean {
     if (!metadata?.instance_id) return false;
-    const graph = this.adapter?.getApp?.()?.graph || null;
+    const graph = availableComfyApplicationGraph(this.adapter?.getApp?.());
     if (!graph) return false;
     const step = direction === 'left' || direction === -1 ? -1 : 1;
     return Boolean(this.resolveSwapPlan(graph, metadata.instance_id, step)?.neighbor);
@@ -137,8 +139,8 @@ export class OverlaySwapCoordinator {
         : [];
       return matches.filter(
         (match) =>
-          match?.outputNode?.graph === graph &&
-          match?.inputNode?.graph === graph &&
+          optionalComfyNodeGraph(match?.outputNode) === graph &&
+          optionalComfyNodeGraph(match?.inputNode) === graph &&
           match?.outputId != null &&
           match?.inputId != null,
       );

@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's jobs, the running job's progress and each job's workflow name. */
+import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
+import { COMFY_PROMPT_QUEUE } from '../../../core/ComfyPromptQueueRoutes.js';
+import { ACTIVE_COMFY_JOBS, FINISHED_COMFY_JOBS, comfyJobPath } from './ComfyJobRoutes.js';
+import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
 import { isRecord } from '../../../types/common.js';
 import {
   NO_QUEUE_PROGRESS,
@@ -35,9 +39,6 @@ export interface QueueSnapshot {
   readonly progress: QueueProgress;
 }
 
-const ACTIVE = '/jobs?status=in_progress,pending&limit=200&offset=0';
-const HISTORY_LIMIT = 64;
-const HISTORY = `/jobs?status=completed,failed,cancelled&limit=${String(HISTORY_LIMIT)}&offset=0`;
 /** ComfyUI's events after which its job lists may have changed. */
 const REFRESH_EVENTS = [
   'status',
@@ -119,7 +120,10 @@ export class ComfyQueueJobSource {
     try {
       do {
         this.#again = false;
-        const [active, history] = await Promise.all([this.#list(ACTIVE), this.#list(HISTORY)]);
+        const [active, history] = await Promise.all([
+          this.#list(ACTIVE_COMFY_JOBS),
+          this.#list(FINISHED_COMFY_JOBS),
+        ]);
         const records = [...active, ...history];
         await this.#learnNames(records);
         const jobs = records.flatMap((record) => this.#job(record));
@@ -153,14 +157,9 @@ export class ComfyQueueJobSource {
       (record) => typeof record.id === 'string' && !this.#names.has(record.id),
     );
     if (unknown.some((record) => record.status === 'pending' || record.status === 'in_progress')) {
-      const queue = await this.#json('/queue');
-      for (const key of ['queue_running', 'queue_pending'] as const) {
-        const entries = isRecord(queue) && Array.isArray(queue[key]) ? queue[key] : [];
-        for (const entry of entries as unknown[]) {
-          if (!Array.isArray(entry) || typeof entry[1] !== 'string') continue;
-          this.#names.set(entry[1], workflowName(entry[3]));
-        }
-      }
+      const queue = await this.#json(COMFY_PROMPT_QUEUE);
+      for (const prompt of comfyQueuedPrompts(queue))
+        this.#names.set(prompt.id, workflowName(prompt.extraData));
     }
     await Promise.all(
       unknown
@@ -169,7 +168,7 @@ export class ComfyQueueJobSource {
         .map(async (record) => {
           const id = record.id as string;
           try {
-            const detail = await this.#json(`/jobs/${encodeURIComponent(id)}`);
+            const detail = await this.#json(comfyJobPath(id));
             const workflow = isRecord(detail) && isRecord(detail.workflow) ? detail.workflow : null;
             this.#names.set(id, workflowName(workflow?.extra_data));
           } catch (error: unknown) {
@@ -284,7 +283,7 @@ function previewUrl(preview: Record<string, unknown> | null): string | null {
   const query = new URLSearchParams({ filename: preview.filename });
   if (typeof preview.type === 'string') query.set('type', preview.type);
   if (typeof preview.subfolder === 'string') query.set('subfolder', preview.subfolder);
-  return `/api/view?${query.toString()}`;
+  return comfyFileViewPath(query, 'api');
 }
 
 /** Name the kind of media a job produced, as ComfyUI labels its preview. */

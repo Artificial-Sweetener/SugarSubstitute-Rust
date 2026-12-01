@@ -15,6 +15,19 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
 
+import {
+  hasOrderedWidgetValues,
+  orderedWidgetValues,
+} from '../../graph/ComfySerializedWidgetValues.js';
+import { COMFY_GRAPH_EXTRA } from '../../graph/ComfyGraphExtra.js';
+import { hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
+import {
+  clearComfySocketLink,
+  comfySocketLink,
+  comfySocketLinks,
+  hasComfySocketLinkArray,
+  setComfySocketLinks,
+} from '../../graph/ComfySocketLinks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord, Vec2 } from '../../types/common.js';
 import type { GraphId } from '../../types/graph.js';
@@ -117,7 +130,7 @@ export class LegacyCubeDefinitionSerializer {
       groups,
       links: [...internalLinks, ...inputLinks, ...outputLinks],
       reroutes: [],
-      extra: {},
+      [COMFY_GRAPH_EXTRA]: {},
     };
   }
 }
@@ -149,7 +162,7 @@ function serializeNode(
     node.inputs = node.inputs.map((value) => {
       if (!isRecord(value)) return value;
       const input = { ...value };
-      if (!hasId(retainedLinkIds, input.link)) input.link = null;
+      if (!hasId(retainedLinkIds, comfySocketLink(input))) clearComfySocketLink(input);
       return input;
     });
   }
@@ -157,10 +170,10 @@ function serializeNode(
     node.outputs = node.outputs.map((value) => {
       if (!isRecord(value)) return value;
       const output = { ...value };
-      const links = Array.isArray(output.links)
-        ? output.links.filter((linkId) => hasId(retainedLinkIds, linkId))
+      const links = hasComfySocketLinkArray(output)
+        ? comfySocketLinks(output).filter((linkId) => hasId(retainedLinkIds, linkId))
         : [];
-      output.links = links.length > 0 ? links : null;
+      setComfySocketLinks(output, links.length > 0 ? links : null);
       return output;
     });
   }
@@ -170,10 +183,10 @@ function serializeNode(
 /** Reject direct positional arrays that lack identities from their own saved snapshot. */
 function assertSavedWidgetIdentities(node: UnknownRecord): void {
   const properties = isRecord(node.properties) ? node.properties : {};
-  if (readOriginalSubgraphId(properties) || !Array.isArray(node.widgets_values)) return;
-  if (node.widgets_values.length === 0) return;
+  if (readOriginalSubgraphId(properties) || !hasOrderedWidgetValues(node)) return;
+  if (orderedWidgetValues(node).length === 0) return;
   const names = Array.isArray(node.inputs)
-    ? node.inputs.filter(isRecord).filter((input) => isRecord(input.widget))
+    ? node.inputs.filter(isRecord).filter(hasComfyInputWidget)
     : [];
   if (names.length === 0) {
     throw new Error(

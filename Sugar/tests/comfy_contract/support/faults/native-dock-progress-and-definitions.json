@@ -1,0 +1,15 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-run-docking.js": "native-run-docking.js",
+    "native-frame-running.js": "native-frame-running.js",
+    "native-copied-definitions.js": "native-copied-definitions.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-run-docking.js\"></script><script type=\"module\" src=\"./native-frame-running.js\"></script><script type=\"module\" src=\"./native-copied-definitions.js\"></script></head>"
+    }
+  ]
+}

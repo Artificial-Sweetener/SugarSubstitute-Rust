@@ -18,14 +18,15 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from hashlib import sha256
 import json
 import logging
 from time import monotonic
-from typing import Protocol
+from typing import Protocol, TypeGuard
 from uuid import uuid4
 
+from ..comfy.queue_entries import queued_prompt_id
 from .models import (
     CubeExecutionReport,
     CubeQueueOptions,
@@ -53,6 +54,15 @@ class SpatialNativeQueue(Protocol):
 
     def delete_queue_item(self, match: Callable[[object], bool]) -> bool:
         """Remove an owned job only if it has not started."""
+
+
+def supports_spatial_measurement(queue: object) -> TypeGuard[SpatialNativeQueue]:
+    """Probe the declared methods in order without invoking or retaining host operations."""
+    return all(
+        callable(getattr(queue, name, None))
+        for name in vars(SpatialNativeQueue)
+        if not name.startswith("_")
+    )
 
 
 class ComfySpatialProbe:
@@ -142,7 +152,9 @@ class ComfySpatialProbe:
                 await asyncio.sleep(0.1)
             raise TimeoutError("The bounded scale probe did not complete in time.")
         finally:
-            self._queue.delete_queue_item(lambda item: self._job_id(item) == prompt_id)
+            self._queue.delete_queue_item(
+                lambda item: queued_prompt_id(item) == prompt_id
+            )
             if self._pending(prompt_id):
                 task = asyncio.create_task(self._cleanup_when_finished(prompt_id))
                 self._late_cleanup.add(task)
@@ -153,19 +165,7 @@ class ComfySpatialProbe:
     def _pending(self, prompt_id: str) -> bool:
         """Observe the accepted job rather than retrying or resubmitting native execution."""
         running, waiting = self._queue.get_current_queue()
-        return any(self._job_id(item) == prompt_id for item in (*running, *waiting))
-
-    @staticmethod
-    def _job_id(value: object) -> str | None:
-        """Narrow Comfy's external queue tuple before matching owned cleanup."""
-        if (
-            isinstance(value, Sequence)
-            and not isinstance(value, (str, bytes))
-            and len(value) > 1
-        ):
-            identifier: object = value[1]
-            return identifier if isinstance(identifier, str) else None
-        return None
+        return any(queued_prompt_id(item) == prompt_id for item in (*running, *waiting))
 
     async def _cleanup_when_finished(self, prompt_id: str) -> None:
         """Retire a still-running measurement after timeout without interrupting the user's generation engine."""

@@ -15,6 +15,15 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Discover workflow sources only at graph boundaries and refresh cached labels in scope. */
 
+import { comfySubgraphOutputs, comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import {
+  hasNativeSubgraphOutputs,
+  hasNativeNodeSubgraph,
+  nativeNodeSubgraph,
+} from '../../graph/ComfyNodeSubgraph.js';
+import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
 import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
@@ -29,7 +38,7 @@ import {
 } from '../../surface/NativeSubgraphChangeObserver.js';
 import type { CanvasSourceInventory } from '../application/CanvasSourceInventory.js';
 import { CanvasGraphSourceTopology } from './CanvasGraphSourceTopology.js';
-import { readWorkflowSourceSavingPreferences } from '../../output_saving/domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
 
 interface AuthoredSource {
   readonly nodes: readonly UnknownRecord[];
@@ -157,21 +166,22 @@ export class ComfyCanvasSourceInventory {
       ): void => {
         if (prefix.length > 32 || ancestors.has(graph)) return;
         graphs.add(graph);
-        const nodes = Array.isArray(graph._nodes)
-          ? graph._nodes
-          : Array.isArray(graph.nodes)
-            ? graph.nodes
-            : [];
+        const nodes = getGraphNodes(graph);
         for (const node of nodes) {
-          if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+          if (
+            !isRecord(node) ||
+            (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
+          )
             continue;
-          const segments = [...prefix, String(node.id)];
+          const segments = [...prefix, String(comfyNodeId(node))];
           const path = segments.join(':');
           const nodes = [...chain, node];
           const source = declared.get(path);
           if (source) this.#authored.set(path, { source, nodes, output: null });
-          if (!isRecord(node.subgraph)) continue;
-          const outputs = Array.isArray(node.subgraph.outputs) ? node.subgraph.outputs : [];
+          if (!hasNativeNodeSubgraph(node)) continue;
+          const outputs = hasNativeSubgraphOutputs(node)
+            ? comfySubgraphOutputs(nativeNodeSubgraph(node))
+            : [];
           outputs.forEach((output: unknown, slot: number) => {
             const marker = buildCubeOutputExecutionId(path, slot);
             const source = declared.get(marker);
@@ -182,7 +192,7 @@ export class ComfyCanvasSourceInventory {
                 output: isRecord(output) ? output : null,
               });
           });
-          visit(node.subgraph, segments, new Set([...ancestors, graph]), nodes);
+          visit(nativeNodeSubgraph(node), segments, new Set([...ancestors, graph]), nodes);
         }
       };
       visit(root, [], new Set(), []);
@@ -198,7 +208,7 @@ export class ComfyCanvasSourceInventory {
       this.inventory.replace(context, presented);
       for (const graph of graphs) {
         this.#topology.set(graph, new CanvasGraphSourceTopology(graph));
-        if (typeof graph.add !== 'function' || typeof graph.remove !== 'function') continue;
+        if (!hasNativeGraphTopology(graph)) continue;
         this.#observers.push(
           new NativeSubgraphChangeObserver(graph, (changes) =>
             this.#changed(context, graph, changes),
@@ -275,7 +285,7 @@ function sourceCaption(authored: AuthoredSource, override?: string | null): Work
   const captions = authored.nodes.map(
     (node, index) =>
       label(node.title) ||
-      (isRecord(node.subgraph) ? label(node.subgraph.name) : '') ||
+      (hasNativeNodeSubgraph(node) ? label(nativeNodeSubgraph(node).name) : '') ||
       label(node.type) ||
       authored.source.breadcrumb[index] ||
       authored.source.label,
@@ -296,12 +306,14 @@ function sourceCaption(authored: AuthoredSource, override?: string | null): Work
     };
   const properties = isRecord(node.properties) ? node.properties : null;
   const metadata = isRecord(properties?.sugarcubes_cube) ? properties.sugarcubes_cube : null;
-  const outputs = isRecord(node.subgraph) ? node.subgraph.outputs : null;
+  const outputs = hasNativeNodeSubgraph(node)
+    ? comfySubgraphOutputs(nativeNodeSubgraph(node))
+    : null;
   const title = captions.at(-1) ?? '';
   const cube = {
     title,
     name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title }).nameText,
-    outputName: label(authored.output.name) || 'Output',
+    outputName: label(comfySubgraphPortName(authored.output)) || 'Output',
     outputCount: Array.isArray(outputs) ? outputs.length : 1,
   };
   return { ...authored.source, cube, ...cubeOutputCaption(cube, captions.slice(0, -1)) };

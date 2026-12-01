@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish Comfy canvas graph transitions without polling graph state. */
 
-import type { UnknownRecord } from '../types/common.js';
+/** Native graph switching slot backed by the installed LiteGraph canvas. */
+interface ComfyNavigationCanvas {
+  graph?: unknown;
+  setGraph?: unknown;
+}
 
 type SetGraphFunction = (graph: object, ...args: unknown[]) => unknown;
 
@@ -30,14 +34,14 @@ export interface CanvasGraphChangeSource {
  * wrapper provides an event-driven source without scanning Cube definitions.
  */
 export class ComfyCanvasGraphChangeAdapter implements CanvasGraphChangeSource {
-  readonly #canvas: UnknownRecord;
+  readonly #canvas: ComfyNavigationCanvas;
   readonly #originalSetGraph: SetGraphFunction;
   readonly #wrappedSetGraph: SetGraphFunction;
   readonly #listeners = new Set<() => void>();
   #disposed = false;
 
   /** Wrap one dynamic Comfy canvas after validating its navigation surface. */
-  constructor(canvas: UnknownRecord) {
+  constructor(canvas: ComfyNavigationCanvas) {
     if (typeof canvas.setGraph !== 'function') {
       throw new TypeError('Comfy canvas setGraph is unavailable.');
     }

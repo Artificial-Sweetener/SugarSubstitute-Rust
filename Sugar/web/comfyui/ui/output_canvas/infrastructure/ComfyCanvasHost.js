@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the workflow-owned browser canvas without extending Comfy's execution or rendering authorities. */
+import { graphFromComfyApplicationRecord } from '../../core/ComfyApplicationGraph.js';
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
 import { OutputPresenterSelection, canvasRequiresBrowserMedia, } from '../application/OutputPresenterSelection.js';
@@ -94,10 +95,10 @@ export class ComfyCanvasHost {
         });
         const inspections = new CanvasInspectionStore();
         const inventory = new CanvasSourceInventory();
-        this.#sources = new ComfyCanvasSourceInventory(execution.sessions, inventory, () => (isRecord(app) ? app.graph : null), logger);
+        this.#sources = new ComfyCanvasSourceInventory(execution.sessions, inventory, () => graphFromComfyApplicationRecord(() => app), logger);
         this.#saving = options.saving
             ? new NativeSourceSavingHost(options.saving, {
-                root: () => (isRecord(app) ? app.graph : null),
+                root: () => graphFromComfyApplicationRecord(() => app),
                 canvas: () => (isRecord(app) ? app.canvas : null),
                 scope: () => execution.sessions.read().active,
                 sources: () => this.#sources.savingSources(),

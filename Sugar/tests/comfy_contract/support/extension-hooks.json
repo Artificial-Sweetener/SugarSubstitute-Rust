@@ -1,0 +1,59 @@
+{
+  "SugarCubes.PageLoadReport.setup": {
+    "behavior": "Report the main extension’s real setup outcome to Comfy once per page, including when its registration is absent.",
+    "owner": "frontend/comfyui/page_load_report.ts",
+    "contract": "page-load-observer"
+  },
+  "SugarCubes.UI.setup": {
+    "behavior": "Complete extension setup and read the Cube catalog from the running backend.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "library"
+  },
+  "SugarCubes.UI.addCustomNodeDefs": {
+    "behavior": "Contribute the Cube picker definitions without displacing ordinary native node definitions.",
+    "owner": "frontend/comfyui/ui.ts",
+    "fixture": "tests/frontend_core/integration/ui_hooks.test.ts"
+  },
+  "SugarCubes.UI.beforeRegisterVueAppNodeDefs": {
+    "behavior": "Order the contributed Cube definitions for native Vue registration alongside ordinary definitions.",
+    "owner": "frontend/comfyui/ui.ts",
+    "fixture": "tests/frontend_core/integration/ui_hooks.test.ts"
+  },
+  "SugarCubes.UI.registerCustomNodes": {
+    "behavior": "Activate Cube creation from the picker while preserving ordinary native node creation.",
+    "owner": "frontend/comfyui/ui.ts",
+    "fixture": "tests/frontend_core/integration/ui_hooks.test.ts"
+  },
+  "SugarCubes.UI.loadedGraphNode": {
+    "behavior": "Rebind input-canvas state for nodes as Comfy restores a saved graph.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "workflow-input-restore"
+  },
+  "SugarCubes.UI.refreshComboInNodes": {
+    "behavior": "Notify projected-card owners when Comfy refreshes its available native widget choices.",
+    "owner": "frontend/comfyui/ui.ts",
+    "fixture": "tests/frontend_core/integration/ui_hooks.test.ts"
+  },
+  "SugarCubes.UI.getCanvasMenuItems": {
+    "behavior": "Open a real graph context menu with Cube creation in both renderers and dismiss it on a canvas click.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "host-authoring-menu"
+  },
+  "SugarCubes.UI.getNodeMenuItems": {
+    "behavior": "Expose library actions on a read-only Cube and suppress definition saving.",
+    "owner": "frontend/comfyui/ui.ts",
+    "fixture": "tests/cube/integration/cube_affordance_library_menu.test.ts"
+  },
+  "SugarCubes.UI.beforeConfigureGraph": {
+    "behavior": "Release prior workflow identities and ignore queued callbacks belonging to former input associations.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "workflow-input-restore",
+    "fixture": "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts"
+  },
+  "SugarCubes.UI.afterConfigureGraph": {
+    "behavior": "Activate the restored input associations against the new workflow and resume change tracking.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "workflow-input-restore",
+    "fixture": "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts"
+  }
+}

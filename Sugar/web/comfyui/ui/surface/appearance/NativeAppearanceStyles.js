@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
+import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_OUTLINE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -39,32 +42,32 @@ export function nativeAppearanceCss(palette, dark) {
       --sc-row-stroke:${palette.rowStroke};
       --sc-control-stroke:${palette.controlStroke};
       --sc-control-bottom-stroke:${palette.controlBottomStroke};
-      --node-component-surface:var(--sc-card-fill);
-      --node-component-header-surface:var(--sc-card-fill);
-      --component-node-background:var(--sc-card-fill);
-      --node-component-header:var(--sc-text);
-      --node-component-slot-text:var(--sc-text-secondary);
-      --node-component-widget-input:var(--sc-text);
-      --node-component-widget-input-surface:var(--sc-surface);
-      --node-component-surface-hovered:var(--sc-surface-hover);
-      --component-node-widget-background:var(--sc-field-fill);
-      --component-node-widget-background-hovered:var(--sc-surface-hover);
-      --component-node-widget-background-highlighted:var(--sc-brand-border);
-      --component-node-widget-background-disabled:var(--sc-surface-disabled);
-      --component-node-foreground:var(--sc-text);
-      --node-component-border:var(--sc-border-subtle);
-      --node-stroke:var(--sc-border-subtle);
-      --node-component-outline:var(--sc-brand-border);
-      --interface-stroke:var(--sc-border-subtle);
-      --p-inputtext-background:var(--sc-surface);
-      --p-inputtext-color:var(--sc-text);
-      --p-inputtext-border-color:var(--sc-border-subtle);
-      --p-inputtext-focus-border-color:var(--sc-brand-border);
-      --p-select-background:var(--sc-surface);
-      --p-select-color:var(--sc-text);
-      --p-select-border-color:var(--sc-border-subtle);
-      --p-toggleswitch-checked-background:var(--sc-brand-indicator);
-      --p-toggleswitch-checked-hover-background:var(--sc-accent-toggle-hover);
+      ${comfyStyleProperty.nodeComponentSurface}:var(--sc-card-fill);
+      ${comfyStyleProperty.nodeComponentHeaderSurface}:var(--sc-card-fill);
+      ${comfyStyleProperty.componentNodeBackground}:var(--sc-card-fill);
+      ${comfyStyleProperty.nodeComponentHeader}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentSlotText}:var(--sc-text-secondary);
+      ${comfyStyleProperty.nodeComponentWidgetInput}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentWidgetInputSurface}:var(--sc-surface);
+      ${comfyStyleProperty.nodeComponentSurfaceHovered}:var(--sc-surface-hover);
+      ${comfyStyleProperty.componentNodeWidgetBackground}:var(--sc-field-fill);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundHovered}:var(--sc-surface-hover);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundHighlighted}:var(--sc-brand-border);
+      ${comfyStyleProperty.componentNodeWidgetBackgroundDisabled}:var(--sc-surface-disabled);
+      ${comfyStyleProperty.componentNodeForeground}:var(--sc-text);
+      ${comfyStyleProperty.nodeComponentBorder}:var(--sc-border-subtle);
+      ${comfyStyleProperty.nodeStroke}:var(--sc-border-subtle);
+      ${comfyStyleProperty.nodeComponentOutline}:var(--sc-brand-border);
+      ${comfyStyleProperty.interfaceStroke}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeInputtextBackground}:var(--sc-surface);
+      ${comfyStyleProperty.primeInputtextColor}:var(--sc-text);
+      ${comfyStyleProperty.primeInputtextBorderColor}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeInputtextFocusBorderColor}:var(--sc-brand-border);
+      ${comfyStyleProperty.primeSelectBackground}:var(--sc-surface);
+      ${comfyStyleProperty.primeSelectColor}:var(--sc-text);
+      ${comfyStyleProperty.primeSelectBorderColor}:var(--sc-border-subtle);
+      ${comfyStyleProperty.primeToggleswitchCheckedBackground}:var(--sc-brand-indicator);
+      ${comfyStyleProperty.primeToggleswitchCheckedHoverBackground}:var(--sc-accent-toggle-hover);
       --sugarcubes-cube-card-header:var(--sc-card-fill);
       --sugarcubes-cube-card-body:var(--sc-card-fill);
       --sugarcubes-cube-backdrop:var(--sugarcubes-masonry-surface);
@@ -75,46 +78,46 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node], [data-sc-style-surface], [data-sc-style-popup] {
       color:var(--sc-text);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"],
-    [data-sc-style-node] > [data-testid="node-state-outline-overlay"] {
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper},
+    [data-sc-style-node] > ${COMFY_NODE_OUTLINE} {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"] {
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} {
       border:1px solid var(--sc-card-stroke);
     }
-    [data-sc-style-node] > [data-testid="node-inner-wrapper"]::before {
+    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper}::before {
       border-radius:inherit;
     }
-    [data-sc-style-node] [data-testid^="node-header-"] {
+    [data-sc-style-node] ${COMFY_NODE_HEADER} {
       font-family:var(--sc-font-family); font-size:14px; font-weight:400;
       height:49px; min-height:49px; padding:0 10px;
       display:flex; align-items:center; border-radius:var(--sc-node-card-radius) var(--sc-node-card-radius) 0 0;
     }
-    [data-sc-style-node][data-cube-face-body="header-only"] [data-testid^="node-header-"] {
+    [data-sc-style-node][data-cube-face-body="header-only"] ${COMFY_NODE_HEADER} {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] [data-testid^="node-header-"][data-sc-titlebar-collapsed="true"] {
+    [data-sc-style-node] ${COMFY_NODE_HEADER}[data-sc-titlebar-collapsed="true"] {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] [data-testid^="node-header-"] > :first-child { width:100%; }
-    [data-sc-style-node] [data-testid="node-title"] { font-size:14px; }
-    .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid="node-title"] { padding-left:30px; }
+    [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child { width:100%; }
+    [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:14px; }
+    .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
     [data-sc-style-node] { filter:none; font-family:var(--sc-font-family); }
-    [data-sc-style-node] [data-testid="node-title"] .editable-text { font-weight:400; padding-left:0; padding-right:0; }
-    .sugarcubes-cube-face__node-card [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-fields]) {
+    [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:400; padding-left:0; padding-right:0; }
+    .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) {
       padding:0; gap:0;
     }
-    [data-sc-style-node] [data-testid^="node-body-"]:not(:has(> :not([hidden]))) { padding:0; }
-    [data-sc-style-node] [data-testid^="node-body-"] {
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:not(:has(> :not([hidden]))) { padding:0; }
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body} {
       border-radius:0 0 var(--sc-node-card-radius) var(--sc-node-card-radius);
     }
     ${nodeChinCss()}
-    [data-sc-style-node]:has([data-sc-style-row]) [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) {
+    [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) {
       border-bottom:1px solid var(--sc-row-stroke);
     }
-    .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
+    .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
-    [data-sc-style-node] [data-testid^="node-body-"]:has(> [data-sc-style-ports]:not([hidden])) {
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-ports]:not([hidden])) {
       padding-top:0; gap:0;
     }
     [data-sc-style-node] [data-sc-style-ports]:not([hidden]) {
@@ -158,7 +161,7 @@ export function nativeAppearanceCss(palette, dark) {
     :where([data-sc-style-node], [data-sc-style-surface]) .sc-model-field:not(:has(.sc-model-banner, .sc-model-transfer-thumbnail)) .sc-model-field-arrow {
       color:var(--sc-text-muted);
     }
-    [data-sc-style-combo-frame] > [data-testid="widget-select-default-trigger"] { height:100%; }
+    [data-sc-style-combo-frame] > ${COMFY_SELECT_TRIGGER} { height:100%; }
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] input,
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] textarea,
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] button {

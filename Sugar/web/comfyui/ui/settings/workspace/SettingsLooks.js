@@ -1,3 +1,26 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/**
+ * One settings look per visual style. The workspace's structure (Python's pages, sections,
+ * cards and behaviour) is the same in every style; its colours and geometry come from the
+ * active style. Fluent is the Python application's WinUI settings, measured; PhotoPro, GIMP and
+ * Spectrum build on their own theme tokens, which the workspace root receives from the active
+ * style; Comfy follows ComfyUI's palette.
+ */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 /** The settings tokens, as CSS custom properties `--sc-sw-<name>`. */
 export const SETTINGS_TOKENS = [
     'page',
@@ -99,26 +122,26 @@ function themed(radius) {
 }
 /** ComfyUI's own palette, for the Comfy style. */
 const COMFY = {
-    page: 'var(--comfy-menu-bg,#202020)',
-    text: 'var(--fg-color,#ddd)',
-    card: 'color-mix(in srgb,var(--fg-color,#fff) 4%,transparent)',
-    border: 'color-mix(in srgb,var(--fg-color,#fff) 8%,transparent)',
+    page: `var(${comfyStyleProperty.menuBackground},#202020)`,
+    text: `var(${comfyStyleProperty.foregroundColor},#ddd)`,
+    card: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 4%,transparent)`,
+    border: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 8%,transparent)`,
     radius: '6px',
-    hover: 'color-mix(in srgb,var(--fg-color,#fff) 7%,transparent)',
-    press: 'color-mix(in srgb,var(--fg-color,#fff) 12%,transparent)',
-    'nav-selected': 'color-mix(in srgb,var(--fg-color,#fff) 7%,transparent)',
-    accent: 'var(--p-primary-color,#df258e)',
-    control: 'var(--comfy-input-bg,#222)',
-    'control-hover': 'color-mix(in srgb,var(--comfy-input-bg,#222) 85%,var(--fg-color,#fff))',
-    'control-press': 'var(--comfy-input-bg,#222)',
-    'control-border': 'var(--border-color,#4e4e4e)',
-    'control-edge': 'var(--border-color,#4e4e4e)',
+    hover: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 7%,transparent)`,
+    press: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 12%,transparent)`,
+    'nav-selected': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 7%,transparent)`,
+    accent: `var(${comfyStyleProperty.primePrimaryColor},#df258e)`,
+    control: `var(${comfyStyleProperty.inputBackground},#222)`,
+    'control-hover': `color-mix(in srgb,var(${comfyStyleProperty.inputBackground},#222) 85%,var(${comfyStyleProperty.foregroundColor},#fff))`,
+    'control-press': `var(${comfyStyleProperty.inputBackground},#222)`,
+    'control-border': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
+    'control-edge': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
     'control-radius': '5px',
-    'field-edge': 'var(--border-color,#4e4e4e)',
-    'field-focus': 'var(--comfy-input-bg,#222)',
-    disabled: 'color-mix(in srgb,var(--fg-color,#fff) 40%,transparent)',
-    'switch-off': 'color-mix(in srgb,var(--fg-color,#fff) 60%,transparent)',
-    'switch-knob-off': 'color-mix(in srgb,var(--fg-color,#fff) 80%,transparent)',
+    'field-edge': `var(${comfyStyleProperty.borderColor},#4e4e4e)`,
+    'field-focus': `var(${comfyStyleProperty.inputBackground},#222)`,
+    disabled: `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 40%,transparent)`,
+    'switch-off': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 60%,transparent)`,
+    'switch-knob-off': `color-mix(in srgb,var(${comfyStyleProperty.foregroundColor},#fff) 80%,transparent)`,
     'switch-knob-on': '#fff',
 };
 /**

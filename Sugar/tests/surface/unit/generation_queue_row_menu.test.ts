@@ -136,12 +136,12 @@ test('a finished row takes its job’s seeds with every digit, read from the rep
 });
 
 test('a waiting row Comfy marks with its job takes that job’s seeds from the queue', async () => {
-  queue([{ jobId: 'job-waiting' }]);
+  queue([{ jobId: 'job/working ?%雪' }]);
   const waiting = [...document.querySelectorAll<HTMLElement>('.h-12')].find((slot) =>
     slot.textContent.includes('Job queued'),
   );
-  if (waiting) waiting.dataset.jobId = 'job-waiting';
-  const queueText = '{"queue_running":[],"queue_pending":[[1,"job-waiting",{},{},[]]]}';
+  if (waiting) waiting.dataset.jobId = 'job/working ?%雪';
+  const queueText = '{"queue_running":[],"queue_pending":[[1,"job/working ?%雪",{},{},[]]]}';
   const calls: { path: string; body: string | null }[] = [];
   const api = {
     fetchApi: jest.fn(async (path: string, init?: RequestInit) => {
@@ -174,13 +174,13 @@ test('a waiting row Comfy marks with its job takes that job’s seeds from the q
   entry?.click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(calls.map((call) => call.path)).toEqual([
-    '/history/job-waiting',
+    '/history/job%2Fworking%20%3F%25%E9%9B%AA',
     '/queue',
     '/sugarcubes/v2/queue/job-seeds',
   ]);
   expect(JSON.parse(calls[2]?.body ?? '{}')).toEqual({
     queue_text: queueText,
-    job_id: 'job-waiting',
+    job_id: 'job/working ?%雪',
   });
   expect(adopted).toEqual([
     [{ alias: 'Upscale', nodeSymbol: 'ksampler', inputName: 'seed', digits: '7' }],

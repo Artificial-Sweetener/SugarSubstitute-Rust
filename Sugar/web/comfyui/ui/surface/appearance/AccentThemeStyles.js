@@ -14,10 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge one accepted accent palette into every SugarCubes-owned rendering surface. */
+import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
+import { comfyControlClass } from '../../core/ComfyControlClasses.js';
+import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { createAccentPalette } from './AccentPalette.js';
 import { fluentAccentColorTokens } from './FluentThemeRuntime.js';
 import { SEARCH_CURRENT_HIGHLIGHT, SEARCH_MATCH_HIGHLIGHT, } from '../../search/presentation/SearchHighlightRanges.js';
-const scopes = ':is(#graph-canvas-container, [data-sc-style-theme-root], [data-sc-style-surface], [data-sc-style-popup], [data-sc-floating-surface], [data-sc-modal-appearance], [data-sc-model-appearance], [id^="SugarCubes."], .sugarcubes-cube-face, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sc-overrides-toolbar, .sugarcubes-settings-row)';
+const scopes = `:is(${COMFY_GRAPH_CONTAINER.byId}, [data-sc-style-theme-root], [data-sc-style-surface], [data-sc-style-popup], [data-sc-floating-surface], [data-sc-modal-appearance], [data-sc-model-appearance], [id^="SugarCubes."], .sugarcubes-cube-face, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sc-overrides-toolbar, .sugarcubes-settings-row)`;
 /** Bridge the accepted accent into scoped provider tokens without overwriting unrelated host themes. */
 export function accentThemeCss(color, dark) {
     const tokens = fluentAccentColorTokens(color, dark);
@@ -56,38 +60,38 @@ export function accentThemeCss(color, dark) {
     --spectrum-accent-color-900:var(--sc-accent-color) !important;
     --spectrum-accent-color-1000:var(--sc-accent-hover) !important;
     --spectrum-accent-color-1100:var(--sc-accent-pressed) !important;
-    --primary-color:var(--sc-accent-color) !important;
-    --p-primary-color:var(--sc-accent-color) !important;
-    --p-primary-hover-color:var(--sc-accent-hover) !important;
-    --p-primary-active-color:var(--sc-accent-pressed) !important;
-    --p-primary-contrast-color:var(--sc-accent-foreground) !important;
-    --primary-background:var(--sc-accent-color) !important;
-    --primary-background-hover:var(--sc-accent-hover) !important;
-    --primary-foreground:var(--sc-accent-foreground) !important;
-    --p-toggleswitch-checked-background:var(--sc-accent-indicator) !important;
-    --p-toggleswitch-checked-hover-background:var(--sc-accent-toggle-hover) !important;
-    --p-checkbox-checked-background:var(--sc-accent-indicator) !important;
-    --p-checkbox-checked-border-color:var(--sc-accent-indicator) !important;
-    --p-checkbox-checked-hover-background:var(--sc-accent-checkbox-hover) !important;
-    --p-checkbox-checked-hover-border-color:var(--sc-accent-checkbox-hover) !important;
-    --p-checkbox-icon-checked-color:${p.foreground} !important;
-    --p-radiobutton-checked-background:var(--sc-accent-indicator) !important;
-    --p-radiobutton-checked-border-color:var(--sc-accent-indicator) !important;
-    --p-slider-range-background:var(--sc-accent-indicator) !important;
-    --p-button-primary-color:var(--sc-accent-foreground) !important;
-    --p-button-primary-background:var(--sc-accent-color) !important;
-    --p-button-primary-hover-background:var(--sc-accent-hover) !important;
-    --p-button-primary-hover-color:var(--sc-accent-foreground) !important;
-    --p-button-primary-active-background:var(--sc-accent-pressed) !important;
-    --p-button-primary-active-color:var(--sc-accent-foreground-pressed) !important;
-    --p-button-primary-border-color:${p.buttonBorder} !important;
-    --p-button-primary-hover-border-color:${p.buttonHoverBorder} !important;
-    --p-button-primary-active-border-color:var(--sc-accent-pressed) !important;
-    --p-inputtext-focus-border-color:var(--sc-accent-indicator) !important;
-    --p-select-focus-border-color:var(--sc-accent-indicator) !important;
-    --component-node-widget-background-highlighted:var(--sc-accent-indicator) !important;
-    --component-node-widget-advanced:var(--sc-accent-indicator) !important;
-    --node-component-outline:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primaryColor}:var(--sc-accent-color) !important;
+    ${comfyStyleProperty.primePrimaryColor}:var(--sc-accent-color) !important;
+    ${comfyStyleProperty.primePrimaryHoverColor}:var(--sc-accent-hover) !important;
+    ${comfyStyleProperty.primePrimaryActiveColor}:var(--sc-accent-pressed) !important;
+    ${comfyStyleProperty.primePrimaryContrastColor}:var(--sc-accent-foreground) !important;
+    ${comfyStyleProperty.primaryBackground}:var(--sc-accent-color) !important;
+    ${comfyStyleProperty.primaryBackgroundHover}:var(--sc-accent-hover) !important;
+    ${comfyStyleProperty.primaryForeground}:var(--sc-accent-foreground) !important;
+    ${comfyStyleProperty.primeToggleswitchCheckedBackground}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeToggleswitchCheckedHoverBackground}:var(--sc-accent-toggle-hover) !important;
+    ${comfyStyleProperty.primeCheckboxCheckedBackground}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeCheckboxCheckedBorderColor}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeCheckboxCheckedHoverBackground}:var(--sc-accent-checkbox-hover) !important;
+    ${comfyStyleProperty.primeCheckboxCheckedHoverBorderColor}:var(--sc-accent-checkbox-hover) !important;
+    ${comfyStyleProperty.primeCheckboxIconCheckedColor}:${p.foreground} !important;
+    ${comfyStyleProperty.primeRadiobuttonCheckedBackground}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeRadiobuttonCheckedBorderColor}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeSliderRangeBackground}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeButtonPrimaryColor}:var(--sc-accent-foreground) !important;
+    ${comfyStyleProperty.primeButtonPrimaryBackground}:var(--sc-accent-color) !important;
+    ${comfyStyleProperty.primeButtonPrimaryHoverBackground}:var(--sc-accent-hover) !important;
+    ${comfyStyleProperty.primeButtonPrimaryHoverColor}:var(--sc-accent-foreground) !important;
+    ${comfyStyleProperty.primeButtonPrimaryActiveBackground}:var(--sc-accent-pressed) !important;
+    ${comfyStyleProperty.primeButtonPrimaryActiveColor}:var(--sc-accent-foreground-pressed) !important;
+    ${comfyStyleProperty.primeButtonPrimaryBorderColor}:${p.buttonBorder} !important;
+    ${comfyStyleProperty.primeButtonPrimaryHoverBorderColor}:${p.buttonHoverBorder} !important;
+    ${comfyStyleProperty.primeButtonPrimaryActiveBorderColor}:var(--sc-accent-pressed) !important;
+    ${comfyStyleProperty.primeInputtextFocusBorderColor}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.primeSelectFocusBorderColor}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.componentNodeWidgetBackgroundHighlighted}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.componentNodeWidgetAdvanced}:var(--sc-accent-indicator) !important;
+    ${comfyStyleProperty.nodeComponentOutline}:var(--sc-accent-indicator) !important;
   }
   ${scopes} fluent-slider {
     --colorCompoundBrandBackgroundHover:var(--sc-accent-indicator) !important;
@@ -137,9 +141,9 @@ export function accentThemeCss(color, dark) {
     background:var(--sc-accent-selection); ${dark ? 'color:black;' : ''} }
   ${scopes} ::highlight(${SEARCH_MATCH_HIGHLIGHT}), ${scopes} [data-sc-search="match"] {
     background-color:var(--sc-search-match-fill); }
-  ${scopes} .p-checkbox-checked:not(.p-disabled):active .p-checkbox-box {
+  ${scopes} .p-checkbox-checked:not(.${comfyControlClass.disabled}):active .p-checkbox-box {
     background:var(--sc-accent-checkbox-pressed); border-color:var(--sc-accent-checkbox-pressed);
   }
-  ${scopes} .p-toggleswitch-checked:not(.p-disabled):active .p-toggleswitch-slider { background:var(--sc-accent-toggle-pressed); }
+  ${scopes} .${comfyToggleSwitch.checked}:not(.${comfyControlClass.disabled}):active .${comfyToggleSwitch.slider} { background:var(--sc-accent-toggle-pressed); }
   .sugarcubes-settings-row input[type="checkbox"] { accent-color:var(--sc-accent-color); }`;
 }

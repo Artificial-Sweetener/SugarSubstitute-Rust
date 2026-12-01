@@ -1,3 +1,21 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Bind Comfy's advanced footer to the exact projected node and its native disclosure owner. */
+import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
+import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import { prepareNativePresentation } from './NativePresentationReady.js';
 const mounts = new WeakMap();
@@ -18,7 +36,7 @@ export class NativeProjectedAdvancedInputs {
         this.#node = node;
         this.#control = nativeAdvancedInputControl(node, () => {
             refresh();
-            const root = target.querySelector('.lg-node');
+            const root = target.querySelector(COMFY_NODE_CARD);
             if (root)
                 prepareNativePresentation(root);
         });
@@ -42,8 +60,8 @@ export class NativeProjectedAdvancedInputs {
     /** Keep advanced controls available only on an expanded card with owned advanced fields. */
     reconcile(footer) {
         const shown = this.#control !== null &&
-            this.#node.flags?.collapsed !== true &&
-            footer.querySelector('[data-testid="advanced-inputs-button"]') !== null;
+            !comfyNodeCollapsed(this.#node) &&
+            footer.querySelector(COMFY_CARD_ACTIONS.advancedInputs) !== null;
         if (footer.hidden === shown)
             footer.hidden = !shown;
         if (shown)
@@ -63,7 +81,7 @@ export class NativeProjectedAdvancedInputs {
     #toggle = (event) => {
         if (!(event.target instanceof Element) || !this.#control)
             return;
-        const button = event.target.closest('[data-testid="advanced-inputs-button"]');
+        const button = event.target.closest(COMFY_CARD_ACTIONS.advancedInputs);
         if (!button || !this.#target.contains(button) || button.disabled)
             return;
         event.stopImmediatePropagation();

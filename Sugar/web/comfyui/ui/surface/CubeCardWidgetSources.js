@@ -1,3 +1,26 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Resolve editable Cube-boundary controls without moving their value ownership. */
+import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import { hasPresentInputWidgetName, comfyInputWidget, comfyInputWidgetName, optionalComfyInputWidgetName, } from '../graph/ComfyInputWidget.js';
+import { hasCurrentComfySocketLink, comfySocketLink, comfySocketLinks, } from '../graph/ComfySocketLinks.js';
+import { canonicalLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { readNativeGraphLink } from '../graph/GraphQuery.js';
 /** Present exposed editable controls without classifying their boundary link as consumption. */
 export function presentCubeCardNode(node, sources) {
     if (!sources.length)
@@ -5,25 +28,30 @@ export function presentCubeCardNode(node, sources) {
     const exposed = new Set(sources.map((source) => source.targetName));
     return {
         ...node,
-        inputs: (node.inputs ?? []).filter((input) => !exposed.has(input.widget?.name ?? '')),
+        inputs: (comfyNodeInputs(node) ?? []).filter((input) => !exposed.has(comfyInputWidgetName(input) ?? '')),
     };
 }
 /** Forward exposed widgets into their internal node cards while retaining host identity. */
 export function resolveCubeCardWidgetSources(cube, node) {
     const sources = [];
-    for (const input of node.inputs ?? []) {
-        if (input.link == null || !input.widget?.name)
+    for (const input of comfyNodeInputs(node) ?? []) {
+        if (!hasCurrentComfySocketLink(input) || !hasPresentInputWidgetName(input))
             continue;
-        const link = cube.subgraph.getLink?.(input.link);
-        if (!link || String(link.origin_id) !== String(cube.subgraph.inputNode.id))
+        const link = readNativeGraphLink(nativeNodeSubgraph(cube), comfySocketLink(input));
+        if (!link ||
+            String(canonicalLinkOriginId(link)) !==
+                String(comfyNodeId(nativeNodeSubgraph(cube).inputNode)))
             continue;
-        if (typeof link.origin_slot !== 'number')
+        if (!hasNumericLinkOriginSlot(link))
             continue;
-        const boundary = cube.inputs?.[link.origin_slot];
-        const name = boundary?.widget?.name;
-        if (!name || boundary.link != null || (boundary.links?.length ?? 0) > 0)
+        const boundary = comfyNodeInputs(cube)?.[comfyLinkOriginSlot(link)];
+        const name = optionalComfyInputWidgetName(boundary);
+        if (!boundary ||
+            !name ||
+            comfySocketLink(boundary) != null ||
+            (comfySocketLinks(boundary)?.length ?? 0) > 0)
             continue;
-        sources.push({ node: cube, name, targetName: input.widget.name });
+        sources.push({ node: cube, name, targetName: comfyInputWidget(input).name });
     }
     return sources;
 }

@@ -28,6 +28,8 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
+from ..comfy.server_http import required_route_decorators
+from ..comfy.user_files import NativeUserFiles, request_user_folder, server_user_files
 from .responses import BackendError, json_error_from_exception, json_success
 from .route_types import RouteHandler
 
@@ -35,22 +37,16 @@ PROJECTS_FOLDER = "projects"
 """The projects folder inside the Comfy user's own folder."""
 
 
-def build_project_folder_handler(user_manager: Any) -> RouteHandler:
+def build_project_folder_handler(user_manager: NativeUserFiles) -> RouteHandler:
     """Build the handler that creates the requesting user's projects folder and names it."""
 
     async def get_project_folder(request: Any) -> Any:
-        try:
-            # ComfyUI resolves and creates the parent of a path inside the user's folder.
-            inside = user_manager.get_request_user_filepath(
-                request, f"{PROJECTS_FOLDER}/.folder", create_dir=True
-            )
-        except KeyError:
-            inside = None
-        if not inside:
+        folder = request_user_folder(user_manager, request, PROJECTS_FOLDER)
+        if folder is None:
             return json_error_from_exception(
                 BackendError("The projects folder is unavailable.", status=403)
             )
-        return json_success({"folder": str(Path(inside).parent)})
+        return json_success({"folder": str(folder)})
 
     return get_project_folder
 
@@ -137,14 +133,18 @@ async def write_external_script(request: Any) -> Any:
 def register_project_folder_route(server: Any) -> None:
     """Register the route on a server that has ComfyUI's per-user file manager."""
 
-    user_manager = getattr(server, "user_manager", None)
+    user_manager = server_user_files(server)
     if user_manager is None:
         return
-    server.routes.get("/sugarcubes/projects/folder")(
+    required_route_decorators(server).get("/sugarcubes/projects/folder")(
         build_project_folder_handler(user_manager)
     )
-    server.routes.post("/sugarcubes/projects/script/read")(read_external_script)
-    server.routes.post("/sugarcubes/projects/script/write")(write_external_script)
+    required_route_decorators(server).post("/sugarcubes/projects/script/read")(
+        read_external_script
+    )
+    required_route_decorators(server).post("/sugarcubes/projects/script/write")(
+        write_external_script
+    )
 
 
 __all__ = [

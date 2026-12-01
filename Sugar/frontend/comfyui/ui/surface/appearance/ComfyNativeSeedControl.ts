@@ -14,6 +14,26 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
+import { checkedComfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
+import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
+import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
+import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
+import {
+  canonicalLinkTargetId,
+  comfyLinkTargetSlot,
+  hasNumericLinkTargetSlot,
+} from '../../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import {
+  nativePromotedInputLinks,
+  hasNativeGraphNodes,
+  nativeGraphNodes,
+} from '../../graph/GraphQuery.js';
+import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 
@@ -61,17 +81,20 @@ export class ComfyNativeSeedControlAdapter {
     const visit = (value: unknown): void => {
       if (!isRecord(value) || seen.has(value)) return;
       seen.add(value);
-      if (Array.isArray(value._nodes)) {
-        for (const node of value._nodes) {
-          if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+      if (hasNativeGraphNodes(value)) {
+        for (const node of nativeGraphNodes(value)) {
+          if (
+            !isRecord(node) ||
+            (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
+          )
             continue;
-          this.#nodes.set(`${String(value.id)}:${String(node.id)}`, node);
-          if (value === app.graph) this.#nodes.set(String(node.id), node);
-          visit(node.subgraph);
+          this.#nodes.set(`${String(value.id)}:${String(comfyNodeId(node))}`, node);
+          if (value === app.graph) this.#nodes.set(String(comfyNodeId(node)), node);
+          visit(nativeNodeSubgraph(node));
         }
       }
-      if (value._subgraphs instanceof Map)
-        for (const graph of value._subgraphs.values()) visit(graph);
+      const definitions = nativeSubgraphDefinitions(value);
+      if (definitions) for (const graph of definitions.values()) visit(graph);
       if (isRecord(value.rootGraph)) visit(value.rootGraph);
     };
     visit(app.graph);
@@ -111,7 +134,7 @@ export function readNativeSeedControl(
   const candidates = Array.isArray(linked) ? linked : [];
   let control = candidates.find(isComfySeedModeControl);
   if (!control && (seedNames.has(name) || allowFallback)) {
-    const widgets = owner.node.widgets;
+    const widgets = comfyNodeWidgets(owner.node);
     if (Array.isArray(widgets)) {
       const index = widgets.indexOf(owner.widget);
       const next = widgets[index + 1];
@@ -120,7 +143,7 @@ export function readNativeSeedControl(
     }
   }
   if (!isComfySeedModeControl(control)) return null;
-  const options = isRecord(control.options) ? control.options : {};
+  const options = checkedComfyWidgetOptions(control);
   const modes = Array.isArray(options.values) ? options.values.filter(isSeedMode) : [];
   const nativeControl = control;
   return {
@@ -128,20 +151,9 @@ export function readNativeSeedControl(
     readMode: () => (isSeedMode(nativeControl.value) ? nativeControl.value : 'fixed'),
     writeMode: (mode, notifyGraph = true) => {
       if (!modes.includes(mode) || nativeControl.value === mode) return;
-      const previous = nativeControl.value;
-      nativeControl.value = mode;
-      if (typeof nativeControl.callback === 'function')
-        nativeControl.callback.call(nativeControl, mode);
-      if (typeof owner.node.onWidgetChanged === 'function')
-        owner.node.onWidgetChanged.call(
-          owner.node,
-          nativeControl.name,
-          mode,
-          previous,
-          nativeControl,
-        );
-      const graph = isRecord(owner.node.graph) ? owner.node.graph : {};
-      if (notifyGraph && typeof graph.afterChange === 'function') graph.afterChange.call(graph);
+      commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
+      const graph = checkedComfyNodeGraph(owner.node);
+      if (notifyGraph) notifyComfyGraphFieldChange(() => graph);
     },
   };
 }
@@ -154,36 +166,30 @@ export function resolveNativeSeedOwner(
 ): { node: UnknownRecord; widget: UnknownRecord } | null {
   if (seen.has(node)) return null;
   seen.add(node);
-  const widget = Array.isArray(node.widgets)
-    ? node.widgets.find((value: unknown) => isRecord(value) && value.name === name)
-    : undefined;
+  const widget = findComfyWidgetRecord(node, name);
   if (!isRecord(widget)) return null;
   if (Array.isArray(widget.linkedWidgets) && widget.linkedWidgets.some(isComfySeedModeControl))
     return { node, widget };
-  const graph = isRecord(node.subgraph) ? node.subgraph : {};
+  const graph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : {};
   const inputNode = isRecord(graph.inputNode) ? graph.inputNode : {};
   const slot = Array.isArray(inputNode.slots)
-    ? inputNode.slots.find((value: unknown) => isRecord(value) && value.name === name)
-    : undefined;
-  if (isRecord(slot) && Array.isArray(slot.linkIds) && typeof graph.getLink === 'function') {
-    for (const id of slot.linkIds) {
-      const link: unknown = graph.getLink.call(graph, id);
-      if (!isRecord(link) || !Array.isArray(graph._nodes)) continue;
-      const target = graph._nodes.find(
-        (value: unknown) => isRecord(value) && String(value.id) === String(link.target_id),
-      );
-      if (
-        !isRecord(target) ||
-        !Array.isArray(target.inputs) ||
-        typeof link.target_slot !== 'number'
+    ? inputNode.slots.find(
+        (value: unknown) => isRecord(value) && comfySubgraphPortName(value) === name,
       )
-        continue;
-      const input: unknown = target.inputs[link.target_slot];
-      const binding = isRecord(input) && isRecord(input.widget) ? input.widget : {};
-      if (typeof binding.name !== 'string') continue;
-      const resolved = resolveNativeSeedOwner(target, binding.name, seen);
-      if (resolved) return resolved;
-    }
+    : undefined;
+  for (const link of nativePromotedInputLinks(graph, slot)) {
+    if (!isRecord(link) || !hasNativeGraphNodes(graph)) continue;
+    const target = nativeGraphNodes(graph).find(
+      (value: unknown) =>
+        isRecord(value) && String(comfyNodeId(value)) === String(canonicalLinkTargetId(link)),
+    );
+    if (!isRecord(target) || !Array.isArray(target.inputs) || !hasNumericLinkTargetSlot(link))
+      continue;
+    const input: unknown = target.inputs[comfyLinkTargetSlot(link)];
+    const binding = isRecord(input) && hasComfyInputWidget(input) ? comfyInputWidget(input) : {};
+    if (typeof binding.name !== 'string') continue;
+    const resolved = resolveNativeSeedOwner(target, binding.name, seen);
+    if (resolved) return resolved;
   }
   return { node, widget };
 }

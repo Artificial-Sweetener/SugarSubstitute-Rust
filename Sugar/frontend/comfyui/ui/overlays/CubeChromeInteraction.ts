@@ -17,6 +17,7 @@
  * Own Cube chrome hit testing, hover state, and action dispatch.
  */
 
+import { checkedComfyCanvasOffset, comfyCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import type {
   BadgeRegion,
   ChromeActions,
@@ -230,17 +231,9 @@ export class CubeChromeInteraction {
       return null;
     }
     try {
-      if (typeof canvasInstance.convertCanvasToOffset === 'function') {
-        const converted = canvasInstance.convertCanvasToOffset(point);
-        if (Array.isArray(converted) && converted.length >= 2) {
-          const x = Number(converted[0]);
-          const y = Number(converted[1]);
-          if (Number.isFinite(x) && Number.isFinite(y)) {
-            return [x, y];
-          }
-        }
-      }
-      const ds = canvasInstance.ds;
+      const converted = checkedComfyCanvasOffset(canvasInstance, () => point);
+      if (converted) return converted;
+      const ds = comfyCanvasTransform(canvasInstance);
       const scale = Number(ds?.scale) || 1;
       const offset = Array.isArray(ds?.offset) ? ds.offset : [0, 0];
       const x = point[0] / scale - (offset[0] ?? 0);

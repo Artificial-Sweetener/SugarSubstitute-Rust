@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render one persistent toolbar across graph, masonry, and native renderer changes. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import type { WorkflowRelations } from '../application/WorkflowRelations.js';
 import type { OverrideGroup } from '../domain/RelationContracts.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
@@ -230,9 +231,7 @@ export class GlobalOverrideToolbar {
   /** Measure intrinsic layout widths so graph zoom never changes field wrapping. */
   readonly #measureLabels = (): void => {
     for (const control of this.#controls.values()) {
-      const label = control.root.querySelector<HTMLElement>(
-        '[data-testid="widget-layout-field-label"]',
-      );
+      const label = control.root.querySelector<HTMLElement>(COMFY_CARD_FIELDS.label);
       const width = label?.offsetWidth ?? 0;
       if (width > 0) control.root.style.setProperty('--sc-override-label-width', `${width}px`);
     }

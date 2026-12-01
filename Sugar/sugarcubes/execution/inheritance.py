@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
+from ..comfy.node_execution_mode import NEVER_MODE
 from .errors import CubeInheritanceError
 from .models import (
     CubeTopology,
@@ -372,8 +373,8 @@ def _reverse_edges(topology: CubeTopology) -> dict[str, tuple[str, ...]]:
     }
     for edge in topology.edges:
         if (
-            topology.instances[edge.source_instance_id].execution_mode == 2
-            or topology.instances[edge.target_instance_id].execution_mode == 2
+            topology.instances[edge.source_instance_id].execution_mode == NEVER_MODE
+            or topology.instances[edge.target_instance_id].execution_mode == NEVER_MODE
         ):
             continue
         result[edge.target_instance_id].add(edge.source_instance_id)

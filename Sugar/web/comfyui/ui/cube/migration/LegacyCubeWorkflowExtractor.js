@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extract persisted group-era Cubes before Comfy configures their runtime objects. */
+import { declaredWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
+import { linkTupleField } from '../../graph/ComfyLinkTuple.js';
+import { canonicalLinkOriginId, canonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 /** Own conversion and removal of persisted group-era workflow records. */
 export class LegacyCubeWorkflowExtractor {
@@ -267,9 +270,8 @@ export class LegacyCubeWorkflowExtractor {
 }
 /** Index co-persisted native subgraph definitions used by nested legacy wrappers. */
 function indexEmbeddedSubgraphDefinitions(workflow) {
-    const envelope = isRecord(workflow.definitions) ? workflow.definitions : {};
     const index = new Map();
-    for (const definition of readRecords(envelope.subgraphs)) {
+    for (const definition of readRecords(declaredWorkflowSubgraphs(workflow))) {
         const key = readIdKey(definition.id);
         if (key)
             index.set(key, cloneRecord(definition));
@@ -284,11 +286,15 @@ function emptyBatch() {
 function parseLegacyLink(value) {
     const tuple = Array.isArray(value) ? value : null;
     const record = isRecord(value) ? value : null;
-    const id = tuple?.[0] ?? record?.id;
-    const originNodeId = tuple?.[1] ?? record?.origin_id;
-    const originSlot = readSlot(tuple?.[2] ?? record?.origin_slot);
-    const targetNodeId = tuple?.[3] ?? record?.target_id;
-    const targetSlot = readSlot(tuple?.[4] ?? record?.target_slot);
+    const id = linkTupleField(tuple, 'id') ?? record?.id;
+    const originNodeId = linkTupleField(tuple, 'originId') ??
+        (record == null ? undefined : canonicalLinkOriginId(record));
+    const originSlot = readSlot(linkTupleField(tuple, 'originSlot') ??
+        (record == null ? undefined : comfyLinkOriginSlot(record)));
+    const targetNodeId = linkTupleField(tuple, 'targetId') ??
+        (record == null ? undefined : canonicalLinkTargetId(record));
+    const targetSlot = readSlot(linkTupleField(tuple, 'targetSlot') ??
+        (record == null ? undefined : comfyLinkTargetSlot(record)));
     if (!isGraphId(id) ||
         !isGraphId(originNodeId) ||
         !isGraphId(targetNodeId) ||
@@ -302,7 +308,7 @@ function parseLegacyLink(value) {
         originSlot,
         targetNodeId,
         targetSlot,
-        type: readString(tuple?.[5] ?? record?.type) || '*',
+        type: readString(linkTupleField(tuple, 'type') ?? record?.type) || '*',
     };
 }
 /** Read a non-negative integer slot index. */

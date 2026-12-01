@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Store the desktop application's memory ceiling in Comfy's persisted settings. */
-import { isRecord } from '../types/common.js';
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { ComfySettingStore } from './workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from './workspace/SettingsCatalog.js';
 import { fixed } from './workspace/SettingsModel.js';
@@ -33,21 +33,22 @@ const GIB = 1024 * 1024 * 1024;
 /** Register the memory settings once and report the preference they select. */
 export class MemoryBudgetSettings implements MemoryPreferenceSource {
   readonly #listeners = new Set<(preference: MemoryPreference) => void>();
-  readonly #settings: Record<string, unknown>;
+  readonly #methods: ComfySettingMethods;
   /** Values delivered by change callbacks, which can precede Comfy's own store update. */
   readonly #changed = new Map<string, unknown>();
   readonly #stops: (() => void)[] = [];
 
   /** Register the three settings rows in Comfy's settings dialog. */
   constructor(app: unknown) {
-    const host = isRecord(app) ? app : {};
-    const ui = isRecord(host.ui) ? host.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : null;
-    if (!settings || typeof settings.addSetting !== 'function')
+    const settings = comfySettingsRecord(app, null);
+    const methods = settings ? new ComfySettingMethods(settings) : null;
+    if (!methods || !methods.register)
       throw new Error('Comfy settings are unavailable for the memory budget.');
-    this.#settings = settings;
+    this.#methods = methods;
     const add = (definition: Record<string, unknown> & { id: string }): void => {
-      (settings.addSetting as (value: unknown) => unknown).call(settings, {
+      const register = methods.register;
+      if (!register) throw new TypeError('Comfy settings.addSetting is no longer callable.');
+      register({
         ...definition,
         onChange: (value: unknown) => {
           this.#changed.set(definition.id, value);
@@ -145,9 +146,7 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
 
   #value(id: string): unknown {
     if (this.#changed.has(id)) return this.#changed.get(id);
-    const get = this.#settings.getSettingValue;
-    return typeof get === 'function'
-      ? (get as (key: string) => unknown).call(this.#settings, id)
-      : undefined;
+    const get = this.#methods.read;
+    return get ? get(id) : undefined;
   }
 }

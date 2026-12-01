@@ -14,6 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
+import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import {
+  comfyCardNodeId,
+  COMFY_IDENTIFIED_NODE_CARD,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
@@ -64,17 +71,17 @@ export function workflowMasonryGraphCards(
   container: HTMLElement,
   sections: readonly WorkflowMasonrySection[],
 ): Map<string, HTMLElement> {
-  const root = container.closest<HTMLElement>('#graph-canvas-container') ?? container;
+  const root = closestComfyGraphContainer(container) ?? container;
   const roots = new Map(
     [
       ...root.querySelectorAll<HTMLElement>(
-        '.lg-node[data-node-id], .lg-node[data-sc-masonry-graph-node]',
+        `${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`,
       ),
-    ].map((element) => [element.dataset.nodeId ?? element.dataset.scMasonryGraphNode, element]),
+    ].map((element) => [comfyCardNodeId(element) ?? element.dataset.scMasonryGraphNode, element]),
   );
   const cards = new Map<string, HTMLElement>();
   for (const section of sections) {
-    const cubeRoot = section.cube ? roots.get(String(section.cube.id)) : undefined;
+    const cubeRoot = section.cube ? roots.get(String(comfyNodeId(section.cube))) : undefined;
     const faceCards = new Map(
       [...(cubeRoot?.querySelectorAll<HTMLElement>('[data-cube-node-id]') ?? [])].map((element) => [
         element.dataset.cubeNodeId,
@@ -84,8 +91,8 @@ export function workflowMasonryGraphCards(
     for (const card of section.cards) {
       if (!card.visible) continue;
       const element = section.cube
-        ? faceCards.get(String(card.node.id))
-        : roots.get(String(card.node.id));
+        ? faceCards.get(String(comfyNodeId(card.node)))
+        : roots.get(String(comfyNodeId(card.node)));
       if (!element) continue;
       cards.set(card.id, element);
     }
@@ -96,10 +103,11 @@ export function workflowMasonryGraphCards(
 
 /** Identify host graph layers shared by visual transitions and resting interaction suppression. */
 export function workflowMasonryGraphLayers(container: HTMLElement): HTMLElement[] {
-  const root = container.closest<HTMLElement>('#graph-canvas-container') ?? container;
+  const root = closestComfyGraphContainer(container) ?? container;
   return [...root.children].filter(
     (element): element is HTMLElement =>
-      element instanceof HTMLElement && element.matches('#graph-canvas, .ph-no-capture, .isolate'),
+      element instanceof HTMLElement &&
+      element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`),
   );
 }
 

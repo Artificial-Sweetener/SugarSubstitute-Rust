@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reversible model-picker mounts independently of theme and layout preferences. */
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
+import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { ModelDetectorDialog } from './ModelDetectorDialog.js';
 import { ModelPickerSession } from './ModelPickerSession.js';
 import type { ContextMenuEntry } from '../menus/ContextMenu.js';
@@ -155,11 +157,9 @@ export class ModelPickerHost {
     if (this.#setup || this.#disposed) return;
     this.#setup = true;
     const app = isRecord(this.#options.app) ? this.#options.app : {};
-    const ui = isRecord(app.ui) ? app.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : {};
-    if (typeof settings.addSetting !== 'function')
-      throw new Error('Comfy settings are unavailable for model pickers.');
-    settings.addSetting.call(settings, {
+    const methods = new ComfySettingMethods(comfySettingsRecord(app));
+    if (!methods.register) throw new Error('Comfy settings are unavailable for model pickers.');
+    methods.register({
       id: MODEL_PICKER_SETTING,
       name: 'Enhanced model pickers',
       type: 'hidden',
@@ -182,7 +182,7 @@ export class ModelPickerHost {
     );
     this.#observer = new HostSurfaceObserver(
       this.#options.document.body,
-      '.lg-node,.sc-model-popup',
+      `${COMFY_NODE_CARD},.sc-model-popup`,
       (changes) => {
         if (!this.#active) return;
         for (const { element, kind } of changes) {
@@ -210,10 +210,7 @@ export class ModelPickerHost {
       this.#reconcile(),
     );
     this.#page?.start();
-    const value: unknown =
-      typeof settings.getSettingValue === 'function'
-        ? settings.getSettingValue.call(settings, MODEL_PICKER_SETTING)
-        : true;
+    const value: unknown = methods.read ? methods.read(MODEL_PICKER_SETTING) : true;
     this.setEnabled(value !== false);
   }
 
@@ -421,10 +418,11 @@ export class ModelPickerHost {
 
   /** Discover only affected native cards and newly attached projected-card mounts. */
   #queue(element: HTMLElement): void {
-    const root = element.closest<HTMLElement>('.lg-node');
+    const root = element.closest<HTMLElement>(COMFY_NODE_CARD);
     if (root) this.#dirty.add(root);
-    for (const card of element.querySelectorAll<HTMLElement>('.lg-node')) this.#dirty.add(card);
-    if (element.matches('.lg-node')) this.#dirty.add(element);
+    for (const card of element.querySelectorAll<HTMLElement>(COMFY_NODE_CARD))
+      this.#dirty.add(card);
+    if (element.matches(COMFY_NODE_CARD)) this.#dirty.add(element);
   }
 
   /** Coalesce DOM discovery, preserving existing mounts and releasing removed controls. */

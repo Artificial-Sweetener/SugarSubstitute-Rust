@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ..comfy.server_http import required_route_decorators
+from ..comfy.installed_runtime import prompt_server_instance
 from .catalog_routes import build_catalog_route_handlers
 from .composition import BackendServices
 from .cube_routes import build_cube_route_handlers
@@ -215,8 +217,8 @@ def register_routes(prompt_server: Any, services: BackendServices) -> RouteHandl
     """Register SugarCubes routes on a PromptServer instance."""
 
     handlers = build_route_handlers(services)
-    server = getattr(prompt_server, "instance", prompt_server)
-    routes = server.routes
+    server = prompt_server_instance(prompt_server)
+    routes = required_route_decorators(server)
     routes.get("/sugarcubes/status")(handlers.get_status)
     routes.get("/sugarcubes/list")(handlers.list_cubes)
     routes.get("/sugarcubes/picker_catalog")(handlers.list_picker_catalog)

@@ -17,7 +17,8 @@
  * Own single-field input modal behavior in `frontend/comfyui/ui/dialogs/InputModal.js`.
  */
 
-import { $el } from '/scripts/ui.js';
+import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { ModalShell } from './ModalShell.js';
 import type { ModalAdapter } from './ModalShell.js';
 
@@ -66,19 +67,26 @@ export class InputModal {
     initialValue = '',
     confirmLabel = 'Save',
     cancelLabel = 'Cancel',
-    confirmClassName = 'p-button-primary',
+    confirmClassName = comfyControlClass.primary,
     normalizeValue = (value) => value,
     validate = null,
     allowEmpty = false,
   }: InputModalOptions = {}): Promise<string | null> {
-    const field = $el('label.sugarcubes-modal__field');
-    const labelEl = $el('span.sugarcubes-modal__field-label', { textContent: label });
-    const input = $el('input.p-inputtext.p-component.sugarcubes-modal__text-input', {
-      type: 'text',
-      value: typeof initialValue === 'string' ? initialValue : '',
-      placeholder: placeholder || '',
-    }) as HTMLInputElement;
-    const helperEl = $el('div.sugarcubes-modal__field-help', { textContent: helperText || '' });
+    const field = createComfyDialogElement('label.sugarcubes-modal__field');
+    const labelEl = createComfyDialogElement('span.sugarcubes-modal__field-label', {
+      textContent: label,
+    });
+    const input = createComfyDialogElement(
+      `input${comfyTextInput.selector}.sugarcubes-modal__text-input`,
+      {
+        type: 'text',
+        value: typeof initialValue === 'string' ? initialValue : '',
+        placeholder: placeholder || '',
+      },
+    ) as HTMLInputElement;
+    const helperEl = createComfyDialogElement('div.sugarcubes-modal__field-help', {
+      textContent: helperText || '',
+    });
     field.append(labelEl, input, helperEl);
 
     const updateConfirmState = () => {

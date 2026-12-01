@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The editor draws its own caret in every browser. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { Prec, type Extension } from '@codemirror/state';
 import {
   EditorView,
@@ -91,9 +92,10 @@ const caretAppearance = EditorView.theme({
 const nativeHighlight = Prec.highest(
   EditorView.theme({
     '& .cm-selectionLayer': { display: 'none' },
-    '& .cm-content .cm-line ::selection, & .cm-content .cm-line::selection': {
-      backgroundColor: 'var(--sugarprompt-selection-background, Highlight) !important',
-    },
+    [`& .cm-content ${codeMirrorLineSelector} ::selection, & .cm-content ${codeMirrorLineSelector}::selection`]:
+      {
+        backgroundColor: 'var(--sugarprompt-selection-background, Highlight) !important',
+      },
   }),
 );
 

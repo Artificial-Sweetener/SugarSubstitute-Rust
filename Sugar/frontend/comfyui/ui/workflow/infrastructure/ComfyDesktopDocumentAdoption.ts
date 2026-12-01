@@ -14,6 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give a restored tab the document its checkpoint saved when Comfy brought back an older one. */
+import { storedComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
+import {
+  setComfyTrackedBaseline,
+  restoreInactiveComfyDocument,
+} from '../../core/ComfyTrackedDocument.js';
+import { comfyWorkflowTracker, hasComfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { adoptComfyCanvasView } from '../../core/ComfyCanvasTransform.js';
 import type { SessionDocument } from '../../../../../integrations/contracts/SessionProtocol.generated.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
@@ -66,16 +73,17 @@ export class ComfyDesktopDocumentAdoption {
     const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
     if (!isRecord(workflow) || workflow.isLoading === true) return false;
     const active = this.options.sessions.read().active?.sessionId === context.sessionId;
-    if (!active && !isRecord(workflow.changeTracker)) {
+    if (!active && !hasComfyWorkflowTracker(workflow)) {
       // Comfy applies its draft when it builds the tracker; build it before replacing its state.
       await invoke(workflow, 'load');
       assertCurrent(current);
     }
     const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
     if (sameGraph) {
-      if (pythonImport && isRecord(workflow.changeTracker)) {
-        workflow.changeTracker.initialState = parseGraph(
-          document.baselineGraphJson ?? document.graphJson,
+      if (pythonImport && hasComfyWorkflowTracker(workflow)) {
+        setComfyTrackedBaseline(
+          comfyWorkflowTracker(workflow),
+          parseGraph(document.baselineGraphJson ?? document.graphJson),
         );
         workflow.isModified = document.dirty;
       }
@@ -95,18 +103,17 @@ export class ComfyDesktopDocumentAdoption {
     const view = { scale: document.view.scale, offset: [document.view.x, document.view.y] };
     if (active) {
       await this.#load(graph, workflow, current);
-      const canvas = this.#app.canvas;
-      if (isRecord(canvas) && isRecord(canvas.ds)) Object.assign(canvas.ds, view);
+      const canvas = storedComfyApplicationCanvas(this.#app);
+      if (isRecord(canvas)) adoptComfyCanvasView(canvas, view);
     }
-    const tracker = workflow.changeTracker;
+    const tracker = comfyWorkflowTracker(workflow);
     if (!isRecord(tracker)) throw new TypeError('Comfy did not track the adopted workflow.');
     if (!active) {
-      tracker.activeState = graph;
-      tracker.ds = view;
+      restoreInactiveComfyDocument(tracker, graph, view);
       workflow.content = document.graphJson;
     }
     // Comfy's load makes the loaded graph its own baseline; the saved baseline says what is unsaved.
-    tracker.initialState = parseGraph(document.baselineGraphJson ?? document.graphJson);
+    setComfyTrackedBaseline(tracker, parseGraph(document.baselineGraphJson ?? document.graphJson));
     workflow.isModified = document.dirty;
     return true;
   }

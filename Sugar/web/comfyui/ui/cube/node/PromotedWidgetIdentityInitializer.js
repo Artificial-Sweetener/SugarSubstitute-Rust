@@ -14,14 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Initialize promoted widget stores after a native node receives its durable id. */
+import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
+import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 /** Reconfigure a SubgraphNode so promoted widget ids include its assigned node id. */
 export function initializePromotedWidgetIdentity(node) {
-    if (node.isSubgraphNode?.() !== true) {
+    if (optionalNativeSubgraphFlag(node) !== true) {
         return;
     }
     const configure = Reflect.get(node, 'configure');
     if (typeof configure !== 'function') {
-        throw new TypeError(`Subgraph node '${String(node.id ?? '')}' cannot initialize its widgets.`);
+        throw new TypeError(`Subgraph node '${comfyNodeIdText(node)}' cannot initialize its widgets.`);
     }
     configure.call(node, {});
 }

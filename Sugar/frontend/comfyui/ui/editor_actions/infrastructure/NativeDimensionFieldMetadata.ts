@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -24,7 +27,7 @@ import type { DimensionFieldTarget } from '../application/CanvasDimensionFields.
 
 /** Read the native integer field grid, preferring actual step2 over LiteGraph's tenfold drag step. */
 export function nativeDimensionLimits(widget: UnknownRecord): CanvasDimensionLimits {
-  const options = isRecord(widget.options) ? widget.options : {};
+  const options = checkedComfyWidgetOptions(widget);
   const spec = Array.isArray(widget.spec) && isRecord(widget.spec[1]) ? widget.spec[1] : {};
   const number = (value: unknown, fallback: number): number =>
     typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -53,10 +56,10 @@ export function nativeDimensionTargets(
     if (!isRecord(current) || visited.has(current)) return null;
     visited.add(current);
     for (const node of getGraphNodes(current)) {
-      if (node.id == null) continue;
+      if (comfyNodeId(node) == null) continue;
       if (node === source.node) return { node, prefix };
-      if (node.subgraph) {
-        const result = find(node.subgraph, [...prefix, String(node.id)]);
+      if (nativeNodeSubgraph(node)) {
+        const result = find(nativeNodeSubgraph(node), [...prefix, String(comfyNodeId(node))]);
         if (result) return result;
       }
     }
@@ -64,12 +67,17 @@ export function nativeDimensionTargets(
   };
   const found = find(graph, []);
   if (!found) return [];
-  if (found.node.isSubgraphNode?.() === true) {
+  if (optionalNativeSubgraphFlag(found.node) === true) {
     const resolver = new NativeSubgraphBoundaryResolver(console);
     return resolver.resolveWidgetTargets(found.node, source.name).map((target) => ({
       nodeId: [...found.prefix, String(target.nodeId)].join(':'),
       inputName: target.inputName,
     }));
   }
-  return [{ nodeId: [...found.prefix, String(found.node.id)].join(':'), inputName: source.name }];
+  return [
+    {
+      nodeId: [...found.prefix, String(comfyNodeId(found.node))].join(':'),
+      inputName: source.name,
+    },
+  ];
 }

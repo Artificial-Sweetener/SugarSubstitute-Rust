@@ -240,3 +240,19 @@ def test_cube_output_logs_video_preview_failure_and_preserves_value(
     assert result["result"] == (value,)
     assert result["ui"] == {}
     assert "video encoder failed" in caplog.text
+
+
+def test_overlapping_view_roots_preserve_native_input_precedence(
+    comfy_folders: dict[str, Path],
+) -> None:
+    """A video visible through multiple host roots retains its first native locator."""
+    comfy_folders["output"] = comfy_folders["input"]
+    comfy_folders["temp"] = comfy_folders["input"]
+    source = comfy_folders["input"] / "clip.mp4"
+    source.write_bytes(b"clip")
+    _, artifacts = build_video_output_preview(FileVideo(str(source)))
+    assert (artifacts[0].type, artifacts[0].filename, artifacts[0].subfolder) == (
+        "input",
+        "clip.mp4",
+        "",
+    )

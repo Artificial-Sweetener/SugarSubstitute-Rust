@@ -17,8 +17,10 @@
 
 from __future__ import annotations
 
+from ...comfy.image_metadata import managed_metadata_enabled
+from ...comfy.media_directories import ComfyMediaDirectories
+
 from pathlib import Path
-import sys
 
 from ..application.settings_service import OutputSavingSettingsService
 from ..application.transfer_service import OutputTransferService
@@ -93,7 +95,7 @@ class OutputSavingRuntime:
             paths=self.paths,
             inventory=self.inventory,
             journal=self.journal,
-            metadata_enabled=_metadata_enabled,
+            metadata_enabled=managed_metadata_enabled,
         )
         self.images = RuntimeSavingImages(
             self.journal,
@@ -107,36 +109,14 @@ class OutputSavingRuntime:
     @classmethod
     def from_host(cls) -> OutputSavingRuntime:
         """Validate the running Comfy directory API before granting any path authority."""
-        folders = sys.modules.get("folder_paths")
-        if folders is None:
+        directories = ComfyMediaDirectories.from_loaded_host()
+        if directories is None:
             raise RuntimeError(
                 "Comfy's folder registry is unavailable for output saving."
             )
         return cls(
-            state_root=_directory(folders, "get_user_directory")
-            / "__sugarcubes"
-            / "output_saving",
-            output_root=_directory(folders, "get_output_directory"),
-            temporary_root=_directory(folders, "get_temp_directory"),
-            input_root=_directory(folders, "get_input_directory"),
+            state_root=directories.absolute("user") / "__sugarcubes" / "output_saving",
+            output_root=directories.absolute("output"),
+            temporary_root=directories.absolute("temp"),
+            input_root=directories.absolute("input"),
         )
-
-
-def _directory(module: object, name: str) -> Path:
-    """Narrow an external host directory into an absolute path at the adapter boundary."""
-    method: object = getattr(module, name, None)
-    if not callable(method):
-        raise RuntimeError(f"Comfy directory API '{name}' is unavailable.")
-    value: object = method()
-    if not isinstance(value, str) or not value or not Path(value).is_absolute():
-        raise RuntimeError(
-            f"Comfy directory API '{name}' did not return an absolute path."
-        )
-    return Path(value)
-
-
-def _metadata_enabled() -> bool:
-    """Honor the server's explicit metadata privacy setting when capturing a queued run."""
-    module = sys.modules.get("comfy.cli_args")
-    arguments: object = getattr(module, "args", None)
-    return getattr(arguments, "disable_metadata", False) is not True

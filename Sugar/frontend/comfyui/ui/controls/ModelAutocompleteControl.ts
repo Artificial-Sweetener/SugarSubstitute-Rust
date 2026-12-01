@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own token-aware, repeated-entry model autocomplete behavior for every authoring surface. */
 
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 const STYLE_ID = 'sugarcubes-model-autocomplete-styles';
 let nextControlId = 0;
 
@@ -382,18 +383,18 @@ function ensureModelAutocompleteStyles(documentRef: Document): void {
       max-height: 11.25rem;
       overflow-y: auto;
       padding: 0.375rem;
-      border: 1px solid var(--border-color, color-mix(in srgb, var(--fg-color, #ddd) 20%, transparent));
-      border-radius: var(--p-border-radius-md, 0.5rem);
-      background: var(--comfy-menu-bg, var(--p-content-background, #171b20));
-      box-shadow: var(--shadow-lg, 0 0.75rem 1.5rem rgb(0 0 0 / 28%));
-      color: var(--fg-color, var(--p-text-color, #ddd));
+      border: 1px solid var(${comfyStyleProperty.borderColor}, color-mix(in srgb, var(${comfyStyleProperty.foregroundColor}, #ddd) 20%, transparent));
+      border-radius: var(${comfyStyleProperty.primeBorderRadiusMd}, 0.5rem);
+      background: var(${comfyStyleProperty.menuBackground}, var(${comfyStyleProperty.primeContentBackground}, #171b20));
+      box-shadow: var(${comfyStyleProperty.shadowLg}, 0 0.75rem 1.5rem rgb(0 0 0 / 28%));
+      color: var(${comfyStyleProperty.foregroundColor}, var(${comfyStyleProperty.primeTextColor}, #ddd));
     }
     .sugarcubes-model-autocomplete__suggestions[hidden] {
       display: none;
     }
     .sugarcubes-model-autocomplete__suggestion {
       border: 0;
-      border-radius: var(--p-border-radius-sm, 0.25rem);
+      border-radius: var(${comfyStyleProperty.primeBorderRadiusSm}, 0.25rem);
       background: transparent;
       color: inherit;
       cursor: pointer;
@@ -403,7 +404,7 @@ function ensureModelAutocompleteStyles(documentRef: Document): void {
     }
     .sugarcubes-model-autocomplete__suggestion:hover,
     .sugarcubes-model-autocomplete__suggestion.is-highlighted {
-      background: var(--p-content-hover-background, rgb(255 255 255 / 10%));
+      background: var(${comfyStyleProperty.primeContentHoverBackground}, rgb(255 255 255 / 10%));
     }
   `;
   documentRef.head.append(style);

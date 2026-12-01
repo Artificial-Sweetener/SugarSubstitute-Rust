@@ -22,19 +22,7 @@ export function createNativePanelTransport(windowRef) {
     const bridge = Reflect.get(windowRef, 'sugarcubesPanelHost');
     if (!isRecord(bridge))
         return null;
-    const search = windowRef.location.search;
-    let identity = panelNavigation(search);
-    const query = new URLSearchParams(search);
-    if (!identity &&
-        !['sc-panel-host', 'sc-panel-session', 'sc-panel-transport'].some((key) => query.has(key)) &&
-        typeof bridge.host === 'string' &&
-        typeof bridge.session === 'string') {
-        const injected = new URLSearchParams({
-            'sc-panel-host': bridge.host,
-            'sc-panel-session': bridge.session,
-        });
-        identity = panelNavigation(injected.toString());
-    }
+    const identity = panelNavigation(windowRef.location.search, bridge);
     if (!identity ||
         bridge.host !== identity.host ||
         bridge.session !== identity.session ||

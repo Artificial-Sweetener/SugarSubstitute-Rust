@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
 
+import { comfySubgraphInputs } from '../graph/ComfySubgraphPorts.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isCubeAwaitingFirstSave } from '../cube/CubeIdentityPresentation.js';
 import type { CubeExternalInterface } from '../cube/graph/CubeExternalInterface.js';
@@ -103,16 +109,16 @@ export function computeCubeCanvasLayout(
   titleHeight: number,
   titlebarActionKeys: readonly CubeFaceTitlebarActionKey[] = [],
   externalInterface: CubeExternalInterface = {
-    inputSlots: node.inputs.map((_, index) => index),
-    outputSlots: node.outputs.map((_, index) => index),
+    inputSlots: comfyNodeInputs(node).map((_, index) => index),
+    outputSlots: comfyNodeOutputs(node).map((_, index) => index),
   },
   compact = false,
 ): CubeCanvasLayout {
   const frame = rect(
-    Number(node.pos[0]),
-    Number(node.pos[1]) - titleHeight,
-    Number(node.size[0]),
-    Number(node.size[1]) + titleHeight,
+    Number(comfyNodePosition(node)[0]),
+    Number(comfyNodePosition(node)[1]) - titleHeight,
+    Number(comfyNodeSize(node)[0]),
+    Number(comfyNodeSize(node)[1]) + titleHeight,
   );
   const header = rect(frame.x, frame.y, frame.width, HEADER_HEIGHT);
   const spacing = resolveCubeSurfaceCardSpacing(state, compact);
@@ -157,7 +163,12 @@ export function computeCubeCanvasLayout(
         preview.height,
       )
     : null;
-  const projected = projectNodeCards(node.subgraph._nodes, state, node.subgraph, node);
+  const projected = projectNodeCards(
+    nativeGraphNodes(nativeNodeSubgraph(node)),
+    state,
+    nativeNodeSubgraph(node),
+    node,
+  );
   const chrome = layoutCubeCanvasChrome(header, {
     showUnsavedIndicator: isCubeAwaitingFirstSave(requireCubeIdentity(node)),
     titlebarActionKeys,
@@ -236,13 +247,15 @@ export function computeCubeCanvasLayout(
     resizeHandles: layoutResizeHandles(frame),
     cards,
     inputs: layoutCubeInputPorts(
-      externalInterface.inputSlots.map((index) => node.subgraph.inputs[index]),
+      externalInterface.inputSlots.map(
+        (index) => comfySubgraphInputs(nativeNodeSubgraph(node))[index],
+      ),
       frame,
       HEADER_HEIGHT,
       externalInterface.inputSlots,
     ),
     outputs: layoutCubeOutputPorts(
-      externalInterface.outputSlots.map((index) => node.outputs[index]),
+      externalInterface.outputSlots.map((index) => comfyNodeOutputs(node)[index]),
       frame,
       preview,
       HEADER_HEIGHT,

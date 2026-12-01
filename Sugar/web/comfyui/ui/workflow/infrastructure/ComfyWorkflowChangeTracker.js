@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes contact with Comfy's workflow change tracker. */
+import { COMFY_GRAPH_EXTRA, comfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { comfyTrackedGraph, setComfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { WORKFLOW_VIEW_EXTRA } from './ComfyWorkflowViewDocument.js';
 /**
@@ -92,11 +98,11 @@ export class ComfyWorkflowChangeTracker {
      */
     recordView(view) {
         const tracker = this.#tracker();
-        const graph = isRecord(this.app) ? this.app.rootGraph : null;
+        const graph = isRecord(this.app) ? comfyApplicationRootGraph(this.app) : null;
         const queues = tracker ? [tracker.undoQueue, tracker.redoQueue] : [];
         if (!tracker ||
             !isRecord(graph) ||
-            !isRecord(tracker.activeState) ||
+            !isRecord(comfyTrackedGraph(tracker)) ||
             !queues.every(Array.isArray) ||
             typeof tracker.updateModified !== 'function') {
             if (!this.#viewReported)
@@ -110,9 +116,9 @@ export class ComfyWorkflowChangeTracker {
         });
         // Stored copies are replaced, never changed in place: on a workflow with no edits Comfy's
         // opened copy is the very object it holds as current, and it must keep its own view.
-        const copy = (state) => isRecord(state) ? { ...state, extra: viewed(state.extra) } : state;
-        graph.extra = viewed(graph.extra);
-        tracker.activeState = copy(tracker.activeState);
+        const copy = (state) => isRecord(state) ? { ...state, [COMFY_GRAPH_EXTRA]: viewed(comfyGraphExtra(state)) } : state;
+        setComfyGraphExtra(graph, viewed(comfyGraphExtra(graph)));
+        setComfyTrackedGraph(tracker, copy(comfyTrackedGraph(tracker)));
         for (const queue of queues)
             for (const [index, state] of queue.entries())
                 queue[index] = copy(state);
@@ -121,10 +127,10 @@ export class ComfyWorkflowChangeTracker {
     }
     /** The active workflow's history owner. */
     #tracker() {
-        const manager = isRecord(this.app) && isRecord(this.app.extensionManager) ? this.app.extensionManager : null;
-        const store = manager && isRecord(manager.workflow) ? manager.workflow : null;
-        const workflow = store && isRecord(store.activeWorkflow) ? store.activeWorkflow : null;
-        return workflow && isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
+        const manager = comfyExtensionManager(this.app, null);
+        const store = manager ? comfyWorkflowStoreOr(manager, null) : null;
+        const workflow = store ? activeComfyWorkflowOr(store, null) : null;
+        return checkedWorkflowTracker(workflow);
     }
     /** The class of the active workflow's history owner, shared by every open workflow. */
     #trackerClass() {

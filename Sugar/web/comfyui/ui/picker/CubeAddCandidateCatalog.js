@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Filter and rank Cubes that can follow one live Cube through proximity. */
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { comfySocketLinks, hasComfySocketLinkArray } from '../graph/ComfySocketLinks.js';
 import { normalizeTargetModel } from '../core/ModelTargets.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 /** Own boundary compatibility, model grouping, and deterministic search ranking. */
@@ -28,7 +31,9 @@ export class CubeAddCandidateCatalog {
     /** Return every proximity-compatible catalog entry grouped by model compatibility. */
     candidates(source, entries) {
         const outputTypes = [
-            ...new Set(source.outputs.filter((output) => !hasLiveLink(output)).map((output) => output.type)),
+            ...new Set(comfyNodeOutputs(source)
+                .filter((output) => !hasLiveLink(output))
+                .map(comfySocketType)),
         ];
         const sourceModel = readSourceModel(source);
         const strict = this.#strict();
@@ -91,7 +96,7 @@ function modelsShareTargetFamily(sourceModel, candidateModel) {
 }
 /** Exclude outputs already owned by a persisted Comfy link from proximity discovery. */
 function hasLiveLink(output) {
-    const links = Array.isArray(output.links) ? output.links : [];
+    const links = hasComfySocketLinkArray(output) ? comfySocketLinks(output) : [];
     return links.some((link) => link != null);
 }
 /** Keep exact-model results ahead of other models and sort labels stably. */

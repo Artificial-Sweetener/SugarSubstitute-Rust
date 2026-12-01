@@ -15,11 +15,15 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native workflow imports and SugarScript host adapters. */
 
+import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
+import { comfyCommandServiceOr, rawComfyCommandExecutor } from '../core/ComfyCommandService.js';
+import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
 import { CubeHostFeedback } from '../core/CubeHostFeedback.js';
 import type { ComfyApplication } from '../types/graph.js';
-import { isRecord, type Vec2 } from '../types/common.js';
+import type { Vec2 } from '../types/common.js';
 import {
   ComfyCanvasDropOriginAdapter,
   type CubePlacementCanvas,
@@ -117,9 +121,8 @@ export class CubeImportHostCoordinator {
           importWorkflow: (workflow, source) => this.openLegacyWorkflow(workflow, source),
           validateWorkflow: (workflow) => this.#legacyWorkflowApi.compile(workflow),
           retainWorkflowSource: (source) =>
-            new SugarScriptWorkflowArtifactCompanionService(
-              this.#sugarScriptApi,
-              () => this.#app?.graph ?? null,
+            new SugarScriptWorkflowArtifactCompanionService(this.#sugarScriptApi, () =>
+              nullableComfyApplicationGraph(this.#app),
             ).retain(source),
           restoreRun: options.restoreRun,
           feedback: this.#ui.toast,
@@ -187,12 +190,12 @@ export class CubeImportHostCoordinator {
   /** Ask Comfy for a new blank workflow and wait until it is the one on screen. */
   async #openBlankWorkflow(): Promise<void> {
     const app: unknown = this.#app;
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
-    const command = manager && isRecord(manager.command) ? manager.command : null;
-    const execute = command?.execute;
+    const manager = comfyExtensionManager(app, null);
+    const command = comfyCommandServiceOr(manager, null);
+    const execute = command == null ? undefined : rawComfyCommandExecutor(command);
     if (!command || typeof execute !== 'function')
       throw new Error('Comfy cannot open a new workflow for this file.');
-    await Reflect.apply(execute, command, ['Comfy.NewBlankWorkflow']);
+    await Reflect.apply(execute, command, [comfyCommandIds.newBlankWorkflow]);
   }
 
   /** Bind the persisted-workflow import to the current root graph. */

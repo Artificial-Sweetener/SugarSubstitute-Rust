@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Construct detached native Cube nodes from prepared imports. */
 
+import { comfySubgraphInputs } from '../graph/ComfySubgraphPorts.js';
 import type { ImportPayload } from '../import/PlacementPayload.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -118,7 +119,7 @@ export class CubeConstructionService {
       identity,
       geometry: {
         position: readPayloadPosition(payload, options.position),
-        size: this.#initialSize(identity, built.subgraph.inputs.length > 0, options),
+        size: this.#initialSize(identity, comfySubgraphInputs(built.subgraph).length > 0, options),
       },
       ...(isRecord(payload.document) ? { document: payload.document } : {}),
     });

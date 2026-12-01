@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Draw custom Cube faces from one real Nodes 1.0 node lifecycle. */
 
+import type { ComfyTransformHost } from '../types/graph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { CubeIconResolver } from '../core/CubeIconResolver.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -47,12 +48,8 @@ import {
   layoutCubeCanvasPreviewSections,
 } from './CubePreviewSections.js';
 
-export interface LiteGraphCubeDrawHost {
+export interface LiteGraphCubeDrawHost extends ComfyTransformHost {
   graph_mouse?: ArrayLike<number>;
-  ds?: {
-    scale?: number;
-    offset?: ArrayLike<number>;
-  };
   colourGetter?: unknown;
   editor_alpha?: number;
   inner_text_font?: string;

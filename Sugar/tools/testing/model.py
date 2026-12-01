@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
+from tools.compatibility.consumers import HostDependencies
+
 
 def matches_path(path: str, pattern: str) -> bool:
     """Match exact paths, directory prefixes, or POSIX glob patterns."""
@@ -85,6 +87,15 @@ class ContractSubscription:
 
 
 @dataclass(frozen=True, slots=True)
+class HostFixture:
+    """Require the named fixture's proof group whenever its native implementation changes."""
+
+    owner: str
+    reference: str
+    group: TestGroup
+
+
+@dataclass(frozen=True, slots=True)
 class TestPolicy:
     """Collect all behavioral source ownership and cross-boundary proof rules."""
 
@@ -94,6 +105,20 @@ class TestPolicy:
     boundaries: tuple[PublicBoundary, ...]
     subscriptions: tuple[ContractSubscription, ...]
     full_suite_sources: tuple[str, ...] = ()
+    host_fixtures: tuple[HostFixture, ...] = ()
+    host_dependencies: HostDependencies | None = None
+    fixture_readers: tuple[tuple[str, str], ...] = ()
+
+    def fixture_reader(self, path: str) -> str | None:
+        """Resolve the test helper that loads a data fixture for its consumers."""
+        readers = {
+            reader
+            for pattern, reader in self.fixture_readers
+            if matches_path(path, pattern)
+        }
+        if len(readers) > 1:
+            raise ValueError(f"Ambiguous fixture readers for {path}: {sorted(readers)}")
+        return next(iter(readers), None)
 
     @property
     def groups(self) -> tuple[TestGroup, ...]:
@@ -117,6 +142,7 @@ class SelectionReason:
     path: str
     group: TestGroup
     reason: str
+    fixture: HostFixture | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +155,7 @@ class TestSelection:
 
 __all__ = [
     "ContractSubscription",
+    "HostFixture",
     "PublicBoundary",
     "SelectionReason",
     "TestArea",

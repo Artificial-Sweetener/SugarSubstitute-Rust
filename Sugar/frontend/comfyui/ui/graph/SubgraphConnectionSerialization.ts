@@ -15,7 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Normalize Comfy subgraph connection primitives without changing identity. */
 
+import {
+  canonicalLinkOriginId,
+  canonicalLinkTargetId,
+  comfyLinkOriginSlot,
+  comfyLinkTargetSlot,
+} from './ComfyLinkEndpoints.js';
 import type { UnknownRecord } from '../types/common.js';
+import { readSerializedLinkTuple, type SerializedLinkFields } from './ComfyLinkTuple.js';
 import type { GraphId } from '../types/graph.js';
 
 /** Represent one validated current Comfy serialized subgraph link. */
@@ -77,30 +84,16 @@ function normalizeSubgraphLink(rawLink: unknown): NormalizedSubgraphLink | null 
   };
 }
 
-interface LinkValues {
-  id: unknown;
-  originId: unknown;
-  originSlot: unknown;
-  targetId: unknown;
-  targetSlot: unknown;
-  type: unknown;
-  parentId: unknown;
-}
-
 /** Project supported host link shapes into one validation record. */
-function readLinkValues(rawLink: unknown): LinkValues | null {
-  if (Array.isArray(rawLink)) {
-    if (rawLink.length < 5) return null;
-    const [id, originId, originSlot, targetId, targetSlot, type, parentId] = rawLink;
-    return { id, originId, originSlot, targetId, targetSlot, type, parentId };
-  }
+function readLinkValues(rawLink: unknown): SerializedLinkFields | null {
+  if (Array.isArray(rawLink)) return readSerializedLinkTuple(rawLink);
   if (!isRecord(rawLink)) return null;
   return {
     id: rawLink.id,
-    originId: rawLink.origin_id,
-    originSlot: rawLink.origin_slot,
-    targetId: rawLink.target_id,
-    targetSlot: rawLink.target_slot,
+    originId: canonicalLinkOriginId(rawLink),
+    originSlot: comfyLinkOriginSlot(rawLink),
+    targetId: canonicalLinkTargetId(rawLink),
+    targetSlot: comfyLinkTargetSlot(rawLink),
     type: rawLink.type,
     parentId: rawLink.parentId,
   };

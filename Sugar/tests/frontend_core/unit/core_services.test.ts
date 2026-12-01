@@ -13,6 +13,13 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import {
+  availableComfyApplicationGraph,
+  graphFromComfyApplicationRecord,
+  nullableComfyApplicationGraph,
+} from '../../../frontend/comfyui/ui/core/ComfyApplicationGraph.js';
+import { checkedComfyApplicationCanvasOr } from '../../../frontend/comfyui/ui/core/ComfyApplicationCanvas.js';
+import { comfyDrawingElement } from '../../../frontend/comfyui/ui/graph/ComfyDrawingSurface.js';
 import { describe, expect, test, beforeEach, jest } from '@jest/globals';
 import { ComfyAdapter } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
 import type { HostToast, HostWindow } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
@@ -84,6 +91,35 @@ describe('core services', () => {
       confirmLabel: 'OK',
     });
     expect(browserAlert).not.toHaveBeenCalled();
+  });
+
+  test('the primary canvas skips the root graph getter until the application canvas is absent', () => {
+    const primary = { id: 'primary' };
+    const fallback = { id: 'graph-canvas' };
+    let current: typeof primary | undefined = primary;
+    const reads: string[] = [];
+    const app = {
+      get canvas() {
+        reads.push('canvas');
+        return current;
+      },
+      get graph() {
+        reads.push('graph');
+        return {
+          get canvas() {
+            reads.push('graph canvas');
+            return fallback;
+          },
+        };
+      },
+    } as ComfyApplication;
+    const adapter = new ComfyAdapter({ app });
+    expect(adapter.getCanvas()).toBe(primary);
+    expect(reads).toEqual(['canvas']);
+    current = undefined;
+    reads.length = 0;
+    expect(adapter.getCanvas()).toBe(fallback);
+    expect(reads).toEqual(['canvas', 'graph', 'graph canvas']);
   });
 
   test('ComfyAdapter resolves app and api after construction', () => {
@@ -193,4 +229,92 @@ describe('core services', () => {
     expect(requests[1].url).toBe('/sugarcubes/load_revision');
     expect(requests[1]!.options?.method).toBe('POST');
   });
+});
+
+test('the drawing element follows native replacement and detachment on each read', () => {
+  const first = document.createElement('canvas');
+  const next = document.createElement('canvas');
+  let current: HTMLCanvasElement | undefined = first;
+  let reads = 0;
+  const host = {
+    get canvas() {
+      reads++;
+      return current;
+    },
+  };
+  expect(comfyDrawingElement(host)).toBe(first);
+  current = next;
+  expect(comfyDrawingElement(host)).toBe(next);
+  current = undefined;
+  expect(comfyDrawingElement(host)).toBeUndefined();
+  expect(comfyDrawingElement(null)).toBeUndefined();
+  expect(reads).toBe(3);
+});
+
+test('raw integration graph access checks the application before reading its current graph', () => {
+  let reads = 0;
+  const original = {
+    get graph(): never {
+      throw new Error('stale graph');
+    },
+  };
+  for (const graph of [0, false, undefined, null, {}]) {
+    reads = 0;
+    expect(graphFromComfyApplicationRecord(() => (++reads === 1 ? original : { graph }))).toBe(
+      graph,
+    );
+    expect(reads).toBe(2);
+  }
+  reads = 0;
+  expect(graphFromComfyApplicationRecord(() => (++reads === 1 ? null : original))).toBeNull();
+  expect(reads).toBe(1);
+  reads = 0;
+  expect(() => graphFromComfyApplicationRecord(() => (++reads === 1 ? original : null))).toThrow(
+    TypeError,
+  );
+});
+
+test('workflow graph defaults retain their original missing and falsy forms', () => {
+  const root = {};
+  for (const graph of [undefined, null, false, 0, '', root]) {
+    let reads = 0;
+    const app = {
+      get graph() {
+        reads++;
+        return graph;
+      },
+      get canvas(): never {
+        throw new Error('displayed graph accessed');
+      },
+    };
+    expect(availableComfyApplicationGraph(app)).toBe(graph || null);
+    expect(nullableComfyApplicationGraph(app)).toBe(graph ?? null);
+    expect(reads).toBe(2);
+  }
+});
+
+test('record canvas consumers re-read only a validated canvas and preserve its replacement', () => {
+  let reads = 0;
+  const replacement = { id: 'replaced' };
+  const app = {
+    get canvas() {
+      return ++reads === 1 ? {} : replacement;
+    },
+  };
+  expect(
+    checkedComfyApplicationCanvasOr(app, () => {
+      throw new Error('unexpected fallback');
+    }),
+  ).toBe(replacement);
+  expect(reads).toBe(2);
+  let fallbackCalls = 0;
+  const missing = {
+    get canvas() {
+      reads++;
+      return false;
+    },
+  };
+  expect(checkedComfyApplicationCanvasOr(missing, () => ++fallbackCalls)).toBe(1);
+  expect(reads).toBe(3);
+  expect(fallbackCalls).toBe(1);
 });

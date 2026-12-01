@@ -13,19 +13,41 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import {
+  comfyNodeId,
+  comfyNodeIdText,
+  hasComfyNodeIdProperty,
+  liveNodeIdText,
+  optionalComfyNodeId,
+  setComfyNodeId,
+} from '../../../frontend/comfyui/ui/graph/ComfyNodeIdentity.js';
+import { buildSurfaceNodesBySymbol } from '../../../frontend/comfyui/ui/graph/SurfaceNodeResolver.js';
 import { describe, expect, test } from '@jest/globals';
 import {
-  buildLinkIndex,
-  collectGraphLinks,
   getGraphGroups,
   getGraphNodes,
+  graphGroupCollection,
+  hasNativeGraphNodes,
+  nativeGraphNodes,
+  preferredGraphNodes,
+  buildLinkIndex,
+  collectGraphLinks,
+  resolveGraphLink,
+  resolveBoundaryLink,
 } from '../../../frontend/comfyui/ui/graph/GraphQuery.js';
 import {
   getNodeCenter,
   isPointInBounds,
   readGroupBounds,
   readNodeBounds,
+  writeGroupBounds,
 } from '../../../frontend/comfyui/ui/graph/Bounds.js';
+import {
+  nativeSubgraphDefinitions,
+  registeredSubgraphDefinitions,
+} from '../../../frontend/comfyui/ui/graph/ComfySubgraphDefinitions.js';
+import { ComfyGraphGeometry } from '../../../frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.js';
+import { snapshotGroup } from '../../../frontend/comfyui/ui/graph/DirtySnapshotter.js';
 import { readWidgetValue, writeWidgetValue } from '../../../frontend/comfyui/ui/graph/Markers.js';
 import { coerceVec2, readVector2 } from '../../../frontend/comfyui/ui/graph/VectorUtils.js';
 import {
@@ -36,11 +58,181 @@ import {
 import { resolveInstanceDisplayName } from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
 
 describe('graph helpers', () => {
+  test('live subgraphs retain their own array identity and can require the native collection', () => {
+    const native = [{ id: 7 }];
+    const graph = { _nodes: native, nodes: [{ id: 8 }] };
+    expect(nativeGraphNodes(graph)).toBe(native);
+    expect(hasNativeGraphNodes(graph)).toBe(true);
+    expect(preferredGraphNodes(graph)).toBe(native);
+    expect(getGraphNodes(graph)).toBe(native);
+    const publicOnly = { nodes: graph.nodes };
+    expect(hasNativeGraphNodes({ ...publicOnly, _nodes: undefined })).toBe(false);
+    expect(preferredGraphNodes(publicOnly)).toBe(graph.nodes);
+    const empty = { ...graph, _nodes: [] };
+    expect(preferredGraphNodes(empty)).toBe(empty._nodes);
+    expect(getGraphNodes(empty)).toBe(empty._nodes);
+    const malformed = { ...graph, _nodes: false };
+    expect(preferredGraphNodes<unknown>(malformed)).toBe(false);
+    expect(getGraphNodes(malformed)).toBe(graph.nodes);
+    expect(nativeGraphNodes(null)).toBeUndefined();
+  });
+  test('widget restoration prefers the public registry while traversal sees the backing map', () => {
+    const backing = new Map([[1, 'saved instance']]);
+    const exposed = new Map();
+    const graph = { _subgraphs: backing, subgraphs: exposed };
+    expect(nativeSubgraphDefinitions(graph)).toBe(backing);
+    expect(registeredSubgraphDefinitions(graph)).toBe(exposed);
+    expect(registeredSubgraphDefinitions({ _subgraphs: backing, subgraphs: {} })).toBeNull();
+    expect(registeredSubgraphDefinitions({ _subgraphs: backing, subgraphs: null })).toBe(backing);
+    expect(nativeSubgraphDefinitions({ subgraphs: exposed })).toBeNull();
+  });
+
+  test('group overlays retain the selected host collection and its validation policy', () => {
+    const native: unknown[] = [];
+    const publicGroups = [{ id: 10 }];
+    expect(getGraphGroups({ _groups: native, groups: publicGroups })).toBe(native);
+    expect(getGraphGroups({ _groups: false, groups: publicGroups })).toBe(publicGroups);
+    expect(graphGroupCollection({ groups: 'invalid' })).toBe('invalid');
+    expect(getGraphGroups({ groups: 'invalid' })).toEqual([]);
+  });
+
+  test('group snapshots omit coordinate reads when position is excluded and copy live values when included', () => {
+    const reads: string[] = [];
+    const group = {
+      get pos() {
+        reads.push('pos');
+        return new Float32Array([12, -4]);
+      },
+      get size() {
+        reads.push('size');
+        return [60, 38];
+      },
+    };
+    expect(snapshotGroup(group, false)).toMatchObject({ pos: null, size: null });
+    expect(reads).toEqual([]);
+    expect(snapshotGroup(group, true)).toMatchObject({ pos: [12, -4], size: [60, 38] });
+    expect(reads).toEqual(['pos', 'size']);
+  });
+
+  test('raw node identity, card keys and live layout keys retain their distinct native reads', () => {
+    let reads = 0;
+    const node = {
+      get id() {
+        return reads++ === 0 ? 0 : 'mounted';
+      },
+      properties: { sugarcubes_symbol: 'surface' },
+    };
+    expect(comfyNodeId(node)).toBe(0);
+    reads = 0;
+    expect(comfyNodeIdText(node)).toBe('0');
+    expect(reads).toBe(1);
+    reads = 0;
+    expect(buildSurfaceNodesBySymbol({ nodes: [node] }, ['mounted'], null).get('surface')).toBe(
+      node,
+    );
+    expect(reads).toBe(2);
+    expect(liveNodeIdText(null)).toBe('');
+    expect(optionalComfyNodeId(undefined)).toBeUndefined();
+    expect(hasComfyNodeIdProperty({})).toBe(false);
+    expect(hasComfyNodeIdProperty(Object.create({ id: undefined }) as object)).toBe(true);
+    const assignments: Array<string | number> = [];
+    const attached = {
+      set id(value: string | number) {
+        assignments.push(value);
+      },
+    };
+    setComfyNodeId(attached, '00');
+    setComfyNodeId(attached, 0);
+    expect(assignments).toEqual(['00', 0]);
+  });
+
+  test('group resizing preserves host buffer references and updates each coordinate', () => {
+    const pos = new Float32Array([1, 2]);
+    const size = [3, 4];
+    const bounding = new Float32Array([1, 2, 3, 4]);
+    const group = { pos, size, _bounding: bounding };
+    const rect = { x: 10, y: 20, w: 30, h: 40 };
+    writeGroupBounds(group, rect);
+    expect(group.pos).toBe(pos);
+    expect(group.size).toBe(size);
+    expect(group._bounding).toBe(bounding);
+    expect(Array.from(pos)).toEqual([10, 20]);
+    expect(size).toEqual([30, 40]);
+    expect(Array.from(bounding)).toEqual([10, 20, 30, 40]);
+    const missing = { pos: [], size: [] };
+    writeGroupBounds(missing, rect);
+    expect(missing).toEqual({ pos: [10, 20], size: [30, 40] });
+  });
+
+  test('boundary and proximity queries keep their distinct public and backing link table precedence', () => {
+    const geometry = new ComfyGraphGeometry(console);
+    const backing = { id: '3', origin_id: 'private' };
+    const exposed = { id: 3, origin_id: 'public' };
+    const both = { links: [exposed], _links: [backing] };
+    expect(resolveBoundaryLink(both, 3)).toBe(backing);
+    expect(geometry.firstLiveLink(both, { link: '3' })).toBe(exposed);
+    expect(geometry.firstLiveLink({ _links: [backing] }, { link: 3 })).toBeNull();
+    expect(geometry.firstLiveLink({ links: new Map([[3, exposed]]) }, { link: '3' })).toBeNull();
+    const methodOnly = {
+      ...both,
+      getLink() {
+        expect(this).toBe(methodOnly);
+        return null;
+      },
+    };
+    expect(resolveBoundaryLink(methodOnly, 3)).toBeNull();
+    expect(geometry.firstLiveLink(methodOnly, { link: 3 })).toBeNull();
+  });
+
+  test('link lookup preserves method precedence, exact Map and array IDs, and record keys', () => {
+    const link = { id: 0, origin_id: 1 };
+    const other = { id: '0', origin_id: 2 };
+    const links = new Map([[0, link]]);
+    expect(resolveGraphLink({ getLink: () => other, links }, 0)).toBe(other);
+    expect(resolveGraphLink({ getLink: () => null, links }, 0)).toBe(link);
+    expect(resolveGraphLink({ links, _links: [other] }, '0')).toBeNull();
+    expect(resolveGraphLink({ _links: [link, other] }, '0')).toBe(other);
+    expect(resolveGraphLink({ links: { '0': link } }, 0)).toBe(link);
+    expect(resolveGraphLink({}, 0)).toBeNull();
+  });
   test('getGraphNodes returns _nodes or nodes arrays', () => {
     expect(getGraphNodes(null)).toEqual([]);
     expect(getGraphNodes({ _nodes: [1, 2] })).toEqual([1, 2]);
     expect(getGraphNodes({ nodes: [3] })).toEqual([3]);
     expect(getGraphNodes({ nodes: 'nope' })).toEqual([]);
+  });
+
+  test('indexes canonical and historical endpoints independently without reading unused aliases', () => {
+    const reads: string[] = [];
+    const link = {
+      id: 7,
+      get origin_id() {
+        reads.push('origin_id');
+        return 0;
+      },
+      get origin() {
+        throw new Error('an explicit zero has no fallback');
+      },
+      get target_id() {
+        reads.push('target_id');
+        return null;
+      },
+      get target() {
+        reads.push('target');
+        return '00';
+      },
+    };
+    const empty = { id: 8, origin_id: null, origin: 'legacy', target_id: '', target: 'other' };
+    const missing = { id: 9, origin: 'partial' };
+    const index = buildLinkIndex({ links: [link, empty, missing] });
+    expect(reads).toEqual(['origin_id', 'target_id', 'target']);
+    expect(index.outgoing.get('0')?.[0]).toBe(link);
+    expect(index.incoming.get('00')?.[0]).toBe(link);
+    expect(index.outgoing.get('legacy')?.[0]).toBe(empty);
+    expect(index.incoming.get('')?.[0]).toBe(empty);
+    expect(index.incoming.has('other')).toBe(false);
+    expect(index.outgoing.has('partial')).toBe(false);
+    expect(index.links[2]).toBe(missing);
   });
 
   test('collectGraphLinks supports arrays, maps, and objects', () => {
@@ -232,4 +424,27 @@ describe('graph helpers', () => {
       resolveInstanceDisplayName({ metadata: { instance_alias: '' }, fallback: 'Fallback' }),
     ).toBe('Fallback');
   });
+});
+
+test('surface inference skips a blank workflow type and requires one matching class and field', () => {
+  const accesses: string[] = [];
+  const node = {
+    id: 8,
+    widgets: [{ name: 'seed' }],
+    get type() {
+      accesses.push('type');
+      return ' ';
+    },
+    get class_type() {
+      accesses.push('class_type');
+      return ' KSampler ';
+    },
+  };
+  const surface = { controls: [{ symbol: 'sampler', class_type: 'KSampler', input_name: 'seed' }] };
+  expect(buildSurfaceNodesBySymbol({ nodes: [node] }, [8], surface).get('sampler')).toBe(node);
+  expect(accesses).toEqual(['type', 'type', 'class_type', 'class_type', 'class_type']);
+  const conflicting = { id: 9, type: 'KSampler', widgets: [{ name: 'seed' }] };
+  expect(
+    buildSurfaceNodesBySymbol({ nodes: [node, conflicting] }, [8, 9], surface).has('sampler'),
+  ).toBe(false);
 });

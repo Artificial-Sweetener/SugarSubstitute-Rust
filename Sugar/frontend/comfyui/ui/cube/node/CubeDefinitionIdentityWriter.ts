@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube identity and product description stored on native definitions. */
 
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
@@ -27,11 +28,11 @@ export function writeCubeDefinitionIdentity(
   kind: CubeDefinitionKind,
   metadata: UnknownRecord,
 ): void {
-  subgraph.extra = {
-    ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+  setComfyGraphExtra(subgraph, {
+    ...checkedComfyGraphExtra(subgraph, {}),
     sugarcubes_kind: kind,
     sugarcubes_cube: cloneRecord(metadata),
-  };
+  });
   subgraph.description = resolveCubeDefinitionDescription(metadata);
 }
 

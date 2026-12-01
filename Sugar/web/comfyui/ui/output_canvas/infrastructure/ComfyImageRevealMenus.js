@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Add one qualified inspection command while retaining native node image-menu ownership. */
+import { nativeNodePreviewImages } from '../../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../../types/common.js';
 /** Borrow and restore only cached native source nodes' public menu callback. */
 export class ComfyImageRevealMenus {
@@ -66,7 +67,7 @@ export class ComfyImageRevealMenus {
     /** Respect Nodes 1's selected or hovered image without inventing a batch index for transient media. */
     #selected(path, node) {
         const index = typeof node.imageIndex === 'number' ? node.imageIndex : node.overIndex;
-        const images = Array.isArray(node.imgs) ? node.imgs : [];
+        const images = nativeNodePreviewImages(node);
         const image = typeof index === 'number' ? images[index] : images.length === 1 ? images[0] : null;
         return isRecord(image) && typeof image.src === 'string'
             ? this.target(path, image.src, typeof index === 'number' ? index : images.length === 1 ? 0 : null)

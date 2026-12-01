@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Resolve a native thumbnail's file URL against the authoritative workflow result catalog. */
+import { isComfyFileViewPath } from '../../core/ComfyFileView.js';
 import { canvasRevealTarget } from '../domain/CanvasReveal.js';
 /** Match files within one source; ignore thumbnail encoding and cache-busting parameters. */
 export function resolveComfyImageReveal(catalog, path, value, origin, batchIndex) {
@@ -10,7 +27,7 @@ export function resolveComfyImageReveal(catalog, path, value, origin, batchIndex
     catch {
         return null;
     }
-    if (url.origin !== origin || !['/view', '/api/view'].includes(url.pathname))
+    if (url.origin !== origin || !isComfyFileViewPath(url.pathname, 'both'))
         return null;
     const source = catalog.sources.find((source) => source.executionPath === path);
     const entry = source

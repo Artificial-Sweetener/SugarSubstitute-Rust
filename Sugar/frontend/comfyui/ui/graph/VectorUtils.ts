@@ -17,7 +17,14 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/VectorUtils.js`.
  */
 
+import type { NumericVector } from '../types/graph.js';
 import type { Vec2 } from '../types/common.js';
+
+/** Coerce an individual layout coordinate, using the origin for non-finite values. */
+export function coordinateOrZero(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
 
 /**
  * Read vector2.
@@ -49,4 +56,10 @@ export function coerceVec2(value: unknown): Vec2 | null {
 /** Recognize every vector representation declared by the Comfy host boundary. */
 function isNumericVector(value: unknown): value is number[] | Float32Array | Float64Array {
   return Array.isArray(value) || value instanceof Float32Array || value instanceof Float64Array;
+}
+
+/** Write both coordinates into the same borrowed native vector. */
+export function writeComfyVector(target: NumericVector, value: readonly [number, number]): void {
+  target[0] = value[0];
+  target[1] = value[1];
 }

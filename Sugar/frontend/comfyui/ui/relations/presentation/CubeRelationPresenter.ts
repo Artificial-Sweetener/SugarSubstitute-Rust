@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present node master selectors and field-link choices on eligible native Cube cards. */
+import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
 import type { WorkflowRelations } from '../application/WorkflowRelations.js';
 import {
   canLinkField,
@@ -198,9 +199,7 @@ export class CubeRelationPresenter {
     const control = row
       ? (row.querySelector<HTMLElement>('[data-sc-model-native]') ??
         row.querySelector<HTMLElement>('[data-sc-style-combo-frame]:not(.sc-model-field)') ??
-        row
-          .querySelector<HTMLElement>('[data-testid="widget-select-default-trigger"]')
-          ?.closest<HTMLElement>('[data-capture-wheel]') ??
+        comfySelectFrame(findComfySelectTrigger(row)) ??
         row.lastElementChild)
       : null;
     if (control instanceof HTMLElement) {

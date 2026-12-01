@@ -67,8 +67,14 @@ def test_output_policy_writes_to_output_or_temp_and_retains_preview(
     output.mkdir()
     temporary.mkdir()
     paths = ModuleType("folder_paths")
-    setattr(paths, "get_output_directory", lambda: str(output))
-    setattr(paths, "get_temp_directory", lambda: str(temporary))
+
+    def choose_directory() -> str:
+        """The current image batch keeps its allocator if the host registry is replaced."""
+        monkeypatch.setitem(sys.modules, "folder_paths", ModuleType("folder_paths"))
+        return str(output if saved else temporary)
+
+    selected_getter = "get_output_directory" if saved else "get_temp_directory"
+    setattr(paths, selected_getter, choose_directory)
 
     def save_path(
         prefix: str, root: str, width: int, height: int

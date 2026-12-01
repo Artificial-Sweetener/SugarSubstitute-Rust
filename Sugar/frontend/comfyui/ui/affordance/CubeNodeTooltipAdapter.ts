@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
+import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyTestIdSelector } from '../core/ComfyTestId.js';
+import {
+  COMFY_NODE_HEADER,
+  COMFY_NODE_TITLE,
+  comfyNodeHeaderTestId,
+} from '../core/ComfyNodeCardLandmarks.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -41,7 +49,7 @@ export class CubeNodeTooltipAdapter {
   install(): void {
     this.#observer = new HostSurfaceObserver(
       this.#document.body,
-      '[data-testid^="node-header-"],.p-tooltip',
+      `${COMFY_NODE_HEADER},${comfyTooltipSelector.root}`,
       () => this.#schedule(),
       { content: true },
     );
@@ -72,21 +80,18 @@ export class CubeNodeTooltipAdapter {
   /** Follow the header-to-tooltip accessibility relationship without reading translated text. */
   #adaptNode(node: CubeNode): void {
     const header = this.#document.querySelector<HTMLElement>(
-      `[data-testid="node-header-${cssEscape(String(node.id))}"]`,
+      comfyTestIdSelector(comfyNodeHeaderTestId(String(comfyNodeId(node)))),
     );
-    const title = header?.querySelector<HTMLElement>('[data-testid="node-title"]');
+    const title = header?.querySelector<HTMLElement>(COMFY_NODE_TITLE);
     const tooltipId = title?.getAttribute('aria-describedby');
     const text = tooltipId
-      ? this.#document.getElementById(tooltipId)?.querySelector<HTMLElement>('.p-tooltip-text')
+      ? this.#document
+          .getElementById(tooltipId)
+          ?.querySelector<HTMLElement>(comfyTooltipSelector.text)
       : null;
     if (!text) return;
     if (!this.#originalText.has(text)) this.#originalText.set(text, text.textContent ?? '');
     const description = resolveCubeDefinitionDescription(requireCubeIdentity(node));
     if (text.textContent !== description) text.textContent = description;
   }
-}
-
-/** Escape generated graph ids without relying on browser-specific CSS globals. */
-function cssEscape(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 }

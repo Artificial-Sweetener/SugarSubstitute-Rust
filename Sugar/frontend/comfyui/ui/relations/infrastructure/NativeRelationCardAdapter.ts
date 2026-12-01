@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native field rows without using mounted DOM as the candidate inventory. */
+import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import {
+  COMFY_NODE_HEADER_CLASS,
+  comfyCardNodeId,
+  COMFY_IDENTIFIED_NODE_CARD,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import type { ComfyNode } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
 import { nativeNodeFieldRows } from '../../surface/NativeNodeFieldRows.js';
@@ -42,8 +50,8 @@ export function nativeRelationCards(
       ? cells
       : [
           ...cells,
-          ...[...document.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')].filter(
-            (root) => root.dataset.nodeId === String(node.id),
+          ...[...document.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)].filter(
+            (root) => comfyCardNodeId(root) === String(comfyNodeId(node)),
           ),
         ];
   const projection: unknown = Reflect.get(node, CUBE_FACE_PROJECTION_SYMBOL);
@@ -75,9 +83,11 @@ export function nativeRelationCards(
     ];
   }
   return roots.map((root) => {
-    const card = root.matches('.lg-node') ? root : root.querySelector<HTMLElement>('.lg-node');
+    const card = root.matches(COMFY_NODE_CARD)
+      ? root
+      : root.querySelector<HTMLElement>(COMFY_NODE_CARD);
     const canvas = root.querySelector<HTMLCanvasElement>('canvas[data-cube-face-native="nodes-1"]');
-    const header = card?.querySelector<HTMLElement>('.lg-node-header') ?? null;
+    const header = card?.querySelector<HTMLElement>(COMFY_NODE_HEADER_CLASS) ?? null;
     const rows = nativeNodeFieldRows(root);
     const aspect = canvas?.style.aspectRatio.split('/').map((value) => Number.parseFloat(value));
     const width = aspect?.[0] ?? (canvas ? root.clientWidth : 0);
@@ -112,7 +122,7 @@ function canvasFields(
   for (const widget of cubeFacePresentedWidgets(node)) {
     const y = typeof widget.y === 'number' ? widget.y : widget.last_y;
     if (typeof y !== 'number' || !Number.isFinite(y)) continue;
-    fields.set(widget.name, {
+    fields.set(comfyWidgetName(widget), {
       top: top(y),
       left: 12 * scale,
       width: Math.max(1, width - 24) * scale,

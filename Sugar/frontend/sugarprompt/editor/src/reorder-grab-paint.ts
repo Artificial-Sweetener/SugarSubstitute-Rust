@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture complete native line paint, or one complete unwrapped held subtree when its surrounding line exceeds admission, before hiding the original. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { withReorderPaintMaterialization } from './reorder-paint-materialization.js';
 import { nativeReorderFootprint } from './reorder-native-footprint.js';
@@ -47,7 +48,7 @@ export function captureReorderGrabPaint(
   );
   if (heldRoots.length > 1024) return null;
   for (const root of heldRoots) {
-    const line = root.closest<HTMLElement>('.cm-line');
+    const line = root.closest<HTMLElement>(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     if (!lines.includes(line)) lines.push(line);
     if (lines.length > 16) return null;
@@ -90,7 +91,7 @@ export function captureReorderGrabPaint(
     readonly outlineY: number;
   }[] = [];
   for (const heldNode of heldRoots) {
-    const line = heldNode.closest<HTMLElement>('.cm-line');
+    const line = heldNode.closest<HTMLElement>(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     let measured = metrics.get(line);
     if (!measured) {

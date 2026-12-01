@@ -6,7 +6,7 @@ import {
 } from "./chunk-H66FF5P6.js";
 import {
   installSugarPromptStyles
-} from "./chunk-GYGQ3KMP.js";
+} from "./chunk-RNM74J2I.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
@@ -148,6 +148,13 @@ import {
 import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
+
+// frontend/comfyui/ui/core/ComfyWheelCapture.ts
+var COMFY_WHEEL_ATTRIBUTE = "data-capture-wheel";
+var COMFY_WHEEL_SELECTOR = "[" + COMFY_WHEEL_ATTRIBUTE + "]";
+function captureComfyWheel(element) {
+  element.dataset.captureWheel = "true";
+}
 
 // node_modules/@marijn/find-cluster-break/src/index.js
 var rangeFrom = [];
@@ -26321,6 +26328,15 @@ function publishPointerHover(state, target) {
   state.facet(regionHoverObserver)?.(target?.ordinal ?? null);
 }
 
+// frontend/sugarprompt/editor/src/code-mirror-row-dom.ts
+var codeMirrorLineSelector = ".cm-line";
+var widgetBufferClass = "cm-widgetBuffer";
+var codeMirrorWidgetBufferSelector = `.${widgetBufferClass}`;
+function isEmptyCodeMirrorWidgetBuffer(element) {
+  const image = element;
+  return element.localName === "img" && element.className === widgetBufferClass && element.getAttribute("src") === null && element.getAttribute("srcset") === null && image.complete && image.naturalWidth === 0 && image.naturalHeight === 0 && image.width === 0;
+}
+
 // frontend/sugarprompt/editor/src/native-snapshot-policy.ts
 var snapshotPresentation = Annotation.define();
 function snapshotPublicationMode(transactions) {
@@ -26410,7 +26426,7 @@ function readCanonicalRowEdges(view, current6, plane = null) {
       throw new Error("canonical-row-edge-geometry");
     let left = null;
     if (edges2.paint.region && plane !== "scene") {
-      const line = root.closest(".cm-line");
+      const line = root.closest(codeMirrorLineSelector);
       if (!current6() || mounted2.get(root) !== edges2) return null;
       if (!line) throw new Error("canonical-row-native-line-unavailable");
       left = axes.get(line) ?? null;
@@ -28148,7 +28164,7 @@ function reorderPhysicalTargetNodes(targets2) {
   const nodes = [];
   for (const target of targets2) {
     if (!target.node.isConnected) return null;
-    const parentLine = target.node.closest(".cm-line");
+    const parentLine = target.node.closest(codeMirrorLineSelector);
     if (!parentLine?.isConnected) return null;
     nodes.push(target.node, parentLine);
     if (target.kind === "chip") continue;
@@ -28190,7 +28206,7 @@ function readReorderPhysicalFragments(targets2, rects) {
   let measurements = 0, associations = 0;
   for (const target of targets2) {
     if (!target.node.isConnected) return null;
-    const parentLine = target.node.closest(".cm-line");
+    const parentLine = target.node.closest(codeMirrorLineSelector);
     if (!parentLine?.isConnected) return null;
     const physical = byTarget.get(identity(target)) ?? [];
     if (!physical.length) return null;
@@ -28520,7 +28536,7 @@ var ReorderMountedLayout = class {
     const available = () => checkpoint(owned);
     const readTarget = (target) => {
       if (!available()) return false;
-      const line = target.node.closest(".cm-line");
+      const line = target.node.closest(codeMirrorLineSelector);
       if (!available() || !line || !target.node.isConnected || !available()) return false;
       let width = lines.get(line);
       if (width === void 0) {
@@ -28673,7 +28689,7 @@ var ReorderMountedLayout = class {
     const observed = [], identities = [];
     for (const target of targets2) {
       if (this.disposed) return null;
-      const line = target.node.closest(".cm-line");
+      const line = target.node.closest(codeMirrorLineSelector);
       if (!line || !target.node.isConnected || this.disposed) return null;
       let containing = lines.get(line);
       if (!containing) {
@@ -29256,7 +29272,7 @@ var reorderPreviewExtension = [
   }),
   EditorView.theme({
     '&[data-reorder-preview="true"] .cm-cursorLayer': { visibility: "hidden" },
-    '&[data-reorder-preview="true"] .cm-content .cm-line ::selection, &[data-reorder-preview="true"] .cm-content .cm-line::selection': { backgroundColor: "transparent !important", color: "inherit" },
+    [`&[data-reorder-preview="true"] .cm-content ${codeMirrorLineSelector} ::selection, &[data-reorder-preview="true"] .cm-content ${codeMirrorLineSelector}::selection`]: { backgroundColor: "transparent !important", color: "inherit" },
     ".sp-reorder-preview": { whiteSpace: "inherit", userSelect: "none" },
     ".sp-reorder-chip": {
       display: "inline",
@@ -31273,7 +31289,7 @@ var caretAppearance = EditorView.theme({
 var nativeHighlight = Prec.highest(
   EditorView.theme({
     "& .cm-selectionLayer": { display: "none" },
-    "& .cm-content .cm-line ::selection, & .cm-content .cm-line::selection": {
+    [`& .cm-content ${codeMirrorLineSelector} ::selection, & .cm-content ${codeMirrorLineSelector}::selection`]: {
       backgroundColor: "var(--sugarprompt-selection-background, Highlight) !important"
     }
   })
@@ -35939,12 +35955,12 @@ var editorTheme = EditorView.theme({
     lineHeight: "19px",
     color: "inherit"
   },
-  ".cm-line": { padding: "0" },
+  [codeMirrorLineSelector]: { padding: "0" },
   // CodeMirror's zero-width widget buffer is a bare `img` that places the caret beside a widget and
   // gives empty lines their measurable box. Host pages and user stylesheets restyle bare images
   // (`height: auto`, `display: none`, `max-height: 0`), which collapses that box and makes vertical
   // motion skip every empty line, so the metrics CodeMirror depends on are pinned against them.
-  ".cm-widgetBuffer": {
+  [codeMirrorWidgetBufferSelector]: {
     display: "inline !important",
     position: "static !important",
     float: "none !important",
@@ -37300,7 +37316,7 @@ var regionHost = ViewPlugin.fromClass(RegionHost);
 
 // frontend/sugarprompt/editor/src/reorder-motion-paint-admission.ts
 function admitsReorderMotionPaintContext(view, attachment) {
-  const window2 = view.dom.ownerDocument.defaultView, lines = view.contentDOM.querySelectorAll(".cm-line");
+  const window2 = view.dom.ownerDocument.defaultView, lines = view.contentDOM.querySelectorAll(codeMirrorLineSelector);
   if (!window2 || !lines.length || lines.length > 16) return false;
   for (const ancestor of [view.scrollDOM, attachment]) {
     const shared2 = window2.getComputedStyle(ancestor);
@@ -38697,7 +38713,7 @@ function contextCurrent(view, nodes) {
 }
 function readReorderBaseContext(view, preview) {
   const sourceState = view.state;
-  const range = prepareReorderStoragePaint(preview).replacement, first = view.state.doc.lineAt(range.from), last2 = view.state.doc.lineAt(range.to), position = view.domAtPos(first.from), element = position.node.nodeType === 1 ? position.node : position.node.parentNode, line = element?.closest(".cm-line"), window2 = view.dom.ownerDocument.defaultView;
+  const range = prepareReorderStoragePaint(preview).replacement, first = view.state.doc.lineAt(range.from), last2 = view.state.doc.lineAt(range.to), position = view.domAtPos(first.from), element = position.node.nodeType === 1 ? position.node : position.node.parentNode, line = element?.closest(codeMirrorLineSelector), window2 = view.dom.ownerDocument.defaultView;
   if (!line || !window2) return null;
   const nativeAxes = new NativeReorderAxes(window2, () => view.state === sourceState);
   const style = window2.getComputedStyle(line);
@@ -38731,7 +38747,7 @@ function readReorderBaseContext(view, preview) {
   if (preview.presentation !== "collision" && publication2?.native && publication2.pointer?.mode === "stage") {
     if (last2.number - first.number >= 16) return null;
     for (let number2 = first.number + 1; number2 <= last2.number; number2++) {
-      const nativePosition = view.domAtPos(view.state.doc.line(number2).from), nativeElement = nativePosition.node.nodeType === 1 ? nativePosition.node : nativePosition.node.parentNode, nativeLine = nativeElement?.closest(".cm-line");
+      const nativePosition = view.domAtPos(view.state.doc.line(number2).from), nativeElement = nativePosition.node.nodeType === 1 ? nativePosition.node : nativePosition.node.parentNode, nativeLine = nativeElement?.closest(codeMirrorLineSelector);
       if (!nativeLine || nativeLines.includes(nativeLine)) return null;
       const nativeBox = nativeLine.getBoundingClientRect();
       if (![nativeBox.left, nativeBox.width, nativeBox.top, nativeBox.bottom].every(
@@ -38956,7 +38972,9 @@ var NativeReorderProjection = class {
       if (publication2.mask?.coverage === "value") return null;
       const generation = ++this.generation;
       const admissionCurrent = () => !this.disposed && owners2.get(this.view) === this && this.generation === generation && this.view.state.field(reorderPreview, false) === publication2;
-      const lines = Array.from(this.view.contentDOM.querySelectorAll(".cm-line"));
+      const lines = Array.from(
+        this.view.contentDOM.querySelectorAll(codeMirrorLineSelector)
+      );
       if (!admissionCurrent() || !lines.length || lines.length > 16) return null;
       const nodes = admitReorderLineLayout(lines);
       if (!admissionCurrent() || !nodes) return null;
@@ -39115,316 +39133,6 @@ function currentReorderProjectionTargets(view) {
   return currentNativeReorderProjectionTargets(view);
 }
 
-// frontend/sugarprompt/editor/src/reorder-atomic-paint-island.ts
-function atomicReorderPaintIsland(root, read) {
-  const descriptor = read(root);
-  if (!descriptor || descriptor.kind !== "element" || descriptor.display !== "inline" || descriptor.position !== "static" && !(descriptor.position === "relative" && descriptor.inset === "0px") || descriptor.transform !== "none")
-    return null;
-  const pending = [root];
-  let island = null;
-  while (pending.length) {
-    const node = requireValue(pending.pop(), "reorder-atomic-paint-island"), part = read(node);
-    if (!part) return null;
-    if (part.kind === "text") {
-      if (part.text.length) return null;
-      continue;
-    }
-    if (["inline-block", "inline-flex", "inline-grid"].includes(part.display)) {
-      if (island !== null) return null;
-      island = node;
-      continue;
-    }
-    if (part.generatedOutside !== false || part.hasMedia || part.vector || part.tag === "br")
-      return null;
-    if (!part.buffer && part.tag !== "wbr" && part.display !== "inline") return null;
-    pending.push(...part.children);
-  }
-  return island;
-}
-
-// frontend/sugarprompt/editor/src/reorder-paint-preparation.ts
-function preparedAtomicPaintRole(part) {
-  if (!part || part.kind === "text") return part;
-  return {
-    kind: "element",
-    display: part.display,
-    position: part.position,
-    inset: part.inset,
-    transform: part.transform,
-    buffer: part.buffer,
-    generatedOutside: part.generatedOutside,
-    hasMedia: part.media !== null,
-    vector: part.vector,
-    tag: part.tag,
-    children: part.children
-  };
-}
-function nativeReorderWidgetBuffer(element) {
-  const image = element;
-  return element.localName === "img" && element.className === "cm-widgetBuffer" && element.getAttribute("src") === null && element.getAttribute("srcset") === null && image.complete && image.naturalWidth === 0 && image.naturalHeight === 0 && image.width === 0;
-}
-function vectorCoordinates(value, count) {
-  if (value === null || value.length > 128) return null;
-  const parts = value.trim().split(/[\s,]+/u);
-  if (parts.length !== count || parts.some((part) => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(part)))
-    return null;
-  const coordinates = parts.map(Number);
-  return coordinates.every(Number.isFinite) ? coordinates : null;
-}
-function nativePaintWidth(element, style, axes, replaced, vector, current6) {
-  const width = readReorderPaintProperty(style, "width");
-  if (!current6()) return null;
-  const display = readReorderPaintProperty(style, "display");
-  if (!current6()) return null;
-  if (vector || !width.endsWith("px") || display === "none" || display === "contents" || display === "inline" && !replaced)
-    return width;
-  const scale = axes.read(element, style);
-  if (!scale) return null;
-  const rect = element.getBoundingClientRect();
-  if (!axes.currentNode(element)) return null;
-  const borderWidth = rect.width;
-  if (!axes.currentNode(element) || !Number.isFinite(borderWidth) || borderWidth < 0) return null;
-  return prepareReorderPaintWidth(
-    style,
-    borderWidth / scale.x,
-    () => current6() && axes.currentNode(element)
-  );
-}
-function prepareNativeReorderPaint(view, roots, admitted, purpose) {
-  const state = view.state;
-  const sourceStamps = [];
-  const captured2 = /* @__PURE__ */ new Map();
-  const resolved = /* @__PURE__ */ new Map();
-  const readStyle = (node) => {
-    const previous = resolved.get(node);
-    if (previous) return previous;
-    const style = requireValue(
-      view.dom.ownerDocument.defaultView,
-      "reorder-paint-preparation"
-    ).getComputedStyle(node);
-    resolved.set(node, style);
-    return style;
-  };
-  const axes = new NativeReorderAxes(
-    requireValue(view.dom.ownerDocument.defaultView, "reorder-paint-preparation"),
-    () => view.state === state,
-    readStyle
-  );
-  const capture = (element) => {
-    const previous = captured2.get(element);
-    if (previous) return previous;
-    const parent = element.parentElement, root = element.getRootNode(), classes = element.getAttribute("class") ?? "", inline = element.getAttribute("style");
-    const current6 = () => view.state === state && element.isConnected && element.parentElement === parent && element.getRootNode() === root && (element.getAttribute("class") ?? "") === classes && element.getAttribute("style") === inline && view.state === state;
-    captured2.set(element, current6);
-    sourceStamps.push(current6);
-    return current6;
-  };
-  const allowed2 = new Set(admitted), prepared4 = /* @__PURE__ */ new Map(), pending = roots.map((node) => ({ node, inside: false }));
-  if (purpose === "atomic-peers") {
-    const roles = /* @__PURE__ */ new Map();
-    let unavailable3 = false;
-    const readRole = (node) => {
-      if (unavailable3 || view.state !== state || !allowed2.has(node)) {
-        unavailable3 = true;
-        return void 0;
-      }
-      const previous = roles.get(node);
-      if (previous) return previous;
-      if (node.nodeType !== 1) {
-        const text = node.nodeType === 3 ? node.textContent ?? "" : "";
-        if (view.state !== state || text.length > 16384) {
-          unavailable3 = true;
-          return void 0;
-        }
-        const role2 = Object.freeze({ kind: "text", text });
-        roles.set(node, role2);
-        return role2;
-      }
-      const element = node, current6 = capture(element);
-      if (!current6()) {
-        unavailable3 = true;
-        return void 0;
-      }
-      const buffer = nativeReorderWidgetBuffer(element);
-      if (!current6()) {
-        unavailable3 = true;
-        return void 0;
-      }
-      const tag = element.localName, vector = element.namespaceURI === "http://www.w3.org/2000/svg";
-      if (!current6()) {
-        unavailable3 = true;
-        return void 0;
-      }
-      const hasMedia = !buffer && (tag === "canvas" || tag === "img");
-      const style = readStyle(element);
-      if (!current6()) {
-        unavailable3 = true;
-        return void 0;
-      }
-      const values = [];
-      for (const name2 of ["display", "position", "inset", "transform"]) {
-        values.push(readReorderPaintProperty(style, name2));
-        if (!current6()) {
-          unavailable3 = true;
-          return void 0;
-        }
-      }
-      const island = ["inline-block", "inline-flex", "inline-grid"].includes(
-        requireValue(values[0], "reorder-paint-preparation")
-      );
-      let generatedOutside = island ? null : false;
-      for (const pseudo of island ? [] : ["::before", "::after"]) {
-        const content2 = requireValue(
-          view.dom.ownerDocument.defaultView,
-          "reorder-paint-preparation"
-        ).getComputedStyle(element, pseudo).content;
-        if (!current6()) {
-          unavailable3 = true;
-          return void 0;
-        }
-        if (content2 !== "none" && content2 !== "normal") {
-          generatedOutside = true;
-          break;
-        }
-      }
-      const children = [];
-      if (!buffer && !hasMedia && !island) {
-        const native = element.childNodes, count = native.length;
-        if (!current6() || !Number.isSafeInteger(count) || count < 0 || count > allowed2.size) {
-          unavailable3 = true;
-          return void 0;
-        }
-        for (let index = 0; index < count; index++) {
-          const child = native[index];
-          if (!current6() || !child || !allowed2.has(child)) {
-            unavailable3 = true;
-            return void 0;
-          }
-          children.push(child);
-        }
-      }
-      const role = Object.freeze({
-        kind: "element",
-        display: requireValue(values[0], "reorder-paint-preparation"),
-        position: requireValue(values[1], "reorder-paint-preparation"),
-        inset: requireValue(values[2], "reorder-paint-preparation"),
-        transform: requireValue(values[3], "reorder-paint-preparation"),
-        buffer,
-        generatedOutside,
-        hasMedia,
-        vector,
-        tag: hasMedia || buffer ? "canvas" : vector || tag === "wbr" || tag === "br" ? tag : "span",
-        children: Object.freeze(children)
-      });
-      roles.set(node, role);
-      return role;
-    };
-    pending.length = 0;
-    for (const node of roots) {
-      if (atomicReorderPaintIsland(node, readRole)) pending.push({ node, inside: false });
-      if (unavailable3) return null;
-    }
-    if (!sourceStamps.every((current6) => current6())) return null;
-  }
-  while (pending.length) {
-    const { node: original, inside } = requireValue(pending.pop(), "reorder-paint-preparation");
-    if (!allowed2.has(original)) return null;
-    if (prepared4.has(original)) continue;
-    if (original.nodeType !== 1) {
-      prepared4.set(
-        original,
-        Object.freeze({
-          kind: "text",
-          text: original.nodeType === 3 ? original.textContent ?? "" : ""
-        })
-      );
-      continue;
-    }
-    const element = original, buffer = nativeReorderWidgetBuffer(element), media = !buffer && (element.localName === "canvas" || element.localName === "img"), vector = element.namespaceURI === "http://www.w3.org/2000/svg";
-    if (vector && element.localName !== "svg" && element.localName !== "polygon") return null;
-    const sourceCurrent = capture(element);
-    if (!sourceCurrent()) return null;
-    const attributes = [];
-    if (vector) {
-      const names2 = element.localName === "svg" ? ["viewBox", "width", "height"] : ["points", "fill"];
-      for (const name2 of names2) {
-        const value = element.getAttribute(name2);
-        if (value === null || value.length > 128) return null;
-        const coordinates = name2 === "viewBox" ? vectorCoordinates(value, 4) : name2 === "points" ? vectorCoordinates(value, 6) : null;
-        const valid2 = name2 === "fill" ? value === "currentColor" : name2 === "width" || name2 === "height" ? /^(?:\d+(?:\.\d*)?|\.\d+)%?$/u.test(value) && Number.isFinite(Number.parseFloat(value)) : !!coordinates && (name2 !== "viewBox" || requireValue(coordinates[2], "reorder-paint-preparation") > 0 && requireValue(coordinates[3], "reorder-paint-preparation") > 0);
-        if (!valid2) return null;
-        attributes.push(Object.freeze([name2, value]));
-      }
-    }
-    for (const [name2, allowedValues] of [
-      ["data-media", ["ready", "pending", "unavailable"]],
-      [
-        "data-resolution",
-        ["found", "missing", "ambiguous", "pending", "pending-authority", "unavailable"]
-      ],
-      ["data-region-named", ["true", "false"]]
-    ]) {
-      const value = element.getAttribute(name2);
-      if (value !== null && allowedValues.includes(value))
-        attributes.push(Object.freeze([name2, value]));
-    }
-    const presentation2 = element.getAttribute("data-reorder-native-value") !== null ? readReorderChipPresentation(element) : null;
-    const className = (typeof element.className === "string" ? element.className : element.getAttribute("class") ?? "") + (presentation2?.active ? " sp-reorder-chip-active" : "") + (presentation2?.held ? " sp-reorder-held" : "");
-    const originalStyle = readStyle(element);
-    if (!sourceCurrent()) return null;
-    const width = nativePaintWidth(
-      element,
-      originalStyle,
-      axes,
-      media || buffer,
-      vector,
-      sourceCurrent
-    );
-    if (width === null || !sourceCurrent()) return null;
-    const style = prepareReorderPaintStyle(originalStyle, void 0, void 0, width);
-    if (!sourceCurrent()) return null;
-    const island = inside || ["inline-block", "inline-flex", "inline-grid"].includes(style.display);
-    const generatedOutside = purpose === "copy" || island ? null : ["::before", "::after"].some((pseudo) => {
-      const content2 = requireValue(
-        view.dom.ownerDocument.defaultView,
-        "reorder-paint-preparation"
-      ).getComputedStyle(element, pseudo).content;
-      return content2 !== "none" && content2 !== "normal";
-    });
-    const children = Object.freeze(media || buffer ? [] : Array.from(original.childNodes));
-    let pixels = null;
-    if (media) {
-      const source = element, width2 = element.localName === "img" ? source.naturalWidth : source.width, height = element.localName === "img" ? source.naturalHeight : source.height;
-      if (element.localName === "img" && !source.complete || !Number.isSafeInteger(width2) || !Number.isSafeInteger(height) || width2 <= 0 || height <= 0 || width2 * height > 1048576)
-        return null;
-      pixels = Object.freeze({ source, width: width2, height });
-    }
-    prepared4.set(
-      original,
-      Object.freeze({
-        kind: "element",
-        tag: media || buffer ? "canvas" : vector || element.localName === "wbr" || element.localName === "br" ? element.localName : "span",
-        vector,
-        buffer,
-        className,
-        attributes: Object.freeze(attributes),
-        readonly: element.getAttribute("contenteditable") === "false",
-        cssText: style.cssText,
-        opacity: style.opacity,
-        display: style.display,
-        transform: style.transform,
-        position: style.position,
-        inset: style.inset,
-        generatedOutside,
-        children,
-        media: pixels
-      })
-    );
-    pending.push(...children.map((node) => ({ node, inside: island })));
-  }
-  return axes.current() && sourceStamps.every((current6) => current6()) ? prepared4 : null;
-}
-
 // frontend/sugarprompt/editor/src/reorder-native-paint.ts
 var PaintUnavailable = class extends Error {
 };
@@ -39441,7 +39149,7 @@ function mediaBudget(nodes) {
   for (const node of nodes) {
     if (node.nodeType !== 1) continue;
     const element = node;
-    if (nativeReorderWidgetBuffer(element) || element.localName !== "canvas" && element.localName !== "img")
+    if (isEmptyCodeMirrorWidgetBuffer(element) || element.localName !== "canvas" && element.localName !== "img")
       continue;
     const image = element, canvas = element;
     const width = element.localName === "img" ? image.naturalWidth : canvas.width;
@@ -39561,7 +39269,7 @@ function nativeReorderViewportFootprint(view, held) {
       preview.capture.target.entry
     );
     if (!recipe) return null;
-    const lines = Array.from(view.contentDOM.querySelectorAll(".cm-line"));
+    const lines = Array.from(view.contentDOM.querySelectorAll(codeMirrorLineSelector));
     if (!lines.length || lines.length > 16) return null;
     const selectedRoots = held === void 0 ? null : Array.from(
       view.contentDOM.querySelectorAll(
@@ -40788,6 +40496,312 @@ function withReorderPaintMaterialization(document2, action, rollback) {
   return outcome.output;
 }
 
+// frontend/sugarprompt/editor/src/reorder-atomic-paint-island.ts
+function atomicReorderPaintIsland(root, read) {
+  const descriptor = read(root);
+  if (!descriptor || descriptor.kind !== "element" || descriptor.display !== "inline" || descriptor.position !== "static" && !(descriptor.position === "relative" && descriptor.inset === "0px") || descriptor.transform !== "none")
+    return null;
+  const pending = [root];
+  let island = null;
+  while (pending.length) {
+    const node = requireValue(pending.pop(), "reorder-atomic-paint-island"), part = read(node);
+    if (!part) return null;
+    if (part.kind === "text") {
+      if (part.text.length) return null;
+      continue;
+    }
+    if (["inline-block", "inline-flex", "inline-grid"].includes(part.display)) {
+      if (island !== null) return null;
+      island = node;
+      continue;
+    }
+    if (part.generatedOutside !== false || part.hasMedia || part.vector || part.tag === "br")
+      return null;
+    if (!part.buffer && part.tag !== "wbr" && part.display !== "inline") return null;
+    pending.push(...part.children);
+  }
+  return island;
+}
+
+// frontend/sugarprompt/editor/src/reorder-paint-preparation.ts
+function preparedAtomicPaintRole(part) {
+  if (!part || part.kind === "text") return part;
+  return {
+    kind: "element",
+    display: part.display,
+    position: part.position,
+    inset: part.inset,
+    transform: part.transform,
+    buffer: part.buffer,
+    generatedOutside: part.generatedOutside,
+    hasMedia: part.media !== null,
+    vector: part.vector,
+    tag: part.tag,
+    children: part.children
+  };
+}
+function vectorCoordinates(value, count) {
+  if (value === null || value.length > 128) return null;
+  const parts = value.trim().split(/[\s,]+/u);
+  if (parts.length !== count || parts.some((part) => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu.test(part)))
+    return null;
+  const coordinates = parts.map(Number);
+  return coordinates.every(Number.isFinite) ? coordinates : null;
+}
+function nativePaintWidth(element, style, axes, replaced, vector, current6) {
+  const width = readReorderPaintProperty(style, "width");
+  if (!current6()) return null;
+  const display = readReorderPaintProperty(style, "display");
+  if (!current6()) return null;
+  if (vector || !width.endsWith("px") || display === "none" || display === "contents" || display === "inline" && !replaced)
+    return width;
+  const scale = axes.read(element, style);
+  if (!scale) return null;
+  const rect = element.getBoundingClientRect();
+  if (!axes.currentNode(element)) return null;
+  const borderWidth = rect.width;
+  if (!axes.currentNode(element) || !Number.isFinite(borderWidth) || borderWidth < 0) return null;
+  return prepareReorderPaintWidth(
+    style,
+    borderWidth / scale.x,
+    () => current6() && axes.currentNode(element)
+  );
+}
+function prepareNativeReorderPaint(view, roots, admitted, purpose) {
+  const state = view.state;
+  const sourceStamps = [];
+  const captured2 = /* @__PURE__ */ new Map();
+  const resolved = /* @__PURE__ */ new Map();
+  const readStyle = (node) => {
+    const previous = resolved.get(node);
+    if (previous) return previous;
+    const style = requireValue(
+      view.dom.ownerDocument.defaultView,
+      "reorder-paint-preparation"
+    ).getComputedStyle(node);
+    resolved.set(node, style);
+    return style;
+  };
+  const axes = new NativeReorderAxes(
+    requireValue(view.dom.ownerDocument.defaultView, "reorder-paint-preparation"),
+    () => view.state === state,
+    readStyle
+  );
+  const capture = (element) => {
+    const previous = captured2.get(element);
+    if (previous) return previous;
+    const parent = element.parentElement, root = element.getRootNode(), classes = element.getAttribute("class") ?? "", inline = element.getAttribute("style");
+    const current6 = () => view.state === state && element.isConnected && element.parentElement === parent && element.getRootNode() === root && (element.getAttribute("class") ?? "") === classes && element.getAttribute("style") === inline && view.state === state;
+    captured2.set(element, current6);
+    sourceStamps.push(current6);
+    return current6;
+  };
+  const allowed2 = new Set(admitted), prepared4 = /* @__PURE__ */ new Map(), pending = roots.map((node) => ({ node, inside: false }));
+  if (purpose === "atomic-peers") {
+    const roles = /* @__PURE__ */ new Map();
+    let unavailable3 = false;
+    const readRole = (node) => {
+      if (unavailable3 || view.state !== state || !allowed2.has(node)) {
+        unavailable3 = true;
+        return void 0;
+      }
+      const previous = roles.get(node);
+      if (previous) return previous;
+      if (node.nodeType !== 1) {
+        const text = node.nodeType === 3 ? node.textContent ?? "" : "";
+        if (view.state !== state || text.length > 16384) {
+          unavailable3 = true;
+          return void 0;
+        }
+        const role2 = Object.freeze({ kind: "text", text });
+        roles.set(node, role2);
+        return role2;
+      }
+      const element = node, current6 = capture(element);
+      if (!current6()) {
+        unavailable3 = true;
+        return void 0;
+      }
+      const buffer = isEmptyCodeMirrorWidgetBuffer(element);
+      if (!current6()) {
+        unavailable3 = true;
+        return void 0;
+      }
+      const tag = element.localName, vector = element.namespaceURI === "http://www.w3.org/2000/svg";
+      if (!current6()) {
+        unavailable3 = true;
+        return void 0;
+      }
+      const hasMedia = !buffer && (tag === "canvas" || tag === "img");
+      const style = readStyle(element);
+      if (!current6()) {
+        unavailable3 = true;
+        return void 0;
+      }
+      const values = [];
+      for (const name2 of ["display", "position", "inset", "transform"]) {
+        values.push(readReorderPaintProperty(style, name2));
+        if (!current6()) {
+          unavailable3 = true;
+          return void 0;
+        }
+      }
+      const island = ["inline-block", "inline-flex", "inline-grid"].includes(
+        requireValue(values[0], "reorder-paint-preparation")
+      );
+      let generatedOutside = island ? null : false;
+      for (const pseudo of island ? [] : ["::before", "::after"]) {
+        const content2 = requireValue(
+          view.dom.ownerDocument.defaultView,
+          "reorder-paint-preparation"
+        ).getComputedStyle(element, pseudo).content;
+        if (!current6()) {
+          unavailable3 = true;
+          return void 0;
+        }
+        if (content2 !== "none" && content2 !== "normal") {
+          generatedOutside = true;
+          break;
+        }
+      }
+      const children = [];
+      if (!buffer && !hasMedia && !island) {
+        const native = element.childNodes, count = native.length;
+        if (!current6() || !Number.isSafeInteger(count) || count < 0 || count > allowed2.size) {
+          unavailable3 = true;
+          return void 0;
+        }
+        for (let index = 0; index < count; index++) {
+          const child = native[index];
+          if (!current6() || !child || !allowed2.has(child)) {
+            unavailable3 = true;
+            return void 0;
+          }
+          children.push(child);
+        }
+      }
+      const role = Object.freeze({
+        kind: "element",
+        display: requireValue(values[0], "reorder-paint-preparation"),
+        position: requireValue(values[1], "reorder-paint-preparation"),
+        inset: requireValue(values[2], "reorder-paint-preparation"),
+        transform: requireValue(values[3], "reorder-paint-preparation"),
+        buffer,
+        generatedOutside,
+        hasMedia,
+        vector,
+        tag: hasMedia || buffer ? "canvas" : vector || tag === "wbr" || tag === "br" ? tag : "span",
+        children: Object.freeze(children)
+      });
+      roles.set(node, role);
+      return role;
+    };
+    pending.length = 0;
+    for (const node of roots) {
+      if (atomicReorderPaintIsland(node, readRole)) pending.push({ node, inside: false });
+      if (unavailable3) return null;
+    }
+    if (!sourceStamps.every((current6) => current6())) return null;
+  }
+  while (pending.length) {
+    const { node: original, inside } = requireValue(pending.pop(), "reorder-paint-preparation");
+    if (!allowed2.has(original)) return null;
+    if (prepared4.has(original)) continue;
+    if (original.nodeType !== 1) {
+      prepared4.set(
+        original,
+        Object.freeze({
+          kind: "text",
+          text: original.nodeType === 3 ? original.textContent ?? "" : ""
+        })
+      );
+      continue;
+    }
+    const element = original, buffer = isEmptyCodeMirrorWidgetBuffer(element), media = !buffer && (element.localName === "canvas" || element.localName === "img"), vector = element.namespaceURI === "http://www.w3.org/2000/svg";
+    if (vector && element.localName !== "svg" && element.localName !== "polygon") return null;
+    const sourceCurrent = capture(element);
+    if (!sourceCurrent()) return null;
+    const attributes = [];
+    if (vector) {
+      const names2 = element.localName === "svg" ? ["viewBox", "width", "height"] : ["points", "fill"];
+      for (const name2 of names2) {
+        const value = element.getAttribute(name2);
+        if (value === null || value.length > 128) return null;
+        const coordinates = name2 === "viewBox" ? vectorCoordinates(value, 4) : name2 === "points" ? vectorCoordinates(value, 6) : null;
+        const valid2 = name2 === "fill" ? value === "currentColor" : name2 === "width" || name2 === "height" ? /^(?:\d+(?:\.\d*)?|\.\d+)%?$/u.test(value) && Number.isFinite(Number.parseFloat(value)) : !!coordinates && (name2 !== "viewBox" || requireValue(coordinates[2], "reorder-paint-preparation") > 0 && requireValue(coordinates[3], "reorder-paint-preparation") > 0);
+        if (!valid2) return null;
+        attributes.push(Object.freeze([name2, value]));
+      }
+    }
+    for (const [name2, allowedValues] of [
+      ["data-media", ["ready", "pending", "unavailable"]],
+      [
+        "data-resolution",
+        ["found", "missing", "ambiguous", "pending", "pending-authority", "unavailable"]
+      ],
+      ["data-region-named", ["true", "false"]]
+    ]) {
+      const value = element.getAttribute(name2);
+      if (value !== null && allowedValues.includes(value))
+        attributes.push(Object.freeze([name2, value]));
+    }
+    const presentation2 = element.getAttribute("data-reorder-native-value") !== null ? readReorderChipPresentation(element) : null;
+    const className = (typeof element.className === "string" ? element.className : element.getAttribute("class") ?? "") + (presentation2?.active ? " sp-reorder-chip-active" : "") + (presentation2?.held ? " sp-reorder-held" : "");
+    const originalStyle = readStyle(element);
+    if (!sourceCurrent()) return null;
+    const width = nativePaintWidth(
+      element,
+      originalStyle,
+      axes,
+      media || buffer,
+      vector,
+      sourceCurrent
+    );
+    if (width === null || !sourceCurrent()) return null;
+    const style = prepareReorderPaintStyle(originalStyle, void 0, void 0, width);
+    if (!sourceCurrent()) return null;
+    const island = inside || ["inline-block", "inline-flex", "inline-grid"].includes(style.display);
+    const generatedOutside = purpose === "copy" || island ? null : ["::before", "::after"].some((pseudo) => {
+      const content2 = requireValue(
+        view.dom.ownerDocument.defaultView,
+        "reorder-paint-preparation"
+      ).getComputedStyle(element, pseudo).content;
+      return content2 !== "none" && content2 !== "normal";
+    });
+    const children = Object.freeze(media || buffer ? [] : Array.from(original.childNodes));
+    let pixels = null;
+    if (media) {
+      const source = element, width2 = element.localName === "img" ? source.naturalWidth : source.width, height = element.localName === "img" ? source.naturalHeight : source.height;
+      if (element.localName === "img" && !source.complete || !Number.isSafeInteger(width2) || !Number.isSafeInteger(height) || width2 <= 0 || height <= 0 || width2 * height > 1048576)
+        return null;
+      pixels = Object.freeze({ source, width: width2, height });
+    }
+    prepared4.set(
+      original,
+      Object.freeze({
+        kind: "element",
+        tag: media || buffer ? "canvas" : vector || element.localName === "wbr" || element.localName === "br" ? element.localName : "span",
+        vector,
+        buffer,
+        className,
+        attributes: Object.freeze(attributes),
+        readonly: element.getAttribute("contenteditable") === "false",
+        cssText: style.cssText,
+        opacity: style.opacity,
+        display: style.display,
+        transform: style.transform,
+        position: style.position,
+        inset: style.inset,
+        generatedOutside,
+        children,
+        media: pixels
+      })
+    );
+    pending.push(...children.map((node) => ({ node, inside: island })));
+  }
+  return axes.current() && sourceStamps.every((current6) => current6()) ? prepared4 : null;
+}
+
 // frontend/sugarprompt/editor/src/reorder-grab-geometry.ts
 function reorderGrabGeometry(rects, held, press) {
   const fragments = rects.filter(
@@ -40833,7 +40847,7 @@ function prepareSparseReorderGrab(view, roots, held, press) {
       Number.isFinite
     ) || rect.width <= 0 || rect.height <= 0)
       return null;
-    const line = root.closest(".cm-line");
+    const line = root.closest(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     const size = nativeReorderLineSize(view, line), box = line.getBoundingClientRect();
     if (!size) return null;
@@ -40978,7 +40992,7 @@ function captureReorderGrabPaint(view, held, press) {
   );
   if (heldRoots.length > 1024) return null;
   for (const root of heldRoots) {
-    const line = root.closest(".cm-line");
+    const line = root.closest(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     if (!lines.includes(line)) lines.push(line);
     if (lines.length > 16) return null;
@@ -41005,7 +41019,7 @@ function captureReorderGrabPaint(view, held, press) {
   const metrics = /* @__PURE__ */ new Map();
   const clips = [];
   for (const heldNode of heldRoots) {
-    const line = heldNode.closest(".cm-line");
+    const line = heldNode.closest(codeMirrorLineSelector);
     if (!line || !view.contentDOM.contains(line)) return null;
     let measured = metrics.get(line);
     if (!measured) {
@@ -41296,7 +41310,7 @@ function preparePassiveMotion(view, held) {
   const targets2 = currentReorderProjectionTargets(view);
   if (!targets2) return null;
   const readLines = () => {
-    const lines = view.contentDOM.querySelectorAll(".cm-line");
+    const lines = view.contentDOM.querySelectorAll(codeMirrorLineSelector);
     return !lines.length || lines.length > 16 || view.dom.attributes.length > 64 ? null : Array.from(lines);
   };
   const nativeCurrent = borrowNativeReorderLayoutLease(view, targets2);
@@ -41312,7 +41326,7 @@ function preparePassiveMotion(view, held) {
   const context = readReorderBaseContext(view, preview), window2 = view.dom.ownerDocument.defaultView;
   if (!context || !window2) return null;
   const range = context.prefix, position = view.domAtPos(range.from), element = position.node.nodeType === 1 ? position.node : position.node.parentElement;
-  const line = element?.closest(".cm-line");
+  const line = element?.closest(codeMirrorLineSelector);
   if (!line) return null;
   const publication2 = view.state.field(reorderPreview), nativeWhole = publication2.native && publication2.pointer?.mode === "stage", opacity = nativeWhole ? currentNativeReorderLineOpacity(view, line) : void 0;
   if (nativeWhole && opacity === null) return null;
@@ -47836,7 +47850,7 @@ var SugarPromptEditor = class {
     this.element.className = "sugarprompt-editor sc-cube-prompt-editor";
     this.element.dataset.scPromptEditor = "";
     this.element.dataset.scHostOpaque = "";
-    this.element.dataset.captureWheel = "true";
+    captureComfyWheel(this.element);
     this.element.style.width = "100%";
     this.element.style.minHeight = options.document ? "0" : "128px";
     this.element.style.height = options.document ? "100%" : "128px";

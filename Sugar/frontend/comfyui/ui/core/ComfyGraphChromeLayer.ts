@@ -22,14 +22,16 @@
  * graph canvas panel, and it may mount after the graph or be replaced while the page runs.
  */
 
+import { COMFY_GRAPH_CONTAINER } from './ComfyGraphContainer.js';
+
 /** The panel only ComfyUI's chrome layer holds. */
-const GRAPH_CANVAS_PANEL = '.graph-canvas-panel';
+export const COMFY_GRAPH_CANVAS_PANEL = '.graph-canvas-panel';
 
 /** Whether `element` is the chrome layer: a direct child of the graph container holding the panel. */
 export function isGraphChromeLayer(element: Element): boolean {
   return (
-    element.parentElement?.id === 'graph-canvas-container' &&
-    element.querySelector(GRAPH_CANVAS_PANEL) !== null
+    element.parentElement?.id === COMFY_GRAPH_CONTAINER.id &&
+    element.querySelector(COMFY_GRAPH_CANVAS_PANEL) !== null
   );
 }
 

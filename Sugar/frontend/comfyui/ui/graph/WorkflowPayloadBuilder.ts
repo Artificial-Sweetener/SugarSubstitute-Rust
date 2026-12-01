@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build save-ready ComfyUI workflow payloads from live graph state. */
 
+import { declaredWorkflowSubgraphs, replaceWorkflowSubgraphs } from './ComfyWorkflowDefinitions.js';
+import { nativeSubgraphDefinitions } from './ComfySubgraphDefinitions.js';
 import { normalizeSubgraphPayload } from './SubgraphSerialization.js';
 import { attachWorkflowWidgetSnapshots } from './WorkflowWidgetSnapshotCapture.js';
 import { isRecord } from '../types/common.js';
@@ -44,9 +46,7 @@ export function enrichWorkflowPayload(
   graph: ComfyGraph | null | undefined,
 ): WorkflowPayload {
   const cloned = cloneWorkflowPayload(workflowPayload);
-  const definitions = isRecord(cloned.definitions) ? { ...cloned.definitions } : {};
-  definitions.subgraphs = collectWorkflowSubgraphs(workflowPayload, graph);
-  cloned.definitions = definitions;
+  replaceWorkflowSubgraphs(cloned, () => collectWorkflowSubgraphs(workflowPayload, graph));
   return attachWorkflowWidgetSnapshots(cloned, graph);
 }
 
@@ -57,8 +57,7 @@ export function collectWorkflowSubgraphs(
 ): NormalizedSubgraph[] {
   const merged = new Map<string, NormalizedSubgraph>();
   const payload = isRecord(workflowPayload) ? workflowPayload : {};
-  const definitions = isRecord(payload.definitions) ? payload.definitions : {};
-  const declared = definitions.subgraphs;
+  const declared = declaredWorkflowSubgraphs(payload);
   if (Array.isArray(declared)) {
     for (const entry of declared) {
       const normalized = normalizeSubgraphEntry(entry, isRecord(entry) ? entry.id : undefined);
@@ -67,7 +66,7 @@ export function collectWorkflowSubgraphs(
       }
     }
   }
-  const liveSubgraphs = graph?._subgraphs instanceof Map ? graph._subgraphs : null;
+  const liveSubgraphs = nativeSubgraphDefinitions(graph);
   if (liveSubgraphs) {
     for (const [subgraphId, subgraph] of liveSubgraphs.entries()) {
       const normalized = normalizeSubgraphEntry(subgraph, subgraphId);

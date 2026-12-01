@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the adopted native editor for Cube fields while preserving its sole editing and drag owners. */
+import { captureComfyWheel } from '../../core/ComfyWheelCapture.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
 import { mountEditor } from '../../../../sugarprompt/editor/src/index.js';
 import { clipboardRefusalObserver } from './ClipboardRefusal.js';
@@ -177,7 +178,7 @@ export class SugarPromptEditor {
     this.element.dataset.scPromptEditor = '';
     this.element.dataset.scHostOpaque = '';
     // Comfy's ancestor capture handler requires this contract before descendants receive wheel input.
-    this.element.dataset.captureWheel = 'true';
+    captureComfyWheel(this.element);
     this.element.style.width = '100%';
     this.element.style.minHeight = options.document ? '0' : '128px';
     this.element.style.height = options.document ? '100%' : '128px';

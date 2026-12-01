@@ -15,12 +15,19 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build a Cube's real internal Comfy subgraph without root-graph projections. */
 
-import {
-  applyExecutionMode,
-  applyNodeProperties,
-  applyInputValueToNode,
-  resolveInputSlotIndex,
-} from '../import/ImportNodeWriter.js';
+import type { NativeSubgraphPortDefinition } from '../graph/ComfySubgraphPorts.js';
+import { optionalComfySocketType } from '../graph/ComfySocketType.js';
+import { applyAuthoredExecutionMode } from '../graph/ComfyNodeExecutionMode.js';
+import { COMFY_GRAPH_EXTRA } from '../graph/ComfyGraphExtra.js';
+import { applyAuthoredComfyNodeFlags } from '../graph/ComfyNodeFlags.js';
+import { establishedComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { writeComfyInputValue } from '../graph/ComfyNodeProperty.js';
+import { insertNativeGraphItem } from '../graph/ComfyGraphTopology.js';
+import { placeComfyNodeAtOffset } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize, configureComfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { setComfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { applyNodeProperties, resolveInputSlotIndex } from '../import/ImportNodeWriter.js';
 import type { ImportPayload } from '../import/PlacementPayload.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord, Vec2 } from '../types/common.js';
@@ -87,8 +94,8 @@ export interface NativeCubeSubgraph extends ComfyGraph {
   name: string;
   extra?: UnknownRecord;
   _nodes: NativeGraphNode[];
-  inputs: Array<{ name: string; type: string }>;
-  outputs: Array<{ name: string; type: string }>;
+  inputs: NativeSubgraphPortDefinition[];
+  outputs: NativeSubgraphPortDefinition[];
   onAfterChange?: ((graph: unknown, info?: unknown) => void) | null;
   inputNode: NativeBoundaryNode;
   outputNode: NativeBoundaryNode;
@@ -175,19 +182,19 @@ export class ComfyCubeGraphBuilder {
           unavailable.add(classType);
           continue;
         }
-        node.id = this.#host.createUuid();
+        setComfyNodeId(node, this.#host.createUuid());
         initializePromotedWidgetIdentity(node);
         applyAuthoredGeometry(node, entry.layout, origin);
-        node.properties.sugarcubes_symbol = symbol;
+        establishedComfyNodeProperties(node).sugarcubes_symbol = symbol;
         const titleValue = readString(entry.layout?.title);
         if (titleValue) node.title = titleValue;
-        subgraph.add(node);
+        insertNativeGraphItem(subgraph, node);
         nodesBySymbol.set(symbol, node);
-        applyExecutionMode(node, entry.mode ?? entry.extras?.mode);
+        applyAuthoredExecutionMode(node, entry.mode ?? entry.extras?.mode);
 
         for (const [inputName, value] of Object.entries(entry.inputs ?? {})) {
           if (!linkedInputs.has(`${symbol}\u0000${inputName}`)) {
-            applyInputValueToNode(node, inputName, value);
+            writeComfyInputValue(node, inputName, value, 'import input');
           }
         }
         if (entry.extras) applyNodeProperties(node, entry.extras);
@@ -202,7 +209,7 @@ export class ComfyCubeGraphBuilder {
           !source ||
           !target ||
           targetSlot < 0 ||
-          connection.sourceSlot >= source.outputs.length
+          connection.sourceSlot >= comfyNodeOutputs(source).length
         ) {
           warnings.push(
             `Cube connection '${connection.sourceSymbol}' -> ` +
@@ -218,7 +225,8 @@ export class ComfyCubeGraphBuilder {
           .map((target) => {
             const node = nodesBySymbol.get(target.symbol);
             const slotIndex = node ? resolveInputSlotIndex(node, target.input) : -1;
-            const slot = slotIndex >= 0 ? node?.inputs[slotIndex] : undefined;
+            const slot =
+              slotIndex >= 0 && node != null ? comfyNodeInputs(node)[slotIndex] : undefined;
             return node && slot ? { node, slot } : null;
           })
           .filter(
@@ -240,8 +248,8 @@ export class ComfyCubeGraphBuilder {
       const surfaceOutputNames = deriveCubeOutputSurfaceNames(topology.outputs);
       for (const [index, output] of topology.outputs.entries()) {
         const source = nodesBySymbol.get(output.sourceSymbol);
-        const slot = source?.outputs[output.sourceSlot];
-        const type = output.type ?? readString(slot?.type);
+        const slot = source == null ? undefined : comfyNodeOutputs(source)[output.sourceSlot];
+        const type = output.type ?? readString(optionalComfySocketType(slot));
         if (!source || !slot || !type) {
           warnings.push(`Cube output '${output.name}' has no compatible internal source.`);
           continue;
@@ -293,7 +301,7 @@ function createEmptySubgraph(id: string, title: string, description?: string): U
     nodes: [],
     reroutes: [],
     groups: [],
-    extra: {},
+    [COMFY_GRAPH_EXTRA]: {},
   };
 }
 
@@ -308,18 +316,10 @@ function readCubeDescription(payload: ImportPayload): string {
 function applyAuthoredGeometry(node: NativeGraphNode, layout: unknown, origin: Vec2): void {
   const record = isRecord(layout) ? layout : {};
   const pos = readPair(record.pos, [0, 0]);
-  const size = readPair(record.size, node.size);
-  node.pos[0] = pos[0] - origin[0];
-  node.pos[1] = pos[1] - origin[1];
-  node.setSize?.(size);
-  node.size[0] = size[0];
-  node.size[1] = size[1];
-  const flags = isRecord(record.flags)
-    ? record.flags
-    : isRecord(record.extra) && isRecord(record.extra.flags)
-      ? record.extra.flags
-      : null;
-  if (flags) node.flags = { ...flags };
+  const size = readPair(record.size, comfyNodeSize(node));
+  placeComfyNodeAtOffset(node, pos, origin);
+  configureComfyNodeSize(node, size);
+  applyAuthoredComfyNodeFlags(node, record);
   const style = isRecord(record.style)
     ? record.style
     : isRecord(record.extra) && isRecord(record.extra.style)

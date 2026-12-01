@@ -1,0 +1,23 @@
+diff --git a/app/node_replace_manager.py b/app/node_replace_manager.py
+index 72e8ac2..a557f04 100644
+--- a/app/node_replace_manager.py
++++ b/app/node_replace_manager.py
+@@ -69,3 +69,3 @@ class NodeReplaceManager:
+             if class_type not in nodes.NODE_CLASS_MAPPINGS.keys() and self.has_replacement(class_type):
+-                need_replacement.add(node_number)
++                continue
+             # keep track of connections
+diff --git a/execution.py b/execution.py
+index 7cab4b3..ba53eeb 100644
+--- a/execution.py
++++ b/execution.py
+@@ -1021,3 +1021,3 @@ async def validate_inputs(prompt_id, prompt, item, validated, visiting=None):
+                     error = {
+-                        "type": "value_smaller_than_min",
++                        "type": "unlocated_native_validation",
+                         "message": "Value {} smaller than min of {}".format(val, extra_info["min"]),
+@@ -1263,3 +1263,3 @@ class PromptQueue:
+         with self.mutex:
+-            heapq.heappush(self.queue, item)
++            heapq.heappush(self.queue, (abs(item[0]), *item[1:]))
+             self.server.queue_updated()

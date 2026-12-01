@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube faces inside their real native graph nodes. */
 
-import type { UnknownRecord } from '../types/common.js';
+import { comfyCanvasZoom, attachedCanvasTransform } from '../core/ComfyCanvasTransform.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
+import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
 import {
   requireCubeIdentity,
   requireCubeSurface,
@@ -47,10 +51,7 @@ import type { LiteGraphCubeNodeInteractionHistory } from './ComfyLiteGraphCubeNo
 import type { CubeFaceChromeActions } from './CubeFaceChromeActions.js';
 import type { CubePortPresentationController } from '../cube/connection/CubePortPresentationController.js';
 import { CUBE_INPUT_GUTTER_WIDTH } from './CubePortGutterLayout.js';
-import {
-  replaceCubeSurfaceRecord,
-  resolveCubeVueContentWidth,
-} from './CubeSurfaceRecordHelpers.js';
+import { resolveCubeVueContentWidth } from './CubeVueContentWidth.js';
 import { ComfyRendererPresenceObserver } from './ComfyRendererPresenceObserver.js';
 import { ComfyNativeSlotLayoutCoordinator } from './ComfyNativeSlotLayoutCoordinator.js';
 import type { CanvasGraphChangeSource } from './ComfyCanvasGraphChangeAdapter.js';
@@ -157,7 +158,7 @@ export class CubeSurfacePresenter {
     this.#previewCatalog = options.previewCatalog ?? null;
     this.#previewActions = options.previewActions ?? null;
     this.#getRendererMode = options.getRendererMode ?? (() => 'vue');
-    this.#getScale = () => Number(options.legacyCanvas?.ds?.scale) || 1;
+    this.#getScale = () => comfyCanvasZoom(attachedCanvasTransform(options.legacyCanvas));
     this.#chromeActions = options.chromeActions ?? null;
     this.#resolveIdentitySource = options.resolveIdentitySource ?? (() => null);
     this.#onBoundaryGeometryChange = options.onBoundaryGeometryChange ?? (() => undefined);
@@ -193,7 +194,7 @@ export class CubeSurfacePresenter {
       document: options.document,
       titleHeight: options.titleHeight ?? 30,
       history: options.history ?? {},
-      getScale: () => Number(options.legacyCanvas?.ds?.scale) || 1,
+      getScale: () => comfyCanvasZoom(attachedCanvasTransform(options.legacyCanvas)),
       openEditor: (node) => this.#editorEntry.open(node),
       onGeometryChange: (node) => this.#handleNodeGeometryChange(node),
       requestSlotLayoutSync:
@@ -228,7 +229,8 @@ export class CubeSurfacePresenter {
       (() => undefined);
     this.#nodePresenceObserver = new ComfyRendererPresenceObserver({
       document: options.document,
-      ownsNodeId: (nodeId) => this.#nodes.list().some((node) => String(node.id) === nodeId),
+      ownsNodeId: (nodeId) =>
+        this.#nodes.list().some((node) => String(comfyNodeId(node)) === nodeId),
       onPresenceChange: () => this.#stabilizeSync(),
     });
     this.#previews = new CubeSurfacePreviewCoordinator({
@@ -379,20 +381,20 @@ export class CubeSurfacePresenter {
         renderer,
         identity: resolveCubeIdentityPresentation({
           metadata: requireCubeIdentity(node),
-          instanceTitle: node.title?.trim() || node.subgraph.name,
-          fallbackDefinitionTitle: node.subgraph.name,
+          instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+          fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
           fallbackSource: this.#resolveIdentitySource(requireCubeIdentity(node)),
         }),
         metadata: buildCubeFaceChromeMetadata(node),
         chromeActions: this.#chromeActions,
-        nodes: node.subgraph._nodes,
-        graph: node.subgraph,
+        nodes: nativeGraphNodes(nativeNodeSubgraph(node)),
+        graph: nativeNodeSubgraph(node),
         cube: node,
         state,
         ...(this.#previewActions ? { previewActions: this.#previewActions } : {}),
         getScale: this.#getScale,
         onStateChange: (nextState) => {
-          replaceCubeSurfaceRecord(surfaceState, serializeCubeSurfaceState(nextState));
+          replaceRecordContents(surfaceState, serializeCubeSurfaceState(nextState));
           this.#nodes.changed(node);
           this.#setDirtyCanvas(true, true);
         },
@@ -415,7 +417,7 @@ export class CubeSurfacePresenter {
       pendingDropTargets = this.#setDropTarget
         ? new ComfyVueCubeDropTargetBridge({
             face: pendingView.element,
-            nodes: node.subgraph._nodes,
+            nodes: nativeGraphNodes(nativeNodeSubgraph(node)),
             setDropTarget: this.#setDropTarget,
           })
         : null;
@@ -466,7 +468,7 @@ export class CubeSurfacePresenter {
         this.#mountFailureSignatures.set(node, failureSignature);
         const reason = error instanceof Error ? error.message : String(error);
         this.#logger.error(`SugarCubes failed to mount a Cube node surface: ${reason}`, {
-          nodeId: node.id,
+          nodeId: comfyNodeId(node),
           reason,
           error,
         });
@@ -502,7 +504,7 @@ export class CubeSurfacePresenter {
 
   /** Re-run Comfy's graph-configured lifecycle before remounting internal Nodes 2 cards. */
   #rehydrateInternalNodes(node: CubeNode): void {
-    for (const internalNode of node.subgraph._nodes) {
+    for (const internalNode of nativeGraphNodes(nativeNodeSubgraph(node))) {
       const onGraphConfigured = internalNode.onGraphConfigured;
       if (typeof onGraphConfigured !== 'function') continue;
       try {
@@ -512,8 +514,8 @@ export class CubeSurfacePresenter {
         this.#logger.warn(
           `SugarCubes could not rehydrate an internal node after a renderer change: ${reason}`,
           {
-            cubeNodeId: node.id,
-            internalNodeId: internalNode.id,
+            cubeNodeId: comfyNodeId(node),
+            internalNodeId: comfyNodeId(internalNode),
             reason,
             error,
           },

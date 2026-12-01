@@ -14,6 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
+import { comfyPaletteLandmark } from '../core/ComfyPaletteLandmarks.js';
+import { comfyToggleSwitch } from '../core/ComfyToggleSwitch.js';
+import { COMFY_SLOT, COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
+import {
+  COMFY_CARD_ACTIONS,
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+  COMFY_NODE_HEADER,
+  COMFY_NODE_WIDGET,
+} from '../core/ComfyNodeCardLandmarks.js';
 import { ensureNodeCardAppearanceStyles } from './appearance/NodeCardAppearanceStyles.js';
 
 const STYLE_ID = 'sugarcubes-cube-surface-styles';
@@ -25,13 +37,13 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
   const style = documentRef.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-    .lg-node[data-sugarcube-node="true"] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] {
       overflow: visible;
     }
-    .lg-node[data-sugarcube-node="true"] [data-sugarcube-native-hidden] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] [data-sugarcube-native-hidden] {
       display: none !important;
     }
-    .lg-node[data-sugarcube-node="true"] > [aria-label^="Resize from "] {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"] > [aria-label^="Resize from "] {
       z-index: 1002;
     }
     .sugarcubes-cube-node-edge-resize {
@@ -80,7 +92,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     /* Comfy's select uses an in-tree fixed Reka popper. Let that active popup
        leave the Cube's normal paint-containment boundary without making every
        Cube face an uncontained paint surface. */
-    .lg-node[data-sugarcube-node="true"]:has([data-reka-popper-content-wrapper]) {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]:has([data-reka-popper-content-wrapper]) {
       z-index: 10000 !important;
     }
     .sugarcubes-cube-node-face-host:has([data-reka-popper-content-wrapper]) {
@@ -94,10 +106,10 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       overflow: visible !important;
       background-color: var(
         --sugarcubes-cube-backdrop,
-        var(--component-node-background)
+        var(${comfyStyleProperty.componentNodeBackground})
       ) !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-row] {
       position: absolute;
       z-index: 1001;
@@ -105,15 +117,15 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       display: block;
       pointer-events: none;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-row] > * {
       display: contents;
     }
-    .lg-node[data-sugarcube-node="true"]
-      [data-sugarcube-boundary-row] .lg-node-widget > :not(.lg-slot):not(:has(.lg-slot)) {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
+      [data-sugarcube-boundary-row] ${COMFY_NODE_WIDGET} > :not(${COMFY_SLOT}):not(:has(${COMFY_SLOT})) {
       display: none !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction] {
       position: absolute;
       top: var(--sugarcube-boundary-position);
@@ -125,7 +137,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       pointer-events: auto;
       transform: translateY(-50%);
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="input"] {
       left: 0;
       box-sizing: border-box;
@@ -134,25 +146,25 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       padding-right: 0.5rem;
       overflow: visible;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="input"]
-      > :not([data-testid="slot-connection-dot"]) {
+      > :not(${COMFY_SLOT_DOT}) {
       min-width: 0;
       max-width: 3.75rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="output"] {
       right: 0;
       width: 2.5rem;
       min-width: 2.5rem;
       padding-left: 0 !important;
     }
-    .lg-node[data-sugarcube-node="true"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="output"]
-      > :not([data-testid="slot-connection-dot"]) {
+      > :not(${COMFY_SLOT_DOT}) {
       display: none !important;
     }
     .sugarcubes-cube-port-leaders {
@@ -190,12 +202,12 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       gap: 0.5rem;
       flex: 0 0 auto;
       padding: 0.25rem 0.5rem 0.5rem;
-      background: var(--comfy-menu-bg, #171b20);
+      background: var(${comfyStyleProperty.menuBackground}, #171b20);
       border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
       user-select: none;
     }
-    .lg-node[data-sugarcube-node="true"]
-      [data-testid^="node-header-"]
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
+      ${COMFY_NODE_HEADER}
       > .sugarcubes-cube-face__header {
       box-sizing: border-box;
       width: 100%;
@@ -305,9 +317,9 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       opacity: 0.9;
     }
     .sugarcubes-cube-unsaved-indicator__ban.pi {
-      color: var(--p-orange-400, #fb923c);
+      color: var(${comfyStyleProperty.primeOrange400}, #fb923c);
       font-size: 1.1875rem;
-      filter: drop-shadow(0 0 1px var(--comfy-menu-bg, #171b20));
+      filter: drop-shadow(0 0 1px var(${comfyStyleProperty.menuBackground}, #171b20));
     }
     .sugarcubes-cube-face__actions,
     .sugarcubes-cube-face__content {
@@ -357,7 +369,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       z-index: 10;
     }
     .sugarcubes-native-node-card
-      [data-testid^="node-header-"][data-sugarcube-card-header-accessory] {
+      ${COMFY_NODE_HEADER}[data-sugarcube-card-header-accessory] {
       overflow: clip;
     }
     .sugarcubes-cube-face__activation {
@@ -383,38 +395,38 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       color: color-mix(in srgb, currentColor 82%, transparent);
       white-space: nowrap;
     }
-    .sugarcubes-cube-face__activation .p-toggleswitch {
+    .sugarcubes-cube-face__activation .${comfyToggleSwitch.root} {
       flex: 0 0 auto;
     }
     .sugarcubes-native-node-card {
       box-sizing: border-box;
       min-width: 0;
     }
-    .sugarcubes-native-node-card .lg-node[data-cube-face-presentation="true"] {
+    .sugarcubes-native-node-card ${COMFY_NODE_CARD}[data-cube-face-presentation="true"] {
       position: relative !important;
       transform: none !important;
       inset: auto !important;
       z-index: 0 !important;
       width: 100% !important;
       height: auto !important;
-      --node-width: 100% !important;
-      --node-height: auto !important;
-      --min-node-width: 0px !important;
+      ${comfyStyleProperty.nodeWidth}: 100% !important;
+      ${comfyStyleProperty.nodeHeight}: auto !important;
+      ${comfyStyleProperty.minNodeWidth}: 0px !important;
     }
-    .sugarcubes-native-node-card .lg-node,
-    .sugarcubes-native-node-card [data-testid^="node-inner-wrapper"] {
+    .sugarcubes-native-node-card ${COMFY_NODE_CARD},
+    .sugarcubes-native-node-card ${COMFY_CARD_FIELDS.innerWrapperPrefix} {
       min-width: 0 !important;
       max-width: 100%;
     }
     .sugarcubes-native-node-card
       [data-cube-face-body="header-only"]
-      [data-testid="node-inner-wrapper"] {
+      ${COMFY_CARD_FIELDS.innerWrapper} {
       overflow: hidden;
     }
     .sugarcubes-native-node-card .lg-node-slots,
-    .sugarcubes-native-node-card .lg-slot,
-    .sugarcubes-native-node-card [data-testid="slot-connection-dot"],
-    .sugarcubes-native-node-card [data-testid="subgraph-enter-button"] {
+    .sugarcubes-native-node-card ${COMFY_SLOT},
+    .sugarcubes-native-node-card ${COMFY_SLOT_DOT},
+    .sugarcubes-native-node-card ${COMFY_CARD_ACTIONS.enterSubgraph} {
       display: none !important;
     }
     .sugarcubes-cube-face__preview {
@@ -553,9 +565,9 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       padding: 0;
       border: 0;
       border-radius: 0.5rem;
-      background: var(--fg-color, #f2f2f2);
+      background: var(${comfyStyleProperty.foregroundColor}, #f2f2f2);
       box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 35%);
-      color: var(--bg-color, #151515);
+      color: var(${comfyStyleProperty.backgroundColor}, #151515);
       cursor: pointer;
       opacity: 0;
       pointer-events: none;
@@ -591,15 +603,15 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
         calc(100vw - var(--sugarcubes-cube-editor-metadata-left, 1rem) - 1rem)
       );
       overflow: auto;
-      border: 1px solid var(--border-color, color-mix(in srgb, var(--fg-color, #ddd) 20%, transparent));
-      border-radius: var(--p-border-radius-md, 0.5rem);
-      background: var(--comfy-menu-bg, var(--p-content-background, #171b20));
-      box-shadow: var(--shadow-lg, 0 2px 12px rgb(0 0 0 / 28%));
-      color: var(--fg-color, var(--p-text-color, #ddd));
+      border: 1px solid var(${comfyStyleProperty.borderColor}, color-mix(in srgb, var(${comfyStyleProperty.foregroundColor}, #ddd) 20%, transparent));
+      border-radius: var(${comfyStyleProperty.primeBorderRadiusMd}, 0.5rem);
+      background: var(${comfyStyleProperty.menuBackground}, var(${comfyStyleProperty.primeContentBackground}, #171b20));
+      box-shadow: var(${comfyStyleProperty.shadowLg}, 0 2px 12px rgb(0 0 0 / 28%));
+      color: var(${comfyStyleProperty.foregroundColor}, var(${comfyStyleProperty.primeTextColor}, #ddd));
       pointer-events: auto;
     }
-    .dark-theme .sugarcubes-cube-editor-metadata {
-      box-shadow: var(--shadow-xl, var(--shadow-lg, 0 4px 20px rgb(0 0 0 / 45%)));
+    ${comfyPaletteLandmark.darkSelector} .sugarcubes-cube-editor-metadata {
+      box-shadow: var(${comfyStyleProperty.shadowXl}, var(${comfyStyleProperty.shadowLg}, 0 4px 20px rgb(0 0 0 / 45%)));
     }
     .sugarcubes-cube-editor-metadata__titlebar {
       display: flex;
@@ -607,8 +619,8 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       gap: 0.5rem;
       min-height: 2.25rem;
       padding: 0 0.5rem 0 0.75rem;
-      border-bottom: 1px solid var(--border-color, color-mix(in srgb, var(--fg-color, #ddd) 15%, transparent));
-      background: var(--comfy-menu-bg, var(--p-content-background, #171b20));
+      border-bottom: 1px solid var(${comfyStyleProperty.borderColor}, color-mix(in srgb, var(${comfyStyleProperty.foregroundColor}, #ddd) 15%, transparent));
+      background: var(${comfyStyleProperty.menuBackground}, var(${comfyStyleProperty.primeContentBackground}, #171b20));
     }
     .sugarcubes-cube-editor-metadata.is-collapsed .sugarcubes-cube-editor-metadata__titlebar {
       border-bottom: 0;
@@ -624,7 +636,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     .sugarcubes-cube-editor-metadata__collapse {
       flex: 0 0 auto;
       border: 0;
-      border-radius: var(--p-border-radius-sm, 0.25rem);
+      border-radius: var(${comfyStyleProperty.primeBorderRadiusSm}, 0.25rem);
       background: transparent;
       color: inherit;
       display: inline-grid;
@@ -638,8 +650,8 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     }
     .sugarcubes-cube-editor-metadata__save {
       margin-left: auto;
-      background: var(--p-primary-color, #b58cff);
-      color: var(--p-primary-contrast-color, #111);
+      background: var(${comfyStyleProperty.primePrimaryColor}, #b58cff);
+      color: var(${comfyStyleProperty.primePrimaryContrastColor}, #111);
     }
     .sugarcubes-cube-editor-metadata__save:disabled {
       cursor: default;
@@ -647,7 +659,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     }
     .sugarcubes-cube-editor-metadata__collapse:hover,
     .sugarcubes-cube-editor-metadata__collapse:focus-visible {
-      background: var(--p-content-hover-background, rgb(255 255 255 / 10%));
+      background: var(${comfyStyleProperty.primeContentHoverBackground}, rgb(255 255 255 / 10%));
     }
     .sugarcubes-cube-editor-metadata__save .pi,
     .sugarcubes-cube-editor-metadata__collapse .pi {
@@ -663,24 +675,24 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       display: grid;
       gap: 0.25rem;
       min-width: 0;
-      color: var(--fg-color, var(--p-text-color, #ddd));
+      color: var(${comfyStyleProperty.foregroundColor}, var(${comfyStyleProperty.primeTextColor}, #ddd));
       font-size: 0.8125rem;
     }
     .sugarcubes-cube-editor-metadata__field > span {
-      color: var(--p-text-muted-color, var(--fg-color, #aaa));
+      color: var(${comfyStyleProperty.primeTextMutedColor}, var(${comfyStyleProperty.foregroundColor}, #aaa));
       font-size: 0.75rem;
     }
     .sugarcubes-cube-editor-metadata__field > strong {
       overflow-wrap: anywhere;
       font-weight: 500;
     }
-    .sugarcubes-cube-editor-metadata__field .p-inputtext {
+    .sugarcubes-cube-editor-metadata__field .${comfyControlClass.input} {
       box-sizing: border-box;
       width: 100%;
-      border: 1px solid var(--p-inputtext-border-color, var(--border-color, #444));
-      border-radius: var(--p-border-radius-sm, 0.25rem);
-      background: var(--p-inputtext-background, var(--comfy-menu-bg, #171b20));
-      color: var(--p-inputtext-color, var(--fg-color, #ddd));
+      border: 1px solid var(${comfyStyleProperty.primeInputtextBorderColor}, var(${comfyStyleProperty.borderColor}, #444));
+      border-radius: var(${comfyStyleProperty.primeBorderRadiusSm}, 0.25rem);
+      background: var(${comfyStyleProperty.primeInputtextBackground}, var(${comfyStyleProperty.menuBackground}, #171b20));
+      color: var(${comfyStyleProperty.primeInputtextColor}, var(${comfyStyleProperty.foregroundColor}, #ddd));
       padding: 0.4rem 0.5rem;
       font: inherit;
     }
@@ -697,13 +709,13 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     .sugarcubes-cube-editor-metadata__target-model-combo {
       min-width: 0;
     }
-    .sugarcubes-cube-editor-metadata__field textarea.p-inputtext {
+    .sugarcubes-cube-editor-metadata__field textarea.${comfyControlClass.input} {
       resize: vertical;
     }
     .sugarcubes-cube-editor-metadata__error {
       margin: 0;
-      border-left: 0.2rem solid var(--p-red-400, #f87171);
-      color: var(--p-red-300, #fca5a5);
+      border-left: 0.2rem solid var(${comfyStyleProperty.primeRed400}, #f87171);
+      color: var(${comfyStyleProperty.primeRed300}, #fca5a5);
       font-size: 0.75rem;
       line-height: 1.35;
       overflow-wrap: anywhere;

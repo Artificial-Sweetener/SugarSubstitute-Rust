@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Supplement Comfy's native Nodes 2.0 corners with real-node edge resizing. */
+import { comfyNodeSize, resizeComfyCubeFrame } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition, setComfyResizeOrigin } from '../graph/ComfyNodePosition.js';
 import { resizeCubeFrame } from '../cube/geometry/CubeResizeGeometry.js';
 import { CUBE_BASE_MINIMUM_HEIGHT, cubeMinimumSize } from './CubeSurfaceMinimumHeight.js';
 const EDGE_DIRECTIONS = ['n', 'e', 's', 'w'];
@@ -129,8 +131,11 @@ export class ComfyVueCubeNodeResizeHost {
             pointerId,
             edge,
             startClient: [event.clientX, event.clientY],
-            startPosition: [Number(this.#node.pos[0]), Number(this.#node.pos[1])],
-            startSize: [Number(this.#node.size[0]), Number(this.#node.size[1])],
+            startPosition: [
+                Number(comfyNodePosition(this.#node)[0]),
+                Number(comfyNodePosition(this.#node)[1]),
+            ],
+            startSize: [Number(comfyNodeSize(this.#node)[0]), Number(comfyNodeSize(this.#node)[1])],
         };
     }
     /** Resolve only this Cube node's supplemental edge targets. */
@@ -172,10 +177,8 @@ export class ComfyVueCubeNodeResizeHost {
             ],
             minimumSize: cubeMinimumSize(this.#minimumHeight),
         });
-        setNodePosition(this.#node, frame.position);
-        this.#node.setSize?.([...frame.size]);
-        writePair(this.#node.size, frame.size);
-        this.#node.onResize?.([...frame.size]);
+        setComfyResizeOrigin(this.#node, frame.position);
+        resizeComfyCubeFrame(this.#node, frame.size);
         this.#onGeometryChange();
         this.#history.setDirtyCanvas?.(true, true);
     }
@@ -214,19 +217,6 @@ function readEdge(value) {
 /** Normalize graph zoom without allowing a divide-by-zero gesture. */
 function finiteScale(value) {
     return Number.isFinite(value) && value > 0 ? value : 1;
-}
-/** Write a host-owned numeric vector without replacing its representation. */
-function writePair(target, value) {
-    target[0] = value[0];
-    target[1] = value[1];
-}
-/** Notify Comfy's Nodes 2.0 layout store when anchored resizing moves the node origin. */
-function setNodePosition(node, position) {
-    if (node.setPos) {
-        node.setPos(position[0], position[1]);
-        return;
-    }
-    node.pos = [...position];
 }
 /** Name one supplemental edge without imitating Comfy's visual controls. */
 function edgeLabel(edge) {

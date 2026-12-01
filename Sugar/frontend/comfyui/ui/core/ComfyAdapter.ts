@@ -17,6 +17,9 @@
  * Own the SugarCubes core UI service layer in `frontend/comfyui/ui/core/ComfyAdapter.js`.
  */
 
+import { nullableComfyApplicationGraph } from './ComfyApplicationGraph.js';
+import { currentComfyApplicationCanvas } from './ComfyApplicationCanvas.js';
+import { rawComfyExtensionManager } from './ComfyExtensionManager.js';
 import type { ComfyApplication, ComfyCanvas, ComfyGraph, ComfyHostApi } from '../types/graph.js';
 import { isRecord } from '../types/common.js';
 import { resolveComfyRendererMode } from './ComfyRendererMode.js';
@@ -154,17 +157,16 @@ export class ComfyAdapter {
   }
 
   getCanvas(): ComfyCanvas | null {
-    const appRef = this.getApp();
-    return appRef?.canvas ?? appRef?.graph?.canvas ?? null;
+    return currentComfyApplicationCanvas(this.getApp());
   }
 
   getGraph(): ComfyGraph | null {
-    return this.getApp()?.graph ?? null;
+    return nullableComfyApplicationGraph(this.getApp());
   }
 
   /** Read the public workspace notification service, retaining older host API support. */
   getToast(): HostToast | null {
-    const manager = this.getApp()?.extensionManager;
+    const manager = rawComfyExtensionManager(this.getApp());
     const toast = isRecord(manager) ? readHostToast(manager.toast) : null;
     return (
       toast ?? readHostToast(this.windowRef?.comfyAPI?.vueApp?.config?.globalProperties?.$toast)

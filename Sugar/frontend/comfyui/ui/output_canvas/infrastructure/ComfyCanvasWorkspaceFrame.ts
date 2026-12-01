@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate a stable graph sibling beneath native toolbar rows and execution overlays. */
+import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import { ComfyCanvasToolbarLayout } from './ComfyCanvasToolbarLayout.js';
@@ -51,7 +52,7 @@ export class ComfyCanvasWorkspaceFrame {
     const Observer = root.ownerDocument.defaultView?.ResizeObserver;
     this.#resize = Observer ? new Observer(this.#schedule) : null;
     try {
-      this.#mounts = new HostSurfaceObserver(root, '.actionbar-container', () => {
+      this.#mounts = new HostSurfaceObserver(root, COMFY_ACTION_BAR, () => {
         this.#observe();
         this.#schedule();
       });

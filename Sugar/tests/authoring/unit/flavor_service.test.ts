@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, test, jest } from '@jest/globals';
 import { FlavorStorage } from '../../../frontend/comfyui/ui/flavors/FlavorStorage.js';
+import { FlavorGraphProjection } from '../../../frontend/comfyui/ui/flavors/FlavorGraphProjection.js';
+import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 import { FlavorService } from '../../../frontend/comfyui/ui/flavors/FlavorService.js';
 import type { FlavorMetadata } from '../../../frontend/comfyui/ui/flavors/FlavorService.js';
 import { StorageService } from '../../../frontend/comfyui/ui/core/StorageService.js';
@@ -875,4 +877,47 @@ describe('flavor service', () => {
     });
     expect(toast.push).toHaveBeenCalledWith('success', 'Local flavor deleted', 'portrait');
   });
+});
+
+test('a Flavor creates missing properties after setter refusal and keeps values when notification throws', () => {
+  const events: unknown[][] = [];
+  const node: ComfyNode = {
+    id: 1,
+    properties: { sugarcubes_symbol: 'face', dark: true },
+    setProperty(name, value) {
+      events.push(['set', this === node, name, value]);
+      throw new Error('unsupported setter');
+    },
+    onPropertyChanged(name, value) {
+      events.push(['change', this === node, name, value, this.properties?.[name]]);
+      throw new Error('unsupported callback');
+    },
+  };
+  const graph = { _nodes: [node] };
+  const metadata = {
+    nodes: [1],
+    surface: {
+      default_flavor_id: 'default',
+      controls: ['dark', 'count'].map((name) => ({
+        control_id: name,
+        input_name: name,
+        symbol: 'face',
+      })),
+    },
+  };
+  const projection = new FlavorGraphProjection(null);
+  projection.applyValues(graph, metadata, {
+    id: 'quiet',
+    name: 'Quiet',
+    scope: 'authored',
+    stale: false,
+    values: { dark: false, count: 0 },
+  });
+  expect(events).toEqual([
+    ['set', true, 'dark', false],
+    ['change', true, 'dark', false, false],
+    ['set', true, 'count', 0],
+    ['change', true, 'count', 0, 0],
+  ]);
+  expect(projection.collectValues(graph, metadata)).toEqual({ dark: false, count: 0 });
 });

@@ -21,22 +21,25 @@ from collections.abc import Awaitable, Callable, Mapping
 import json
 import logging
 import math
-import sys
 from typing import cast
 from uuid import UUID
 
 from aiohttp import web
 
+from ..comfy.server_http import server_application, server_route_table
+from ..comfy.server_queue import optional_prompt_queue
+from ..comfy.installed_runtime import installed_execution_module, prompt_server_instance
 from ..backend.responses import json_error
 from .comfy_execution_port import (
     ComfyExecutionModuleLike,
     DirectComfyExecutionPort,
     PromptServerLike,
 )
-from .comfy_spatial_probe import ComfySpatialProbe, SpatialNativeQueue
+from .comfy_spatial_probe import ComfySpatialProbe, supports_spatial_measurement
 from .models import ApiPrompt
 from .spatial_probe_graph import SpatialProbeGraph
 from .spatial_probe_registry import SpatialProbeRegistry
+from ..comfy.node_registry import installed_nodes_module, registered_classes
 from .spatial_probe_service import SpatialProbeService
 from .spatial_probe_values import SpatialFieldTarget
 
@@ -47,8 +50,8 @@ _MAX_BYTES = 8 * 1024 * 1024
 
 def _registry() -> Mapping[str, object]:
     """Read the active registry lazily after all normal custom nodes are registered."""
-    value: object = getattr(sys.modules.get("nodes"), "NODE_CLASS_MAPPINGS", None)
-    if not isinstance(value, Mapping):
+    value = registered_classes(installed_nodes_module())
+    if value is None:
         raise RuntimeError("The active Comfy node registry is unavailable.")
     return {key: item for key, item in value.items() if isinstance(key, str)}
 
@@ -136,33 +139,20 @@ async def _body(request: web.Request) -> Mapping[str, object]:
 
 def install_spatial_probe_routes(prompt_server: object) -> None:
     """Compose the normal native queue adapter with measurement-only execution and thin routes."""
-    instance: object = getattr(prompt_server, "instance", prompt_server)
-    app: object = getattr(instance, "app", None)
-    routes: object = getattr(instance, "routes", None)
-    queue: object = getattr(instance, "prompt_queue", None)
-    execution: object = sys.modules.get("execution")
-    if (
-        not isinstance(app, web.Application)
-        or not isinstance(routes, web.RouteTableDef)
-        or execution is None
-    ):
+    instance: object = prompt_server_instance(prompt_server)
+    app = server_application(instance)
+    routes = server_route_table(instance)
+    queue: object = optional_prompt_queue(instance)
+    execution: object = installed_execution_module()
+    if app is None or routes is None or execution is None:
         raise RuntimeError("The Comfy spatial probe runtime is unavailable.")
     if app.get(_INSTALLED):
         return
-    if not all(
-        callable(getattr(queue, name, None))
-        for name in (
-            "get_current_queue",
-            "get_history",
-            "delete_history_item",
-            "delete_queue_item",
-        )
-    ):
+    if not supports_spatial_measurement(queue):
         raise RuntimeError("The Comfy spatial probe queue is unavailable.")
     registry = SpatialProbeRegistry(_registry)
-    # Comfy supplies these untyped native interfaces; the adapter above verifies its required queue surface.
     native = ComfySpatialProbe(
-        cast(SpatialNativeQueue, queue),
+        queue,
         DirectComfyExecutionPort(
             prompt_server=cast(PromptServerLike, instance),
             execution_module=cast(ComfyExecutionModuleLike, execution),
@@ -237,7 +227,9 @@ def install_spatial_probe_handlers(
             except Exception:
                 # Native installed schema and execution providers can raise arbitrary host exceptions here.
                 _logger.exception("Spatial probe native boundary failed")
-                return json_error("The native spatial probe is unavailable.", status=500)
+                return json_error(
+                    "The native spatial probe is unavailable.", status=500
+                )
 
         return run
 

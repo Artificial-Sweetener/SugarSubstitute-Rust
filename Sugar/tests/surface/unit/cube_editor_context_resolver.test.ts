@@ -58,21 +58,21 @@ test('classifies marked Cubes separately from ordinary native Subgraphs', () => 
   const catalog = new CubeNodeCatalog();
   const resolver = new CubeEditorContextResolver(catalog);
 
-  expect(resolver.resolveSelection([cube])).toEqual(
+  expect(resolver.resolveSelection({ selectedItems: [cube] })).toEqual(
     expect.objectContaining({
       containsCube: true,
       isSingleCube: true,
       isSingleOrdinarySubgraph: false,
     }),
   );
-  expect(resolver.resolveSelection([ordinary])).toEqual(
+  expect(resolver.resolveSelection({ selectedItems: [ordinary] })).toEqual(
     expect.objectContaining({
       containsCube: false,
       isSingleCube: false,
       isSingleOrdinarySubgraph: true,
     }),
   );
-  expect(resolver.resolveSelection([cube, ordinary])).toEqual(
+  expect(resolver.resolveSelection({ selectedItems: [cube, ordinary] })).toEqual(
     expect.objectContaining({
       containsCube: true,
       isSingleCube: false,

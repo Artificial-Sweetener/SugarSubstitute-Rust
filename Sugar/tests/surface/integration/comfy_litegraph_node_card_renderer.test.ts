@@ -238,6 +238,29 @@ describe('ComfyLiteGraphNodeCardRenderer', () => {
     expect(node.skip_subgraph_button).toBe(false);
   });
 
+  test('a truthy native predicate masks only the projected title glyph during the draw', () => {
+    const drawTitleBox = jest.fn();
+    const node = {
+      id: 5,
+      type: 'ordinary',
+      size: [200, 100],
+      drawSlots: jest.fn(),
+      drawCollapsedSlots: jest.fn(),
+      drawTitleBox,
+      strokeStyles: {},
+    };
+    Object.defineProperty(node, 'isSubgraphNode', {
+      value: function (this: unknown) {
+        expect(this).toBe(node);
+        return 1;
+      },
+    });
+    const drawNode = jest.fn(() => expect(node.drawTitleBox).not.toBe(drawTitleBox));
+    drawNativeLiteGraphCubeCard({ drawNode }, node, {} as CanvasRenderingContext2D);
+    expect(drawNode).toHaveBeenCalledTimes(1);
+    expect(node.drawTitleBox).toBe(drawTitleBox);
+  });
+
   test('recognizes the native enter-subgraph title action when the host omits isSubgraphNode', () => {
     const drawTitleBox = jest.fn();
     const node = {

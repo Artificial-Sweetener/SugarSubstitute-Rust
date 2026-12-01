@@ -14,13 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Make Comfy's color palette follow the connected desktop host's theme for this document only. */
-import { isRecord } from '../../types/common.js';
+import { comfyPaletteLandmark } from '../../core/ComfyPaletteLandmarks.js';
+import { comfySettingsValues } from '../../core/ComfyUiSettings.js';
 /** Comfy's persisted palette setting; this owner changes only the page's in-memory value of it. */
 const PALETTE_SETTING = 'Comfy.ColorPalette';
+/** Comfy dispatches this event when the active palette changes. */
+export const COMFY_PALETTE_CHANGE_EVENT = 'Comfy.ColorPalette.change';
 /** Comfy ships exactly one dark and one light palette under these identifiers. */
 const SHIPPED_PALETTE = { dark: 'dark', light: 'light' };
-/** Comfy puts this class on the root for every dark palette and removes it for every light one. */
-const DARK_ROOT_CLASS = 'dark-theme';
 /**
  * Hold Comfy's palette brightness equal to the connected host's theme, as the Substitute window,
  * its washes and every SugarCubes surface already are. Comfy derives the whole web interface from
@@ -67,7 +68,7 @@ export class HostColorPalette {
         const current = values[PALETTE_SETTING];
         if (current !== this.#applied)
             this.#saved = current;
-        if (this.document.documentElement.classList.contains(DARK_ROOT_CLASS) === target)
+        if (this.document.documentElement.classList.contains(comfyPaletteLandmark.darkClass) === target)
             return;
         const palette = target ? SHIPPED_PALETTE.dark : SHIPPED_PALETTE.light;
         values[PALETTE_SETTING] = palette;
@@ -88,9 +89,6 @@ export class HostColorPalette {
     }
     /** Narrow Comfy's dynamic settings store to its in-memory value table. */
     #values() {
-        const app = isRecord(this.app) ? this.app : {};
-        const ui = isRecord(app.ui) ? app.ui : {};
-        const settings = isRecord(ui.settings) ? ui.settings : {};
-        return isRecord(settings.settingsValues) ? settings.settingsValues : null;
+        return comfySettingsValues(this.app);
     }
 }

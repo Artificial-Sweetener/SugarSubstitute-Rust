@@ -1,0 +1,409 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/** Submit the displayed Cube through Comfy's real client and observe the native queue, observer chain and output event. */
+import { test, expect } from '../support/LiveComfy.js';
+import { importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import type { Page } from '@playwright/test';
+import UPNG from 'upng-js';
+import type { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+
+interface Payload {
+  workflow: Record<string, unknown>;
+  output: Record<string, unknown>;
+}
+interface PromptClient {
+  clientId: string;
+  fetchApi(path: string, options?: RequestInit): Promise<Response>;
+  queuePrompt(
+    position: number,
+    payload: unknown,
+    options?: object,
+  ): Promise<{
+    prompt_id: string;
+    accepted?: boolean;
+    execution_prompt?: Record<string, { class_type: string }>;
+  }>;
+}
+async function displayed(page: Page) {
+  await waitForWorkflowRestore(page);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  return page.evaluateHandle(async () => {
+    const url = '/scripts/app.js';
+    const { app } = (await import(url)) as {
+      app: { api: PromptClient; graphToPrompt(): Promise<Payload> };
+    };
+    const api = app.api,
+      original = api.fetchApi,
+      payload = await app.graphToPrompt();
+    let later: PromptClient['fetchApi'] | undefined;
+    const forwarded: string[] = [];
+    return {
+      clientId: api.clientId,
+      submit: () => api.queuePrompt(0, payload),
+      clean: () => !Object.hasOwn(payload.workflow, '__sugarcubesQueueRequest'),
+      async submitIndependent() {
+        const temporary = api.fetchApi;
+        later = function (path, options) {
+          forwarded.push(path);
+          return temporary.call(api, path, options);
+        };
+        api.fetchApi = later;
+        const reply = await api.fetchApi('/prompt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            client_id: api.clientId,
+            prompt: {
+              A: {
+                class_type: 'EmptyImage',
+                inputs: { width: 16, height: 16, batch_size: 1, color: 0 },
+              },
+              B: { class_type: 'PreviewImage', inputs: { images: ['A', 0] } },
+            },
+          }),
+        });
+        return {
+          temporaryInstalled: temporary !== original,
+          status: reply.status,
+          id: ((await reply.json()) as { prompt_id: string }).prompt_id,
+        };
+      },
+      async finish() {
+        const preserved = api.fetchApi === later;
+        const response = await api.fetchApi('/system_stats');
+        return {
+          preserved,
+          stats: response.status,
+          forwarded,
+          clean: !Object.hasOwn(payload.workflow, '__sugarcubesQueueRequest'),
+        };
+      },
+      restore() {
+        api.fetchApi = original;
+      },
+    };
+  });
+}
+
+test('the tagged direct browser submission passes a concurrent ordinary prompt through and preserves a later transport owner', async ({
+  loaded: page,
+}, info) => {
+  const state = await displayed(page);
+  const native: string[] = [],
+    direct: string[] = [];
+  page.on('request', (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() === 'POST' && path.endsWith('/prompt')) native.push(path);
+    if (r.method() === 'POST' && path.endsWith('/sugarcubes/v2/executions/queue'))
+      direct.push(path);
+  });
+  let witness: { temporaryInstalled: boolean; status: number; id: string } | undefined;
+  let problem: string | undefined;
+  const pattern = '**/sugarcubes/v2/executions/queue';
+  await page.route(pattern, async (route) => {
+    try {
+      witness = await state.evaluate((s) => s.submitIndependent());
+      await route.continue();
+    } catch (e) {
+      problem = String(e);
+      await route.abort();
+    }
+  });
+  try {
+    const receipt = await state.evaluate((s) => s.submit());
+    const after = await state.evaluate((s) => s.finish());
+    const targeted = {
+      ...after,
+      forwarded: after.forwarded.filter((path) => path === '/prompt' || path === '/system_stats'),
+    };
+    const distinct = !!witness?.id && !!receipt.prompt_id && witness.id !== receipt.prompt_id;
+    await observeInstalledBehavior(
+      info,
+      { native, direct, witness, receiptId: receipt.prompt_id, after, problem },
+      {
+        nativeCount: native.length,
+        directCount: direct.length,
+        distinct,
+        after: targeted,
+        problem,
+      },
+    );
+    expect(
+      problem,
+      'S14: the unrelated native request completed while the tagged transport was installed',
+    ).toBeUndefined();
+    expect(
+      witness,
+      'S14: the original native transport enqueues the independent prompt',
+    ).toMatchObject({ temporaryInstalled: true, status: 200 });
+    expect(
+      [receipt.accepted, direct.length, native.length, distinct],
+      'S14: exactly one request reaches each native endpoint with independent job identities',
+    ).toEqual([true, 1, 1, true]);
+    expect(
+      targeted,
+      'S14: the later transport remains active for subsequent native requests and the original workflow remains untagged',
+    ).toMatchObject({
+      preserved: true,
+      stats: 200,
+      clean: true,
+      forwarded: ['/prompt', '/system_stats'],
+    });
+  } finally {
+    await page.unroute(pattern);
+    await state.evaluate((s) => s.restore());
+    await state.dispose();
+  }
+});
+
+test('the displayed Cube passes the real browser client and service metadata to its direct queue request', async ({
+  loaded: page,
+}, info) => {
+  const state = await displayed(page);
+  const restore = await page.evaluateHandle(async () => {
+    const url = '/scripts/api.js';
+    const { api } = await import(url);
+    const names = ['authToken', 'apiKey'] as const;
+    const old = names.map((key) => Object.getOwnPropertyDescriptor(api, key));
+    names.forEach((key, i) =>
+      Object.defineProperty(api, key, {
+        configurable: true,
+        value: ['compatibility-test-token', 'compatibility-test-key'][i],
+      }),
+    );
+    return () => {
+      names.forEach((key, i) => {
+        if (old[i]) Object.defineProperty(api, key, old[i]!);
+        else Reflect.deleteProperty(api, key);
+      });
+    };
+  });
+  try {
+    const [posted, receipt] = await Promise.all([
+      page.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/sugarcubes/v2/executions/queue'),
+      ),
+      state.evaluate((s) => s.submit()),
+    ]);
+    const body = posted.postDataJSON() as {
+      queue: { client_id?: string };
+      extra_data: {
+        auth_token_comfy_org?: string;
+        api_key_comfy_org?: string;
+        extra_pnginfo?: { workflow?: unknown };
+        sugarcubes_stack?: { order?: unknown[] };
+      };
+    };
+    const expectedClient = await state.evaluate((s) => s.clientId);
+    const outcome = {
+      clientMatches: !!expectedClient && expectedClient === body.queue.client_id,
+      tokenMatches: body.extra_data.auth_token_comfy_org === 'compatibility-test-token',
+      keyMatches: body.extra_data.api_key_comfy_org === 'compatibility-test-key',
+      stack: body.extra_data.sugarcubes_stack?.order?.length,
+      accepted: receipt.accepted,
+    };
+    await observeInstalledBehavior(
+      info,
+      { expectedClient, sentClient: body.queue.client_id, outcome },
+      outcome,
+    );
+    expect(
+      outcome,
+      'P17: the request for the single displayed Cube forwards the installed client ID and both test service metadata fields',
+    ).toEqual({
+      clientMatches: true,
+      tokenMatches: true,
+      keyMatches: true,
+      stack: 1,
+      accepted: true,
+    });
+  } finally {
+    await restore.evaluate((f) => f());
+    await restore.dispose();
+    await state.dispose();
+  }
+});
+
+test('the installed queuePrompt observer chain sees native acceptance and rejection once and preserves the later wrapper after disposal', async ({
+  loaded: page,
+}, info) => {
+  const result = await page.evaluate(async () => {
+    const url = '/scripts/api.js';
+    const { api } = (await import(url)) as { api: PromptClient };
+    const module =
+      '/extensions/SugarCubes/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+    const { ComfyPromptQueueBridge: Bridge } = (await import(module)) as {
+      ComfyPromptQueueBridge: typeof ComfyPromptQueueBridge;
+    };
+    const original = api.queuePrompt,
+      phases: string[] = [],
+      receipts: string[] = [],
+      errors: string[] = [];
+    const bridge = new Bridge({
+      api,
+      transform: async (payload) => ({ payload }),
+      observer: {
+        logger: { error: (...args) => errors.push(String(args[0])) },
+        capture: () => {
+          phases.push('captured');
+          return {
+            prepared: () => phases.push('prepared'),
+            accepted(value) {
+              phases.push('accepted');
+              receipts.push(String((value as { prompt_id: string }).prompt_id));
+            },
+            rejected: () => phases.push('rejected'),
+            cancelled: () => phases.push('cancelled'),
+          };
+        },
+      },
+    });
+    bridge.install();
+    const installed = api.queuePrompt;
+    let calls = 0;
+    const later: PromptClient['queuePrompt'] = (...args) => {
+      calls++;
+      return installed.call(api, ...args);
+    };
+    api.queuePrompt = later;
+    const payload = (height: number) => ({
+      workflow: { version: 0.4, nodes: [], links: [] },
+      output: {
+        A: { class_type: 'EmptyImage', inputs: { width: 16, height, batch_size: 1, color: 0 } },
+        B: { class_type: 'PreviewImage', inputs: { images: ['A', 0] } },
+      },
+    });
+    try {
+      const accepted = await api.queuePrompt(0, payload(16));
+      let rejected = false;
+      try {
+        await api.queuePrompt(0, payload(-8));
+      } catch {
+        rejected = true;
+      }
+      bridge.dispose();
+      const retained = api.queuePrompt === later;
+      const following = await api.queuePrompt(0, payload(16));
+      return {
+        phases,
+        matched: receipts.length === 1 && receipts[0] === accepted.prompt_id,
+        rejected,
+        retained,
+        calls,
+        distinct: !!following.prompt_id && following.prompt_id !== accepted.prompt_id,
+        errors,
+      };
+    } finally {
+      bridge.dispose();
+      api.queuePrompt = original;
+    }
+  });
+  await observeInstalledBehavior(info, result, result);
+  expect(
+    result,
+    'S15: accepted and rejected native callbacks are isolated, the retired observer stays silent and the next host wrapper still receives submissions',
+  ).toEqual({
+    phases: ['captured', 'prepared', 'accepted', 'captured', 'prepared', 'rejected'],
+    matched: true,
+    rejected: true,
+    retained: true,
+    calls: 3,
+    distinct: true,
+    errors: [],
+  });
+});
+
+interface OutputEvent {
+  prompt_id: string | null;
+  node_id: string | null;
+  list_index: number | null;
+  cube_id: string;
+  instance_alias: string;
+  artifacts: { filename: string; width: number; height: number }[];
+}
+test('the real Cube output event identifies its queued prompt, executed node, list index and exact saved image', async ({
+  loaded: page,
+}, info) => {
+  const state = await displayed(page),
+    response = await page.request.post('/sugar-test-host/output-events');
+  await expect(response).toBeOK();
+  const { token, outside } = (await response.json()) as { token: string; outside: OutputEvent },
+    url = '/sugar-test-host/output-events/' + token;
+  try {
+    const receipt = await state.evaluate((s) => s.submit());
+    const node = Object.entries(receipt.execution_prompt ?? {}).find(
+      ([, v]) => v.class_type === 'SugarCubes.CubeOutput',
+    )?.[0];
+    expect(
+      node,
+      'P25: the real queue receipt identifies the native output node actually scheduled',
+    ).toBeTruthy();
+    const read = async () =>
+      ((await (await page.request.get(url)).json()) as OutputEvent[]).filter(
+        (e) => e.instance_alias === 'Swatch',
+      );
+    await expect
+      .poll(async () => (await read()).length, {
+        message:
+          'P25: the installed output observer receives one new event for the displayed Swatch',
+      })
+      .toBe(1);
+    const [event] = await read();
+    if (!event)
+      throw new Error(
+        'P25: the current Cube output event disappeared before its identifiers were read',
+      );
+    const history = async () =>
+      (await (await page.request.get('/history/' + receipt.prompt_id)).json())[receipt.prompt_id]
+        ?.outputs?.[node!]?.images ?? [];
+    await expect.poll(async () => (await history()).length).toBe(1);
+    const [file] = await history();
+    const image = await page.request.get('/view', {
+      params: { filename: file.filename, type: file.type, subfolder: file.subfolder ?? '' },
+    });
+    await expect(image).toBeOK();
+    const saved = UPNG.decode(Uint8Array.from(await image.body()).buffer);
+    const outcome = {
+      matchesPrompt: event.prompt_id === receipt.prompt_id,
+      matchesNode: event.node_id === node,
+      listIndex: event.list_index,
+      sameFile: !!file.filename && file.filename === event.artifacts[0]?.filename,
+      dimensions: event.artifacts.map((a) => [a.width, a.height]),
+      outside: [outside.prompt_id, outside.node_id, outside.list_index],
+    };
+    await observeInstalledBehavior(
+      info,
+      { receipt: receipt.prompt_id, node, file, event, outside },
+      outcome,
+    );
+    expect(
+      outcome,
+      'P25: the callback matches the real history output and preserves null execution identifiers outside a native run',
+    ).toEqual({
+      matchesPrompt: true,
+      matchesNode: true,
+      listIndex: 0,
+      sameFile: true,
+      dimensions: [[saved.width, saved.height]],
+      outside: [null, null, null],
+    });
+  } finally {
+    await page.request.delete(url);
+    await state.dispose();
+  }
+});

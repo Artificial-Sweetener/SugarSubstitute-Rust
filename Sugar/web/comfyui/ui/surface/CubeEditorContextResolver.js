@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Cube editor and selection context from Comfy-owned graph objects. */
+import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph, recheckedNativeSubgraphMatch, } from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
 /** Own graph traversal and operand classification for Cube-aware host integration. */
@@ -28,15 +31,15 @@ export class CubeEditorContextResolver {
         if (!currentGraph)
             return null;
         for (const node of this.#nodes.list()) {
-            const path = findGraphPath(node.subgraph, currentGraph);
+            const path = findGraphPath(nativeNodeSubgraph(node), currentGraph);
             if (path)
                 return { node, path, isCubeRoot: path.length === 1 };
         }
         return null;
     }
     /** Classify a host selection without relying on renderer-specific constructors. */
-    resolveSelection(items) {
-        const selected = [...items];
+    resolveSelection(canvas) {
+        const selected = [...comfySelectedItems(canvas)];
         const cubeNodes = selected.filter(isCubeNode);
         const ordinarySubgraphNodes = selected.filter((item) => !isCubeNode(item) && isNativeSubgraphNode(item));
         return {
@@ -56,12 +59,12 @@ function findGraphPath(graph, target, visited = new Set()) {
     if (visited.has(graph))
         return null;
     visited.add(graph);
-    if (!isRecord(graph) || !Array.isArray(graph._nodes))
+    if (!isRecord(graph) || !hasNativeGraphNodes(graph))
         return null;
-    for (const node of graph._nodes) {
-        if (!isNativeSubgraphNode(node) || !isRecord(node.subgraph))
+    for (const node of nativeGraphNodes(graph)) {
+        if (!isNativeSubgraphNode(node) || !hasNativeNodeSubgraph(node))
             continue;
-        const nestedPath = findGraphPath(node.subgraph, target, visited);
+        const nestedPath = findGraphPath(nativeNodeSubgraph(node), target, visited);
         if (nestedPath)
             return [graph, ...nestedPath];
     }
@@ -80,7 +83,5 @@ function readGraphId(graph) {
 }
 /** Recognize structural SubgraphNodes without depending on a private constructor export. */
 function isNativeSubgraphNode(value) {
-    if (!isRecord(value) || typeof value.isSubgraphNode !== 'function')
-        return false;
-    return value.isSubgraphNode.call(value) === true && isRecord(value.subgraph);
+    return (isRecord(value) && recheckedNativeSubgraphMatch(value, 'call') && hasNativeNodeSubgraph(value));
 }

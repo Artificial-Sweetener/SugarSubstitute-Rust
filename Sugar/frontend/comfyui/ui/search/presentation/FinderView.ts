@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Substitute's compact themed text finder without owning matching or widget state. */
+import { COMFY_WHEEL_ATTRIBUTE } from '../../core/ComfyWheelCapture.js';
 import type { SearchMode } from '../domain/SearchQuery.js';
 import { applyOwnedTheme } from '../../surface/appearance/ThemeService.js';
 import { createFinderInput, createButton } from '../../surface/appearance/ControlFactory.js';
@@ -53,7 +54,7 @@ export class FinderView {
     this.element.className = 'sc-masonry-finder';
     this.element.setAttribute('role', 'search');
     this.element.setAttribute('aria-label', 'Find in masonry');
-    this.element.setAttribute('data-capture-wheel', 'true');
+    this.element.setAttribute(COMFY_WHEEL_ATTRIBUTE, 'true');
     // A themed surface: the finder's field takes the active style's field tokens and fills.
     this.element.setAttribute('data-sc-style-surface', '');
     this.element.hidden = true;

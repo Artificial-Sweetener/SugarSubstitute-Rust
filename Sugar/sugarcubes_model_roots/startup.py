@@ -20,20 +20,12 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Protocol, cast
 from uuid import uuid4
 
+from .host_registry import StartupModelFolders
 from .store import ModelRootStore
 
 _LOGGER = logging.getLogger(__name__)
-
-
-class StartupFolderRegistry(Protocol):
-    """Describe the validated host state mutated during prestartup only."""
-
-    base_path: str
-    models_dir: str
-    folder_names_and_paths: dict[str, tuple[list[str], set[str] | list[str]]]
 
 
 def apply_configured_model_root(folder_paths: object) -> Path:
@@ -51,50 +43,20 @@ def apply_configured_model_root(folder_paths: object) -> Path:
     Returns:
         The model root Comfy uses for the rest of this process.
     """
-    registry = _validated_registry(folder_paths)
-    comfy_root = Path(registry.base_path)
+    registry = StartupModelFolders(folder_paths)
+    comfy_root = registry.installation
     store = ModelRootStore(comfy_root)
     store.migrate_legacy()
     configured_root = store.load()
-    active_root = registry.models_dir
+    active_root = registry.active_root
     if configured_root is None or _same_directory(active_root, configured_root):
         _retire_legacy_hook(comfy_root)
         return Path(active_root)
     configured_root.mkdir(parents=True, exist_ok=True)
-    for kind, (paths, extensions) in tuple(registry.folder_names_and_paths.items()):
-        registry.folder_names_and_paths[kind] = (
-            _redirect_default_paths(paths, active_root, configured_root),
-            extensions,
-        )
-    registry.models_dir = str(configured_root)
-    for name in ("filename_list_cache", "cache_helper"):
-        clear: object = getattr(getattr(folder_paths, name, None), "clear", None)
-        if callable(clear):
-            clear()
+    registry.redirect(active_root, configured_root)
     _LOGGER.info("SugarCubes applied configured model root")
     _retire_legacy_hook(comfy_root)
     return configured_root
-
-
-def _redirect_default_paths(
-    paths: list[str], active_root: str, configured_root: Path
-) -> list[str]:
-    """Move Comfy-derived default entries while keeping the registry duplicate-free.
-
-    Comfy's ``add_model_folder_path`` stores each spelling once; a redirected default
-    that equals an existing external entry collapses into that entry's position.
-    """
-    redirected: list[str] = []
-    for path in paths:
-        parent, category = os.path.split(path)
-        candidate = (
-            str(configured_root / category)
-            if parent == active_root and category
-            else path
-        )
-        if candidate not in redirected:
-            redirected.append(candidate)
-    return redirected
 
 
 def _same_directory(active_root: str, configured_root: Path) -> bool:
@@ -104,30 +66,6 @@ def _same_directory(active_root: str, configured_root: Path) -> bool:
     return os.path.normcase(os.path.abspath(active_root)) == os.path.normcase(
         str(configured_root)
     )
-
-
-def _validated_registry(value: object) -> StartupFolderRegistry:
-    """Reject malformed dynamic host state before performing any configuration write."""
-    paths: object = getattr(value, "folder_names_and_paths", None)
-    if (
-        not isinstance(getattr(value, "base_path", None), str)
-        or not isinstance(getattr(value, "models_dir", None), str)
-        or not isinstance(paths, dict)
-    ):
-        raise ValueError("Comfy's model folder registry is unavailable.")
-    for kind, entry in paths.items():
-        if (
-            not isinstance(kind, str)
-            or not isinstance(entry, tuple)
-            or len(entry) != 2
-            or not isinstance(entry[0], list)
-            or any(not isinstance(path, str) for path in entry[0])
-            or not isinstance(entry[1], (set, list))
-            or any(not isinstance(extension, str) for extension in entry[1])
-        ):
-            raise ValueError("Comfy's model folder registry is invalid.")
-    # The public dynamic module has been narrowed to the exact writable host surface above.
-    return cast(StartupFolderRegistry, value)
 
 
 def _retire_legacy_hook(comfy_root: Path) -> None:

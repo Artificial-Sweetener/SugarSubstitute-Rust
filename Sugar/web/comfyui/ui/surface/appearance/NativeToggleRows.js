@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native booleans as captioned themed checkboxes with reversible row interaction. */
+import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
+import { COMFY_SLOT_DOT } from '../../core/ComfyVueSlotElements.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 /** Delegate row gestures to native switches without replacing their value ownership. */
 export class NativeToggleRows {
     #bindings = new Map();
@@ -26,12 +29,13 @@ export class NativeToggleRows {
     reconcile(root) {
         for (const [row, binding] of this.#bindings) {
             if (!row.isConnected ||
-                (root.contains(row) && !row.matches('[data-sc-style-widget="WidgetToggleSwitch"]'))) {
+                (root.contains(row) &&
+                    !row.matches(`[data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`))) {
                 binding.release();
                 this.#bindings.delete(row);
             }
         }
-        for (const row of root.querySelectorAll('[data-sc-style-row][data-sc-style-widget="WidgetToggleSwitch"]')) {
+        for (const row of root.querySelectorAll(`[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`)) {
             const existing = this.#bindings.get(row);
             if (existing) {
                 existing.refresh();
@@ -51,7 +55,7 @@ export class NativeToggleRows {
             let nativeRoot = null;
             const refresh = () => {
                 const input = nativeSwitch(row);
-                const switchRoot = input?.closest('[data-pc-name="toggleswitch"]') ?? input;
+                const switchRoot = input?.closest(comfyToggleSwitch.componentSelector) ?? input;
                 if (!input || !switchRoot?.parentElement) {
                     nativeRoot?.removeAttribute('data-sc-boolean-native');
                     nativeRoot = null;
@@ -104,7 +108,7 @@ export class NativeToggleRows {
             checkbox.addEventListener('keydown', retainGesture);
             const click = (event) => {
                 if (!(event.target instanceof Element) ||
-                    event.target.closest('input, button, a, label, [role="button"], [data-testid="slot-connection-dot"], [role="switch"], [data-sc-boolean-checkbox], [contenteditable="true"]'))
+                    event.target.closest(`input, button, a, label, [role="button"], ${COMFY_SLOT_DOT}, [role="switch"], [data-sc-boolean-checkbox], [contenteditable="true"]`))
                     return;
                 activate();
                 event.stopPropagation();

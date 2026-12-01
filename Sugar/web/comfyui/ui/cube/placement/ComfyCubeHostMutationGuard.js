@@ -19,6 +19,19 @@ import { isCubePlacementCandidate } from '../node/ComfyCubeNodeFactory.js';
 import { readCubeClipboardViolation } from './CubeClipboardPlacementPreflight.js';
 const ADD_MARKER = Symbol.for('SugarCubes.ComfyCubeHostMutationGuard.add');
 const DESERIALIZE_MARKER = Symbol.for('SugarCubes.ComfyCubeHostMutationGuard.deserialize');
+/** Validate the clipboard capability before startup installs any graph mutation hooks. */
+export function requireGuardedPlacementCanvas(value) {
+    readClipboardDeserializer(value);
+    return value;
+}
+/** Acquire the current native callable at each installation stage, retaining its receiver for invocation. */
+function readClipboardDeserializer(canvas) {
+    const host = isRecord(canvas) ? canvas : null;
+    const deserialize = host?._deserializeItems;
+    if (typeof deserialize !== 'function')
+        throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
+    return deserialize;
+}
 /** Guard all native add routes while preserving full-workflow hydration for recovery. */
 export class ComfyCubeHostMutationGuard {
     #rootGraph;
@@ -118,10 +131,7 @@ export class ComfyCubeHostMutationGuard {
     }
     /** Preflight clone and paste before Comfy registers copied Subgraph definitions. */
     #installDeserializeGuard() {
-        const current = this.#canvas._deserializeItems;
-        if (typeof current !== 'function') {
-            throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
-        }
+        const current = readClipboardDeserializer(this.#canvas);
         const existing = readDeserializeState(Reflect.get(current, DESERIALIZE_MARKER));
         if (existing) {
             existing.owner = this.#owner;

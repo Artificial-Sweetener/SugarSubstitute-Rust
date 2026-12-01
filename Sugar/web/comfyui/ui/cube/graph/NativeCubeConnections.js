@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfySocketLink, comfySocketLinks, hasComfySocketLink, optionalComfySocketLink, } from '../../graph/ComfySocketLinks.js';
+import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../../types/common.js';
 import { isNativeGraphNode } from '../ComfyCubeRuntimeGraphBoundary.js';
 /** Validate one native link before exposing its endpoint and slot semantics. */
@@ -21,26 +25,26 @@ export function readNativeCubeConnection(graph, id) {
     const link = graph.getLink(id);
     if (!link)
         throw new Error(`Cube connection '${String(id)}' is unavailable.`);
-    const sourceId = link.origin_id ?? link.origin;
-    const targetId = link.target_id ?? link.target;
+    const sourceId = comfyLinkOriginId(link);
+    const targetId = comfyLinkTargetId(link);
     if (sourceId === null || sourceId === undefined || targetId === null || targetId === undefined)
         throw new Error('Cube connection has an unavailable native endpoint.');
     return {
         source: requireEndpoint(graph.getNodeById(sourceId)),
         target: requireEndpoint(graph.getNodeById(targetId)),
-        sourceSlot: requireSlot(link.origin_slot),
-        targetSlot: requireSlot(link.target_slot),
+        sourceSlot: requireSlot(comfyLinkOriginSlot(link)),
+        targetSlot: requireSlot(comfyLinkTargetSlot(link)),
     };
 }
 /** Capture each connection touching a removed Cube once, including links between removed Cubes. */
 export function captureNativeCubeConnections(graph, nodes) {
     const ids = new Set();
     for (const node of nodes) {
-        for (const input of node.inputs)
-            if (input.link !== null && input.link !== undefined)
-                ids.add(input.link);
-        for (const output of node.outputs)
-            for (const id of output.links ?? [])
+        for (const input of comfyNodeInputs(node))
+            if (hasComfySocketLink(input))
+                ids.add(comfySocketLink(input));
+        for (const output of comfyNodeOutputs(node))
+            for (const id of comfySocketLinks(output) ?? [])
                 ids.add(id);
     }
     return [...ids].map((id) => readNativeCubeConnection(graph, id));
@@ -48,27 +52,27 @@ export function captureNativeCubeConnections(graph, nodes) {
 /** Restore only disconnected links through native APIs without replacing retained controls or nodes. */
 export function restoreNativeCubeConnections(graph, connections) {
     for (const connection of connections) {
-        const id = connection.target.inputs?.[connection.targetSlot]?.link;
+        const id = optionalComfySocketLink(comfyNodeInputs(connection.target)?.[connection.targetSlot]);
         const current = id === null || id === undefined ? null : graph.getLink(id);
         if (current &&
-            (current.origin_id ?? current.origin) === connection.source.id &&
-            current.origin_slot === connection.sourceSlot)
+            comfyLinkOriginId(current) === comfyNodeId(connection.source) &&
+            comfyLinkOriginSlot(current) === connection.sourceSlot)
             continue;
         connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
-        const restoredId = connection.target.inputs?.[connection.targetSlot]?.link;
+        const restoredId = optionalComfySocketLink(comfyNodeInputs(connection.target)?.[connection.targetSlot]);
         const restored = restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
         if (!restored ||
-            (restored.origin_id ?? restored.origin) !== connection.source.id ||
-            restored.origin_slot !== connection.sourceSlot ||
-            (restored.target_id ?? restored.target) !== connection.target.id ||
-            restored.target_slot !== connection.targetSlot)
+            comfyLinkOriginId(restored) !== comfyNodeId(connection.source) ||
+            comfyLinkOriginSlot(restored) !== connection.sourceSlot ||
+            comfyLinkTargetId(restored) !== comfyNodeId(connection.target) ||
+            comfyLinkTargetSlot(restored) !== connection.targetSlot)
             throw new Error('Native Cube connection could not be restored.');
     }
 }
 /** Narrow dynamic native endpoints before their callable crosses the adapter boundary. */
 function requireEndpoint(value) {
     if (!isRecord(value) ||
-        (typeof value.id !== 'string' && typeof value.id !== 'number') ||
+        (typeof comfyNodeId(value) !== 'string' && typeof comfyNodeId(value) !== 'number') ||
         !isNativeGraphNode(value))
         throw new Error('Cube connection endpoint is unavailable.');
     return value;

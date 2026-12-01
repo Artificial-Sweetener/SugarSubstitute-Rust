@@ -21,6 +21,8 @@
  * known here, the queue is read once and every known waiting job found in neither the queue nor
  * the job history is ended as cancelled.
  */
+import { comfyQueuedPrompts } from '../../core/ComfyQueuedPrompts.js';
+import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord } from '../../types/common.js';
 /** Read ComfyUI's queue only when its own count proves a known job is gone. */
 export class ComfyWorkflowQueueReconciler {
@@ -60,19 +62,16 @@ export class ComfyWorkflowQueueReconciler {
         const waiting = this.#waiting();
         if (!waiting.length)
             return;
-        const queue = await this.#json('/queue');
+        const queue = await this.#json(COMFY_PROMPT_QUEUE);
         const held = new Set();
-        if (isRecord(queue))
-            for (const key of ['queue_running', 'queue_pending'])
-                for (const entry of Array.isArray(queue[key]) ? queue[key] : [])
-                    if (Array.isArray(entry) && typeof entry[1] === 'string')
-                        held.add(entry[1]);
+        for (const prompt of comfyQueuedPrompts(queue))
+            held.add(prompt.id);
         for (const id of waiting) {
             const raw = id.slice('prompt:'.length);
             if (held.has(raw) || !this.#waiting().includes(id))
                 continue;
             // A job that already ran is in the history: its own events, not this owner, settle it.
-            const history = await this.#json(`/history/${encodeURIComponent(raw)}`);
+            const history = await this.#json(comfyPromptHistoryPath(raw));
             if (isRecord(history) && isRecord(history[raw]))
                 continue;
             if (this.#waiting().includes(id))

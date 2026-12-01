@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style shared dialogs and retained native form controls through the selected provider. */
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
+import { COMFY_DIALOG_PARTS } from './ComfyDialogParts.js';
+
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { fieldOwnUnderlineCss } from '../surface/appearance/FieldSurfaceStyles.js';
 
 const STYLE_ID = 'sugarcubes-modal-appearance';
@@ -21,24 +25,24 @@ const scope = '[data-sc-modal-appearance]:not([data-sc-modal-appearance="comfy"]
 const comfy = '[data-sc-modal-appearance="comfy"]';
 const styles = `
 ${comfy} .sugarcubes-modal {
-  box-sizing:border-box; padding:0; border:1px solid var(--interface-stroke,#444);
-  border-radius:12px; background:var(--comfy-menu-bg,#202020); color:var(--fg-color,#eee);
-  font:14px/1.4 var(--font-family,"Inter",sans-serif); box-shadow:0 16px 48px #0004;
+  box-sizing:border-box; padding:0; border:1px solid var(${comfyStyleProperty.interfaceStroke},#444);
+  border-radius:12px; background:var(${comfyStyleProperty.menuBackground},#202020); color:var(${comfyStyleProperty.foregroundColor},#eee);
+  font:14px/1.4 var(${comfyStyleProperty.fontFamily},"Inter",sans-serif); box-shadow:0 16px 48px #0004;
 }
-${comfy} .p-dialog-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:24px 24px 16px; }
-${comfy} .p-dialog-title { min-width:0; flex:1; }
-${comfy} .p-dialog-footer { padding:16px 24px 24px; }
-${comfy} .p-button {
+${comfy} ${COMFY_DIALOG_PARTS.header} { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:24px 24px 16px; }
+${comfy} ${COMFY_DIALOG_PARTS.title} { min-width:0; flex:1; }
+${comfy} ${COMFY_DIALOG_PARTS.footer} { padding:16px 24px 24px; }
+${comfy} .${comfyControlClass.button} {
   display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:5px 12px; margin:0;
-  border:1px solid var(--interface-stroke,#444); border-radius:6px;
-  color:var(--fg-color,#eee); background:var(--secondary-background,#303030); font:inherit; cursor:pointer;
+  border:1px solid var(${comfyStyleProperty.interfaceStroke},#444); border-radius:6px;
+  color:var(${comfyStyleProperty.foregroundColor},#eee); background:var(${comfyStyleProperty.secondaryBackground},#303030); font:inherit; cursor:pointer;
 }
-${comfy} .p-button:hover { background:var(--secondary-background-hover,#393939); }
-${comfy} .p-button:focus-visible { outline:2px solid var(--p-primary-color,#60cdff); outline-offset:2px; }
-${comfy} .sugarcubes-modal__footer-actions .p-button:not(.p-button-secondary):not(:disabled) {
-  background:var(--p-primary-color,#0078d4); border-color:transparent; color:var(--p-primary-contrast-color,#fff);
+${comfy} .${comfyControlClass.button}:hover { background:var(${comfyStyleProperty.secondaryBackgroundHover},#393939); }
+${comfy} .${comfyControlClass.button}:focus-visible { outline:2px solid var(${comfyStyleProperty.primePrimaryColor},#60cdff); outline-offset:2px; }
+${comfy} .sugarcubes-modal__footer-actions .${comfyControlClass.button}:not(.${comfyControlClass.secondary}):not(:disabled) {
+  background:var(${comfyStyleProperty.primePrimaryColor},#0078d4); border-color:transparent; color:var(${comfyStyleProperty.primePrimaryContrastColor},#fff);
 }
-${comfy} .p-button:disabled { opacity:.45; cursor:default; }
+${comfy} .${comfyControlClass.button}:disabled { opacity:.45; cursor:default; }
 ${comfy} .sugarcubes-modal__close { flex:none; position:relative; width:32px; height:32px; padding:0; border-color:transparent; background:transparent; }
 ${comfy} .sugarcubes-modal__close::before,${comfy} .sugarcubes-modal__close::after { content:''; position:absolute; width:14px; height:1px; background:currentColor; transform:rotate(45deg); }
 ${comfy} .sugarcubes-modal__close::after { transform:rotate(-45deg); }
@@ -47,12 +51,12 @@ ${scope} :is(.sugarcubes-modal,.sugarcubes-modal__panel) {
   border-radius:8px; background:var(--sc-surface-secondary); color:var(--sc-text);
   box-shadow:var(--sc-shadow-large); font-family:var(--sc-font-family); font-size:14px; line-height:1.4; overflow-wrap:anywhere;
 }
-${scope} :is(.p-dialog-header,.sugarcubes-modal__panel-header) { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
-${scope} .p-dialog-header { padding:24px 24px 16px; border:0; border-radius:8px 8px 0 0; background:transparent; color:inherit; }
-${scope} .p-dialog-title { min-width:0; flex:1; }
-${scope} :is(.p-dialog-title,.sugarcubes-modal__panel-title) { font-size:20px; line-height:28px; font-weight:600; }
-${scope} .p-dialog-content { box-sizing:border-box; min-width:0; padding:0 24px 24px; background:transparent; color:inherit; }
-${scope} .p-dialog-footer { padding:16px 24px 24px; background:transparent; border:0; border-radius:0 0 8px 8px; }
+${scope} :is(${COMFY_DIALOG_PARTS.header},.sugarcubes-modal__panel-header) { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+${scope} ${COMFY_DIALOG_PARTS.header} { padding:24px 24px 16px; border:0; border-radius:8px 8px 0 0; background:transparent; color:inherit; }
+${scope} ${COMFY_DIALOG_PARTS.title} { min-width:0; flex:1; }
+${scope} :is(${COMFY_DIALOG_PARTS.title},.sugarcubes-modal__panel-title) { font-size:20px; line-height:28px; font-weight:600; }
+${scope} ${COMFY_DIALOG_PARTS.content} { box-sizing:border-box; min-width:0; padding:0 24px 24px; background:transparent; color:inherit; }
+${scope} ${COMFY_DIALOG_PARTS.footer} { padding:16px 24px 24px; background:transparent; border:0; border-radius:0 0 8px 8px; }
 ${scope} .sugarcubes-modal__footer-actions { margin-left:auto; justify-content:flex-end; }
 ${scope} :is(.sugarcubes-modal__field,.sugarcubes-modal__form) { min-width:0; gap:8px; }
 ${scope} .sugarcubes-modal__form { gap:16px; }
@@ -75,23 +79,23 @@ ${scope} .sugarcubes-modal__text-input::placeholder { color:var(--sc-text-subtle
 ${scope} textarea.sugarcubes-modal__text-input { resize:vertical; }
 ${scope} select.sugarcubes-modal__text-input { cursor:pointer; }
 ${scope} :is(input[type="checkbox"],input[type="radio"]) { width:20px; height:20px; margin:0; accent-color:var(--sc-brand-fill); flex:none; }
-${scope} .p-button {
+${scope} .${comfyControlClass.button} {
   display:inline-flex; box-sizing:border-box; align-items:center; justify-content:center; gap:8px;
   min-width:0; min-height:32px; margin:0; padding:calc(6px - var(--sc-button-border-width)) 12px; border:var(--sc-button-border-width) solid var(--sc-border);
   border-bottom-color:var(--sc-button-bottom-stroke); border-radius:var(--sc-button-radius);
   background:var(--sc-button-fill); color:var(--sc-text);
   font-family:var(--sc-font-family); font-size:14px; line-height:20px; cursor:pointer; text-decoration:none; white-space:nowrap;
 }
-${scope} .p-button[hidden] { display:none; }
-${scope} .p-button:hover { background:var(--sc-button-hover-fill); }
-${scope} .p-button:active { background:var(--sc-button-pressed-fill); }
-${scope} .p-button:focus-visible { outline:2px solid var(--sc-focus-ring); outline-offset:2px; }
-${scope} :is(.sugarcubes-modal__footer-actions .p-button:not(.p-button-secondary),.p-button-primary):not(:disabled) {
+${scope} .${comfyControlClass.button}[hidden] { display:none; }
+${scope} .${comfyControlClass.button}:hover { background:var(--sc-button-hover-fill); }
+${scope} .${comfyControlClass.button}:active { background:var(--sc-button-pressed-fill); }
+${scope} .${comfyControlClass.button}:focus-visible { outline:2px solid var(--sc-focus-ring); outline-offset:2px; }
+${scope} :is(.sugarcubes-modal__footer-actions .${comfyControlClass.button}:not(.${comfyControlClass.secondary}),.${comfyControlClass.primary}):not(:disabled) {
   background:var(--sc-brand-fill); color:var(--sc-text-on-accent); border-color:transparent;
 }
-${scope} :is(.sugarcubes-modal__footer-actions .p-button:not(.p-button-secondary),.p-button-primary):not(:disabled):hover { background:var(--sc-brand-fill-hover); }
-${scope} :is(.sugarcubes-modal__footer-actions .p-button:not(.p-button-secondary),.p-button-primary):not(:disabled):active { background:var(--sc-brand-fill-pressed); color:var(--sc-accent-foreground-pressed); }
-${scope} .p-button:disabled { color:var(--sc-text-disabled); background:var(--sc-surface-disabled); border-color:var(--sc-border-disabled); cursor:default; opacity:1; }
+${scope} :is(.sugarcubes-modal__footer-actions .${comfyControlClass.button}:not(.${comfyControlClass.secondary}),.${comfyControlClass.primary}):not(:disabled):hover { background:var(--sc-brand-fill-hover); }
+${scope} :is(.sugarcubes-modal__footer-actions .${comfyControlClass.button}:not(.${comfyControlClass.secondary}),.${comfyControlClass.primary}):not(:disabled):active { background:var(--sc-brand-fill-pressed); color:var(--sc-accent-foreground-pressed); }
+${scope} .${comfyControlClass.button}:disabled { color:var(--sc-text-disabled); background:var(--sc-surface-disabled); border-color:var(--sc-border-disabled); cursor:default; opacity:1; }
 ${scope} .sugarcubes-modal__close { position:relative; flex:none; width:32px; height:32px; padding:0; border-color:transparent; background:transparent; }
 ${scope} .sugarcubes-modal__close::before,${scope} .sugarcubes-modal__close::after { content:''; position:absolute; width:14px; height:1px; background:currentColor; transform:rotate(45deg); }
 ${scope} .sugarcubes-modal__close::after { transform:rotate(-45deg); }

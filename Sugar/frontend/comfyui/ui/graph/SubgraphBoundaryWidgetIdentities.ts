@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
 
+import { comfySocketName } from './ComfySocketName.js';
+import { comfyNodeInputs } from './ComfyNodeSockets.js';
+import { comfyInputWidgetName } from './ComfyInputWidget.js';
+import { comfySocketLink } from './ComfySocketLinks.js';
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
+import { comfyNodeId } from './ComfyNodeIdentity.js';
 import type { ComfyLink, ComfyNode, GraphId } from '../types/graph.js';
 
 const SUBGRAPH_INPUT_NODE_ID = '-10';
@@ -31,11 +37,11 @@ export function indexSubgraphBoundaryWidgetNames(
   const boundaryTargets = boundaryLinkTargets(subgraph.links);
   const indexed = new Map<string, ReadonlySet<string>>();
   for (const node of subgraph.nodes ?? []) {
-    const nodeId = graphIdKey(node.id);
+    const nodeId = graphIdKey(comfyNodeId(node));
     if (!nodeId) continue;
     const names = new Set<string>();
-    for (const input of node.inputs ?? []) {
-      const linkId = graphIdKey(input.link);
+    for (const input of comfyNodeInputs(node) ?? []) {
+      const linkId = graphIdKey(comfySocketLink(input));
       const name = readWidgetName(input);
       if (linkId && name && boundaryTargets.get(linkId) === nodeId) names.add(name);
     }
@@ -48,9 +54,9 @@ export function indexSubgraphBoundaryWidgetNames(
 function boundaryLinkTargets(links: readonly ComfyLink[] | undefined): ReadonlyMap<string, string> {
   const targets = new Map<string, string>();
   for (const link of links ?? []) {
-    const originId = graphIdKey(link.origin_id ?? link.origin);
+    const originId = graphIdKey(comfyLinkOriginId(link));
     const linkId = graphIdKey(link.id);
-    const targetId = graphIdKey(link.target_id ?? link.target);
+    const targetId = graphIdKey(comfyLinkTargetId(link));
     if (originId === SUBGRAPH_INPUT_NODE_ID && linkId && targetId) {
       targets.set(linkId, targetId);
     }
@@ -60,8 +66,8 @@ function boundaryLinkTargets(links: readonly ComfyLink[] | undefined): ReadonlyM
 
 /** Read one widget's stable identity from its adjacent serialized input. */
 function readWidgetName(input: NonNullable<ComfyNode['inputs']>[number]): string {
-  const widgetName = input.widget?.name;
-  const rawName = typeof widgetName === 'string' ? widgetName : input.name;
+  const widgetName = comfyInputWidgetName(input);
+  const rawName = typeof widgetName === 'string' ? widgetName : comfySocketName(input);
   return typeof rawName === 'string' ? rawName.trim() : '';
 }
 

@@ -47,3 +47,21 @@ test('a Cube takes the place of one with its identity that the graph has dropped
   catalog.add(successor);
   expect(catalog.get('saved-identity')).toBe(successor);
 });
+
+test('explicit detachment releases an identity while a missing owner or backing list preserves it', () => {
+  const successor = cube({ _nodes: [] });
+  for (const graph of [undefined, {}, { nodes: [] }]) {
+    const original = cube({});
+    Object.defineProperty(original, 'graph', { value: graph });
+    const catalog = new CubeNodeCatalog();
+    catalog.add(original);
+    expect(() => catalog.add(successor)).toThrow("Cube node 'saved-identity' already exists.");
+    expect(catalog.get('saved-identity')).toBe(original);
+  }
+  const detached = cube({});
+  Object.defineProperty(detached, 'graph', { value: null });
+  const catalog = new CubeNodeCatalog();
+  catalog.add(detached);
+  catalog.add(successor);
+  expect(catalog.get('saved-identity')).toBe(successor);
+});

@@ -28,8 +28,8 @@ from dataclasses import dataclass, field
 import json
 
 from ..language.compiler_models import CompiledFieldEndpoint, CompiledScriptState
+from ..workflow.composition_metadata import read_composition
 
-_COMPOSITION_KEY = "sugarcubes_composition"
 _RELATIONS_KEY = "sugarcubes_relations"
 _SCRIPT_STATE_KEY = "script_state"
 _SEMANTIC_ALIASES = {
@@ -178,8 +178,7 @@ def read_workflow_script_state(workflow: Mapping[str, object]) -> WorkflowScript
     """Read the script state a workflow carries; unreadable entries are left out."""
 
     extra = workflow.get("extra")
-    composition = extra.get(_COMPOSITION_KEY) if isinstance(extra, Mapping) else None
-    composition = composition if isinstance(composition, Mapping) else {}
+    composition = read_composition(extra)
     carried = composition.get(_SCRIPT_STATE_KEY)
     carried = carried if isinstance(carried, Mapping) else {}
     page = extra.get(_RELATIONS_KEY) if isinstance(extra, Mapping) else None

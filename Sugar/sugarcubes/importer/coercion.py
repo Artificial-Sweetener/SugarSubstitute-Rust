@@ -64,16 +64,6 @@ def _coerce_vec2_tuple(
     return (vec[0], vec[1])
 
 
-def _coerce_execution_mode(value: object) -> Optional[int]:
-    """Return a valid non-default LiteGraph execution mode."""
-
-    if isinstance(value, bool) or not isinstance(value, int):
-        return None
-    if value <= 0:
-        return None
-    return value
-
-
 def _coerce_layout_ds(value: Any) -> Dict[str, Any]:
     """Normalize the workflow pan-and-zoom metadata for importer reuse."""
 

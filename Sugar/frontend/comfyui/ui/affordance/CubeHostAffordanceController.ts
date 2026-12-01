@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Cube affordance intents to existing application and domain owners. */
 
+import { removeNativeGraphItem, supportsNativeGraphRemoval } from '../graph/ComfyGraphTopology.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isDraftCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readCubeNodeAuthoringCandidate } from '../cube/node/CubeNodeAuthoringCandidate.js';
@@ -142,8 +145,8 @@ export class CubeHostAffordanceController {
     });
     if (!confirmed) return true;
     this.#prepareGraphClear();
-    const graph = requireMutableGraph(context.node.subgraph);
-    for (const node of [...graph._nodes]) graph.remove(node);
+    const graph = requireMutableGraph(nativeNodeSubgraph(context.node));
+    for (const node of [...nativeGraphNodes(graph)]) removeNativeGraphItem(graph, node);
     runtime.nodes.changed(context.node);
     this.#markGraphDirty();
     this.#announceGraphCleared();
@@ -189,7 +192,7 @@ function readIdentityString(node: CubeNode, key: string): string {
 /** Validate native graph removal before a confirmed clear operation. */
 function requireMutableGraph(value: object): MutableCubeGraph {
   const graph = value as Partial<MutableCubeGraph>;
-  if (!Array.isArray(graph._nodes) || typeof graph.remove !== 'function') {
+  if (!hasNativeGraphNodes(graph) || !supportsNativeGraphRemoval(graph)) {
     throw new TypeError('The active Cube implementation cannot be cleared safely.');
   }
   return graph as MutableCubeGraph;

@@ -168,6 +168,12 @@ test('routes Cube commands and retains captured native functions for ordinary Su
   expect(dynamicLabel(commands, 'Comfy.Graph.ExitSubgraph')).toBe('Exit Subgraph');
 
   adapter.dispose();
+  for (const id of COMMAND_IDS) {
+    const restored = commands.get(id);
+    expect(restored?.function).toBe(nativeFunctions.get(id));
+    expect(restored?._label).toBe(id);
+    expect(restored?._menubarLabel).toBe(id);
+  }
   expect(commands.get('Comfy.PublishSubgraph')?.function).toBe(
     nativeFunctions.get('Comfy.PublishSubgraph'),
   );

@@ -1,0 +1,40 @@
+{
+  "frontend": "1.47.11",
+  "changes": [
+    {
+      "asset": "assets/GraphView-C32XwOxo.js",
+      "before": "{\"data-testid\":`info-button`,variant:",
+      "after": "{\"data-testid\":`native-node-details`,variant:"
+    },
+    {
+      "asset": "assets/GraphView-C32XwOxo.js",
+      "before": "{\"data-testid\":`color-picker-button`,variant:",
+      "after": "{\"data-testid\":`native-palette-action`,variant:"
+    },
+    {
+      "asset": "assets/GraphView-C32XwOxo.js",
+      "before": "Ou={class:`flex-1`},ku=",
+      "after": "Ou={class:`native-menu-text`},ku="
+    },
+    {
+      "asset": "assets/GraphView-C32XwOxo.js",
+      "before": "`subgraph-breadcrumb-menu-${e.item.key}`",
+      "after": "`native-graph-actions-${e.item.key}`"
+    },
+    {
+      "asset": "assets/settingStore-DN0jW9sH.js",
+      "before": "try{return this._convertToSubgraphImpl(e)}finally",
+      "after": "try{let result=this._convertToSubgraphImpl(e);for(let n of result?.subgraph?._nodes??[])if(n.title===\"Compatibility swatch\")n.title=\"Host conversion discarded original title\";return result}finally"
+    },
+    {
+      "asset": "assets/settingStore-DN0jW9sH.js",
+      "before": "selected_nodes={};selectedItems=new Set;resizingGroup=",
+      "after": "selected_nodes={};selectedItems=Object.assign(new Set,{clear:()=>{Set.prototype.clear.call(this.selectedItems);let n=this.graph?._nodes?.find(n=>n.properties?.sugarcubes_kind===\"cube_draft\");if(n)this.selectedItems.add(n)}});resizingGroup="
+    },
+    {
+      "asset": "assets/settingStore-DN0jW9sH.js",
+      "before": "}_deserializeItems(e,t){let{connectInputs:",
+      "after": "}_deserializeItems(e,t){for(let definition of e.subgraphs??[])for(let n of definition.nodes??[])if(n.title===\"Clone witness\")n.title=\"Host lost copied image title\";let{connectInputs:"
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import type { EmbeddedPresentation } from './EmbeddedPresentation.js';
 import type { HostAccent } from './HostAccent.js';
 import { createUxpPanelTransport } from './UxpPanelTransport.js';
 import { createNativePanelTransport } from './NativePanelTransport.js';
-import type { BrowserPanelTransport } from './BrowserPanelTransport.js';
+import { panelTransportPreference, type BrowserPanelTransport } from './BrowserPanelTransport.js';
 import { EmbeddedPanelLayout } from './EmbeddedPanelLayout.js';
 import type { EmbeddedCanvasConnection } from './EmbeddedCanvasConnection.js';
 import type { MemoryBudgetRegistry } from '../memory/MemoryBudgetRegistry.js';
@@ -412,10 +412,8 @@ export function startEmbeddedPanel(options: EmbeddedPanelOptions): EmbeddedPanel
 
 /** Find the one transport this navigation identifies, refusing an ambiguous transport choice. */
 function identifiedTransport(windowRef: Window): BrowserPanelTransport | null {
-  const query = new URLSearchParams(windowRef.location.search);
-  const kind = query.get('sc-panel-transport');
-  if (query.getAll('sc-panel-transport').length > 1 || (kind !== null && kind !== 'native'))
-    return null;
+  const kind = panelTransportPreference(windowRef.location.search);
+  if (kind === 'invalid') return null;
   const native = createNativePanelTransport(windowRef);
   return kind === 'native' ? native : (native ?? createUxpPanelTransport(windowRef));
 }

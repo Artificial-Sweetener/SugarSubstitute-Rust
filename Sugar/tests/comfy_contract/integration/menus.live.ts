@@ -1,0 +1,536 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Exercise menus that span the native graph canvas, contributed actions and projected fields. */
+import { fluentDarkMenuValues, nativeMenuRoles } from '../support/NativeMenuRoles.js';
+import { test, expect, expectAppearance } from '../support/LiveComfy.js';
+import {
+  command,
+  setting,
+  importIntoBlank,
+  loadWorkflow,
+  selectOnlyWorkflowNode,
+} from '../support/NativeWorkflow.js';
+
+for (const vue of [false, true]) {
+  test(`Nodes ${vue ? '2.0' : '1.0'} native graph context menu exposes Cube authoring and dismisses on a graph click`, async ({
+    loaded: page,
+  }) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', vue);
+    await loadWorkflow(page);
+    const canvas = page.locator('#graph-canvas');
+    await canvas.click({ button: 'right', position: { x: 115, y: 340 } });
+    const action = page.getByText('Create Empty SugarCube', { exact: true });
+    await expect(action).toBeVisible();
+    await canvas.click({ position: { x: 45, y: 320 } });
+    await expect(action).toBeHidden();
+  });
+}
+
+test('selecting and clearing a native card changes the registered Cube authoring actions', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const header = page.getByTestId('node-header-1');
+  await expect(header).toBeVisible();
+  const selection = () =>
+    page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        canvas: { selectedItems: Set<{ id?: number | string }> };
+        extensions: { name: string; getCanvasMenuItems?(canvas: object): { content: string }[] }[];
+      };
+      const extension = host.extensions.find((entry) => entry.name === 'SugarCubes.UI');
+      if (!extension?.getCanvasMenuItems)
+        throw new Error('SugarCubes.UI has no registered canvas menu hook');
+      return {
+        nodes: [...host.canvas.selectedItems].map((item) => String(item.id)),
+        actions: extension.getCanvasMenuItems(host.canvas).map((item) => item.content),
+      };
+    });
+  const empty = { nodes: [], actions: ['Create Empty SugarCube'] };
+  await expect
+    .poll(selection, { message: 'Initial graph selection and registered actions' })
+    .toEqual(empty);
+  await header.click();
+  const active = {
+    nodes: ['1'],
+    actions: ['Create Empty SugarCube', 'Create SugarCube from Selection'],
+  };
+  await expect
+    .poll(selection, { message: 'The selected ordinary node enables Cube creation' })
+    .toEqual(active);
+  const observed = await selection();
+  await page.locator('#graph-canvas').click({ position: { x: 90, y: 460 } });
+  await expect
+    .poll(selection, { message: 'Clearing the graph selection removes only the selection action' })
+    .toEqual(empty);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({ selected: observed, cleared: await selection() }),
+    contentType: 'application/json',
+  });
+});
+
+test('projected dimension menu swaps both native field values as one user action', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  await command(page, 'SugarCubes.ToggleMasonry');
+  const rows = page.locator('.sugarcubes-workflow-masonry').getByTestId('node-widget');
+  const height = rows.filter({ has: page.getByText(/^height$/i) });
+  const width = rows.filter({ has: page.getByText(/^width$/i) });
+  await expect(height.locator('input')).toHaveValue('16');
+  const originalWidth = await width.locator('input').inputValue();
+  await height.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Swap width & height', exact: true }).click();
+  await expect(width.locator('input')).toHaveValue('16');
+  await expect(height.locator('input')).toHaveValue(originalWidth);
+});
+
+test('the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Solid');
+  const cube = page.locator('.lg-node[data-sugarcube-node="true"]');
+  await expect(cube.locator('.sugarcubes-cube-face__header')).toBeVisible();
+  const nativeTitle = cube.getByTestId('node-title').first();
+  await expect(nativeTitle).toBeAttached();
+  await expect(nativeTitle).toBeHidden();
+  const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
+  await trigger.hover();
+  const tooltip = page.getByRole('tooltip').filter({ hasText: 'Fit View (.)' });
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip.locator('.p-tooltip-text')).toHaveText('Fit View (.)');
+  await expect(tooltip).toHaveAttribute('data-sc-pointer-tooltip', '');
+  const arrow = tooltip.locator('.p-tooltip-arrow');
+  await expect(arrow).toHaveCSS('display', 'none');
+  const target = await trigger.boundingBox();
+  if (!target) throw new Error('The hovered toolbar action has no visible bounds');
+  const observed = await tooltip.evaluate((tip, target) => {
+    const text = tip.querySelector('.p-tooltip-text');
+    if (!text) throw new Error('The PrimeVue tooltip has no text element');
+    const rect = tip.getBoundingClientRect();
+    const style = getComputedStyle(text);
+    return {
+      text: text.textContent,
+      width: rect.width,
+      height: rect.height,
+      offsetFromButtonCenter: [
+        rect.left - (target.x + target.width / 2),
+        rect.top - (target.y + target.height / 2),
+      ],
+      inViewport:
+        rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+      color: style.color,
+      fill: style.backgroundColor,
+      font: style.font,
+      padding: style.padding,
+      radius: style.borderRadius,
+      pointerEvents: getComputedStyle(tip).pointerEvents,
+    };
+  }, target);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed.inViewport).toBe(true);
+  expect.soft(JSON.stringify(observed, null, 2)).toMatchSnapshot('fit-view-pointer-tooltip.json');
+  await expectAppearance(tooltip, 'fit-view-pointer-tooltip');
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
+});
+
+test('selecting a Cube changes the public labels of the same native command objects', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  const actions = await page.evaluateHandle(async () => {
+    const { app } = await import('/scripts/app.js');
+    interface Command {
+      id: string;
+      label?: string;
+      menubarLabel?: string;
+    }
+    const native = app as unknown as { extensionManager: { command: { commands: Command[] } } };
+    const acquire = (id: string) =>
+      native.extensionManager.command.commands.find((item) => item.id === id);
+    const saved = [
+      'Comfy.PublishSubgraph',
+      'Comfy.Graph.ConvertToSubgraph',
+      'Comfy.Graph.UnpackSubgraph',
+    ].map((id) => {
+      const command = acquire(id);
+      if (!command) throw new Error('Native command lookup failed for ' + id);
+      return command;
+    });
+    return () =>
+      saved.map((command) => ({
+        sameObject: acquire(command.id) === command,
+        label: command.label,
+        menu: command.menubarLabel,
+      }));
+  });
+  const read = () => actions.evaluate((inspect) => inspect());
+  const labels = (names: string[]) =>
+    names.map((name) => ({ sameObject: true, label: name, menu: name }));
+  const ordinary = labels(['Publish Subgraph', 'Convert to Subgraph', 'Unpack Subgraph']);
+  const cube = labels([
+    'Save Cube',
+    'SugarCube cannot be converted',
+    'SugarCube cannot be unpacked',
+  ]);
+  const before = await selectOnlyWorkflowNode(page, false);
+  expect(before.observed, 'Native selection before checking ordinary command labels').toEqual(
+    before.expected,
+  );
+  const initial = await read();
+  expect.soft(initial, 'Both menu and command labels before selecting the Cube').toEqual(ordinary);
+  const selection = await selectOnlyWorkflowNode(page, true);
+  expect(selection.observed, 'Only the imported Cube belongs to the native selection').toEqual(
+    selection.expected,
+  );
+  const active = await read();
+  expect.soft(active, 'Original command objects after selecting the Cube').toEqual(cube);
+  const after = await selectOnlyWorkflowNode(page, false);
+  expect(after.observed, 'Clearing releases the native selection').toEqual(after.expected);
+  const cleared = await read();
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ initial, active, cleared, selection: selection.observed }),
+    contentType: 'application/json',
+  });
+  expect(cleared, 'Native labels after clearing the selection').toEqual(ordinary);
+});
+
+test('the selected Cube hides native toolbox commands and restores the same controls on release', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  await selectOnlyWorkflowNode(page, true);
+  const toolbox = page.getByTestId('selection-toolbox');
+  await expect(toolbox, 'Comfy mounts its native toolbox for a single Cube').toBeAttached();
+  const state = await toolbox.evaluateHandle((root) => {
+    const unpack = root.querySelector('i[class*="lucide--expand"]')?.closest('button');
+    const configure = root.querySelector('i[class*="lucide--settings-2"]')?.closest('button');
+    const icon = root.querySelector<HTMLElement>('i[class*="lucide--book-open"]');
+    const save = icon?.closest('button');
+    const visibility = (element: HTMLElement | null | undefined) =>
+      element
+        ? {
+            hidden: element.hidden,
+            display: element.style.display,
+            priority: element.style.getPropertyPriority('display'),
+            marked: element.getAttribute('data-sugarcubes-hidden-affordance'),
+          }
+        : null;
+    return () => ({
+      unpack: visibility(unpack),
+      unpackTestId: unpack?.getAttribute('data-testid') ?? null,
+      configure: visibility(configure),
+      icon: visibility(icon),
+      label: save?.getAttribute('aria-label') ?? null,
+      compositeIcons: save?.querySelectorAll('[data-sugarcubes-save-cube-icon]').length ?? null,
+    });
+  });
+  const read = () => state.evaluate((inspect) => inspect());
+  await expect
+    .configure({ soft: true })
+    .poll(async () => (await read()).label, {
+      message: 'SugarCubes adapts the mounted native Save button',
+    })
+    .toBe('Save Cube');
+  const active = await read();
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ selected: active }),
+    contentType: 'application/json',
+  });
+  const suppressed = { hidden: true, display: 'none', priority: 'important', marked: 'true' };
+  expect
+    .soft(active, 'Only the original Save icon and incompatible quick actions are hidden')
+    .toEqual({
+      unpack: suppressed,
+      unpackTestId: 'convert-to-subgraph-button',
+      configure: suppressed,
+      icon: { ...suppressed, marked: null },
+      label: 'Save Cube',
+      compositeIcons: 1,
+    });
+  await selectOnlyWorkflowNode(page, false);
+  await expect(toolbox, 'Comfy releases the native toolbox when the selection clears').toHaveCount(
+    0,
+  );
+  const cleared = await read();
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ cleared }),
+    contentType: 'application/json',
+  });
+  const restored = { hidden: false, display: '', priority: '', marked: null };
+  expect(cleared, 'The detached native controls regain their original presentation').toEqual({
+    unpack: restored,
+    unpackTestId: 'convert-to-subgraph-button',
+    configure: restored,
+    icon: restored,
+    label: 'Publish Subgraph',
+    compositeIcons: 0,
+  });
+});
+
+test('the installed Cube selection observer hides legacy menu actions and releases detached rows', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  await selectOnlyWorkflowNode(page, true);
+  const fixture = await page.evaluateHandle(() => {
+    const menu = document.createElement('ul');
+    menu.className = 'p-contextmenu';
+    const outside = document.createElement('ul');
+    const rows = [
+      ['icon-[lucide--shrink]'],
+      ['icon-[lucide--expand]'],
+      ['icon-[lucide--folder-plus]'],
+      ['icon-[lucide--settings-2]'],
+      ['icon-[lucide--info]'],
+      ['pi', 'pi-info-circle'],
+      ['icon-[lucide--settings-2]', 'sugarcubes-configure-cube-command'],
+      ['pi', 'pi-search'],
+      ['icon-[lucide--shrink]'],
+    ].map((classes, index) => {
+      const item = document.createElement('li');
+      const icon = document.createElement('i');
+      icon.classList.add(...classes);
+      const label = document.createElement('span');
+      label.textContent = 'Same localized label';
+      item.append(label, icon);
+      if (index === 0) item.style.setProperty('display', 'inline-flex', 'important');
+      if (index === 1) item.hidden = true;
+      (index === 8 ? outside : menu).append(item);
+      return item;
+    });
+    const snapshot = () =>
+      rows.map((row) => ({
+        hidden: row.hidden,
+        display: row.style.display,
+        priority: row.style.getPropertyPriority('display'),
+        marked: row.hasAttribute('data-sugarcubes-hidden-affordance'),
+      }));
+    const before = snapshot();
+    document.body.append(menu, outside);
+    return {
+      before,
+      snapshot,
+      detach: () => {
+        menu.remove();
+        outside.remove();
+      },
+    };
+  });
+  const before = await fixture.evaluate((f) => f.before);
+  const read = () => fixture.evaluate((f) => f.snapshot());
+  try {
+    await expect
+      .configure({ soft: true })
+      .poll(async () => (await read()).filter((row) => row.marked).length, {
+        message: 'The selection observer processes the mounted legacy menu',
+      })
+      .toBe(6);
+    const selected = await read();
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ before, selected }),
+      contentType: 'application/json',
+    });
+    expect
+      .soft(selected, 'Six historical icon forms hide only their enclosing PrimeVue rows')
+      .toEqual([
+        ...Array.from({ length: 6 }, () => ({
+          hidden: true,
+          display: 'none',
+          priority: 'important',
+          marked: true,
+        })),
+        ...before.slice(6),
+      ]);
+    await fixture.evaluate((f) => f.detach());
+    await selectOnlyWorkflowNode(page, false);
+    await expect
+      .configure({ soft: true })
+      .poll(async () => (await read()).some((row) => row.marked), {
+        message: 'The selection observer releases detached menu rows',
+      })
+      .toBe(false);
+    const cleared = await read();
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ cleared }),
+      contentType: 'application/json',
+    });
+    expect(
+      cleared,
+      'Each original row regains its hidden flag and inline display priority after removal',
+    ).toEqual(before);
+  } finally {
+    await fixture.evaluate((f) => f.detach());
+    await fixture.dispose();
+  }
+});
+
+test('the mounted native toolbar tooltip follows its owner through relabeling and restoration', async ({
+  loaded: page,
+}, info) => {
+  const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
+  await trigger.hover();
+  const tip = page.getByRole('tooltip').filter({ hasText: 'Fit View (.)' });
+  await expect(tip).toBeVisible();
+  const overlayId = await tip.getAttribute('id');
+  expect(overlayId, 'The mounted native overlay has an id').toBeTruthy();
+  const measured = await trigger.evaluate(async (button, id) => {
+    const moduleUrl =
+      '/extensions/SugarCubes/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js';
+    const {
+      PrimeVueTooltipPresentationAdapter,
+    }: typeof import('../../../frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js') =
+      await import(moduleUrl);
+    if (!(button instanceof HTMLElement) || !id)
+      throw new Error('Missing native tooltip owner or mounted overlay');
+    const tooltip = document.getElementById(id);
+    const text = tooltip?.querySelector('[data-pc-section="text"], .p-tooltip-text');
+    if (!text) throw new Error('The identified native tooltip has no text section');
+    const target = new PrimeVueTooltipPresentationAdapter({ document, logger: console });
+    const original = target.capture(button);
+    const read = () => ({
+      matchesMountedId: Reflect.get(button, '$_ptooltipId') === tooltip?.id,
+      sameOverlay: document.getElementById(id) === tooltip,
+      valueType: typeof Reflect.get(button, '$_ptooltipValue'),
+      hasOriginalValue: Object.is(Reflect.get(button, '$_ptooltipValue'), original.tooltipValue),
+      valueIsLabel: Reflect.get(button, '$_ptooltipValue') === 'Save Cube',
+      ariaLabel: button.getAttribute('aria-label'),
+      title: button.getAttribute('title'),
+      text: text.textContent,
+    });
+    const before = read();
+    let during;
+    try {
+      target.present(button, 'Save Cube');
+      during = read();
+    } finally {
+      target.restore(button, original);
+    }
+    return { before, during, restored: read() };
+  }, overlayId);
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect
+    .soft(measured.before, 'Fit View owns the mounted directive before the action changes')
+    .toMatchObject({ matchesMountedId: true, sameOverlay: true, text: 'Fit View (.)' });
+  expect
+    .soft(measured.during, 'Relabel the same mounted overlay and its lazy directive together')
+    .toMatchObject({
+      matchesMountedId: true,
+      sameOverlay: true,
+      valueIsLabel: true,
+      ariaLabel: 'Save Cube',
+      title: null,
+      text: 'Save Cube',
+    });
+  expect(
+    measured.restored,
+    'Restore the same native value, accessible attributes and string tooltip text',
+  ).toEqual({
+    ...measured.before,
+    text: measured.before.valueType === 'string' ? measured.before.text : 'Save Cube',
+  });
+  await page.mouse.move(0, 0);
+  await expect(
+    page.locator('[role="tooltip"]').filter({ hasText: /Fit View|Save Cube/ }),
+  ).toHaveCount(0);
+});
+
+test('the native graph menu receives every frame menu property and releases them when the frame closes', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const canvas = page.locator('#graph-canvas');
+  const sample = async (frame: boolean) => {
+    await page.evaluate((enabled) => window.SugarCubes.setSubstituteFrame(enabled), frame);
+    await canvas.click({ button: 'right', position: { x: 115, y: 340 } });
+    const entry = page.getByText('Create Empty SugarCube', { exact: true });
+    await expect(entry).toBeVisible();
+    const observed = await entry.evaluate((element, roles) => {
+      const root = element.closest('.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu');
+      if (!root)
+        throw new Error(
+          'The native Cube authoring action is outside the supported menu roots: ' +
+            element.parentElement?.outerHTML.slice(0, 500),
+        );
+      const css = getComputedStyle(root);
+      const native: Record<string, string> = {};
+      const intended: Record<string, string> = {};
+      for (const family of ['contextmenu', 'tieredmenu', 'menu']) {
+        for (const [slot, role] of Object.entries(roles)) {
+          const key = '--p-' + family + '-' + slot;
+          native[key] = css.getPropertyValue(key).trim();
+          intended[key] = css.getPropertyValue('--sc-menu-' + role).trim();
+        }
+      }
+      return { native, intended };
+    }, nativeMenuRoles);
+    await canvas.click({ position: { x: 45, y: 320 } });
+    await expect(entry).toBeHidden();
+    return observed;
+  };
+  const before = await sample(false);
+  const framed = await sample(true);
+  const restored = await sample(false);
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ before, framed, restored }),
+    contentType: 'application/json',
+  });
+  expect(Object.keys(framed.native)).toHaveLength(48);
+  const expected = Object.fromEntries(
+    ['contextmenu', 'tieredmenu', 'menu'].flatMap((family) =>
+      Object.entries(nativeMenuRoles).map(([slot, role]) => [
+        '--p-' + family + '-' + slot,
+        fluentDarkMenuValues[role],
+      ]),
+    ),
+  );
+  expect
+    .soft(
+      framed.native,
+      'The dark Fluent frame preserves the original colors, spacing, radii and shadow of every native menu family',
+    )
+    .toEqual(expected);
+  expect(
+    Object.entries(framed.intended).filter(([, value]) => !value),
+    'Every frame menu role resolves on the native menu',
+  ).toEqual([]);
+  expect
+    .soft(
+      framed.native,
+      'Native menu colors, geometry and interaction states follow the frame menu roles',
+    )
+    .toEqual(framed.intended);
+  expect(
+    restored.native,
+    'After frame release all native menu values match their original settings',
+  ).toEqual(before.native);
+});

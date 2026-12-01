@@ -170,3 +170,35 @@ function cube(instanceId: string, outputs: string[], inputs: string[]): object {
     },
   };
 }
+
+test('direct queue falls back to payload identity and preserves caller metadata when host values are empty', async () => {
+  const queue = jest.fn(async () => ({ accepted: true }));
+  const graph = { _nodes: [], serialize: () => ({ nodes: [] }) } as unknown as ComfyGraph;
+  const service = new CubeDirectExecutionService({
+    client: { queue } as unknown as CubeExecutionApiClient,
+    hostApi: { clientId: '  ', authToken: '', apiKey: ' ' },
+    getGraph: () => graph,
+    getStack: () => null,
+  });
+  const extra = { auth_token_comfy_org: 'fixture-token', api_key_comfy_org: 'fixture-key' };
+  await service.queue(
+    0,
+    { client_id: ' caller ', extra_data: extra },
+    { previewMethod: 'default' },
+  );
+  expect(queue).toHaveBeenCalledWith(
+    expect.objectContaining({
+      queue: expect.objectContaining({ client_id: 'caller' }),
+      extra_data: expect.objectContaining(extra),
+    }),
+  );
+  expect(queue).toHaveBeenCalledWith(
+    expect.objectContaining({
+      extra_data: expect.not.objectContaining({ preview_method: expect.anything() }),
+    }),
+  );
+  await service.queue(0, {});
+  expect(queue).toHaveBeenLastCalledWith(
+    expect.objectContaining({ queue: expect.objectContaining({ client_id: null }) }),
+  );
+});

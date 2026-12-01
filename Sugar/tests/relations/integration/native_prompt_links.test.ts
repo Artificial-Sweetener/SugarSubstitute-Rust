@@ -460,3 +460,48 @@ test('records prompt promotion and Cube placement in one native history transact
 function unused(): never {
   throw new Error('No Cube is constructed here.');
 }
+
+test('nested relation writes resolve one live finish hook on the original graph even when the write throws', () => {
+  const events: string[] = [];
+  const graphs: ComfyGraph[] = [];
+  const graph: ComfyGraph = {
+    beforeChange() {
+      graphs.push(this);
+      events.push('before');
+    },
+    afterChange() {
+      throw new Error('stale finish');
+    },
+  };
+  let current: ComfyGraph = graph;
+  const port = new NativeRelationWorkflowPort(
+    () => current,
+    document,
+    console,
+    () => null,
+  );
+  expect(() =>
+    port.transaction(() => {
+      current = {};
+      graph.afterChange = function () {
+        graphs.push(this);
+        events.push('finish');
+      };
+      port.transaction(() => {
+        events.push('nested write');
+        throw new Error('write failed');
+      });
+    }),
+  ).toThrow('write failed');
+  expect(events).toEqual(['before', 'nested write', 'finish']);
+  expect(graphs).toEqual([graph, graph]);
+  expect(port.editing).toBe(false);
+  const write = jest.fn();
+  current = { beforeChange: 7 } as unknown as ComfyGraph;
+  expect(() => port.transaction(write)).toThrow(TypeError);
+  expect(write).not.toHaveBeenCalled();
+  expect(port.editing).toBe(false);
+  current = {};
+  port.transaction(write);
+  expect(write).toHaveBeenCalledTimes(1);
+});

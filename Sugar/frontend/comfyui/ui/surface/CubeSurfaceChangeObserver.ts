@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe one Cube face's native topology and scoped field presentation through their existing owners. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from '../graph/GraphQuery.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphChangeObserver } from './NativeSubgraphChangeObserver.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
@@ -24,8 +26,12 @@ export class CubeSurfaceChangeObserver {
   readonly #stop: () => void;
   /** Watch exact graph and field owners for this mounted Cube, including its exposed boundary controls. */
   constructor(document: Document, node: CubeNode, changed: () => void) {
-    this.#topology = new NativeSubgraphChangeObserver(node.subgraph, changed);
-    this.#stop = subscribeNativeNodeCardRefresh(document, [node, ...node.subgraph._nodes], changed);
+    this.#topology = new NativeSubgraphChangeObserver(nativeNodeSubgraph(node), changed);
+    this.#stop = subscribeNativeNodeCardRefresh(
+      document,
+      [node, ...nativeGraphNodes(nativeNodeSubgraph(node))],
+      changed,
+    );
   }
   /** Release both subscriptions before the native face is replaced or unmounted. */
   dispose(): void {

@@ -17,6 +17,17 @@
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
 
+import { comfyNodeProperties, rereadComfyNodeText } from './ComfyNodeProperties.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from './ComfyNodeSockets.js';
+import { matchesComfySurfaceInput } from './ComfyInputWidget.js';
+import { hasComfyNodeProperty } from './ComfyNodeProperty.js';
+import { surfaceComfyNodeClass } from './ComfyNodeType.js';
+import {
+  optionalComfyWidgetName,
+  comfyNodeWidgets,
+  hasComfyNodeWidgets,
+} from './ComfyNodeWidgets.js';
+import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
 import type {
   ComfyGraph,
@@ -27,32 +38,12 @@ import type {
 } from '../types/graph.js';
 
 /**
- * Return a live node id as the string form used by instance metadata.
- */
-function readNodeId(node: ComfyNode | null | undefined): string {
-  return node?.id != null ? String(node.id) : '';
-}
-
-/**
  * Return the persisted SugarCubes symbol assigned to a live node.
  */
 function readNodeSymbol(node: ComfyNode | null | undefined): string {
-  return typeof node?.properties?.sugarcubes_symbol === 'string'
-    ? node.properties.sugarcubes_symbol.trim()
+  return node != null && typeof comfyNodeProperties(node)?.sugarcubes_symbol === 'string'
+    ? rereadComfyNodeText(node, 'sugarcubes_symbol').trim()
     : '';
-}
-
-/**
- * Return the node class type used by surface control metadata.
- */
-function readNodeClassType(node: ComfyNode | null | undefined): string {
-  if (typeof node?.type === 'string' && node.type.trim()) {
-    return node.type.trim();
-  }
-  if (typeof node?.class_type === 'string' && node.class_type.trim()) {
-    return node.class_type.trim();
-  }
-  return '';
 }
 
 /**
@@ -90,18 +81,19 @@ function nodeHasInputName(node: ComfyNode | null | undefined, inputName: string)
   if (!node || !inputName) {
     return false;
   }
-  if (Array.isArray(node.widgets) && node.widgets.some((widget) => widget?.name === inputName)) {
-    return true;
-  }
   if (
-    Array.isArray(node.inputs) &&
-    node.inputs.some((input) => input?.name === inputName || input?.widget?.name === inputName)
+    hasComfyNodeWidgets(node) &&
+    comfyNodeWidgets(node).some((widget) => optionalComfyWidgetName(widget) === inputName)
   ) {
     return true;
   }
-  return Boolean(
-    node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName),
-  );
+  if (
+    hasComfyNodeInputs(node) &&
+    comfyNodeInputs(node).some((input) => matchesComfySurfaceInput(input, inputName))
+  ) {
+    return true;
+  }
+  return hasComfyNodeProperty(node, inputName);
 }
 
 /**
@@ -114,7 +106,7 @@ function nodeMatchesControlClass(node: ComfyNode, controls: readonly SurfaceCont
   if (!classTypes.size) {
     return true;
   }
-  return classTypes.has(readNodeClassType(node));
+  return classTypes.has(surfaceComfyNodeClass(node));
 }
 
 /**
@@ -158,7 +150,7 @@ export function buildSurfaceNodesBySymbol(
 ): Map<string, ComfyNode> {
   const nodeIdSet = new Set((Array.isArray(nodeIds) ? nodeIds : []).map((value) => String(value)));
   const nodes: ComfyNode[] = getGraphNodes(graph).filter((node: ComfyNode) => {
-    const nodeId = readNodeId(node);
+    const nodeId = liveNodeIdText(node);
     return nodeId && nodeIdSet.has(nodeId);
   });
   const nodesBySymbol = new Map<string, ComfyNode>();

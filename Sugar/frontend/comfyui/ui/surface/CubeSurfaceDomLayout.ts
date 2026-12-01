@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply responsive Nodes 2.0 masonry and preview-rail DOM geometry. */
 
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import type { CubeFaceCardDecision } from './CubeFaceCardPolicy.js';
 import { computeCubeMasonry } from './CubeMasonryLayout.js';
 import { resolveCubeSurfaceMinimumHeight } from './CubeSurfaceMinimumHeight.js';
@@ -150,6 +151,6 @@ export function layoutCubeSurfaceDom(
 /** Resolve a sampled native height with a finite graph-size fallback without another layout read. */
 function readCardHeight(measured: number, card: CubeFaceCardDecision): number {
   if (Number.isFinite(measured) && measured > 0) return measured;
-  const graphHeight = Number(card.node.size?.[1]);
+  const graphHeight = Number(comfyNodeSize(card.node)?.[1]);
   return Number.isFinite(graphHeight) && graphHeight > 0 ? graphHeight : DEFAULT_CARD_HEIGHT;
 }

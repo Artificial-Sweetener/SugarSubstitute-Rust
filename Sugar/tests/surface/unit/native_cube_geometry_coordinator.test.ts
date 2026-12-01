@@ -64,6 +64,7 @@ test('moves later native cards after mounted Vue geometry exceeds authored size'
   expect(graph.inputNode.slots?.[0]?.pos).toEqual([-50, 70]);
   expect(graph.outputNode.slots?.[0]?.pos).toEqual([150, 280]);
   expect(graph.setDirtyCanvas).toHaveBeenCalledWith(true, true);
+  expect(graph.setDirtyCanvas.mock.contexts).toContain(graph);
   coordinator.dispose();
   document.querySelectorAll('[data-node-id]').forEach((element) => element.remove());
 });

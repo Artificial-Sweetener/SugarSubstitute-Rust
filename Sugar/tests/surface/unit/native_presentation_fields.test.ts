@@ -20,6 +20,7 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { NativeNodeFields } from '../../../frontend/comfyui/ui/surface/NativeNodeFields.js';
 import {
   nativePresentationWidgets,
+  registerNativePresentationWidget,
   withNativePresentationWidgets,
 } from '../../../frontend/comfyui/ui/surface/NativePresentationWidgets.js';
 import { cubeFacePresentedWidgets } from '../../../frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.js';
@@ -294,4 +295,31 @@ test('places source choices before their native field anchor while preserving or
   layer.dispose();
   entry.dispose();
   expect(nativePresentationWidgets(f.node)).toEqual([f.original, channel]);
+});
+
+test('failed native extraction restores inherited reactive widgets and their original array identity', () => {
+  const original = { name: 'height', value: 128 };
+  const projected = { name: 'output', value: 64 };
+  const items = [original];
+  const prototype = {
+    get widgets() {
+      return items;
+    },
+    set widgets(next: typeof items) {
+      items.splice(0, items.length, ...next);
+    },
+  };
+  const node: ComfyNode = Object.create(prototype);
+  const release = registerNativePresentationWidget(node, projected);
+  expect(() =>
+    withNativePresentationWidgets(node, () => {
+      expect(node.widgets).toBe(items);
+      expect(node.widgets).toEqual([original, projected]);
+      throw new Error('host extraction stopped');
+    }),
+  ).toThrow('host extraction stopped');
+  expect(Object.hasOwn(node, 'widgets')).toBe(false);
+  expect(node.widgets).toBe(items);
+  expect(items).toEqual([original]);
+  release();
 });

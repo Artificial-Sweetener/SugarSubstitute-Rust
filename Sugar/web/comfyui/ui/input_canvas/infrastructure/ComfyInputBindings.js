@@ -1,6 +1,23 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Retain one source-state owner per upload field per live node independently of masonry and renderer mount lifetimes. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { createComfyInputBinding, isComfyInputSourceLinked, } from './ComfyInputBinding.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
-import { isRecord } from '../../types/common.js';
 /** Restore bound-node observers at native workflow loading, with no DOM-driven graph discovery. */
 export class ComfyInputBindings {
     loaders;
@@ -53,10 +70,10 @@ export class ComfyInputBindings {
         if (seen.has(node))
             return;
         seen.add(node);
-        if (isRecord(node.subgraph))
-            for (const child of getGraphNodes(node.subgraph))
+        if (hasNativeNodeSubgraph(node))
+            for (const child of getGraphNodes(nativeNodeSubgraph(node)))
                 this.#loaded(child, seen);
-        for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
+        for (const loader of this.loaders.all(comfyWorkflowTypeName(node))) {
             if (isComfyInputSourceLinked(node, loader.field))
                 continue;
             try {

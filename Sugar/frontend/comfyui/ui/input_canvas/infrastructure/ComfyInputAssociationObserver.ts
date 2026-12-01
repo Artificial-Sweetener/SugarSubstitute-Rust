@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe identified native connection, membership and configure lifecycles without value or DOM discovery. */
+import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import { NativeSubgraphChangeObserver } from '../../surface/NativeSubgraphChangeObserver.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -30,16 +31,15 @@ export class ComfyInputAssociationObserver {
     private readonly graph: ComfyGraph,
     private readonly changed: (membership: boolean) => void,
   ) {
-    this.#membership =
-      typeof graph.add === 'function' && typeof graph.remove === 'function'
-        ? new NativeSubgraphChangeObserver(
-            graph,
-            () => {
-              if (this.#active) changed(true);
-            },
-            (kind) => kind !== 'change',
-          )
-        : null;
+    this.#membership = hasNativeGraphTopology(graph)
+      ? new NativeSubgraphChangeObserver(
+          graph,
+          () => {
+            if (this.#active) changed(true);
+          },
+          (kind) => kind !== 'change',
+        )
+      : null;
     const configure = graph.configure;
     if (typeof configure === 'function') {
       const configured = (...args: unknown[]): unknown => {

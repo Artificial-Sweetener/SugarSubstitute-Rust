@@ -14,16 +14,21 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { hasComfySubgraphPorts } from '../graph/ComfySubgraphPorts.js';
+import { hasComfyNodeSockets } from '../graph/ComfyNodeSockets.js';
+import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
+import { replaceComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
+import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
+import type { ComfyGraphPersistenceHooks } from '../graph/ComfyGraphPersistence.js';
+import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { NativeCubeSubgraph, NativeGraphNode } from './ComfyCubeGraphBuilder.js';
 import type { LiteGraphCubeNodeCanvas } from '../surface/ComfyLiteGraphCubeNodeHost.js';
 import type { ConnectableNode } from './migration/LegacyCubeMigrationCoordinator.js';
 
-export interface CubeRuntimeGraph {
+export interface CubeRuntimeGraph extends ComfyGraphPersistenceHooks {
   subgraphs: Map<string, NativeCubeSubgraph>;
   _nodes?: unknown[];
-  onConfigure?: ((data: UnknownRecord) => void) | null;
-  onSerialize?: ((data: UnknownRecord) => void) | null;
   add(node: NativeGraphNode): void;
   remove(node: NativeGraphNode): void;
   getLink(id: string | number): import('../types/graph.js').ComfyLink | null;
@@ -33,12 +38,11 @@ export interface CubeRuntimeGraph {
 /** Validate the node surface required by native Cube graph construction. */
 export function isNativeGraphNode(value: unknown): value is NativeGraphNode {
   if (!isRecord(value)) return false;
-  value.properties = isRecord(value.properties) ? value.properties : {};
+  replaceComfyNodeProperties(value, isRecord(value.properties) ? value.properties : {});
   return (
     isNumericVector(value.pos) &&
     isNumericVector(value.size) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
+    hasComfyNodeSockets(value) &&
     typeof value.connect === 'function'
   );
 }
@@ -49,13 +53,11 @@ export function isNativeCubeSubgraph(value: unknown): value is NativeCubeSubgrap
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
-    Array.isArray(value._nodes) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
+    hasNativeGraphNodes(value) &&
+    hasComfySubgraphPorts(value) &&
     isRecord(value.inputNode) &&
     isRecord(value.outputNode) &&
-    typeof value.add === 'function' &&
-    typeof value.remove === 'function' &&
+    hasNativeGraphTopology(value) &&
     typeof value.addInput === 'function' &&
     typeof value.addOutput === 'function' &&
     typeof value.configure === 'function'
@@ -78,7 +80,7 @@ export function isNumericVector(value: unknown): value is number[] | Float32Arra
 /** Require the exact host capabilities used by the Nodes 1.0 Cube node face. */
 export function requireLiteGraphCubeNodeCanvas(canvas: UnknownRecord): LiteGraphCubeNodeCanvas {
   if (
-    !(canvas.canvas instanceof HTMLCanvasElement) ||
+    !(comfyDrawingElement(canvas) instanceof HTMLCanvasElement) ||
     typeof canvas.drawNode !== 'function' ||
     typeof canvas.processWidgetClick !== 'function' ||
     !isNumericVector(canvas.graph_mouse)
@@ -90,10 +92,5 @@ export function requireLiteGraphCubeNodeCanvas(canvas: UnknownRecord): LiteGraph
 
 /** Validate a native node capable of owning one restored graph connection. */
 export function isConnectableNode(value: unknown): value is ConnectableNode {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
-    typeof value.connect === 'function'
-  );
+  return isRecord(value) && hasComfyNodeSockets(value) && typeof value.connect === 'function';
 }

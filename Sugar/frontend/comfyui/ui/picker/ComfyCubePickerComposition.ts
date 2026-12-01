@@ -20,7 +20,8 @@ import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
 import type { NodeRenderer } from '../geometry/RendererGeometryPolicy.js';
 import { isRecord } from '../types/common.js';
 import { ComfyCubePickerCreationAdapter } from './ComfyCubePickerCreationAdapter.js';
-import type { CubePickerLiteGraphHost } from './ComfyCubePickerCreationAdapter.js';
+import { unregisterNativePickerType } from '../cube/graph/NativeCubeDefinitionRegistry.js';
+import { comfyNodeFactoryHost } from '../graph/ComfyNodeFactoryHost.js';
 import { ComfyCubePickerDefinitionAdapter } from './ComfyCubePickerDefinitionAdapter.js';
 import type { CubePickerDefinitionHost } from './ComfyCubePickerDefinitionAdapter.js';
 import { ComfyCubePickerResultPresenter } from './ComfyCubePickerResultPresenter.js';
@@ -59,8 +60,7 @@ export function createComfyCubePickerIntegration(
   options: ComfyCubePickerCompositionOptions,
 ): CubePickerHostIntegration {
   const app = readDefinitionHost(options.app);
-  const getLiteGraph = (): CubePickerLiteGraphHost | null =>
-    readLiteGraphHost(options.getLiteGraph());
+  const getLiteGraph = () => comfyNodeFactoryHost(options.getLiteGraph());
   const registry = new CubePickerCatalogRegistry({ api: options.api, logger: options.logger });
   const placement = new CubePickerPlacementAdapter({
     registry,
@@ -77,13 +77,7 @@ export function createComfyCubePickerIntegration(
   const definitions = new ComfyCubePickerDefinitionAdapter({
     registry,
     app,
-    liteGraph: {
-      unregisterNodeType(type) {
-        const liteGraph = getLiteGraph();
-        const unregister = liteGraph ? Reflect.get(liteGraph, 'unregisterNodeType') : null;
-        if (typeof unregister === 'function') unregister.call(liteGraph, type);
-      },
-    },
+    removePickerType: (type) => unregisterNativePickerType(getLiteGraph(), type),
   });
   const results = new ComfyCubePickerResultPresenter({
     document: options.document,
@@ -156,10 +150,4 @@ function readDefinitionHost(value: unknown): CubePickerDefinitionHost {
     host.publishNodeDefs = (definitions) => updateVueAppNodeDefs.call(value, definitions);
   }
   return host;
-}
-
-/** Validate the mutable LiteGraph factory surface at its adapter boundary. */
-function readLiteGraphHost(value: unknown): CubePickerLiteGraphHost | null {
-  if (!isRecord(value) || typeof value.createNode !== 'function') return null;
-  return value as CubePickerLiteGraphHost;
 }

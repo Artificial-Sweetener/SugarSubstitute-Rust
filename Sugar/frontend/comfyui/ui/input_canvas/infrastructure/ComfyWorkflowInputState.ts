@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist a workflow's input canvas identity and remembered selection in the workflow itself. */
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import type {
@@ -101,13 +102,16 @@ export class ComfyWorkflowInputState implements WorkflowInputSelectionStore {
 
   /** Replace only this record, keeping every other `extra` entry. */
   #write(root: ComfyGraph, state: WorkflowInputStateSnapshot): void {
-    root.extra = { ...(isRecord(root.extra) ? root.extra : {}), [WORKFLOW_INPUT_STATE_KEY]: state };
+    setComfyGraphExtra(root, {
+      ...checkedComfyGraphExtra(root, {}),
+      [WORKFLOW_INPUT_STATE_KEY]: state,
+    });
   }
 }
 
 /** Read a live or inactive serialized workflow's input selection through its authoritative format owner. */
 export function readComfyWorkflowInputState(root: unknown): WorkflowInputStateSnapshot | null {
-  const extra = isRecord(root) && isRecord(root.extra) ? root.extra : null;
+  const extra = isRecord(root) ? checkedComfyGraphExtra(root, null) : null;
   const value = extra?.[WORKFLOW_INPUT_STATE_KEY];
   if (
     !isRecord(value) ||
@@ -130,7 +134,7 @@ export function readComfyWorkflowInputState(root: unknown): WorkflowInputStateSn
 
 /** Read the identity recorded in another workflow's serialized state, or null. */
 function storedId(state: unknown): string | null {
-  const extra = isRecord(state) && isRecord(state.extra) ? state.extra : null;
+  const extra = isRecord(state) ? checkedComfyGraphExtra(state, null) : null;
   const record = extra ? extra[WORKFLOW_INPUT_STATE_KEY] : null;
   return isRecord(record) && typeof record.id === 'string' ? record.id : null;
 }

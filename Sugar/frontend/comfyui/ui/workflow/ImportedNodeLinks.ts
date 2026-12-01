@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the node links a workflow saved by the Python application records for its Cubes. */
+import { importedComposition } from './infrastructure/ComfyWorkflowComposition.js';
 import { isRecord } from '../types/common.js';
 
 /** One recorded link between relation node identities: the follower and the node it follows. */
@@ -38,8 +39,8 @@ function nodeIdentity(endpoint: unknown): string | null {
 export function readImportedNodeLinks(
   workflow: Record<string, unknown>,
 ): readonly ImportedNodeLink[] | null {
-  const composition = isRecord(workflow.extra) ? workflow.extra.sugarcubes_composition : null;
-  if (!isRecord(composition)) return null;
+  const composition = importedComposition(workflow);
+  if (!composition) return null;
   const relations = Array.isArray(composition.value_relations) ? composition.value_relations : [];
   const links = new Map<string, string>();
   for (const relation of relations) {

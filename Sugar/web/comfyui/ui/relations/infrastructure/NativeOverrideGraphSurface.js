@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
+import { comfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
+import { exposesNativeGraphPlacement, insertNativeGraphItem, optionallyRemoveNativeGraphItem, } from '../../graph/ComfyGraphTopology.js';
+import { captureOverrideGraphSerialize, } from '../../graph/ComfyGraphPersistence.js';
+import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
+import { assignComfyNodePosition } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeSize, setRequiredComfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { isRecord } from '../../types/common.js';
 import { identifyMasonrySupplement, releaseMasonrySupplement, } from '../../surface/masonry/MasonrySupplementBoundary.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
@@ -32,7 +40,7 @@ export class NativeOverrideGraphSurface {
     #observer = null;
     #height = 100;
     #borrowed = false;
-    #previousSerialize = null;
+    #serializeBinding = null;
     /** Inject host access explicitly so graph placement never discovers application globals. */
     constructor(document, application, runtime) {
         this.document = document;
@@ -43,11 +51,11 @@ export class NativeOverrideGraphSurface {
     attach(root) {
         const app = this.application();
         const graph = app?.graph;
-        if (!graph?.add || !graph.remove) {
+        if (!exposesNativeGraphPlacement(graph)) {
             this.detach();
             return false;
         }
-        if (graph === this.#graph && this.#node && graph._nodes?.includes(this.#node)) {
+        if (graph === this.#graph && this.#node && nativeGraphNodes(graph)?.includes(this.#node)) {
             if (this.#content && root.parentElement !== this.#content)
                 relocateControl(root, this.#content);
             this.#borrowed = false;
@@ -60,21 +68,21 @@ export class NativeOverrideGraphSurface {
         const content = this.document.createElement('div');
         content.className = 'sc-overrides-graph-content';
         const node = createNativeOverrideGraphNode(this.runtime(), content, () => this.#height);
-        const saved = readOverrideGraphLayout(graph.extra);
-        node.pos = saved ? [saved.x, saved.y] : graphOrigin(app?.canvas?.ds);
-        node.setSize([saved?.width ?? 400, this.#height + 40]);
+        const saved = readOverrideGraphLayout(comfyGraphExtra(graph));
+        assignComfyNodePosition(node, saved ? [saved.x, saved.y] : graphOrigin(attachedCanvasTransform(app?.canvas)));
+        setRequiredComfyNodeSize(node, () => [saved?.width ?? 400, this.#height + 40]);
         this.#graph = graph;
         this.#node = node;
         this.#content = content;
         this.#root = root;
         identifyMasonrySupplement(root, content, 'plugin:global-overrides');
-        this.#previousSerialize = graph.onSerialize;
-        graph.onSerialize = this.#serialize;
+        this.#serializeBinding = captureOverrideGraphSerialize(graph);
+        this.#serializeBinding.install(this.#serialize);
         this.#removeStaleNodes(graph, node);
         relocateControl(root, content);
         root.dataset.scOverridesGraph = '';
         root.style.maxWidth = '100%';
-        graph.add(node);
+        insertNativeGraphItem(graph, node);
         const Observer = this.document.defaultView?.ResizeObserver;
         if (Observer) {
             this.#observer = new Observer(() => this.#resize());
@@ -86,7 +94,7 @@ export class NativeOverrideGraphSurface {
     /** Lend the existing controls while retaining the native frame as the shared animation endpoint. */
     showInMasonry(root, slot) {
         const graph = this.application()?.graph;
-        if (graph !== this.#graph || !this.#node || !graph?._nodes?.includes(this.#node))
+        if (graph !== this.#graph || !this.#node || !nativeGraphNodes(graph)?.includes(this.#node))
             if (!this.attach(root))
                 return false;
         this.#borrowed = true;
@@ -105,15 +113,14 @@ export class NativeOverrideGraphSurface {
             releaseMasonrySupplement(this.#root, this.#content);
         const graph = this.#graph, node = this.#node;
         if (graph && node) {
-            graph.extra = writeOverrideGraphLayout(graph.extra, captureOverrideGraphLayout(node));
+            setComfyGraphExtra(graph, writeOverrideGraphLayout(comfyGraphExtra(graph), captureOverrideGraphLayout(node)));
             this.#root?.removeAttribute('data-sc-overrides-graph');
             if (this.#root?.parentElement === this.#content)
                 this.#root.remove();
-            if (graph._nodes?.includes(node))
-                graph.remove?.(node);
+            if (nativeGraphNodes(graph)?.includes(node))
+                optionallyRemoveNativeGraphItem(graph, node);
             this.#removeStaleNodes(graph, null);
-            if (graph.onSerialize === this.#serialize)
-                graph.onSerialize = this.#previousSerialize;
+            this.#serializeBinding?.restoreIfCurrent(this.#serialize);
         }
         const current = this.application()?.graph;
         if (current && current !== graph)
@@ -123,7 +130,7 @@ export class NativeOverrideGraphSurface {
         this.#node = null;
         this.#root = null;
         this.#content = null;
-        this.#previousSerialize = null;
+        this.#serializeBinding = null;
     }
     /** Release the old workflow before Comfy reuses its graph object for another document. */
     beforeConfigureGraph() {
@@ -137,20 +144,21 @@ export class NativeOverrideGraphSurface {
     }
     /** Retain earlier serialization hooks and keep this presentation node out of saved executable data. */
     #serialize = (data) => {
-        if (typeof this.#previousSerialize === 'function')
-            this.#previousSerialize.call(this.#graph, data);
+        const previous = this.#serializeBinding?.previous;
+        if (typeof previous === 'function')
+            previous.call(this.#graph, data);
         if (!isRecord(data))
             return;
         if (Array.isArray(data.nodes))
             data.nodes = data.nodes.filter((node) => !isNativeOverrideGraphNode(node));
         if (this.#node)
-            data.extra = writeOverrideGraphLayout(data.extra, captureOverrideGraphLayout(this.#node));
+            setComfyGraphExtra(data, writeOverrideGraphLayout(comfyGraphExtra(data), captureOverrideGraphLayout(this.#node)));
     };
     /** Repair restored or pasted presentation copies while preserving the authoritative live card. */
     #removeStaleNodes(graph, live) {
-        for (const node of [...(graph._nodes ?? [])])
+        for (const node of [...(nativeGraphNodes(graph) ?? [])])
             if (node !== live && isNativeOverrideGraphNode(node))
-                graph.remove?.(node);
+                optionallyRemoveNativeGraphItem(graph, node);
     }
     /** Size the native DOM widget from unscaled content dimensions without following graph zoom. */
     #resize() {
@@ -163,8 +171,8 @@ export class NativeOverrideGraphSurface {
         if (height === this.#height)
             return;
         this.#height = height;
-        node.setSize([node.size?.[0] ?? 400, height + 40]);
-        this.#graph?.setDirtyCanvas?.(true, true);
+        setRequiredComfyNodeSize(node, () => [comfyNodeSize(node)?.[0] ?? 400, height + 40]);
+        redrawAttachedComfyGraph(this.#graph);
     }
 }
 /** Place the initial card inside the native viewport using its pan and zoom transform. */

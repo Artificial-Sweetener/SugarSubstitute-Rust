@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile focused Cube adapters when Comfy remounts selection surfaces. */
+import { COMFY_SELECTION_TOOLBOX } from '../core/ComfyToolbarLandmarks.js';
+import { comfyMenuParts } from '../core/ComfyMenuParts.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 /** Own selection resolution and mutation-observer lifecycle without rendering feature UI. */
 export class ComfyCubeSelectionSurfaceAdapter {
@@ -34,7 +36,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
     }
     /** Observe Vue mounts and renderer switches, then reconcile immediately. */
     install() {
-        this.#observer = new HostSurfaceObserver(this.#document.body, '[data-testid="selection-toolbox"],.p-contextmenu', () => this.#schedule(), { content: true });
+        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_SELECTION_TOOLBOX},${comfyMenuParts.context}`, () => this.#schedule(), { content: true });
         this.refresh();
     }
     /** Restore presentation mutations when Comfy replaces the Cube runtime. */
@@ -46,7 +48,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
     /** Reconcile each focused host surface from one semantic selection snapshot. */
     refresh() {
         this.#scheduled = false;
-        const selection = this.#contexts.resolveSelection(this.#canvas.selectedItems);
+        const selection = this.#contexts.resolveSelection(this.#canvas);
         const cube = selection.isSingleCube ? (selection.cubeNodes[0] ?? null) : null;
         this.#toolbox.present(cube);
         this.#menus.present(selection.containsCube);

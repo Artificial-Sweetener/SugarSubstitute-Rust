@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve explicit cube-family ownership for native model fields without filename heuristics. */
 
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readCubeTargetModel } from '../cube/node/CubeNodeInstanceCatalog.js';
@@ -28,7 +32,9 @@ export function comfyModelTarget(binding: ModelPickerBinding, cubes: readonly Cu
     binding.nodeLocator ??
     binding.anchor.closest<HTMLElement>('[data-cube-node-locator]')?.dataset.cubeNodeLocator;
   if (!locator) return '';
-  const owners = cubes.filter((cube) => containsLocator(cube.subgraph, locator, new Set()));
+  const owners = cubes.filter((cube) =>
+    containsLocator(nativeNodeSubgraph(cube), locator, new Set()),
+  );
   return owners.length === 1 && owners[0] ? readCubeTargetModel(owners[0]) : '';
 }
 
@@ -36,15 +42,16 @@ export function comfyModelTarget(binding: ModelPickerBinding, cubes: readonly Cu
 function containsLocator(value: unknown, locator: string, seen: Set<object>): boolean {
   if (!isRecord(value) || seen.has(value)) return false;
   seen.add(value);
-  if (Array.isArray(value._nodes)) {
-    for (const node of value._nodes) {
+  if (hasNativeGraphNodes(value)) {
+    for (const node of nativeGraphNodes(value)) {
       if (!isRecord(node)) continue;
-      if (`${String(value.id)}:${String(node.id)}` === locator) return true;
-      if (containsLocator(node.subgraph, locator, seen)) return true;
+      if (`${String(value.id)}:${String(comfyNodeId(node))}` === locator) return true;
+      if (containsLocator(nativeNodeSubgraph(node), locator, seen)) return true;
     }
   }
-  if (value._subgraphs instanceof Map)
-    for (const graph of value._subgraphs.values())
+  const definitions = nativeSubgraphDefinitions(value);
+  if (definitions)
+    for (const graph of definitions.values())
       if (containsLocator(graph, locator, seen)) return true;
   return false;
 }

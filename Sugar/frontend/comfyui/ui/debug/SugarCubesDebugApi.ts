@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build the opt-in SugarCubes host debugging surface. */
 
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import { computeInnerBounds } from '../graph/CubeBounds.js';
 import { readInputDiagnostics } from './InputDiagnostics.js';
@@ -52,7 +53,7 @@ export function createSugarCubesDebugApi({ ui, app, canvas }: DebugApiOptions) {
     bounds: {
       get(instanceId: unknown) {
         if (!instanceId) return null;
-        const graph = app?.graph || null;
+        const graph = availableComfyApplicationGraph(app);
         const index = ui.containmentService?.buildIndex?.(graph) || null;
         const entry = index?.instanceById?.get?.(String(instanceId)) || null;
         if (!entry?.metadata?.bounds) return null;
@@ -62,7 +63,7 @@ export function createSugarCubesDebugApi({ ui, app, canvas }: DebugApiOptions) {
         };
       },
       reconcile(instanceId: unknown) {
-        const graph = app?.graph || null;
+        const graph = availableComfyApplicationGraph(app);
         if (!graph || !ui.boundsReconciler) return { changed: [] };
         const result = ui.boundsReconciler.reconcileAll({ graph });
         const changed = Array.from(result.changed || []);
@@ -70,7 +71,7 @@ export function createSugarCubesDebugApi({ ui, app, canvas }: DebugApiOptions) {
         return { changed };
       },
       resolveCollisions(instanceId: unknown) {
-        const graph = app?.graph || null;
+        const graph = availableComfyApplicationGraph(app);
         if (!graph || !ui.collisionService || !instanceId) return { moved: false };
         const index = ui.containmentService?.buildIndex?.(graph) || null;
         return ui.collisionService.resolveCollisions({

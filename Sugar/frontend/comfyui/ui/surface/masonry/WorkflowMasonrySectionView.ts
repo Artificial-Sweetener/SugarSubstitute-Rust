@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose existing Cube card presentation within one continuous workflow section. */
+import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import type { WorkflowMasonryRebind } from './WorkflowMasonryRemountQueue.js';
 import type { CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeFaceCardStateService } from '../CubeFaceCardStateService.js';
@@ -119,7 +120,7 @@ export class WorkflowMasonrySectionView {
             source: section.cube ? (sources.get(card.id) ?? null) : null,
             requestRemount: (rebind) => this.#options.requestRemount(card.id, rebind),
             onActivationChange: (node, enabled) =>
-              this.#options.cardState.setEnabled(section.target, String(node.id ?? ''), enabled),
+              this.#options.cardState.setEnabled(section.target, comfyNodeIdText(node), enabled),
           }),
           node: card.node,
           activation: card.showActivationControl,

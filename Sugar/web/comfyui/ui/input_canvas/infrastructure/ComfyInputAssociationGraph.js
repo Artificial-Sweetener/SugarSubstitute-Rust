@@ -14,9 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { optionalComfySocketName } from '../../graph/ComfySocketName.js';
+import { comfySocketType, optionalComfySocketType, uppercaseComfySocketType, } from '../../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
+import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
+import { comfySocketLink, comfySocketLinks, hasComfySocketLink, } from '../../graph/ComfySocketLinks.js';
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
+import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, hasNumericLinkOriginSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { collectGraphLinks, getGraphNodes } from '../../graph/GraphQuery.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
-import { isRecord } from '../../types/common.js';
 import { isContextImageInput } from '../domain/InputContextSemantics.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import { inferDimensionFieldPair, } from '../domain/CanvasDimensionAuthority.js';
@@ -78,42 +87,49 @@ export class ComfyInputAssociationGraph {
         if (!scope || this.#invalid.has(graph))
             return { nodes: [], edges: [] };
         const nodes = getGraphNodes(graph);
-        const byId = new Map(nodes.filter((node) => validNodeId(node.id)).map((node) => [String(node.id), node]));
+        const byId = new Map(nodes
+            .filter((node) => validNodeId(comfyNodeId(node)))
+            .map((node) => [String(comfyNodeId(node)), node]));
         const spatialNodes = nodes.flatMap((node) => {
-            if (!validNodeId(node.id) || isRecord(node.subgraph))
+            if (!validNodeId(comfyNodeId(node)) || hasNativeNodeSubgraph(node))
                 return [];
-            const key = scope.prefix + String(node.id);
+            const key = scope.prefix + String(comfyNodeId(node));
             if (this.#paths.get(key) !== node)
                 return [];
-            const linked = new Set((node.inputs ?? []).flatMap((input) => input.link !== null && input.link !== undefined ? [input.widget?.name ?? input.name] : []));
-            const pair = inferDimensionFieldPair((node.widgets ?? []).flatMap((widget) => widget.name && isSerializedWidget(widget) && !linked.has(widget.name)
-                ? [widget.name]
+            const linked = new Set((comfyNodeInputs(node) ?? []).flatMap((input) => hasComfySocketLink(input) ? [comfyInputFieldName(input)] : []));
+            const pair = inferDimensionFieldPair((comfyNodeWidgets(node) ?? []).flatMap((widget) => comfyWidgetName(widget) &&
+                isSerializedWidget(widget) &&
+                !linked.has(comfyWidgetName(widget))
+                ? [comfyWidgetName(widget)]
                 : []));
             return [
                 {
                     key,
-                    outputs: (node.outputs ?? []).map((output) => typeof output.type === 'string' ? output.type.toUpperCase() : null),
+                    outputs: (comfyNodeOutputs(node) ?? []).map(uppercaseComfySocketType),
                     dimensions: pair ? [pair] : [],
                 },
             ];
         });
         const edges = [];
         for (const link of collectGraphLinks(graph)) {
-            const provider = byId.get(String(link.origin_id ?? link.origin)), consumer = byId.get(String(link.target_id ?? link.target));
-            if (!provider || !consumer || !validSlot(link.origin_slot) || !validSlot(link.target_slot))
+            const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
+            if (!provider ||
+                !consumer ||
+                !hasNumericLinkOriginSlot(link, validSlot) ||
+                !hasNumericLinkTargetSlot(link, validSlot))
                 continue;
-            const origin = this.#boundaries.resolveOutput(provider, link.origin_slot);
+            const origin = this.#boundaries.resolveOutput(provider, comfyLinkOriginSlot(link));
             const sourceKey = origin ? scope.prefix + String(origin.nodeId) : null;
             const source = sourceKey ? this.#paths.get(sourceKey) : null;
             if (!origin || !sourceKey || !source)
                 continue;
-            const type = source.outputs?.[origin.slot]?.type;
-            for (const target of this.#boundaries.resolveInputTargets(consumer, link.target_slot)) {
+            const type = optionalComfySocketType(comfyNodeOutputs(source)?.[origin.slot]);
+            for (const target of this.#boundaries.resolveInputTargets(consumer, comfyLinkTargetSlot(link))) {
                 const targetKey = scope.prefix + String(target.nodeId);
                 const node = this.#paths.get(targetKey);
                 if (!node)
                     continue;
-                const inputType = node.inputs?.[target.inputSlot]?.type;
+                const inputType = optionalComfySocketType(comfyNodeInputs(node)?.[target.inputSlot]);
                 edges.push({
                     source: sourceKey,
                     output: origin.slot,
@@ -144,12 +160,12 @@ export class ComfyInputAssociationGraph {
             }
             this.#scopes.set(graph, { graph, parent, prefix });
             for (const node of getGraphNodes(graph)) {
-                if (!validNodeId(node.id))
+                if (!validNodeId(comfyNodeId(node)))
                     continue;
-                const path = prefix + String(node.id);
+                const path = prefix + String(comfyNodeId(node));
                 this.#paths.set(path, this.#paths.has(path) ? null : node);
-                if (isRecord(node.subgraph))
-                    visit(node.subgraph, graph, path + ':', new Set([...ancestors, graph]));
+                if (hasNativeNodeSubgraph(node))
+                    visit(nativeNodeSubgraph(node), graph, path + ':', new Set([...ancestors, graph]));
             }
         };
         if (root)
@@ -158,9 +174,10 @@ export class ComfyInputAssociationGraph {
             if (this.#invalid.has(scope.graph))
                 continue;
             for (const node of getGraphNodes(scope.graph)) {
-                if (!validNodeId(node.id) || this.#paths.get(scope.prefix + String(node.id)) !== node)
+                if (!validNodeId(comfyNodeId(node)) ||
+                    this.#paths.get(scope.prefix + String(comfyNodeId(node))) !== node)
                     continue;
-                for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
+                for (const loader of this.loaders.all(comfyWorkflowTypeName(node))) {
                     const key = this.key(node, loader.field);
                     this.#fields.set(key, { key, node, loader });
                 }
@@ -173,35 +190,39 @@ export class ComfyInputAssociationGraph {
         const scope = this.#scopes.get(graph);
         if (!scope || this.#invalid.has(graph))
             return { endpoints: [], inputs: [] };
-        const nodes = getGraphNodes(graph), byId = new Map(nodes.filter((node) => validNodeId(node.id)).map((node) => [String(node.id), node]));
+        const nodes = getGraphNodes(graph), byId = new Map(nodes
+            .filter((node) => validNodeId(comfyNodeId(node)))
+            .map((node) => [String(comfyNodeId(node)), node]));
         const inputs = [];
         for (const link of collectGraphLinks(graph)) {
-            const provider = byId.get(String(link.origin_id ?? link.origin)), consumer = byId.get(String(link.target_id ?? link.target));
-            const output = link.origin_slot, input = link.target_slot;
+            const provider = byId.get(String(comfyLinkOriginId(link))), consumer = byId.get(String(comfyLinkTargetId(link)));
+            const output = comfyLinkOriginSlot(link), input = comfyLinkTargetSlot(link);
             if (!provider || !consumer || !validSlot(output) || !validSlot(input))
                 continue;
-            const nativeInput = consumer.inputs?.[input];
+            const nativeInput = comfyNodeInputs(consumer)?.[input];
             if (!nativeInput ||
-                (nativeInput.link != null &&
+                (comfySocketLink(nativeInput) != null &&
                     link.id != null &&
-                    String(nativeInput.link) !== String(link.id)))
+                    String(comfySocketLink(nativeInput)) !== String(link.id)))
                 continue;
             const origin = this.#boundaries.resolveOutput(provider, output);
-            const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin ? assetKind(source.outputs?.[origin.slot]?.type) : null;
+            const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin
+                ? assetKind(optionalComfySocketType(comfyNodeOutputs(source)?.[origin.slot]))
+                : null;
             for (const target of this.#boundaries.resolveInputTargets(consumer, input)) {
                 const node = this.#paths.get(scope.prefix + String(target.nodeId));
                 if (!node)
                     continue;
-                const type = node.inputs?.[target.inputSlot]?.type;
+                const type = optionalComfySocketType(comfyNodeInputs(node)?.[target.inputSlot]);
                 const kind = assetKind(type) ?? (type == null || type === '*' ? outputKind : null);
                 if (!kind)
                     continue;
                 if (kind === 'image' &&
-                    !isContextImageInput(node.type ?? node.class_type ?? '', node.inputs?.[target.inputSlot]?.name ?? ''))
+                    !isContextImageInput(comfyWorkflowTypeName(node), optionalComfySocketName(comfyNodeInputs(node)?.[target.inputSlot]) ?? ''))
                     continue;
                 const endpoints = source && outputKind === kind
                     ? this.loaders
-                        .all(source.type ?? source.class_type ?? '')
+                        .all(comfyWorkflowTypeName(source))
                         .filter((loader) => endpointKind(source, loader) === kind)
                         .map((loader) => this.key(source, loader.field))
                         .filter((key) => this.#fields.has(key))
@@ -215,7 +236,7 @@ export class ComfyInputAssociationGraph {
             }
         }
         return {
-            endpoints: nodes.flatMap((node) => this.loaders.all(node.type ?? node.class_type ?? '').flatMap((loader) => {
+            endpoints: nodes.flatMap((node) => this.loaders.all(comfyWorkflowTypeName(node)).flatMap((loader) => {
                 const key = this.key(node, loader.field);
                 return this.#fields.has(key)
                     ? [
@@ -223,7 +244,8 @@ export class ComfyInputAssociationGraph {
                             key,
                             kind: endpointKind(node, loader),
                             maskOutput: endpointKind(node, loader) === 'image' &&
-                                Boolean(node.outputs?.some((output) => assetKind(output.type) === 'mask' && output.links?.length)),
+                                Boolean(comfyNodeOutputs(node)?.some((output) => assetKind(comfySocketType(output)) === 'mask' &&
+                                    comfySocketLinks(output)?.length)),
                         },
                     ]
                     : [];
@@ -253,7 +275,7 @@ export class ComfyInputAssociationGraph {
 function endpointKind(node, loader) {
     if (loader.kind !== 'image')
         return loader.kind;
-    const used = (kind) => Boolean(node.outputs?.some((output) => assetKind(output.type) === kind && output.links?.length));
+    const used = (kind) => Boolean(comfyNodeOutputs(node)?.some((output) => assetKind(comfySocketType(output)) === kind && comfySocketLinks(output)?.length));
     return !used('image') && used('mask') ? 'mask' : 'image';
 }
 /** Admit native node identity before it participates in flattened paths. */

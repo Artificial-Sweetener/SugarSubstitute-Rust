@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Comfy's native Subgraph publish button as one reversible Cube save action. */
+import { ComfyControlVisibility } from './ComfyControlVisibility.js';
+import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 const COMPOSITE_ICON_ATTRIBUTE = 'data-sugarcubes-save-cube-icon';
 const SAVE_BADGE_ATTRIBUTE = 'data-sugarcubes-save-cube-badge';
 const STYLE_ID = 'sugarcubes-save-cube-button-styles';
@@ -33,8 +35,7 @@ export class ComfyCubeSaveButtonPresenter {
     present(button, sourceIcon, label, state) {
         const presentation = state ?? this.#capture(button, sourceIcon);
         this.#tooltips.present(button, label);
-        presentation.sourceIcon.hidden = true;
-        presentation.sourceIcon.style.setProperty('display', 'none', 'important');
+        presentation.sourceIcon.hide();
         if (presentation.compositeIcon.parentElement !== button) {
             button.append(presentation.compositeIcon);
         }
@@ -43,23 +44,14 @@ export class ComfyCubeSaveButtonPresenter {
     /** Restore Comfy's original icon and tooltip presentation exactly. */
     restore(button, state) {
         this.#tooltips.restore(button, state.tooltip);
-        state.sourceIcon.hidden = state.sourceIconHidden;
-        if (state.sourceIconDisplay) {
-            state.sourceIcon.style.setProperty('display', state.sourceIconDisplay, state.sourceIconDisplayPriority);
-        }
-        else {
-            state.sourceIcon.style.removeProperty('display');
-        }
+        state.sourceIcon.restore();
         state.compositeIcon.remove();
     }
     /** Capture host state before creating SugarCubes-owned presentation DOM. */
     #capture(button, sourceIcon) {
         return {
             tooltip: this.#tooltips.capture(button),
-            sourceIcon,
-            sourceIconHidden: sourceIcon.hidden,
-            sourceIconDisplay: sourceIcon.style.getPropertyValue('display'),
-            sourceIconDisplayPriority: sourceIcon.style.getPropertyPriority('display'),
+            sourceIcon: new ComfyControlVisibility(sourceIcon),
             compositeIcon: this.#createCompositeIcon(),
         };
     }
@@ -106,7 +98,7 @@ export class ComfyCubeSaveButtonPresenter {
         style.id = STYLE_ID;
         style.textContent = `
       [${SAVE_BADGE_ATTRIBUTE}] {
-        background: var(--comfy-menu-bg, rgb(24 24 27));
+        background: var(${comfyStyleProperty.menuBackground}, rgb(24 24 27));
       }
     `;
         this.#document.head.append(style);

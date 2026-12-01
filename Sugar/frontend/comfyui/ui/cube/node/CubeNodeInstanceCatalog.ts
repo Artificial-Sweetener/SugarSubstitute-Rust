@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read save identities from graph-owned Cube nodes. */
 
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord, Vec2 } from '../../types/common.js';
 import { requireCubeIdentity, requireCubeSurface, type CubeNode } from './ComfyCubeNodeFactory.js';
@@ -45,8 +49,8 @@ export function readCubeTargetModel(node: CubeNode): string {
 
 /** Retain canonical-document requirements until an instance receives an explicit assignment. */
 export function readCubeModelRequirement(node: CubeNode): ModelRequirement | null {
-  const document = isRecord(node.subgraph.extra?.sugarcubes_document)
-    ? node.subgraph.extra.sugarcubes_document
+  const document = hasDefinitionRecord(node, 'sugarcubes_document')
+    ? comfyGraphExtra(nativeNodeSubgraph(node)).sugarcubes_document
     : {};
   const metadata = isRecord(document.metadata) ? document.metadata : {};
   return decodeModelRequirement(
@@ -60,10 +64,10 @@ export function listCubeNodeInstances(nodes: readonly CubeNode[]): CubeNodeInsta
   for (const node of nodes) {
     const metadata = readNodeMetadata(node);
     const cubeId = readString(metadata.cube_id);
-    const definitionId = readString(node.subgraph.id);
+    const definitionId = readString(nativeNodeSubgraph(node).id);
     if (!cubeId || !definitionId) continue;
     instances.push({
-      nodeId: String(node.id),
+      nodeId: String(comfyNodeId(node)),
       definitionId,
       cubeId,
       defaultAlias: readString(metadata.default_alias) || node.title || cubeId,
@@ -74,7 +78,7 @@ export function listCubeNodeInstances(nodes: readonly CubeNode[]): CubeNodeInsta
       targetModel: readString(metadata.target_model),
       supportedModels: readStrings(metadata.supported_models),
       description: readOptionalString(metadata, 'description'),
-      surfaceSize: [Number(node.size[0]), Number(node.size[1])],
+      surfaceSize: [Number(comfyNodeSize(node)[0]), Number(comfyNodeSize(node)[1])],
       surfaceState: cloneRecord(requireCubeSurface(node)),
       modelRequirements: readCubeModelRequirement(node),
     });
@@ -82,11 +86,23 @@ export function listCubeNodeInstances(nodes: readonly CubeNode[]): CubeNodeInsta
   return instances;
 }
 
+/** Narrow metadata on the attached definition while respecting a subsequent native getter read. */
+function hasDefinitionRecord<Key extends string>(
+  node: CubeNode,
+  key: Key,
+): node is CubeNode & {
+  subgraph: { extra: Record<Key, UnknownRecord> };
+} {
+  return isRecord(comfyGraphExtra(nativeNodeSubgraph(node))?.[key]);
+}
+
 /** Prefer instance-owned metadata while retaining definition fallback metadata. */
 function readNodeMetadata(node: CubeNode): UnknownRecord {
   const identity = requireCubeIdentity(node);
   if (Object.keys(identity).length) return identity;
-  return isRecord(node.subgraph.extra?.sugarcubes_cube) ? node.subgraph.extra.sugarcubes_cube : {};
+  return hasDefinitionRecord(node, 'sugarcubes_cube')
+    ? comfyGraphExtra(nativeNodeSubgraph(node)).sugarcubes_cube
+    : {};
 }
 
 /** Read unique non-empty strings from an untrusted metadata value. */

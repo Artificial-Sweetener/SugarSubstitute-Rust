@@ -16,8 +16,10 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/InstanceBuilder.js`.
  */
+import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
+import { comfyNodeId, hasComfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { buildLinkIndex, getGraphGroups, getGraphNodes } from './GraphQuery.js';
-import { CUBE_MARKER_KINDS, isCubeMarkerType, readCubeMarkerId, readCubeMarkerInstanceId, readCubeMarkerInstanceAlias, readCubeMarkerDefaultAlias, readCubeMarkerRevisionRef, readCubeMarkerVersion, } from './CubeMarkers.js';
+import { cubeMarkerKind, isCubeMarkerType, readCubeMarkerId, readCubeMarkerInstanceId, readCubeMarkerInstanceAlias, readCubeMarkerDefaultAlias, readCubeMarkerRevisionRef, readCubeMarkerVersion, } from './CubeMarkers.js';
 import { buildCubeDefinitionKey, normalizeCubeVersion } from '../core/CubeDefinitionKey.js';
 import { getGroupSugarcubes } from './GroupMetadata.js';
 function defaultInstanceIdFactory() {
@@ -30,7 +32,7 @@ function defaultInstanceIdFactory() {
     return `inst_${time}_${rand}`;
 }
 function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, markerIds) {
-    const nodeById = new Map(graphNodes.filter(Boolean).map((node) => [String(node.id), node]));
+    const nodeById = new Map(graphNodes.filter(Boolean).map((node) => [String(comfyNodeId(node)), node]));
     const isMarkerId = (nodeId) => markerIds.has(String(nodeId));
     const forward = new Set();
     const queue = [];
@@ -40,7 +42,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
         }
         const edges = outgoing.get(marker.id) ?? [];
         for (const edge of edges) {
-            const targetId = edge.target_id ?? edge.target;
+            const targetId = comfyLinkTargetId(edge);
             if (targetId == null || isMarkerId(targetId)) {
                 continue;
             }
@@ -57,7 +59,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
             break;
         const edges = outgoing.get(current) ?? [];
         for (const edge of edges) {
-            const targetId = edge.target_id ?? edge.target;
+            const targetId = comfyLinkTargetId(edge);
             if (targetId == null || isMarkerId(targetId)) {
                 continue;
             }
@@ -76,7 +78,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
         }
         const edges = incoming.get(marker.id) ?? [];
         for (const edge of edges) {
-            const sourceId = edge.origin_id ?? edge.origin;
+            const sourceId = comfyLinkOriginId(edge);
             if (sourceId == null || isMarkerId(sourceId)) {
                 continue;
             }
@@ -93,7 +95,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
             break;
         const edges = incoming.get(current) ?? [];
         for (const edge of edges) {
-            const sourceId = edge.origin_id ?? edge.origin;
+            const sourceId = comfyLinkOriginId(edge);
             if (sourceId == null || isMarkerId(sourceId)) {
                 continue;
             }
@@ -134,7 +136,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
             break;
         const edgesOut = outgoing.get(current) ?? [];
         for (const edge of edgesOut) {
-            const targetId = edge.target_id ?? edge.target;
+            const targetId = comfyLinkTargetId(edge);
             if (targetId == null || isMarkerId(targetId)) {
                 continue;
             }
@@ -146,7 +148,7 @@ function computeCubeSubgraph(cubeMarkers, graphNodes, outgoing, incoming, marker
         }
         const edgesIn = incoming.get(current) ?? [];
         for (const edge of edgesIn) {
-            const sourceId = edge.origin_id ?? edge.origin;
+            const sourceId = comfyLinkOriginId(edge);
             if (sourceId == null || isMarkerId(sourceId)) {
                 continue;
             }
@@ -192,7 +194,7 @@ export class InstanceBuilder {
     }
     build(graph) {
         const nodes = getGraphNodes(graph);
-        const nodeById = new Map(nodes.filter(Boolean).map((node) => [String(node.id), node]));
+        const nodeById = new Map(nodes.filter(Boolean).map((node) => [String(comfyNodeId(node)), node]));
         const { outgoing, incoming, links } = buildLinkIndex(graph);
         const markerMetadataById = buildMarkerMetadataLookup(graph);
         const cubeMap = new Map();
@@ -205,7 +207,9 @@ export class InstanceBuilder {
             const cubeId = readCubeMarkerId(node);
             const markerInstanceId = readCubeMarkerInstanceId(node);
             const markerInstanceAlias = readCubeMarkerInstanceAlias(node);
-            const metadata = node?.id != null ? markerMetadataById.get(String(node.id)) : null;
+            const metadata = optionalComfyNodeId(node) != null
+                ? markerMetadataById.get(String(comfyNodeId(node)))
+                : null;
             const metadataInstanceId = metadata?.managed && typeof metadata.instance_id === 'string'
                 ? metadata.instance_id.trim()
                 : '';
@@ -228,12 +232,12 @@ export class InstanceBuilder {
             else if (instanceAliasKey) {
                 cubeKey = `cube:${cubeId}${versionKey}:instance-alias:${instanceAliasKey}`;
             }
-            const kind = node.type ? CUBE_MARKER_KINDS[node.type] : undefined;
+            const kind = cubeMarkerKind(node);
             if (!kind) {
                 continue;
             }
             const entry = {
-                id: String(node.id),
+                id: String(comfyNodeId(node)),
                 kind,
                 node,
                 cubeId,
@@ -244,7 +248,7 @@ export class InstanceBuilder {
             const list = cubeMap.get(cubeKey) ?? [];
             list.push(entry);
             cubeMap.set(cubeKey, list);
-            markerIds.add(String(node.id));
+            markerIds.add(String(comfyNodeId(node)));
         }
         const instances = [];
         for (const cubeMarkers of cubeMap.values()) {
@@ -255,8 +259,8 @@ export class InstanceBuilder {
             }
             const adjacency = new Map();
             for (const link of links) {
-                const originId = link.origin_id ?? link.origin;
-                const targetId = link.target_id ?? link.target;
+                const originId = comfyLinkOriginId(link);
+                const targetId = comfyLinkTargetId(link);
                 if (originId == null || targetId == null) {
                     continue;
                 }
@@ -310,15 +314,18 @@ export class InstanceBuilder {
                     : '';
                 const cubeId = componentMarkers.find((marker) => marker.cubeId)?.cubeId || '';
                 const definitionMetadata = componentMarkers
-                    .map((marker) => marker.node?.id != null ? markerMetadataById.get(String(marker.node.id)) : null)
+                    .map((marker) => optionalComfyNodeId(marker.node) != null
+                    ? markerMetadataById.get(String(comfyNodeId(marker.node)))
+                    : null)
                     .find((metadata) => metadata?.managed) || null;
                 const cubeVersion = componentMarkers.find((marker) => marker.cubeVersion)?.cubeVersion || '';
                 const cubeRevisionRef = componentMarkers.find((marker) => marker.cubeRevisionRef)?.cubeRevisionRef || '';
                 const cubeDefinitionKey = componentMarkers.find((marker) => marker.cubeDefinitionKey)?.cubeDefinitionKey ||
                     buildCubeDefinitionKey(cubeId, cubeVersion);
-                const icon = componentMarkers.find((marker) => marker.node?.id != null && markerMetadataById.get(String(marker.node.id))?.icon);
-                const definitionIcon = icon?.node?.id != null
-                    ? markerMetadataById.get(String(icon.node.id))?.icon || null
+                const icon = componentMarkers.find((marker) => optionalComfyNodeId(marker.node) != null &&
+                    markerMetadataById.get(String(comfyNodeId(marker.node)))?.icon);
+                const definitionIcon = icon?.node != null && hasComfyNodeId(icon.node)
+                    ? markerMetadataById.get(String(comfyNodeId(icon.node)))?.icon || null
                     : null;
                 const markerInstanceIds = componentMarkers
                     .map((marker) => readCubeMarkerInstanceId(marker.node))

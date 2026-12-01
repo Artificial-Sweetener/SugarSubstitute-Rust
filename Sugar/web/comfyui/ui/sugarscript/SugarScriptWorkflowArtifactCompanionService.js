@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate and retain SugarScript paired with an authoritative imported workflow. */
-import { SugarScriptWorkflowCompanion, } from './SugarScriptWorkflowCompanion.js';
+import { SugarScriptWorkflowCompanion } from './SugarScriptWorkflowCompanion.js';
 /** Own non-executable source validation after Comfy imports the workflow authority. */
 export class SugarScriptWorkflowArtifactCompanionService {
     #compiler;

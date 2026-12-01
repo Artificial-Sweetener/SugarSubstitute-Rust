@@ -14,6 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Fade graph-only surfaces alongside card travel and preserve their native resting presentation. */
+import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
+import {
+  comfyCardNodeId,
+  COMFY_IDENTIFIED_NODE_CARD,
+  COMFY_NODE_CARD,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 
 interface GraphSurfaceOpacity {
@@ -33,21 +41,21 @@ export class WorkflowMasonryGraphReveal {
     const participating = new Set(
       sections.flatMap((section) =>
         section.cube
-          ? [String(section.cube.id)]
-          : section.cards.filter((card) => card.visible).map((card) => String(card.node.id)),
+          ? [String(comfyNodeId(section.cube))]
+          : section.cards
+              .filter((card) => card.visible)
+              .map((card) => String(comfyNodeId(card.node))),
       ),
     );
-    const root = container.closest('#graph-canvas-container') ?? container;
+    const root = closestComfyGraphContainer(container) ?? container;
     const nodes = new Set(
-      [...root.querySelectorAll<HTMLElement>('.lg-node[data-node-id]')].filter(
+      [...root.querySelectorAll<HTMLElement>(COMFY_IDENTIFIED_NODE_CARD)].filter(
         (element) =>
-          !element.parentElement?.closest('.lg-node, .sugarcubes-workflow-masonry') &&
-          !participating.has(element.dataset.nodeId ?? ''),
+          !element.parentElement?.closest(`${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`) &&
+          !participating.has(comfyCardNodeId(element) ?? ''),
       ),
     );
-    for (const control of root.querySelectorAll<HTMLElement>(
-      '[aria-label="Canvas Toolbar"], .minimap-main-container',
-    ))
+    for (const control of root.querySelectorAll<HTMLElement>(COMFY_CANVAS_NAVIGATION))
       nodes.add(control);
     for (const [element, saved] of this.#surfaces)
       if (!nodes.has(element)) {

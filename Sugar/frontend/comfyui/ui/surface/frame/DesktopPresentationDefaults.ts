@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give a desktop host's install the presentation the desktop application is designed around. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { VUE_NODES_SETTING_ID } from '../../core/ComfyRendererMode.js';
 import { isRecord } from '../../types/common.js';
 import { VISUAL_STYLE_SETTING } from '../appearance/VisualStylePreference.js';
@@ -46,33 +47,25 @@ export class DesktopPresentationDefaults {
     if (this.#applied) return;
     this.#applied = true;
     const host = isRecord(this.app) ? this.app : {};
-    const ui = isRecord(host.ui) ? host.ui : {};
-    const settings = isRecord(ui.settings) ? ui.settings : null;
-    const add = settings?.addSetting,
-      get = settings?.getSettingValue,
-      set = settings?.setSettingValue;
-    if (
-      !settings ||
-      typeof add !== 'function' ||
-      typeof get !== 'function' ||
-      typeof set !== 'function'
-    ) {
+    const settings = comfySettingsRecord(host, null);
+    const methods = settings ? new ComfySettingMethods(settings) : null;
+    const add = methods?.register,
+      get = methods?.read,
+      set = methods?.write;
+    if (!add || !get || !set) {
       this.report(new Error('Comfy settings are unavailable for desktop presentation defaults.'));
       return;
     }
-    (add as (value: unknown) => unknown).call(settings, {
+    add({
       id: DESKTOP_DEFAULTS_SETTING,
       name: 'Desktop presentation defaults already applied',
       type: 'hidden',
       defaultValue: 0,
     });
-    const received: unknown = (get as (id: string) => unknown).call(
-      settings,
-      DESKTOP_DEFAULTS_SETTING,
-    );
+    const received: unknown = get(DESKTOP_DEFAULTS_SETTING);
     if (typeof received === 'number' && received >= REVISION) return;
     const write = async (id: string, value: unknown): Promise<void> => {
-      await (set as (id: string, value: unknown) => unknown).call(settings, id, value);
+      await set(id, value);
     };
     void Promise.all([write(VISUAL_STYLE_SETTING, 'fluent'), write(VUE_NODES_SETTING_ID, true)])
       .then(() => write(DESKTOP_DEFAULTS_SETTING, REVISION))

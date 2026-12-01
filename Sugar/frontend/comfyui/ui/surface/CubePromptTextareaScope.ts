@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile prompt autosizing within one renderer-owned DOM scope. */
 
+import { optionalComfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { CubePromptTextareaAutosizer } from './CubePromptTextareaAutosizer.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -45,11 +46,11 @@ export class CubePromptTextareaScope {
   /** Match autosizing ownership to the current semantic prompt presentation. */
   reconcile(node: ComfyNode, sources: readonly NativeNodeWidgetSource[] = []): void {
     const presented = findCubeFacePromptWidget(presentCubeCardNode(node, sources));
-    const source = sources.find((candidate) => candidate.targetName === presented?.name);
+    const source = sources.find(
+      (candidate) => candidate.targetName === optionalComfyWidgetName(presented),
+    );
     const owner = source?.node ?? node;
-    const widget = source
-      ? (owner.widgets?.find((candidate) => candidate.name === source.name) ?? null)
-      : presented;
+    const widget = source ? (findComfyNodeWidget(owner, () => source.name) ?? null) : presented;
     const desired = new Set(
       widget
         ? this.#root.querySelectorAll<HTMLTextAreaElement>('textarea:not([data-sp-owned])')

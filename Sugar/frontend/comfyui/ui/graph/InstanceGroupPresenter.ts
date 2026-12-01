@@ -17,6 +17,7 @@
  * Own managed instance group geometry, metadata, title, and marker projection.
  */
 
+import { optionallyInsertNativeGraphItem } from './ComfyGraphTopology.js';
 import { readGroupBounds } from './Bounds.js';
 import {
   CUBE_INSTANCE_HEADER_HEIGHT,
@@ -33,12 +34,9 @@ import {
   type CubeBoundsHeader,
   type CubeBoundsPadding,
 } from './CubeBounds.js';
+import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
-import {
-  allocateUniqueInstanceAlias,
-  ensureGroupTitleWatcher,
-  syncInstanceAlias,
-} from './InstanceAliasSync.js';
+import { allocateUniqueInstanceAlias, syncInstanceAlias } from './InstanceAliasSync.js';
 import {
   flattenCubeGroupMetadata,
   getGroupSugarcubes,
@@ -226,7 +224,7 @@ export class InstanceGroupPresenter {
     const group = new Group(
       resolveInstanceDisplayName({ metadata, fallback: 'SugarCube' }) || 'SugarCube',
     );
-    graph.add?.(group);
+    optionallyInsertNativeGraphItem(graph, group);
     if (!group.color) group.color = GROUP_COLOR;
     if (!group.bgcolor) group.bgcolor = GROUP_BACKGROUND;
     return group;

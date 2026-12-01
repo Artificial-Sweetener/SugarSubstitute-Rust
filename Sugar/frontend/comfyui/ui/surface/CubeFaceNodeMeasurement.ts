@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure Nodes 1.0 face bodies without mutating graph-owned slot collections. */
 
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
+import { hasNativePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import {
@@ -41,19 +44,19 @@ export function measureCubeFaceNodeBodyHeight(
   node: ComfyNode,
   sources: readonly NativeNodeWidgetSource[] = [],
 ): number {
-  const nativePreviewHeight = hasNativePreviewMedia(node) ? positiveNumber(node.size?.[1]) : null;
+  const nativePreviewHeight = hasNativePreviewMedia(node)
+    ? positiveNumber(comfyNodeSize(node)?.[1])
+    : null;
   if (!cubeFaceNodeHasPresentedWidgets(node)) {
     return nativePreviewHeight ?? HEADER_ONLY_BODY_HEIGHT;
   }
 
-  const width = positiveNumber(node.size?.[0]) ?? 200;
+  const width = positiveNumber(comfyNodeSize(node)?.[0]) ?? 200;
   let widgetsHeight = cubeFaceNodeWidgetStartY(node);
   for (const widget of cubeFacePresentedWidgets(node)) {
-    const source = sources.find((candidate) => candidate.targetName === widget.name);
+    const source = sources.find((candidate) => candidate.targetName === comfyWidgetName(widget));
     const owner = source?.node ?? node;
-    const owned = source
-      ? owner.widgets?.find((candidate) => candidate.name === source.name)
-      : widget;
+    const owned = source ? findComfyNodeWidget(owner, () => source.name) : widget;
     widgetsHeight += measureWidgetAllocation(owned ?? widget, owner, width);
   }
 
@@ -65,16 +68,6 @@ export function measureCubeFaceNodeBodyHeight(
   return nativePreviewHeight === null
     ? widgetBodyHeight
     : Math.max(widgetBodyHeight, nativePreviewHeight);
-}
-
-/** Detect native card media that must retain Comfy's authored preview allocation. */
-function hasNativePreviewMedia(node: ComfyNode): boolean {
-  const imgs = Reflect.get(node, 'imgs');
-  const animatedImages = Reflect.get(node, 'animatedImages');
-  return (
-    (Array.isArray(imgs) && imgs.length > 0) ||
-    (Array.isArray(animatedImages) && animatedImages.length > 0)
-  );
 }
 
 /** Measure the complete vertical allocation Comfy's arrange pass assigns one widget. */

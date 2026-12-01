@@ -17,6 +17,7 @@
 
 import { describe, expect, jest, test } from '@jest/globals';
 import { ComfyCubeHostMutationGuard } from '../../../frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.js';
+import { createComfyCubePlacementRuntime } from '../../../frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.js';
 import { CubeRootPlacementPolicy } from '../../../frontend/comfyui/ui/cube/placement/CubeRootPlacementPolicy.js';
 
 class GraphHost {
@@ -96,6 +97,74 @@ describe('ComfyCubeHostMutationGuard', () => {
     expect(() => nested.add(cubeCandidate())).toThrow('top-level workflow');
     expect(nested.added).toEqual([historical]);
     guard.dispose();
+  });
+
+  test('validates the clipboard before touching the graph and acquires the current method at installation', () => {
+    const root = new GraphHost();
+    const rootGraph = root as unknown as Record<string, unknown>;
+    const originalAdd = root.add;
+    expect(() =>
+      createComfyCubePlacementRuntime({ rootGraph, canvas: {}, logger: console }),
+    ).toThrow('Comfy LGraphCanvas._deserializeItems is unavailable.');
+    expect(root.add).toBe(originalAdd);
+    let reads = 0;
+    let current: (payload: unknown, options?: unknown) => unknown = () => 'first';
+    const native = jest.fn(function (this: unknown, _payload: unknown, _options?: unknown) {
+      return this;
+    });
+    const canvas = {
+      graph: root,
+      get _deserializeItems() {
+        reads++;
+        if (reads === 2) current = native;
+        return current;
+      },
+      set _deserializeItems(value) {
+        current = value;
+      },
+    };
+    const runtime = createComfyCubePlacementRuntime({ rootGraph, canvas, logger: console });
+    try {
+      expect(reads).toBe(2);
+      const payload = { nodes: [] },
+        options = { position: [20, 40] };
+      expect(canvas._deserializeItems(payload, options)).toBe(canvas);
+      expect(native).toHaveBeenCalledWith(payload, options);
+    } finally {
+      runtime.hostPlacementGuard.dispose();
+    }
+    expect(canvas._deserializeItems).toBe(native);
+  });
+
+  test('reinstallation reuses the clipboard wrapper and disposal preserves a later owner', () => {
+    const root = new GraphHost(),
+      canvas = canvasHost(root);
+    const original = canvas._deserializeItems;
+    const install = () =>
+      new ComfyCubeHostMutationGuard({
+        rootGraph: root,
+        canvas,
+        policy: new CubeRootPlacementPolicy(root),
+        reportError: jest.fn(),
+      });
+    const first = install();
+    const wrapped = canvas._deserializeItems;
+    const second = install();
+    try {
+      expect(canvas._deserializeItems).toBe(wrapped);
+      first.dispose();
+      expect(canvas._deserializeItems).toBe(wrapped);
+      second.dispose();
+      expect(canvas._deserializeItems).toBe(original);
+      const third = install();
+      const replacement = jest.fn((value: unknown) => value);
+      canvas._deserializeItems = replacement;
+      third.dispose();
+      expect(canvas._deserializeItems).toBe(replacement);
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
   });
 
   test('preflights nested paste and clone before copied definitions are registered', () => {

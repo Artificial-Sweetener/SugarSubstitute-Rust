@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure the owned acrylic surfaces for the native frame, independently of hit testing. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { HostAncestryObserver } from '../../core/HostAncestryObserver.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
@@ -203,7 +204,9 @@ export class NativeCanvasBackdrops implements CanvasSurfaceBackdrops {
       const x = bounds.left - origin.x;
       const y = bounds.top - origin.y;
       const radius = pixels(style.borderTopLeftRadius || style.borderRadius);
-      const sigma = pixels(style.getPropertyValue('--p-toast-blur').trim() || '10px');
+      const sigma = pixels(
+        style.getPropertyValue(comfyStyleProperty.primeToastBlur).trim() || '10px',
+      );
       const corners = [
         style.borderTopRightRadius,
         style.borderBottomLeftRadius,

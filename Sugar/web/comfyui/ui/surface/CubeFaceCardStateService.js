@@ -14,19 +14,21 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist shared card visibility and activation through native workflow history. */
+import { checkedComfyGraphExtra, comfyGraphExtraField, setComfyGraphExtra, } from '../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
-import { isRecord } from '../types/common.js';
+import { replaceRecordContents } from '../types/common.js';
 import { resolveCubeFaceCardPresentation, } from './CubeFaceCardPolicy.js';
 import { setCubeFaceCardRevealed, setCubeFaceNodeEnabled, setCubeFaceNodeExecutionMode, } from './CubeFaceCardStateController.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from './CubeSurfaceState.js';
-import { replaceCubeSurfaceRecord } from './CubeSurfaceRecordHelpers.js';
 /** Read the same presentation schema from a Cube or loose-node workflow without mutating it. */
 export function readCubeFaceCardState(target) {
     return parseCubeSurfaceState(isCubeNode(target)
-        ? target.properties.sugarcubes_surface
-        : isRecord(target.extra)
-            ? target.extra.sugarcubes_surface
-            : undefined);
+        ? establishedComfyNodeProperties(target).sugarcubes_surface
+        : comfyGraphExtraField(target, 'sugarcubes_surface', undefined));
 }
 /** Own persisted presentation changes for both Cube faces and workflow sections. */
 export class CubeFaceCardStateService {
@@ -49,7 +51,7 @@ export class CubeFaceCardStateService {
     }
     /** Return optional-card choices from the authoritative renderer-neutral policy. */
     list(target) {
-        const graph = isCubeNode(target) ? target.subgraph : target;
+        const graph = isCubeNode(target) ? nativeNodeSubgraph(target) : target;
         return resolveCubeFaceCardPresentation(cardNodes(target), readCubeFaceCardState(target), graph)
             .menuEntries;
     }
@@ -67,7 +69,7 @@ export class CubeFaceCardStateService {
     }
     /** Apply one shared policy transition and notify the presentation after persistence. */
     #change(target, nodeId, change) {
-        const node = cardNodes(target).find((candidate) => String(candidate.id ?? '') === nodeId);
+        const node = cardNodes(target).find((candidate) => comfyNodeIdText(candidate) === nodeId);
         if (!node)
             return;
         const state = readCubeFaceCardState(target);
@@ -75,12 +77,12 @@ export class CubeFaceCardStateService {
         change(state, node);
         const serialized = serializeCubeSurfaceState(state);
         if (isCubeNode(target)) {
-            replaceCubeSurfaceRecord(requireCubeSurface(target), serialized);
+            replaceRecordContents(requireCubeSurface(target), serialized);
             this.#nodes.changed(target);
         }
         else {
-            const extra = isRecord(target.extra) ? target.extra : {};
-            target.extra = extra;
+            const extra = checkedComfyGraphExtra(target, {});
+            setComfyGraphExtra(target, extra);
             extra.sugarcubes_surface = serialized;
             for (const listener of this.#listeners)
                 listener();
@@ -92,6 +94,6 @@ export class CubeFaceCardStateService {
 /** Exclude Cube wrappers from the workflow's loose-card state. */
 function cardNodes(target) {
     return isCubeNode(target)
-        ? target.subgraph._nodes
-        : (target._nodes ?? target.nodes ?? []).filter((node) => !isCubeNode(node));
+        ? nativeGraphNodes(nativeNodeSubgraph(target))
+        : (preferredGraphNodes(target) ?? []).filter((node) => !isCubeNode(node));
 }

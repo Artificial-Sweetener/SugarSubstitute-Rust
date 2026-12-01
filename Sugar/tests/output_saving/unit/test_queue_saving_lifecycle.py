@@ -96,6 +96,54 @@ def test_single_cancel_preserves_native_result_and_releases_exact_policy() -> No
     observer.close()
 
 
+def test_snapshot_reads_preserve_volatile_precedence_and_changing_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Saving checks and re-reads the ID while spatial cleanup reads its own snapshot only once."""
+    from sugarcubes.comfy.queue_entries import queued_prompt_id
+
+    from collections.abc import Sequence
+    from unittest.mock import MagicMock, call
+
+    entry = MagicMock(spec=Sequence)
+    entry.__len__.return_value = 2
+    entry.__getitem__.side_effect = [
+        "checked",
+        "observed",
+        "checked",
+        "observed",
+        "checked",
+    ]
+    queue = Queue()
+    observer = SavingQueueLifecycle(queue, Retirement())
+    calls: list[str] = []
+
+    def legacy() -> object:
+        calls.append("legacy")
+        return ([entry], [])
+
+    def volatile() -> object:
+        calls.append("volatile")
+        return ([entry, "unrelated", [0, False], []], [])
+
+    monkeypatch.setattr(queue, "get_current_queue", legacy, raising=False)
+    monkeypatch.setattr(queue, "get_current_queue_volatile", volatile)
+    try:
+        assert observer.live_ids() == {"observed"}
+        assert entry.__getitem__.call_args_list == [call(1), call(1)]
+        assert calls == ["volatile"]
+        monkeypatch.setattr(queue, "get_current_queue_volatile", None)
+        entry.__getitem__.reset_mock()
+        assert observer.live_ids() == {"observed"}
+        assert entry.__getitem__.call_args_list == [call(1), call(1)]
+        assert calls == ["volatile", "legacy"]
+        entry.__getitem__.reset_mock()
+        assert queued_prompt_id(entry) == "checked"
+        entry.__getitem__.assert_called_once_with(1)
+    finally:
+        observer.close()
+
+
 def test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -121,3 +169,40 @@ def test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure(
     with pytest.raises(RuntimeError):
         observer.live_ids()
     observer.close()
+
+
+def test_partial_native_queue_install_restores_captured_methods(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A host lacking the third slot must keep both previously installed methods and their receivers."""
+    queue = Queue()
+    done, wipe = queue.task_done, queue.wipe_queue
+    monkeypatch.setattr(queue, "task_done", done)
+    monkeypatch.setattr(queue, "wipe_queue", wipe)
+    monkeypatch.setattr(queue, "delete_queue_item", None)
+    with pytest.raises(RuntimeError, match="delete_queue_item"):
+        SavingQueueLifecycle(queue, Retirement())
+    assert queue.task_done is done
+    assert queue.wipe_queue is wipe
+    assert queue.wipe_queue() == "wiped"
+
+
+def test_released_queue_lifecycle_preserves_foreign_replacement_and_retires_retained_wrapper(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An external replacement remains installed while its retained Sugar callback delegates silently."""
+    queue, retirement = Queue(), Retirement()
+    observer = SavingQueueLifecycle(queue, retirement)
+    retained = queue.wipe_queue
+
+    def other_extension() -> str:
+        return retained()
+
+    monkeypatch.setattr(queue, "wipe_queue", other_extension)
+    observer.close()
+    assert queue.wipe_queue is other_extension
+    assert queue.wipe_queue() == "wiped"
+    assert queue.pending == []
+    assert retirement.ids == []
+    observer.close()
+    assert queue.wipe_queue is other_extension

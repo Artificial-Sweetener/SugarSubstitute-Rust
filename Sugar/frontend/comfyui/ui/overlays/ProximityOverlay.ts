@@ -17,6 +17,8 @@
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/ProximityOverlay.js`.
  */
 
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
+import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -132,9 +134,10 @@ export class ProximityOverlay {
       () => this.adapter?.getLiteGraph?.() ?? null,
       this.logger ?? console,
     );
+    const app = this.adapter?.getApp?.();
     this.refreshOverlayState({
       recompute: true,
-      graph: this.#resolveGraph() ?? null,
+      graph: activeComfyGraph(app) ?? null,
     });
   }
 
@@ -237,10 +240,7 @@ export class ProximityOverlay {
       return [];
     }
     if (this.authoritativeMatches.length) return this.authoritativeMatches;
-    const matches = this.computeMatches(
-      graph ?? this.adapter?.getApp?.()?.canvas?.graph ?? this.adapter?.getApp?.()?.graph,
-      this.settings,
-    );
+    const matches = this.computeMatches(graph ?? this.#currentGraph(), this.settings);
     this.updateOverlay(matches);
     return matches;
   }
@@ -248,10 +248,7 @@ export class ProximityOverlay {
   /** The proximity links the graph has right now, recomputed so a move just made counts. */
   liveMatches(graph?: ProximityGraph | null): readonly ProximityMatch[] {
     if (!this.settings.enabled) return [];
-    const matches = this.computeMatches(
-      graph ?? this.adapter?.getApp?.()?.canvas?.graph ?? this.adapter?.getApp?.()?.graph,
-      this.settings,
-    );
+    const matches = this.computeMatches(graph ?? this.#currentGraph(), this.settings);
     this.updateOverlay(matches);
     return matches;
   }
@@ -290,8 +287,7 @@ export class ProximityOverlay {
       return;
     }
     const { immediate = false } = options;
-    const graph =
-      options.graph ?? this.adapter?.getApp?.()?.canvas?.graph ?? this.adapter?.getApp?.()?.graph;
+    const graph = options.graph ?? this.#currentGraph();
     if (immediate) {
       this.runPreview({ verbose: true, reason: 'immediate', graph });
       if (!this.previewScheduled) return;
@@ -313,8 +309,7 @@ export class ProximityOverlay {
     if (!this.overlayActive) {
       return;
     }
-    const graph =
-      options.graph ?? this.adapter?.getApp?.()?.canvas?.graph ?? this.adapter?.getApp?.()?.graph;
+    const graph = options.graph ?? this.#currentGraph();
     if (graph && typeof graph === 'object') this.initializedGraphs.add(graph);
     const matches = this.computeMatches(graph, this.settings);
     this.updateOverlay(matches);
@@ -350,8 +345,8 @@ export class ProximityOverlay {
       );
     }
     const app = this.adapter?.getApp?.();
-    app?.canvas?.setDirty?.(true, true);
-    app?.canvas?.graph?.setDirtyCanvas?.(true, true);
+    redrawAttachedComfyCanvas(app?.canvas);
+    redrawAttachedComfyGraph(app?.canvas?.graph);
   }
 
   resetOverlayState(): void {
@@ -362,9 +357,8 @@ export class ProximityOverlay {
   }
 
   /** Resolve Comfy's visible workflow graph before its root compatibility alias. */
-  #resolveGraph(explicit?: ProximityGraph | null): ProximityGraph | null | undefined {
-    const app = this.adapter?.getApp?.();
-    return explicit ?? app?.canvas?.graph ?? app?.graph;
+  #currentGraph(): ProximityGraph | undefined {
+    return activeComfyGraph(this.adapter?.getApp?.(), () => this.adapter?.getApp?.()?.graph);
   }
 
   /** Schedule the initial preview only when no preview state exists. */

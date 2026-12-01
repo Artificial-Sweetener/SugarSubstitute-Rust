@@ -14,12 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
 /** Read the native integer field grid, preferring actual step2 over LiteGraph's tenfold drag step. */
 export function nativeDimensionLimits(widget) {
-    const options = isRecord(widget.options) ? widget.options : {};
+    const options = checkedComfyWidgetOptions(widget);
     const spec = Array.isArray(widget.spec) && isRecord(widget.spec[1]) ? widget.spec[1] : {};
     const number = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
     const step = number(options.step2, number(spec.step, 1));
@@ -43,12 +46,12 @@ export function nativeDimensionTargets(widget, graph) {
             return null;
         visited.add(current);
         for (const node of getGraphNodes(current)) {
-            if (node.id == null)
+            if (comfyNodeId(node) == null)
                 continue;
             if (node === source.node)
                 return { node, prefix };
-            if (node.subgraph) {
-                const result = find(node.subgraph, [...prefix, String(node.id)]);
+            if (nativeNodeSubgraph(node)) {
+                const result = find(nativeNodeSubgraph(node), [...prefix, String(comfyNodeId(node))]);
                 if (result)
                     return result;
             }
@@ -58,12 +61,17 @@ export function nativeDimensionTargets(widget, graph) {
     const found = find(graph, []);
     if (!found)
         return [];
-    if (found.node.isSubgraphNode?.() === true) {
+    if (optionalNativeSubgraphFlag(found.node) === true) {
         const resolver = new NativeSubgraphBoundaryResolver(console);
         return resolver.resolveWidgetTargets(found.node, source.name).map((target) => ({
             nodeId: [...found.prefix, String(target.nodeId)].join(':'),
             inputName: target.inputName,
         }));
     }
-    return [{ nodeId: [...found.prefix, String(found.node.id)].join(':'), inputName: source.name }];
+    return [
+        {
+            nodeId: [...found.prefix, String(comfyNodeId(found.node))].join(':'),
+            inputName: source.name,
+        },
+    ];
 }

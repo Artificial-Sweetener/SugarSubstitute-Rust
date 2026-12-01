@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate SugarCubes graph-instance discovery and projection. */
+import { optionallyRemoveNativeGraphItem } from './ComfyGraphTopology.js';
 import { allocateGraphInstanceAliases } from './AliasAllocator.js';
 import { getGraphGroups } from './GraphQuery.js';
 import { getGroupSugarcubes, ensureGroupSerialization } from './GroupMetadata.js';
@@ -82,7 +83,7 @@ export class InstanceManager {
         }
         for (const group of groups) {
             if (getGroupSugarcubes(group)?.managed && !appliedGroups.has(group)) {
-                graph.remove?.(group);
+                optionallyRemoveNativeGraphItem(graph, group);
             }
         }
         this.events?.emit?.('cube:instances:updated', {

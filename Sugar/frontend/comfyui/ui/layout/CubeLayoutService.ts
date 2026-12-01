@@ -17,6 +17,9 @@
  * Own the SugarCubes layout orchestration layer in `frontend/comfyui/ui/layout/CubeLayoutService.js`.
  */
 
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import {
   appendAfter,
@@ -130,7 +133,7 @@ function resolveGraph(
   if (graph) {
     return graph;
   }
-  return adapter?.getApp?.()?.graph || null;
+  return availableComfyApplicationGraph(adapter?.getApp?.());
 }
 
 function buildMovesFromPlacements(
@@ -214,8 +217,8 @@ export class CubeLayoutService {
       return;
     }
     this.mover?.applyMoves?.(graph, index, moves, LAYOUT_MOVE_OPTIONS);
-    graph?.afterChange?.();
-    graph?.setDirtyCanvas?.(true, true);
+    finishComfyGraphChange(graph);
+    redrawAttachedComfyGraph(graph);
     this.instanceManager?.scheduleRefresh?.({ graph, reason });
     this.dirtyManager?.requestRefresh?.({ graph, reason });
   }

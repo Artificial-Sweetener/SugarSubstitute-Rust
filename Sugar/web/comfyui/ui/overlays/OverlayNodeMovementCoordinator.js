@@ -16,6 +16,14 @@
 /**
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
+import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
+import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 /** Coordinate moved-node containment and post-layout reconciliation. */
 export class OverlayNodeMovementCoordinator {
@@ -49,11 +57,11 @@ export class OverlayNodeMovementCoordinator {
         if (!this.containmentService || !node || !wasCollapsed || isCollapsed) {
             return;
         }
-        const graph = node?.graph || this.adapter?.getApp?.()?.graph || null;
+        const graph = comfyNodeGraph(node) || availableComfyApplicationGraph(this.adapter?.getApp?.());
         if (!graph) {
             return;
         }
-        const nodeId = node?.id != null ? String(node.id) : '';
+        const nodeId = liveNodeIdText(node);
         if (!nodeId) {
             return;
         }
@@ -63,23 +71,22 @@ export class OverlayNodeMovementCoordinator {
             if (this.expandContainmentRevisionByNodeId.get(nodeId) !== revision) {
                 return;
             }
-            if ((isRecord(node.flags) && node.flags.collapsed === true) ||
-                !this.isMovableNodeCandidate(node)) {
+            if (checkedComfyNodeCollapsed(node) || !this.isMovableNodeCandidate(node)) {
                 return;
             }
             this.enqueueNodes(graph, [node], { schedule: false });
             this.flushNodeMoves(graph);
             this.scheduleBoundsReconcile(graph);
             this.requestDirtyRefresh?.({ graph, reason: 'node-expand' });
-            graph?.setDirtyCanvas?.(true, true);
+            redrawAttachedComfyGraph(graph);
         }, 2);
     }
     isMovableNodeCandidate(node) {
-        if (!isRecord(node) || node.id == null) {
+        if (!isRecord(node) || comfyNodeId(node) == null) {
             return false;
         }
-        const pos = node.pos;
-        const size = node.size;
+        const pos = comfyNodePosition(node);
+        const size = comfyNodeSize(node);
         const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) &&
             Number(pos.length) >= 2;
         const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) &&
@@ -92,12 +99,12 @@ export class OverlayNodeMovementCoordinator {
             if (!this.isMovableNodeCandidate(candidate)) {
                 return;
             }
-            const candidateId = String(candidate.id);
+            const candidateId = String(comfyNodeId(candidate));
             if (!movedById.has(candidateId)) {
                 movedById.set(candidateId, candidate);
             }
         };
-        const selectedItems = canvas?.selectedItems;
+        const selectedItems = comfySelectedItems(canvas);
         if (selectedItems?.values && typeof selectedItems.values === 'function') {
             for (const item of selectedItems.values()) {
                 addNode(item);
@@ -126,7 +133,7 @@ export class OverlayNodeMovementCoordinator {
             return;
         }
         for (const movedNode of movedNodes) {
-            const nodeId = String(movedNode.id);
+            const nodeId = String(comfyNodeId(movedNode));
             const entry = this.nodeMoveQueue.get(nodeId) || [];
             entry.push(movedNode);
             this.nodeMoveQueue.set(nodeId, entry);

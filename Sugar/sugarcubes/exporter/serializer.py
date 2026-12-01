@@ -31,6 +31,7 @@ from typing import (
     Tuple,
 )
 
+from ..comfy.node_execution_mode import copy_authored_mode
 from ..cube_model import (
     CubeIdentityError,
     derive_route_from_cube_id,
@@ -52,7 +53,6 @@ from .layout_serializer import (
     WorkflowLayoutIndex,
     build_layout_payload,
     build_workflow_index,
-    extract_execution_mode,
     resolve_node_label,
 )
 from .node_inputs import backfill_missing_widget_inputs
@@ -296,9 +296,7 @@ def _build_node_payloads(
             "original_id": node_id,
         }
         workflow_node = layout_ctx.nodes.get(node_id) if layout_ctx else None
-        mode = extract_execution_mode(workflow_node if workflow_node else node.data)
-        if mode is not None:
-            node_payload["mode"] = mode
+        copy_authored_mode(workflow_node if workflow_node else node.data, node_payload)
         nodes[symbols[node_id]] = node_payload
     return nodes
 

@@ -15,6 +15,19 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's installed same-origin frontend module graph by capability. */
 
+const vendorPrefixes = { vue: 'vendor-vue-core-', primeVue: 'vendor-primevue-' } as const;
+const vendorUrlPattern = (prefix: string): RegExp =>
+  new RegExp('/' + prefix + '[^/?]+\\.js(?:\\?.*)?$');
+const vendorUrls = {
+  vue: vendorUrlPattern(vendorPrefixes.vue),
+  primeVue: vendorUrlPattern(vendorPrefixes.primeVue),
+};
+
+/** Recognize a complete, case-sensitive installed Vue or PrimeVue module URL, including its query. */
+export function isComfyVendorModule(url: string, vendor: keyof typeof vendorUrls): boolean {
+  return vendorUrls[vendor].test(url);
+}
+
 const ENTRY_PATTERN = /\/assets\/index-[^/?]+\.js(?:\?.*)?$/;
 const RELATIVE_JAVASCRIPT_REFERENCE_PATTERN = /(["'`])(\.\/[^"'`?#]+\.js(?:\?[^"'`]*)?)\1/g;
 const MAXIMUM_FETCHED_MODULE_COUNT = 128;
@@ -126,7 +139,9 @@ function modulePriority(url: string): number {
   const filename = new URL(url).pathname.split('/').pop() ?? '';
   if (/GraphView-/i.test(filename)) return 500;
   if (/settingStore-|dialogService-/i.test(filename)) return 400;
-  if (/vendor-vue-core-|vendor-primevue-/i.test(filename)) return 300;
+  const lowerName = filename.toLowerCase();
+  if (lowerName.includes(vendorPrefixes.vue) || lowerName.includes(vendorPrefixes.primeVue))
+    return 300;
   if (/main-/i.test(filename)) return 200;
   return 0;
 }

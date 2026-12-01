@@ -1,0 +1,81 @@
+{
+  "SugarCubes.Appearance.AccentColor": {
+    "behavior": "Persist a chosen accent and paint its swatch after reloading the same user profile.",
+    "owner": "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts",
+    "contract": "plain-settings-accent"
+  },
+  "SugarCubes.Appearance.AccentSource": {
+    "behavior": "Switch between the declared system accent and saved custom choice, retaining both.",
+    "owner": "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts",
+    "fixture": "tests/surface/integration/accent_theme_host.test.ts",
+    "condition": "Only when the editor declares presentation.system-accent"
+  },
+  "SugarCubes.Appearance.CompactMasonry": {
+    "behavior": "Pack mounted cards flush at the top and right and reduce the adjacent rail reservation.",
+    "owner": "frontend/comfyui/ui/surface/masonry/CompactMasonryPreference.ts",
+    "contract": "masonry-stack-preferences"
+  },
+  "SugarCubes.Appearance.PhotoProPalette": {
+    "behavior": "Retain the chosen PhotoPro card colors even when the native palette changes.",
+    "owner": "frontend/comfyui/ui/surface/appearance/PhotoProPalettePreference.ts",
+    "contract": "native-palette-transitions"
+  },
+  "SugarCubes.Appearance.PluginMode": {
+    "behavior": "Show the Overrides card and save its placement without putting a virtual node in the saved graph.",
+    "owner": "frontend/comfyui/ui/surface/frame/PluginModePreference.ts",
+    "contract": "plugin-override-persistence"
+  },
+  "SugarCubes.Appearance.SubstituteFrame": {
+    "behavior": "Opening the frame exposes its application menu and disabling it releases the native toolbar.",
+    "owner": "frontend/comfyui/ui/surface/frame/SubstituteFrameMode.ts",
+    "contract": "frame-menu"
+  },
+  "SugarCubes.Appearance.VisualStyle": {
+    "behavior": "Repaint the mounted card for each selected style and release the custom paint on return to Comfy.",
+    "owner": "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts",
+    "contract": "native-palette-transitions"
+  },
+  "SugarCubes.Masonry.CompactStack": {
+    "behavior": "Switch between the icon and label rail widths independently of packing.",
+    "owner": "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts",
+    "contract": "masonry-stack-preferences"
+  },
+  "SugarCubes.Masonry.CubeStack": {
+    "behavior": "Hide and restore the rail, returning the space to visible cards and retaining the choice when reopened.",
+    "owner": "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts",
+    "contract": "masonry-stack-preferences"
+  },
+  "SugarCubes.Models.EnhancedPicker": {
+    "behavior": "Release and remount a checkpoint picker without changing the saved model or duplicating the control.",
+    "owner": "frontend/comfyui/ui/model_library/ModelPickerHost.ts",
+    "contract": "model-picker-native-checkpoint"
+  },
+  "SugarCubes.OutputCanvas.Visible": {
+    "behavior": "Start with the output canvas hidden and restore or release its viewport when toggled.",
+    "owner": "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasPreferences.ts",
+    "contract": "output-canvas-allocation"
+  },
+  "SugarCubes.PromptEditor.Preferences": {
+    "behavior": "Persist the spellcheck switch in Comfy's settings and remove diagnostics from the open editor when switched off.",
+    "owner": "frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts",
+    "fixture": "tests/prompt_editor/unit/prompt_editor_preferences.test.ts",
+    "contract": "prompt-spelling-preferences"
+  },
+  "SugarCubes.PromptEditor.SpellingWords": {
+    "behavior": "Remember added dictionary words and recognize them when the next spelling session starts.",
+    "owner": "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts",
+    "fixture": "tests/prompt_editor/unit/spellcheck_gateway.test.ts",
+    "contract": "prompt-spelling-preferences"
+  },
+  "SugarCubes.Settings": {
+    "behavior": "Use the custom settings row inside the native Comfy dialog, search for a control and use it.",
+    "owner": "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
+    "contract": "plain-settings-accent"
+  },
+  "SugarCubes.WhatsNew.SeenVersions": {
+    "behavior": "Record the first version silently and show release notes once after an upgrade.",
+    "owner": "frontend/comfyui/ui/settings/WhatsNewSeenSetting.ts",
+    "fixture": "tests/frontend_core/unit/whats_new_presenter.test.ts",
+    "contract": "release-notes-seen"
+  }
+}

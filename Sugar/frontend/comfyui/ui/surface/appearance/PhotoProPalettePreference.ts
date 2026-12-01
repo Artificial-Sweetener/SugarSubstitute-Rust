@@ -14,11 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist Photoshop's interface brightness independently of visual-style choice. */
+import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
 import { fixed } from '../../settings/workspace/SettingsModel.js';
 import { VISUAL_STYLE_SETTING } from './VisualStylePreference.js';
-import { isRecord } from '../../types/common.js';
 import { isPhotoProPalette, type PhotoProPalette } from './PhotoProThemeTokens.js';
 import type { EmbeddedPresentationSource } from '../../core/embedded/EmbeddedPresentation.js';
 
@@ -32,20 +32,18 @@ export function registerPhotoProPalettePreference(
   report: (error: unknown) => void,
   embedded?: EmbeddedPresentationSource,
 ): () => void {
-  const application = isRecord(app) ? app : {};
-  const ui = isRecord(application.ui) ? application.ui : {};
-  const settings = isRecord(ui.settings) ? ui.settings : {};
-  const read = settings.getSettingValue;
-  const register = settings.addSetting;
-  const value = typeof read === 'function' ? read.call(settings, PHOTOPRO_PALETTE_SETTING) : null;
+  const methods = new ComfySettingMethods(comfySettingsRecord(app));
+  const read = methods.read;
+  const register = methods.register;
+  const value = read ? read(PHOTOPRO_PALETTE_SETTING) : null;
   const initial: PhotoProPalette = isPhotoProPalette(value) ? value : 'medium-gray';
   let saved = initial;
   const accept = (palette: PhotoProPalette): void => {
     documentRef.documentElement.dataset.scPhotoproPalette = palette;
   };
   const refresh = (): void => accept(embedded?.read()?.photoProPalette ?? saved);
-  if (typeof register === 'function') {
-    register.call(settings, {
+  if (register) {
+    register({
       id: PHOTOPRO_PALETTE_SETTING,
       name: 'PhotoPro color theme',
       type: 'hidden',

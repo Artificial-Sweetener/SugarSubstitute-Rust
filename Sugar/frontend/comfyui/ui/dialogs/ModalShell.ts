@@ -16,8 +16,10 @@
 /**
  * Own the shared SugarCubes modal shell in `frontend/comfyui/ui/dialogs/ModalShell.js`.
  */
+import { comfyButton, comfyControlClass } from '../core/ComfyControlClasses.js';
+import { COMFY_DIALOG_PARTS } from './ComfyDialogParts.js';
 
-import { $el } from '/scripts/ui.js';
+import { createComfyDialogElement } from './ComfyDialogElement.js';
 import { injectDialogStyles } from './DialogStyles.js';
 import { ModalAppearance } from './ModalAppearance.js';
 import { ModalDismissal } from './ModalDismissal.js';
@@ -143,42 +145,61 @@ export class ModalShell {
       return;
     }
     injectDialogStyles(this.documentRef);
-    const overlay = $el('div.sugarcubes-modal-overlay');
+    const overlay = createComfyDialogElement('div.sugarcubes-modal-overlay');
     if (this.variantClassName) {
       overlay.classList.add(this.variantClassName);
     }
     if (this.size === 'full-window') overlay.classList.add('sugarcubes-modal-overlay--full-window');
-    const dialogClassNames = ['sugarcubes-modal', 'p-dialog', 'p-component'];
+    const dialogClassNames = [
+      'sugarcubes-modal',
+      COMFY_DIALOG_PARTS.rootClass,
+      comfyControlClass.component,
+    ];
     if (this.dialogClassName) {
       dialogClassNames.push(this.dialogClassName);
     }
     if (this.size === 'full-window') dialogClassNames.push('sugarcubes-modal--full-window');
-    const dialog = $el('div', { className: dialogClassNames.join(' ') });
+    const dialog = createComfyDialogElement('div', { className: dialogClassNames.join(' ') });
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
-    const titleEl = $el('span.p-dialog-title');
-    const closeButton = $el('button.p-button.p-component.sugarcubes-modal__close', {
-      type: 'button',
-      title: 'Close',
-    }) as HTMLButtonElement;
+    const titleEl = createComfyDialogElement(`span${COMFY_DIALOG_PARTS.title}`);
+    const closeButton = createComfyDialogElement(
+      `button${comfyButton.selector}.sugarcubes-modal__close`,
+      {
+        type: 'button',
+        title: 'Close',
+      },
+    ) as HTMLButtonElement;
     closeButton.setAttribute('aria-label', 'Close dialog');
-    const header = $el('div.p-dialog-header', [titleEl, closeButton]);
-    const descriptionEl = $el('div.sugarcubes-modal__description');
-    const content = $el('div.p-dialog-content');
-    const errorEl = $el('div.sugarcubes-modal__error');
+    const header = createComfyDialogElement(`div${COMFY_DIALOG_PARTS.header}`, [
+      titleEl,
+      closeButton,
+    ]);
+    const descriptionEl = createComfyDialogElement('div.sugarcubes-modal__description');
+    const content = createComfyDialogElement(`div${COMFY_DIALOG_PARTS.content}`);
+    const errorEl = createComfyDialogElement('div.sugarcubes-modal__error');
     errorEl.setAttribute('role', 'alert');
     errorEl.setAttribute('aria-live', 'polite');
-    const footerMeta = $el('div.sugarcubes-modal__footer-meta');
-    const cancelButton = $el('button.p-button.p-component.p-button-text.p-button-secondary', {
-      type: 'button',
-      textContent: 'Cancel',
-    }) as HTMLButtonElement;
-    const confirmButton = $el('button.p-button.p-component', {
+    const footerMeta = createComfyDialogElement('div.sugarcubes-modal__footer-meta');
+    const cancelButton = createComfyDialogElement(
+      `button${comfyButton.selector}.${comfyControlClass.text}.${comfyControlClass.secondary}`,
+      {
+        type: 'button',
+        textContent: 'Cancel',
+      },
+    ) as HTMLButtonElement;
+    const confirmButton = createComfyDialogElement(`button${comfyButton.selector}`, {
       type: 'button',
       textContent: 'Confirm',
     }) as HTMLButtonElement;
-    const actions = $el('div.sugarcubes-modal__footer-actions', [cancelButton, confirmButton]);
-    const footer = $el('div.p-dialog-footer.sugarcubes-modal__footer', [footerMeta, actions]);
+    const actions = createComfyDialogElement('div.sugarcubes-modal__footer-actions', [
+      cancelButton,
+      confirmButton,
+    ]);
+    const footer = createComfyDialogElement(
+      `div${COMFY_DIALOG_PARTS.footer}.sugarcubes-modal__footer`,
+      [footerMeta, actions],
+    );
 
     content.append(descriptionEl, errorEl);
     dialog.append(header, content, footer);
@@ -349,7 +370,7 @@ export class ModalShell {
     const lines = (Array.isArray(description) ? description : [description])
       .map((value) => (typeof value === 'string' ? value : ''))
       .filter(Boolean);
-    const nodes = lines.map((value) => $el('p', { textContent: value }));
+    const nodes = lines.map((value) => createComfyDialogElement('p', { textContent: value }));
     this.elements.descriptionEl.replaceChildren(...nodes);
     this.elements.descriptionEl.style.display = nodes.length ? '' : 'none';
   }
@@ -362,7 +383,7 @@ export class ModalShell {
     const filtered = nodes.filter((entry): entry is string | Node => Boolean(entry));
     const dynamicNodes = filtered.map((entry) => {
       if (typeof entry === 'string') {
-        return $el('p', { textContent: entry });
+        return createComfyDialogElement('p', { textContent: entry });
       }
       return entry;
     });
@@ -434,9 +455,9 @@ export class ModalShell {
     if (!button) {
       return;
     }
-    const base = ['p-button', 'p-component'];
+    const base: string[] = [comfyControlClass.button, comfyControlClass.component];
     if (button === this.elements.cancelButton) {
-      base.push('p-button-text', 'p-button-secondary');
+      base.push(comfyControlClass.text, comfyControlClass.secondary);
     }
     if (className) {
       base.push(className);

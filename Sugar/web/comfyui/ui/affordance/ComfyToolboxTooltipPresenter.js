@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a Comfy-styled tooltip for one SugarCubes-owned toolbox action. */
+import { comfyTooltipClass, comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyControlClass } from '../core/ComfyControlClasses.js';
 const TOOLTIP_ATTRIBUTE = 'data-sugarcubes-toolbox-tooltip';
 /** Own hover, focus, positioning, and cleanup for one portalled action tooltip. */
 export class ComfyToolboxTooltipPresenter {
@@ -60,15 +62,15 @@ export class ComfyToolboxTooltipPresenter {
         const tooltip = this.#document.createElement('div');
         tooltip.setAttribute(TOOLTIP_ATTRIBUTE, '');
         tooltip.setAttribute('role', 'tooltip');
-        tooltip.className = 'p-tooltip p-component p-tooltip-top';
+        tooltip.className = `${comfyTooltipClass.root} ${comfyControlClass.component} ${comfyTooltipClass.top}`;
         tooltip.style.position = 'fixed';
         tooltip.style.display = 'block';
         tooltip.style.zIndex = '110000';
         tooltip.style.pointerEvents = 'none';
         const arrow = this.#document.createElement('div');
-        arrow.className = 'p-tooltip-arrow';
+        arrow.className = comfyTooltipClass.arrow;
         const text = this.#document.createElement('div');
-        text.className = 'p-tooltip-text';
+        text.className = comfyTooltipClass.text;
         text.textContent = this.#label;
         tooltip.append(arrow, text);
         this.#document.body.append(tooltip);
@@ -90,11 +92,11 @@ export class ComfyToolboxTooltipPresenter {
         const left = Math.max(4, Math.min(anchor.left + anchor.width / 2 - tooltipWidth / 2, viewportWidth - tooltipWidth - 4));
         const topPosition = anchor.top - tooltipHeight - 4;
         const placeAbove = topPosition >= 4;
-        tooltip.classList.toggle('p-tooltip-top', placeAbove);
-        tooltip.classList.toggle('p-tooltip-bottom', !placeAbove);
+        tooltip.classList.toggle(comfyTooltipClass.top, placeAbove);
+        tooltip.classList.toggle(comfyTooltipClass.bottom, !placeAbove);
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${placeAbove ? topPosition : anchor.bottom + 4}px`;
-        const arrow = tooltip.querySelector('.p-tooltip-arrow');
+        const arrow = tooltip.querySelector(comfyTooltipSelector.arrow);
         if (arrow)
             arrow.style.left = `${anchor.left + anchor.width / 2 - left}px`;
     }

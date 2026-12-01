@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Animate a loose node's existing graph presentation without publishing temporary graph bounds. */
+import {
+  COMFY_NODE_ID_ATTRIBUTE,
+  COMFY_WIDGET_GRID_ID_ATTRIBUTE,
+  COMFY_WIDGET_GRID_ID_SELECTOR,
+  comfyCardNodeId,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import type { WorkflowMasonryGraphCard } from './WorkflowMasonryGraphGeometry.js';
 
 interface GeometryIdentity {
@@ -42,9 +48,9 @@ export class NativeGraphCardAssembly {
     };
     this.#identities = [
       element,
-      ...element.querySelectorAll<HTMLElement>('[data-widgets-grid-node-id]'),
+      ...element.querySelectorAll<HTMLElement>(COMFY_WIDGET_GRID_ID_SELECTOR),
     ].flatMap((target) =>
-      ['data-node-id', 'data-widgets-grid-node-id'].flatMap((name) => {
+      [COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE].flatMap((name) => {
         const value = target.getAttribute(name);
         return value === null ? [] : [{ element: target, name, value }];
       }),
@@ -86,7 +92,7 @@ export class NativeGraphCardAssembly {
     if (this.#attached) return;
     this.#attached = true;
     const element = this.source.element;
-    element.dataset.scMasonryGraphNode = element.dataset.nodeId ?? '';
+    element.dataset.scMasonryGraphNode = comfyCardNodeId(element) ?? '';
     element.style.setProperty('transform-origin', '0 0');
     // Comfy's shared ResizeObserver resolves canonical node bounds through these DOM attributes.
     for (const identity of this.#identities) identity.element.removeAttribute(identity.name);

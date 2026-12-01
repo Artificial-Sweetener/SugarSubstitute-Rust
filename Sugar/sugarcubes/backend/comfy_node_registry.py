@@ -17,13 +17,15 @@
 
 from __future__ import annotations
 
-import importlib
 import logging
-import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
 
+from ..comfy.node_registry import (
+    installed_nodes_module,
+    optional_nodes_module,
+    registered_classes,
+)
 from ..nodes import NODE_CLASS_MAPPINGS as SUGARCUBES_NODE_CLASS_MAPPINGS
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,12 +33,12 @@ _LOGGER = logging.getLogger(__name__)
 
 def resolve_active_comfy_node_class_mappings(
     extension_root: Path,
-) -> Mapping[str, Any]:
+) -> Mapping[object, object]:
     """Return the live Comfy registry merged with SugarCubes marker nodes."""
 
     comfy_nodes_module = _load_active_comfy_nodes_module(extension_root)
     comfy_node_class_mappings = (
-        _coerce_node_class_mappings(comfy_nodes_module)
+        registered_classes(comfy_nodes_module)
         if comfy_nodes_module is not None
         else None
     )
@@ -45,33 +47,23 @@ def resolve_active_comfy_node_class_mappings(
             "SugarCubes: active Comfy nodes registry unavailable; export validation "
             "is falling back to SugarCubes marker nodes only"
         )
-        return dict(SUGARCUBES_NODE_CLASS_MAPPINGS)
+        return dict[object, object](SUGARCUBES_NODE_CLASS_MAPPINGS.items())
 
     merged_mappings = dict(comfy_node_class_mappings)
     merged_mappings.update(SUGARCUBES_NODE_CLASS_MAPPINGS)
     return merged_mappings
 
 
-def _coerce_node_class_mappings(module: object) -> Mapping[str, Any] | None:
-    """Return ``NODE_CLASS_MAPPINGS`` when a host module exposes a mapping."""
-
-    mapping = getattr(module, "NODE_CLASS_MAPPINGS", None)
-    return mapping if isinstance(mapping, Mapping) else None
-
-
 def _load_active_comfy_nodes_module(extension_root: Path) -> object | None:
     """Load the host Comfy ``nodes`` module without accepting local shadowing."""
 
-    existing_module = sys.modules.get("nodes")
+    existing_module = installed_nodes_module()
     if existing_module is not None and not _is_extension_nodes_module(
         existing_module, extension_root
     ):
         return existing_module
 
-    try:
-        comfy_nodes_module = importlib.import_module("nodes")
-    except (ImportError, ModuleNotFoundError):
-        return None
+    comfy_nodes_module = optional_nodes_module()
 
     if _is_extension_nodes_module(comfy_nodes_module, extension_root):
         return None

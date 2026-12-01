@@ -66,3 +66,21 @@ test('fails closed if a required host method becomes unavailable', () => {
   Reflect.set(graph, 'add', null);
   expect(() => adapter.add({ id: 'cube' } as CubeNode)).toThrow('LGraph.add is unavailable.');
 });
+
+test('root link lookup follows a replacement hook and reports removal at the next call', () => {
+  const graph = {
+    add: jest.fn(),
+    remove: jest.fn(),
+    getNodeById: jest.fn(),
+    getLink: () => ({ id: 1 }),
+  };
+  const adapter = new ComfyCubeRootMutationAdapter(graph);
+  const link = { id: 2 };
+  graph.getLink = function () {
+    expect(this).toBe(graph);
+    return link;
+  };
+  expect(adapter.getLink(2)).toBe(link);
+  Reflect.set(graph, 'getLink', null);
+  expect(() => adapter.getLink(2)).toThrow('LGraph.getLink is unavailable.');
+});

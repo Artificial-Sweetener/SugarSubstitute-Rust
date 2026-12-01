@@ -1,0 +1,381 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import type { Page } from '@playwright/test';
+import { test, expect } from '../support/LiveComfy.js';
+import {
+  command,
+  importIntoBlank,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
+
+interface NativeWidget {
+  name: string;
+  value: unknown;
+  options?: { values?: string[] | (() => string[]) };
+}
+interface Node {
+  id: string | number;
+  type: string;
+  title: string;
+  properties: Record<string, unknown>;
+  widgets: NativeWidget[];
+  subgraph: Graph;
+  pos: number[];
+}
+interface Graph {
+  _nodes: Node[];
+  add(n: Node): void;
+  serialize(): unknown;
+}
+interface Host {
+  graph: Graph;
+  canvas: { openSubgraph(g: Graph): void; centerOnNode(n: Node): void };
+  loadGraphData(data: unknown): Promise<void>;
+}
+const fieldCard = (page: Page, id: string | number) =>
+  page.locator('.lg-node[data-node-id="' + id + '"]:visible');
+
+test('a catalog refresh offers a newly installed checkpoint on the already mounted loader', async ({
+  loaded: page,
+  request,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  const id = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const h = app as unknown as Host;
+    await h.loadGraphData({
+      version: 0.4,
+      last_node_id: 0,
+      last_link_id: 0,
+      nodes: [],
+      links: [],
+      groups: [],
+      extra: {},
+    });
+    const n = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+    n.pos = [500, 250];
+    h.graph.add(n);
+    h.canvas.centerOnNode(n);
+    return n.id;
+  });
+  const card = fieldCard(page, id);
+  await expect(card).toBeVisible();
+  const original = await card.elementHandle();
+  if (!original) throw new Error('Missing mounted loader');
+  const created = await request.post('/sugar-test-host/model-choice');
+  await expect(created).toBeOK();
+  const { token, filename } = (await created.json()) as { token: string; filename: string };
+  try {
+    const response = await request.get('/object_info/CheckpointLoaderSimple');
+    await expect(response).toBeOK();
+    const backend = (await response.text()).includes(filename);
+    const readField = async () =>
+      page.evaluate(
+        async ({ id, filename }) => {
+          const { app } = await import('/scripts/app.js');
+          const n = (app as unknown as Host).graph._nodes.find((n) => n.id === id)!;
+          const w = n.widgets.find((w) => w.name === 'ckpt_name')!,
+            options = w.options?.values;
+          const values = typeof options === 'function' ? options.call(w) : options;
+          return { selected: w.value, includes: values?.includes(filename) ?? false };
+        },
+        { id, filename },
+      );
+    const before = await readField();
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const uri = '/extensions/SugarCubes/comfyui/ui/model_library/ComfyModelChoices.js';
+      const {
+        refreshComfyModelChoices,
+      }: typeof import('../../../frontend/comfyui/ui/model_library/ComfyModelChoices.js') =
+        await import(uri);
+      await refreshComfyModelChoices(app);
+    });
+    const after = await readField();
+    const stable = await card.evaluate((n, old) => n === old, original);
+    // SugarCubes can place its library picker over the native trigger. Open the preserved
+    // Comfy control to observe the native choice publication independently of library metadata.
+    await card
+      .getByTestId('widget-select-default-trigger')
+      .first()
+      .evaluate((el) => (el as HTMLElement).click());
+    const available = page.getByRole('option', { name: filename, exact: true });
+    await expect(available)
+      .toBeVisible()
+      .catch(() => {});
+    const visible = await available.isVisible();
+    if (visible) await available.click();
+    const chosen = await readField();
+    const actual = {
+      backend,
+      absentBefore: !before.includes,
+      refreshed: after.includes,
+      oldSelection: after.selected === before.selected,
+      stable,
+      visible,
+      applied: chosen.selected === filename,
+    };
+    await observeInstalledBehavior(info, { filename, before, after, chosen }, actual);
+    expect(
+      actual,
+      'S110: the same native loader offers the new checkpoint after a host combo refresh, keeps its prior selection and accepts the newly visible option',
+    ).toEqual({
+      backend: true,
+      absentBefore: true,
+      refreshed: true,
+      oldSelection: true,
+      stable: true,
+      visible: true,
+      applied: true,
+    });
+  } finally {
+    await expect(await request.delete('/sugar-test-host/model-choice/' + token)).toBeOK();
+  }
+});
+test('two native loader pickers with the same local ID apply only to their own Cube', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await importIntoBlank(
+    page,
+    'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as North\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as South',
+  );
+  const setup = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const h = app as unknown as Host;
+    return h.graph._nodes.map((root) => {
+      const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+      loader.id = 241;
+      loader.pos = [410, 220];
+      root.subgraph.add(loader);
+      return {
+        root: String(root.id),
+        definition: Reflect.get(root.subgraph, 'id'),
+        id: loader.id,
+        initial: loader.widgets[0]?.value,
+      };
+    });
+  });
+  const values = async () =>
+    page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      return (app as unknown as Host).graph._nodes.map(
+        (n) =>
+          n.subgraph._nodes.find((x) => x.type === 'CheckpointLoaderSimple')!.widgets[0]?.value,
+      );
+    });
+  const changes = [];
+  for (const [i, filename] of [
+    'compatibility-sd3.safetensors',
+    'diffusers-only.safetensors',
+  ].entries()) {
+    await page.evaluate(async (i) => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host,
+        g = h.graph._nodes[i]!.subgraph;
+      h.canvas.openSubgraph(g);
+      h.canvas.centerOnNode(g._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!);
+    }, i);
+    const row = fieldCard(page, setup[i]!.id);
+    await expect(row).toBeVisible();
+    await row.locator('[role=combobox][aria-label=ckpt_name]:visible').first().click();
+    await page
+      .getByRole('option')
+      .filter({ hasText: filename.replace('.safetensors', '') })
+      .first()
+      .click();
+    await command(page, 'Comfy.Graph.ExitSubgraph');
+    changes.push(await values());
+  }
+  const actual = {
+    bothMounted: setup.length === 2,
+    distinctRoot: setup[0]!.root !== setup[1]!.root,
+    distinctGraphs: setup[0]!.definition !== setup[1]!.definition,
+    first: [
+      changes[0]?.[0] === 'compatibility-sd3.safetensors',
+      changes[0]?.[1] === setup[1]?.initial,
+    ],
+    final: changes[1],
+  };
+  const addressMode =
+    setup[0]!.id === setup[1]!.id
+      ? 'shared local ID'
+      : 'host reassigned the requested duplicate ID';
+  info.annotations.push({ type: 'native-address-mode', description: addressMode });
+  await observeInstalledBehavior(
+    info,
+    { setup, changes, requestedLocalId: 241, addressMode },
+    actual,
+  );
+  expect(
+    actual,
+    'S109: picking a checkpoint inside each real nested graph addresses its own loader when both request the same local ID',
+  ).toEqual({
+    bothMounted: true,
+    distinctRoot: true,
+    distinctGraphs: true,
+    first: [true, true],
+    final: ['compatibility-sd3.safetensors', 'diffusers-only.safetensors'],
+  });
+});
+test('the real sampler exposes its native number domain and ordered choices while excluding its execution control', async ({
+  loaded: page,
+  request,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  const schema = await request.get('/object_info/KSampler');
+  await expect(schema).toBeOK();
+  const raw = (await schema.json()).KSampler.input.required;
+  const choices: Array<string> = Array.isArray(raw.sampler_name[0])
+    ? raw.sampler_name[0]
+    : raw.sampler_name[1].options;
+  const observed = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const h = app as unknown as Host;
+    const n = window.LiteGraph!.createNode('KSampler') as unknown as Node;
+    n.pos = [350, 200];
+    h.graph.add(n);
+    h.canvas.centerOnNode(n);
+    const uri = '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeFieldContract.js';
+    const {
+      nativeFieldDomain,
+    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.js') =
+      await import(uri);
+    const find = (key: string) => {
+      const w = n.widgets.find((w) => w.name === key);
+      return w
+        ? nativeFieldDomain(n as unknown as ComfyNode, w as unknown as ComfyWidget)
+        : 'missing';
+    };
+    return {
+      id: n.id,
+      steps: find('steps'),
+      sampler: find('sampler_name'),
+      transient: find('control_after_generate'),
+    };
+  });
+  await expect(fieldCard(page, observed.id)).toBeVisible();
+  const sampler =
+    typeof observed.sampler === 'object' && observed.sampler?.kind === 'choice'
+      ? observed.sampler.values
+      : [];
+  const actual = {
+    steps: observed.steps,
+    sameChoices: JSON.stringify(sampler) === JSON.stringify(choices),
+    nonempty: sampler.length > 1,
+    transient: observed.transient,
+  };
+  await observeInstalledBehavior(info, { schema: { steps: raw.steps, choices }, observed }, actual);
+  expect(
+    actual,
+    'S112: mounted KSampler steps obey the installed integer schema, sampler options match its complete ordered list, and control_after_generate is excluded',
+  ).toEqual({
+    steps: {
+      kind: 'number',
+      minimum: raw.steps[1].min,
+      maximum: raw.steps[1].max,
+      step: raw.steps[1].step ?? 1,
+      integer: true,
+    },
+    sameChoices: true,
+    nonempty: true,
+    transient: null,
+  });
+});
+test('changing one promoted native seed mode preserves the neighboring Cube and its saved mode', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  const source = 'use "Artificial-Sweetener/Base-Cubes/NativeSeeds.cube" as ';
+  await importIntoBlank(page, source + 'FirstNoise\n' + source + 'SecondNoise');
+  const state = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const h = app as unknown as Host;
+    const uri = '/extensions/SugarCubes/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js';
+    const {
+      readNativeSeedControl,
+    }: typeof import('../../../frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js') =
+      await import(uri);
+    const sample = () =>
+      h.graph._nodes.map((root) => {
+        const leaf = root.subgraph._nodes.find((n) => n.type === 'RandomNoise')!,
+          mode = leaf.widgets.find((w) => w.name === 'control_after_generate');
+        const control = readNativeSeedControl(
+          root as unknown as Record<string, unknown>,
+          'input.seed',
+          true,
+        );
+        return {
+          alias: root.title,
+          mode: mode?.value ?? null,
+          rootMode: control?.readMode() ?? null,
+          modes: control?.modes ?? [],
+          seed: leaf.widgets.find((w) => w.name === 'noise_seed')?.value,
+        };
+      });
+    for (const root of h.graph._nodes)
+      readNativeSeedControl(
+        root as unknown as Record<string, unknown>,
+        'input.seed',
+        true,
+      )?.writeMode('fixed');
+    const before = sample();
+    const control = readNativeSeedControl(
+      h.graph._nodes[1] as unknown as Record<string, unknown>,
+      'input.seed',
+      true,
+    );
+    control?.writeMode('increment');
+    const edited = sample();
+    await h.loadGraphData(JSON.parse(JSON.stringify(h.graph.serialize())));
+    return { before, edited, reopened: sample() };
+  });
+  const modes = (r: typeof state.before) => r.map((n) => [n.mode, n.rootMode]);
+  const actual = {
+    admitted: state.before.every((n) => n.modes.includes('increment')),
+    prior: modes(state.before),
+    changed: modes(state.edited),
+    saved: modes(state.reopened),
+    valuesRetained: state.before.every((n, i) => n.seed === state.reopened[i]?.seed),
+  };
+  await observeInstalledBehavior(info, state, actual);
+  expect(
+    actual,
+    'S111: the second promoted seed changes to increment on its true inner widget and survives reopening; the first stays fixed',
+  ).toEqual({
+    admitted: true,
+    prior: [
+      ['fixed', 'fixed'],
+      ['fixed', 'fixed'],
+    ],
+    changed: [
+      ['fixed', 'fixed'],
+      ['increment', 'increment'],
+    ],
+    saved: [
+      ['fixed', 'fixed'],
+      ['increment', 'increment'],
+    ],
+    valuesRetained: true,
+  });
+});

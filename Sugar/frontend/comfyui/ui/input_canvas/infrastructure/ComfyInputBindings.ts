@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Retain one source-state owner per upload field per live node independently of masonry and renderer mount lifetimes. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyNode } from '../../types/graph.js';
 import type { InputLoader } from '../domain/InputLoader.js';
 import type { ComfyInputLoaders } from './ComfyInputLoaders.js';
@@ -24,7 +26,6 @@ import {
   type ComfyInputBindingPorts,
 } from './ComfyInputBinding.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
-import { isRecord } from '../../types/common.js';
 
 /** Restore bound-node observers at native workflow loading, with no DOM-driven graph discovery. */
 export class ComfyInputBindings {
@@ -74,9 +75,9 @@ export class ComfyInputBindings {
   #loaded(node: ComfyNode, seen: Set<ComfyNode>): void {
     if (seen.has(node)) return;
     seen.add(node);
-    if (isRecord(node.subgraph))
-      for (const child of getGraphNodes(node.subgraph)) this.#loaded(child, seen);
-    for (const loader of this.loaders.all(node.type ?? node.class_type ?? '')) {
+    if (hasNativeNodeSubgraph(node))
+      for (const child of getGraphNodes(nativeNodeSubgraph(node))) this.#loaded(child, seen);
+    for (const loader of this.loaders.all(comfyWorkflowTypeName(node))) {
       if (isComfyInputSourceLinked(node, loader.field)) continue;
       try {
         this.get(node, loader);

@@ -1,0 +1,5 @@
+{
+  "/scripts/api.js#api": "object",
+  "/scripts/app.js#app": "object",
+  "/scripts/ui.js#$el": "function"
+}

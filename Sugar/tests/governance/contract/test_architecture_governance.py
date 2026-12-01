@@ -34,7 +34,7 @@ from tools.architecture.registry import load_policy
 from tools.architecture.scanner import (
     source_fingerprint,
     source_paths,
-    _typescript_imports,
+    typescript_imports,
 )
 from tools.architecture.system_git_policy import scan_system_git_dependencies
 
@@ -405,7 +405,7 @@ export { external } from 'vendor';
 import './side-effect.js';
 const load = () => import('./dynamic.js');
 """
-    assert _typescript_imports("frontend/domain/replacement.ts", source) == frozenset(
+    assert typescript_imports("frontend/domain/replacement.ts", source) == frozenset(
         {
             "frontend/domain/source",
             "node_modules/vendor",

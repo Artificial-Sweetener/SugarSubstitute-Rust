@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own non-persisted library classification for the active workflow. */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import { isRecord } from '../types/common.js';
 import { contentDigest } from '../core/ContentDigest.js';
 const CLASSIFICATION_CACHE_CAPACITY = 16;
@@ -146,7 +147,7 @@ function readClassificationResponse(value) {
 function classificationKey(workflow) {
     if (!isRecord(workflow) || !Array.isArray(workflow.nodes))
         return null;
-    const definitions = isRecord(workflow.definitions) ? workflow.definitions.subgraphs : undefined;
+    const definitions = serializedWorkflowSubgraphs(workflow);
     const instances = workflow.nodes.map((node) => {
         if (!isRecord(node))
             return null;

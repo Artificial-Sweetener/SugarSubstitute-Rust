@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Animate transient Cube boundary ports while preserving canonical graph slots. */
+import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
 const DEFAULT_DURATION_MS = 180;
 const MIN_PORT_SEPARATION = 18;
 /**
@@ -44,7 +45,7 @@ export class CubePortPresentationController {
         const presentation = this.#presentations.get(node) ?? {
             input: new Map(),
             output: new Map(),
-            resolveOriginY: () => readNodeY(node),
+            resolveOriginY: () => comfyNodeCoordinateOrZero(node, 1),
         };
         this.#presentations.set(node, presentation);
         const ports = presentation[direction];
@@ -194,7 +195,9 @@ export class CubePortPresentationController {
     /** Resolve the current renderer-owned graph origin with a native-node fallback. */
     #resolveOriginY(node) {
         const presentation = this.#presentations.get(node);
-        return presentation ? resolvePresentationOrigin(node, presentation) : readNodeY(node);
+        return presentation
+            ? resolvePresentationOrigin(node, presentation)
+            : comfyNodeCoordinateOrZero(node, 1);
     }
     /** Drive repaints only while at least one transition remains active. */
     #scheduleFrame() {
@@ -450,13 +453,9 @@ function sameAnchor(left, right) {
         Math.abs(left.maxY - right.maxY) < layoutTolerance &&
         Math.abs(left.labelY - right.labelY) < layoutTolerance);
 }
-/** Read one finite node Y without trusting host geometry. */
-function readNodeY(node) {
-    return finite(node.pos?.[1], 0);
-}
 /** Resolve one renderer-owned origin without trusting an invalid adapter result. */
 function resolvePresentationOrigin(node, presentation) {
-    return finite(presentation.resolveOriginY(), readNodeY(node));
+    return finite(presentation.resolveOriginY(), comfyNodeCoordinateOrZero(node, 1));
 }
 /** Return one finite number or its explicit fallback. */
 function finite(value, fallback) {

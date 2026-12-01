@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt real Cube-graph nodes to Comfy's host-owned native card renderer. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { CubeFaceActivationControl } from './CubeFaceActivationControl.js';
 import { cubeFaceNodeHasVisibleWidgets } from './CubeFaceNodePresentationPolicy.js';
 import { NativeWidgetElementLease } from './NativeWidgetElementLease.js';
@@ -50,10 +52,10 @@ export class NativeNodeCardHost {
         const { node } = card;
         cell.classList.add('sugarcubes-cube-face__node-card');
         this.#leases.push(registerNativeNodeCard(cell, node, card.cubeId ?? null));
-        cell.dataset.cubeNodeId = String(node.id ?? '');
+        cell.dataset.cubeNodeId = comfyNodeIdText(node);
         cell.dataset.cubeColumnSpan = String(card.columnSpan ?? 1);
-        if (node.graph?.id !== undefined)
-            cell.dataset.cubeNodeLocator = `${String(node.graph.id)}:${String(node.id ?? '')}`;
+        if (comfyNodeGraph(node)?.id !== undefined)
+            cell.dataset.cubeNodeLocator = `${String(comfyNodeGraph(node)?.id)}:${comfyNodeIdText(node)}`;
         const target = cell.ownerDocument.createElement('div');
         target.className = 'sugarcubes-cube-face__native-card-mount';
         cell.append(target);

@@ -30,6 +30,7 @@ from .picker_fields import (
 )
 from .subgraph_boundary_widgets import index_boundary_widget_names
 
+_ORDERED_WIDGET_VALUES_KEY = "widgets_values"
 WORKFLOW_WIDGET_VALUES_KEY = "sugarcubes_widget_values"
 _CONTROL_AFTER_GENERATE_VALUES = frozenset(
     {"fixed", "increment", "decrement", "randomize"}
@@ -48,6 +49,17 @@ class WidgetSnapshot:
     source: str
 
 
+def ordered_widget_values(node: Mapping[str, object]) -> Sequence[object] | None:
+    """Return the original positional sequence, including a present empty sequence."""
+    values = node.get(_ORDERED_WIDGET_VALUES_KEY)
+    return values if _is_sequence(values) else None
+
+
+def has_workflow_widget_snapshot(node: Mapping[str, object]) -> bool:
+    """Check for either persisted layout before attempting to recover absent inputs."""
+    return _ORDERED_WIDGET_VALUES_KEY in node or WORKFLOW_WIDGET_VALUES_KEY in node
+
+
 def decode_workflow_widget_snapshot(
     node: Mapping[str, Any],
     definition: Mapping[str, Any],
@@ -63,8 +75,8 @@ def decode_workflow_widget_snapshot(
             source="live_name_map",
         )
 
-    widget_values = node.get("widgets_values")
-    if not _is_sequence(widget_values):
+    widget_values = ordered_widget_values(node)
+    if widget_values is None:
         return None
     names = serialized_widget_names(node, included_linked_names=included_linked_names)
     linked_names = _linked_widget_names(node) - included_linked_names
@@ -145,8 +157,8 @@ def decode_versioned_widget_snapshot(
             included_linked_names=included_linked_names,
         )
     except WidgetSnapshotError as original_error:
-        values = node.get("widgets_values")
-        if not _is_sequence(values) or not values:
+        values = ordered_widget_values(node)
+        if not values:
             raise
         linked_names = _linked_widget_names(node) - included_linked_names
         exact_names = (
@@ -190,8 +202,8 @@ def decode_versioned_surface_snapshot(
             values={name: values[name] for name in normalized_names if name in values},
             source="live_surface_name_map",
         )
-    widget_values = node.get("widgets_values")
-    if not _is_sequence(widget_values):
+    widget_values = ordered_widget_values(node)
+    if widget_values is None:
         return None
     try:
         snapshot = decode_workflow_widget_snapshot(node, definition)
@@ -291,7 +303,7 @@ def canonicalize_subgraph_widget_values(
                 node,
                 included_linked_names=boundary_names,
             )
-            node["widgets_values"] = [
+            node[_ORDERED_WIDGET_VALUES_KEY] = [
                 _portable_widget_value(
                     class_type,
                     name,

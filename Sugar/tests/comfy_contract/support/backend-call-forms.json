@@ -1,0 +1,283 @@
+[
+  {
+    "case": "comfy.model_detection.convert_diffusers_mmdit(_, _)",
+    "receiver": "comfy.model_detection",
+    "member": "convert_diffusers_mmdit",
+    "positional": 2,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::convert_diffusers_mmdit",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.detect_unet_config(_, _, metadata=_)",
+    "receiver": "comfy.model_detection",
+    "member": "detect_unet_config",
+    "positional": 2,
+    "keywords": [
+      "metadata"
+    ],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::detect_unet_config",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.model_config_from_diffusers_unet(_)",
+    "receiver": "comfy.model_detection",
+    "member": "model_config_from_diffusers_unet",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::model_config_from_diffusers_unet",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.model_config_from_unet_config(_, _, _)",
+    "receiver": "comfy.model_detection",
+    "member": "model_config_from_unet_config",
+    "positional": 3,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::model_config_from_unet_config",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy.model_detection.unet_prefix_from_state_dict(_)",
+    "receiver": "comfy.model_detection",
+    "member": "unet_prefix_from_state_dict",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy/model_detection.pyi::unet_prefix_from_state_dict",
+      "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py"
+    ],
+    "module": "comfy.model_detection"
+  },
+  {
+    "case": "comfy_execution.utils.get_executing_context()",
+    "receiver": "comfy_execution.utils",
+    "member": "get_executing_context",
+    "positional": 0,
+    "keywords": [],
+    "declarations": [
+      "stubs/comfy_execution/utils.pyi::get_executing_context",
+      "sugarcubes/nodes.py"
+    ],
+    "module": "comfy_execution.utils"
+  },
+  {
+    "case": "execution.validate_prompt(_, _, _)",
+    "receiver": "execution",
+    "member": "validate_prompt",
+    "positional": 3,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_execution_port.py::ComfyExecutionModuleLike.validate_prompt"
+    ]
+  },
+  {
+    "case": "folder_paths.get_filename_list(_)",
+    "receiver": "folder_paths",
+    "member": "get_filename_list",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/model_library/infrastructure/comfy_roots.py::FolderPaths.get_filename_list"
+    ]
+  },
+  {
+    "case": "folder_paths.get_folder_paths(_)",
+    "receiver": "folder_paths",
+    "member": "get_folder_paths",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/model_library/infrastructure/comfy_roots.py::FolderPaths.get_folder_paths"
+    ]
+  },
+  {
+    "case": "folder_paths.get_full_path(_, _)",
+    "receiver": "folder_paths",
+    "member": "get_full_path",
+    "positional": 2,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/model_library/infrastructure/comfy_roots.py::FolderPaths.get_full_path"
+    ]
+  },
+  {
+    "case": "folder_paths.get_save_image_path(_, _, _, _)",
+    "receiver": "folder_paths",
+    "member": "get_save_image_path",
+    "positional": 4,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/folder_registry.py::PreviewImageRegistry.get_save_image_path"
+    ]
+  },
+  {
+    "case": "imageLoader.load_image(_)",
+    "receiver": "imageLoader",
+    "member": "load_image",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py::_ImageLoader.load_image"
+    ]
+  },
+  {
+    "case": "legacyNode.INPUT_TYPES()",
+    "receiver": "legacyNode",
+    "member": "INPUT_TYPES",
+    "positional": 0,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/node_schema.py::_LegacyNode.INPUT_TYPES"
+    ]
+  },
+  {
+    "case": "meshWriter.get_mesh_batch_item(_, _)",
+    "receiver": "meshWriter",
+    "member": "get_mesh_batch_item",
+    "positional": 2,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/runtime/model_output_preview.py::_MeshWriter.get_mesh_batch_item"
+    ]
+  },
+  {
+    "case": "meshWriter.save_glb(_, _, _, uvs=_, vertex_colors=_, texture_image=_, unlit=_)",
+    "receiver": "meshWriter",
+    "member": "save_glb",
+    "positional": 3,
+    "keywords": [
+      "uvs",
+      "vertex_colors",
+      "texture_image",
+      "unlit"
+    ],
+    "declarations": [
+      "sugarcubes/runtime/model_output_preview.py::_MeshWriter.save_glb"
+    ]
+  },
+  {
+    "case": "queue.delete_history_item(_)",
+    "receiver": "queue",
+    "member": "delete_history_item",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_spatial_probe.py::SpatialNativeQueue.delete_history_item"
+    ]
+  },
+  {
+    "case": "queue.delete_queue_item(_)",
+    "receiver": "queue",
+    "member": "delete_queue_item",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_spatial_probe.py::SpatialNativeQueue.delete_queue_item"
+    ]
+  },
+  {
+    "case": "queue.get_current_queue()",
+    "receiver": "queue",
+    "member": "get_current_queue",
+    "positional": 0,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_spatial_probe.py::SpatialNativeQueue.get_current_queue"
+    ]
+  },
+  {
+    "case": "queue.get_history(_)",
+    "receiver": "queue",
+    "member": "get_history",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_spatial_probe.py::SpatialNativeQueue.get_history"
+    ]
+  },
+  {
+    "case": "queue.put(_)",
+    "receiver": "queue",
+    "member": "put",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_execution_port.py::PromptQueueLike.put"
+    ]
+  },
+  {
+    "case": "replacements.apply_replacements(_)",
+    "receiver": "replacements",
+    "member": "apply_replacements",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/execution/comfy_execution_port.py::NodeReplacementManagerLike.apply_replacements"
+    ]
+  },
+  {
+    "case": "routes.delete(_)",
+    "receiver": "routes",
+    "member": "delete",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.delete"
+    ]
+  },
+  {
+    "case": "routes.get(_)",
+    "receiver": "routes",
+    "member": "get",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.get"
+    ]
+  },
+  {
+    "case": "routes.patch(_)",
+    "receiver": "routes",
+    "member": "patch",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.patch"
+    ]
+  },
+  {
+    "case": "routes.post(_)",
+    "receiver": "routes",
+    "member": "post",
+    "positional": 1,
+    "keywords": [],
+    "declarations": [
+      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.post"
+    ]
+  },
+  {
+    "case": "userFiles.get_request_user_filepath(_, _, create_dir=_)",
+    "receiver": "userFiles",
+    "member": "get_request_user_filepath",
+    "positional": 2,
+    "keywords": [
+      "create_dir"
+    ],
+    "declarations": [
+      "sugarcubes/comfy/user_files.py::NativeUserFiles.get_request_user_filepath"
+    ]
+  }
+]

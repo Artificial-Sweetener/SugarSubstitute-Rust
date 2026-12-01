@@ -287,3 +287,32 @@ test('still reports genuine source restoration errors during automatic loading',
   }
   expect(f.changes.size).toBe(0);
 });
+
+test('loaded source bindings prefer the workflow type and fall back to a registered class only when absent', async () => {
+  const f = sourceMaskFixture();
+  f.loaders.define({ LoadImage: {} });
+  const bindings = new ComfyInputBindings(f.loaders, f.ports);
+  const source = (identity: { type?: string; class_type?: string }): ComfyNode => ({
+    ...identity,
+    properties: {},
+    widgets: [{ name: 'image', value: '' }],
+    inputs: [{ name: 'image', link: null }],
+  });
+  const primary = source({ type: 'LoadImage', class_type: 'Other' });
+  const historical = source({ class_type: 'LoadImage' });
+  const blank = source({ type: '', class_type: 'LoadImage' });
+  const different = source({ type: 'Other', class_type: 'LoadImage' });
+  try {
+    for (const node of [primary, historical, blank, different]) bindings.loaded(node);
+    await bindings.ready();
+    expect([primary, historical].map((node) => typeof node.onRemoved)).toEqual([
+      'function',
+      'function',
+    ]);
+    expect([blank, different].map((node) => node.onRemoved)).toEqual([undefined, undefined]);
+    expect(f.report).not.toHaveBeenCalled();
+  } finally {
+    bindings.clear();
+    f.previews.dispose();
+  }
+});

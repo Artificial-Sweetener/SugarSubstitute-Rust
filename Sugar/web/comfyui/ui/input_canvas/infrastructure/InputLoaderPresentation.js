@@ -1,3 +1,21 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Lease replaced source controls and native media without changing loader values or serialization. */
+import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { NativeWidgetPresentation } from '../../surface/NativeWidgetPresentation.js';
 import { NativeNodeMediaReplacement } from '../../surface/NativeNodeMediaPresentation.js';
 const widgets = new WeakMap();
@@ -24,12 +42,12 @@ export class InputLoaderPresentation {
     }
     /** Reconcile native widgets introduced by host renderer or uploader lifecycles. */
     refresh() {
-        return this.#widgets.lease.reconcile(new Set((this.node.widgets ?? []).filter((widget) => this.fields.includes(widget.name ?? '') ||
-            widget.name === 'upload' ||
+        return this.#widgets.lease.reconcile(new Set((comfyNodeWidgets(this.node) ?? []).filter((widget) => this.fields.includes(comfyWidgetName(widget) ?? '') ||
+            comfyWidgetName(widget) === 'upload' ||
             widget.type === 'image_upload' ||
-            (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(this.node.type ?? this.node.class_type ?? '') &&
-                (widget.name === 'simple_syrup_replace_media' ||
-                    widget.name === 'simple_syrup_add_media')))));
+            (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(comfyWorkflowTypeName(this.node)) &&
+                (comfyWidgetName(widget) === 'simple_syrup_replace_media' ||
+                    comfyWidgetName(widget) === 'simple_syrup_add_media')))));
     }
     /** Restore graph-owned controls after the last replacement projection retires. */
     dispose() {

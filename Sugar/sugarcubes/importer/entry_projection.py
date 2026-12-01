@@ -19,8 +19,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
+from ..comfy.node_execution_mode import copy_authored_mode
 from .coercion import (
-    _coerce_execution_mode,
     _derive_marker_title,
     _round_value,
 )
@@ -61,9 +61,7 @@ def _build_node_entry(
             "size": size,
         },
     }
-    mode = _coerce_execution_mode(node.data.get("mode"))
-    if mode is not None:
-        entry["mode"] = mode
+    copy_authored_mode(node.data, entry)
     if layout and layout.extra:
         extra = dict(layout.extra)
         entry["layout"]["extra"] = extra
@@ -95,9 +93,7 @@ def _build_node_entry_without_layout(
             "size": list(_DEFAULT_NODE_SIZE),
         },
     }
-    mode = _coerce_execution_mode(node.data.get("mode"))
-    if mode is not None:
-        entry["mode"] = mode
+    copy_authored_mode(node.data, entry)
     return entry
 
 

@@ -14,8 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
-import { isRecord } from '../types/common.js';
-import { ComfyNodeVNodeIndex, findVueComponents } from './ComfyVueTree.js';
+import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
+import { comfyProjectedWidget } from './ComfyProjectedWidget.js';
+import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import { mountedVueTree } from '../core/ComfyVueMount.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import {
+  ComfyNodeVNodeIndex,
+  findVueComponents,
+  mountedComponentSubtree,
+  vueTreeElement,
+} from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
 
 /** Share identified row lookup between native appearance consumers without graph candidate discovery. */
@@ -23,37 +32,39 @@ export function nativeNodeFieldRows(
   root: HTMLElement,
   nodes: ComfyNodeVNodeIndex = new ComfyNodeVNodeIndex(),
 ): ReadonlyMap<string, HTMLElement> {
-  const card = root.matches('.lg-node') ? root : root.querySelector<HTMLElement>('.lg-node');
+  const card = root.matches(COMFY_NODE_CARD)
+    ? root
+    : root.querySelector<HTMLElement>(COMFY_NODE_CARD);
   const rows = new Map<string, HTMLElement>();
   const vnodeRoot =
     root.querySelector<HTMLElement>('.sugarcubes-cube-face__native-card-mount') ?? card;
-  const localVNode: unknown = vnodeRoot ? Reflect.get(vnodeRoot, '_vnode') : null;
+  const localVNode: unknown = vnodeRoot ? mountedVueTree(vnodeRoot) : null;
   const vnode = localVNode ?? (card ? nodes.resolve(card) : null);
   if (vnode)
-    for (const container of findVueComponents(vnode, 'NodeWidgets')) {
-      const component = isRecord(container.component) ? container.component : {},
-        tree = isRecord(component.subTree) ? component.subTree : {};
-      if (!(tree.el instanceof HTMLElement)) continue;
+    for (const container of findVueComponents(vnode, comfyVueComponent.nodeWidgets)) {
+      const component = mountedVueComponent(container),
+        tree = mountedComponentSubtree(component);
+      if (!(vueTreeElement(tree) instanceof HTMLElement)) continue;
       for (const child of findVueComponents(container, [
         ...NATIVE_FIELD_COMPONENTS,
-        'WidgetToggle',
+        comfyVueComponent.widgetToggle,
       ])) {
-        const instance = isRecord(child.component) ? child.component : {},
-          props = isRecord(instance.props) ? instance.props : {},
-          widget = isRecord(props.widget) ? props.widget : {},
-          subtree = isRecord(instance.subTree) ? instance.subTree : {};
-        if (!(subtree.el instanceof HTMLElement) || typeof widget.name !== 'string') continue;
-        let row = subtree.el;
-        while (row.parentElement && row.parentElement !== tree.el) row = row.parentElement;
-        if (row.parentElement === tree.el) rows.set(widget.name, row);
+        const instance = mountedVueComponent(child),
+          props = mountedVueProps(instance),
+          widget = comfyProjectedWidget(props),
+          subtree = mountedComponentSubtree(instance);
+        if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
+          continue;
+        let row = vueTreeElement(subtree) as HTMLElement;
+        while (row.parentElement && row.parentElement !== vueTreeElement(tree))
+          row = row.parentElement;
+        if (row.parentElement === vueTreeElement(tree)) rows.set(widget.name, row);
       }
     }
   if (card)
     for (const row of card.querySelectorAll<HTMLElement>('[data-sc-style-row]')) {
-      if (row.closest('.lg-node') !== card) continue;
-      const label = row
-        .querySelector<HTMLElement>('[data-testid="widget-layout-field-label"]')
-        ?.textContent?.trim();
+      if (row.closest(COMFY_NODE_CARD) !== card) continue;
+      const label = row.querySelector<HTMLElement>(COMFY_CARD_FIELDS.label)?.textContent?.trim();
       const control = row.querySelector<HTMLElement>('[role="combobox"][aria-label], [aria-label]');
       const name = control?.getAttribute('aria-label');
       if (name) rows.set(name, row);

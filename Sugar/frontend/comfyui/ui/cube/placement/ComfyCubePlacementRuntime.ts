@@ -15,13 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose root placement policy, inventory, and defensive Comfy mutation integration. */
 
-import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { CubeGraphInventory } from '../node/CubeGraphInventory.js';
 import { ComfyCubeGraphScope } from './ComfyCubeGraphScope.js';
 import {
   ComfyCubeHostMutationGuard,
-  type GuardedCubePlacementCanvas,
+  requireGuardedPlacementCanvas,
   type GuardedCubePlacementGraph,
 } from './ComfyCubeHostMutationGuard.js';
 
@@ -50,7 +49,7 @@ export function createComfyCubePlacementRuntime(
   const graphInventory = new CubeGraphInventory(options.rootGraph);
   const hostPlacementGuard = new ComfyCubeHostMutationGuard({
     rootGraph: requirePlacementGraph(options.rootGraph),
-    canvas: requirePlacementCanvas(options.canvas),
+    canvas: requireGuardedPlacementCanvas(options.canvas),
     policy: graphScope.policy(),
     reportError(summary, detail) {
       options.logger.warn('SugarCubes rejected a non-root Cube placement.', { summary, detail });
@@ -64,12 +63,4 @@ export function createComfyCubePlacementRuntime(
 function requirePlacementGraph(value: UnknownRecord): GuardedCubePlacementGraph {
   if (typeof value.add !== 'function') throw new TypeError('Comfy LGraph.add is unavailable.');
   return value as unknown as GuardedCubePlacementGraph;
-}
-
-/** Require the clipboard mutation seam shared by native paste and clone operations. */
-function requirePlacementCanvas(value: UnknownRecord): GuardedCubePlacementCanvas {
-  if (!isRecord(value) || typeof value._deserializeItems !== 'function') {
-    throw new TypeError('Comfy LGraphCanvas._deserializeItems is unavailable.');
-  }
-  return value as unknown as GuardedCubePlacementCanvas;
 }

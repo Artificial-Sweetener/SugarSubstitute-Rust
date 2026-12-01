@@ -14,19 +14,24 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
-import { collectGraphLinks } from '../../graph/GraphQuery.js';
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { comfyNodeProperties, rereadComfyNodeText } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
+import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
+import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { preferredGraphNodes, collectGraphLinks, readNativeGraphLink, } from '../../graph/GraphQuery.js';
 /** Cache connection inventories for one topology discovery operation. */
 export class NativeRelationIdentity {
     #links = new Map();
     /** Match authored symbols and noneditable connection shapes rather than live numeric node IDs. */
     read(node, symbol, editableNames) {
         const signature = [];
-        for (const input of node.inputs ?? []) {
-            if (input.link === null ||
-                input.link === undefined ||
-                editableNames.includes(input.name ?? ''))
+        for (const input of comfyNodeInputs(node) ?? []) {
+            if (!hasComfySocketLink(input) || editableNames.includes(comfySocketName(input) ?? ''))
                 continue;
-            const graph = node.graph;
+            const graph = comfyNodeGraph(node);
             if (!graph)
                 return null;
             let links = this.#links.get(graph);
@@ -34,15 +39,19 @@ export class NativeRelationIdentity {
                 links = collectGraphLinks(graph);
                 this.#links.set(graph, links);
             }
-            const link = graph.getLink?.(input.link) ?? links.find((link) => String(link.id) === String(input.link));
-            const sourceId = link?.origin_id ?? link?.origin;
-            const source = (graph._nodes ?? graph.nodes ?? []).find((candidate) => String(candidate.id) === String(sourceId));
-            if (!source || typeof link?.origin_slot !== 'number' || !Number.isInteger(link.origin_slot))
+            const link = readNativeGraphLink(graph, comfySocketLink(input)) ??
+                links.find((link) => String(link.id) === String(comfySocketLink(input)));
+            const sourceId = link == null ? undefined : comfyLinkOriginId(link);
+            const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(comfyNodeId(candidate)) === String(sourceId));
+            if (!source ||
+                link == null ||
+                !hasNumericLinkOriginSlot(link) ||
+                !Number.isInteger(comfyLinkOriginSlot(link)))
                 return null;
-            const sourceSymbol = typeof source.properties?.sugarcubes_symbol === 'string'
-                ? source.properties.sugarcubes_symbol
-                : String(source.id);
-            signature.push([input.name ?? '', sourceSymbol, link.origin_slot]);
+            const sourceSymbol = typeof comfyNodeProperties(source)?.sugarcubes_symbol === 'string'
+                ? rereadComfyNodeText(source, 'sugarcubes_symbol')
+                : String(comfyNodeId(source));
+            signature.push([comfySocketName(input) ?? '', sourceSymbol, comfyLinkOriginSlot(link)]);
         }
         signature.sort((left, right) => left[0].localeCompare(right[0]));
         return JSON.stringify([symbol, signature]);

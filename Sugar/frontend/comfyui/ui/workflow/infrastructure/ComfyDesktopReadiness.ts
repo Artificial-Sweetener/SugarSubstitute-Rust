@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe committed Comfy startup and explicit workflow-persistence choice without DOM or timing guesses. */
+import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
+import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
+import { ComfySettingMethods, comfySettingsInUi } from '../../core/ComfyUiSettings.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 
@@ -26,6 +29,7 @@ export interface DesktopReadiness {
 export class ComfyDesktopReadiness {
   readonly #manager: UnknownRecord;
   readonly #settings: UnknownRecord;
+  readonly #methods: ComfySettingMethods;
   readonly #listeners = new Set<() => void>();
   readonly #stops: (() => void)[] = [];
   #snapshot: DesktopReadiness = Object.freeze({ committed: false, workflowPersistence: false });
@@ -35,33 +39,32 @@ export class ComfyDesktopReadiness {
     app: unknown,
     private readonly sessions: WorkflowSessionStore,
   ) {
-    const manager = isRecord(app) && isRecord(app.extensionManager) ? app.extensionManager : null;
+    const manager = comfyExtensionManager(app, null);
     const ui = isRecord(app) && isRecord(app.ui) ? app.ui : null;
-    const settings = ui && isRecord(ui.settings) ? ui.settings : null;
+    const settings = ui ? comfySettingsInUi(ui, null) : null;
+    const methods = settings ? new ComfySettingMethods(settings) : null;
     if (
       !manager ||
       typeof manager.spinner !== 'boolean' ||
-      typeof manager.$subscribe !== 'function' ||
+      !captureComfyStoreSubscription(manager) ||
       !settings ||
-      typeof settings.getSettingValue !== 'function' ||
+      !methods ||
+      !methods.read ||
       typeof settings.addEventListener !== 'function' ||
       typeof settings.removeEventListener !== 'function'
     )
       throw new TypeError('Committed Comfy desktop startup observation is unavailable.');
     this.#manager = manager;
     this.#settings = settings;
+    this.#methods = methods;
   }
 
   /** Subscribe before inspecting state so delayed startup completion cannot be lost. */
   install(): void {
     if (this.#stops.length) return;
-    const subscribe = this.#manager.$subscribe;
-    if (typeof subscribe !== 'function')
-      throw new TypeError('Comfy workspace subscription retired.');
-    const stop: unknown = subscribe.call(this.#manager, this.#refresh, {
-      detached: true,
-      flush: 'sync',
-    });
+    const subscribe = captureComfyStoreSubscription(this.#manager);
+    if (!subscribe) throw new TypeError('Comfy workspace subscription retired.');
+    const stop: unknown = subscribe(this.#refresh, 'sync');
     if (typeof stop !== 'function')
       throw new TypeError('Comfy workspace unsubscribe is unavailable.');
     this.#stops.push(() => stop(), this.sessions.subscribe(this.#refresh));
@@ -97,10 +100,9 @@ export class ComfyDesktopReadiness {
 
   /** Combine built-in startup completion with the existing asynchronous graph commitment fence. */
   readonly #refresh = (): void => {
-    const get = this.#settings.getSettingValue;
-    if (typeof get !== 'function')
-      throw new TypeError('Comfy workflow persistence setting retired.');
-    const value: unknown = get.call(this.#settings, 'Comfy.Workflow.Persist', true);
+    const get = this.#methods.read;
+    if (!get) throw new TypeError('Comfy workflow persistence setting retired.');
+    const value: unknown = get('Comfy.Workflow.Persist', true);
     if (typeof value !== 'boolean')
       throw new TypeError('Comfy workflow persistence setting is invalid.');
     const snapshot = this.sessions.read();

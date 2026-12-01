@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Ask for a mask-only canvas's new size and how its masks follow, through the modal shell. */
+import { comfyTextInput } from '../../core/ComfyControlClasses.js';
 import { ModalShell } from '../../dialogs/ModalShell.js';
 import { CANVAS_RESOLUTION_LIMITS } from '../application/WorkflowCanvasResolution.js';
 import { WORKFLOW_SURFACE_COPY } from '../application/WorkflowSurfaceCopy.js';
@@ -128,7 +129,7 @@ export class CanvasResolutionDialog {
     /** Build an integer pixel field within the offered range. */
     #number(value) {
         const input = this.document.createElement('input');
-        input.className = 'p-inputtext p-component sugarcubes-modal__text-input';
+        input.className = `${comfyTextInput.classes} sugarcubes-modal__text-input`;
         input.type = 'number';
         input.min = String(CANVAS_RESOLUTION_LIMITS.minimum);
         input.max = String(CANVAS_RESOLUTION_LIMITS.maximum);
@@ -139,7 +140,7 @@ export class CanvasResolutionDialog {
     /** Build a literal choice list. */
     #select(options) {
         const select = this.document.createElement('select');
-        select.className = 'p-inputtext p-component sugarcubes-modal__text-input';
+        select.className = `${comfyTextInput.classes} sugarcubes-modal__text-input`;
         for (const [value, label] of options) {
             const option = this.document.createElement('option');
             option.value = value;

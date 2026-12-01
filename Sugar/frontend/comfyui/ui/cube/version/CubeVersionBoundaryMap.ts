@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Map runtime Cube slots to stable boundary identities across versions. */
 
+import { comfyVersionSocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
 import { buildCubePayloadTopology } from '../CubePayloadTopology.js';
 import { deriveCubeOutputSurfaceNames } from '../CubeOutputSurfaceNames.js';
@@ -38,8 +40,8 @@ export function buildCubeVersionBoundaryMap(
   const outputIdByName = new Map(
     topology.outputs.map((boundary, index) => [outputNames[index] ?? boundary.name, boundary.id]),
   );
-  const inputIdBySlot = mapSlotIds(node.inputs, inputIdByName);
-  const outputIdBySlot = mapSlotIds(node.outputs, outputIdByName);
+  const inputIdBySlot = mapSlotIds(comfyNodeInputs(node), inputIdByName);
+  const outputIdBySlot = mapSlotIds(comfyNodeOutputs(node), outputIdByName);
   return {
     inputIdBySlot,
     inputSlotById: invertUnique(inputIdBySlot),
@@ -55,7 +57,7 @@ function mapSlotIds(
 ): Map<number, string> {
   const mapped = new Map<number, string>();
   slots.forEach((slot, index) => {
-    const name = typeof slot.name === 'string' ? slot.name : '';
+    const name = comfyVersionSocketName(slot);
     const id = idByName.get(name);
     if (id) mapped.set(index, id);
   });

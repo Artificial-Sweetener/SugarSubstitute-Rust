@@ -16,11 +16,14 @@
 /**
  * Own managed-group drag capture and canonical bounds commits.
  */
+import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { graphGroupCollection } from '../graph/GraphQuery.js';
 import { readGroupBounds } from '../graph/Bounds.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 import { isRecord } from '../types/common.js';
+import { metadataFromGroupProperties, } from '../graph/GroupMetadata.js';
 function readManagedMetadata(group) {
-    const sugarcubes = isRecord(group?.properties) ? group.properties.sugarcubes : null;
+    const sugarcubes = group == null ? null : metadataFromGroupProperties(group);
     if (!isRecord(sugarcubes) || sugarcubes.managed !== true || !sugarcubes.instance_id)
         return null;
     return sugarcubes;
@@ -44,7 +47,7 @@ export class OverlayGroupBoundsController {
         this.groupDragState = null;
     }
     readManagedGroupEntries(graph) {
-        const groups = Array.isArray(graph?._groups) ? graph._groups : graph?.groups || [];
+        const groups = graphGroupCollection(graph) || [];
         const entries = [];
         for (const group of groups) {
             const metadata = readManagedMetadata(group);
@@ -236,9 +239,9 @@ export class OverlayGroupBoundsController {
         }
         this.options.scheduleBoundsReconcile(graph);
         this.requestDirtyRefresh?.({ graph, reason: 'group-move' });
-        graph?.setDirtyCanvas?.(true, true);
+        redrawAttachedComfyGraph(graph);
         const canvasRef = canvas || this.adapter?.getApp?.()?.canvas || null;
-        canvasRef?.setDirty?.(true, true);
+        redrawAttachedComfyCanvas(canvasRef);
         return {
             group,
             metadata,

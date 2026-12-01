@@ -15,10 +15,21 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
 
+import type { ComfyTransformHost } from '../types/graph.js';
+import {
+  comfyCanvasTransform,
+  comfyCanvasZoom,
+  optionalComfyCanvasOffset,
+} from '../core/ComfyCanvasTransform.js';
+import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
+import { comfyDrawingElement, type ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
+import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
+import { comfyNodeSize, resizeComfyCubeFrame } from '../graph/ComfyNodeSize.js';
+import { writeComfyVector } from '../graph/VectorUtils.js';
 import { resizeCubeFrame, type CubeResizeEdge } from '../cube/geometry/CubeResizeGeometry.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { Vec2 } from '../types/common.js';
-import type { ComfyNode } from '../types/graph.js';
+import type { ComfyCanvas, ComfyNode } from '../types/graph.js';
 import type { CubePreviewActions } from './CubePreviewActions.js';
 import type { CubePreviewSnapshot } from './CubePreviewModel.js';
 import { clampCubePreviewWidth } from './CubePreviewResizeGeometry.js';
@@ -47,12 +58,9 @@ import { buildCubeFaceChromeMetadata } from '../cube/node/CubeNodeAuthoringCandi
 
 const BOUNDARY_PORT_HIT_RADIUS = 12;
 
-export interface LiteGraphCubeNodeInteractionCanvas {
-  canvas: HTMLCanvasElement;
-  convertCanvasToOffset?(point: Vec2): unknown;
-  ds?: { scale?: number; offset?: ArrayLike<number> };
-  setDirty?(foreground?: boolean, background?: boolean): void;
-}
+export type LiteGraphCubeNodeInteractionCanvas = ComfyDrawingSurface &
+  Pick<ComfyCanvas, 'setDirty' | 'convertCanvasToOffset'> &
+  ComfyTransformHost;
 
 export interface LiteGraphCubeNodeInteractionHistory {
   beforeChange?(): void;
@@ -128,7 +136,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
   /** Bind focused face hit testing ahead of LiteGraph's native node handlers. */
   constructor(options: ComfyLiteGraphCubeNodeInteractionOptions) {
     this.#canvas = options.canvas;
-    this.#eventRoot = options.canvas.canvas.ownerDocument;
+    this.#eventRoot = comfyDrawingElement(options.canvas).ownerDocument;
     this.#history = options.history;
     this.#widgetInteraction = options.widgetInteraction;
     this.#getItems = options.getItems;
@@ -139,11 +147,19 @@ export class ComfyLiteGraphCubeNodeInteraction {
     this.#onPreviewWidthChange = options.onPreviewWidthChange ?? (() => undefined);
     this.#onGeometryChange = options.onGeometryChange ?? (() => undefined);
     this.#eventRoot.addEventListener('pointerdown', this.#handlePointerDown, true);
-    options.canvas.canvas.addEventListener('pointermove', this.#handlePointerMove, true);
-    options.canvas.canvas.addEventListener('pointerup', this.#handlePointerUp, true);
-    options.canvas.canvas.addEventListener('pointercancel', this.#handlePointerCancel, true);
+    comfyDrawingElement(options.canvas).addEventListener(
+      'pointermove',
+      this.#handlePointerMove,
+      true,
+    );
+    comfyDrawingElement(options.canvas).addEventListener('pointerup', this.#handlePointerUp, true);
+    comfyDrawingElement(options.canvas).addEventListener(
+      'pointercancel',
+      this.#handlePointerCancel,
+      true,
+    );
     this.#eventRoot.addEventListener('contextmenu', this.#handleContextMenu, true);
-    options.canvas.canvas.addEventListener('dblclick', this.#handleDoubleClick, true);
+    comfyDrawingElement(options.canvas).addEventListener('dblclick', this.#handleDoubleClick, true);
   }
 
   /** Release capture listeners and close any pending resize history transaction. */
@@ -153,16 +169,28 @@ export class ComfyLiteGraphCubeNodeInteraction {
     }
     this.#session = null;
     this.#eventRoot.removeEventListener('pointerdown', this.#handlePointerDown, true);
-    this.#canvas.canvas.removeEventListener('pointermove', this.#handlePointerMove, true);
-    this.#canvas.canvas.removeEventListener('pointerup', this.#handlePointerUp, true);
-    this.#canvas.canvas.removeEventListener('pointercancel', this.#handlePointerCancel, true);
+    comfyDrawingElement(this.#canvas).removeEventListener(
+      'pointermove',
+      this.#handlePointerMove,
+      true,
+    );
+    comfyDrawingElement(this.#canvas).removeEventListener('pointerup', this.#handlePointerUp, true);
+    comfyDrawingElement(this.#canvas).removeEventListener(
+      'pointercancel',
+      this.#handlePointerCancel,
+      true,
+    );
     this.#eventRoot.removeEventListener('contextmenu', this.#handleContextMenu, true);
-    this.#canvas.canvas.removeEventListener('dblclick', this.#handleDoubleClick, true);
+    comfyDrawingElement(this.#canvas).removeEventListener(
+      'dblclick',
+      this.#handleDoubleClick,
+      true,
+    );
   }
 
   /** Consume only Cube-owned actions, embedded widgets, and eight-way resizing. */
   readonly #handlePointerDown = (event: PointerEvent): void => {
-    if (event.target !== this.#canvas.canvas) return;
+    if (event.target !== comfyDrawingElement(this.#canvas)) return;
     const point = this.#graphPoint(event);
     if (!point) return;
     const item = this.#itemAt(point);
@@ -184,7 +212,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
         startWidth: item.layout.preview?.width ?? item.layout.previewWidthRange.minimum,
         range: item.layout.previewWidthRange,
       };
-      this.#canvas.canvas.setPointerCapture?.(event.pointerId);
+      comfyDrawingElement(this.#canvas).setPointerCapture?.(event.pointerId);
       return;
     }
     const previewItem = findPreviewItem(item, point);
@@ -216,11 +244,14 @@ export class ComfyLiteGraphCubeNodeInteraction {
         node: item.node,
         edge: resizeHandle.edge,
         startPoint: point,
-        startPosition: [Number(item.node.pos[0]), Number(item.node.pos[1])],
-        startSize: [Number(item.node.size[0]), Number(item.node.size[1])],
+        startPosition: [
+          Number(comfyNodePosition(item.node)[0]),
+          Number(comfyNodePosition(item.node)[1]),
+        ],
+        startSize: [Number(comfyNodeSize(item.node)[0]), Number(comfyNodeSize(item.node)[1])],
         minimumSize: [...item.layout.minimumSize],
       };
-      this.#canvas.canvas.setPointerCapture?.(event.pointerId);
+      comfyDrawingElement(this.#canvas).setPointerCapture?.(event.pointerId);
       return;
     }
     if (containsCubeCanvasPoint(item.layout.editAction, point)) {
@@ -257,7 +288,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
     if (!session) return;
     this.#consume(event);
     this.#session = { kind: 'widget', pointerId: event.pointerId, card, session };
-    this.#canvas.canvas.setPointerCapture?.(event.pointerId);
+    comfyDrawingElement(this.#canvas).setPointerCapture?.(event.pointerId);
   };
 
   /** Update an active embedded widget or Cube-node resize. */
@@ -292,10 +323,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
       delta: [point[0] - session.startPoint[0], point[1] - session.startPoint[1]],
       minimumSize: session.minimumSize,
     });
-    writePair(session.node.pos, frame.position);
-    session.node.setSize?.([...frame.size]);
-    writePair(session.node.size, frame.size);
-    session.node.onResize?.([...frame.size]);
+    writeComfyVector(comfyNodePosition(session.node), frame.position);
+    resizeComfyCubeFrame(session.node, frame.size);
     this.#onGeometryChange(session.node);
     this.#markDirty();
   };
@@ -312,7 +341,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
 
   /** Open Comfy's media actions when a Cube output preview owns the click. */
   readonly #handleContextMenu = (event: MouseEvent): void => {
-    if (event.target !== this.#canvas.canvas) return;
+    if (event.target !== comfyDrawingElement(this.#canvas)) return;
     if (!this.#previewActions) return;
     const point = this.#graphPoint(event);
     if (!point) return;
@@ -359,7 +388,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
     } else if (session.kind === 'resize' || session.kind === 'preview-resize') {
       this.#history.afterChange?.();
     }
-    this.#canvas.canvas.releasePointerCapture?.(event.pointerId);
+    comfyDrawingElement(this.#canvas).releasePointerCapture?.(event.pointerId);
     this.#session = null;
     this.#markDirty();
     this.#syncCursor(point);
@@ -376,15 +405,12 @@ export class ComfyLiteGraphCubeNodeInteraction {
 
   /** Convert viewport coordinates through Comfy's active graph transform. */
   #graphPoint(event: MouseEvent): Vec2 | null {
-    const bounds = this.#canvas.canvas.getBoundingClientRect();
+    const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const canvasPoint: Vec2 = [event.clientX - bounds.left, event.clientY - bounds.top];
-    const converted = this.#canvas.convertCanvasToOffset?.(canvasPoint);
-    if (Array.isArray(converted) && converted.length >= 2) {
-      const point: Vec2 = [Number(converted[0]), Number(converted[1])];
-      return point.every(Number.isFinite) ? point : null;
-    }
-    const scale = Number(this.#canvas.ds?.scale) || 1;
-    const offset = this.#canvas.ds?.offset;
+    const converted = optionalComfyCanvasOffset(this.#canvas, canvasPoint);
+    if (converted !== undefined) return converted;
+    const scale = comfyCanvasZoom(comfyCanvasTransform(this.#canvas));
+    const offset = comfyCanvasTransform(this.#canvas)?.offset;
     const point: Vec2 = [
       canvasPoint[0] / scale - Number(offset?.[0] ?? 0),
       canvasPoint[1] / scale - Number(offset?.[1] ?? 0),
@@ -397,7 +423,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
     const item = point ? this.#itemAt(point) : null;
     if (point && item?.layout.previewDivider) {
       if (containsCubeCanvasPoint(item.layout.previewDivider, point)) {
-        this.#canvas.canvas.style.cursor = 'col-resize';
+        comfyDrawingElement(this.#canvas).style.cursor = 'col-resize';
         this.#appliedCursor = 'col-resize';
         return;
       }
@@ -407,7 +433,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
         (containsCubeCanvasPoint(previewItem.downloadAction, point) ||
           (previewItem.revealAction && containsCubeCanvasPoint(previewItem.revealAction, point)))
       ) {
-        this.#canvas.canvas.style.cursor = 'pointer';
+        comfyDrawingElement(this.#canvas).style.cursor = 'pointer';
         this.#appliedCursor = 'pointer';
         return;
       }
@@ -415,7 +441,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
     const handle = point ? findResizeHandle(item?.layout ?? null, point) : null;
     if (handle) {
       const cursor = resizeCursor(handle.edge);
-      this.#canvas.canvas.style.cursor = cursor;
+      comfyDrawingElement(this.#canvas).style.cursor = cursor;
       this.#appliedCursor = cursor;
       return;
     }
@@ -425,13 +451,13 @@ export class ComfyLiteGraphCubeNodeInteraction {
       (containsCubeCanvasPoint(item.layout.editAction, point) ||
         this.#titlebarActionAt(item, point) !== null)
     ) {
-      this.#canvas.canvas.style.cursor = 'pointer';
+      comfyDrawingElement(this.#canvas).style.cursor = 'pointer';
       this.#appliedCursor = 'pointer';
       return;
     }
     if (this.#appliedCursor === null) return;
-    if (this.#canvas.canvas.style.cursor === this.#appliedCursor) {
-      this.#canvas.canvas.style.cursor = '';
+    if (comfyDrawingElement(this.#canvas).style.cursor === this.#appliedCursor) {
+      comfyDrawingElement(this.#canvas).style.cursor = '';
     }
     this.#appliedCursor = null;
   }
@@ -454,7 +480,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
   /** Record one Cube-owned face interaction through the host history boundary. */
   #markDirty(): void {
     this.#history.setDirtyCanvas?.(true, true);
-    this.#canvas.setDirty?.(true, true);
+    redrawComfyCanvas(this.#canvas);
   }
 
   /** Prevent LiteGraph from also applying one Cube-owned interaction. */
@@ -486,8 +512,8 @@ function findPreviewItem(
 function childGraphPoint(card: CubeCanvasLayout['cards'][number], point: Vec2): Vec2 {
   const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
   return [
-    Number(card.node.pos?.[0]) + point[0] - card.rect.x,
-    Number(card.node.pos?.[1]) + point[1] - card.rect.y - titleHeight,
+    Number(comfyNodePosition(card.node)?.[0]) + point[0] - card.rect.x,
+    Number(comfyNodePosition(card.node)?.[1]) + point[1] - card.rect.y - titleHeight,
   ];
 }
 
@@ -527,10 +553,4 @@ function resizeCursor(edge: CubeResizeEdge): string {
   if (edge === 'e' || edge === 'w') return 'ew-resize';
   if (edge === 'ne' || edge === 'sw') return 'nesw-resize';
   return 'nwse-resize';
-}
-
-/** Write a host-owned numeric vector without replacing its representation. */
-function writePair(target: ArrayLike<number> & Record<number, number>, value: Vec2): void {
-  target[0] = value[0];
-  target[1] = value[1];
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render an accessible keyed library/cart with safe text, lifted-card dragging and keyboard ordering. */
+import { COMFY_WHEEL_ATTRIBUTE } from '../../core/ComfyWheelCapture.js';
 import { computed, defineComponent, h, ref, TransitionGroup, watch, type PropType } from 'vue';
 import { fixedOverlayOrigin } from '../../interaction/reorder/ReorderOverlayOrigin.js';
 import { strideProjection } from '../../interaction/reorder/ReorderSlots.js';
@@ -259,7 +260,7 @@ export const CubeStackCart = defineComponent({
             [
               h(
                 'div',
-                { class: 'sc-cube-stack-cart__scroll', 'data-capture-wheel': 'true' },
+                { class: 'sc-cube-stack-cart__scroll', [COMFY_WHEEL_ATTRIBUTE]: 'true' },
                 groups.value.length
                   ? groups.value.map((group) =>
                       h('section', { key: group.model }, [
@@ -298,7 +299,7 @@ export const CubeStackCart = defineComponent({
                 'div',
                 {
                   class: 'sc-cube-stack-cart__scroll sc-cube-stack-cart__drop',
-                  'data-capture-wheel': 'true',
+                  [COMFY_WHEEL_ATTRIBUTE]: 'true',
                 },
                 [
                   h(

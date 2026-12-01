@@ -16,6 +16,13 @@
 /** Adapt UXP WebView messaging into an explicitly identified browser transport. */
 import { isRecord } from '../../types/common.js';
 import { panelNavigation } from './BrowserPanelTransport.js';
+function hasMessagePort(value) {
+    return isRecord(value) && typeof value.postMessage === 'function';
+}
+function currentBridge(windowRef) {
+    const value = Reflect.get(windowRef, 'uxpHost');
+    return hasMessagePort(value) ? value : null;
+}
 /** Retain the navigation identity while allowing UXP to inject its bridge after frontend startup. */
 export function createUxpPanelTransport(windowRef) {
     const identity = panelNavigation(windowRef.location.search);
@@ -25,18 +32,15 @@ export function createUxpPanelTransport(windowRef) {
     return {
         session,
         send: (message) => {
-            const bridge = Reflect.get(windowRef, 'uxpHost');
-            if (isRecord(bridge) && typeof bridge.postMessage === 'function')
+            const bridge = currentBridge(windowRef);
+            if (bridge)
                 bridge.postMessage.call(bridge, message);
         },
         subscribe: (receive) => {
             const listener = (event) => {
                 const source = event.source;
-                const bridge = Reflect.get(windowRef, 'uxpHost');
-                if (isRecord(bridge) &&
-                    typeof bridge.postMessage === 'function' &&
-                    event.origin === host &&
-                    source === bridge)
+                const bridge = currentBridge(windowRef);
+                if (bridge && event.origin === host && source === bridge)
                     receive(event.data);
             };
             windowRef.addEventListener('message', listener);

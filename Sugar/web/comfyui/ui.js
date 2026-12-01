@@ -16,6 +16,8 @@
 /**
  * Own the SugarCubes host integration layer in `frontend/comfyui/ui.js`.
  */
+import { redrawAttachedComfyCanvas } from './ui/graph/ComfyGraphRedraw.js';
+import { activeComfyGraph } from './ui/graph/ComfyActiveGraph.js';
 import { app } from '/scripts/app.js';
 import { api } from '/scripts/api.js';
 import { announcedSetup } from './ui/core/updates/PageLoadReport.js';
@@ -182,8 +184,8 @@ const cubeAffordanceController = new CubeHostAffordanceController({
     feedback: ui.toast,
     prepareGraphClear: () => appRef?.clean?.(),
     markGraphDirty: () => {
-        appRef?.canvas?.setDirty?.(true, true);
-        const graph = appRef?.canvas?.graph ?? appRef?.graph;
+        redrawAttachedComfyCanvas(appRef?.canvas);
+        const graph = activeComfyGraph(appRef);
         ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
     },
     announceGraphCleared: () => notifyComfyGraphCleared(api, logger),
@@ -226,9 +228,7 @@ function createCubeRuntime() {
         revealImage: (target) => workflowWorkspace.canvas.reveal(target),
         presentationChanges: ui.workflowLibraryState,
         resolveIdentitySource: (metadata) => ui.workflowLibraryPresentation.resolveSource(metadata),
-        onBoundaryGeometryChange: () => overlayManager.proximity.schedulePreview({
-            graph: appRef.canvas?.graph ?? appRef.graph,
-        }),
+        onBoundaryGeometryChange: () => overlayManager.proximity.schedulePreview({ graph: activeComfyGraph(appRef) }),
         getPreviewLinks: () => projectCubeProximityPreviewLinks(overlayManager.proximity.settings.enabled, overlayManager.proximity.promptMatches),
     });
     overlayManager.proximity.setEndpointSource(runtime.proximityEndpoints);

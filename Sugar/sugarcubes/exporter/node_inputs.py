@@ -31,6 +31,7 @@ from .graph import GraphNode
 from ..cube_model.widget_values import (
     WidgetSnapshotError,
     decode_workflow_widget_snapshot,
+    has_workflow_widget_snapshot,
 )
 
 
@@ -51,10 +52,7 @@ def backfill_missing_widget_inputs(
     }
     if not missing_names:
         return
-    if (
-        "widgets_values" not in workflow_node
-        and "sugarcubes_widget_values" not in workflow_node
-    ):
+    if not has_workflow_widget_snapshot(workflow_node):
         return
     try:
         snapshot = decode_workflow_widget_snapshot(workflow_node, definition)

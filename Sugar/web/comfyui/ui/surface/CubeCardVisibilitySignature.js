@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build deterministic invalidation keys for persisted Cube card visibility. */
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { resolveCubeFaceRevealDecision } from './CubeFaceRevealPolicy.js';
 import { parseCubeSurfaceState } from './CubeSurfaceState.js';
 /**
@@ -25,7 +26,7 @@ export function buildCubeCardVisibilitySignature(nodes, surface) {
     const cards = parseCubeSurfaceState(surface).cards;
     return JSON.stringify(nodes
         .map((node) => {
-        const id = String(node.id ?? '');
+        const id = comfyNodeIdText(node);
         const decision = resolveCubeFaceRevealDecision(node, cards[id]);
         return [id, decision.authoredBypass, decision.revealed];
     })

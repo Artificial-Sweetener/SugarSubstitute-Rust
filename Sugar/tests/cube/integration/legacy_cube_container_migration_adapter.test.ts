@@ -24,6 +24,63 @@ import {
 } from '../../../frontend/comfyui/ui/cube/migration/LegacyCubeContainerMigrationAdapter.js';
 
 describe('LegacyCubeContainerMigrationAdapter', () => {
+  test('captures both previous graph hooks before installation and never restores over a replacement', () => {
+    type Callback = Exclude<LegacyCubeContainerMigrationGraph['onSerialize'], undefined>;
+    const reads: string[] = [];
+    const seen: unknown[] = [];
+    const original = function (this: unknown, data: unknown) {
+      seen.push(this, data);
+    };
+    let configure: Callback | undefined = original;
+    let serialize: Callback | undefined;
+    const graph: LegacyCubeContainerMigrationGraph = {
+      subgraphs: new Map(),
+      add: jest.fn(),
+      getNodeById: jest.fn(),
+      get onConfigure() {
+        reads.push('read configure');
+        return configure;
+      },
+      set onConfigure(value) {
+        reads.push('write configure');
+        configure = value;
+      },
+      get onSerialize() {
+        reads.push('read serialize');
+        return serialize;
+      },
+      set onSerialize(value) {
+        reads.push('write serialize');
+        serialize = value;
+      },
+    };
+    const adapter = new LegacyCubeContainerMigrationAdapter({
+      graph,
+      factory: {
+        create: () => {
+          throw new Error('unexpected Cube creation');
+        },
+      },
+      nodes: new CubeNodeCatalog(),
+      logger: console,
+    });
+    expect(reads).toEqual([
+      'read configure',
+      'read serialize',
+      'write configure',
+      'write serialize',
+    ]);
+    const data = {};
+    graph.onConfigure!.call({}, data);
+    expect(seen[0]).toBe(graph);
+    expect(seen[1]).toBe(data);
+    const replacement = jest.fn();
+    graph.onConfigure = replacement;
+    adapter.dispose();
+    expect(graph.onConfigure).toBe(replacement);
+    expect(graph.onSerialize).toBeNull();
+  });
+
   test('creates real Cube nodes and restores old boundary links as native links', () => {
     const subgraph = nativeSubgraph();
     const origin = connectableNode('origin', 0, 1);

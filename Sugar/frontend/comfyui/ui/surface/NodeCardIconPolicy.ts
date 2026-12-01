@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve semantic title icons for shared projected cards without altering node state. */
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
+import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 import { cubeFacePromptRole, findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import { isCubeFaceSamplerWorker } from './CubeFaceNodeSemantics.js';
@@ -50,14 +53,15 @@ const modelClasses = new Set([
 export function resolveNodeCardIcon(node: ComfyNode): NodeCardIcon | null {
   if (findCubeFacePromptWidget(node))
     return cubeFacePromptRole(node) === 'negative' ? 'eraser' : 'edit';
-  const classType = (node.class_type ?? node.type ?? '').trim();
+  const classType = trimmedComfyClassName(node);
   const explicit = Object.hasOwn(classIcons, classType) ? classIcons[classType] : undefined;
   if (explicit) return explicit;
   if (isCubeFaceSamplerWorker(node)) return 'application';
   if (
-    (node.widgets ?? []).some((widget) => {
-      if (widget.type !== 'combo' && !Array.isArray(widget.options?.values)) return false;
-      const name = widget.name.trim().toLowerCase();
+    (comfyNodeWidgets(node) ?? []).some((widget) => {
+      if (widget.type !== 'combo' && !Array.isArray(comfyWidgetOptions(widget)?.values))
+        return false;
+      const name = comfyWidgetName(widget).trim().toLowerCase();
       return (
         name === 'vae_name' ||
         (name === 'vae' && classType.startsWith('SimpleSyrup.')) ||

@@ -17,38 +17,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from importlib import import_module
 from io import BytesIO
-from typing import Protocol, cast
 
 from .input_preview_settings import InputPreviewSettings
+from .native_preview_tensor import NativePreviewTensor
 from .comfy_media_path import validate_input_file
 from .comfy_mask_loader import load_native_mask
 
 import numpy as np
-import numpy.typing as npt
 from PIL import Image
-
-
-class _NativeMaskTensor(Protocol):
-    """Read CPU mask samples without spreading dynamic tensor APIs into application code."""
-
-    @property
-    def shape(self) -> Sequence[int]:
-        """Expose native batch, height and width."""
-
-    def detach(self) -> _NativeMaskTensor:
-        """Retain a read-only detached view for preview conversion."""
-
-    def cpu(self) -> _NativeMaskTensor:
-        """Access decoded image samples on the CPU."""
-
-    def numpy(self) -> npt.NDArray[np.float32]:
-        """Expose native floating-point coverage."""
-
-    def float(self) -> _NativeMaskTensor:
-        """Convert native intermediate precision into numpy-compatible coverage."""
 
 
 def native_mask_preview(
@@ -59,11 +36,10 @@ def native_mask_preview(
         raise ValueError("Invalid mask preview size.")
     validate_input_file(file)
     tensor_value = load_native_mask(file, settings)
-    tensor_type: object = getattr(import_module("torch"), "Tensor", None)
-    if not isinstance(tensor_type, type) or not isinstance(tensor_value, tensor_type):
-        raise RuntimeError("Comfy returned an unsupported mask value.")
-    tensor = cast(_NativeMaskTensor, tensor_value)
-    shape = tuple(tensor.shape)
+    tensor = NativePreviewTensor(
+        tensor_value, "Comfy returned an unsupported mask value."
+    )
+    shape = tensor.shape
     if (
         len(shape) != 3
         or any(size < 1 for size in shape)
@@ -72,7 +48,7 @@ def native_mask_preview(
         raise ValueError("The effective mask exceeds the supported preview size.")
     if maximum_size == 0 and shape[0] != 1:
         raise ValueError("Input editing requires one effective mask.")
-    values = tensor.detach().cpu().float().numpy()
+    values = tensor.samples()
     if not np.isfinite(values).all():
         raise ValueError("The effective mask contains invalid coverage.")
     coverage = np.rint(np.clip(values[0], 0, 1) * 255).astype(np.uint8)

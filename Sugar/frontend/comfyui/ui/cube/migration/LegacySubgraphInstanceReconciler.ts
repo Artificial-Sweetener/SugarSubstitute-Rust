@@ -15,6 +15,20 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover legacy nested-subgraph values from their co-persisted definition clone. */
 
+import {
+  hasOrderedWidgetValues,
+  orderedWidgetValues,
+  setOrderedWidgetValues,
+} from '../../graph/ComfySerializedWidgetValues.js';
+import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
+import { comfySocketName, optionalComfySocketName } from '../../graph/ComfySocketName.js';
+import { checkedComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
+import {
+  canonicalLinkOriginId,
+  canonicalLinkTargetId,
+  comfyLinkTargetSlot,
+} from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 
@@ -28,7 +42,7 @@ export function reconcileLegacySubgraphInstance(
 ): void {
   const properties = isRecord(node.properties) ? node.properties : {};
   const originalSubgraphId = readString(properties.sugarcubes_original_subgraph_id);
-  if (!originalSubgraphId || !Array.isArray(node.widgets_values)) return;
+  if (!originalSubgraphId || !hasOrderedWidgetValues(node)) return;
 
   if (hasPersistedCubeEdits(cubeMetadata)) {
     throw new Error(
@@ -52,7 +66,7 @@ export function reconcileLegacySubgraphInstance(
     );
   }
 
-  node.widgets_values = resolveBoundaryWidgetValues(definition);
+  setOrderedWidgetValues(node, resolveBoundaryWidgetValues(definition));
 }
 
 /** Resolve public widget defaults by following saved boundary links to named inner inputs. */
@@ -61,7 +75,7 @@ function resolveBoundaryWidgetValues(definition: UnknownRecord): unknown[] {
   const links = indexRecords(definition.links, 'link');
   const resolved: unknown[] = [];
   for (const boundary of readRecords(definition.inputs)) {
-    const boundaryName = readString(boundary.name);
+    const boundaryName = readString(comfySubgraphPortName(boundary));
     const linkIds = Array.isArray(boundary.linkIds) ? boundary.linkIds : [];
     if (!boundaryName || linkIds.length === 0) continue;
     const values = linkIds
@@ -89,13 +103,13 @@ function resolveBoundaryTargetValue(
   links: ReadonlyMap<string, UnknownRecord>,
 ): ResolvedValue {
   const link = links.get(idKey(linkId));
-  if (!link || idKey(link.origin_id) !== '-10') return { found: false };
-  const target = nodes.get(idKey(link.target_id));
-  const targetSlot = Number(link.target_slot);
+  if (!link || idKey(canonicalLinkOriginId(link)) !== '-10') return { found: false };
+  const target = nodes.get(idKey(canonicalLinkTargetId(link)));
+  const targetSlot = Number(comfyLinkTargetSlot(link));
   const inputs = target ? readRecords(target.inputs) : [];
   const input = Number.isInteger(targetSlot) && targetSlot >= 0 ? inputs[targetSlot] : undefined;
-  const widget = input && isRecord(input.widget) ? input.widget : null;
-  const inputName = readString(widget?.name) || readString(input?.name);
+  const widget = input && hasComfyInputWidget(input) ? comfyInputWidget(input) : null;
+  const inputName = readString(widget?.name) || readString(optionalComfySocketName(input));
   if (!target || !widget || !inputName) return { found: false };
   const values = decodeSavedWidgetValues(target);
   return values.has(inputName) ? { found: true, value: values.get(inputName) } : { found: false };
@@ -104,13 +118,13 @@ function resolveBoundaryTargetValue(
 /** Decode one saved widget array using only adjacent saved input identities. */
 function decodeSavedWidgetValues(node: UnknownRecord): Map<string, unknown> {
   const names = readRecords(node.inputs)
-    .filter((input) => isRecord(input.widget))
-    .map((input) => readString((input.widget as UnknownRecord).name) || readString(input.name))
+    .filter(hasComfyInputWidget)
+    .map((input) => readString(comfyInputWidget(input).name) || readString(comfySocketName(input)))
     .filter(Boolean);
   if (new Set(names).size !== names.length) {
     throw new Error(`Serialized node '${String(node.id ?? '')}' has duplicate widget identities.`);
   }
-  const values = Array.isArray(node.widgets_values) ? node.widgets_values : [];
+  const values = hasOrderedWidgetValues(node) ? orderedWidgetValues(node) : [];
   const candidates = decodeCandidates(names, values, 0, 0, new Map());
   if (candidates.length !== 1) {
     throw new Error(
@@ -152,7 +166,7 @@ function hasPersistedCubeEdits(metadata: UnknownRecord): boolean {
 
 /** Read the original identity asserted by an instance-specific definition clone. */
 function readOriginalDefinitionId(definition: UnknownRecord): string {
-  const extra = isRecord(definition.extra) ? definition.extra : {};
+  const extra = checkedComfyGraphExtra(definition, {});
   const sugar = isRecord(extra.sugar) ? extra.sugar : {};
   return readString(sugar.original_subgraph_id);
 }

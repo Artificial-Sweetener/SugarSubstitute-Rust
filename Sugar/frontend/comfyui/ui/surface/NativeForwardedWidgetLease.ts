@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge native DOM widget copies whose event closures still target their internal originals. */
+import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { currentComfyWidgetChange, notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
+import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { NativeNodeWidgetSource } from './NativeNodeCardRenderer.js';
 
@@ -24,8 +27,8 @@ export class NativeForwardedWidgetLease {
   /** Observe native edits after their own handler, without replacing or cloning controls. */
   constructor(target: HTMLElement, node: ComfyNode, sources: readonly NativeNodeWidgetSource[]) {
     for (const source of sources) {
-      const internal = node.widgets?.find((widget) => widget.name === source.targetName);
-      const owner = source.node.widgets?.find((widget) => widget.name === source.name);
+      const internal = findComfyNodeWidget(node, () => source.targetName);
+      const owner = findComfyNodeWidget(source.node, () => source.name);
       if (!internal || !owner) continue;
       let lastValue = internal.value;
       let active = true;
@@ -37,9 +40,9 @@ export class NativeForwardedWidgetLease {
         lastValue = internal.value;
         const previous = owner.value;
         if (previous === internal.value) return;
-        owner.value = internal.value;
-        owner.callback?.(owner.value);
-        const changed = source.node.onWidgetChanged;
+        assignComfyWidgetValue(owner, internal.value);
+        notifyComfyWidgetValue(owner, () => owner.value);
+        const changed = currentComfyWidgetChange(source.node);
         if (typeof changed === 'function')
           changed.call(source.node, source.name, owner.value, previous, owner);
       };

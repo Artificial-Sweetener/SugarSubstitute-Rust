@@ -14,6 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt completed Comfy outputs to the shared model-thumbnail choice contract. */
+import { checkedComfyApplicationCanvasOr } from '../core/ComfyApplicationCanvas.js';
+import { comfySubgraphOutputs, comfySubgraphPortName, hasTextComfySubgraphPortName, } from '../graph/ComfySubgraphPorts.js';
+import { comfyDocumentRootOrGraph } from '../core/ComfyApplicationGraph.js';
+import { comfyFileViewUrl } from '../core/ComfyFileView.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } from '../graph/ComfyNodeSubgraph.js';
+import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { readComfyOutputImage } from './ComfyOutputImageDownload.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
@@ -35,7 +42,7 @@ export class ComfyOutputThumbnailSource {
     /** Offer Current image only when Comfy has one selected node and a concrete image index. */
     activeChoice() {
         const app = isRecord(this.#app) ? this.#app : {};
-        const canvas = isRecord(app.canvas) ? app.canvas : {};
+        const canvas = checkedComfyApplicationCanvasOr(app, () => ({}));
         const selected = isRecord(canvas.selected_nodes) ? Object.values(canvas.selected_nodes) : [];
         if (selected.length !== 1)
             return null;
@@ -56,19 +63,29 @@ export class ComfyOutputThumbnailSource {
         const app = isRecord(this.#app) ? this.#app : {};
         const result = [];
         const seenImages = new Map();
-        const pending = [{ graph: app.rootGraph ?? app.graph, path: [], title: '', ancestors: new Set() }];
+        const pending = [
+            {
+                graph: comfyDocumentRootOrGraph(app),
+                path: [],
+                title: '',
+                ancestors: new Set(),
+            },
+        ];
         while (pending.length) {
             const next = pending.shift();
             if (!next || !isRecord(next.graph) || next.ancestors.has(next.graph) || next.path.length > 32)
                 continue;
             const ancestors = new Set([...next.ancestors, next.graph]);
-            const nodes = Array.isArray(next.graph._nodes) ? next.graph._nodes : next.graph.nodes;
+            const nodes = hasNativeGraphNodes(next.graph)
+                ? nativeGraphNodes(next.graph)
+                : next.graph.nodes;
             if (!Array.isArray(nodes))
                 continue;
             for (const node of nodes) {
-                if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
+                if (!isRecord(node) ||
+                    (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number'))
                     continue;
-                const path = [...next.path, String(node.id)];
+                const path = [...next.path, String(comfyNodeId(node))];
                 const locator = path.join(':');
                 const title = typeof node.title === 'string' && node.title.trim()
                     ? node.title
@@ -76,15 +93,15 @@ export class ComfyOutputThumbnailSource {
                         ? node.type
                         : 'Output';
                 const sourceLabel = next.title ? `${next.title} / ${title}` : title;
-                if (isRecord(node.subgraph))
-                    pending.push({ graph: node.subgraph, path, title: sourceLabel, ancestors });
-                const boundaryOutputs = isRecord(node.subgraph) && Array.isArray(node.subgraph.outputs)
-                    ? node.subgraph.outputs
+                if (hasNativeNodeSubgraph(node))
+                    pending.push({ graph: nativeNodeSubgraph(node), path, title: sourceLabel, ancestors });
+                const boundaryOutputs = hasNativeNodeSubgraph(node) && hasNativeSubgraphOutputs(node)
+                    ? comfySubgraphOutputs(nativeNodeSubgraph(node))
                     : [];
                 const candidates = boundaryOutputs.map((boundary, slot) => ({
                     locator: buildCubeOutputExecutionId(locator, slot),
-                    sourceLabel: isRecord(boundary) && typeof boundary.name === 'string'
-                        ? `${sourceLabel} / ${boundary.name}`
+                    sourceLabel: isRecord(boundary) && hasTextComfySubgraphPortName(boundary)
+                        ? `${sourceLabel} / ${comfySubgraphPortName(boundary)}`
                         : sourceLabel,
                     output: this.#output(buildCubeOutputExecutionId(locator, slot)),
                 }));
@@ -98,7 +115,7 @@ export class ComfyOutputThumbnailSource {
                         const index = item.batchIndex;
                         if (item.mediaKind !== 'image' || (image.type !== 'output' && image.type !== 'temp'))
                             return;
-                        const url = new URL('/view', this.#document.baseURI);
+                        const url = comfyFileViewUrl(this.#document.baseURI);
                         url.searchParams.set('filename', image.filename);
                         url.searchParams.set('type', image.type);
                         url.searchParams.set('subfolder', typeof image.subfolder === 'string' ? image.subfolder : '');

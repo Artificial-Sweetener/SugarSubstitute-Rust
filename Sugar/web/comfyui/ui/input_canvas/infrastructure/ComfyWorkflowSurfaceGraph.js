@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import { comfyNodeProperties, establishedComfyNodeProperties, replaceComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
+import { currentComfyWidgetChange, installComfyWidgetChangeListener, } from '../../graph/ComfyWidgetChange.js';
+import { comfyWorkflowTypeName, firstNonemptyComfyNodeType } from '../../graph/ComfyNodeType.js';
+import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { resolveDimensionAuthority } from '../domain/CanvasDimensionAuthority.js';
 import { comfyFileReference, } from '../domain/WorkflowSurfacePlan.js';
@@ -145,10 +149,12 @@ export class ComfyWorkflowSurfaceGraph {
         const field = inventory.fields().find((item) => inventory.workflowKey(item.key) === endpoint);
         if (!field)
             throw new Error('The mask node is no longer in the workflow.');
-        field.node.properties = {
-            ...(isRecord(field.node.properties) ? field.node.properties : {}),
+        replaceComfyNodeProperties(field.node, {
+            ...(isRecord(comfyNodeProperties(field.node))
+                ? establishedComfyNodeProperties(field.node)
+                : {}),
             [MASK_OPACITY_KEY]: opacity,
-        };
+        });
         this.#changed();
     }
     /** Observe plan inputs. */
@@ -167,7 +173,7 @@ export class ComfyWorkflowSurfaceGraph {
     }
     /** Admit loader fields of nodes with exactly one upload field. */
     #endpoint(field) {
-        return this.loaders.all(field.node.type ?? field.node.class_type ?? '').length === 1;
+        return this.loaders.all(comfyWorkflowTypeName(field.node)).length === 1;
     }
     /** Follow exactly the bindings the last plan read. */
     #observeBindings(bindings) {
@@ -190,17 +196,13 @@ export class ComfyWorkflowSurfaceGraph {
         for (const node of nodes) {
             if (this.#widgets.has(node))
                 continue;
-            const previous = node.onWidgetChanged;
+            const previous = currentComfyWidgetChange(node);
             const listener = (...args) => {
                 const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;
                 this.#changed();
                 return result;
             };
-            node.onWidgetChanged = listener;
-            this.#widgets.set(node, () => {
-                if (node.onWidgetChanged === listener)
-                    node.onWidgetChanged = previous;
-            });
+            this.#widgets.set(node, installComfyWidgetChangeListener(node, listener, previous));
         }
     }
     /** Notify plan observers, isolating their failures. */
@@ -233,16 +235,18 @@ function selectedEntry(entries, selected) {
 /** Prefer the user's node title. */
 function nodeLabel(node) {
     const title = typeof node.title === 'string' ? node.title.trim() : '';
-    return (title || node.type || node.class_type || 'Input').slice(0, 256);
+    return (title || firstNonemptyComfyNodeType(node) || 'Input').slice(0, 256);
 }
 /** Read a stored opacity, falling back to the default for missing or invalid values. */
 function opacityOf(node) {
-    const value = isRecord(node.properties) ? node.properties[MASK_OPACITY_KEY] : undefined;
+    const value = isRecord(comfyNodeProperties(node))
+        ? establishedComfyNodeProperties(node)[MASK_OPACITY_KEY]
+        : undefined;
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
         ? value
         : DEFAULT_MASK_OPACITY;
 }
 /** Read a widget's current value from a live node. */
 function widgetValue(node, name) {
-    return node?.widgets?.find((widget) => widget.name === name)?.value;
+    return (node == null ? undefined : findComfyNodeWidget(node, name))?.value;
 }

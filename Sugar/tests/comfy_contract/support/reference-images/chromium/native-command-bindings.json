@@ -1,0 +1,50 @@
+{
+  "Comfy.ClearWorkflow": [
+    "function"
+  ],
+  "Comfy.ExportWorkflow": [
+    "function"
+  ],
+  "Comfy.Graph.ConvertToSubgraph": [
+    "function"
+  ],
+  "Comfy.Graph.EditSubgraphWidgets": [
+    "function"
+  ],
+  "Comfy.Graph.ExitSubgraph": [
+    "function"
+  ],
+  "Comfy.Graph.UnpackSubgraph": [
+    "function"
+  ],
+  "Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu": [
+    "function"
+  ],
+  "Comfy.NewBlankWorkflow": [
+    "function"
+  ],
+  "Comfy.OpenWorkflow": [
+    "function"
+  ],
+  "Comfy.PublishSubgraph": [
+    "function"
+  ],
+  "Comfy.QueuePrompt": [
+    "function"
+  ],
+  "Comfy.SaveWorkflow": [
+    "function"
+  ],
+  "Comfy.SaveWorkflowAs": [
+    "function"
+  ],
+  "Comfy.ShowSettingsDialog": [
+    "function"
+  ],
+  "Comfy.Subgraph.SetDescription": [
+    "function"
+  ],
+  "Comfy.Subgraph.SetSearchAliases": [
+    "function"
+  ]
+}

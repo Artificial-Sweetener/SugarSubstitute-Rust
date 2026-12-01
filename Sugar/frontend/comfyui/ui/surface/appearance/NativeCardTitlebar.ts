@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Delegate themed titlebar gestures to existing native collapse and activation controls. */
+import { COMFY_CARD_ACTIONS, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 
 interface HeaderBinding {
   header: HTMLElement;
@@ -47,9 +48,7 @@ export class NativeCardTitlebar {
       binding = bindHeader(root, header);
       this.#bindings.set(root, binding);
     }
-    binding.collapse = header.querySelector<HTMLButtonElement>(
-      '[data-testid="node-collapse-button"]',
-    );
+    binding.collapse = header.querySelector<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse);
     binding.activation = header.querySelector<
       HTMLElement & { checked: boolean; disabled: boolean }
     >('[data-cube-card-activation] [data-sc-activation-switch]');
@@ -59,7 +58,7 @@ export class NativeCardTitlebar {
     const action = canActivate ? 'activation' : canCollapse && projected ? 'collapse' : null;
     if (canActivate || canCollapse) header.dataset.scTitlebarControls = '';
     else delete header.dataset.scTitlebarControls;
-    const title = header.querySelector('[data-testid="node-title"]')?.textContent?.trim() ?? 'node';
+    const title = header.querySelector(COMFY_NODE_TITLE)?.textContent?.trim() ?? 'node';
     header.dataset.scTitlebarCollapsed = String(collapsed);
     if (action) {
       header.dataset.scTitlebarAction = action;
@@ -108,7 +107,7 @@ function bindHeader(root: HTMLElement, header: HTMLElement): HeaderBinding {
     ]),
   );
   const controlAttributes = new Map<HTMLButtonElement, Map<string, string | null>>();
-  const collapse = header.querySelector<HTMLButtonElement>('[data-testid="node-collapse-button"]');
+  const collapse = header.querySelector<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse);
   if (collapse)
     controlAttributes.set(
       collapse,

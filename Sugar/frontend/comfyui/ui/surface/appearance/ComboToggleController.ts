@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give ordinary and enhanced comboboxes one click-to-close policy. */
+import { COMFY_WHEEL_SELECTOR } from '../../core/ComfyWheelCapture.js';
 import { readDocumentVisualStyle } from './VisualStyleBoundary.js';
 
 interface ComboToggleLease {
@@ -87,7 +88,7 @@ function routeComboClick(documentRef: Document, event: MouseEvent): void {
   }
   const inlineSearch = event.target.closest<HTMLInputElement>('[data-sc-inline-search]');
   const frame = event.target.closest<HTMLElement>(
-    '[data-sc-style-combo-frame], [data-capture-wheel]',
+    `[data-sc-style-combo-frame], ${COMFY_WHEEL_SELECTOR}`,
   );
   const activation = event.target.closest<HTMLElement>(
     '[role="combobox"], .sc-model-field-arrow, button[aria-hidden="true"]',

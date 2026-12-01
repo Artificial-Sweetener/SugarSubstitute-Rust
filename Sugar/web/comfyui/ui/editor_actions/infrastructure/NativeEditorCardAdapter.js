@@ -14,20 +14,29 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, } from '../../surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../../surface/ComfyNodeCardProps.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../../surface/ComfyProjectedWidget.js';
+import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { hasComfyWidgetCallback, invokeComfyWidgetValueCallback, } from '../../graph/ComfyWidgetChange.js';
+import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
+import { mountedVueTree } from '../../core/ComfyVueMount.js';
+import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_ACTIONS, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
-import { findVueComponents } from '../../surface/ComfyVueTree.js';
+import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
 import { readNativeEditorModelInputs } from './NativeEditorModelInputs.js';
 import { nativeDimensionLimits, nativeDimensionTargets } from './NativeDimensionFieldMetadata.js';
 const components = new Map([
-    ['WidgetInputNumber', 'number'],
-    ['WidgetInputNumberInput', 'number'],
-    ['WidgetInputNumberSlider', 'number'],
-    ['WidgetToggleSwitch', 'boolean'],
-    ['WidgetSelect', 'combo'],
-    ['WidgetSelectDefault', 'combo'],
-    ['WidgetInputText', 'string'],
-    ['WidgetTextarea', 'string'],
+    [comfyVueComponent.widgetNumber, 'number'],
+    [comfyVueComponent.widgetNumberInput, 'number'],
+    [comfyVueComponent.widgetNumberSlider, 'number'],
+    [comfyVueComponent.widgetToggleSwitch, 'boolean'],
+    [comfyVueComponent.widgetSelect, 'combo'],
+    [comfyVueComponent.widgetSelectDefault, 'combo'],
+    [comfyVueComponent.widgetText, 'string'],
+    [comfyVueComponent.widgetTextarea, 'string'],
 ]);
 /** Resolve a positively identified node component and only its own standard widget descendants. */
 export function readNativeEditorCard(root, graph = () => null) {
@@ -35,17 +44,17 @@ export function readNativeEditorCard(root, graph = () => null) {
     if (!mount)
         return null;
     const record = isRecord(mount) ? mount : {};
-    const vnode = findVueComponents(record._vnode, 'LGraphNode').find((vnode) => elementOf(vnode) === root);
-    const instance = isRecord(vnode?.component) ? vnode.component : {};
-    const props = isRecord(instance.props) ? instance.props : {};
-    const data = isRecord(props.nodeData) ? props.nodeData : {};
+    const vnode = findVueComponents(mountedVueTree(record), comfyVueComponent.graphNode).find((vnode) => resolveVueElement(vnode) === root);
+    const instance = vnode == null ? {} : mountedVueComponent(vnode);
+    const props = mountedVueProps(instance);
+    const data = mountedCardNodeData(props);
     if (typeof data.type !== 'string')
         return null;
     const metadata = [data.widgets, data.sugarcubesEditorWidgets].flatMap((value) => Array.isArray(value) ? value.filter(isRecord) : []);
     const fields = [];
-    const widgetContainers = findVueComponents(vnode, 'NodeWidgets')
-        .map(elementOf)
-        .filter((element) => element?.closest('.lg-node') === root);
+    const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
+        .map(resolveVueElement)
+        .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
     for (const [component, kind] of components) {
         for (const child of findVueComponents(vnode, component)) {
             const field = readField(child, root, kind, widgetContainers, graph, metadata);
@@ -68,8 +77,8 @@ export function readNativeEditorCard(root, graph = () => null) {
         ? declared.filter(isRecord).map((widget) => widget.name)
         : [];
     fields.sort((left, right) => names.indexOf(left.name) - names.indexOf(right.name));
-    const own = (selector) => [...root.querySelectorAll(selector)].find((element) => element.closest('.lg-node') === root) ?? null;
-    const header = own('.lg-node-header');
+    const own = (selector) => [...root.querySelectorAll(selector)].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
+    const header = own(COMFY_NODE_HEADER_CLASS);
     return {
         root,
         nodeType: data.type,
@@ -77,7 +86,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         fields,
         modelInputs: readNativeEditorModelInputs(declared, fields),
         header,
-        advanced: readAdvancedControl(data.sugarcubesAdvancedInputs, own('[data-testid="advanced-inputs-button"]')),
+        advanced: readAdvancedControl(data.sugarcubesAdvancedInputs, own(COMFY_CARD_ACTIONS.advancedInputs)),
     };
 }
 /** Restrict editor actions to the shared native-card mounts owned by masonry and Cube faces. */
@@ -109,17 +118,17 @@ function readAdvancedControl(value, button) {
 }
 /** Retain the native emitter and re-read dynamic constraints at every command execution. */
 function readField(vnode, root, kind, containers, graph, metadata) {
-    const instance = isRecord(vnode.component) ? vnode.component : {};
-    const props = isRecord(instance.props) ? instance.props : {};
-    const widget = isRecord(props.widget) ? props.widget : {};
-    const element = elementOf(vnode), emit = instance.emit;
+    const instance = mountedVueComponent(vnode);
+    const props = mountedVueProps(instance);
+    const widget = comfyProjectedWidget(props);
+    const element = resolveVueElement(vnode), writeModel = mountedVueModelWriter(instance);
     if (!element ||
-        element.closest('.lg-node') !== root ||
+        element.closest(COMFY_NODE_CARD) !== root ||
         typeof widget.name !== 'string' ||
         widget.name === 'control_after_generate' ||
-        typeof emit !== 'function')
+        !writeModel)
         return null;
-    const options = () => (isRecord(widget.options) ? widget.options : {});
+    const options = () => checkedComfyWidgetOptions(widget);
     // Comfy normalizes component widget props and removes extension metadata from that copy.
     const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
     const disabled = () => {
@@ -147,7 +156,7 @@ function readField(vnode, root, kind, containers, graph, metadata) {
             const next = normalizeValue(kind, value, options(), widget.spec);
             if (next === undefined)
                 return false;
-            emit.call(instance, 'update:modelValue', next);
+            writeModel(next);
             // The existing promoted-widget lease observes native edit events after Vue callbacks settle.
             element.dispatchEvent(new Event('change', { bubbles: true }));
             return true;
@@ -160,7 +169,7 @@ function readUnrenderedField(widget, root, owned, graph) {
         widget.name === 'control_after_generate' ||
         (!owned && !Array.isArray(widget.spec) && !isRecord(widget.spec)))
         return null;
-    const options = () => (isRecord(widget.options) ? widget.options : {});
+    const options = () => checkedComfyWidgetOptions(widget);
     if (options().canvasOnly === true || widget.serialize === false)
         return null;
     const kind = widget.type === 'number'
@@ -171,7 +180,7 @@ function readUnrenderedField(widget, root, owned, graph) {
                 ? 'combo'
                 : ['text', 'string', 'customtext'].includes(String(widget.type))
                     ? 'string'
-                    : owned && typeof widget.type === 'string' && typeof widget.callback === 'function'
+                    : owned && typeof widget.type === 'string' && hasComfyWidgetCallback(widget)
                         ? 'json'
                         : null;
     if (!kind)
@@ -189,13 +198,13 @@ function readUnrenderedField(widget, root, owned, graph) {
         read: () => widget.value,
         disabled,
         write: (value) => {
-            if (disabled() || typeof widget.callback !== 'function')
+            if (disabled() || !hasComfyWidgetCallback(widget))
                 return false;
             const next = normalizeValue(kind, value, options(), widget.spec);
             if (next === undefined)
                 return false;
-            widget.value = next;
-            widget.callback(next);
+            assignComfyWidgetValue(widget, next);
+            invokeComfyWidgetValueCallback(widget, next);
             root.dispatchEvent(new Event('change', { bubbles: true }));
             return true;
         },
@@ -236,14 +245,4 @@ function fieldRow(element, containers) {
             if (row instanceof HTMLElement && row !== element && row.contains(element))
                 return row;
     return null;
-}
-/** Narrow Vue's external DOM root before associating any menu action with it. */
-function elementOf(vnode) {
-    const instance = isRecord(vnode.component) ? vnode.component : {};
-    const tree = isRecord(instance.subTree) ? instance.subTree : {};
-    return tree.el instanceof HTMLElement
-        ? tree.el
-        : vnode.el instanceof HTMLElement
-            ? vnode.el
-            : null;
 }

@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
+import { comfyTrackedGraph } from '../core/ComfyTrackedDocument.js';
+import { comfyWorkflowTracker, hasComfyWorkflowTracker } from '../core/ComfyTrackedWorkflow.js';
+import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { ComfyCanvasHost, } from '../output_canvas/infrastructure/ComfyCanvasHost.js';
 import { WorkflowMasonryHostLifecycle, } from '../surface/masonry/WorkflowMasonryHostLifecycle.js';
 import { ComfyWorkflowViewPreferences } from '../workflow/infrastructure/ComfyWorkflowViewPreferences.js';
@@ -44,12 +47,9 @@ export class ComfyWorkflowWorkspace {
         this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, options.report);
         this.#presentation = new ComfyWorkflowViewPreferences(options.execution.sessions, () => options.document.defaultView?.localStorage ?? null, () => {
             const app = isRecord(options.app) ? options.app : {};
-            const ui = isRecord(app.ui) ? app.ui : {};
-            const settings = isRecord(ui.settings) ? ui.settings : {};
-            const read = settings.getSettingValue;
-            const value = typeof read === 'function'
-                ? read.call(settings, OUTPUT_CANVAS_VISIBLE_SETTING, true)
-                : true;
+            const methods = new ComfySettingMethods(comfySettingsRecord(app));
+            const read = methods.read;
+            const value = read ? read(OUTPUT_CANVAS_VISIBLE_SETTING, true) : true;
             return typeof value === 'boolean' ? value : true;
         }, {
             opensInMasonry: (sessionId) => workflowOpensInMasonry(committedDocument(options.execution.workflowDocuments.readHostWorkflow(sessionId))),
@@ -114,8 +114,9 @@ export class ComfyWorkflowWorkspace {
 function committedDocument(workflow) {
     if (!isRecord(workflow))
         return null;
-    if (isRecord(workflow.changeTracker) && isRecord(workflow.changeTracker.activeState))
-        return workflow.changeTracker.activeState;
+    if (hasComfyWorkflowTracker(workflow) &&
+        isRecord(comfyTrackedGraph(comfyWorkflowTracker(workflow))))
+        return comfyTrackedGraph(comfyWorkflowTracker(workflow));
     if (typeof workflow.content !== 'string' || !workflow.content)
         return null;
     try {

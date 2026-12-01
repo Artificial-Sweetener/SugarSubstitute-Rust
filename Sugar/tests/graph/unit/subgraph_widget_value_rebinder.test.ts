@@ -18,6 +18,32 @@ import { describe, expect, test } from '@jest/globals';
 import { rebindSubgraphWidgetValues } from '../../../frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.js';
 
 describe('subgraph widget value rebinding', () => {
+  test('rebinding reads the current positional values after node creation and replaces them once', () => {
+    const events: string[] = [];
+    let value = 'before';
+    let installed: unknown[] | undefined;
+    const node = {
+      id: 2,
+      type: 'Prompt',
+      inputs: [{ name: 'text', widget: { name: 'text' } }],
+      get widgets_values(): unknown[] {
+        events.push('read ' + value);
+        return [value];
+      },
+      set widgets_values(next: unknown[]) {
+        events.push('install');
+        installed = next;
+      },
+    };
+    rebindSubgraphWidgetValues({ nodes: [node] }, () => {
+      events.push('create');
+      value = 'after';
+      return { widgets: [{ name: 'text', value: 'default' }] };
+    });
+    expect(events).toEqual(['read before', 'create', 'read after', 'read after', 'install']);
+    expect(installed).toEqual(['after']);
+  });
+
   test.each(['fixed', 'increment', 'decrement', 'randomize'])(
     'preserves the saved native seed companion mode %s without shifting settings',
     (mode) => {
@@ -505,4 +531,18 @@ describe('subgraph widget value rebinding', () => {
 
     expect(subgraph.nodes[0].widgets_values).toEqual(['saved-value']);
   });
+});
+
+test('widget rebinding uses the registered class for an empty workflow type and names it on failure', () => {
+  const node = { id: 7, type: '', class_type: 'HistoricalLoader', widgets_values: ['original'] };
+  const requested: (string | undefined)[] = [];
+  const missing = (type: string | undefined) => {
+    requested.push(type);
+    return null;
+  };
+  expect(() => rebindSubgraphWidgetValues({ nodes: [node] }, missing)).toThrow(
+    "Node type 'HistoricalLoader' is unavailable.",
+  );
+  expect(requested).toEqual(['HistoricalLoader']);
+  expect(node.widgets_values).toEqual(['original']);
 });

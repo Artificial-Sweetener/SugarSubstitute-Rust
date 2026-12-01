@@ -88,3 +88,9 @@ test('does not invent an icon for an unknown custom card or treat titles as URLs
   expect(resolveNodeCardIcon({ type: 'Custom', title: '<img src=x onerror=alert(1)>' })).toBeNull();
   expect(resolveNodeCardIcon({ type: 'Custom', title: 'Model Loader' })).toBeNull();
 });
+
+test('native card icons prefer the registered class, retain blank overrides and trim recognized names', () => {
+  expect(resolveNodeCardIcon({ type: 'VAELoader', class_type: '  LoadImage  ' })).toBe('folder');
+  expect(resolveNodeCardIcon({ type: 'VAELoader', class_type: '' })).toBeNull();
+  expect(resolveNodeCardIcon({ type: 'VAELoader' })).toBe('model');
+});

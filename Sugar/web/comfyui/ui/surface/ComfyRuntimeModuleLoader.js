@@ -14,15 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
+import { comfyVueComponent, matchesComfyPrimeComponent } from '../core/ComfyVueComponents.js';
 import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
 import { isRecord } from '../types/common.js';
+import { comfyRuntimeFunctionName, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { discoverComfyFrontendModules, } from './ComfyFrontendModuleGraph.js';
-const VUE_RUNTIME_URL_PATTERN = /\/vendor-vue-core-[^/?]+\.js(?:\?.*)?$/;
-const PRIME_VUE_RUNTIME_URL_PATTERN = /\/vendor-primevue-[^/?]+\.js(?:\?.*)?$/;
-const NATIVE_NODE_COMPONENT_PATTERN = /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]LGraphNode[`'"]/;
-const NODE_DATA_CAPABILITY = 'extractVueNodeData';
-const SLOT_LAYOUT_CAPABILITY = 'requestSlotLayoutSyncForAllNodes';
+import { discoverComfyFrontendModules, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
+const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
+    comfyVueComponent.graphNode +
+    /[`'"]/.source);
 const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'])\.\/([^"'`]+)\2/g;
 const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
 const NATIVE_NODE_COMPONENT_EXPORT = 'sugarcubesNativeNodeComponent';
@@ -33,7 +33,7 @@ export async function loadComfyNativeSlotLayoutSync(documentRef, fetchText = fet
         { key: 'slotLayout', matches: exposesSlotLayoutCapability },
     ]);
     const module = await importModule(requireModule(discovery.modules, 'slotLayout').url);
-    const synchronize = findNamedFunction(module, SLOT_LAYOUT_CAPABILITY);
+    const synchronize = resolveComfySlotLayoutFunction(module);
     if (!synchronize)
         throw new NativeRendererCompatibilityError('Comfy native socket synchronization is unavailable.');
     return () => {
@@ -51,7 +51,7 @@ export class NativeRendererCompatibilityError extends Error {
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
 export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
         { key: 'nodeData', matches: exposesNodeDataCapability },
         { key: 'slotLayout', required: false, matches: exposesSlotLayoutCapability },
         { key: 'graphView', matches: exposesNativeNodeComponent },
@@ -67,8 +67,8 @@ export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = 
 /** Discover Settings renderer assets independently of Nodes 2 internals. */
 export async function discoverComfySettingsRuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
-        { key: 'primeVue', matches: (module) => PRIME_VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
+        { key: 'primeVue', matches: (module) => isComfyVendorModule(module.url, 'primeVue') },
     ]);
     return {
         entry: discovery.entry,
@@ -98,11 +98,11 @@ export async function loadComfyNativeNodeComponent(documentRef, fetchText = fetc
 }
 /** Load the PrimeVue Select used by Comfy's Settings panel. */
 export async function loadComfySettingsSelectComponent(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
-    return await loadComfyPrimeVueComponent(documentRef, 'Select', fetchText, importModule);
+    return await loadComfyPrimeVueComponent(documentRef, comfyVueComponent.primeSelect, fetchText, importModule);
 }
 /** Load the PrimeVue AutoComplete used by Comfy's Settings component family. */
 export async function loadComfySettingsAutoCompleteComponent(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
-    return await loadComfyPrimeVueComponent(documentRef, 'AutoComplete', fetchText, importModule);
+    return await loadComfyPrimeVueComponent(documentRef, comfyVueComponent.primeAutoComplete, fetchText, importModule);
 }
 /**
  * Expose the installed component while keeping every renderer dependency native.
@@ -139,12 +139,12 @@ function retainCanonicalLayoutReference(source) {
 }
 /** Expose Comfy's retained private node-data function from its installed chunk. */
 export function buildPrivateNodeDataModule(source, moduleUrl) {
-    const declarationPattern = new RegExp(`function\\s+${NODE_DATA_CAPABILITY}\\s*\\(`);
+    const declarationPattern = new RegExp(`function\\s+${comfyRuntimeFunctionName.nodeData}\\s*\\(`);
     if (!declarationPattern.test(source)) {
         throw new NativeRendererCompatibilityError('Comfy no longer retains the native node-data function boundary.');
     }
     const resolvedSource = resolveInstalledModuleReferences(source, moduleUrl);
-    return `${resolvedSource}\nexport{${NODE_DATA_CAPABILITY} as ${NODE_DATA_FUNCTION_EXPORT}};\n`;
+    return `${resolvedSource}\nexport{${comfyRuntimeFunctionName.nodeData} as ${NODE_DATA_FUNCTION_EXPORT}};\n`;
 }
 /** Resolve imports and module-relative assets before executing an installed chunk as a blob. */
 function resolveInstalledModuleReferences(source, moduleUrl) {
@@ -157,7 +157,7 @@ async function loadComfyPrimeVueComponent(documentRef, componentName, fetchText,
     const assets = await discoverComfySettingsRuntimeAssets(documentRef, fetchText);
     const loaded = await importModule(assets.primeVueRuntime);
     for (const value of Object.values(loaded)) {
-        if (isRecord(value) && (value.name === componentName || value.__name === componentName)) {
+        if (isRecord(value) && matchesComfyPrimeComponent(value, componentName)) {
             return value;
         }
     }
@@ -167,17 +167,11 @@ async function loadComfyPrimeVueComponent(documentRef, componentName, fetchText,
 export async function loadComfyVueRenderRuntime(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
     const assets = await discoverComfyVueRuntimeAsset(documentRef, fetchText);
     const vueModule = await importModule(assets.vueRuntime);
-    const render = findNamedFunction(vueModule, 'render');
-    const h = findNamedFunction(vueModule, 'h');
-    if (!render || !h) {
+    const rendering = resolveComfyVueRenderRuntime(vueModule);
+    if (!rendering) {
         throw new NativeRendererCompatibilityError('Comfy Vue render capabilities changed; refusing a non-native fallback.');
     }
-    return {
-        render: (vnode, target) => {
-            render(vnode, target);
-        },
-        h: (component, props) => h(component, props),
-    };
+    return rendering;
 }
 /** Load and capability-check the actual renderer functions from installed Comfy. */
 export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
@@ -192,19 +186,15 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
                 ? nodeDataModulePromise
                 : importModule(assets.slotLayoutRuntime),
     ]);
-    const render = findNamedFunction(vueModule, 'render');
-    const h = findNamedFunction(vueModule, 'h');
-    const extractVueNodeData = findNamedFunction(nodeDataModule, NODE_DATA_CAPABILITY) ??
+    const rendering = resolveComfyVueRenderRuntime(vueModule);
+    const extractVueNodeData = resolveComfyNodeDataFunction(nodeDataModule) ??
         (await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule));
-    const requestSlotLayoutSyncForAllNodes = findNamedFunction(slotLayoutModule ?? {}, SLOT_LAYOUT_CAPABILITY);
-    if (!render || !h || !extractVueNodeData) {
+    const requestSlotLayoutSyncForAllNodes = resolveComfySlotLayoutFunction(slotLayoutModule ?? {});
+    if (!rendering || !extractVueNodeData) {
         throw new NativeRendererCompatibilityError('Comfy native renderer capabilities changed; refusing a non-native fallback.');
     }
     return {
-        render: (vnode, target) => {
-            render(vnode, target);
-        },
-        h: (component, props) => h(component, props),
+        ...rendering,
         extractVueNodeData: (node) => {
             const value = extractNativeVueNodeData(node, extractVueNodeData);
             if (!isRecord(value)) {
@@ -236,7 +226,7 @@ async function loadPrivateNodeDataFunction(moduleUrl, fetchText, importModule) {
 /** Discover Vue alone so unrelated private capabilities cannot block component rendering. */
 async function discoverComfyVueRuntimeAsset(documentRef, fetchText) {
     const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'vue', matches: (module) => VUE_RUNTIME_URL_PATTERN.test(module.url) },
+        { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
     ]);
     return {
         entry: discovery.entry,
@@ -273,11 +263,11 @@ function requireModule(modules, key) {
 }
 /** Recognize the installed owner of Comfy's native node-data conversion. */
 function exposesNodeDataCapability(module) {
-    return module.source.includes(NODE_DATA_CAPABILITY);
+    return module.source.includes(comfyRuntimeFunctionName.nodeData);
 }
 /** Recognize Comfy's optional global slot-layout coordinator. */
 function exposesSlotLayoutCapability(module) {
-    return module.source.includes(SLOT_LAYOUT_CAPABILITY);
+    return module.source.includes(comfyRuntimeFunctionName.slotLayout);
 }
 /** Recognize GraphView by the native component definition SugarCubes reuses. */
 function exposesNativeNodeComponent(module) {
@@ -298,13 +288,4 @@ async function importRuntimeModule(url) {
         throw new NativeRendererCompatibilityError('Comfy runtime module was not an object.');
     }
     return loaded;
-}
-/** Resolve a minified ESM export by its retained function name. */
-function findNamedFunction(module, expectedName) {
-    for (const value of Object.values(module)) {
-        if (typeof value === 'function' && value.name === expectedName) {
-            return value;
-        }
-    }
-    return null;
 }

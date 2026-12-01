@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove seed detection and mode edits retain canonical Comfy widget ownership. */
 import { expect, jest, test } from '@jest/globals';
-import { ComfyNativeSeedControlAdapter } from '../../../frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js';
+import {
+  ComfyNativeSeedControlAdapter,
+  resolveNativeSeedOwner,
+} from '../../../frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 /** Create a renamed integer editor linked to Comfy's native mode control. */
@@ -121,6 +124,39 @@ test('resolves a promoted seed to its internal mode without changing the exposed
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:1' }, 0)).not.toBeNull();
 });
 
+test('promoted seed lookup retains the live receiver and stops at the first usable link', () => {
+  const f = fixture('seed');
+  f.node.inputs = [{ widget: { name: 'seed' } }];
+  const ids: unknown[] = [];
+  let reads = 0;
+  const subgraph = {
+    _nodes: [f.node],
+    inputNode: { slots: [{ name: 'outer', linkIds: [0, 1, 2] }] },
+    get getLink() {
+      reads++;
+      return function (this: unknown, id: unknown) {
+        expect(this).toBe(subgraph);
+        ids.push(id);
+        if (id === 0) {
+          return {
+            get target() {
+              throw new Error('promoted seeds require the native target_id');
+            },
+            target_slot: 0,
+          };
+        }
+        return id === 1 ? { target_id: 1, target_slot: 0 } : null;
+      };
+    },
+  };
+  const cube = { widgets: [{ name: 'outer' }], subgraph };
+  const resolved = resolveNativeSeedOwner(cube, 'outer');
+  expect(resolved?.node).toBe(f.node);
+  expect(resolved?.widget).toBe(f.widget);
+  expect(ids).toEqual([0, 1]);
+  expect(reads).toBe(3);
+});
+
 test('indexes root subgraphs and rejects cycles and missing promoted widget links', () => {
   const f = fixture('seed');
   const cube: UnknownRecord = { id: 'cube', widgets: [{ name: 'seed' }] };
@@ -138,4 +174,21 @@ test('indexes root subgraphs and rejects cycles and missing promoted widget link
   adapter.beginBatch();
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:1' }, 0)).not.toBeNull();
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:cube' }, 0)).toBeNull();
+});
+
+test('seed mode edits validate the finish hook and invoke its fresh callable with the graph receiver', () => {
+  const f = fixture();
+  const control = f.adapter.read(f.safeWidget, 0)!;
+  const validated = jest.fn();
+  const current = Object.assign(jest.fn(), { call: jest.fn() });
+  const get = jest.fn().mockReturnValueOnce(validated).mockReturnValueOnce(current);
+  const graph = Object.defineProperty({}, 'afterChange', { get });
+  f.node.graph = graph;
+  control.writeMode('fixed');
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(current.call).toHaveBeenCalledWith(graph);
+  expect(validated).not.toHaveBeenCalled();
+  control.writeMode('increment', false);
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(f.control.value).toBe('increment');
 });

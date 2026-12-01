@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
 
-import { isRecord } from '../types/common.js';
+import { requireGraphLinkReader, requireGraphNodeReader } from '../graph/GraphQuery.js';
+import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyLink, GraphId } from '../types/graph.js';
 import type { CubeNode } from './node/ComfyCubeNodeFactory.js';
@@ -24,15 +25,16 @@ import type { CubeNode } from './node/ComfyCubeNodeFactory.js';
 export class ComfyCubeRootMutationAdapter {
   readonly #add: (...args: unknown[]) => unknown;
   readonly #remove: (...args: unknown[]) => unknown;
-  readonly #getNodeById: (...args: unknown[]) => unknown;
-  readonly #getLink: (...args: unknown[]) => unknown;
+  readonly #getNodeById: (id: GraphId) => unknown;
+  readonly #getLink: (id: GraphId) => ComfyLink | null;
 
   /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
   constructor(graph: UnknownRecord) {
-    this.#add = requireBoundMethod(graph, 'add');
-    this.#remove = requireBoundMethod(graph, 'remove');
-    this.#getNodeById = requireBoundMethod(graph, 'getNodeById');
-    this.#getLink = requireBoundMethod(graph, 'getLink');
+    const topology = bindNativeGraphTopology(graph);
+    this.#add = topology.add;
+    this.#remove = topology.remove;
+    this.#getNodeById = requireGraphNodeReader(graph);
+    this.#getLink = requireGraphLinkReader(graph);
   }
 
   /** Insert one native Cube node into the authoritative root graph. */
@@ -52,17 +54,6 @@ export class ComfyCubeRootMutationAdapter {
 
   /** Return one normalized Comfy link record. */
   getLink(id: GraphId): ComfyLink | null {
-    const value = this.#getLink(id);
-    return isRecord(value) ? value : null;
+    return this.#getLink(id);
   }
-}
-
-/** Validate the initial capability and resolve its current hook chain at invocation. */
-function requireBoundMethod(owner: UnknownRecord, name: string): (...args: unknown[]) => unknown {
-  if (typeof owner[name] !== 'function') throw new TypeError(`LGraph.${name} is unavailable.`);
-  return (...args: unknown[]) => {
-    const method = owner[name];
-    if (typeof method !== 'function') throw new TypeError(`LGraph.${name} is unavailable.`);
-    return Reflect.apply(method, owner, args);
-  };
 }

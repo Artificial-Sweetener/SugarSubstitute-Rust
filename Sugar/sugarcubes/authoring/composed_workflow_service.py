@@ -30,6 +30,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from ..serialized_workflow_definitions import workflow_subgraphs
+from ..comfy.node_execution_mode import BYPASS_MODE
 from ..cube_model import CubeDocument
 from ..execution.cube_document_lowering import unreplaceable_bypassed_nodes
 from ..workflow import (
@@ -43,8 +45,6 @@ from .native_workflow_service import NativeCubeImportPreparer
 
 MAX_BROWSER_INTEGER = 2**53 - 1
 """The largest whole number a browser holds exactly."""
-
-_BYPASSED = 4
 
 
 class ComposedWorkflowImportError(ValueError):
@@ -98,10 +98,7 @@ class ComposedWorkflowAuthoringService:
         loads as it is; only the document-only form needs rebuilding.
         """
 
-        definitions = workflow.get("definitions")
-        subgraphs = (
-            definitions.get("subgraphs") if isinstance(definitions, Mapping) else None
-        )
+        subgraphs = workflow_subgraphs(workflow)
         if not isinstance(subgraphs, Sequence) or isinstance(subgraphs, (str, bytes)):
             return False
         documents = 0
@@ -163,7 +160,7 @@ class ComposedWorkflowAuthoringService:
                 NativeCubeImport(
                     instance.instance_id,
                     instance.instance_alias,
-                    instance.execution_mode == _BYPASSED,
+                    instance.execution_mode == BYPASS_MODE,
                     self._preparer.prepare(cube),
                 )
             )

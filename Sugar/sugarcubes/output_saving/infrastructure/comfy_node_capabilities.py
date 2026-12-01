@@ -19,8 +19,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
-import sys
 
+from ...comfy.node_registry import installed_nodes_module, registered_classes
+from ...comfy.node_schema import (
+    legacy_input_factory,
+    legacy_node_outputs,
+    legacy_output_node_marker,
+)
 from ..domain.run_plan import SourceKind
 from ..domain.saver_contract import ImageSaverContract
 
@@ -32,9 +37,9 @@ class ComfySavingNodeCapabilities:
 
     def catalog(self) -> list[dict[str, object]]:
         """Identify supported and native-only image outputs explicitly for management controls."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        if not isinstance(mappings, Mapping):
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        if mappings is None:
             return []
         statuses: list[dict[str, object]] = []
         for name in mappings:
@@ -55,13 +60,13 @@ class ComfySavingNodeCapabilities:
 
     def qualified_class(self, name: str) -> ImageSaverContract | None:
         """Require exact built-ins or explicit custom-author delegation before sink replacement."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        node: object = mappings.get(name) if isinstance(mappings, Mapping) else None
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        node: object = mappings.get(name) if mappings is not None else None
         if (
             node is None
-            or getattr(node, "RETURN_TYPES", None) != ("IMAGE",)
-            or getattr(node, "OUTPUT_NODE", False) is not True
+            or legacy_node_outputs(node, None) != ("IMAGE",)
+            or legacy_output_node_marker(node) is not True
         ):
             return None
         if name in {"SaveImage", "PreviewImage"}:
@@ -96,17 +101,17 @@ class ComfySavingNodeCapabilities:
 
     def image_output_class(self, name: str) -> bool:
         """Identify unmanaged image-output surfaces while leaving all their native side effects intact."""
-        module = sys.modules.get("nodes")
-        mappings: object = getattr(module, "NODE_CLASS_MAPPINGS", None)
-        node: object = mappings.get(name) if isinstance(mappings, Mapping) else None
-        if node is None or getattr(node, "OUTPUT_NODE", False) is not True:
+        module = installed_nodes_module()
+        mappings = registered_classes(module)
+        node: object = mappings.get(name) if mappings is not None else None
+        if node is None or legacy_output_node_marker(node) is not True:
             return False
         return bool(self._image_inputs(name, node))
 
     def _image_inputs(self, name: str, node: object) -> frozenset[str]:
         """Narrow optional custom-node schemas without allowing inspection failures to change execution."""
-        inputs_method: object = getattr(node, "INPUT_TYPES", None)
-        if not callable(inputs_method):
+        inputs_method = legacy_input_factory(node)
+        if inputs_method is None:
             return frozenset()
         try:
             schema: object = inputs_method()

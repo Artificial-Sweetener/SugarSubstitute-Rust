@@ -22,8 +22,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 
+from ..serialized_workflow_definitions import workflow_definition_fields
+from ..comfy.node_execution_mode import activation_fields
 from ..cube_model import CubeDocument
 from ..execution.portable_boundary_lowering import document_boundary_ports
+from ..workflow.composition_metadata import composition_entry
 from ..workflow_node_pack import current_workflow_node_pack
 from .native_workflow_models import NativeWorkflowImportPlan
 from .workflow_script_state import script_state_metadata
@@ -66,7 +69,7 @@ def project_native_workflow_plan(
             {
                 "id": index,
                 "type": definition_id,
-                "mode": 4 if instance.bypassed else 0,
+                **activation_fields(instance.bypassed),
                 "pos": [left, 0.0],
                 "size": [_CUBE_WIDTH, _CUBE_HEIGHT],
                 "inputs": deepcopy(list(input_ports)),
@@ -124,29 +127,30 @@ def project_native_workflow_plan(
         "version": 0.4,
         "nodes": nodes,
         "links": links,
-        "definitions": {"subgraphs": definitions},
+        **workflow_definition_fields(definitions),
         "extra": {
             "sugarcubes_authoring_semantic_hash": plan.semantic_hash,
-            "sugarcubes_composition": {
-                "schema_version": 1,
-                "field_annotations": [
-                    {
-                        "annotation_id": (
-                            f"{annotation.namespace}:{annotation.instance_id}:"
-                            f"{annotation.node_symbol}:{annotation.input_name}"
-                        ),
-                        "namespace": annotation.namespace,
-                        "endpoint": {
-                            "instance_id": annotation.instance_id,
-                            "node_symbol": annotation.node_symbol,
-                            "input_name": annotation.input_name,
-                        },
-                        "payload": deepcopy(dict(annotation.payload)),
-                    }
-                    for annotation in plan.field_annotations
-                ],
-                **script_state_metadata(plan.script_state),
-            },
+            **composition_entry(
+                {
+                    "field_annotations": [
+                        {
+                            "annotation_id": (
+                                f"{annotation.namespace}:{annotation.instance_id}:"
+                                f"{annotation.node_symbol}:{annotation.input_name}"
+                            ),
+                            "namespace": annotation.namespace,
+                            "endpoint": {
+                                "instance_id": annotation.instance_id,
+                                "node_symbol": annotation.node_symbol,
+                                "input_name": annotation.input_name,
+                            },
+                            "payload": deepcopy(dict(annotation.payload)),
+                        }
+                        for annotation in plan.field_annotations
+                    ],
+                    **script_state_metadata(plan.script_state),
+                }
+            ),
         },
     }
 

@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope the reference shell geometry to the explicitly selected Substitute visual mode. */
+import { COMFY_QUEUE_FLYOUT } from '../../core/ComfyToolbarLandmarks.js';
+import { comfyBreadcrumb } from '../../core/ComfyBreadcrumbLandmarks.js';
+import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
+import { COMFY_GRAPH_CONTAINER, comfySplitter } from '../../core/ComfyGraphContainer.js';
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import {
   FRAME_TAB_START,
   WORKFLOW_TAB_TOOL_WIDTH,
@@ -38,14 +43,14 @@ export const substituteFrameCss = `
   :root[data-sc-substitute-frame] [data-testid="queue-notification-banner"],
   :root[data-sc-substitute-frame] :has(> [data-testid="linear-progress-overall"]) { display:none !important; }
   :root[data-sc-substitute-frame][data-sc-queue-collapsed]
-    [data-testid="queue-progress-overlay"] { display:none !important; }
+    ${COMFY_QUEUE_FLYOUT} { display:none !important; }
   @media (prefers-reduced-motion:reduce) { .sc-generation-progress > [role="progressbar"] { transition:none; } }
   /* Node packs add their own strips (a progress bar, a notice) to Comfy's top area, which is the
      first row of the page. The frame's title bar must be that first row, where the desktop host
      places the window buttons, so Comfy's top area docks under the workspace, above Comfy's
      bottom area: whatever a pack shows there stays visible and never displaces the title bar. */
   :root[data-sc-substitute-frame] .comfyui-body { grid-template-rows:1fr auto auto; }
-  :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,.graph-canvas-container) { grid-row:1; }
+  :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,${COMFY_GRAPH_CONTAINER.byClass}) { grid-row:1; }
   :root[data-sc-substitute-frame] .comfyui-body > .comfyui-body-top { grid-row:2; }
   @property --sc-tab-cutout-radius { syntax:'<length>'; inherits:false; initial-value:0px; }
   @property --sc-tab-cutout-x { syntax:'<length>'; inherits:false; initial-value:-17px; }
@@ -55,15 +60,15 @@ export const substituteFrameCss = `
   .sc-substitute-frame [data-sc-tab-dragging] { cursor:grabbing; }
   @media(prefers-reduced-motion:reduce) { .sc-substitute-frame [data-sc-workflow-tab] { transition:none !important; } }
   @media(prefers-reduced-motion:reduce) { .sc-substitute-frame [data-sc-workflow-tab] { transition:none; } }
-  :root[data-sc-substitute-frame] { --workflow-tabs-height:34px; }
+  :root[data-sc-substitute-frame] { ${comfyStyleProperty.workflowTabsHeight}:34px; }
   :root[data-sc-substitute-frame] [data-sc-frame-native] { display:none !important; }
   :root[data-sc-tab-menu-capture] [role='menu'] { visibility:hidden!important; }
   /* The orb menu offers ComfyUI's sidebar tabs, so its strip is hidden; the panel a tab opens shows on the
      left and takes its width from the graph, as in ComfyUI. */
   :root[data-sc-substitute-frame] :is(.side-toolbar-container,.side-tool-bar-container) { display:none !important; }
-  :root[data-sc-substitute-frame] .splitter-overlay:not(.splitter-overlay-bottom) > .p-splitter-gutter { display:none !important; }
-  :root[data-sc-substitute-frame] .subgraph-breadcrumb { padding-left:62px; }
-  :root[data-sc-substitute-frame] div:has(> .subgraph-breadcrumb) { min-width:190px; }
+  :root[data-sc-substitute-frame] ${comfySplitter.overlay}:not(${comfySplitter.bottomOverlay}) > ${comfySplitter.gutter} { display:none !important; }
+  :root[data-sc-substitute-frame] ${comfyBreadcrumb.root} { padding-left:62px; }
+  :root[data-sc-substitute-frame] div:has(> ${comfyBreadcrumb.root}) { min-width:190px; }
   .sc-substitute-frame { position:absolute; inset:0; height:34px; display:flex; padding:4px 0 0 ${String(FRAME_TAB_START)}px;
     box-sizing:border-box; align-items:flex-end; z-index:1000; pointer-events:auto;
     background:var(--sc-native-frame-background,#000); color:var(--sc-text); font-family:var(--sc-font-family);
@@ -125,7 +130,7 @@ export const substituteFrameCss = `
   ${SPACED_MASONRY_ROOT}[data-sc-substitute-frame] .sc-cube-stack-host { top:6px; bottom:6px; }
   :root[data-sc-substitute-frame] .sc-cube-stack-host { left:0; padding:0; outline:0; border-radius:0;
     background:transparent; box-shadow:none; scrollbar-width:none; }
-  :root[data-sc-substitute-frame] .splitter-overlay-bottom:has(> .graph-canvas-panel) { margin-left:0; margin-right:0; margin-bottom:0; }
+  :root[data-sc-substitute-frame] ${comfySplitter.bottomOverlay}:has(> ${COMFY_GRAPH_CANVAS_PANEL}) { margin-left:0; margin-right:0; margin-bottom:0; }
   :root[data-sc-substitute-frame] .sc-cube-stack-host::-webkit-scrollbar { display:none; }
   :root[data-sc-substitute-frame] .sc-cube-stack[data-kind='rail'] .sc-cube-stack__toolbar { display:none; }
   ${SPACED_MASONRY_ROOT}[data-sc-substitute-frame] .sc-cube-stack-row { border-radius:4px; }

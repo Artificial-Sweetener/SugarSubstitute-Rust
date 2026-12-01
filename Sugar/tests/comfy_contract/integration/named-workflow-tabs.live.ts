@@ -1,0 +1,302 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Exercise real named workflow documents through the Substitute tab strip and native tab menu. */
+import type { Page } from '@playwright/test';
+import { test, expect } from '../support/LiveComfy.js';
+import { waitForWorkflowRestore, setting } from '../support/NativeWorkflow.js';
+const names = ['Canary Apricot', 'Canary Indigo'] as const;
+
+function tab(page: Page, name: string) {
+  return page
+    .locator('[data-sc-workflow-tab]')
+    .filter({ has: page.locator('.sc-workflow-title', { hasText: name }) });
+}
+async function nativeState(page: Page) {
+  return page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    interface Doc {
+      filename: string;
+      path: string;
+    }
+    const host = app as unknown as {
+      extensionManager: { workflow: { openWorkflows: Doc[]; activeWorkflow: Doc } };
+      graph: {
+        getNodeById(
+          id: number,
+        ): { title: string; widgets: { name: string; value: unknown }[] } | null;
+      };
+    };
+    const store = host.extensionManager.workflow,
+      node = host.graph.getNodeById(1);
+    return {
+      names: store.openWorkflows.map((w) => w.filename),
+      paths: store.openWorkflows.map((w) => w.path),
+      active: store.activeWorkflow.filename,
+      graphTitle: node?.title,
+      width: node?.widgets.find((w) => w.name === 'width')?.value,
+    };
+  });
+}
+async function openPair(page: Page, activeApricot = false, documents: readonly string[] = names) {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
+  await page.evaluate(
+    async ({ names, activeApricot }) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        loadGraphData(data: unknown, clean: boolean, restore: boolean, name: string): Promise<void>;
+      };
+      const documents = Array.from(names.entries());
+      if (activeApricot) documents.reverse();
+      for (const [i, title] of documents)
+        await host.loadGraphData(
+          {
+            version: 0.4,
+            last_node_id: 1,
+            last_link_id: 0,
+            nodes: [
+              {
+                id: 1,
+                type: 'EmptyImage',
+                title: title + ' swatch',
+                pos: [100, 200],
+                size: [250, 140],
+                flags: {},
+                mode: 0,
+                order: 0,
+                inputs: [],
+                outputs: [{ name: 'IMAGE', type: 'IMAGE', links: [] }],
+                properties: {},
+                widgets_values: [32 + i * 16, 16, 1, 0],
+              },
+            ],
+            links: [],
+            groups: [],
+            extra: {},
+            config: {},
+          },
+          true,
+          true,
+          title,
+        );
+      window.SugarCubes.setSubstituteFrame(true);
+    },
+    { names: documents, activeApricot },
+  );
+  await expect(tab(page, documents[1]!)).toBeVisible();
+}
+async function confirmClose(page: Page) {
+  const confirmation = page.getByRole('dialog').filter({
+    has: page.getByRole('button', {
+      name: /Discard|Don.t Save|Close without saving|Close anyway/i,
+    }),
+  });
+  await page.addLocatorHandler(confirmation, async () =>
+    confirmation
+      .getByRole('button', { name: /Discard|Don.t Save|Close without saving|Close anyway/i })
+      .click(),
+  );
+}
+
+test('each frame workflow caption matches the mounted native tab for its named document', async ({
+  loaded: page,
+}, info) => {
+  const documents = ['Canary Label Apricot', 'Canary Label Indigo'];
+  await openPair(page, false, documents);
+  const host = await nativeState(page);
+  const nativeLabels = await page.locator('.workflow-tab .workflow-label').allTextContents();
+  const visible = page.locator('[data-sc-workflow-tab] .sc-workflow-title');
+  const frame = await visible.allTextContents();
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ nativeLabels, frame, host }),
+  });
+  expect(
+    nativeLabels.map((label) => label.trim()),
+    'S162-labels: the mounted host exposes both loaded document names',
+  ).toEqual(expect.arrayContaining(documents));
+  await expect(
+    visible,
+    'S162-labels: every frame caption matches the corresponding native tab',
+  ).toHaveText(nativeLabels.map((label) => label.trim()));
+  await expect(
+    visible,
+    'S162-labels: frame captions preserve the native workflow order',
+  ).toHaveText(host.names);
+});
+
+test('the frame tab labels and identities follow the actual native documents when switching graphs', async ({
+  loaded: page,
+}, info) => {
+  await openPair(page);
+  const initial = await nativeState(page);
+  const labels = page.locator('[data-sc-workflow-tab] .sc-workflow-title');
+  await expect(labels, 'S162-labels: all native workflow names appear in native order').toHaveText(
+    initial.names,
+  );
+  const ids = await page
+    .locator('[data-sc-workflow-tab]')
+    .evaluateAll((els) => els.map((e) => e.id));
+  expect(
+    new Set(ids).size,
+    'S162-labels: each native document has its own persistent frame tab',
+  ).toBe(initial.paths.length);
+  for (const [i, name] of names.entries()) {
+    await tab(page, name).click();
+    await expect
+      .poll(() => nativeState(page), {
+        message: 'S162: choosing ' + name + ' activates its actual native workflow and graph',
+      })
+      .toMatchObject({ active: name, graphTitle: name + ' swatch', width: 32 + i * 16 });
+    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-sc-workflow-tab][aria-selected=true]')).toHaveCount(1);
+  }
+  expect(
+    await page.locator('[data-sc-workflow-tab]').evaluateAll((els) => els.map((e) => e.id)),
+  ).toEqual(ids);
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ before: initial, after: await nativeState(page), ids }),
+  });
+  await info.attach('measured-host-outcome', {
+    contentType: 'application/json',
+    body: JSON.stringify({
+      namedWorkflows: names,
+      selected: names[1],
+      distinctIds: new Set(ids).size === ids.length,
+    }),
+  });
+});
+
+test('closing one frame tab retires only its named native workflow and preserves the neighboring graph', async ({
+  loaded: page,
+}) => {
+  await openPair(page);
+  await confirmClose(page);
+  const before = await nativeState(page);
+  await tab(page, names[0]).hover();
+  await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
+  await expect(
+    tab(page, names[0]),
+    'S162-close: the closed workflow alone leaves the frame',
+  ).toHaveCount(0);
+  expect(
+    await nativeState(page),
+    'S162-close: native neighbors and the active graph survive unchanged',
+  ).toEqual({
+    ...before,
+    names: before.names.filter((x) => x !== names[0]),
+    paths: before.paths.filter((_, i) => before.names[i] !== names[0]),
+  });
+});
+
+test('the inactive workflow menu closes its own native document without switching the active graph', async ({
+  loaded: page,
+}) => {
+  await openPair(page);
+  await confirmClose(page);
+  await tab(page, names[0]).click({ button: 'right' });
+  const close = page.getByRole('menuitem', { name: 'Close Tab', exact: true });
+  await expect(
+    close,
+    'S164: the inactive tab projects its own native Close Tab action',
+  ).toHaveAttribute('data-sc-native-tab-action', 'close-tab');
+  expect((await nativeState(page)).active).toBe(names[1]);
+  await close.click();
+  await expect(tab(page, names[0])).toHaveCount(0);
+  expect(
+    (await nativeState(page)).active,
+    'S164: closing the inactive tab leaves the other workflow active',
+  ).toBe(names[1]);
+});
+
+test('reopening a closed edited workflow loads its captured graph beside the surviving document', async ({
+  loaded: page,
+}) => {
+  await openPair(page, true);
+  await confirmClose(page);
+  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[0] });
+  await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const graph = app.graph as unknown as {
+      getNodeById(id: number): { title: string; widgets: { name: string; value: unknown }[] };
+      change(): void;
+    };
+    const node = graph.getNodeById(1);
+    node.title = 'Edited apricot swatch';
+    node.widgets.find((w) => w.name === 'width')!.value = 96;
+    graph.change();
+  });
+  await tab(page, names[0]).hover();
+  await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
+  await expect(tab(page, names[0])).toHaveCount(0);
+  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[1], width: 48 });
+  const reopen = page.getByRole('menuitem', { name: 'Reopen Closed Workflow', exact: true });
+  await page.locator('.sc-workflow-strip').evaluate((strip) => {
+    const box = strip.getBoundingClientRect();
+    strip.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: box.right - 2,
+        clientY: box.top + box.height / 2,
+      }),
+    );
+  });
+  await expect(reopen, 'S163: the surviving frame offers its closed workflow').toBeVisible();
+  await expect(reopen, 'S163: the closed graph snapshot is available to restore').toBeEnabled();
+  await reopen.click();
+  await expect
+    .poll(() => nativeState(page), {
+      message: 'S163: reopening the closed workflow restores its modified graph title and width',
+    })
+    .toMatchObject({ active: names[0], graphTitle: 'Edited apricot swatch', width: 96 });
+  await expect(tab(page, names[0])).toHaveCount(1);
+  expect((await nativeState(page)).names).toContain(names[1]);
+});
+
+test('remounting the native topbar preserves workflow order selection and a single frame tab strip', async ({
+  loaded: page,
+}) => {
+  await openPair(page);
+  const initial = await nativeState(page);
+  const native = page.locator('.workflow-tabs-container .workflow-tabs-container').first();
+  const original = await native.elementHandle();
+  if (!original) throw new Error('The native topbar did not mount its inner tab strip.');
+  try {
+    await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Sidebar');
+    await expect
+      .poll(() => original.evaluate((e) => e.isConnected), {
+        message: 'S169: switching native layout retires the original tab strip',
+      })
+      .toBe(false);
+    expect(await nativeState(page)).toEqual(initial);
+    await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
+    await expect(native).toBeAttached();
+    await expect(
+      page.locator('.sc-workflow-strip'),
+      'S169: the remounted host owns exactly one frame strip',
+    ).toHaveCount(1);
+    await expect(page.locator('[data-sc-workflow-tab] .sc-workflow-title')).toHaveText(
+      initial.names,
+    );
+    await expect(tab(page, initial.active)).toHaveAttribute('aria-selected', 'true');
+    expect(await nativeState(page)).toEqual(initial);
+  } finally {
+    await original.dispose();
+  }
+});

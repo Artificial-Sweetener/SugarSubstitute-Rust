@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist optional SugarScript as a non-executable workflow companion. */
-import { isRecord } from '../types/common.js';
+import { checkedComfyGraphExtra, setComfyGraphExtra, captureComfyGraphExtra, restoreComfyGraphExtra, } from '../graph/ComfyGraphExtra.js';
 /** Name the root workflow metadata field that retains non-executable SugarScript. */
 export const SUGARSCRIPT_COMPANION_KEY = 'sugarcubes_sugarscript';
 /** Own source-companion persistence without participating in execution. */
@@ -26,15 +26,12 @@ export class SugarScriptWorkflowCompanion {
     }
     /** Capture exact prior state for atomic authoring rollback. */
     capture() {
-        return {
-            present: Object.prototype.hasOwnProperty.call(this.#graph, 'extra'),
-            value: this.#graph.extra,
-        };
+        return captureComfyGraphExtra(this.#graph);
     }
     /** Attach source materialized atomically with the authoritative native workflow. */
     attach(source, semanticHash) {
-        const extra = isRecord(this.#graph.extra) ? this.#graph.extra : {};
-        this.#graph.extra = {
+        const extra = checkedComfyGraphExtra(this.#graph, {});
+        setComfyGraphExtra(this.#graph, {
             ...extra,
             [SUGARSCRIPT_COMPANION_KEY]: {
                 schema: 1,
@@ -46,18 +43,18 @@ export class SugarScriptWorkflowCompanion {
                 },
                 source,
             },
-        };
+        });
     }
     /** Retain imported source without claiming it controls or matches the workflow. */
     attachImported(source, companion) {
-        const extra = isRecord(this.#graph.extra) ? this.#graph.extra : {};
+        const extra = checkedComfyGraphExtra(this.#graph, {});
         const sourceSemantics = companion.semanticHash
             ? {
                 version: 'sugarscript-native-plan-v1',
                 semantic_hash: companion.semanticHash,
             }
             : null;
-        this.#graph.extra = {
+        setComfyGraphExtra(this.#graph, {
             ...extra,
             [SUGARSCRIPT_COMPANION_KEY]: {
                 schema: 1,
@@ -73,13 +70,10 @@ export class SugarScriptWorkflowCompanion {
                     },
                 })),
             },
-        };
+        });
     }
     /** Restore exact prior root metadata after any batch failure. */
     restore(snapshot) {
-        if (snapshot.present)
-            this.#graph.extra = snapshot.value;
-        else
-            delete this.#graph.extra;
+        restoreComfyGraphExtra(this.#graph, snapshot);
     }
 }

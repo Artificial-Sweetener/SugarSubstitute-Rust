@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position the metadata HUD inside the authoritative native graph viewport. */
+import { COMFY_GRAPH_CANVAS, COMFY_GRAPH_CONTAINER } from '../core/ComfyGraphContainer.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
-const VIEWPORT_SELECTOR = '#graph-canvas-container > #graph-canvas';
+const VIEWPORT_SELECTOR = `${COMFY_GRAPH_CONTAINER.byId} > ${COMFY_GRAPH_CANVAS}`;
 const VIEWPORT_GUTTER_PX = 16;
 /** Follow graph allocation and renderer replacement without rediscovering graph contents or popups. */
 export class CubeEditorHudPositioner {
@@ -32,7 +33,7 @@ export class CubeEditorHudPositioner {
         this.root = root;
         const Observer = document.defaultView?.ResizeObserver;
         this.#resize = Observer ? new Observer(() => this.#schedule()) : null;
-        this.#presence = new HostSurfaceObserver(document.body, '#graph-canvas-container, #graph-canvas', () => this.#schedule(), { attributes: ['class', 'style', 'data-sugarcubes-masonry'] });
+        this.#presence = new HostSurfaceObserver(document.body, `${COMFY_GRAPH_CONTAINER.byId}, ${COMFY_GRAPH_CANVAS}`, () => this.#schedule(), { attributes: ['class', 'style', 'data-sugarcubes-masonry'] });
         document.defaultView?.addEventListener('resize', this.#schedule);
         this.sync();
     }

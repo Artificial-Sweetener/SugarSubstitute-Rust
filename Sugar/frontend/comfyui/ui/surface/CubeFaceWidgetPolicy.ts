@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own effective widget visibility for projected Cube-face node cards. */
 
+import { withComfyAdvancedShown, comfyNodeWidgetVisibility } from './ComfyWidgetDisclosure.js';
+import { withExpandedComfyWidgetFlags } from '../graph/ComfyNodeFlags.js';
+import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import { hasTextInputWidgetName, comfyInputWidget } from '../graph/ComfyInputWidget.js';
+import { comfySocketLinks, hasComfySocketLink } from '../graph/ComfySocketLinks.js';
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyInput, ComfyNode, ComfyWidget } from '../types/graph.js';
 import { nativePresentationWidgets } from './NativePresentationWidgets.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -26,37 +32,17 @@ export function cubeFacePresentedWidgets(node: ComfyNode): ComfyWidget[] {
 
 /** Resolve widget eligibility independently from the card's collapsed presentation. */
 export function cubeFaceVisibleWidgets(node: ComfyNode): ComfyWidget[] {
-  const isWidgetVisible = node.isWidgetVisible;
-  const flags = node.flags;
-  const ownedFlags = Object.prototype.hasOwnProperty.call(node, 'flags');
-  // Comfy folds whole-card collapse into widget visibility. Query the expanded
-  // capability synchronously, retaining native hidden/advanced/custom rules.
-  if (flags?.collapsed === true) node.flags = { ...flags, collapsed: false };
-  try {
+  const visible = comfyNodeWidgetVisibility(node);
+  return withExpandedComfyWidgetFlags(node, () => {
     return nativePresentationWidgets(node).filter(
-      (widget) =>
-        !isCubeFaceWidgetConsumed(node, widget) &&
-        (typeof isWidgetVisible !== 'function' || isWidgetVisible.call(node, widget) !== false),
+      (widget) => !isCubeFaceWidgetConsumed(node, widget) && visible(widget),
     );
-  } finally {
-    if (flags?.collapsed === true) {
-      if (ownedFlags) node.flags = flags;
-      else delete node.flags;
-    }
-  }
+  });
 }
 
 /** Query content available through disclosure while preserving native hidden and connection rules. */
 export function cubeFaceRevealableWidgets(node: ComfyNode): ComfyWidget[] {
-  const owned = Object.prototype.hasOwnProperty.call(node, 'showAdvanced');
-  const previous = node.showAdvanced;
-  node.showAdvanced = true;
-  try {
-    return cubeFaceVisibleWidgets(node);
-  } finally {
-    if (owned) node.showAdvanced = previous;
-    else delete node.showAdvanced;
-  }
+  return withComfyAdvancedShown(node, () => cubeFaceVisibleWidgets(node));
 }
 
 /** Return widgets whose values remain owned by the node regardless of host visibility. */
@@ -68,19 +54,19 @@ export function cubeFaceUnconsumedWidgets(node: ComfyNode): ComfyWidget[] {
 
 /** Return whether an incoming graph connection owns one widget's effective value. */
 export function isCubeFaceWidgetConsumed(node: ComfyNode, widget: ComfyWidget): boolean {
-  const widgetName = widget.name.trim();
+  const widgetName = comfyWidgetName(widget).trim();
   if (!widgetName) return false;
-  return (node.inputs ?? []).some(
+  return (comfyNodeInputs(node) ?? []).some(
     (input) => inputWidgetName(input) === widgetName && inputHasConnection(input),
   );
 }
 
 /** Read the stable widget identity carried beside a converted input. */
 function inputWidgetName(input: ComfyInput): string {
-  return typeof input.widget?.name === 'string' ? input.widget.name.trim() : '';
+  return hasTextInputWidgetName(input) ? comfyInputWidget(input).name.trim() : '';
 }
 
 /** Recognize both singular and multi-link host input representations. */
 function inputHasConnection(input: ComfyInput): boolean {
-  return input.link !== null && input.link !== undefined ? true : (input.links?.length ?? 0) > 0;
+  return hasComfySocketLink(input) ? true : (comfySocketLinks(input)?.length ?? 0) > 0;
 }

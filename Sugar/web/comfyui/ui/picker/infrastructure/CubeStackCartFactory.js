@@ -1,3 +1,21 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Capture exact existing workflow and catalog artifacts through their established authoritative adapters. */
+import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
+import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { CubeStackCartSession } from '../application/CubeStackCartSession.js';
 import { CubeStackCartCatalog } from './CubeStackCartCatalog.js';
@@ -70,5 +88,5 @@ export class CubeStackCartFactory {
 /** Read shared native identity once before the cart opens without retaining live metadata references. */
 function existingRow(node) {
     const metadata = requireCubeIdentity(node);
-    return cubeStackCartRow(String(metadata.instance_id), metadata, node.title || node.subgraph.name, node.mode === 4);
+    return cubeStackCartRow(String(metadata.instance_id), metadata, node.title || nativeNodeSubgraph(node).name, isComfyNodeBypassed(node));
 }

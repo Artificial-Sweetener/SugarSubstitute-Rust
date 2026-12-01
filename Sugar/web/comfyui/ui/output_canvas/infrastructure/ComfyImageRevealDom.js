@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Add out-of-flow native preview actions without replacing Comfy's controls, images, or popup identity. */
+import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 /** Retain action identity for unchanged thumbnails and reflow only this mounted preview. */
 export class ComfyImageRevealDom {
     root;
@@ -114,9 +131,9 @@ export function ensureImageRevealStyles(document) {
         return;
     const style = document.createElement('style');
     style.id = 'sc-image-reveal-styles';
-    style.textContent = `.sc-image-reveal { position:absolute; z-index:4; display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:8px; background:var(--fg-color,#f2f2f2); color:var(--bg-color,#151515); box-shadow:0 2px 8px #0005; cursor:pointer; opacity:0; pointer-events:none; transition:opacity 120ms ease; }
+    style.textContent = `.sc-image-reveal { position:absolute; z-index:4; display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:8px; background:var(${comfyStyleProperty.foregroundColor},#f2f2f2); color:var(${comfyStyleProperty.backgroundColor},#151515); box-shadow:0 2px 8px #0005; cursor:pointer; opacity:0; pointer-events:none; transition:opacity 120ms ease; }
   .image-preview:hover > .sc-image-reveal,.image-preview:focus-within > .sc-image-reveal,.sugarcubes-cube-face__preview-media figure:hover > .sc-image-reveal,.sugarcubes-cube-face__preview-media figure:focus-within > .sc-image-reveal,.sc-image-reveal:focus-visible { opacity:1;pointer-events:auto; }
-  .sc-image-reveal:focus-visible { outline:2px solid var(--p-primary-color,#409eff);outline-offset:2px; }
+  .sc-image-reveal:focus-visible { outline:2px solid var(${comfyStyleProperty.primePrimaryColor},#409eff);outline-offset:2px; }
   .sc-image-reveal-legacy {position:fixed;opacity:1;pointer-events:auto;z-index:1100;}`;
     document.head.append(style);
 }

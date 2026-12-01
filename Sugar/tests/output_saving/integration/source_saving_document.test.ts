@@ -16,7 +16,7 @@
 /** Prove per-source editing is fenced, undoable and independent from node layout and widget values. */
 import { jest } from '@jest/globals';
 import { ComfySourceSavingDocument } from '../../../frontend/comfyui/ui/output_saving/ComfySourceSavingDocument.js';
-import { readWorkflowSourceSavingPreferences } from '../../../frontend/comfyui/ui/output_saving/domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from '../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 test('changes independent nested instances in one native history transaction without modifying their shared node', () => {

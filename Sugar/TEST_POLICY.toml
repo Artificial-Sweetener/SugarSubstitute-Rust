@@ -1,5 +1,6 @@
 schema = 1
 test_root = "tests"
+host_ownership = "tests/comfy_contract/support/host-ownership.toml"
 full_suite_sources = [
   "tests/frontend_core/support/BrowserFixtureLifetime.ts",
   "package.json", "package-lock.json", "TEST_POLICY.toml", "QUALITY_POLICY.toml",
@@ -9,6 +10,9 @@ full_suite_sources = [
   ".gitignore", ".gitattributes", ".prettierrc.json", ".prettierignore",
   "scripts/standards-audit.ts", "tools/add_license_headers.py",
 ]
+
+[fixture_readers]
+"integrations/shared/conformance/profiles/*/*.json" = "tests/editor_integrations/support/RecordedProfiles.ts"
 
 [[area]]
 name = "output_saving"
@@ -58,6 +62,7 @@ sources = [
   "scripts/*.ts",
   "scripts/*.py",
   "scripts/dependencies/**",
+  "scripts/compatibility/**",
   "tools/**",
   "third_party/**",
   "web/third_party/**",
@@ -103,6 +108,7 @@ name = "workflow"
 sources = [
   "sugarcubes/workflow/**",
   "sugarcubes/serialized_cube_proximity.py",
+  "sugarcubes/serialized_workflow_definitions.py",
   "sugarcubes/workflow_analysis.py",
   "sugarcubes/workflow_cube_replacement.py",
   "sugarcubes/workflow_mutation.py",
@@ -127,7 +133,7 @@ proofs = ["contract"]
 [[area]]
 name = "comfy_contract"
 sources = ["sugarcubes/comfy/**"]
-proofs = ["contract"]
+proofs = ["contract", "integration"]
 
 [[area]]
 name = "export"

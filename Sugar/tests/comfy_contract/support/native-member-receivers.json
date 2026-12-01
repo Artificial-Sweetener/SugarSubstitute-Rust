@@ -1,0 +1,125 @@
+{
+  "api": {
+    "aliases": ["api", "comfyhostapi"],
+    "classifications": ["API event dispatcher", "terminal feed method"]
+  },
+  "app": {
+    "aliases": ["app", "apprecord", "appref", "comfyapp", "comfyapplication"],
+    "classifications": [
+      "application canvas attached",
+      "application root graph",
+      "extension registry"
+    ]
+  },
+  "canvas": {
+    "aliases": ["canvas", "comfycanvas", "graphcanvas"],
+    "classifications": [
+      "canvas final menu",
+      "canvas graph transition",
+      "canvas redraw",
+      "canvas selection",
+      "canvas transform",
+      "clipboard deserializer",
+      "editor canvas",
+      "graph drawing element"
+    ]
+  },
+  "command": {
+    "aliases": [],
+    "classifications": ["command executor"]
+  },
+  "queuesettings": {
+    "aliases": [],
+    "classifications": ["store subscription"]
+  },
+  "extensionmanager": {
+    "aliases": ["extensionmanager"],
+    "classifications": ["command service", "store subscription", "workflow registry"]
+  },
+  "graph": {
+    "aliases": ["comfygraph", "graph"],
+    "classifications": [
+      "graph history",
+      "graph hook",
+      "graph node lookup",
+      "graph redraw",
+      "graph topology probe",
+      "workflow persistence hook"
+    ]
+  },
+  "group": {
+    "aliases": ["comfygroup", "group"],
+    "classifications": ["group title field"]
+  },
+  "input": {
+    "aliases": ["comfyinput", "input"],
+    "classifications": [
+      "socket display label",
+      "socket data type",
+      "socket link field",
+      "socket widget binding"
+    ]
+  },
+  "link": {
+    "aliases": ["comfylink", "link"],
+    "classifications": ["link endpoint"]
+  },
+  "litegraph": {
+    "aliases": ["litegraph", "litegraphhost"],
+    "classifications": ["node factory", "type removal"]
+  },
+  "node": {
+    "aliases": ["comfynode", "node"],
+    "classifications": [
+      "collapsed layout width",
+      "node advanced state",
+      "node visibility predicate",
+      "node attachment",
+      "node class",
+      "node identity",
+      "node position",
+      "node property method",
+      "node property write",
+      "node root graph",
+      "node size",
+      "node property record",
+      "node socket collection",
+      "node widget list",
+      "slot position",
+      "subgraph predicate",
+      "widget change hook"
+    ]
+  },
+  "output": {
+    "aliases": ["comfyoutput", "output"],
+    "classifications": ["socket display label", "socket data type", "socket link field"]
+  },
+  "settings": {
+    "aliases": ["settings"],
+    "classifications": ["settings operation"]
+  },
+  "ui": {
+    "aliases": ["ui"],
+    "classifications": ["UI registry"]
+  },
+  "widget": {
+    "aliases": ["comfywidget", "widget"],
+    "classifications": [
+      "widget visibility predicate",
+      "widget current text",
+      "widget option record",
+      "previous widget value",
+      "widget flag",
+      "widget identity"
+    ]
+  },
+  "workflow": {
+    "aliases": ["workflow", "workflowstore"],
+    "classifications": [
+      "open workflows",
+      "selected workflow",
+      "store subscription",
+      "workflow reorder"
+    ]
+  }
+}

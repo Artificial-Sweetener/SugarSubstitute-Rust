@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give ordinary and enhanced comboboxes one click-to-close policy. */
+import { COMFY_WHEEL_SELECTOR } from '../../core/ComfyWheelCapture.js';
 import { readDocumentVisualStyle } from './VisualStyleBoundary.js';
 const leases = new WeakMap();
 /** Install one delegated listener while any combobox presentation needs it. */
@@ -75,7 +76,7 @@ function routeComboClick(documentRef, event) {
         return;
     }
     const inlineSearch = event.target.closest('[data-sc-inline-search]');
-    const frame = event.target.closest('[data-sc-style-combo-frame], [data-capture-wheel]');
+    const frame = event.target.closest(`[data-sc-style-combo-frame], ${COMFY_WHEEL_SELECTOR}`);
     const activation = event.target.closest('[role="combobox"], .sc-model-field-arrow, button[aria-hidden="true"]');
     if (!inlineSearch && (!frame || !activation || !frame.contains(activation)))
         return;

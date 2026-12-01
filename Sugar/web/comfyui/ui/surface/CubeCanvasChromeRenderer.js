@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Nodes 1.0 Cube header chrome with Comfy-owned icon primitives. */
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { resolveCubeIdentityPresentation, } from '../cube/CubeIdentityPresentation.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { drawFallbackInitialsCanvas } from '../core/CubeFallbackIconRenderer.js';
@@ -41,8 +42,8 @@ export class CubeCanvasChromeRenderer {
         const metadata = requireCubeIdentity(node);
         const identity = resolveCubeIdentityPresentation({
             metadata,
-            instanceTitle: node.title?.trim() || node.subgraph.name,
-            fallbackDefinitionTitle: node.subgraph.name,
+            instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+            fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
             fallbackSource: this.#resolveIdentitySource(metadata),
         });
         context.fillStyle = item.headerColor;
@@ -150,4 +151,25 @@ function drawNativeEditorButton(context, target, button, color) {
 function drawPrimeIconAction(context, target, icon, color) {
     context.fillStyle = color;
     drawComfyPrimeIcon(context, icon, target.x + target.width / 2, target.y + target.height / 2);
+}
+/** Select Comfy's own SubgraphNode edit control from the preserved native buttons. */
+export function findNativeEditorButton(buttons) {
+    for (const button of buttons ?? []) {
+        if (!isNativeEditorButton(button) || button.name !== 'enter_subgraph')
+            continue;
+        return button;
+    }
+    return null;
+}
+/** Narrow the dynamic LiteGraph button surface required for exact native drawing. */
+function isNativeEditorButton(value) {
+    if (!value || typeof value !== 'object')
+        return false;
+    const button = value;
+    return (typeof button.getWidth === 'function' &&
+        typeof button.draw === 'function' &&
+        typeof button.height === 'number' &&
+        typeof button.visible === 'boolean' &&
+        typeof button.xOffset === 'number' &&
+        typeof button.yOffset === 'number');
 }

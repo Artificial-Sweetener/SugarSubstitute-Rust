@@ -1,3 +1,22 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** The order a workflow's Cubes run in: the one stack order every surface reads. */
+import { comfyNodeCoordinateOrZero } from '../../graph/ComfyNodePosition.js';
+import { comfyNodeId, optionalComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
+import { preferredGraphNodes } from '../../graph/GraphQuery.js';
 import { linkedOriginNodeIds } from '../../surface/CubeFaceCardPolicy.js';
 /**
  * Order Cubes as they run. A Cube comes after every Cube it receives from, through a real link
@@ -35,17 +54,17 @@ export function cubeChainOrder(cubes, edges) {
 export function readLiveChain(graph, cubeNodes, instanceIdOf, matches) {
     const cubes = cubeNodes.map((node) => ({
         instanceId: instanceIdOf(node),
-        nodeId: String(node.id),
-        position: [finite(node.pos?.[0]), finite(node.pos?.[1])],
+        nodeId: String(comfyNodeId(node)),
+        position: [comfyNodeCoordinateOrZero(node, 0), comfyNodeCoordinateOrZero(node, 1)],
     }));
     const edges = [];
-    for (const node of graph._nodes ?? graph.nodes ?? []) {
+    for (const node of preferredGraphNodes(graph) ?? []) {
         for (const origin of linkedOriginNodeIds(node, graph))
-            edges.push({ source: String(origin), target: String(node.id) });
+            edges.push({ source: String(origin), target: String(comfyNodeId(node)) });
     }
     for (const match of matches) {
-        const source = match.outputNode?.id ?? match.outputId;
-        const target = match.inputNode?.id ?? match.inputId;
+        const source = optionalComfyNodeId(match.outputNode) ?? match.outputId;
+        const target = optionalComfyNodeId(match.inputNode) ?? match.inputId;
         if (source !== undefined && target !== undefined)
             edges.push({ source: String(source), target: String(target) });
     }
@@ -74,9 +93,4 @@ function upstreamCubes(cube, byNode, sources) {
             pending.push(...(sources.get(id) ?? []));
     }
     return found;
-}
-/** Read one finite coordinate. */
-function finite(value) {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : 0;
 }

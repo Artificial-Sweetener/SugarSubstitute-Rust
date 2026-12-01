@@ -17,19 +17,11 @@
  * Own the SugarCubes surface snapshotting layer in
  * `frontend/comfyui/ui/graph/SurfaceSnapshotter.js`.
  */
+import { readComfyNodeProperty } from './ComfyNodeProperty.js';
 import { readWidgetValue } from './Markers.js';
 import { buildSurfaceNodesBySymbol } from './SurfaceNodeResolver.js';
 import { trackedSurfaceControls } from '../core/SurfaceValuePolicy.js';
 import { isRecord } from '../types/common.js';
-function readPropertyValue(node, inputName) {
-    if (!node || typeof inputName !== 'string') {
-        return null;
-    }
-    if (node.properties && Object.prototype.hasOwnProperty.call(node.properties, inputName)) {
-        return node.properties[inputName];
-    }
-    return null;
-}
 /**
  * Build a stable surface-value snapshot from current live nodes.
  */
@@ -53,9 +45,9 @@ export function snapshotSurfaceInstance(graph, nodeIds, surface) {
             continue;
         }
         const widgetValue = readWidgetValue(node, inputName);
-        const value = widgetValue !== '' || readPropertyValue(node, inputName) == null
+        const value = widgetValue !== '' || readComfyNodeProperty(node, inputName) == null
             ? widgetValue
-            : readPropertyValue(node, inputName);
+            : readComfyNodeProperty(node, inputName);
         values.push({ control_id: controlId, value });
     }
     return { controls: values };

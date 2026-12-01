@@ -191,7 +191,7 @@ def scan_dependencies(
         source = (root / path).read_text(encoding="utf-8-sig")
         if PurePosixPath(path).suffix in {".py", ".pyi"}:
             try:
-                imports = _python_imports(path, source)
+                imports = python_imports(path, source)
             except SyntaxError as error:
                 diagnostics.append(
                     Diagnostic(
@@ -219,7 +219,7 @@ def scan_dependencies(
                         )
                     )
             continue
-        imports = _typescript_imports(path, source)
+        imports = typescript_imports(path, source)
         for rule in matching_rules:
             forbidden_paths = tuple(
                 imported
@@ -241,34 +241,32 @@ def scan_dependencies(
     return tuple(diagnostics)
 
 
-def _python_imports(path: str, source: str) -> frozenset[str]:
-    """Return normalized imports from one Python source module."""
-
+def python_imports(
+    path: str, source: str, *, modules: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Resolve imported modules, including named children known to be first-party modules."""
     tree = ast.parse(source, filename=path)
-    module_parts = list(PurePosixPath(path).with_suffix("").parts)
-    if module_parts[-1] == "__init__":
-        module_parts.pop()
-    else:
-        module_parts.pop()
+    package = list(PurePosixPath(path).parts[:-1])
     imports: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             imports.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
-            if node.level == 0:
-                if node.module:
-                    imports.add(node.module)
-                continue
-            keep = max(0, len(module_parts) - node.level + 1)
-            resolved = module_parts[:keep]
+            parts = (
+                package[: max(0, len(package) - node.level + 1)] if node.level else []
+            )
             if node.module:
-                resolved.extend(node.module.split("."))
-            if resolved:
-                imports.add(".".join(resolved))
+                parts.extend(node.module.split("."))
+            if parts:
+                imports.add(".".join(parts))
+            for alias in node.names:
+                candidate = ".".join([*parts, alias.name])
+                if candidate in modules:
+                    imports.add(candidate)
     return frozenset(imports)
 
 
-def _typescript_imports(path: str, source: str) -> frozenset[str]:
+def typescript_imports(path: str, source: str) -> frozenset[str]:
     """Normalize relative, host-absolute and package targets, including dynamic imports."""
 
     parent = PurePosixPath(path).parent.as_posix()
@@ -295,6 +293,8 @@ def _typescript_imports(path: str, source: str) -> frozenset[str]:
 
 __all__ = [
     "production_lines",
+    "python_imports",
+    "typescript_imports",
     "scan_dependencies",
     "scan_structure",
     "source_fingerprint",
