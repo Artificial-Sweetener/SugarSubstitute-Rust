@@ -1643,3 +1643,52 @@ test = "stored native run-progress preference defaults off"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
 assumption = "An unset native progress-bar preference defaults off. Choosing Show run progress bar persists a true preference and rechecks the queue menu after reload."
 repair = "Compare the native settings response before takeover, the frame default, the menu choice, and its reopened state."
+
+[[contract]]
+id = "copied-native-definition-edit"
+test = "native clipboard copy retains an independent"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"]
+assumption = "Changing the copied Cube’s inner image height from 16 to 48 preserves height 16 on the source, including the lowered prompt and reloaded workflow."
+repair = "Compare both root, definition and instance IDs with the two native heights before editing, after editing and after reopening."
+
+[[contract]]
+id = "copied-native-promoted-edit"
+test = "promoted input of a native clipboard copy"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"]
+assumption = "Changing the promoted Width on the pasted Cube to 96 leaves the original promoted and executed Width at 512, including after saving and reopening."
+repair = "Compare the outer Widths and per-instance native image prompt inputs and inspect the promoted binding after definition reassignment."
+
+[[contract]]
+id = "copied-native-definition-discard"
+test = "interrupted real Cube copy discards"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"]
+assumption = "Interrupted slot rebinding restores the original definition and removes the newly allocated definition and native picker type."
+repair = "Compare the native graph registry keys, discarded IDs, retained picker types and the restored node before and after rollback."
+
+[[contract]]
+id = "copied-native-type-rollback"
+test = "interrupted native definition assignment restores"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeType.ts"]
+assumption = "A copied native Cube with no original type loses the temporary own type after rollback, with the original surface and definition restored."
+repair = "Inspect the original value and ownership, the native rebinding calls and the restored type value and descriptor."
+
+[[contract]]
+id = "native-workflow-hook-release"
+test = "native configure and serialize delegate"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphPersistence.ts"]
+assumption = "Both native graph operations deliver their workflow to the wrapper with the actual graph receiver. Release restores the predecessor and preserves a later extension owner."
+repair = "Compare the native receiver, actual serialized node list and callback identities during configure, serialize and release."
+
+[[contract]]
+id = "native-bulk-clear-receipts"
+test = "clearing the real graph retires"
+owners = ["frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"]
+assumption = "Clearing the installed graph retires the Cube and its ordinary neighbor and emits one bulk removal. Later clears after release deliver nothing."
+repair = "Inspect removed native node IDs, the number of batches and the removal receipts before and after disposal."
+
+[[contract]]
+id = "native-inspector-cube-identity"
+test = "Cube display identity remains instance local"
+owners = ["frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts"]
+assumption = "Native Cube instances display SugarCube without changing their structural type or an ordinary node. Release restores the original own getter and flags or inherited descriptor."
+repair = "Compare the native displayType ownership and getter, the ordinary neighbor, and values before, during and after releasing the presenter."

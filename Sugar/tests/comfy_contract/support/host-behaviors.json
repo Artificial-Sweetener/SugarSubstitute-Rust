@@ -2068,7 +2068,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-workflow-hook-release"
+      ],
       "upstream": [
         "LGraph.onConfigure and onSerialize"
       ],
@@ -2081,7 +2083,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "copied-native-definition-edit"
+      ],
       "upstream": [
         "LGraph.createSubgraph and subgraphs registry"
       ],
@@ -2094,7 +2098,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "copied-native-promoted-edit"
+      ],
       "upstream": [
         "SubgraphNode._internalConfigureAfterSlots and rebuildInputWidgetBindings"
       ],
@@ -2107,7 +2113,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "copied-native-definition-discard"
+      ],
       "upstream": [
         "LGraph.subgraphs Map"
       ],
@@ -2159,7 +2167,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodeType.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "copied-native-type-rollback"
+      ],
       "upstream": [
         "LiteGraph LGraphNode.type"
       ],
@@ -2258,7 +2268,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-inspector-cube-identity"
+      ],
       "upstream": [
         "Native node displayType descriptor"
       ],
@@ -2398,7 +2410,9 @@
         "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts",
         "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-bulk-clear-receipts"
+      ],
       "upstream": [
         "graph.onAfterChange",
         "host graph topology method add",
