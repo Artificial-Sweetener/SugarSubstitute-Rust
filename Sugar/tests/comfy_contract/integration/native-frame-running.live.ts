@@ -85,6 +85,14 @@ async function heldBrowserWorkflow(page: Page, request: APIRequestContext, linea
   }
 }
 async function observeTakeover(page: Page, info: TestInfo, id: string, testId: string) {
+  const running = async () => {
+    if (id === 'S8') return [];
+    const response = await page.request.get('/queue');
+    await expect(response).toBeOK();
+    const queue = (await response.json()) as { queue_running: [number, string][] };
+    return queue.queue_running.map((item) => item[1]);
+  };
+
   await expect
     .poll(async () => (await phase(page, testId)).painted, { timeout: 3800 })
     .toBe(true)
@@ -105,6 +113,7 @@ async function observeTakeover(page: Page, info: TestInfo, id: string, testId: s
       'The installed ' + testId + ' must visibly paint before testing frame suppression',
     ).toBe(true);
   }
+  const started = await running();
   await frame(page, true);
   await expect(page.locator('html')).toHaveAttribute('data-sc-substitute-frame', '');
   const during = await phase(page, testId);
@@ -114,12 +123,28 @@ async function observeTakeover(page: Page, info: TestInfo, id: string, testId: s
     .toBe(true)
     .catch(() => {});
   const after = await phase(page, testId);
+  const held = await running();
+  if (id !== 'S8' && (!started.length || !started.some((job) => held.includes(job)))) {
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({
+        unreachedBehaviors: [id],
+        stage: 'The same native job must still be running after releasing the frame',
+        started,
+        held,
+        before,
+        during,
+        after,
+      }),
+      contentType: 'application/json',
+    });
+    throw new Error('The native progress witness ended before frame release');
+  }
   const actual = {
     nativeBefore: before.painted,
     frameHidden: !during.painted,
     nativeAfter: after.painted,
   };
-  await observeInstalledBehavior(info, { testId, before, during, after }, actual);
+  await observeInstalledBehavior(info, { testId, started, held, before, during, after }, actual);
   expect(
     actual,
     id +
