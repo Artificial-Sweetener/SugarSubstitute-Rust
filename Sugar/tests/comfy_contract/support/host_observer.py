@@ -265,6 +265,50 @@ def install() -> None:
         import_module("comfy.cli_args").args.multi_user = profile_mode.pop(token)
         return web.Response(status=204)
 
+    user_root = Path(import_module("folder_paths").get_user_directory())
+    user_baseline: dict[Path, bytes] = {}
+    baseline_captured: list[bool] = []
+
+    def stored_user_files() -> dict[Path, bytes]:
+        return {
+            file.relative_to(user_root): file.read_bytes()
+            for file in user_root.rglob("*")
+            if file.is_file()
+        }
+
+    async def user_state(request: web.Request) -> web.Response:
+        return web.json_response({"baseline": bool(baseline_captured)})
+
+    async def capture_user_baseline(request: web.Request) -> web.Response:
+        """Keep the first settled page's stored files; a restarted browser worker cannot replace them."""
+        if not baseline_captured:
+            user_baseline.update(await asyncio.to_thread(stored_user_files))
+            baseline_captured.append(True)
+        return web.Response(status=204)
+
+    async def reset_user_state(request: web.Request) -> web.Response:
+        """Return the stored user files to the baseline so no scenario inherits another's."""
+        if not baseline_captured:
+            return web.Response(status=409, text="No user baseline has been captured")
+
+        def restore() -> None:
+            for file in sorted(user_root.rglob("*"), reverse=True):
+                if file.is_file() and file.relative_to(user_root) not in user_baseline:
+                    file.unlink()
+                elif file.is_dir() and not any(file.iterdir()):
+                    file.rmdir()
+            for relative, content in user_baseline.items():
+                file = user_root / relative
+                if not file.is_file() or file.read_bytes() != content:
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_bytes(content)
+
+        await asyncio.to_thread(restore)
+        return web.Response(status=204)
+
+    server.routes.get("/sugar-test-host/user-state")(user_state)
+    server.routes.post("/sugar-test-host/user-state/baseline")(capture_user_baseline)
+    server.routes.post("/sugar-test-host/user-state/reset")(reset_user_state)
     server.routes.post("/sugar-test-host/profile-mode")(open_profile_mode)
     server.routes.delete("/sugar-test-host/profile-mode/{token}")(close_profile_mode)
 

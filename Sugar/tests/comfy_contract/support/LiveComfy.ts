@@ -18,6 +18,7 @@ import { expect, test as base, type Locator, type Page, type TestInfo } from '@p
 import { measuredBrowserSources } from './BrowserSourceCoverage.js';
 import { expectSugarLoaded, watchBrowserStartup } from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
+import { waitForWorkflowRestore } from './NativeWorkflow.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { observePresentation, presentationQueries } from './PresentationProbes.js';
 import path from 'node:path';
@@ -100,7 +101,43 @@ async function record(info: TestInfo, runtime: string, observed: unknown): Promi
   );
 }
 
-export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
+export const test = base.extend<
+  { loaded: Page; backendMeasurement: void; hostUserState: void },
+  { hostUserBaseline: void }
+>({
+  // Comfy treats a never-opened installation as a first run: a blank graph and the Templates
+  // dialog. The first page a host serves settles that, and the host keeps the resulting stored
+  // files as the state every scenario starts from.
+  hostUserBaseline: [
+    async ({ browser }, use, worker) => {
+      const context = await browser.newContext({ baseURL: worker.project.use.baseURL });
+      try {
+        const state = await context.request.get('/sugar-test-host/user-state');
+        await expect(state).toBeOK();
+        if (!((await state.json()) as { baseline: boolean }).baseline) {
+          const page = await context.newPage();
+          await page.goto('/', { waitUntil: 'domcontentloaded' });
+          await expectSugarLoaded(page);
+          await waitForWorkflowRestore(page);
+          await page.close();
+          await expect(await context.request.post('/sugar-test-host/user-state/baseline')).toBeOK();
+        }
+      } finally {
+        await context.close();
+      }
+      await use();
+    },
+    { scope: 'worker', auto: true },
+  ],
+  // Settings and user files live on the host for its whole session; each scenario starts from the
+  // baseline instead of whatever the previous scenario stored.
+  hostUserState: [
+    async ({ request }, use) => {
+      await expect(await request.post('/sugar-test-host/user-state/reset')).toBeOK();
+      await use();
+    },
+    { auto: true },
+  ],
   backendMeasurement: [
     async ({ request }, use, info) => {
       if (!process.env.SUGAR_COMPAT_MEASURE) return use();
