@@ -2229,7 +2229,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-user-blueprint-guard"
+      ],
       "upstream": [
         "ComfyApi.storeUserData"
       ],
@@ -2242,7 +2244,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-legacy-blueprint-migration"
+      ],
       "upstream": [
         "Comfy LiteGraph node constructor.comfyClass"
       ],
@@ -2255,7 +2259,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-promoted-instance-edits"
+      ],
       "upstream": [
         "Comfy SubgraphNode.configure"
       ],
@@ -2268,7 +2274,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-root-placement-guard"
+      ],
       "upstream": [
         "LGraphCanvas.graph"
       ],

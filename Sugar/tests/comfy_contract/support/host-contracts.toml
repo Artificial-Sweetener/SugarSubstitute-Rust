@@ -1440,3 +1440,31 @@ test = "retiring the displayed prompt restores"
 owners = ["frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts"]
 assumption = "Workflow replacement restores the original value descriptor and retains the last committed prompt. Read and write through the same retired native widget after release."
 repair = "Compare the getter, setter and descriptor flags with their captured native values. Inspect the committed, retired and subsequently written text."
+
+[[contract]]
+id = "installed-user-blueprint-guard"
+test = "installed Blueprint persistence rejects"
+owners = ["frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts"]
+assumption = "A marked Cube write explains versioned .cube files and leaves no Blueprint. An ordinary Blueprint reaches the installed user-data store unchanged."
+repair = "Inspect both native user-data statuses, returned JSON and guard rejection."
+
+[[contract]]
+id = "installed-legacy-blueprint-migration"
+test = "loading a historical registered Blueprint"
+owners = ["frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts"]
+assumption = "The serialized historical native Blueprint retains its marker, remains ordinary graph data with its neighbor and emits one visible migration warning."
+repair = "Compare the native registered comfyClass, graph members, warning count and migration notice against Cube adoption."
+
+[[contract]]
+id = "installed-promoted-instance-edits"
+test = "two placements of one Cube keep"
+owners = ["frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts"]
+assumption = "Each placed instance owns a distinct promoted widget ID ending with its native node ID and field. Editing one changes only its own executable width and serialized value."
+repair = "Inspect promoted widget IDs, both native prompts after each edit and serialized widget values."
+
+[[contract]]
+id = "installed-root-placement-guard"
+test = "the same native Cube placement"
+owners = ["frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"]
+assumption = "The native root accepts a cloned Cube and the active nested graph rejects the same placement with a top-level workflow message while preserving its members."
+repair = "Compare root and displayed identities, membership before and after the native add and the original rejection feedback."
