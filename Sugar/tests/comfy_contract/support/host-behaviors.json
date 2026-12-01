@@ -1016,7 +1016,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-relation-selected-label"
+      ],
       "upstream": [
         "WidgetSelectDefault.vue renders the selected label in a direct child span of widget-select-default-trigger. NativeLinkChoiceLabels uses this child to display the SugarCubes relation label."
       ],
@@ -1242,7 +1244,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyWidgetSelect.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-replaced-select-search"
+      ],
       "upstream": [
         "host native select trigger widget-select-default-trigger"
       ],
@@ -1272,7 +1276,9 @@
       "owners": [
         "frontend/comfyui/ui.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-mounted-combo-refresh"
+      ],
       "upstream": [
         "register host extension SugarCubes.UI",
         "registered extension field SugarCubes.UI.name",
@@ -4292,7 +4298,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-relation-popup-edit-routing"
+      ],
       "upstream": [
         "Comfy Vue .lg-node and LiteGraph .dom-widget hosts, ARIA listbox, plus SugarCubes relation surfaces"
       ],
@@ -4506,7 +4514,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-scoped-relation-selection"
+      ],
       "upstream": [
         "app.graph",
         "graph.serialize"

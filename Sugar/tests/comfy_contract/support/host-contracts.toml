@@ -2343,3 +2343,38 @@ test = "undoing the shared seed mode focuses"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
 assumption = "Undo restores fixed mode and the replacement native seed spinbutton receives the keyboard focus held by its predecessor."
 repair = "Compare the old and new native spinbuttons, actual focus, history depth and saved generation mode before and after undo."
+
+[[contract]]
+id = "native-relation-selected-label"
+test = "a native related choice displays"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts"]
+assumption = "Selecting First stores its full relation node ID in the workflow and displays 🔗 First both before and after remount, with the full native tooltip."
+repair = "Inspect the native selected span, its full title, the live link and the reopened saved identity."
+
+[[contract]]
+id = "native-replaced-select-search"
+test = "replacing an open native select"
+owners = ["frontend/comfyui/ui/core/ComfyWidgetSelect.ts"]
+assumption = "Replacing a native select while its searchable popup is open releases both original markers. Escape dismisses the popup, the replacement remains and a separate custom selector still selects Green."
+repair = "Compare the native trigger and search input markers, connectivity, replacement count, popup state and adjacent custom value."
+
+[[contract]]
+id = "native-scoped-relation-selection"
+test = "switching between workflows with overlapping"
+owners = ["frontend/comfyui/ui/relations/RelationHostLifecycle.ts"]
+assumption = "Loading two workflows with the same native IDs restores Third’s independently saved relation to First or Second. Clearing the current selection leaves both saved workflows intact."
+repair = "Compare the native displayed labels, saved source IDs and the isolated edit through each workflow switch."
+
+[[contract]]
+id = "native-relation-popup-edit-routing"
+test = "native card edits reach"
+owners = ["frontend/comfyui/ui/relations/RelationHostLifecycle.ts"]
+assumption = "A native card change reaches relation reconciliation. Input inside the native choice popup leaves the current source unchanged until selecting Second updates only Third in the live and saved workflow."
+repair = "Inspect the ordinary card reconciliation, popup-only callback count, saved relation target, native source ID and unaffected neighbors."
+
+[[contract]]
+id = "native-mounted-combo-refresh"
+test = "refreshing installed combo definitions"
+owners = ["frontend/comfyui/ui.ts"]
+assumption = "Refreshing the installed ImageScale definition adds lanczos to the mounted field, retains bilinear, and delivers one prepare and one change notification."
+repair = "Compare the original and restored host options, mounted native menu, selected value and SugarCubes extension refresh notifications."
