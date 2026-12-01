@@ -1,0 +1,13 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-selected-output-thumbnail.js": "native-selected-output-thumbnail.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-selected-output-thumbnail.js\"></script></head>"
+    }
+  ]
+}

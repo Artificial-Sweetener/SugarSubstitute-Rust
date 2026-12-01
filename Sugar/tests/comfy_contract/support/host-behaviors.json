@@ -4717,7 +4717,9 @@
       "owners": [
         "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-selected-nested-output-thumbnail"
+      ],
       "upstream": [
         "LGraphCanvas.selected_nodes and native subgraph nodes fallback"
       ],

@@ -2581,3 +2581,10 @@ test = "the Overrides pin follows"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"]
 assumption = "The Overrides menu pin stays vertically centered on its native title and inset ten local pixels from its right edge. The canvas-only placement follows the same title after pan and zoom."
 repair = "Compare pin and header rectangles, then the independent canvas transform and real node position, at two zoom and pan settings."
+
+[[contract]]
+id = "native-selected-nested-output-thumbnail"
+test = "selecting nested native output thumbnails"
+owners = ["frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts"]
+assumption = "Selecting West and East resolves each nested output’s own finished thumbnail, even where their local IDs coincide. The downloaded West image is red, East is blue, and clearing selection removes Current image."
+repair = "Compare qualified execution paths, selected native node identity and batch index against the color and filename read through the installed image endpoint."
