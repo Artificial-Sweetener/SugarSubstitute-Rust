@@ -2069,7 +2069,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-root-fallback-configure"
+      ],
       "upstream": [
         "LGraphCanvas.graph and ComfyApp.graph fallback"
       ],
@@ -2142,7 +2144,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-nested-registry-hydration"
+      ],
       "upstream": [
         "LGraph.subgraphs and _subgraphs"
       ],
@@ -2155,7 +2159,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-draft-connected-face"
+      ],
       "upstream": [
         "LiteGraph Subgraph.inputNode, outputNode and boundary slots"
       ],
@@ -2448,7 +2454,9 @@
         "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts",
         "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-saved-widget-name-order"
+      ],
       "upstream": [
         "widget.value",
         "host serialized widget values widgets_values"

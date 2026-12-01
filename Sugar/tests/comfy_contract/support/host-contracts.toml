@@ -1937,3 +1937,31 @@ test = "dropping one native result"
 owners = ["frontend/comfyui/ui/execution/infrastructure/RunImages.ts"]
 assumption = "Dropping the second real PNG opens its saved workflow and restores both sources by native ID, one-based image index and exact filename and RGB pixels."
 repair = "Compare managed PNG run metadata, the actual run-images response, restored source count and both files against native history."
+
+[[contract]]
+id = "native-saved-widget-name-order"
+test = "reopening a historical Cube definition"
+owners = ["frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts", "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts"]
+assumption = "A reversed saved height/width order reopens as width 704, height 320 and batch 2. The adjacent node stays width 256, height 640, batch 1 and both emit the current positional layout."
+repair = "Compare the serialized input.widget.name order against the installed factory widgets and the two re-serialized native positional arrays."
+
+[[contract]]
+id = "native-nested-registry-hydration"
+test = "nested promoted values resolve through both"
+owners = ["frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts"]
+assumption = "A real nested promoted width of 384 reopens on its native instance. Public and historical backing registries restore the same owner and preserve its serialized value."
+repair = "Inspect both native definition maps, the outer graph ID and nested instance ID against the promoted width and its saved value."
+
+[[contract]]
+id = "native-root-fallback-configure"
+test = "configured Cube widgets and instance refresh"
+owners = ["frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"]
+assumption = "With the canvas graph temporarily absent, the installed configure hook restores the active root Cube and schedules exactly one configure refresh for it."
+repair = "Compare the app root identity with the graph passed to widget restoration and instance manager refresh while the canvas has no graph."
+
+[[contract]]
+id = "native-draft-connected-face"
+test = "a real Cube draft exposes only"
+owners = ["frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts"]
+assumption = "An empty Cube draft displays no public ports. Connecting its image input reveals only Camera image and connecting its output also reveals Corrected image."
+repair = "Compare live native boundary link IDs and the ordered input and output slots selected for the closed Cube after each connection."
