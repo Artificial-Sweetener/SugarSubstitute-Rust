@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native Cube output boundaries into Comfy's prompt-only history sink. */
 
+import { skipsComfyNodeExecution } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import {
+  comfySubgraphOutputs,
+  optionalComfySubgraphPortName,
+} from '../../graph/ComfySubgraphPorts.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
@@ -52,9 +58,9 @@ export class CubeOutputPromptAdapter {
     if (!isRecord(payloadValue) || !isRecord(payloadValue.output)) return payloadValue;
     const additions = new Map<string, UnknownRecord>();
     for (const cube of this.#getCubes()) {
-      if (comfyNodeId(cube) == null || cube.mode === 2 || cube.mode === 4) continue;
+      if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube)) continue;
       const identity = readExecutionIdentity(cube);
-      for (let slot = 0; slot < nativeNodeSubgraph(cube).outputs.length; slot += 1) {
+      for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {
         const source = this.#boundaryResolver.resolveOutput(cube, slot);
         if (!source) {
           throw new Error(
@@ -65,7 +71,7 @@ export class CubeOutputPromptAdapter {
         if (executionId in payloadValue.output || additions.has(executionId)) {
           throw new Error(`Cube output execution id '${executionId}' collides with a prompt node.`);
         }
-        const output = nativeNodeSubgraph(cube).outputs[slot];
+        const output = comfySubgraphOutputs(nativeNodeSubgraph(cube))[slot];
         additions.set(executionId, {
           inputs: {
             value: [String(source.nodeId), source.slot],
@@ -73,10 +79,10 @@ export class CubeOutputPromptAdapter {
             default_alias: identity.defaultAlias,
             instance_alias: identity.instanceAlias,
             instance_id: identity.instanceId,
-            save_outputs: cube.properties.sugarcubes_save_outputs !== false,
+            save_outputs: establishedComfyNodeProperties(cube).sugarcubes_save_outputs !== false,
           },
           class_type: 'SugarCubes.CubeOutput',
-          _meta: { title: readOutputName(output?.name, slot) },
+          _meta: { title: readOutputName(optionalComfySubgraphPortName(output), slot) },
         });
       }
     }

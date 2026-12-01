@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route embedded Nodes 1.0 pointers through Comfy's native widget handlers. */
 
+import { writeComfyCanvasCoordinates } from '../graph/ComfyCanvasEvent.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -150,21 +151,21 @@ export class ComfyLiteGraphWidgetInteraction {
     if (!widget) return null;
     event.preventDefault();
     event.stopPropagation();
-    writeCanvasCoordinates(event, graphX, graphY);
+    writeComfyCanvasCoordinates(event, graphX, graphY);
     this.#writeGraphMouse(graphX, graphY);
     withFacePresentation(node, geometry, this.#titleHeight, () => {
       this.#host.processWidgetClick(event, node, widget, session.pointer);
     });
     return {
       move: (moveEvent, nextGraphX, nextGraphY) => {
-        writeCanvasCoordinates(moveEvent, nextGraphX, nextGraphY);
+        writeComfyCanvasCoordinates(moveEvent, nextGraphX, nextGraphY);
         this.#writeGraphMouse(nextGraphX, nextGraphY);
         withFacePresentation(node, geometry, this.#titleHeight, () => {
           session.pointer.onDrag?.(moveEvent);
         });
       },
       finish: (upEvent, nextGraphX, nextGraphY, cancelled) => {
-        writeCanvasCoordinates(upEvent, nextGraphX, nextGraphY);
+        writeComfyCanvasCoordinates(upEvent, nextGraphX, nextGraphY);
         this.#writeGraphMouse(nextGraphX, nextGraphY);
         const moved =
           Math.hypot(upEvent.clientX - session.originX, upEvent.clientY - session.originY) > 3;
@@ -248,12 +249,4 @@ function isInteractiveNode(node: ComfyNode): node is InteractiveLiteGraphNode {
     comfyNodePosition(node) !== undefined &&
     comfyNodeSize(node) !== undefined
   );
-}
-
-/** Add the coordinates Comfy's CanvasPointerEvent consumers expect. */
-function writeCanvasCoordinates(event: Event, x: number, y: number): void {
-  Object.defineProperties(event, {
-    canvasX: { configurable: true, value: x },
-    canvasY: { configurable: true, value: y },
-  });
 }

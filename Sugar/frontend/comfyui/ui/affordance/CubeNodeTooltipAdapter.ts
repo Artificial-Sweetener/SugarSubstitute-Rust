@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
+import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
 import { comfyTestIdSelector } from '../core/ComfyTestId.js';
 import {
   COMFY_NODE_HEADER,
@@ -48,7 +49,7 @@ export class CubeNodeTooltipAdapter {
   install(): void {
     this.#observer = new HostSurfaceObserver(
       this.#document.body,
-      `${COMFY_NODE_HEADER},.p-tooltip`,
+      `${COMFY_NODE_HEADER},${comfyTooltipSelector.root}`,
       () => this.#schedule(),
       { content: true },
     );
@@ -84,7 +85,9 @@ export class CubeNodeTooltipAdapter {
     const title = header?.querySelector<HTMLElement>(COMFY_NODE_TITLE);
     const tooltipId = title?.getAttribute('aria-describedby');
     const text = tooltipId
-      ? this.#document.getElementById(tooltipId)?.querySelector<HTMLElement>('.p-tooltip-text')
+      ? this.#document
+          .getElementById(tooltipId)
+          ?.querySelector<HTMLElement>(comfyTooltipSelector.text)
       : null;
     if (!text) return;
     if (!this.#originalText.has(text)) this.#originalText.set(text, text.textContent ?? '');

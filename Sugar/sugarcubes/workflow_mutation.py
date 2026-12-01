@@ -25,6 +25,13 @@ from dataclasses import dataclass
 from math import isfinite
 from uuid import uuid4
 
+from .serialized_workflow_definitions import (
+    ensure_workflow_subgraphs,
+    replace_workflow_subgraphs,
+    workflow_definition_fields,
+    workflow_subgraphs,
+)
+from .comfy.node_execution_mode import activation_fields
 from .cube_model import CubeDocument, CubeSchemaError
 from .execution.portable_boundary_lowering import document_boundary_ports
 from .workflow_analysis import CubeGraphAnalysis, CubeGraphAnalysisService
@@ -162,7 +169,7 @@ class CubeGraphMutationService:
         """Append one validated Cube without triggering an intermediate analysis."""
 
         nodes = _mutable_node_values(workflow)
-        subgraphs = _mutable_subgraphs(workflow)
+        subgraphs = ensure_workflow_subgraphs(workflow)
         node_id, definition_id = self._new_ids(workflow)
         inputs, outputs = document_boundary_ports(cube)
         identity = {
@@ -181,7 +188,7 @@ class CubeGraphMutationService:
             {
                 "id": node_id,
                 "type": definition_id,
-                "mode": 4 if bypassed else 0,
+                **activation_fields(bypassed),
                 "pos": [left, top],
                 "size": list(frame_size),
                 "inputs": deepcopy(list(inputs)),
@@ -249,8 +256,8 @@ class CubeGraphMutationService:
         if not any(
             str(node.get("type")) == instance.definition_id for node in remaining_nodes
         ):
-            subgraphs = _mutable_subgraphs(mutated)
-            _replace_subgraphs(
+            subgraphs = ensure_workflow_subgraphs(mutated)
+            replace_workflow_subgraphs(
                 mutated,
                 [
                     definition
@@ -334,32 +341,6 @@ def _mutable_node_values(workflow: dict[str, object]) -> list[dict[str, object]]
     return values
 
 
-def _mutable_subgraphs(workflow: dict[str, object]) -> list[dict[str, object]]:
-    """Return the mutable native-definition array without interpreting non-Cubes."""
-
-    definitions = workflow.setdefault("definitions", {})
-    if not isinstance(definitions, dict):
-        raise CubeGraphMutationError("Workflow definitions are unavailable.")
-    values = definitions.setdefault("subgraphs", [])
-    if not isinstance(values, list) or not all(
-        isinstance(value, dict) for value in values
-    ):
-        raise CubeGraphMutationError("Workflow subgraph definitions are unavailable.")
-    return values
-
-
-def _replace_subgraphs(
-    workflow: dict[str, object],
-    subgraphs: list[dict[str, object]],
-) -> None:
-    """Replace only the definition array in one validated mutable workflow."""
-
-    definitions = workflow.get("definitions")
-    if not isinstance(definitions, dict):
-        raise CubeGraphMutationError("Workflow definitions are unavailable.")
-    definitions["subgraphs"] = subgraphs
-
-
 def _next_cube_position(nodes: Sequence[Mapping[str, object]]) -> tuple[float, float]:
     """Place after the rightmost marked Cube without consulting ordinary geometry."""
 
@@ -401,10 +382,7 @@ def _occupied_ids(workflow: Mapping[str, object]) -> set[str]:
     """Collect root and definition identifiers without interpreting payloads."""
 
     nodes = workflow.get("nodes")
-    definitions = workflow.get("definitions")
-    subgraphs = (
-        definitions.get("subgraphs") if isinstance(definitions, Mapping) else None
-    )
+    subgraphs = workflow_subgraphs(workflow)
     values = [
         *(nodes if isinstance(nodes, list) else []),
         *(subgraphs if isinstance(subgraphs, list) else []),
@@ -457,7 +435,7 @@ def _empty_native_workflow() -> dict[str, object]:
         "version": 0.4,
         "nodes": [],
         "links": [],
-        "definitions": {"subgraphs": []},
+        **workflow_definition_fields([]),
         "extra": {},
     }
 

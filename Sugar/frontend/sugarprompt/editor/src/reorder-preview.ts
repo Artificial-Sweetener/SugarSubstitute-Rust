@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** A finite noneditable preview replaces only one genuine value; native source and caret remain untouched. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { snapshotPresentation } from './native-snapshot-policy.js';
 import { StateEffect, StateField, Prec, Transaction, type Extension } from '@codemirror/state';
@@ -354,7 +355,7 @@ export const reorderPreviewExtension: Extension = [
   }),
   EditorView.theme({
     '&[data-reorder-preview="true"] .cm-cursorLayer': { visibility: 'hidden' },
-    '&[data-reorder-preview="true"] .cm-content .cm-line ::selection, &[data-reorder-preview="true"] .cm-content .cm-line::selection':
+    [`&[data-reorder-preview="true"] .cm-content ${codeMirrorLineSelector} ::selection, &[data-reorder-preview="true"] .cm-content ${codeMirrorLineSelector}::selection`]:
       { backgroundColor: 'transparent !important', color: 'inherit' },
     '.sp-reorder-preview': { whiteSpace: 'inherit', userSelect: 'none' },
     '.sp-reorder-chip': {

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
 
+import { hasComfySubgraphInputs, hasComfySubgraphOutputs } from '../graph/ComfySubgraphPorts.js';
 import { comfyCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
 import { comfySelectedItems, type ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import {
@@ -331,8 +332,8 @@ function readSelectedSubgraphNode(items: Set<unknown>): NativeConversionNode {
     throw new Error('Select a native Comfy subgraph node to convert it to a SugarCube.');
   }
   if (
-    !Array.isArray(nativeNodeSubgraph(selected).inputs) ||
-    !Array.isArray(nativeNodeSubgraph(selected).outputs)
+    !hasComfySubgraphInputs(nativeNodeSubgraph(selected)) ||
+    !hasComfySubgraphOutputs(nativeNodeSubgraph(selected))
   ) {
     throw new Error('The selected subgraph does not expose native input and output boundaries.');
   }

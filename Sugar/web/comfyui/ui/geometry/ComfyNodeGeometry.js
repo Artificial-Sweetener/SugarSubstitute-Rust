@@ -14,12 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
+import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_NODE_ID_ATTRIBUTE, COMFY_NODE_ID_SELECTOR } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeRenderingSize, comfyNodeSize, writeComfyNodeSize, } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition, writeComfyPresentationOrigin } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
-import { isRecord } from '../types/common.js';
 const DEFAULT_TITLE_HEIGHT = 30;
 const DEFAULT_COLLAPSED_WIDTH = 80;
 const DEFAULT_TEXT_SIZE = 14;
@@ -53,7 +53,7 @@ export function measureNodePresentationRect(node, context = { renderer: 'litegra
     const size = readVector2(comfyNodeSize(node), Number.NaN, Number.NaN);
     if (![...pos, ...size].every(Number.isFinite))
         return null;
-    const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
+    const collapsed = checkedComfyNodeCollapsed(node);
     const renderedSize = context.renderer === 'vue' ? readMountedNodeSize(node, context.document) : null;
     if (!collapsed) {
         return {
@@ -77,7 +77,7 @@ export function hasMountedNodePresentation(node, documentRef) {
 }
 /** Write a solved presentation origin back to Comfy's node-position convention. */
 export function writeNodePresentationPosition(node, rect, renderer = 'litegraph') {
-    const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
+    const collapsed = checkedComfyNodeCollapsed(node);
     const usesTitleOffset = renderer === 'vue' || collapsed;
     const target = [rect.x, usesTitleOffset ? rect.y + DEFAULT_TITLE_HEIGHT : rect.y];
     writeComfyPresentationOrigin(node, target);

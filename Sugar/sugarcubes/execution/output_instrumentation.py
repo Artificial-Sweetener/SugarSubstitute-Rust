@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 
+from ..comfy.node_execution_mode import INACTIVE_MODES
 from ..workflow import CanonicalWorkflow
 from .errors import CubeInstrumentationError
 from .models import (
@@ -75,7 +76,7 @@ class CubeOutputInstrumenter:
         identities: list[CubeOutputIdentity] = []
         for instance_id in topology.topological_order:
             instance = topology.instances[instance_id]
-            if instance.execution_mode in {2, 4}:
+            if instance.execution_mode in INACTIVE_MODES:
                 continue
             embedded = definitions[instance.definition_id]
             output_names = _document_output_names(

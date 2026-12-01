@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own accent persistence, external CSS overrides, and palette-only invalidation. */
+import { checkedComfyApplicationCanvasOr } from '../../core/ComfyApplicationCanvas.js';
+import { redrawCheckedComfyCanvas } from '../../graph/ComfyGraphRedraw.js';
 import { ComfySettingMethods, comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { ComfySettingStore } from '../../settings/workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from '../../settings/workspace/SettingsCatalog.js';
@@ -283,9 +285,8 @@ export class AccentThemeHost {
         for (const listener of this.#listeners)
             listener();
         const app = isRecord(this.#app) ? this.#app : {};
-        const canvas = isRecord(app.canvas) ? app.canvas : {};
-        if (typeof canvas.setDirty === 'function')
-            canvas.setDirty.call(canvas, true, true);
+        const canvas = checkedComfyApplicationCanvasOr(app, () => ({}));
+        redrawCheckedComfyCanvas(canvas, 'call');
     }
     /** Ignore identical stylesheet rewrites from native widget rendering before forcing computed palette style. */
     #paletteChanged(records) {

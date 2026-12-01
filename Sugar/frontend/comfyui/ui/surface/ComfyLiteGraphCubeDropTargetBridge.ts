@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Nodes 1 file drops through the native internal node under the cursor. */
 
+import { comfyCanvasEventPoint } from '../graph/ComfyCanvasEvent.js';
 import type { ComfyNode } from '../types/graph.js';
 import { containsCubeCanvasPoint, type CubeCanvasRect } from './CubeCanvasLayout.js';
 
@@ -27,11 +28,6 @@ interface CubeDropTargetCard {
 export interface LiteGraphCubeDropTargetItem {
   node: ComfyNode;
   cards: readonly CubeDropTargetCard[];
-}
-
-interface CanvasDragEvent extends DragEvent {
-  canvasX?: number;
-  canvasY?: number;
 }
 
 interface MountedDropCallbacks {
@@ -112,9 +108,8 @@ export class ComfyLiteGraphCubeDropTargetBridge {
 
   /** Resolve Comfy-adjusted graph coordinates to the visible internal card. */
   #resolveTarget(node: ComfyNode, event: DragEvent): ComfyNode | null {
-    const adjusted = event as CanvasDragEvent;
-    const point: readonly [number, number] = [Number(adjusted.canvasX), Number(adjusted.canvasY)];
-    if (!point.every(Number.isFinite)) return null;
+    const point = comfyCanvasEventPoint(event);
+    if (!point) return null;
     const item = this.#items.get(node);
     return item?.cards.find((card) => containsCubeCanvasPoint(card.rect, point))?.node ?? null;
   }

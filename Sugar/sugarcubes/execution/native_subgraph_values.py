@@ -23,7 +23,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 
 from .errors import CubeLoweringError
-from .lowering_values import connection, definition_input_types, node_mode, string_list
+from .lowering_values import connection, definition_input_types, string_list
 
 
 def subgraph_index(
@@ -235,12 +235,6 @@ def identifier(value: object) -> str | None:
         return None
     normalized = str(value).strip()
     return normalized or None
-
-
-def mode(node: Mapping[str, object]) -> int:
-    """Return one authored native execution mode."""
-
-    return node_mode(node)
 
 
 def node_id(instance_id: str, symbol: str) -> str:

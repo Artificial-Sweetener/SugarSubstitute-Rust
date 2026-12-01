@@ -21,7 +21,7 @@
  * the tab's translated label, so a tab's shown name is read from there; the registered title is
  * the fallback.
  */
-import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
+import { registeredComfySidebar } from '../../core/ComfySidebarStore.js';
 import { isRecord } from '../../types/common.js';
 /** Adapt ComfyUI's sidebar store to typed tabs, open state and toggling. */
 export class ComfySidebarTabs {
@@ -33,11 +33,11 @@ export class ComfySidebarTabs {
     }
     /** Every registered tab, in ComfyUI's order. */
     tabs() {
-        const store = this.#store();
+        const store = registeredComfySidebar(this.app);
         if (!store)
             return [];
         const tabs = [];
-        for (const tab of store.sidebarTabs) {
+        for (const tab of store.tabs) {
             if (!isRecord(tab) || typeof tab.id !== 'string' || !tab.id)
                 continue;
             tabs.push({
@@ -50,29 +50,15 @@ export class ComfySidebarTabs {
     }
     /** The open tab, if any. */
     active() {
-        const id = this.#store()?.activeSidebarTabId;
+        const id = registeredComfySidebar(this.app)?.active;
         return typeof id === 'string' && id ? id : null;
     }
     /** Open a tab, or close it when it is the open one, as its strip button would. */
     toggle(id) {
-        const store = this.#store();
+        const store = registeredComfySidebar(this.app);
         if (!store)
             throw new Error('ComfyUI sidebar tabs are unavailable.');
-        store.toggleSidebarTab(id);
-    }
-    #store() {
-        const manager = comfyExtensionManagerValue(this.app);
-        const store = isRecord(manager) ? manager.sidebarTab : null;
-        if (!isRecord(store) ||
-            !Array.isArray(store.sidebarTabs) ||
-            typeof store.toggleSidebarTab !== 'function')
-            return null;
-        const toggle = store.toggleSidebarTab;
-        return {
-            sidebarTabs: store.sidebarTabs,
-            activeSidebarTabId: store.activeSidebarTabId,
-            toggleSidebarTab: (id) => toggle.call(store, id),
-        };
+        store.toggle(id);
     }
     /** The tab's translated label from ComfyUI's own strip button, without soft hyphens. */
     #label(id) {

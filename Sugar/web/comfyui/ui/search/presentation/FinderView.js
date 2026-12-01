@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Render Substitute's compact themed text finder without owning matching or widget state. */
+import { COMFY_WHEEL_ATTRIBUTE } from '../../core/ComfyWheelCapture.js';
 import { applyOwnedTheme } from '../../surface/appearance/ThemeService.js';
 import { createFinderInput, createButton } from '../../surface/appearance/ControlFactory.js';
 import { readOwnedDarkTheme } from '../../surface/appearance/OwnedColorScheme.js';
@@ -28,7 +45,7 @@ export class FinderView {
         this.element.className = 'sc-masonry-finder';
         this.element.setAttribute('role', 'search');
         this.element.setAttribute('aria-label', 'Find in masonry');
-        this.element.setAttribute('data-capture-wheel', 'true');
+        this.element.setAttribute(COMFY_WHEEL_ATTRIBUTE, 'true');
         // A themed surface: the finder's field takes the active style's field tokens and fills.
         this.element.setAttribute('data-sc-style-surface', '');
         this.element.hidden = true;

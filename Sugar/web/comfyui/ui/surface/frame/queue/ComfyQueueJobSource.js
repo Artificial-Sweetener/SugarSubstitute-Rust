@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's jobs, the running job's progress and each job's workflow name. */
+import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
+import { COMFY_PROMPT_QUEUE } from '../../../core/ComfyPromptQueueRoutes.js';
 import { ACTIVE_COMFY_JOBS, FINISHED_COMFY_JOBS, comfyJobPath } from './ComfyJobRoutes.js';
 import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
 import { isRecord } from '../../../types/common.js';
@@ -138,15 +140,9 @@ export class ComfyQueueJobSource {
     async #learnNames(records) {
         const unknown = records.filter((record) => typeof record.id === 'string' && !this.#names.has(record.id));
         if (unknown.some((record) => record.status === 'pending' || record.status === 'in_progress')) {
-            const queue = await this.#json('/queue');
-            for (const key of ['queue_running', 'queue_pending']) {
-                const entries = isRecord(queue) && Array.isArray(queue[key]) ? queue[key] : [];
-                for (const entry of entries) {
-                    if (!Array.isArray(entry) || typeof entry[1] !== 'string')
-                        continue;
-                    this.#names.set(entry[1], workflowName(entry[3]));
-                }
-            }
+            const queue = await this.#json(COMFY_PROMPT_QUEUE);
+            for (const prompt of comfyQueuedPrompts(queue))
+                this.#names.set(prompt.id, workflowName(prompt.extraData));
         }
         await Promise.all(unknown
             .filter((record) => !this.#names.has(record.id))

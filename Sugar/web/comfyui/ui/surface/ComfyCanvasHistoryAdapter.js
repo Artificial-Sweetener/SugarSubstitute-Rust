@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Connect native graph transactions to Comfy's active workflow history owner. */
+import { hasComfyApplicationCanvasRecord, storedComfyApplicationCanvas, } from '../core/ComfyApplicationCanvas.js';
+import { comfyWorkflowTracker } from '../core/ComfyTrackedWorkflow.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, comfyWorkflowStoreOr } from '../core/ComfyWorkflowStore.js';
 import { isRecord } from '../types/common.js';
@@ -40,10 +42,10 @@ export class ComfyCanvasHistoryAdapter {
     install() {
         if (this.#active)
             return;
-        if (!isRecord(this.app) || !isRecord(this.app.canvas))
+        if (!isRecord(this.app) || !hasComfyApplicationCanvasRecord(this.app))
             throw new TypeError('Comfy canvas history is unavailable.');
         this.#active = true;
-        const canvas = this.app.canvas;
+        const canvas = storedComfyApplicationCanvas(this.app);
         this.#bind(canvas, 'onBeforeChange', 'onAfterChange');
         if (typeof canvas.emitBeforeChange === 'function' &&
             typeof canvas.emitAfterChange === 'function')
@@ -119,7 +121,7 @@ export class ComfyCanvasHistoryAdapter {
         const workflow = store == null ? undefined : activeComfyWorkflow(store);
         if (!isRecord(workflow))
             return null;
-        const tracker = workflow.changeTracker;
+        const tracker = comfyWorkflowTracker(workflow);
         if (!isRecord(tracker) ||
             typeof tracker.beforeChange !== 'function' ||
             typeof tracker.afterChange !== 'function')

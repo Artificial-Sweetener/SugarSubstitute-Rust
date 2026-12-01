@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own graph-local Cube instance changes through the native history and catalog boundaries. */
+import { comfyNodeMode, setComfyNodeMode, comfyExecutionMode, } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isCubeNode, requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
@@ -58,36 +60,39 @@ export class CubeInstanceActions {
     /** Toggle native bypass while restoring an existing muted mode when bypass is removed. */
     toggleBypass(instanceId) {
         const node = this.require(instanceId);
-        const mode = node.mode;
-        const prior = node.properties.sugarcubes_before_bypass_mode;
+        const mode = comfyNodeMode(node);
+        const prior = establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
         this.#change(node, () => {
-            if (mode === 4) {
-                node.mode = prior === 2 ? 2 : 0;
-                delete node.properties.sugarcubes_before_bypass_mode;
+            if (mode === comfyExecutionMode.bypass) {
+                setComfyNodeMode(node, prior === comfyExecutionMode.never
+                    ? comfyExecutionMode.never
+                    : comfyExecutionMode.always);
+                delete establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
             }
             else {
-                node.properties.sugarcubes_before_bypass_mode = mode ?? 0;
-                node.mode = 4;
+                establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode =
+                    mode ?? comfyExecutionMode.always;
+                setComfyNodeMode(node, comfyExecutionMode.bypass);
             }
         }, () => {
-            node.mode = mode;
+            setComfyNodeMode(node, mode);
             if (prior === undefined)
-                delete node.properties.sugarcubes_before_bypass_mode;
+                delete establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode;
             else
-                node.properties.sugarcubes_before_bypass_mode = prior;
+                establishedComfyNodeProperties(node).sugarcubes_before_bypass_mode = prior;
         });
     }
     /** Persist the workflow-local output policy consumed by the execution sink owner. */
     toggleOutputPersistence(instanceId) {
         const node = this.require(instanceId);
-        const prior = node.properties.sugarcubes_save_outputs;
+        const prior = establishedComfyNodeProperties(node).sugarcubes_save_outputs;
         this.#change(node, () => {
-            node.properties.sugarcubes_save_outputs = prior === false;
+            establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior === false;
         }, () => {
             if (prior === undefined)
-                delete node.properties.sugarcubes_save_outputs;
+                delete establishedComfyNodeProperties(node).sugarcubes_save_outputs;
             else
-                node.properties.sugarcubes_save_outputs = prior;
+                establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior;
         });
     }
     /** Clone native instance values with independent identity and add it at the end of the stack. */
@@ -98,7 +103,7 @@ export class CubeInstanceActions {
         const clone = source.clone();
         if (!isCubeNode(clone) ||
             clone === source ||
-            clone.properties === source.properties ||
+            establishedComfyNodeProperties(clone) === establishedComfyNodeProperties(source) ||
             requireCubeIdentity(clone) === requireCubeIdentity(source))
             throw new Error('Comfy returned an invalid Cube clone.');
         const id = this.#options.createId().trim();

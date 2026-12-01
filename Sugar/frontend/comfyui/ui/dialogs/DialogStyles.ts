@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes dialog presentation layer in `frontend/comfyui/ui/dialogs/DialogStyles.js`.
  */
+import { comfySelectPopup } from '../core/ComfyWidgetSelect.js';
 import { COMFY_DIALOG_PARTS } from './ComfyDialogParts.js';
 
 import {
@@ -181,8 +182,8 @@ const dialogStyles = [
   '}',
   '',
   '.sugarcubes-comfy-settings-overlay,',
-  '.sugarcubes-modal-overlay.is-visible ~ .p-select-overlay,',
-  '.sugarcubes-modal-overlay.is-visible ~ .p-autocomplete-overlay {',
+  `.sugarcubes-modal-overlay.is-visible ~ ${comfySelectPopup.select},`,
+  `.sugarcubes-modal-overlay.is-visible ~ ${comfySelectPopup.autocomplete} {`,
   `  z-index: ${COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX} !important;`,
   '}',
   '',

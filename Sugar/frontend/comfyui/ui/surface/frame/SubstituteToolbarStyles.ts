@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align Substitute toolbar controls with the surrounding native chrome. */
+import { COMFY_PROPERTIES_STYLE_ICON } from '../../core/ComfyPropertiesControls.js';
+import { COMFY_SPLITTER_PANEL, comfySplitter } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 
 /**
@@ -22,8 +24,7 @@ import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
  * ComfyUI's properties toggle is matched by its icon, with class selectors: Chromium cannot scope
  * `:has()` invalidation for attribute selectors on `class`.
  */
-export const substituteToolbarViewButtons =
-  ':is(.sugarcubes-masonry-toggle, .sc-output-canvas-toggle, button:has(> i:is(.icon-\\[lucide--panel-right\\], .icon-\\[lucide--panel-left\\])))';
+export const substituteToolbarViewButtons = `:is(.sugarcubes-masonry-toggle, .sc-output-canvas-toggle, button:has(> ${COMFY_PROPERTIES_STYLE_ICON}))`;
 
 /** Present the native actionbar as Substitute's fixed override row beside the orb's pin. */
 export const substituteToolbarCss = `
@@ -50,10 +51,10 @@ export const substituteToolbarCss = `
   /* The row spans the window beneath the tab bar and keeps its place whatever opens beside the
      graph: ComfyUI's side panels are the row's neighbours in the same splitter, so the row leaves the
      splitter's flow at full width and every panel beside it starts under it, as the graph does. */
-  :root[data-sc-substitute-frame] .p-splitterpanel:has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }
-  :root[data-sc-substitute-frame] .p-splitterpanel > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0;
+  :root[data-sc-substitute-frame] ${COMFY_SPLITTER_PANEL}:has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }
+  :root[data-sc-substitute-frame] ${COMFY_SPLITTER_PANEL} > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0;
     height:44px; margin-top:-44px; }
-  :root[data-sc-substitute-frame] .p-splitter:has(> .p-splitterpanel > [data-sc-substitute-toolbar-menu])
+  :root[data-sc-substitute-frame] ${comfySplitter.root}:has(> ${COMFY_SPLITTER_PANEL} > [data-sc-substitute-toolbar-menu])
     > :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }
   .sc-overrides-toolbar[data-presentation="substitute"] { position:static; min-height:36px; align-self:center;
     width:100%; padding:0; margin:0; border:0; border-radius:0; background:transparent; transition:none; }

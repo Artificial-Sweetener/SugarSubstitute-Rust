@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import { comfyWidgetOptions, updateComfyPresentationOptions } from '../graph/ComfyWidgetOptions.js';
+import { clearComfyChoiceOptions, comfyChoiceOptions } from './ComfyChoiceOptions.js';
 import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import {
   comfyWidgetName,
@@ -92,17 +94,12 @@ export class NativeNodeFields {
     return {
       update: (value, choices, disabled = false, visible = true) => {
         if (disposed) return;
-        const options = owner.widget.options;
+        const options = comfyWidgetOptions(owner.widget);
         if (!options) throw new Error('Comfy native field options are unavailable.');
         this.#update(owner, value, [choices, disabled, visible], {
           hidden: !visible,
           disabled,
-          values: choices.map((choice) => choice.value),
-          allowedValues: choices
-            .filter((choice) => !choice.blockers.length)
-            .map((choice) => choice.value),
-          getOptionLabel: (value: string) =>
-            choices.find((choice) => choice.value === value)?.label ?? value,
+          ...comfyChoiceOptions(() => choices),
         });
         const row = nativeNodeFieldRows(root).get(name) ?? null;
         if (anchor !== row) {
@@ -249,11 +246,9 @@ export class NativeNodeFields {
       owner.release();
       owner.signature = '';
       // Comfy retains registered widget state until the graph closes; reuse its exact options identity.
-      const options = owner.widget.options;
+      const options = comfyWidgetOptions(owner.widget);
       if (options && owner.widget.type === 'combo') {
-        options.values = [];
-        options.allowedValues = [];
-        delete options.getOptionLabel;
+        clearComfyChoiceOptions(options);
       }
       assignComfyWidgetValue(owner.widget, '');
       owner.widget.hidden = true;
@@ -273,8 +268,7 @@ export class NativeNodeFields {
     const signature = JSON.stringify([value, details]);
     if (owner.signature === signature) return;
     owner.signature = signature;
-    if (!owner.widget.options) throw new Error('Comfy native field options are unavailable.');
-    Object.assign(owner.widget.options, { serialize: false, ...options });
+    updateComfyPresentationOptions(owner.widget, options);
     owner.widget.hidden = options.hidden;
     owner.widget.disabled = options.disabled;
     this.#refresh();

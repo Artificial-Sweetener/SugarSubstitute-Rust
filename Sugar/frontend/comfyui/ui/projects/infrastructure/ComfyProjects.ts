@@ -14,9 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
+import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
+import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
+import { comfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
-import { activeComfyWorkflow, rawComfyWorkflowStore } from '../../core/ComfyWorkflowStore.js';
+import {
+  activeComfyWorkflow,
+  rawComfyOpenWorkflows,
+  rawComfyWorkflowStore,
+} from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { maskLeaf, PROJECTS_FOLDER } from '../domain/ProjectScript.js';
 import type { ProjectMaskInputs } from '../application/ProjectMasks.js';
@@ -37,19 +45,17 @@ export interface ProjectApiResponse {
 export type ProjectApiFetch = (path: string, options?: RequestInit) => Promise<ProjectApiResponse>;
 
 /** List, read, write and move project files through Comfy's per-user file storage. */
-export class ComfyProjectFiles implements ProjectFileStore {
+export class ComfyProjectFiles
+  extends ComfyUserFileTransport<ProjectApiResponse>
+  implements ProjectFileStore
+{
   /** Bind the host's configured backend fetch. */
-  constructor(private readonly fetchApi: ProjectApiFetch) {}
+  constructor(fetchApi: ProjectApiFetch) {
+    super(fetchApi, PROJECTS_FOLDER, 30_000);
+  }
 
   async list(): Promise<readonly ProjectFile[]> {
-    const response = await this.#request(
-      '/userdata?' +
-        new URLSearchParams({
-          dir: PROJECTS_FOLDER,
-          recurse: 'true',
-          full_info: 'true',
-        }).toString(),
-    );
+    const response = await this.listUserFiles();
     if (response.status === 404) return [];
     if (!response.ok)
       throw new Error(`The projects folder could not be listed (${String(response.status)}).`);
@@ -63,7 +69,7 @@ export class ComfyProjectFiles implements ProjectFileStore {
   }
 
   async read(path: string): Promise<string | null> {
-    const response = await this.#request(location(path));
+    const response = await this.readFile(path);
     if (response.status === 404) return null;
     if (!response.ok)
       throw new Error(`The project file could not be read (${String(response.status)}).`);
@@ -71,17 +77,13 @@ export class ComfyProjectFiles implements ProjectFileStore {
   }
 
   async write(path: string, text: string): Promise<void> {
-    const response = await this.#request(location(path) + '?overwrite=true', {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      body: text,
-    });
+    const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
     if (!response.ok)
       throw new Error(`The project file could not be written (${String(response.status)}).`);
   }
 
   async readBytes(path: string): Promise<Blob | null> {
-    const response = await this.#request(location(path));
+    const response = await this.readFile(path);
     if (response.status === 404) return null;
     if (!response.ok)
       throw new Error(`The project file could not be read (${String(response.status)}).`);
@@ -89,36 +91,18 @@ export class ComfyProjectFiles implements ProjectFileStore {
   }
 
   async writeBytes(path: string, bytes: Blob): Promise<void> {
-    const response = await this.#request(location(path) + '?overwrite=true', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: bytes,
-    });
+    const response = await this.writeFile(path, bytes, 'application/octet-stream', true);
     if (!response.ok)
       throw new Error(`The project file could not be written (${String(response.status)}).`);
   }
 
   async move(from: string, to: string): Promise<'moved' | 'exists' | 'missing'> {
-    const destination = encodeURIComponent(`${PROJECTS_FOLDER}/${to}`);
-    const response = await this.#request(`${location(from)}/move/${destination}?overwrite=false`, {
-      method: 'POST',
-    });
+    const response = await this.moveFile(from, to);
     if (response.status === 409) return 'exists';
     if (response.status === 404) return 'missing';
     if (!response.ok)
       throw new Error(`The project file could not be moved (${String(response.status)}).`);
     return 'moved';
-  }
-
-  /** Bound network IO and release the timeout after the host request settles. */
-  async #request(path: string, options: RequestInit = {}): Promise<ProjectApiResponse> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30_000);
-    try {
-      return await this.fetchApi(path, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timeout);
-    }
   }
 }
 
@@ -128,12 +112,13 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
   constructor(private readonly fetchApi: ProjectApiFetch) {}
 
   async put(inputName: string, bytes: Blob): Promise<void> {
-    const form = new FormData();
-    form.append('image', bytes, maskLeaf(inputName));
-    form.append('subfolder', inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))));
-    form.append('type', 'input');
-    form.append('overwrite', 'true');
-    const response = await this.fetchApi('/upload/image', { method: 'POST', body: form });
+    const request = comfyInputImageUpload(
+      bytes,
+      maskLeaf(inputName),
+      inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
+      'replace-project-mask',
+    );
+    const response = await this.fetchApi(...request);
     if (!response.ok)
       throw new Error(`A project mask could not be made loadable (${String(response.status)}).`);
   }
@@ -151,11 +136,6 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
       throw new Error(`A mask could not be read for the project (${String(response.status)}).`);
     return await response.blob();
   }
-}
-
-/** Address one file of the folder; Comfy takes the whole relative path as one encoded segment. */
-function location(path: string): string {
-  return '/userdata/' + encodeURIComponent(`${PROJECTS_FOLDER}/${path}`);
 }
 
 /** Read a file time Comfy reports in milliseconds. */
@@ -188,7 +168,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   }
 
   openNames(): readonly string[] {
-    const open = this.#store().openWorkflows;
+    const open = rawComfyOpenWorkflows(this.#store());
     return Array.isArray(open)
       ? open.flatMap((workflow: unknown) =>
           isRecord(workflow) && typeof workflow.filename === 'string' ? [workflow.filename] : [],
@@ -214,7 +194,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
 
   /** Let Comfy open its own empty tab, then give that tab the project's name. */
   async openEmpty(name: string): Promise<void> {
-    await this.options.command('Comfy.NewBlankWorkflow');
+    await this.options.command(comfyCommandIds.newBlankWorkflow);
     const store = this.#store();
     const workflow = activeComfyWorkflow(store);
     if (!isRecord(workflow) || workflow.isTemporary !== true)
@@ -250,7 +230,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
    */
   markSaved(): void {
     const workflow = activeComfyWorkflow(this.#store());
-    const tracker = isRecord(workflow) ? workflow.changeTracker : null;
+    const tracker = isRecord(workflow) ? comfyWorkflowTracker(workflow) : null;
     if (!isRecord(tracker)) return;
     for (const step of ['checkState', 'reset', 'updateModified']) {
       const run = tracker[step];

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt closed native link labels to available width while preserving full popup text and identity. */
+import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
 
 /** Own native label decorations while shared layout batches their measurement. */
@@ -60,9 +61,7 @@ export class NativeLinkChoiceLabels {
 
   /** Surrender the route prefix before allowing the native text box to elide the cube name. */
   readonly #measure = (): (() => void) | null => {
-    const selected = this.root.querySelector<HTMLElement>(
-      '[data-testid="widget-select-default-trigger"] > span',
-    );
+    const selected = this.root.querySelector<HTMLElement>(`${COMFY_SELECT_TRIGGER} > span`);
     if (!selected) return null;
     const font = selected.hasAttribute('data-sc-link-display')
       ? selected.style.getPropertyValue('--sc-link-font')

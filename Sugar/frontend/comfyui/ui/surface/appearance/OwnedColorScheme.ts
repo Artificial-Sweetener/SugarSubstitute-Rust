@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve owned-surface brightness from the accepted visual-style palette. */
+import { comfyPaletteLandmark } from '../../core/ComfyPaletteLandmarks.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { parseCssColor } from '../CssColor.js';
 import { readDocumentVisualStyle } from './VisualStyleBoundary.js';
@@ -34,7 +35,10 @@ export function readOwnedDarkTheme(document: Document): boolean {
     return luminance < 0.179;
   }
   const scheme = style?.colorScheme;
-  return scheme === 'dark' || (scheme !== 'light' && !document.querySelector('.light-theme'));
+  return (
+    scheme === 'dark' ||
+    (scheme !== 'light' && !document.querySelector(comfyPaletteLandmark.lightSelector))
+  );
 }
 
 /** Convert one sRGB channel before comparing dark and light text contrast. */

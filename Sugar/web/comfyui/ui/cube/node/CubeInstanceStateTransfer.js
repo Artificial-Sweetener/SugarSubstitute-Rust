@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { copyComfyNodeMode } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -31,8 +35,7 @@ export function transferCubeInstanceState(source, target) {
         if (!targetNode)
             continue;
         transferNodeFields(sourceNode, targetNode);
-        if (typeof sourceNode.mode === 'number')
-            targetNode.mode = sourceNode.mode;
+        copyComfyNodeMode(sourceNode, targetNode);
     }
     const surface = transferSurfaceState(source, target, sourceBySymbol, targetBySymbol);
     replaceRecordContents(requireCubeSurface(target), serializeCubeSurfaceState(surface));
@@ -64,7 +67,7 @@ function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
         if (!nodeOrder.includes(targetId))
             nodeOrder.push(targetId);
     }
-    const outputNames = new Set(target.outputs.map((output) => output.name).filter(Boolean));
+    const outputNames = new Set(comfyNodeOutputs(target).map(comfySocketName).filter(Boolean));
     return {
         ...targetState,
         nodeOrder,
@@ -83,8 +86,8 @@ function transferSurfaceState(source, target, sourceBySymbol, targetBySymbol) {
 function indexNodesBySymbol(node) {
     const indexed = new Map();
     for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
-        const symbol = isRecord(internal.properties)
-            ? readString(internal.properties.sugarcubes_symbol)
+        const symbol = isRecord(establishedComfyNodeProperties(internal))
+            ? readString(establishedComfyNodeProperties(internal).sugarcubes_symbol)
             : '';
         if (!symbol)
             continue;

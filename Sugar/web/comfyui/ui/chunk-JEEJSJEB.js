@@ -8,6 +8,9 @@ import {
   useReorderGesture
 } from "./chunk-GB44H652.js";
 import {
+  COMFY_WHEEL_ATTRIBUTE
+} from "./chunk-MB2FTWEA.js";
+import {
   useCubeStackFocus
 } from "./chunk-RURRSIT4.js";
 import {
@@ -187,7 +190,7 @@ var CubeStackRail = defineComponent({
         "data-appearance": props.state.appearance,
         "data-kind": "rail",
         "data-compact": props.state.compact || void 0,
-        "data-capture-wheel": "true",
+        [COMFY_WHEEL_ATTRIBUTE]: "true",
         "data-pointer-dragging": gesture.card.value ? "" : void 0,
         onPointerdownCapture: gesture.beginInteraction,
         onPointercancel: gesture.cancel,

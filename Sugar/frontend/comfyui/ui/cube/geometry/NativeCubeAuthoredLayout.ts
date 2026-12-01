@@ -16,12 +16,16 @@
 /** Persist renderer-neutral authored geometry on native Cube definitions. */
 
 import {
+  checkedComfyGraphExtra,
+  comfyGraphExtraField,
+  setComfyGraphExtra,
+} from '../../graph/ComfyGraphExtra.js';
+import {
   readAuthoredLayoutBaseline,
   readPayloadAuthoredLayoutBaseline,
   type AuthoredLayoutBaseline,
 } from '../../geometry/AuthoredLayoutBaseline.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
-import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 
 export type { AuthoredLayoutBaseline } from '../../geometry/AuthoredLayoutBaseline.js';
@@ -45,10 +49,10 @@ export function attachNativeCubeAuthoredLayout(
     origin: [0, 0],
     group: null,
   };
-  subgraph.extra = {
-    ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+  setComfyGraphExtra(subgraph, {
+    ...checkedComfyGraphExtra(subgraph, {}),
     [NATIVE_CUBE_AUTHORED_LAYOUT_KEY]: baseline,
-  };
+  });
   return baseline;
 }
 
@@ -56,6 +60,7 @@ export function attachNativeCubeAuthoredLayout(
 export function readNativeCubeAuthoredLayout(
   subgraph: NativeCubeLayoutOwner,
 ): AuthoredLayoutBaseline | null {
-  if (!isRecord(subgraph.extra)) return null;
-  return readAuthoredLayoutBaseline(subgraph.extra[NATIVE_CUBE_AUTHORED_LAYOUT_KEY]);
+  return readAuthoredLayoutBaseline(
+    comfyGraphExtraField(subgraph, NATIVE_CUBE_AUTHORED_LAYOUT_KEY, undefined),
+  );
 }

@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
 
+import { setComfyNodeMode, comfyExecutionMode } from '../graph/ComfyNodeExecutionMode.js';
+import {
+  comfySubgraphInputs,
+  comfySubgraphOutputs,
+  comfySubgraphPortName,
+} from '../graph/ComfySubgraphPorts.js';
 import { writeNativeCubePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -29,7 +35,7 @@ import type {
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
 import { planChain } from '../cube/chain/CubeChainPlacement.js';
 import { readNativeCubePosition } from '../cube/graph/NativeCubePositions.js';
-import type { WorkflowExtraOwner } from '../sugarscript/SugarScriptWorkflowCompanion.js';
+import type { ComfyGraphExtraOwner } from '../types/graph.js';
 
 export interface NativeWorkflowMaterializationResult {
   semanticHash: string;
@@ -56,7 +62,7 @@ export class NativeWorkflowMaterializer {
   /** Bind normal Cube placement and authoritative workflow metadata owners. */
   constructor(
     placement: CubePlacementService,
-    graph: WorkflowExtraOwner,
+    graph: ComfyGraphExtraOwner,
     subgraphs: NativeNestedDefinitionRegistry,
   ) {
     this.#placement = placement;
@@ -125,7 +131,7 @@ export class NativeWorkflowMaterializer {
             const placed = items[index];
             if (!placed) throw new Error(`Workflow Cube '${instance.alias}' was not placed.`);
             byId.set(instance.instanceId, { placed, payload: instance.payload });
-            if (instance.bypassed) placed.node.mode = 4;
+            if (instance.bypassed) setComfyNodeMode(placed.node, comfyExecutionMode.bypass);
           }
           refuseUnavailableNodes(byId.values());
           for (const connection of plan.connections) connectCubes(connection, byId);
@@ -207,7 +213,9 @@ function canonicalBoundarySlot(
 ): number {
   const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
   const nativeBoundaries =
-    direction === 'input' ? cube.placed.subgraph.inputs : cube.placed.subgraph.outputs;
+    direction === 'input'
+      ? comfySubgraphInputs(cube.placed.subgraph)
+      : comfySubgraphOutputs(cube.placed.subgraph);
   const contract = readCubeBoundaryDefinitions(cube.payload.boundaries);
   if (!contract) {
     if (cube.payload.boundaries !== undefined) {
@@ -233,7 +241,9 @@ function uniqueBoundarySlot(
   name: string,
   cubeTitle: string,
 ): number {
-  const matches = boundaries.flatMap((boundary, index) => (boundary.name === name ? [index] : []));
+  const matches = boundaries.flatMap((boundary, index) =>
+    comfySubgraphPortName(boundary) === name ? [index] : [],
+  );
   if (matches.length !== 1) {
     throw new Error(`Cube '${cubeTitle}' does not expose one boundary named '${name}'.`);
   }

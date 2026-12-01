@@ -16,6 +16,9 @@
 /**
  * Own node-movement queues, containment enforcement, and bounds reconciliation.
  */
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
@@ -54,7 +57,7 @@ export class OverlayNodeMovementCoordinator {
         if (!this.containmentService || !node || !wasCollapsed || isCollapsed) {
             return;
         }
-        const graph = node?.graph || this.adapter?.getApp?.()?.graph || null;
+        const graph = comfyNodeGraph(node) || availableComfyApplicationGraph(this.adapter?.getApp?.());
         if (!graph) {
             return;
         }
@@ -68,8 +71,7 @@ export class OverlayNodeMovementCoordinator {
             if (this.expandContainmentRevisionByNodeId.get(nodeId) !== revision) {
                 return;
             }
-            if ((isRecord(node.flags) && node.flags.collapsed === true) ||
-                !this.isMovableNodeCandidate(node)) {
+            if (checkedComfyNodeCollapsed(node) || !this.isMovableNodeCandidate(node)) {
                 return;
             }
             this.enqueueNodes(graph, [node], { schedule: false });

@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover legacy nested-subgraph values from their co-persisted definition clone. */
+import { hasOrderedWidgetValues, orderedWidgetValues, setOrderedWidgetValues, } from '../../graph/ComfySerializedWidgetValues.js';
+import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
+import { comfySocketName, optionalComfySocketName } from '../../graph/ComfySocketName.js';
+import { checkedComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import { canonicalLinkOriginId, canonicalLinkTargetId, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
@@ -22,7 +26,7 @@ const CONTROL_AFTER_GENERATE_VALUES = new Set(['fixed', 'increment', 'decrement'
 export function reconcileLegacySubgraphInstance(node, cubeMetadata, definitions) {
     const properties = isRecord(node.properties) ? node.properties : {};
     const originalSubgraphId = readString(properties.sugarcubes_original_subgraph_id);
-    if (!originalSubgraphId || !Array.isArray(node.widgets_values))
+    if (!originalSubgraphId || !hasOrderedWidgetValues(node))
         return;
     if (hasPersistedCubeEdits(cubeMetadata)) {
         throw new Error(`Nested Sugar-DSL node '${nodeLabel(node)}' contains edited positional widget values ` +
@@ -38,7 +42,7 @@ export function reconcileLegacySubgraphInstance(node, cubeMetadata, definitions)
     if (declaredOriginalId && declaredOriginalId !== originalSubgraphId) {
         throw new Error(`Nested Sugar-DSL node '${nodeLabel(node)}' references a mismatched persisted definition.`);
     }
-    node.widgets_values = resolveBoundaryWidgetValues(definition);
+    setOrderedWidgetValues(node, resolveBoundaryWidgetValues(definition));
 }
 /** Resolve public widget defaults by following saved boundary links to named inner inputs. */
 function resolveBoundaryWidgetValues(definition) {
@@ -46,7 +50,7 @@ function resolveBoundaryWidgetValues(definition) {
     const links = indexRecords(definition.links, 'link');
     const resolved = [];
     for (const boundary of readRecords(definition.inputs)) {
-        const boundaryName = readString(boundary.name);
+        const boundaryName = readString(comfySubgraphPortName(boundary));
         const linkIds = Array.isArray(boundary.linkIds) ? boundary.linkIds : [];
         if (!boundaryName || linkIds.length === 0)
             continue;
@@ -73,7 +77,7 @@ function resolveBoundaryTargetValue(linkId, nodes, links) {
     const inputs = target ? readRecords(target.inputs) : [];
     const input = Number.isInteger(targetSlot) && targetSlot >= 0 ? inputs[targetSlot] : undefined;
     const widget = input && hasComfyInputWidget(input) ? comfyInputWidget(input) : null;
-    const inputName = readString(widget?.name) || readString(input?.name);
+    const inputName = readString(widget?.name) || readString(optionalComfySocketName(input));
     if (!target || !widget || !inputName)
         return { found: false };
     const values = decodeSavedWidgetValues(target);
@@ -83,12 +87,12 @@ function resolveBoundaryTargetValue(linkId, nodes, links) {
 function decodeSavedWidgetValues(node) {
     const names = readRecords(node.inputs)
         .filter(hasComfyInputWidget)
-        .map((input) => readString(comfyInputWidget(input).name) || readString(input.name))
+        .map((input) => readString(comfyInputWidget(input).name) || readString(comfySocketName(input)))
         .filter(Boolean);
     if (new Set(names).size !== names.length) {
         throw new Error(`Serialized node '${String(node.id ?? '')}' has duplicate widget identities.`);
     }
-    const values = Array.isArray(node.widgets_values) ? node.widgets_values : [];
+    const values = hasOrderedWidgetValues(node) ? orderedWidgetValues(node) : [];
     const candidates = decodeCandidates(names, values, 0, 0, new Map());
     if (candidates.length !== 1) {
         throw new Error(`Serialized node '${String(node.id ?? '')}' has widget values without a unique saved identity.`);
@@ -119,7 +123,7 @@ function hasPersistedCubeEdits(metadata) {
 }
 /** Read the original identity asserted by an instance-specific definition clone. */
 function readOriginalDefinitionId(definition) {
-    const extra = isRecord(definition.extra) ? definition.extra : {};
+    const extra = checkedComfyGraphExtra(definition, {});
     const sugar = isRecord(extra.sugar) ? extra.sugar : {};
     return readString(sugar.original_subgraph_id);
 }

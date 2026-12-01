@@ -17,6 +17,7 @@
 import { DeclaredHost, HOST_CAPABILITIES, HOST_PROTOCOLS, PanelClientSession, isHostDescriptionMessage, } from './PanelRuntime.js';
 import { createUxpPanelTransport } from './UxpPanelTransport.js';
 import { createNativePanelTransport } from './NativePanelTransport.js';
+import { panelTransportPreference } from './BrowserPanelTransport.js';
 import { EmbeddedPanelLayout } from './EmbeddedPanelLayout.js';
 import { MemoryHostLink } from '../memory/MemoryHostLink.js';
 import { UpdatesHostLink } from '../updates/UpdatesHostLink.js';
@@ -324,9 +325,8 @@ export function startEmbeddedPanel(options) {
 }
 /** Find the one transport this navigation identifies, refusing an ambiguous transport choice. */
 function identifiedTransport(windowRef) {
-    const query = new URLSearchParams(windowRef.location.search);
-    const kind = query.get('sc-panel-transport');
-    if (query.getAll('sc-panel-transport').length > 1 || (kind !== null && kind !== 'native'))
+    const kind = panelTransportPreference(windowRef.location.search);
+    if (kind === 'invalid')
         return null;
     const native = createNativePanelTransport(windowRef);
     return kind === 'native' ? native : (native ?? createUxpPanelTransport(windowRef));

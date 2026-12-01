@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's public workflow store into validated app-mode lifecycle notifications. */
+import { captureComfyStoreSubscription } from './ComfyStoreSubscription.js';
 import { comfyExtensionManager } from './ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from './ComfyWorkflowStore.js';
 /** Read the same active workflow mode that drives Comfy's graph and app surfaces. */
@@ -30,18 +31,18 @@ export function createComfyAppModeSource(app) {
             return read();
         },
         subscribe(listener) {
-            const subscribe = workflow.$subscribe;
-            if (typeof subscribe !== 'function')
+            const subscribe = captureComfyStoreSubscription(workflow);
+            if (!subscribe)
                 return () => undefined;
             let active = true;
             let previous = read();
-            const unsubscribe = subscribe.call(workflow, () => {
+            const unsubscribe = subscribe(() => {
                 const next = read();
                 if (!active || previous === next)
                     return;
                 previous = next;
                 listener(next);
-            }, { detached: true, flush: 'sync' });
+            }, 'sync');
             return () => {
                 active = false;
                 if (typeof unsubscribe === 'function')

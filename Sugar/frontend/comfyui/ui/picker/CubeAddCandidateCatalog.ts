@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Filter and rank Cubes that can follow one live Cube through proximity. */
 
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { comfySocketLinks, hasComfySocketLinkArray } from '../graph/ComfySocketLinks.js';
 import type { CubeConnectionCompatibility } from '../cube/connection/CubeConnectionTypePolicy.js';
 import { normalizeTargetModel } from '../core/ModelTargets.js';
@@ -56,7 +58,9 @@ export class CubeAddCandidateCatalog {
   candidates(source: CubeNode, entries: readonly CubePickerCatalogEntry[]): CubeAddCandidateGroups {
     const outputTypes = [
       ...new Set(
-        source.outputs.filter((output) => !hasLiveLink(output)).map((output) => output.type),
+        comfyNodeOutputs(source)
+          .filter((output) => !hasLiveLink(output))
+          .map(comfySocketType),
       ),
     ];
     const sourceModel = readSourceModel(source);

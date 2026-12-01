@@ -16,6 +16,8 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/GraphQuery.js`.
  */
+import { optionalComfySocketType } from './ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeInputs, hasComfyNodeOutputs, } from './ComfyNodeSockets.js';
 import { optionalComfySocketLink, preferredComfyOutputLinkIds } from './ComfySocketLinks.js';
 import { canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, setComfyLinkOriginSlot, setComfyLinkTargetSlot, } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
@@ -167,11 +169,11 @@ function collectLinksFromSlots(graph) {
     }
     const inputsByLinkId = new Map();
     for (const node of nodes) {
-        if (node == null || !hasComfyNodeId(node) || !Array.isArray(node.inputs)) {
+        if (node == null || !hasComfyNodeId(node) || !hasComfyNodeInputs(node)) {
             continue;
         }
-        for (let slotIndex = 0; slotIndex < node.inputs.length; slotIndex += 1) {
-            const input = node.inputs[slotIndex];
+        for (let slotIndex = 0; slotIndex < comfyNodeInputs(node).length; slotIndex += 1) {
+            const input = comfyNodeInputs(node)[slotIndex];
             const key = normalizeLinkId(optionalComfySocketLink(input));
             if (!key) {
                 continue;
@@ -182,17 +184,17 @@ function collectLinksFromSlots(graph) {
             inputsByLinkId.get(key)?.push({
                 targetNodeId: comfyNodeId(node),
                 targetSlot: slotIndex,
-                type: input?.type ?? null,
+                type: optionalComfySocketType(input) ?? null,
             });
         }
     }
     const linksById = new Map();
     for (const node of nodes) {
-        if (node == null || !hasComfyNodeId(node) || !Array.isArray(node.outputs)) {
+        if (node == null || !hasComfyNodeId(node) || !hasComfyNodeOutputs(node)) {
             continue;
         }
-        for (let slotIndex = 0; slotIndex < node.outputs.length; slotIndex += 1) {
-            const output = node.outputs[slotIndex];
+        for (let slotIndex = 0; slotIndex < comfyNodeOutputs(node).length; slotIndex += 1) {
+            const output = comfyNodeOutputs(node)[slotIndex];
             const outputLinks = preferredComfyOutputLinkIds(output);
             for (const linkId of outputLinks) {
                 const key = normalizeLinkId(linkId);
@@ -205,7 +207,7 @@ function collectLinksFromSlots(graph) {
                     origin_slot: slotIndex,
                     target_id: null,
                     target_slot: null,
-                    type: output?.type ?? null,
+                    type: optionalComfySocketType(output) ?? null,
                 };
                 if (canonicalLinkOriginId(existing) == null) {
                     setCanonicalLinkOriginId(existing, comfyNodeId(node));
@@ -213,8 +215,8 @@ function collectLinksFromSlots(graph) {
                 if (comfyLinkOriginSlot(existing) == null) {
                     setComfyLinkOriginSlot(existing, slotIndex);
                 }
-                if (!existing.type && output?.type) {
-                    existing.type = output.type;
+                if (!existing.type && optionalComfySocketType(output)) {
+                    existing.type = optionalComfySocketType(output);
                 }
                 const targets = inputsByLinkId.get(key);
                 if (Array.isArray(targets) && targets.length) {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist validated portable Cube content beside its native Comfy definition. */
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { isRecord } from '../types/common.js';
 /** Parse the canonical portable Cube document returned by the backend. */
 export function parseCubeDefinitionDocument(value) {
@@ -39,10 +40,10 @@ export function writeCubeDefinitionDocument(subgraph, document, identity) {
     if (cubeId !== identity.cubeId || version !== identity.cubeVersion) {
         throw new TypeError('Cube document identity disagrees with its native definition.');
     }
-    subgraph.extra = {
-        ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+    setComfyGraphExtra(subgraph, {
+        ...checkedComfyGraphExtra(subgraph, {}),
         sugarcubes_document: cloneRecord(canonicalDocument),
-    };
+    });
 }
 /** Require one canonical portable document section. */
 function requireRecord(value, section) {

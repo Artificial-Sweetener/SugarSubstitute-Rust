@@ -35,7 +35,7 @@ from .comfy_execution_port import (
     DirectComfyExecutionPort,
     PromptServerLike,
 )
-from .comfy_spatial_probe import ComfySpatialProbe, SpatialNativeQueue
+from .comfy_spatial_probe import ComfySpatialProbe, supports_spatial_measurement
 from .models import ApiPrompt
 from .spatial_probe_graph import SpatialProbeGraph
 from .spatial_probe_registry import SpatialProbeRegistry
@@ -148,20 +148,11 @@ def install_spatial_probe_routes(prompt_server: object) -> None:
         raise RuntimeError("The Comfy spatial probe runtime is unavailable.")
     if app.get(_INSTALLED):
         return
-    if not all(
-        callable(getattr(queue, name, None))
-        for name in (
-            "get_current_queue",
-            "get_history",
-            "delete_history_item",
-            "delete_queue_item",
-        )
-    ):
+    if not supports_spatial_measurement(queue):
         raise RuntimeError("The Comfy spatial probe queue is unavailable.")
     registry = SpatialProbeRegistry(_registry)
-    # Comfy supplies these untyped native interfaces; the adapter above verifies its required queue surface.
     native = ComfySpatialProbe(
-        cast(SpatialNativeQueue, queue),
+        queue,
         DirectComfyExecutionPort(
             prompt_server=cast(PromptServerLike, instance),
             execution_module=cast(ComfyExecutionModuleLike, execution),

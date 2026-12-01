@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a run's prompt texts into the serialized workflow that is sent to run. */
+import { isOrderedWidgetEntry } from '../../graph/ComfySerializedWidgetValues.js';
 import { isRecord } from '../../types/common.js';
 
 /**
@@ -37,14 +38,11 @@ export function workflowWithPromptTexts(
     if (!isRecord(value)) return value;
     const copy: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value))
-      copy[key] =
-        key === 'widgets_values' && Array.isArray(entry)
-          ? entry.map(replaced)
-          : key === 'sugarcubes_widget_values' && isRecord(entry)
-            ? Object.fromEntries(
-                Object.entries(entry).map(([name, item]) => [name, replaced(item)]),
-              )
-            : rewrite(entry, depth + 1);
+      copy[key] = isOrderedWidgetEntry(key, entry)
+        ? entry.map(replaced)
+        : key === 'sugarcubes_widget_values' && isRecord(entry)
+          ? Object.fromEntries(Object.entries(entry).map(([name, item]) => [name, replaced(item)]))
+          : rewrite(entry, depth + 1);
     return copy;
   };
   return texts.size ? rewrite(workflow, 0) : workflow;

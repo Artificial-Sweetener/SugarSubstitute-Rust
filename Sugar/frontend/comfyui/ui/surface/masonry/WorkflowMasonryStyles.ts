@@ -19,7 +19,10 @@ import {
   closestComfyGraphContainer,
 } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
+import {
+  COMFY_CANVAS_NAVIGATION,
+  COMFY_SELECTION_TOOLBOX,
+} from '../../core/ComfyToolbarLandmarks.js';
 import { COMFY_GRAPH_CANVAS_PANEL, isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { MASONRY_SURFACE_Z_INDEX } from '../../core/OverlayStacking.js';
@@ -46,8 +49,6 @@ export const MASONRY_HIDES_ATTRIBUTE = 'data-sc-masonry-hides';
 /** Marks one element whose whole subtree takes no pointer input while a masonry is mounted. */
 export const MASONRY_STILLS_ATTRIBUTE = 'data-sc-masonry-stills';
 
-const MOUNTED_HIDES = '[data-testid="selection-toolbox"]';
-
 /** Set or clear `attribute` on `element` only when that changes it. */
 function mark(element: Element, attribute: string, value: string | null): void {
   if (element.getAttribute(attribute) === value) return;
@@ -64,7 +65,7 @@ function markChrome(scope: ParentNode, mounted: boolean): void {
       element.removeAttribute(MASONRY_STILLS_ATTRIBUTE);
     return;
   }
-  for (const element of scope.querySelectorAll(MOUNTED_HIDES)) markHidden(element);
+  for (const element of scope.querySelectorAll(COMFY_SELECTION_TOOLBOX)) markHidden(element);
   for (const element of scope.querySelectorAll(COMFY_CANVAS_NAVIGATION))
     mark(element, MASONRY_STILLS_ATTRIBUTE, '');
 }
@@ -100,11 +101,11 @@ export function markMasonryMounted(surface: HTMLElement): void {
     root,
     new HostSurfaceObserver(
       root,
-      `${MOUNTED_HIDES}, ${COMFY_CANVAS_NAVIGATION}`,
+      `${COMFY_SELECTION_TOOLBOX}, ${COMFY_CANVAS_NAVIGATION}`,
       (changes) => {
         for (const change of changes) {
           if (change.kind !== 'mounted') continue;
-          if (change.element.matches(MOUNTED_HIDES)) markHidden(change.element);
+          if (change.element.matches(COMFY_SELECTION_TOOLBOX)) markHidden(change.element);
           if (change.element.matches(COMFY_CANVAS_NAVIGATION))
             mark(change.element, MASONRY_STILLS_ATTRIBUTE, '');
         }

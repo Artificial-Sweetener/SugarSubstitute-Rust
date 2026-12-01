@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project independently bound upload fields into detached normal and Cube execution candidates. */
+import { executionWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
+import { comfySocketName } from '../../graph/ComfySocketName.js';
 import {
   comfySocketLinks,
   hasComfySocketLink,
@@ -51,10 +53,7 @@ export async function inputWorkflowProjection(
   if (!isRecord(copy) || !isRecord(copy.workflow)) return { payload, targets: [] };
   const workflow = copy.workflow,
     output = isRecord(copy.output) ? copy.output : null;
-  const definitions =
-    isRecord(workflow.definitions) && Array.isArray(workflow.definitions.subgraphs)
-      ? workflow.definitions.subgraphs
-      : [];
+  const definitions = executionWorkflowSubgraphs(workflow);
   const byId = new Map(definitions.filter(isRecord).map((entry) => [entry.id, entry]));
   const targets: InputWorkflowTarget[] = [];
   const assetPorts = loaders.assetPorts();
@@ -174,8 +173,11 @@ export async function inputWorkflowProjection(
               : Array.isArray(node.inputs)
                 ? node.inputs
                     .filter(isRecord)
-                    .filter((input) => input.name !== loader.field && hasComfySocketLink(input))
-                    .map((input) => String(input.name))
+                    .filter(
+                      (input) =>
+                        comfySocketName(input) !== loader.field && hasComfySocketLink(input),
+                    )
+                    .map((input) => String(comfySocketName(input)))
                 : [],
           ),
           binding,

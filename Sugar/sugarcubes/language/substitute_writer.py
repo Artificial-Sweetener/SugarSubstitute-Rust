@@ -28,9 +28,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TypeVar
 
+from ..comfy.node_execution_mode import ALWAYS_MODE, BYPASS_MODE
 from .substitute_codec import encode_literal, encode_segment, encode_version_pin
 
-_BYPASS_NODE_MODE = 4
 _Item = TypeVar("_Item")
 
 
@@ -73,7 +73,7 @@ class ScriptNode:
     key: str
     label: str
     fields: tuple[ScriptField, ...] = ()
-    mode: int = 0
+    mode: int = ALWAYS_MODE
     enabled: bool | None = None
     revealed: bool = False
     linked_to: tuple[str, str] | None = None
@@ -82,7 +82,7 @@ class ScriptNode:
     def authored_bypass(self) -> bool:
         """Whether the Cube's author left this node bypassed."""
 
-        return self.mode == _BYPASS_NODE_MODE
+        return self.mode == BYPASS_MODE
 
     @property
     def active(self) -> bool:

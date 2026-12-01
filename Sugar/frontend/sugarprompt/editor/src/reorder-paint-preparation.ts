@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** One bounded native read pass freezes literal paint descriptors before any destination allocation or mutation. */
+import { isEmptyCodeMirrorWidgetBuffer } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import {
   atomicReorderPaintIsland,
@@ -77,20 +78,6 @@ export function preparedAtomicPaintRole(
 }
 /** Original identities index immutable descriptors only; this request-local snapshot owns no editor or cache state. */
 export type PreparedReorderPaint = ReadonlyMap<Node, PreparedReorderPaintNode>;
-/** Pinned native widget buffers carry zero paint and replaced-inline layout, never host media. */
-export function nativeReorderWidgetBuffer(element: HTMLElement): boolean {
-  const image = element as HTMLImageElement;
-  return (
-    element.localName === 'img' &&
-    element.className === 'cm-widgetBuffer' &&
-    element.getAttribute('src') === null &&
-    element.getAttribute('srcset') === null &&
-    image.complete &&
-    image.naturalWidth === 0 &&
-    image.naturalHeight === 0 &&
-    image.width === 0
-  );
-}
 /** Admit bounded literal SVG coordinates from the canonical native arrow without interpreting source semantics. */
 function vectorCoordinates(value: string | null, count: number): readonly number[] | null {
   if (value === null || value.length > 128) return null;
@@ -212,7 +199,7 @@ export function prepareNativeReorderPaint(
         unavailable = true;
         return undefined;
       }
-      const buffer = nativeReorderWidgetBuffer(element);
+      const buffer = isEmptyCodeMirrorWidgetBuffer(element);
       if (!current()) {
         unavailable = true;
         return undefined;
@@ -311,7 +298,7 @@ export function prepareNativeReorderPaint(
       continue;
     }
     const element = original as HTMLElement,
-      buffer = nativeReorderWidgetBuffer(element),
+      buffer = isEmptyCodeMirrorWidgetBuffer(element),
       media = !buffer && (element.localName === 'canvas' || element.localName === 'img'),
       vector = element.namespaceURI === 'http://www.w3.org/2000/svg';
     if (vector && element.localName !== 'svg' && element.localName !== 'polygon') return null;

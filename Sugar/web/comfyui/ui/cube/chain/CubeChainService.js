@@ -21,6 +21,9 @@
  * read from the graph each time it is asked for, so wiring a Cube differently on the graph
  * changes the stack, and a stack change edits the graph at once.
  */
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfySocketType } from '../../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
@@ -194,20 +197,20 @@ export class CubeChainService {
         const cubes = nodes.map((node) => ({
             instanceId: readInstanceId(node),
             title: node.title?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
-            inputs: (node.inputs ?? []).map((input, slot) => ({
+            inputs: (comfyNodeInputs(node) ?? []).map((input, slot) => ({
                 slot,
-                name: String(input.name ?? ''),
-                type: input.type,
+                name: String(comfySocketName(input) ?? ''),
+                type: comfySocketType(input),
             })),
-            outputs: (node.outputs ?? []).map((output, slot) => ({
+            outputs: (comfyNodeOutputs(node) ?? []).map((output, slot) => ({
                 slot,
-                name: String(output.name ?? ''),
-                type: output.type,
+                name: String(comfySocketName(output) ?? ''),
+                type: comfySocketType(output),
             })),
         }));
         const links = [];
         for (const node of nodes) {
-            for (const [targetSlot, input] of (node.inputs ?? []).entries()) {
+            for (const [targetSlot, input] of (comfyNodeInputs(node) ?? []).entries()) {
                 const link = !hasComfySocketLink(input)
                     ? null
                     : resolveGraphLink(this.#options.graph, comfySocketLink(input));

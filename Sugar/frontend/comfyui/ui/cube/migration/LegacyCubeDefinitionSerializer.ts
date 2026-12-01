@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Serialize extracted group-era Cube data as a native Comfy subgraph definition. */
 
+import {
+  hasOrderedWidgetValues,
+  orderedWidgetValues,
+} from '../../graph/ComfySerializedWidgetValues.js';
+import { COMFY_GRAPH_EXTRA } from '../../graph/ComfyGraphExtra.js';
 import { hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import {
   clearComfySocketLink,
@@ -125,7 +130,7 @@ export class LegacyCubeDefinitionSerializer {
       groups,
       links: [...internalLinks, ...inputLinks, ...outputLinks],
       reroutes: [],
-      extra: {},
+      [COMFY_GRAPH_EXTRA]: {},
     };
   }
 }
@@ -178,8 +183,8 @@ function serializeNode(
 /** Reject direct positional arrays that lack identities from their own saved snapshot. */
 function assertSavedWidgetIdentities(node: UnknownRecord): void {
   const properties = isRecord(node.properties) ? node.properties : {};
-  if (readOriginalSubgraphId(properties) || !Array.isArray(node.widgets_values)) return;
-  if (node.widgets_values.length === 0) return;
+  if (readOriginalSubgraphId(properties) || !hasOrderedWidgetValues(node)) return;
+  if (orderedWidgetValues(node).length === 0) return;
   const names = Array.isArray(node.inputs)
     ? node.inputs.filter(isRecord).filter(hasComfyInputWidget)
     : [];

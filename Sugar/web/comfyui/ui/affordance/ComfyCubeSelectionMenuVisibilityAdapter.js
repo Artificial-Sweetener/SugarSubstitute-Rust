@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Hide incompatible Comfy context-menu commands for Cube selections. */
-const HIDDEN_ATTRIBUTE = 'data-sugarcubes-hidden-affordance';
+import { HiddenComfyControls } from './ComfyControlVisibility.js';
+import { closestComfyMenuRow, comfyMenuParts } from '../core/ComfyMenuParts.js';
 const MENU_ICON_SELECTORS = [
     'i[class*="lucide--shrink"]',
     'i[class*="lucide--expand"]',
@@ -26,7 +27,7 @@ const MENU_ICON_SELECTORS = [
 /** Own reversible visibility changes inside Comfy's transient context menus. */
 export class ComfyCubeSelectionMenuVisibilityAdapter {
     #document;
-    #hiddenStates = new Map();
+    #hiddenControls = new HiddenComfyControls('selection');
     /** Bind menu adaptation to one document. */
     constructor(documentRef) {
         this.#document = documentRef;
@@ -37,39 +38,18 @@ export class ComfyCubeSelectionMenuVisibilityAdapter {
             this.clear();
             return;
         }
-        for (const menu of this.#document.querySelectorAll('.p-contextmenu')) {
+        for (const menu of this.#document.querySelectorAll(comfyMenuParts.context)) {
             for (const selector of MENU_ICON_SELECTORS) {
                 for (const icon of menu.querySelectorAll(selector)) {
-                    const item = icon.closest('li');
+                    const item = closestComfyMenuRow(icon);
                     if (item)
-                        this.#hide(item);
+                        this.#hiddenControls.hide(item);
                 }
             }
         }
     }
     /** Restore every host menu item changed by this adapter. */
     clear() {
-        for (const [element, state] of this.#hiddenStates) {
-            element.hidden = state.hidden;
-            if (state.display)
-                element.style.setProperty('display', state.display, state.priority);
-            else
-                element.style.removeProperty('display');
-            element.removeAttribute(HIDDEN_ATTRIBUTE);
-        }
-        this.#hiddenStates.clear();
-    }
-    /** Preserve and hide one host menu item exactly once. */
-    #hide(element) {
-        if (!this.#hiddenStates.has(element)) {
-            this.#hiddenStates.set(element, {
-                hidden: element.hidden,
-                display: element.style.getPropertyValue('display'),
-                priority: element.style.getPropertyPriority('display'),
-            });
-        }
-        element.hidden = true;
-        element.style.setProperty('display', 'none', 'important');
-        element.setAttribute(HIDDEN_ATTRIBUTE, 'true');
+        this.#hiddenControls.restore();
     }
 }

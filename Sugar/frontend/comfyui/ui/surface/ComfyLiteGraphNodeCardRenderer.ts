@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render exact Nodes 1.0 cards through Comfy's active LiteGraph canvas renderer. */
 
+import { comfyNodeInputs, hasComfyNodeInputs } from '../graph/ComfyNodeSockets.js';
+import type { ComfyPanZoom, ComfyTransformHost } from '../types/graph.js';
+import { comfyCanvasTransform, applyComfyRendererScale } from '../core/ComfyCanvasTransform.js';
 import {
   applyComfyPresentationSize,
   comfyNodeSize,
@@ -36,10 +39,7 @@ import { withCubeFaceNodePresentation } from './CubeFaceNodePresentationPolicy.j
 import type { CubeNodeColorTheme } from './CubeNodeColorTheme.js';
 import { withNativeNodeMediaPresentation } from './NativeNodeMediaPresentation.js';
 
-interface LiteGraphNodeRenderer {
-  ds?: {
-    scale?: number;
-  };
+interface LiteGraphNodeRenderer extends ComfyTransformHost<Pick<ComfyPanZoom, 'scale'>> {
   drawNode(node: ComfyNode, context: CanvasRenderingContext2D): void;
 }
 
@@ -183,11 +183,9 @@ export function drawNativeLiteGraphCubeCard(
     options.presentationHeight,
   );
   const colors = applyPresentationTheme(presentationNode, options.theme);
-  const activeGraphScale = canvasRenderer.ds?.scale;
+  const activeGraphScale = comfyCanvasTransform(canvasRenderer)?.scale;
   try {
-    if (canvasRenderer.ds && options.normalizeRendererScale === true) {
-      canvasRenderer.ds.scale = 1;
-    }
+    applyComfyRendererScale(canvasRenderer, options, 1);
     presentationNode.drawSlots = () => {};
     presentationNode.drawCollapsedSlots = () => {};
     presentationNode.title_buttons = [];
@@ -198,13 +196,7 @@ export function drawNativeLiteGraphCubeCard(
       canvasRenderer.drawNode(node, context);
     });
   } finally {
-    if (
-      canvasRenderer.ds &&
-      activeGraphScale !== undefined &&
-      options.normalizeRendererScale === true
-    ) {
-      canvasRenderer.ds.scale = activeGraphScale;
-    }
+    applyComfyRendererScale(canvasRenderer, options, activeGraphScale);
     presentationNode.drawSlots = drawSlots;
     presentationNode.drawCollapsedSlots = drawCollapsedSlots;
     restoreSubgraphTitleBox(presentationNode, titleBox);
@@ -376,8 +368,8 @@ function arrangePresentationNode(node: LegacyPresentationNode): void {
   const concreteInputs = node._concreteInputs;
   if (
     Array.isArray(concreteInputs) &&
-    Array.isArray(node.inputs) &&
-    concreteInputs.length < node.inputs.length
+    hasComfyNodeInputs(node) &&
+    concreteInputs.length < comfyNodeInputs(node).length
   ) {
     return;
   }

@@ -34,3 +34,12 @@ export function findComfyActionBar(root: ParentNode | null | undefined): HTMLEle
 export function findComfyWorkflowActions(root: ParentNode): HTMLButtonElement | null {
   return root.querySelector<HTMLButtonElement>(COMFY_WORKFLOW_ACTIONS);
 }
+
+/** Native selection toolbox observed by Cube actions and hidden by projected workspaces. */
+export const COMFY_SELECTION_TOOLBOX = '[data-testid="selection-toolbox"]';
+
+/** The native queue anchor used by the frame, Output Canvas and masonry. */
+export const COMFY_QUEUE_TOGGLE = '[data-testid="queue-overlay-toggle"]';
+
+/** The native flyout beside the queue toolbar toggle. */
+export const COMFY_QUEUE_FLYOUT = '[data-testid="queue-progress-overlay"]';

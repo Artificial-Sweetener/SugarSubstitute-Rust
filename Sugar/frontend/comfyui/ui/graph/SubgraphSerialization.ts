@@ -18,6 +18,10 @@
  * `frontend/comfyui/ui/graph/SubgraphSerialization.js`.
  */
 
+import { optionalComfySocketName } from './ComfySocketName.js';
+import { optionalComfySocketType } from './ComfySocketType.js';
+import { comfySubgraphPortName, optionalComfySubgraphPortType } from './ComfySubgraphPorts.js';
+import { COMFY_GRAPH_EXTRA, comfyGraphExtra } from './ComfyGraphExtra.js';
 import { isRecord } from '../types/common.js';
 import type { Bounds, UnknownRecord, Vec2 } from '../types/common.js';
 import {
@@ -175,7 +179,7 @@ function normalizeCurrentSubgraphPayload(
     floatingLinks,
     reroutes,
     groups,
-    extra: normalizeObject(entry.extra),
+    [COMFY_GRAPH_EXTRA]: normalizeObject(comfyGraphExtra(entry)),
   };
 }
 
@@ -210,7 +214,7 @@ function normalizeLegacySubgraphPayload(
     floatingLinks: normalizeObjectArray(entry.floatingLinks),
     reroutes,
     groups,
-    extra: normalizeObject(entry.extra),
+    [COMFY_GRAPH_EXTRA]: normalizeObject(comfyGraphExtra(entry)),
   };
 }
 
@@ -334,11 +338,14 @@ function normalizeSubgraphIoEntry(
   seenNames: Set<string>,
 ): NormalizedSubgraphIo {
   const fallbackName = `${kind}_${index + 1}`;
-  const name = makeUniqueName(readTrimmedString(entry.name) || fallbackName, seenNames);
+  const name = makeUniqueName(
+    readTrimmedString(comfySubgraphPortName(entry)) || fallbackName,
+    seenNames,
+  );
   const label = resolveDisplayLabel(entry, name);
   return {
     id: readTrimmedString(entry.id) || `${subgraphId}:${kind}:${index}`,
-    type: normalizeSubgraphSlotType(entry.type),
+    type: normalizeSubgraphSlotType(optionalComfySubgraphPortType(entry)),
     linkIds: normalizeLinkIdArray(entry.linkIds),
     name,
     label,
@@ -407,7 +414,7 @@ function buildLegacySubgraphIo(
     const fallbackName = `${kind}_${slotIndex + 1}`;
     const name = makeUniqueName(
       readTrimmedString(expectedNames?.[slotIndex]) ||
-        readTrimmedString(slotMeta?.name) ||
+        readTrimmedString(optionalComfySocketName(slotMeta)) ||
         fallbackName,
       seenNames,
     );
@@ -416,7 +423,7 @@ function buildLegacySubgraphIo(
 
     ioEntries.push({
       id: `${subgraphId}:${kind}:${slotIndex}`,
-      type: normalizeSubgraphSlotType(slotMeta?.type),
+      type: normalizeSubgraphSlotType(optionalComfySocketType(slotMeta)),
       linkIds: slotLinks.map((link) => link.id),
       name,
       label,

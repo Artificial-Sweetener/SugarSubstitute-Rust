@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
 
+import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
 import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
 import type { ComfyWidget } from '../types/graph.js';
@@ -24,7 +25,7 @@ export function isSerializedWidget(widget: ComfyWidget | null | undefined): bool
   if (!widget || typeof comfyWidgetName(widget) !== 'string' || !comfyWidgetName(widget).trim()) {
     return false;
   }
-  if (widget.serialize === false || widget.options?.serialize === false) {
+  if (widget.serialize === false || comfyWidgetOptions(widget)?.serialize === false) {
     return false;
   }
   return widget.type !== 'button';

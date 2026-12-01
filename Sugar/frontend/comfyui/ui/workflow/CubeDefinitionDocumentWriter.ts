@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist validated portable Cube content beside its native Comfy definition. */
 
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import type { NativeCubeSubgraph } from '../cube/ComfyCubeGraphBuilder.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -60,10 +61,10 @@ export function writeCubeDefinitionDocument(
   if (cubeId !== identity.cubeId || version !== identity.cubeVersion) {
     throw new TypeError('Cube document identity disagrees with its native definition.');
   }
-  subgraph.extra = {
-    ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+  setComfyGraphExtra(subgraph, {
+    ...checkedComfyGraphExtra(subgraph, {}),
     sugarcubes_document: cloneRecord(canonicalDocument),
-  };
+  });
 }
 
 /** Require one canonical portable document section. */

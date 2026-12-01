@@ -14,9 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the digits of whole numbers a page cannot hold, on the workflow that uses them. */
+import { graphComposition, updateGraphComposition, } from './infrastructure/ComfyWorkflowComposition.js';
 import { isRecord } from '../types/common.js';
-/** Workflow `extra` key holding workflow-level value relations the backend applies when it runs. */
-const COMPOSITION_KEY = 'sugarcubes_composition';
 /** Validate the backend's list; anything that is not a named field with digits is dropped. */
 export function readExactIntegerFields(value) {
     if (!Array.isArray(value))
@@ -57,43 +56,38 @@ const RECORDS_PER_INPUT = 8;
 export function recordExactIntegers(root, fields) {
     if (!fields.length)
         return;
-    const held = Reflect.get(root, 'extra');
-    const extra = isRecord(held) ? held : {};
-    const composition = isRecord(extra[COMPOSITION_KEY]) ? extra[COMPOSITION_KEY] : {};
-    let kept = Array.isArray(composition.value_relations)
-        ? composition.value_relations
-        : [];
-    for (const field of fields) {
-        const rounding = Number(field.digits);
-        const others = kept.filter((relation) => !records(relation, field));
-        const own = kept.filter((relation) => records(relation, field) && Number(relation.digits) !== rounding);
-        kept = [
-            ...others,
-            ...own.slice(-(RECORDS_PER_INPUT - 1)),
-            {
-                relation_id: `exact:${field.instanceId}:${field.nodeSymbol}:${field.inputName}:${field.digits}`,
-                kind: 'exact_integer',
-                digits: field.digits,
-                targets: [
-                    {
-                        instance_id: field.instanceId,
-                        node_symbol: field.nodeSymbol,
-                        input_name: field.inputName,
-                    },
-                ],
-            },
-        ];
-    }
-    Reflect.set(root, 'extra', {
-        ...extra,
-        [COMPOSITION_KEY]: { ...composition, schema_version: 1, value_relations: kept },
+    updateGraphComposition(root, (composition) => {
+        let kept = Array.isArray(composition.value_relations)
+            ? composition.value_relations
+            : [];
+        for (const field of fields) {
+            const rounding = Number(field.digits);
+            const others = kept.filter((relation) => !records(relation, field));
+            const own = kept.filter((relation) => records(relation, field) && Number(relation.digits) !== rounding);
+            kept = [
+                ...others,
+                ...own.slice(-(RECORDS_PER_INPUT - 1)),
+                {
+                    relation_id: `exact:${field.instanceId}:${field.nodeSymbol}:${field.inputName}:${field.digits}`,
+                    kind: 'exact_integer',
+                    digits: field.digits,
+                    targets: [
+                        {
+                            instance_id: field.instanceId,
+                            node_symbol: field.nodeSymbol,
+                            input_name: field.inputName,
+                        },
+                    ],
+                },
+            ];
+        }
+        return { value_relations: kept };
     });
 }
 /** Return the digits recorded for the value one input holds, or null when it has none. */
 export function readExactDigits(root, target, value) {
-    const extra = Reflect.get(root, 'extra');
-    const composition = isRecord(extra) ? extra[COMPOSITION_KEY] : null;
-    const relations = isRecord(composition) && Array.isArray(composition.value_relations)
+    const composition = graphComposition(root);
+    const relations = composition && Array.isArray(composition.value_relations)
         ? composition.value_relations
         : [];
     for (const relation of relations)

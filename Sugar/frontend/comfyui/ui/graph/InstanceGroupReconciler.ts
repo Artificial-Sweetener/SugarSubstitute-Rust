@@ -19,6 +19,7 @@
 
 import { getNodeCenter, isPointInBounds, readGroupBounds } from './Bounds.js';
 import { buildMarkerSignature, readMarkerIdsFromMetadata } from '../layout/CubeInstanceIndex.js';
+import { groupDisplayTitle } from './ComfyGroupTitle.js';
 import { getGroupSugarcubes } from './GroupMetadata.js';
 import type { CubeInstance } from './InstanceBuilder.js';
 import type { ComfyGroup } from '../types/graph.js';
@@ -69,7 +70,7 @@ export class InstanceGroupReconciler {
       .map((group) => {
         const data = getGroupSugarcubes(group);
         if (!data?.managed || !data.instance_id) return '';
-        return `${data.instance_id}:${typeof group.title === 'string' ? group.title.trim() : ''}`;
+        return `${data.instance_id}:${groupDisplayTitle(group)}`;
       })
       .filter(Boolean)
       .sort()

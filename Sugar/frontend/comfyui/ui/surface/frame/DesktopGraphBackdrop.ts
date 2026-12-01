@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Let the desktop body wash show through Comfy's graph while keeping Comfy's own grid lines. */
-import { isRecord } from '../../types/common.js';
+import { checkedComfyApplicationCanvasOr } from '../../core/ComfyApplicationCanvas.js';
+import { redrawCheckedComfyCanvas } from '../../graph/ComfyGraphRedraw.js';
 import { DesktopGraphNodeOcclusion } from './DesktopGraphNodeOcclusion.js';
 
 /** LiteGraph fields Comfy's palette loader assigns on every palette or background change. */
@@ -136,7 +137,7 @@ export class DesktopGraphBackdrop {
    * theme chooses the grid ink and may change between calls, which rebuilds the presented grid.
    */
   attach(app: unknown, darkTheme: boolean): void {
-    const canvas = isRecord(app) && isRecord(app.canvas) ? app.canvas : null;
+    const canvas = checkedComfyApplicationCanvasOr(app, () => null);
     if (canvas === this.#canvas) {
       if (canvas) this.#follow(darkTheme);
       return;
@@ -234,7 +235,6 @@ export class DesktopGraphBackdrop {
   /** Drop LiteGraph's cached pattern so the next background pass rebuilds it from the tile. */
   #redrawCanvas(canvas: Record<string, unknown>): void {
     canvas[GRID_PATTERN] = undefined;
-    const setDirty = canvas.setDirty;
-    if (typeof setDirty === 'function') setDirty.call(canvas, true, true);
+    redrawCheckedComfyCanvas(canvas, 'captured');
   }
 }

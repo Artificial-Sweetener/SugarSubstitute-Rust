@@ -15,8 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
 
+import { comfyLeafInputName } from '../../graph/ComfySocketName.js';
 import {
-  comfyInputWidgetName,
+  comfyNodeInputs,
+  optionalComfyNodeInputs,
+  optionalComfyNodeOutputs,
+} from '../../graph/ComfyNodeSockets.js';
+import {
+  matchesComfyPromptInput,
   optionalComfyInputWidgetName,
 } from '../../graph/ComfyInputWidget.js';
 import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
@@ -119,7 +125,7 @@ export class NativeSubgraphBoundaryResolver {
     const origins = this.resolveWidgetTargets(node, name).map(
       ({ node: leaf, inputSlot, inputName }) => ({
         classType: comfyNodeTypeText(leaf),
-        inputName: optionalComfyInputWidgetName(leaf.inputs?.[inputSlot]) ?? inputName,
+        inputName: optionalComfyInputWidgetName(comfyNodeInputs(leaf)?.[inputSlot]) ?? inputName,
       }),
     );
     return origins.filter(
@@ -133,9 +139,7 @@ export class NativeSubgraphBoundaryResolver {
   /** Return exact leaf owners only for a widget explicitly exposed through the native facade. */
   resolveWidgetTargets(node: ComfyNode, name: string): ResolvedNativeInput[] {
     const slot =
-      node.inputs?.findIndex(
-        (input) => comfyInputWidgetName(input) === name || input.name === name,
-      ) ?? -1;
+      comfyNodeInputs(node)?.findIndex((input) => matchesComfyPromptInput(input, () => name)) ?? -1;
     if (slot < 0 || !hasComfyNodeId(node)) return [];
     return this.#resolveInputTargets(node, slot, [comfyNodeId(node)], new Set());
   }
@@ -164,7 +168,7 @@ export class NativeSubgraphBoundaryResolver {
     const outputLink = resolved?.link;
     const outputSlot = readLinkSlot(
       outputLink == null ? undefined : comfyLinkOriginSlot(outputLink),
-      outputNode?.outputs,
+      optionalComfyNodeOutputs(outputNode),
       resolved?.output,
     );
     if (!outputNode || outputSlot < 0 || !hasComfyNodeId(outputNode)) return null;
@@ -184,13 +188,13 @@ export class NativeSubgraphBoundaryResolver {
     visited: Set<ComfyNode>,
   ): ResolvedNativeInput[] {
     if (!isTraversableSubgraphNode(node)) {
-      const input = node.inputs?.[slot];
+      const input = comfyNodeInputs(node)?.[slot];
       if (!input) return [];
       return [
         {
           nodeId: joinExecutionPath(executionPath),
           inputSlot: slot,
-          inputName: readSlotName(input, slot),
+          inputName: comfyLeafInputName(input, slot),
           node,
         },
       ];
@@ -210,7 +214,7 @@ export class NativeSubgraphBoundaryResolver {
       const inputLink = resolved.link;
       const inputSlot = readLinkSlot(
         inputLink == null ? undefined : comfyLinkTargetSlot(inputLink),
-        inputNode?.inputs,
+        optionalComfyNodeInputs(inputNode),
         resolved.input,
       );
       if (!inputNode || inputSlot < 0 || !hasComfyNodeId(inputNode)) continue;
@@ -264,8 +268,8 @@ function resolveConnection(
   const outputNode = findComfyGraphNode(graph, comfyLinkOriginId(link), 'recheck');
   const inputSlot = Number(comfyLinkTargetSlot(link));
   const outputSlot = Number(comfyLinkOriginSlot(link));
-  const input = inputNode?.inputs?.[inputSlot];
-  const output = outputNode?.outputs?.[outputSlot];
+  const input = optionalComfyNodeInputs(inputNode)?.[inputSlot];
+  const output = optionalComfyNodeOutputs(outputNode)?.[outputSlot];
   return {
     link,
     ...(inputNode ? { inputNode } : {}),
@@ -285,14 +289,6 @@ function readLinkSlot<T>(value: unknown, slots: T[] | undefined, slot: T | undef
   const index = Number(value);
   if (Number.isInteger(index) && index >= 0) return index;
   return slot && slots ? slots.indexOf(slot) : -1;
-}
-
-/** Read a stable input name even when a host node omits one. */
-function readSlotName(slot: ComfyInput, index: number): string {
-  for (const value of [slot.name, slot.label]) {
-    if (typeof value === 'string' && value.trim()) return value.trim();
-  }
-  return `input.${String(index)}`;
 }
 
 /** Join the exact flattened execution path used by Comfy subgraphs. */

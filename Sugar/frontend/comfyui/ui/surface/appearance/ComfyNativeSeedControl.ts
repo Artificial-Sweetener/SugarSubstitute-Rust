@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy's authoritative seed mode through native and promoted widget boundaries. */
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
+import { checkedComfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
 import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
@@ -140,7 +143,7 @@ export function readNativeSeedControl(
     }
   }
   if (!isComfySeedModeControl(control)) return null;
-  const options = isRecord(control.options) ? control.options : {};
+  const options = checkedComfyWidgetOptions(control);
   const modes = Array.isArray(options.values) ? options.values.filter(isSeedMode) : [];
   const nativeControl = control;
   return {
@@ -149,7 +152,7 @@ export function readNativeSeedControl(
     writeMode: (mode, notifyGraph = true) => {
       if (!modes.includes(mode) || nativeControl.value === mode) return;
       commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
-      const graph = isRecord(owner.node.graph) ? owner.node.graph : {};
+      const graph = checkedComfyNodeGraph(owner.node);
       if (notifyGraph) notifyComfyGraphFieldChange(() => graph);
     },
   };
@@ -170,7 +173,9 @@ export function resolveNativeSeedOwner(
   const graph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : {};
   const inputNode = isRecord(graph.inputNode) ? graph.inputNode : {};
   const slot = Array.isArray(inputNode.slots)
-    ? inputNode.slots.find((value: unknown) => isRecord(value) && value.name === name)
+    ? inputNode.slots.find(
+        (value: unknown) => isRecord(value) && comfySubgraphPortName(value) === name,
+      )
     : undefined;
   for (const link of nativePromotedInputLinks(graph, slot)) {
     if (!isRecord(link) || !hasNativeGraphNodes(graph)) continue;

@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Flavor value collection and application against the live graph. */
+import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { readWidgetValue } from '../graph/Markers.js';
 import { readComfyNodeProperty, writeComfyInputValue } from '../graph/ComfyNodeProperty.js';
-import { redrawComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { redrawAttachedComfyCanvas, redrawComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { filterTrackedSurfaceValues, trackedSurfaceControls } from '../core/SurfaceValuePolicy.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes, setGroupSugarcubes } from '../graph/GroupMetadata.js';
@@ -29,7 +30,7 @@ export class FlavorGraphProjection {
         this.adapter = adapter;
     }
     getGraph() {
-        return this.adapter?.getApp?.()?.graph || null;
+        return availableComfyApplicationGraph(this.adapter?.getApp?.());
     }
     findGroup(graph, metadata) {
         const instanceId = metadata.instance_id?.trim() || '';
@@ -91,7 +92,7 @@ export class FlavorGraphProjection {
             });
         }
         redrawComfyGraph(graph);
-        this.adapter?.getApp?.()?.canvas?.setDirty?.(true, true);
+        redrawAttachedComfyCanvas(this.adapter?.getApp?.()?.canvas);
     }
     selectionNeedsApplication(metadata, flavor) {
         if (!flavor)

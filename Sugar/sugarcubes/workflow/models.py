@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from dataclasses import field
 from typing import Mapping
 
+from ..comfy.node_execution_mode import ALWAYS_MODE
+
 
 @dataclass(frozen=True)
 class EmbeddedCubeDefinition:
@@ -51,7 +53,7 @@ class CubeInstance:
     instance_alias: str
     payload: Mapping[str, object]
     is_draft: bool
-    execution_mode: int = 0
+    execution_mode: int = ALWAYS_MODE
 
 
 @dataclass(frozen=True)

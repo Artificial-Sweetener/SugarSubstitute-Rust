@@ -14,8 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native graph construction capabilities before they enter Cube orchestration. */
+import { hasComfySubgraphPorts } from '../graph/ComfySubgraphPorts.js';
+import { hasComfyNodeSockets } from '../graph/ComfyNodeSockets.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
-import { replaceComfyNodeProperties } from '../graph/ComfyNodeProperty.js';
+import { replaceComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import type { ComfyGraphPersistenceHooks } from '../graph/ComfyGraphPersistence.js';
 import { hasNativeGraphNodes } from '../graph/GraphQuery.js';
@@ -40,8 +42,7 @@ export function isNativeGraphNode(value: unknown): value is NativeGraphNode {
   return (
     isNumericVector(value.pos) &&
     isNumericVector(value.size) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
+    hasComfyNodeSockets(value) &&
     typeof value.connect === 'function'
   );
 }
@@ -53,8 +54,7 @@ export function isNativeCubeSubgraph(value: unknown): value is NativeCubeSubgrap
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     hasNativeGraphNodes(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
+    hasComfySubgraphPorts(value) &&
     isRecord(value.inputNode) &&
     isRecord(value.outputNode) &&
     hasNativeGraphTopology(value) &&
@@ -92,10 +92,5 @@ export function requireLiteGraphCubeNodeCanvas(canvas: UnknownRecord): LiteGraph
 
 /** Validate a native node capable of owning one restored graph connection. */
 export function isConnectableNode(value: unknown): value is ConnectableNode {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
-    typeof value.connect === 'function'
-  );
+  return isRecord(value) && hasComfyNodeSockets(value) && typeof value.connect === 'function';
 }

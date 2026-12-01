@@ -14,21 +14,21 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist shared card visibility and activation through native workflow history. */
+import { checkedComfyGraphExtra, comfyGraphExtraField, setComfyGraphExtra, } from '../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isCubeNode, requireCubeSurface, } from '../cube/node/ComfyCubeNodeFactory.js';
-import { isRecord, replaceRecordContents } from '../types/common.js';
+import { replaceRecordContents } from '../types/common.js';
 import { resolveCubeFaceCardPresentation, } from './CubeFaceCardPolicy.js';
 import { setCubeFaceCardRevealed, setCubeFaceNodeEnabled, setCubeFaceNodeExecutionMode, } from './CubeFaceCardStateController.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState, } from './CubeSurfaceState.js';
 /** Read the same presentation schema from a Cube or loose-node workflow without mutating it. */
 export function readCubeFaceCardState(target) {
     return parseCubeSurfaceState(isCubeNode(target)
-        ? target.properties.sugarcubes_surface
-        : isRecord(target.extra)
-            ? target.extra.sugarcubes_surface
-            : undefined);
+        ? establishedComfyNodeProperties(target).sugarcubes_surface
+        : comfyGraphExtraField(target, 'sugarcubes_surface', undefined));
 }
 /** Own persisted presentation changes for both Cube faces and workflow sections. */
 export class CubeFaceCardStateService {
@@ -81,8 +81,8 @@ export class CubeFaceCardStateService {
             this.#nodes.changed(target);
         }
         else {
-            const extra = isRecord(target.extra) ? target.extra : {};
-            target.extra = extra;
+            const extra = checkedComfyGraphExtra(target, {});
+            setComfyGraphExtra(target, extra);
             extra.sugarcubes_surface = serialized;
             for (const listener of this.#listeners)
                 listener();

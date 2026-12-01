@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project native graph and subgraph slots into transient proximity endpoints. */
+import { comfySocketType } from '../../graph/ComfySocketType.js';
+import { comfyProximitySocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -46,14 +49,14 @@ export class NativeCubeProximityEndpointSource {
             if (comfyNodeId(node) == null || !isCubeNode(node))
                 continue;
             const identity = readEndpointIdentity(node);
-            for (let slot = 0; slot < (node.outputs?.length ?? 0); slot += 1) {
-                const output = node.outputs?.[slot];
+            for (let slot = 0; slot < (comfyNodeOutputs(node)?.length ?? 0); slot += 1) {
+                const output = comfyNodeOutputs(node)?.[slot];
                 if (!output || hasLiveLink(output))
                     continue;
                 const origin = this.#boundaryResolver.resolveOutput(node, slot);
                 if (!origin)
                     continue;
-                const slotName = readSlotName(output, slot, 'output');
+                const slotName = comfyProximitySocketName(output, slot, 'output');
                 outputs.push({
                     key: `${String(comfyNodeId(node))}:output:${slot}`,
                     endpointId: comfyNodeId(node),
@@ -62,21 +65,21 @@ export class NativeCubeProximityEndpointSource {
                     cube: identity.cube,
                     instanceId: identity.instanceId,
                     alias: readAlias(slotName),
-                    type: output.type,
+                    type: comfySocketType(output),
                     slotPos: this.#resolveStablePosition(node, true, slot),
                     slotName,
                     originId: origin.nodeId,
                     originSlot: origin.slot,
                 });
             }
-            for (let slot = 0; slot < (node.inputs?.length ?? 0); slot += 1) {
-                const input = node.inputs?.[slot];
+            for (let slot = 0; slot < (comfyNodeInputs(node)?.length ?? 0); slot += 1) {
+                const input = comfyNodeInputs(node)?.[slot];
                 if (!input || hasLiveLink(input))
                     continue;
                 const promptTargets = this.#boundaryResolver.resolveInputTargets(node, slot);
                 if (!promptTargets.length)
                     continue;
-                const slotName = readSlotName(input, slot, 'input');
+                const slotName = comfyProximitySocketName(input, slot, 'input');
                 inputs.push({
                     key: `${String(comfyNodeId(node))}:input:${slot}`,
                     endpointId: comfyNodeId(node),
@@ -85,7 +88,7 @@ export class NativeCubeProximityEndpointSource {
                     cube: identity.cube,
                     instanceId: identity.instanceId,
                     alias: readAlias(slotName),
-                    type: input.type,
+                    type: comfySocketType(input),
                     slotPos: this.#resolveStablePosition(node, false, slot),
                     slotName,
                     promptTargets,
@@ -134,10 +137,6 @@ function readEndpointIdentity(node) {
 function hasLiveLink(slot) {
     const links = hasComfySocketLinkArray(slot) ? comfySocketLinks(slot) : [];
     return comfySocketLink(slot) != null || links.some((linkId) => linkId != null);
-}
-/** Read a stable slot name even when a host node omits one. */
-function readSlotName(slot, index, direction) {
-    return readString(slot.name) ?? readString(slot.label) ?? `${direction}.${String(index)}`;
 }
 /** Normalize Cube boundary prefixes for stronger input/output alias matching. */
 function readAlias(name) {

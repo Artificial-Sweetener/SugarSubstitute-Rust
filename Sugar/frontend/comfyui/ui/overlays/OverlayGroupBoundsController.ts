@@ -17,14 +17,17 @@
  * Own managed-group drag capture and canonical bounds commits.
  */
 
-import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { graphGroupCollection } from '../graph/GraphQuery.js';
 import { readGroupBounds } from '../graph/Bounds.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
 import { isRecord } from '../types/common.js';
 import type { Bounds, RectBounds, UnknownRecord } from '../types/common.js';
 import type { ComfyCanvas, ComfyGraph, ComfyGroup } from '../types/graph.js';
-import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
+import {
+  metadataFromGroupProperties,
+  type CubeGroupMetadataRecord,
+} from '../graph/GroupMetadata.js';
 import type { CubeContainmentService } from '../layout/CubeContainmentService.js';
 import type { CubeCollisionService } from '../layout/CubeCollisionService.js';
 
@@ -72,7 +75,7 @@ interface BoundsOptions {
 }
 
 function readManagedMetadata(group: ComfyGroup | null | undefined): ManagedMetadata | null {
-  const sugarcubes = isRecord(group?.properties) ? group.properties.sugarcubes : null;
+  const sugarcubes = group == null ? null : metadataFromGroupProperties(group);
   if (!isRecord(sugarcubes) || sugarcubes.managed !== true || !sugarcubes.instance_id) return null;
   return sugarcubes as ManagedMetadata;
 }
@@ -308,7 +311,7 @@ export class OverlayGroupBoundsController {
     this.requestDirtyRefresh?.({ graph, reason: 'group-move' });
     redrawAttachedComfyGraph(graph);
     const canvasRef = canvas || this.adapter?.getApp?.()?.canvas || null;
-    canvasRef?.setDirty?.(true, true);
+    redrawAttachedComfyCanvas(canvasRef);
     return {
       group,
       metadata,

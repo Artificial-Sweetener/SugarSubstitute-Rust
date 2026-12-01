@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount explicitly allocated canvas/content siblings inside the qualified Comfy workspace. */
 
+import { COMFY_WHEEL_ATTRIBUTE } from '../../core/ComfyWheelCapture.js';
 import { CANVAS_PANE_LEFT_PROPERTY } from './CanvasWorkspaceStyles.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import type { CanvasWorkspaceLayout } from '../application/CanvasWorkspaceLayout.js';
@@ -72,7 +73,7 @@ export class BrowserCanvasWorkspace {
     this.#pane = document.createElement('aside');
     this.#pane.className = 'sc-output-workspace-pane';
     this.#pane.setAttribute('aria-label', 'Workflow output canvas');
-    this.#pane.setAttribute('data-capture-wheel', 'true');
+    this.#pane.setAttribute(COMFY_WHEEL_ATTRIBUTE, 'true');
     this.#pane.tabIndex = -1;
     this.canvas = document.createElement('div');
     this.canvas.className = 'sc-output-workspace-view';

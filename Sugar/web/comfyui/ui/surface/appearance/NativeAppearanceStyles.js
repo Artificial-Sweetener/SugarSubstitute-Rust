@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
+import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_OUTLINE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -78,7 +79,7 @@ export function nativeAppearanceCss(palette, dark) {
       color:var(--sc-text);
     }
     [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper},
-    [data-sc-style-node] > [data-testid="node-state-outline-overlay"] {
+    [data-sc-style-node] > ${COMFY_NODE_OUTLINE} {
       border-radius:var(--sc-node-card-radius);
     }
     [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} {
@@ -160,7 +161,7 @@ export function nativeAppearanceCss(palette, dark) {
     :where([data-sc-style-node], [data-sc-style-surface]) .sc-model-field:not(:has(.sc-model-banner, .sc-model-transfer-thumbnail)) .sc-model-field-arrow {
       color:var(--sc-text-muted);
     }
-    [data-sc-style-combo-frame] > [data-testid="widget-select-default-trigger"] { height:100%; }
+    [data-sc-style-combo-frame] > ${COMFY_SELECT_TRIGGER} { height:100%; }
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] input,
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] textarea,
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] button {

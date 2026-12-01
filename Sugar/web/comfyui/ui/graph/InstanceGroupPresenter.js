@@ -19,8 +19,9 @@
 import { optionallyInsertNativeGraphItem } from './ComfyGraphTopology.js';
 import { readGroupBounds } from './Bounds.js';
 import { CUBE_INSTANCE_HEADER_HEIGHT, CUBE_INSTANCE_AUTO_MIN_MARGINS, CUBE_INSTANCE_PADDING, CUBE_INSTANCE_TOP_EXTRA, computeInstanceBounds, computeVisualContentBounds, contentFitsWithinBounds, expandBoundsForContentMargins, inflateInstanceBounds, resolveChromeBoundsFromContent, resolveNewInstanceBounds, } from './CubeBounds.js';
+import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
-import { allocateUniqueInstanceAlias, ensureGroupTitleWatcher, syncInstanceAlias, } from './InstanceAliasSync.js';
+import { allocateUniqueInstanceAlias, syncInstanceAlias } from './InstanceAliasSync.js';
 import { flattenCubeGroupMetadata, getGroupSugarcubes, setGroupSugarcubes, resolveInstanceDisplayName, writeCubeDefinitionMetadata, writeCubeInstanceMetadata, } from './GroupMetadata.js';
 import { updateMarkersForIds } from './CubeMarkers.js';
 import { buildCubeDefinitionKey, normalizeRevisionRef } from '../core/CubeDefinitionKey.js';

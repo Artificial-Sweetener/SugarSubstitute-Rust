@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own user cancellation eligibility, backdrop gestures, and nested modal ordering. */
+import { comfySelectPopup } from '../core/ComfyWidgetSelect.js';
 
 interface DismissalOptions {
   allowEscapeClose?: boolean;
@@ -116,7 +117,7 @@ export class ModalDismissal {
       return true;
     const popups = this.document?.querySelectorAll<HTMLElement>(
       // A card lifted by a drag is put back by Escape before the dialog around it may close.
-      '.p-select-overlay, .p-autocomplete-overlay, [data-sc-floating-surface], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], [data-pointer-dragging]',
+      `${comfySelectPopup.select}, ${comfySelectPopup.autocomplete}, [data-sc-floating-surface], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], [data-pointer-dragging]`,
     );
     return [...(popups ?? [])].some((popup) => {
       if (popup.closest('[hidden], [aria-hidden="true"]')) return false;

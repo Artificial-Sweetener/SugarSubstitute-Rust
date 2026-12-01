@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Notify native graph nodes of authoritative field edits and manage observed widget-change hooks. */
+import { comfyNodeGraph } from './ComfyNodeGraph.js';
 import { assignComfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -89,7 +90,7 @@ export function commitComfyWidgetEdit(
   context: 'value' | 'canvas',
 ): void {
   assignComfyWidgetValue(widget, value);
-  if (context === 'canvas') widget.callback?.call(widget, value, node, node.graph?.canvas);
+  if (context === 'canvas') widget.callback?.call(widget, value, node, comfyNodeGraph(node)?.canvas);
   else notifyComfyWidgetValue(widget, () => value);
   notifyComfyWidgetChanged(node, widget, value, previous);
 }

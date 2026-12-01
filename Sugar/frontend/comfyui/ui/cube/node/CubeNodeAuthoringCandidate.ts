@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt one native Cube node into the graph summary consumed by Cube authoring. */
 
+import {
+  comfySubgraphInputs,
+  comfySubgraphOutputs,
+  hasComfySubgraphInputs,
+  hasComfySubgraphOutputs,
+} from '../../graph/ComfySubgraphPorts.js';
 import { comfyNodeId, hasComfyNodeIdProperty } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -29,11 +35,11 @@ export function readCubeNodeAuthoringCandidate(node: CubeNode): CubeNodeAuthorin
   const nodes = hasNativeGraphNodes(nativeNodeSubgraph(node))
     ? nativeGraphNodes(nativeNodeSubgraph(node))
     : [];
-  const inputs = Array.isArray(nativeNodeSubgraph(node).inputs)
-    ? nativeNodeSubgraph(node).inputs
+  const inputs = hasComfySubgraphInputs(nativeNodeSubgraph(node))
+    ? comfySubgraphInputs(nativeNodeSubgraph(node))
     : [];
-  const outputs = Array.isArray(nativeNodeSubgraph(node).outputs)
-    ? nativeNodeSubgraph(node).outputs
+  const outputs = hasComfySubgraphOutputs(nativeNodeSubgraph(node))
+    ? comfySubgraphOutputs(nativeNodeSubgraph(node))
     : [];
   return {
     nodeIds: nodes.map((entry, index) =>

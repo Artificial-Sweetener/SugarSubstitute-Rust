@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { clearComfyNodeSockets } from '../../graph/ComfyNodeSockets.js';
 import { hasComfyNodeSizeSetter } from '../../graph/ComfyNodeSize.js';
 import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { isRecord } from '../../types/common.js';
@@ -86,8 +87,7 @@ function overrideConstructor(runtime: unknown): NativeNodeConstructor {
       setComfyNodeType(this, OVERRIDE_NODE_TYPE);
       this.isVirtualNode = true;
       this.sugarcubesPresentationOnly = true;
-      this.inputs = [];
-      this.outputs = [];
+      clearComfyNodeSockets(this);
       this.clonable = false;
       this.removable = false;
       this.block_delete = true;

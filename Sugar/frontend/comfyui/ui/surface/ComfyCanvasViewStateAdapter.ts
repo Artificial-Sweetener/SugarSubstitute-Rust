@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's mutable canvas transform to typed Cube navigation state. */
 
+import { checkedCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 
@@ -42,7 +43,7 @@ export class ComfyCanvasViewStateAdapter {
 
   /** Capture one finite canvas transform, if Comfy currently exposes it. */
   capture(): CubeCanvasViewState | null {
-    const transform = isRecord(this.#canvas.ds) ? this.#canvas.ds : null;
+    const transform = checkedCanvasTransform(this.#canvas);
     const offset = readMutableOffset(transform?.offset);
     const scale = Number(transform?.scale);
     const x = Number(offset?.['0']);
@@ -59,7 +60,7 @@ export class ComfyCanvasViewStateAdapter {
 
   /** Restore one captured transform without assuming ownership of the graph. */
   restore(state: CubeCanvasViewState): void {
-    const transform = isRecord(this.#canvas.ds) ? this.#canvas.ds : null;
+    const transform = checkedCanvasTransform(this.#canvas);
     const offset = readMutableOffset(transform?.offset);
     if (!transform || !offset) return;
     transform.scale = state.scale;

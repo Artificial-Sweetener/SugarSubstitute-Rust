@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install structural Cube-face styles without reproducing Comfy node styling. */
+import { comfyPaletteLandmark } from '../core/ComfyPaletteLandmarks.js';
+import { comfyToggleSwitch } from '../core/ComfyToggleSwitch.js';
+import { COMFY_SLOT, COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import {
@@ -21,6 +24,7 @@ import {
   COMFY_CARD_FIELDS,
   COMFY_NODE_CARD,
   COMFY_NODE_HEADER,
+  COMFY_NODE_WIDGET,
 } from '../core/ComfyNodeCardLandmarks.js';
 import { ensureNodeCardAppearanceStyles } from './appearance/NodeCardAppearanceStyles.js';
 
@@ -118,7 +122,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       display: contents;
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
-      [data-sugarcube-boundary-row] .lg-node-widget > :not(.lg-slot):not(:has(.lg-slot)) {
+      [data-sugarcube-boundary-row] ${COMFY_NODE_WIDGET} > :not(${COMFY_SLOT}):not(:has(${COMFY_SLOT})) {
       display: none !important;
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
@@ -144,7 +148,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="input"]
-      > :not([data-testid="slot-connection-dot"]) {
+      > :not(${COMFY_SLOT_DOT}) {
       min-width: 0;
       max-width: 3.75rem;
       overflow: hidden;
@@ -160,7 +164,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]
       [data-sugarcube-boundary-direction="output"]
-      > :not([data-testid="slot-connection-dot"]) {
+      > :not(${COMFY_SLOT_DOT}) {
       display: none !important;
     }
     .sugarcubes-cube-port-leaders {
@@ -391,7 +395,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       color: color-mix(in srgb, currentColor 82%, transparent);
       white-space: nowrap;
     }
-    .sugarcubes-cube-face__activation .p-toggleswitch {
+    .sugarcubes-cube-face__activation .${comfyToggleSwitch.root} {
       flex: 0 0 auto;
     }
     .sugarcubes-native-node-card {
@@ -420,8 +424,8 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       overflow: hidden;
     }
     .sugarcubes-native-node-card .lg-node-slots,
-    .sugarcubes-native-node-card .lg-slot,
-    .sugarcubes-native-node-card [data-testid="slot-connection-dot"],
+    .sugarcubes-native-node-card ${COMFY_SLOT},
+    .sugarcubes-native-node-card ${COMFY_SLOT_DOT},
     .sugarcubes-native-node-card ${COMFY_CARD_ACTIONS.enterSubgraph} {
       display: none !important;
     }
@@ -606,7 +610,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       color: var(${comfyStyleProperty.foregroundColor}, var(${comfyStyleProperty.primeTextColor}, #ddd));
       pointer-events: auto;
     }
-    .dark-theme .sugarcubes-cube-editor-metadata {
+    ${comfyPaletteLandmark.darkSelector} .sugarcubes-cube-editor-metadata {
       box-shadow: var(${comfyStyleProperty.shadowXl}, var(${comfyStyleProperty.shadowLg}, 0 4px 20px rgb(0 0 0 / 45%)));
     }
     .sugarcubes-cube-editor-metadata__titlebar {

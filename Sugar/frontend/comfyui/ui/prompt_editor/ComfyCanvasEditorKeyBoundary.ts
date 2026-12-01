@@ -23,7 +23,8 @@
  * contract: it re-registers the callback behind a filter that withholds editor keyups, and
  * reports and leaves LiteGraph untouched when the contract is not the one it was written for.
  */
-import { isRecord, type UnknownRecord } from '../types/common.js';
+import { checkedComfyApplicationCanvasOr } from '../core/ComfyApplicationCanvas.js';
+import type { UnknownRecord } from '../types/common.js';
 
 const EDITOR_SELECTOR = '[data-sc-prompt-editor]';
 
@@ -45,7 +46,7 @@ export class ComfyCanvasEditorKeyBoundary {
   /** Replace LiteGraph's keyup registration with the filtered one; idempotent. */
   install(): void {
     if (this.#filter) return;
-    const canvas = isRecord(this.app) && isRecord(this.app.canvas) ? this.app.canvas : null;
+    const canvas = checkedComfyApplicationCanvasOr(this.app, () => null);
     const original = canvas?._key_callback;
     if (!canvas || typeof original !== 'function') {
       this.report(

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extract persisted group-era Cubes before Comfy configures their runtime objects. */
+import { declaredWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
 import { linkTupleField } from '../../graph/ComfyLinkTuple.js';
 import { canonicalLinkOriginId, canonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { isRecord } from '../../types/common.js';
@@ -269,9 +270,8 @@ export class LegacyCubeWorkflowExtractor {
 }
 /** Index co-persisted native subgraph definitions used by nested legacy wrappers. */
 function indexEmbeddedSubgraphDefinitions(workflow) {
-    const envelope = isRecord(workflow.definitions) ? workflow.definitions : {};
     const index = new Map();
-    for (const definition of readRecords(envelope.subgraphs)) {
+    for (const definition of readRecords(declaredWorkflowSubgraphs(workflow))) {
         const key = readIdKey(definition.id);
         if (key)
             index.set(key, cloneRecord(definition));

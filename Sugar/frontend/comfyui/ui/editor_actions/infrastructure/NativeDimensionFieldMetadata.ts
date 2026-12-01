@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
@@ -26,7 +27,7 @@ import type { DimensionFieldTarget } from '../application/CanvasDimensionFields.
 
 /** Read the native integer field grid, preferring actual step2 over LiteGraph's tenfold drag step. */
 export function nativeDimensionLimits(widget: UnknownRecord): CanvasDimensionLimits {
-  const options = isRecord(widget.options) ? widget.options : {};
+  const options = checkedComfyWidgetOptions(widget);
   const spec = Array.isArray(widget.spec) && isRecord(widget.spec[1]) ? widget.spec[1] : {};
   const number = (value: unknown, fallback: number): number =>
     typeof value === 'number' && Number.isFinite(value) ? value : fallback;

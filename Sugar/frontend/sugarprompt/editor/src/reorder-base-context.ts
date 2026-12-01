@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native containing-line context supplies an inert collision scene without inspecting proposed fragments. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { prepareReorderPaintWidth, readReorderPaintSizeWitness } from './reorder-paint-style.js';
 import { NativeReorderAxes } from './reorder-native-axes.js';
@@ -148,7 +149,7 @@ export function readReorderBaseContext(
     element = (
       position.node.nodeType === 1 ? position.node : position.node.parentNode
     ) as HTMLElement | null,
-    line = element?.closest<HTMLElement>('.cm-line'),
+    line = element?.closest<HTMLElement>(codeMirrorLineSelector),
     window = view.dom.ownerDocument.defaultView;
   if (!line || !window) return null;
   const nativeAxes = new NativeReorderAxes(window, () => view.state === sourceState);
@@ -199,7 +200,7 @@ export function readReorderBaseContext(
         nativeElement = (
           nativePosition.node.nodeType === 1 ? nativePosition.node : nativePosition.node.parentNode
         ) as HTMLElement | null,
-        nativeLine = nativeElement?.closest<HTMLElement>('.cm-line');
+        nativeLine = nativeElement?.closest<HTMLElement>(codeMirrorLineSelector);
       if (!nativeLine || nativeLines.includes(nativeLine)) return null;
       const nativeBox = nativeLine.getBoundingClientRect();
       if (

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native below-text Stage admission owns the complete actual background/generated-paint contract. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import type { EditorView } from '@codemirror/view';
 
 /** Below-text paint is admitted only where actual native content/line backgrounds and generated surfaces cannot obscure it. */
@@ -22,7 +23,7 @@ export function admitsReorderMotionPaintContext(
   attachment: HTMLElement,
 ): boolean {
   const window = view.dom.ownerDocument.defaultView,
-    lines = view.contentDOM.querySelectorAll<HTMLElement>('.cm-line');
+    lines = view.contentDOM.querySelectorAll<HTMLElement>(codeMirrorLineSelector);
   if (!window || !lines.length || lines.length > 16) return false;
   for (const ancestor of [view.scrollDOM, attachment]) {
     const shared = window.getComputedStyle(ancestor);

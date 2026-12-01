@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place an accessible hover action above Nodes 1 image widgets without changing their drawing or pointer behavior. */
+import { checkedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
@@ -73,7 +74,7 @@ export class ComfyLegacyImageReveal {
     #draw(node, path) {
         const canvas = this.canvas();
         const element = comfyDrawingElement(canvas);
-        const ds = isRecord(canvas?.ds) ? canvas.ds : null;
+        const ds = checkedCanvasTransform(canvas);
         if (!(element instanceof HTMLCanvasElement) || !ds || typeof ds.scale !== 'number') {
             this.#clear(node);
             return;

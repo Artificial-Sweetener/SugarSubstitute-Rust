@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate native seed modes for presentation and workflow restoration. */
+import { checkedComfyWidgetOptions } from './ComfyWidgetOptions.js';
 import { isRecord } from '../types/common.js';
 /** Narrow supported generation modes without accepting arbitrary combo choices. */
 export function isSeedMode(value) {
@@ -23,7 +24,7 @@ export function isSeedMode(value) {
 export function isComfySeedModeControl(value) {
     if (!isRecord(value) || value.type !== 'combo' || !isSeedMode(value.value))
         return false;
-    const options = isRecord(value.options) ? value.options : {};
+    const options = checkedComfyWidgetOptions(value);
     const modes = options.values;
     return (Array.isArray(modes) &&
         modes.every(isSeedMode) &&

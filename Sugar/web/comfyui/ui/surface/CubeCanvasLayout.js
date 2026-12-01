@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
+import { comfySubgraphInputs } from '../graph/ComfySubgraphPorts.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -38,8 +40,8 @@ const RESIZE_EDGE_THICKNESS = 10;
 const PREVIEW_DIVIDER_HIT_WIDTH = 10;
 /** Lay out one finite canvas Cube using the same persisted masonry policy as Nodes 2.0. */
 export function computeCubeCanvasLayout(node, state, titleHeight, titlebarActionKeys = [], externalInterface = {
-    inputSlots: node.inputs.map((_, index) => index),
-    outputSlots: node.outputs.map((_, index) => index),
+    inputSlots: comfyNodeInputs(node).map((_, index) => index),
+    outputSlots: comfyNodeOutputs(node).map((_, index) => index),
 }, compact = false) {
     const frame = rect(Number(comfyNodePosition(node)[0]), Number(comfyNodePosition(node)[1]) - titleHeight, Number(comfyNodeSize(node)[0]), Number(comfyNodeSize(node)[1]) + titleHeight);
     const header = rect(frame.x, frame.y, frame.width, HEADER_HEIGHT);
@@ -128,8 +130,8 @@ export function computeCubeCanvasLayout(node, state, titleHeight, titlebarAction
         chromeActions: chrome.chromeActions,
         resizeHandles: layoutResizeHandles(frame),
         cards,
-        inputs: layoutCubeInputPorts(externalInterface.inputSlots.map((index) => nativeNodeSubgraph(node).inputs[index]), frame, HEADER_HEIGHT, externalInterface.inputSlots),
-        outputs: layoutCubeOutputPorts(externalInterface.outputSlots.map((index) => node.outputs[index]), frame, preview, HEADER_HEIGHT, externalInterface.outputSlots),
+        inputs: layoutCubeInputPorts(externalInterface.inputSlots.map((index) => comfySubgraphInputs(nativeNodeSubgraph(node))[index]), frame, HEADER_HEIGHT, externalInterface.inputSlots),
+        outputs: layoutCubeOutputPorts(externalInterface.outputSlots.map((index) => comfyNodeOutputs(node)[index]), frame, preview, HEADER_HEIGHT, externalInterface.outputSlots),
         minimumSize,
     };
 }

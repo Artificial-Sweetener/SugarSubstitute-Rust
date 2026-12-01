@@ -37,6 +37,11 @@ from typing import (
     Tuple,
 )
 
+from ..serialized_workflow_definitions import (
+    envelope_subgraphs,
+    workflow_definition_envelope,
+)
+
 MARKER_CLASS_TYPES = {
     "SugarCubes.CubeInput": "input",
     "SugarCubes.CubeOutput": "output",
@@ -620,7 +625,7 @@ def _merge_workflow_nodes(
 
     workflow_nodes = workflow.get("nodes")
     workflow_links = workflow.get("links")
-    workflow_defs = workflow.get("definitions")
+    workflow_defs = workflow_definition_envelope(workflow)
 
     if not isinstance(workflow_nodes, Sequence) or not isinstance(
         workflow_links, Sequence
@@ -643,7 +648,7 @@ def _merge_workflow_nodes(
 
     subgraph_titles: Dict[str, str] = {}
     if isinstance(workflow_defs, Mapping):
-        subgraphs = workflow_defs.get("subgraphs")
+        subgraphs = envelope_subgraphs(workflow_defs)
         if isinstance(subgraphs, Sequence):
             for entry in subgraphs:
                 if not isinstance(entry, Mapping):

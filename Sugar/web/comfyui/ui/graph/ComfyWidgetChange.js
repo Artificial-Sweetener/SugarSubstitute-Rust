@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Notify native graph nodes of authoritative field edits and manage observed widget-change hooks. */
+import { comfyNodeGraph } from './ComfyNodeGraph.js';
 import { assignComfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
 /** Read once for observers that retain the previous listener or forward a settled widget value. */
@@ -56,7 +57,7 @@ export function observeComfyWidgetCallback(widget, before) {
 export function commitComfyWidgetEdit(node, widget, value, previous, context) {
     assignComfyWidgetValue(widget, value);
     if (context === 'canvas')
-        widget.callback?.call(widget, value, node, node.graph?.canvas);
+        widget.callback?.call(widget, value, node, comfyNodeGraph(node)?.canvas);
     else
         notifyComfyWidgetValue(widget, () => value);
     notifyComfyWidgetChanged(node, widget, value, previous);

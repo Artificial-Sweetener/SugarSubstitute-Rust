@@ -26,6 +26,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
+from ..serialized_workflow_definitions import workflow_subgraphs
+from ..comfy.node_execution_mode import BYPASS_MODE, stored_node_mode
 from ..cube_model import CubeDocument
 from ..cube_model.merge import materialize_nodes
 from ..language.compiler_models import (
@@ -254,9 +256,7 @@ def _index_native_subgraphs(
 ) -> dict[str, Mapping[str, object]]:
     """Index workflow-embedded native definitions used by legacy wrappers."""
 
-    definitions = workflow.get("definitions")
-    envelope = definitions if isinstance(definitions, Mapping) else {}
-    return _index_records(envelope.get("subgraphs"), "native subgraph")
+    return _index_records(workflow_subgraphs(workflow), "native subgraph")
 
 
 def _index_records(
@@ -341,4 +341,4 @@ def _marker_name(node: Mapping[str, object] | None, fallback: str) -> str:
 def _instance_bypassed(metadata: Mapping[str, object]) -> bool:
     """Read the only persisted group-level bypass forms without coercion."""
 
-    return metadata.get("bypassed") is True or metadata.get("mode") == 4
+    return metadata.get("bypassed") is True or stored_node_mode(metadata) == BYPASS_MODE

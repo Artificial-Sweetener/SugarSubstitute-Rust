@@ -14,11 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Gate Comfy's native Properties affordance while masonry owns the workspace. */
-import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
+import {
+  COMFY_PROPERTIES_SURFACES,
+  comfyPropertiesButtons,
+} from '../../core/ComfyPropertiesControls.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-
-const SURFACES = `${COMFY_ACTION_BAR}, [data-testid="properties-panel"]`;
-const ICON = 'i[class~="icon-[lucide--panel-right]"], i[class~="icon-[lucide--panel-left]"]';
 
 interface NativeButtonState {
   disabled: boolean;
@@ -41,7 +41,7 @@ export class WorkflowMasonryPropertiesButton {
   setup(): void {
     this.#presence ??= new HostSurfaceObserver(
       this.#document.body,
-      SURFACES,
+      COMFY_PROPERTIES_SURFACES,
       () => this.#reconcile(),
       { content: true, attributes: ['disabled', 'aria-disabled'] },
     );
@@ -65,13 +65,7 @@ export class WorkflowMasonryPropertiesButton {
 
   /** Reapply only scoped, idempotent changes without triggering graph discovery. */
   #reconcile(): void {
-    const buttons = new Set(
-      [...this.#document.querySelectorAll<HTMLElement>(SURFACES)].flatMap((surface) =>
-        [...surface.querySelectorAll<HTMLButtonElement>('button')].filter((button) =>
-          button.querySelector(ICON),
-        ),
-      ),
-    );
+    const buttons = comfyPropertiesButtons(this.#document);
     for (const [button, original] of this.#buttons) {
       if (this.#active && buttons.has(button)) continue;
       button.disabled = original.disabled;

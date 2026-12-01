@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube faces inside their real native graph nodes. */
 
+import { comfyCanvasZoom, attachedCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
@@ -157,7 +158,7 @@ export class CubeSurfacePresenter {
     this.#previewCatalog = options.previewCatalog ?? null;
     this.#previewActions = options.previewActions ?? null;
     this.#getRendererMode = options.getRendererMode ?? (() => 'vue');
-    this.#getScale = () => Number(options.legacyCanvas?.ds?.scale) || 1;
+    this.#getScale = () => comfyCanvasZoom(attachedCanvasTransform(options.legacyCanvas));
     this.#chromeActions = options.chromeActions ?? null;
     this.#resolveIdentitySource = options.resolveIdentitySource ?? (() => null);
     this.#onBoundaryGeometryChange = options.onBoundaryGeometryChange ?? (() => undefined);
@@ -193,7 +194,7 @@ export class CubeSurfacePresenter {
       document: options.document,
       titleHeight: options.titleHeight ?? 30,
       history: options.history ?? {},
-      getScale: () => Number(options.legacyCanvas?.ds?.scale) || 1,
+      getScale: () => comfyCanvasZoom(attachedCanvasTransform(options.legacyCanvas)),
       openEditor: (node) => this.#editorEntry.open(node),
       onGeometryChange: (node) => this.#handleNodeGeometryChange(node),
       requestSlotLayoutSync:

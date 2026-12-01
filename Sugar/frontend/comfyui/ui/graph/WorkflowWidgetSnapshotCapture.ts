@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture request-only, name-addressed Comfy widget values. */
 
+import { widgetSnapshotSubgraphs } from './ComfyWorkflowDefinitions.js';
 import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
@@ -60,8 +61,7 @@ export function attachWorkflowWidgetSnapshots(
   graph: ComfyGraph | null | undefined,
 ): WorkflowWithNodes {
   attachNodeWidgetSnapshots(workflow, graph);
-  const definitions = isRecord(workflow.definitions) ? workflow.definitions : {};
-  const subgraphs = Array.isArray(definitions.subgraphs) ? definitions.subgraphs : [];
+  const subgraphs = widgetSnapshotSubgraphs(workflow);
   const liveSubgraphs = nativeSubgraphDefinitions(graph);
   if (!liveSubgraphs) {
     return workflow;

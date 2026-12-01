@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeBounds.js`.
  */
 import { readGroupBounds, readNodeBounds, readNodeLayoutRect, writeGroupBounds } from './Bounds.js';
+import { assignGroupMetadata, ensureGroupProperties, storedGroupMetadata, } from './GroupMetadata.js';
 import { isRecord } from '../types/common.js';
 /**
  * Expose the cube instance padding constant.
@@ -396,7 +397,7 @@ export function writeCanonicalBounds({ group, metadata, bounds, } = {}) {
     if (!bounds) {
         return null;
     }
-    const rawTargetMetadata = metadata ?? group?.properties?.sugarcubes;
+    const rawTargetMetadata = metadata ?? storedGroupMetadata(group);
     if (rawTargetMetadata != null && !isRecord(rawTargetMetadata)) {
         return null;
     }
@@ -406,12 +407,10 @@ export function writeCanonicalBounds({ group, metadata, bounds, } = {}) {
         targetMetadata.bounds = payload;
     }
     if (group) {
-        if (!group.properties || typeof group.properties !== 'object') {
-            group.properties = {};
-        }
+        ensureGroupProperties(group);
         if (targetMetadata) {
             targetMetadata.bounds = payload;
-            group.properties.sugarcubes = targetMetadata;
+            assignGroupMetadata(group, targetMetadata);
         }
         writeGroupBounds(group, payload);
     }

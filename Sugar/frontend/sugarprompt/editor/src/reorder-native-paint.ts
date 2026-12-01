@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Expected native bitmap/context unavailability rejects the entire pre-hide snapshot. */
+import { codeMirrorLineSelector, isEmptyCodeMirrorWidgetBuffer } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { nativeReorderRecipe, nativeReorderElement } from './reorder-native-recipe.js';
 import { readReorderPaintSizeWitness } from './reorder-paint-style.js';
@@ -24,10 +25,7 @@ import { reorderPreview } from './reorder-preview.js';
 import { admitReorderLineLayout, admitReorderTargetLayout } from './reorder-layout-admission.js';
 import { ReorderPaintMaterialization } from './reorder-paint-materialization.js';
 import type { EditorView } from '@codemirror/view';
-import {
-  nativeReorderWidgetBuffer,
-  type PreparedReorderPaint,
-} from './reorder-paint-preparation.js';
+import type { PreparedReorderPaint } from './reorder-paint-preparation.js';
 class PaintUnavailable extends Error {}
 /** An untransferred native node remains owned through failure; cleanup never replaces the original cause. */
 function discardFailedPaint(node: ChildNode, cause: unknown): never {
@@ -45,7 +43,7 @@ function mediaBudget(nodes: readonly Node[]): boolean {
     if (node.nodeType !== 1) continue;
     const element = node as HTMLElement;
     if (
-      nativeReorderWidgetBuffer(element) ||
+      isEmptyCodeMirrorWidgetBuffer(element) ||
       (element.localName !== 'canvas' && element.localName !== 'img')
     )
       continue;
@@ -223,7 +221,7 @@ export function nativeReorderViewportFootprint(
       preview.capture.target.entry,
     );
     if (!recipe) return null;
-    const lines = Array.from(view.contentDOM.querySelectorAll<HTMLElement>('.cm-line'));
+    const lines = Array.from(view.contentDOM.querySelectorAll<HTMLElement>(codeMirrorLineSelector));
     if (!lines.length || lines.length > 16) return null;
     const selectedRoots =
       held === undefined

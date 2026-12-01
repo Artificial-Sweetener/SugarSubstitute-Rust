@@ -23,6 +23,9 @@ export const COMFY_GRAPH_CONTAINER = Object.freeze({
   byClass: '.graph-canvas-container',
 } as const);
 
+/** The drawing surface inside the graph container, distinct from its chrome and pointer layers. */
+export const COMFY_GRAPH_CANVAS = '#graph-canvas';
+
 /** Find the native container in the calling document. */
 export function findComfyGraphContainer(document: Document): HTMLElement | null {
   return document.getElementById(COMFY_GRAPH_CONTAINER.id);
@@ -32,3 +35,14 @@ export function findComfyGraphContainer(document: Document): HTMLElement | null 
 export function closestComfyGraphContainer(element: Element): HTMLElement | null {
   return element.closest<HTMLElement>(COMFY_GRAPH_CONTAINER.byId);
 }
+
+/** The mounted PrimeVue panel containing graph toolbar and layout slots. */
+export const COMFY_SPLITTER_PANEL = '.p-splitterpanel';
+
+/** Splitter landmarks shared by graph, toolbar, dock and frame styles. */
+export const comfySplitter = Object.freeze({
+  root: '.p-splitter',
+  gutter: '.p-splitter-gutter',
+  overlay: '.splitter-overlay',
+  bottomOverlay: '.splitter-overlay-bottom',
+});

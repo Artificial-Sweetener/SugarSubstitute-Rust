@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
 
+import { comfySocketName } from './ComfySocketName.js';
+import { comfyNodeInputs } from './ComfyNodeSockets.js';
 import { comfyInputWidgetName } from './ComfyInputWidget.js';
 import { comfySocketLink } from './ComfySocketLinks.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
@@ -38,7 +40,7 @@ export function indexSubgraphBoundaryWidgetNames(
     const nodeId = graphIdKey(comfyNodeId(node));
     if (!nodeId) continue;
     const names = new Set<string>();
-    for (const input of node.inputs ?? []) {
+    for (const input of comfyNodeInputs(node) ?? []) {
       const linkId = graphIdKey(comfySocketLink(input));
       const name = readWidgetName(input);
       if (linkId && name && boundaryTargets.get(linkId) === nodeId) names.add(name);
@@ -65,7 +67,7 @@ function boundaryLinkTargets(links: readonly ComfyLink[] | undefined): ReadonlyM
 /** Read one widget's stable identity from its adjacent serialized input. */
 function readWidgetName(input: NonNullable<ComfyNode['inputs']>[number]): string {
   const widgetName = comfyInputWidgetName(input);
-  const rawName = typeof widgetName === 'string' ? widgetName : input.name;
+  const rawName = typeof widgetName === 'string' ? widgetName : comfySocketName(input);
   return typeof rawName === 'string' ? rawName.trim() : '';
 }
 

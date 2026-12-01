@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate legacy Cube marker layout into compact native subgraph boundaries. */
+import { comfyGraphExtra, checkedComfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -36,14 +38,14 @@ export function attachNativeCubeBoundaryLayout(subgraph, inputNodes, outputNodes
         inputSymbols: readNodeSymbols(inputNodes),
         outputSymbols: readNodeSymbols(outputNodes),
     };
-    subgraph.extra = {
-        ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+    setComfyGraphExtra(subgraph, {
+        ...checkedComfyGraphExtra(subgraph, {}),
         [NATIVE_CUBE_BOUNDARY_LAYOUT_KEY]: plan,
-    };
+    });
 }
 /** Restore compact native boundaries beside the internal nodes they connect to. */
 export function applyNativeCubeBoundaryLayout(subgraph) {
-    const plan = readBoundaryPlan(subgraph.extra) ?? {
+    const plan = readBoundaryPlan(comfyGraphExtra(subgraph)) ?? {
         schema: 1,
         inputSymbols: [],
         outputSymbols: [],
@@ -93,7 +95,9 @@ function readNodeSymbols(nodes) {
 }
 /** Read one node's stable Cube symbol. */
 function readNodeSymbol(node) {
-    const value = isRecord(node.properties) ? node.properties.sugarcubes_symbol : null;
+    const value = isRecord(establishedComfyNodeProperties(node))
+        ? establishedComfyNodeProperties(node).sugarcubes_symbol
+        : null;
     return typeof value === 'string' && value.trim() ? value.trim() : null;
 }
 /** Resolve persisted symbols to the current graph-owned node objects. */

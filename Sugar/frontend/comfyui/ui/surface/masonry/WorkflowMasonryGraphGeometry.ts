@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
-import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import {
   comfyCardNodeId,
@@ -106,7 +106,8 @@ export function workflowMasonryGraphLayers(container: HTMLElement): HTMLElement[
   const root = closestComfyGraphContainer(container) ?? container;
   return [...root.children].filter(
     (element): element is HTMLElement =>
-      element instanceof HTMLElement && element.matches('#graph-canvas, .ph-no-capture, .isolate'),
+      element instanceof HTMLElement &&
+      element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`),
   );
 }
 

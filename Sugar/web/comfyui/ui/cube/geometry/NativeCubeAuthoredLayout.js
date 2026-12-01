@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist renderer-neutral authored geometry on native Cube definitions. */
+import { checkedComfyGraphExtra, comfyGraphExtraField, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
 import { readAuthoredLayoutBaseline, readPayloadAuthoredLayoutBaseline, } from '../../geometry/AuthoredLayoutBaseline.js';
-import { isRecord } from '../../types/common.js';
 /** Name the definition-owned runtime baseline used for native editor stabilization. */
 export const NATIVE_CUBE_AUTHORED_LAYOUT_KEY = 'sugarcubes_authored_layout';
 /** Attach a graph-local baseline without retaining the source workflow translation. */
@@ -28,15 +28,13 @@ export function attachNativeCubeAuthoredLayout(subgraph, payload) {
         origin: [0, 0],
         group: null,
     };
-    subgraph.extra = {
-        ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+    setComfyGraphExtra(subgraph, {
+        ...checkedComfyGraphExtra(subgraph, {}),
         [NATIVE_CUBE_AUTHORED_LAYOUT_KEY]: baseline,
-    };
+    });
     return baseline;
 }
 /** Read the validated renderer-neutral baseline from one native Cube definition. */
 export function readNativeCubeAuthoredLayout(subgraph) {
-    if (!isRecord(subgraph.extra))
-        return null;
-    return readAuthoredLayoutBaseline(subgraph.extra[NATIVE_CUBE_AUTHORED_LAYOUT_KEY]);
+    return readAuthoredLayoutBaseline(comfyGraphExtraField(subgraph, NATIVE_CUBE_AUTHORED_LAYOUT_KEY, undefined));
 }

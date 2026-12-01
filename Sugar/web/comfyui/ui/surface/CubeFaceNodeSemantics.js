@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
+import { comfyStringSocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
@@ -61,16 +63,12 @@ export function inferCubeFaceTransformSignals(node) {
 }
 /** Classify resource transforms independently from activation presentation and resource providers. */
 export function cubeFaceResourcePassThrough(node) {
-    const inputs = new Set((node.inputs ?? [])
-        .map((slot) => resourceSignal(slotType(slot)))
+    const inputs = new Set((comfyNodeInputs(node) ?? [])
+        .map((slot) => resourceSignal(comfyStringSocketType(slot)))
         .filter((signal) => signal !== null));
-    return new Set((node.outputs ?? [])
-        .map((slot) => resourceSignal(slotType(slot)))
+    return new Set((comfyNodeOutputs(node) ?? [])
+        .map((slot) => resourceSignal(comfyStringSocketType(slot)))
         .filter((signal) => signal !== null && inputs.has(signal)));
-}
-/** Read one dynamic slot type without admitting non-string host values. */
-function slotType(slot) {
-    return typeof slot.type === 'string' ? slot.type : null;
 }
 /** Normalize one resource/config type and reject ordinary data/widget signals. */
 function resourceSignal(value) {

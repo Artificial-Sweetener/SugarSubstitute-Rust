@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose scoped native thumbnail actions around cached workflow output membership. */
+import { checkedComfyApplicationCanvasOr } from '../../core/ComfyApplicationCanvas.js';
 import { closestComfyNodeIdAttribute } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -71,7 +72,7 @@ export class ComfyImageRevealHost {
       options.document,
       () => {
         const app = isRecord(options.app) ? options.app : {};
-        return isRecord(app.canvas) ? app.canvas : null;
+        return checkedComfyApplicationCanvasOr(app, () => null);
       },
       target,
       reveal,

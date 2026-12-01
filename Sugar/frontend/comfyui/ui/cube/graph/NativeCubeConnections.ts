@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and restore native connections through the shared validated root mutation boundary. */
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import {
   comfySocketLink,
   comfySocketLinks,
@@ -77,8 +78,10 @@ export function captureNativeCubeConnections(
 ): readonly NativeCubeConnection[] {
   const ids = new Set<GraphId>();
   for (const node of nodes) {
-    for (const input of node.inputs) if (hasComfySocketLink(input)) ids.add(comfySocketLink(input));
-    for (const output of node.outputs) for (const id of comfySocketLinks(output) ?? []) ids.add(id);
+    for (const input of comfyNodeInputs(node))
+      if (hasComfySocketLink(input)) ids.add(comfySocketLink(input));
+    for (const output of comfyNodeOutputs(node))
+      for (const id of comfySocketLinks(output) ?? []) ids.add(id);
   }
   return [...ids].map((id) => readNativeCubeConnection(graph, id));
 }
@@ -89,7 +92,7 @@ export function restoreNativeCubeConnections(
   connections: readonly NativeCubeConnection[],
 ): void {
   for (const connection of connections) {
-    const id = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
+    const id = optionalComfySocketLink(comfyNodeInputs(connection.target)?.[connection.targetSlot]);
     const current = id === null || id === undefined ? null : graph.getLink(id);
     if (
       current &&
@@ -98,7 +101,9 @@ export function restoreNativeCubeConnections(
     )
       continue;
     connection.source.connect(connection.sourceSlot, connection.target, connection.targetSlot);
-    const restoredId = optionalComfySocketLink(connection.target.inputs?.[connection.targetSlot]);
+    const restoredId = optionalComfySocketLink(
+      comfyNodeInputs(connection.target)?.[connection.targetSlot],
+    );
     const restored =
       restoredId === null || restoredId === undefined ? null : graph.getLink(restoredId);
     if (

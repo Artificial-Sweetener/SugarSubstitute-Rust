@@ -22,6 +22,8 @@
  * the job history is ended as cancelled.
  */
 
+import { comfyQueuedPrompts } from '../../core/ComfyQueuedPrompts.js';
+import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import type { PromptId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowExecutionIngestor } from '../application/WorkflowExecutionIngestor.js';
 import type { WorkflowRunRegistry } from '../application/WorkflowRunRegistry.js';
@@ -69,17 +71,14 @@ export class ComfyWorkflowQueueReconciler {
   async #reconcile(): Promise<void> {
     const waiting = this.#waiting();
     if (!waiting.length) return;
-    const queue = await this.#json('/queue');
+    const queue = await this.#json(COMFY_PROMPT_QUEUE);
     const held = new Set<string>();
-    if (isRecord(queue))
-      for (const key of ['queue_running', 'queue_pending'])
-        for (const entry of Array.isArray(queue[key]) ? queue[key] : [])
-          if (Array.isArray(entry) && typeof entry[1] === 'string') held.add(entry[1]);
+    for (const prompt of comfyQueuedPrompts(queue)) held.add(prompt.id);
     for (const id of waiting) {
       const raw = id.slice('prompt:'.length);
       if (held.has(raw) || !this.#waiting().includes(id)) continue;
       // A job that already ran is in the history: its own events, not this owner, settle it.
-      const history = await this.#json(`/history/${encodeURIComponent(raw)}`);
+      const history = await this.#json(comfyPromptHistoryPath(raw));
       if (isRecord(history) && isRecord(history[raw])) continue;
       if (this.#waiting().includes(id)) this.options.ingestor.terminal(id, 'cancelled');
     }

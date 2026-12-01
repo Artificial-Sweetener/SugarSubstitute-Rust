@@ -35,3 +35,21 @@ export function activeComfyWorkflow(store) {
 export function activeComfyWorkflowOr(store, unavailable) {
     return isRecord(store.activeWorkflow) ? store.activeWorkflow : unavailable;
 }
+/** Read the current tab list once, including malformed entries for tolerant consumers. */
+export function rawComfyOpenWorkflows(store) {
+    return store.openWorkflows;
+}
+/** Preserve the native array and its order after validating every occupied entry. */
+export function requireComfyOpenWorkflows(store, malformed) {
+    const workflows = rawComfyOpenWorkflows(store);
+    if (!Array.isArray(workflows) || !workflows.every(isRecord))
+        throw malformed();
+    return workflows;
+}
+/** Capture the current reorder action once for the caller's complete tab operation. */
+export function requireComfyWorkflowReorder(store, unavailable) {
+    const reorder = store.reorderWorkflows;
+    if (typeof reorder !== 'function')
+        throw unavailable();
+    return reorder;
+}

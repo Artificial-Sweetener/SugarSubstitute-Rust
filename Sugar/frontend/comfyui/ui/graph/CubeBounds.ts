@@ -18,6 +18,11 @@
  */
 
 import { readGroupBounds, readNodeBounds, readNodeLayoutRect, writeGroupBounds } from './Bounds.js';
+import {
+  assignGroupMetadata,
+  ensureGroupProperties,
+  storedGroupMetadata,
+} from './GroupMetadata.js';
 import { isRecord } from '../types/common.js';
 import type { RectBounds, UnknownRecord } from '../types/common.js';
 import type { ComfyGroup, ComfyNode } from '../types/graph.js';
@@ -551,7 +556,7 @@ export function writeCanonicalBounds({
   if (!bounds) {
     return null;
   }
-  const rawTargetMetadata = metadata ?? group?.properties?.sugarcubes;
+  const rawTargetMetadata = metadata ?? storedGroupMetadata(group);
   if (rawTargetMetadata != null && !isRecord(rawTargetMetadata)) {
     return null;
   }
@@ -561,12 +566,10 @@ export function writeCanonicalBounds({
     targetMetadata.bounds = payload;
   }
   if (group) {
-    if (!group.properties || typeof group.properties !== 'object') {
-      group.properties = {};
-    }
+    ensureGroupProperties(group);
     if (targetMetadata) {
       targetMetadata.bounds = payload;
-      group.properties.sugarcubes = targetMetadata;
+      assignGroupMetadata(group, targetMetadata);
     }
     writeGroupBounds(group, payload);
   }

@@ -14,9 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
+import {
+  checkedComfyGraphExtra,
+  comfyGraphExtraField,
+  setComfyGraphExtra,
+} from '../../graph/ComfyGraphExtra.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
-import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
 import type { WorkflowNodeConnection } from '../../surface/WorkflowNodeOrder.js';
@@ -59,17 +63,19 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
   /** Parse fresh metadata on each reconciliation so native undo and workflow switching remain authoritative. */
   load(): RelationState {
     const graph = this.getGraph();
-    return parseRelationState(isRecord(graph?.extra) ? graph.extra[RELATION_METADATA_KEY] : null);
+    return parseRelationState(
+      graph == null ? null : comfyGraphExtraField(graph, RELATION_METADATA_KEY, null),
+    );
   }
 
   /** Save a detached validated snapshot without modifying Cube definitions or flavors. */
   save(state: RelationState): void {
     const graph = this.getGraph();
     if (!graph) return;
-    const extra = isRecord(graph.extra) ? graph.extra : {};
+    const extra = checkedComfyGraphExtra(graph, {});
     if (JSON.stringify(extra[RELATION_METADATA_KEY]) === JSON.stringify(state)) return;
     extra[RELATION_METADATA_KEY] = parseRelationState(state);
-    graph.extra = extra;
+    setComfyGraphExtra(graph, extra);
   }
 
   /** Join an existing native history transaction without opening a second undo entry. */

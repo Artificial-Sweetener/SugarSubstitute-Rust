@@ -3,6 +3,9 @@ import {
   segmentKeyTarget
 } from "./chunk-LQYZZA4Q.js";
 import {
+  COMFY_WHEEL_ATTRIBUTE
+} from "./chunk-MB2FTWEA.js";
+import {
   defineComponent,
   h,
   onBeforeUnmount,
@@ -58,7 +61,7 @@ var CanvasSourceSlider = defineComponent({
           "aria-hidden": props.measuring ? "true" : void 0,
           role: "tablist",
           "aria-label": "Workflow output sources",
-          "data-capture-wheel": "true"
+          [COMFY_WHEEL_ATTRIBUTE]: "true"
         },
         [
           h("span", { class: "sc-output-slider-indicator", ref: indicator, "aria-hidden": "true" }),

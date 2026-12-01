@@ -14,9 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
+import { hasComfyApplicationCanvasRecord, storedComfyApplicationCanvas, } from '../../core/ComfyApplicationCanvas.js';
+import { comfyTrackedGraph, comfyTrackedBaseline, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
+import { comfyWorkflowTracker, checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { comfyCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
-import { activeComfyWorkflow, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
+import { activeComfyWorkflow, requireComfyOpenWorkflows, requireComfyWorkflowReorder, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { SESSION_DOCUMENT_BYTES, sessionGraph, sessionJsonScalars, utf8Bytes, isSessionDocument, } from '../../core/embedded/SessionRuntime.js';
 import { isRecord } from '../../types/common.js';
 import { DesktopSessionRefusal } from '../domain/DesktopSession.js';
@@ -77,9 +81,7 @@ export class ComfyDesktopDocuments {
      * whichever were reopened; any other tab keeps its order after them.
      */
     arrange(entries) {
-        const reorder = this.#workflow.reorderWorkflows;
-        if (typeof reorder !== 'function')
-            throw new TypeError('Comfy workflow reordering is unavailable.');
+        const reorder = requireComfyWorkflowReorder(this.#workflow, () => new TypeError('Comfy workflow reordering is unavailable.'));
         let place = 0;
         for (const entry of entries) {
             const open = this.#open();
@@ -102,18 +104,15 @@ export class ComfyDesktopDocuments {
             return false;
         if (workflow.isLoaded !== true)
             await invoke(workflow, 'load');
-        const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
-        if (!tracker || !isRecord(tracker.activeState))
+        const tracker = checkedWorkflowTracker(workflow);
+        if (!tracker || !isRecord(comfyTrackedGraph(tracker)))
             throw new Error('The restored active workflow holds no document.');
-        await invoke(this.#app, 'loadGraphData', tracker.activeState, true, true, workflow);
+        await invoke(this.#app, 'loadGraphData', comfyTrackedGraph(tracker), true, true, workflow);
         return true;
     }
     /** Comfy's open tabs, in their order. */
     #open() {
-        const open = this.#workflow.openWorkflows;
-        if (!Array.isArray(open) || !open.every(isRecord))
-            throw new TypeError('Comfy desktop open workflows are malformed.');
-        return open;
+        return requireComfyOpenWorkflows(this.#workflow, () => new TypeError('Comfy desktop open workflows are malformed.'));
     }
     /**
      * List open workflows whose document Comfy has not read yet: a saved tab restored in the
@@ -149,10 +148,10 @@ export class ComfyDesktopDocuments {
         const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
         if (!isRecord(workflow))
             throw new Error('Comfy workflow occurrence is unavailable.');
-        const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
+        const tracker = checkedWorkflowTracker(workflow);
         const active = snapshot.active?.sessionId === context.sessionId;
         const root = comfyApplicationRootGraph(this.#app);
-        let graph = tracker?.activeState;
+        let graph = tracker == null ? undefined : comfyTrackedGraph(tracker);
         if (active)
             graph = invoke(root, 'serialize');
         else if (!isRecord(graph))
@@ -160,7 +159,7 @@ export class ComfyDesktopDocuments {
         if (!isRecord(graph))
             throw new DesktopSessionRefusal('not-committed', 'Comfy has not read this workflow document yet.');
         const graphJson = encodeGraph(graph);
-        const baseline = tracker?.initialState ?? parseGraph(workflow.originalContent);
+        const baseline = comfyTrackedBaseline(tracker) ?? parseGraph(workflow.originalContent);
         const baselineGraphJson = baseline === null ? null : encodeGraph(baseline);
         const temporary = workflow.isTemporary === true;
         const identityOwner = tracker ?? workflow;
@@ -171,7 +170,11 @@ export class ComfyDesktopDocuments {
                 : temporary
                     ? null
                     : text(workflow.path));
-        const ds = active ? (isRecord(this.#app.canvas) ? this.#app.canvas.ds : null) : tracker?.ds;
+        const ds = active
+            ? hasComfyApplicationCanvasRecord(this.#app)
+                ? comfyCanvasTransform(storedComfyApplicationCanvas(this.#app))
+                : null
+            : comfyTrackedViewport(tracker);
         const document = {
             graphJson,
             baselineGraphJson,
@@ -211,7 +214,7 @@ export class ComfyDesktopDocuments {
             const context = id ? committed.find((item) => item.sessionId === id) : undefined;
             if (!workflow || !context)
                 continue;
-            const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
+            const tracker = checkedWorkflowTracker(workflow);
             this.#sourceIdentities.set(tracker ?? workflow, document.sourceIdentity);
             contexts.set(entry.id, context);
         }
@@ -228,8 +231,8 @@ function describes(workflow, document) {
 function readable(workflow) {
     if (!isRecord(workflow))
         return false;
-    const tracker = workflow.changeTracker;
-    return ((isRecord(tracker) && isRecord(tracker.activeState)) ||
+    const tracker = comfyWorkflowTracker(workflow);
+    return ((isRecord(tracker) && isRecord(comfyTrackedGraph(tracker))) ||
         (typeof workflow.content === 'string' && workflow.content.length > 0));
 }
 /** Call a qualified exposed method with its owning receiver. */

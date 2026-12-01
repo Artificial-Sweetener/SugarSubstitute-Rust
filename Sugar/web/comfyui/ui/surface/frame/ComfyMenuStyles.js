@@ -25,11 +25,13 @@
  * PrimeVue's tokens pointed at that look (`comfyMenuThemeCss`), all declared on the menus
  * themselves.
  */
+import { comfyControlClass } from '../../core/ComfyControlClasses.js';
+import { comfyMenuParts, liteGraphMenuParts } from '../../core/ComfyMenuParts.js';
 import { hasMenuLook, menuTokenDeclarations } from '../../menus/MenuTokens.js';
 import { visualStyleTokens } from '../appearance/ThemeService.js';
 const FRAME = ':root[data-sc-substitute-frame]';
 const PRIME_MENUS = ['contextmenu', 'tieredmenu', 'menu'];
-const COMFY_MENUS = ':is(.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu)';
+const COMFY_MENUS = `:is(${comfyMenuParts.roots},${liteGraphMenuParts.root})`;
 /** PrimeVue menu design tokens pointed at the menu look. */
 function primeMenuTokens() {
     return PRIME_MENUS.map((menu) => `
@@ -61,26 +63,26 @@ export function comfyMenuThemeCss(style, dark) {
 }
 /** ComfyUI's menus in the frame's menu look, drawn from the scope `comfyMenuThemeCss` declares. */
 export const comfyMenuCss = `
-  ${FRAME} :is(.p-contextmenu,.p-tieredmenu,.p-menu) { font:var(--sc-menu-font); }
-  ${FRAME} :is(.p-contextmenu-item-content,.p-tieredmenu-item-content,.p-menu-item-content) {
+  ${FRAME} :is(${comfyMenuParts.roots}) { font:var(--sc-menu-font); }
+  ${FRAME} :is(${comfyMenuParts.content}) {
     min-height:var(--sc-menu-row-height); }
-  ${FRAME} :is(.p-contextmenu-item,.p-tieredmenu-item,.p-menu-item).p-disabled { opacity:1; }
-  ${FRAME} :is(.p-contextmenu-item,.p-tieredmenu-item,.p-menu-item).p-disabled :is(
-    .p-contextmenu-item-content,.p-tieredmenu-item-content,.p-menu-item-content) {
+  ${FRAME} :is(${comfyMenuParts.items}).${comfyControlClass.disabled} { opacity:1; }
+  ${FRAME} :is(${comfyMenuParts.items}).${comfyControlClass.disabled} :is(
+    ${comfyMenuParts.content}) {
     color:var(--sc-menu-text-disabled); background:transparent; }
-  ${FRAME} .litecontextmenu { box-sizing:border-box; padding:var(--sc-menu-padding) !important;
+  ${FRAME} ${liteGraphMenuParts.root} { box-sizing:border-box; padding:var(--sc-menu-padding) !important;
     border:1px solid var(--sc-menu-stroke) !important; border-radius:var(--sc-menu-radius) !important;
     background:var(--sc-menu-surface) !important; box-shadow:var(--sc-menu-shadow) !important;
     color:var(--sc-menu-text) !important; font:var(--sc-menu-font) !important; filter:none !important; }
-  ${FRAME} .litecontextmenu .litemenu-title { margin:0 0 4px; padding:var(--sc-menu-row-padding);
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.title} { margin:0 0 4px; padding:var(--sc-menu-row-padding);
     background:transparent !important; color:var(--sc-menu-text-disabled) !important; font:inherit; }
-  ${FRAME} .litecontextmenu .litemenu-entry { display:flex; align-items:center; min-height:var(--sc-menu-row-height);
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.entry} { display:flex; align-items:center; min-height:var(--sc-menu-row-height);
     box-sizing:border-box; margin:0; padding:var(--sc-menu-row-padding) !important; border:0 !important;
     border-radius:var(--sc-menu-row-radius); background:transparent !important; color:var(--sc-menu-text) !important; }
-  ${FRAME} .litecontextmenu .litemenu-entry:hover:not(.disabled):not(.separator) {
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.entry}:hover:not(${liteGraphMenuParts.disabled}):not(${liteGraphMenuParts.separator}) {
     background:var(--sc-menu-row-hover) !important; }
-  ${FRAME} .litecontextmenu .litemenu-entry:active:not(.disabled):not(.separator) {
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.entry}:active:not(${liteGraphMenuParts.disabled}):not(${liteGraphMenuParts.separator}) {
     background:var(--sc-menu-row-pressed) !important; }
-  ${FRAME} .litecontextmenu .litemenu-entry.disabled { color:var(--sc-menu-text-disabled) !important; opacity:1; }
-  ${FRAME} .litecontextmenu .litemenu-entry.separator { display:block; min-height:0; height:1px; margin:4px 0;
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.entry}${liteGraphMenuParts.disabled} { color:var(--sc-menu-text-disabled) !important; opacity:1; }
+  ${FRAME} ${liteGraphMenuParts.root} ${liteGraphMenuParts.entry}${liteGraphMenuParts.separator} { display:block; min-height:0; height:1px; margin:4px 0;
     padding:0 !important; background:var(--sc-menu-separator) !important; }`;

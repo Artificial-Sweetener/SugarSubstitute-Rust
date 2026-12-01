@@ -33,6 +33,7 @@ from ..cube_model.picker_fields import find_input_field_spec
 from ..cube_model.widget_values import (
     WidgetSnapshotError,
     decode_workflow_widget_snapshot,
+    ordered_widget_values,
 )
 from ..exporter.value_validation import (
     PersistedValueError,
@@ -161,8 +162,7 @@ class CubePackAuditor:
                 if isinstance(persisted_definition, Mapping)
                 else live_definition
             )
-            widget_values = node.get("widgets_values")
-            if _is_sequence(widget_values):
+            if ordered_widget_values(node) is not None:
                 try:
                     snapshot = decode_workflow_widget_snapshot(
                         node,

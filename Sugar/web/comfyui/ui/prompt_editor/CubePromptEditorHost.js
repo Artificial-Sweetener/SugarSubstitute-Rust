@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { PromptWidgetBinding } from './PromptWidgetBinding.js';
 import { ComfyCanvasEditorKeyBoundary } from './ComfyCanvasEditorKeyBoundary.js';
@@ -144,9 +146,9 @@ export class CubePromptEditorHost {
         const display = surface.textarea.style.getPropertyValue('display');
         const priority = surface.textarea.style.getPropertyPriority('display');
         const restore = () => {
-            if (typeof surface.widget.value === 'string' &&
-                surface.textarea.value !== surface.widget.value)
-                surface.textarea.value = surface.widget.value;
+            if (hasCurrentComfyWidgetText(surface.widget) &&
+                surface.textarea.value !== currentComfyWidgetValue(surface.widget))
+                surface.textarea.value = currentComfyWidgetValue(surface.widget);
             surface.textarea.hidden = hidden;
             if (display)
                 surface.textarea.style.setProperty('display', display, priority);
@@ -427,7 +429,7 @@ export class CubePromptEditorHost {
 }
 /** Report whether a node is still a member of the graph it names, independent of renderer DOM. */
 function belongsToGraph(node) {
-    const graph = node.graph;
+    const graph = comfyNodeGraph(node);
     if (!graph)
         return false;
     const nodes = preferredGraphNodes(graph);

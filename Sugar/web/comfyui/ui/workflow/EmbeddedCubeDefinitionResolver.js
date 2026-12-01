@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve validated workflow-embedded definitions without consulting a catalog. */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
+import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { isCubeKind } from '../cube/CubeKind.js';
 import { buildCubeDefinitionKey, normalizeRevisionRef } from '../core/CubeDefinitionKey.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
@@ -25,7 +27,7 @@ export class EmbeddedCubeDefinitionResolver {
     resolve(workflow) {
         if (!isRecord(workflow))
             return [];
-        const definitions = isRecord(workflow.definitions) ? workflow.definitions.subgraphs : undefined;
+        const definitions = serializedWorkflowSubgraphs(workflow);
         const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
         if (!Array.isArray(definitions)) {
             requireNoPersistedCubeInstances(nodes, new Map());
@@ -33,16 +35,16 @@ export class EmbeddedCubeDefinitionResolver {
         }
         const byDefinitionId = new Map();
         for (const [index, candidate] of definitions.entries()) {
-            if (!isRecord(candidate) || !isRecord(candidate.extra))
+            if (!isRecord(candidate) || !hasComfyGraphExtra(candidate))
                 continue;
-            if (!isCubeKind(candidate.extra.sugarcubes_kind))
+            if (!isCubeKind(comfyGraphExtra(candidate).sugarcubes_kind))
                 continue;
             const path = `definitions.subgraphs[${String(index)}]`;
             const definitionId = requireString(candidate.id, `${path}.id`);
             if (byDefinitionId.has(definitionId)) {
                 throw new TypeError(`Duplicate embedded Cube definition '${definitionId}'.`);
             }
-            const identity = requireRecord(candidate.extra.sugarcubes_cube, `${path}.extra.sugarcubes_cube`);
+            const identity = requireRecord(comfyGraphExtra(candidate).sugarcubes_cube, `${path}.extra.sugarcubes_cube`);
             const cubeId = requireString(identity.cube_id, `${path}.extra.sugarcubes_cube.cube_id`);
             try {
                 parseCanonicalCubeId(cubeId);

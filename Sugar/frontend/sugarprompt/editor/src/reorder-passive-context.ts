@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native READ captures one bounded passive context and editor appearance independently of proposal paint lifetime. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import type { EditorView } from '@codemirror/view';
 import { isReorderDerivedRootAttribute } from './reorder-derived-root-attribute.js';
 import type { PreparedPassiveMotion } from './reorder-motion-contracts.js';
@@ -85,7 +86,7 @@ export function preparePassiveMotion(
   if (!targets) return null;
   /** Discovery retains its original target-first failure order and independent line admission. */
   const readLines = (): readonly HTMLElement[] | null => {
-    const lines = view.contentDOM.querySelectorAll<HTMLElement>('.cm-line');
+    const lines = view.contentDOM.querySelectorAll<HTMLElement>(codeMirrorLineSelector);
     return !lines.length || lines.length > 16 || view.dom.attributes.length > 64
       ? null
       : Array.from(lines);
@@ -107,7 +108,7 @@ export function preparePassiveMotion(
     position = view.domAtPos(range.from),
     element =
       position.node.nodeType === 1 ? (position.node as HTMLElement) : position.node.parentElement;
-  const line = element?.closest<HTMLElement>('.cm-line');
+  const line = element?.closest<HTMLElement>(codeMirrorLineSelector);
   if (!line) return null;
   const publication = view.state.field(reorderPreview),
     nativeWhole = publication.native && publication.pointer?.mode === 'stage',

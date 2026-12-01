@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the actual Comfy queue trigger with the generation cluster while retaining its native menu and DOM ownership. */
-import { COMFY_CANCEL_CURRENT_RUN } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_QUEUE_TOGGLE, COMFY_CANCEL_CURRENT_RUN } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /**
  * Set on the page root while ComfyUI's queue is collapsed, for the frame's styles to read.
@@ -49,7 +49,7 @@ export class ComfyGenerationQueueSurface {
         this.#badge = document.createElement('span');
         this.#badge.className = 'sc-generation-queue-badge';
         this.#badge.setAttribute('aria-hidden', 'true');
-        this.#presence = new HostSurfaceObserver(document.body, '[data-testid="queue-overlay-toggle"]', () => this.#reconcile(), {
+        this.#presence = new HostSurfaceObserver(document.body, COMFY_QUEUE_TOGGLE, () => this.#reconcile(), {
             content: true,
             characterData: true,
             attributes: ['disabled', 'aria-pressed'],
@@ -97,7 +97,7 @@ export class ComfyGenerationQueueSurface {
     #reconcile() {
         if (this.#disposed)
             return;
-        const button = this.document.querySelector('button[data-testid="queue-overlay-toggle"]');
+        const button = this.document.querySelector(`button${COMFY_QUEUE_TOGGLE}`);
         if (button !== this.#button) {
             this.#release();
             this.#button = button;

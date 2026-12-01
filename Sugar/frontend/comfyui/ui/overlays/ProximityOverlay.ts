@@ -18,7 +18,7 @@
  */
 
 import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
-import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
+import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -345,7 +345,7 @@ export class ProximityOverlay {
       );
     }
     const app = this.adapter?.getApp?.();
-    app?.canvas?.setDirty?.(true, true);
+    redrawAttachedComfyCanvas(app?.canvas);
     redrawAttachedComfyGraph(app?.canvas?.graph);
   }
 

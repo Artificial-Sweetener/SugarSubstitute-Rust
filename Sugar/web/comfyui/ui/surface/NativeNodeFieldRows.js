@@ -14,10 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
+import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
+import { comfyProjectedWidget } from './ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
-import { isRecord } from '../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, mountedComponentSubtree, vueTreeElement, } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
 /** Share identified row lookup between native appearance consumers without graph candidate discovery. */
@@ -31,14 +32,14 @@ export function nativeNodeFieldRows(root, nodes = new ComfyNodeVNodeIndex()) {
     const vnode = localVNode ?? (card ? nodes.resolve(card) : null);
     if (vnode)
         for (const container of findVueComponents(vnode, comfyVueComponent.nodeWidgets)) {
-            const component = isRecord(container.component) ? container.component : {}, tree = mountedComponentSubtree(component);
+            const component = mountedVueComponent(container), tree = mountedComponentSubtree(component);
             if (!(vueTreeElement(tree) instanceof HTMLElement))
                 continue;
             for (const child of findVueComponents(container, [
                 ...NATIVE_FIELD_COMPONENTS,
                 comfyVueComponent.widgetToggle,
             ])) {
-                const instance = isRecord(child.component) ? child.component : {}, props = isRecord(instance.props) ? instance.props : {}, widget = isRecord(props.widget) ? props.widget : {}, subtree = mountedComponentSubtree(instance);
+                const instance = mountedVueComponent(child), props = mountedVueProps(instance), widget = comfyProjectedWidget(props), subtree = mountedComponentSubtree(instance);
                 if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
                     continue;
                 let row = vueTreeElement(subtree);

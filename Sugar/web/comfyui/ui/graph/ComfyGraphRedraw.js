@@ -28,3 +28,31 @@ export function redrawAttachedComfyGraph(graph) {
 export function captureComfyGraphRedraw(graph) {
     return captureComfyHistoryMethod(graph, 'setDirtyCanvas');
 }
+/** Call the live canvas hook on a required canvas, preserving optional method semantics. */
+export function redrawComfyCanvas(canvas) {
+    canvas.setDirty?.(true, true);
+}
+/** Feature initialization can request a repaint before a canvas has been attached. */
+export function redrawAttachedComfyCanvas(canvas) {
+    if (canvas != null)
+        redrawComfyCanvas(canvas);
+}
+/** Untyped theme and desktop hosts check the capability, then reread it for invocation. */
+export function redrawCheckedComfyCanvas(canvas, invocation) {
+    if (invocation === 'captured') {
+        const method = canvas.setDirty;
+        if (typeof method === 'function')
+            method.call(canvas, true, true);
+        return;
+    }
+    if (typeof canvas.setDirty !== 'function')
+        return;
+    if (invocation === 'call')
+        canvas.setDirty.call(canvas, true, true);
+    else
+        canvas.setDirty(true, true);
+}
+/** History chooses its redraw capability at installation and forwards each pair of caller flags. */
+export function captureComfyCanvasRedraw(canvas) {
+    return captureComfyHistoryMethod(canvas, 'setDirty');
+}

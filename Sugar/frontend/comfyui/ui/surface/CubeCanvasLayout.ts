@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compute renderer-independent Nodes 1.0 Cube surface geometry. */
 
+import { comfySubgraphInputs } from '../graph/ComfySubgraphPorts.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -107,8 +109,8 @@ export function computeCubeCanvasLayout(
   titleHeight: number,
   titlebarActionKeys: readonly CubeFaceTitlebarActionKey[] = [],
   externalInterface: CubeExternalInterface = {
-    inputSlots: node.inputs.map((_, index) => index),
-    outputSlots: node.outputs.map((_, index) => index),
+    inputSlots: comfyNodeInputs(node).map((_, index) => index),
+    outputSlots: comfyNodeOutputs(node).map((_, index) => index),
   },
   compact = false,
 ): CubeCanvasLayout {
@@ -245,13 +247,15 @@ export function computeCubeCanvasLayout(
     resizeHandles: layoutResizeHandles(frame),
     cards,
     inputs: layoutCubeInputPorts(
-      externalInterface.inputSlots.map((index) => nativeNodeSubgraph(node).inputs[index]),
+      externalInterface.inputSlots.map(
+        (index) => comfySubgraphInputs(nativeNodeSubgraph(node))[index],
+      ),
       frame,
       HEADER_HEIGHT,
       externalInterface.inputSlots,
     ),
     outputs: layoutCubeOutputPorts(
-      externalInterface.outputSlots.map((index) => node.outputs[index]),
+      externalInterface.outputSlots.map((index) => comfyNodeOutputs(node)[index]),
       frame,
       preview,
       HEADER_HEIGHT,

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read save identities from graph-owned Cube nodes. */
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -28,7 +29,7 @@ export function readCubeTargetModel(node) {
 /** Retain canonical-document requirements until an instance receives an explicit assignment. */
 export function readCubeModelRequirement(node) {
     const document = hasDefinitionRecord(node, 'sugarcubes_document')
-        ? nativeNodeSubgraph(node).extra.sugarcubes_document
+        ? comfyGraphExtra(nativeNodeSubgraph(node)).sugarcubes_document
         : {};
     const metadata = isRecord(document.metadata) ? document.metadata : {};
     return decodeModelRequirement(readNodeMetadata(node).model_requirements ?? metadata.model_requirements);
@@ -63,7 +64,7 @@ export function listCubeNodeInstances(nodes) {
 }
 /** Narrow metadata on the attached definition while respecting a subsequent native getter read. */
 function hasDefinitionRecord(node, key) {
-    return isRecord(nativeNodeSubgraph(node).extra?.[key]);
+    return isRecord(comfyGraphExtra(nativeNodeSubgraph(node))?.[key]);
 }
 /** Prefer instance-owned metadata while retaining definition fallback metadata. */
 function readNodeMetadata(node) {
@@ -71,7 +72,7 @@ function readNodeMetadata(node) {
     if (Object.keys(identity).length)
         return identity;
     return hasDefinitionRecord(node, 'sugarcubes_cube')
-        ? nativeNodeSubgraph(node).extra.sugarcubes_cube
+        ? comfyGraphExtra(nativeNodeSubgraph(node)).sugarcubes_cube
         : {};
 }
 /** Read unique non-empty strings from an untrusted metadata value. */

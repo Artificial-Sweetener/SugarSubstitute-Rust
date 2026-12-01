@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 
+from ...comfy.queue_entries import PROMPT_SLOT
 from ...comfy.queue_methods import QUEUE_INSERT, NativeQueueMethod
 from ..application.queued_model_usage import QueuedModelUsageRecorder
 
@@ -65,10 +66,14 @@ class ComfyModelUsageObserver:
 
 def _queued_values(item: object) -> frozenset[str]:
     """Narrow only the accepted queue tuple's prompt, excluding extra-data strings and credentials."""
-    if not isinstance(item, tuple) or len(item) < 3 or not isinstance(item[2], dict):
+    if (
+        not isinstance(item, tuple)
+        or len(item) <= PROMPT_SLOT
+        or not isinstance(item[PROMPT_SLOT], dict)
+    ):
         raise ValueError("Comfy returned an unsupported accepted prompt queue item.")
     values: set[str] = set()
-    pending: list[object] = [item[2]]
+    pending: list[object] = [item[PROMPT_SLOT]]
     seen: set[int] = set()
     while pending:
         value = pending.pop()

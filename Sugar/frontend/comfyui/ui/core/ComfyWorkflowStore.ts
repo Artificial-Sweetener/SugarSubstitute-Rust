@@ -22,6 +22,8 @@ interface ComfyExtensionServices extends UnknownRecord {
 
 interface ComfyWorkflowRegistry extends UnknownRecord {
   activeWorkflow?: unknown;
+  openWorkflows?: unknown;
+  reorderWorkflows?: unknown;
 }
 
 /** Test the store before an installer commits to using the host's workflow capabilities. */
@@ -61,4 +63,29 @@ export function activeComfyWorkflowOr<T>(
   unavailable: T,
 ): UnknownRecord | T {
   return isRecord(store.activeWorkflow) ? store.activeWorkflow : unavailable;
+}
+
+/** Read the current tab list once, including malformed entries for tolerant consumers. */
+export function rawComfyOpenWorkflows(store: ComfyWorkflowRegistry): unknown {
+  return store.openWorkflows;
+}
+
+/** Preserve the native array and its order after validating every occupied entry. */
+export function requireComfyOpenWorkflows(
+  store: ComfyWorkflowRegistry,
+  malformed: () => Error,
+): UnknownRecord[] {
+  const workflows = rawComfyOpenWorkflows(store);
+  if (!Array.isArray(workflows) || !workflows.every(isRecord)) throw malformed();
+  return workflows;
+}
+
+/** Capture the current reorder action once for the caller's complete tab operation. */
+export function requireComfyWorkflowReorder(
+  store: ComfyWorkflowRegistry,
+  unavailable: () => Error,
+): (this: ComfyWorkflowRegistry, from: number, to: number) => unknown {
+  const reorder = store.reorderWorkflows;
+  if (typeof reorder !== 'function') throw unavailable();
+  return reorder as (this: ComfyWorkflowRegistry, from: number, to: number) => unknown;
 }

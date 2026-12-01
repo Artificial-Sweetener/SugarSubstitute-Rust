@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read or rebind the nested graph currently attached to a mounted Comfy node. */
+import { hasComfySubgraphOutputs } from './ComfySubgraphPorts.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 
@@ -35,7 +36,7 @@ export function hasNativeNodeSubgraph<Node extends { subgraph?: unknown }>(
 export function hasNativeSubgraphOutputs<Node extends { subgraph: UnknownRecord }>(
   node: Node,
 ): node is Node & { subgraph: { outputs: unknown[] } } {
-  return Array.isArray(nativeNodeSubgraph(node).outputs);
+  return hasComfySubgraphOutputs(nativeNodeSubgraph(node));
 }
 
 /** Legacy card measurement also recognizes an inherited or explicitly empty graph property. */

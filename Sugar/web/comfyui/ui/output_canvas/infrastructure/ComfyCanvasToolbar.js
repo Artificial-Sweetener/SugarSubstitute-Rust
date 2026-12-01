@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the accessible Output Canvas affordance across identified native action-bar mounts. */
-import { COMFY_ACTION_BAR, findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_QUEUE_TOGGLE, COMFY_ACTION_BAR, findComfyActionBar, } from '../../core/ComfyToolbarLandmarks.js';
 import { sharedIconUrl } from '../../core/SharedElements.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { readPluginMode, subscribePluginMode } from '../../core/PluginMode.js';
@@ -84,7 +84,7 @@ export class ComfyCanvasToolbar {
         if (this.#disposed)
             return;
         const bar = findComfyActionBar(this.document);
-        const queue = bar?.querySelector('[data-testid="queue-overlay-toggle"]');
+        const queue = bar?.querySelector(COMFY_QUEUE_TOGGLE);
         let slot = queue?.parentElement ?? null;
         while (slot && slot.parentElement !== bar)
             slot = slot.parentElement;

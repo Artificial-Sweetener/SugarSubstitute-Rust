@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
-import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
@@ -72,7 +72,8 @@ export function workflowMasonryGraphCards(container, sections) {
 /** Identify host graph layers shared by visual transitions and resting interaction suppression. */
 export function workflowMasonryGraphLayers(container) {
     const root = closestComfyGraphContainer(container) ?? container;
-    return [...root.children].filter((element) => element instanceof HTMLElement && element.matches('#graph-canvas, .ph-no-capture, .isolate'));
+    return [...root.children].filter((element) => element instanceof HTMLElement &&
+        element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`));
 }
 /** Exclude wholly offscreen endpoints from compositor allocation. */
 export function rectanglesIntersect(left, right) {

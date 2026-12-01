@@ -26,13 +26,14 @@ import logging
 import re
 from typing import overload
 
+from ..serialized_workflow_definitions import workflow_subgraphs
+from .composition_metadata import COMPOSITION_METADATA_KEY, read_composition
 from .stable_document_fields import (
     StableDocumentFieldValue,
     read_stable_document_field,
     write_stable_document_field,
 )
 
-COMPOSITION_METADATA_KEY = "sugarcubes_composition"
 _EXACT_DIGITS = re.compile(r"-?(?:0|[1-9][0-9]{0,39})")
 _logger = logging.getLogger(__name__)
 
@@ -187,11 +188,8 @@ def restore_exact_prompt_integers(
 def _relations(workflow: Mapping[str, object]) -> tuple[Mapping[str, object], ...]:
     """Return schema-one relation records without rejecting unrelated workflows."""
 
-    extra = workflow.get("extra")
-    composition = (
-        extra.get(COMPOSITION_METADATA_KEY) if isinstance(extra, Mapping) else None
-    )
-    if not isinstance(composition, Mapping) or composition.get("schema_version") != 1:
+    composition = read_composition(workflow.get("extra"))
+    if composition.get("schema_version") != 1:
         return ()
     values = composition.get("value_relations")
     if not isinstance(values, Sequence) or isinstance(values, (str, bytes, bytearray)):
@@ -204,12 +202,7 @@ def _documents_by_instance(
 ) -> dict[str, dict[str, object]]:
     """Index mutable embedded documents by stable Cube instance identity."""
 
-    definitions_value = workflow.get("definitions")
-    subgraphs = (
-        definitions_value.get("subgraphs")
-        if isinstance(definitions_value, Mapping)
-        else None
-    )
+    subgraphs = workflow_subgraphs(workflow)
     definitions = {
         str(value.get("id")): value
         for value in _mapping_records(subgraphs)

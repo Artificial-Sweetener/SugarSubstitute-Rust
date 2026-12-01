@@ -19,10 +19,8 @@ import type {
   SugarScriptAuthoringResponse,
   SugarScriptDiagnostic,
 } from './SugarScriptAuthoringModels.js';
-import {
-  SugarScriptWorkflowCompanion,
-  type WorkflowExtraOwner,
-} from './SugarScriptWorkflowCompanion.js';
+import type { ComfyGraphExtraOwner } from '../types/graph.js';
+import { SugarScriptWorkflowCompanion } from './SugarScriptWorkflowCompanion.js';
 
 interface SugarScriptArtifactCompiler {
   /** Compile source without mutating the current workflow. */
@@ -39,10 +37,10 @@ export interface RetainedSugarScriptCompanionResult {
 /** Own non-executable source validation after Comfy imports the workflow authority. */
 export class SugarScriptWorkflowArtifactCompanionService {
   readonly #compiler: SugarScriptArtifactCompiler;
-  readonly #getGraph: () => WorkflowExtraOwner | null;
+  readonly #getGraph: () => ComfyGraphExtraOwner | null;
 
   /** Bind the language transport and late-bound authoritative root workflow. */
-  constructor(compiler: SugarScriptArtifactCompiler, getGraph: () => WorkflowExtraOwner | null) {
+  constructor(compiler: SugarScriptArtifactCompiler, getGraph: () => ComfyGraphExtraOwner | null) {
     this.#compiler = compiler;
     this.#getGraph = getGraph;
   }

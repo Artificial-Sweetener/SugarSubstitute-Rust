@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind Comfy's advanced footer to the exact projected node and its native disclosure owner. */
+import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import { prepareNativePresentation } from './NativePresentationReady.js';
@@ -59,7 +60,7 @@ export class NativeProjectedAdvancedInputs {
     /** Keep advanced controls available only on an expanded card with owned advanced fields. */
     reconcile(footer) {
         const shown = this.#control !== null &&
-            this.#node.flags?.collapsed !== true &&
+            !comfyNodeCollapsed(this.#node) &&
             footer.querySelector(COMFY_CARD_ACTIONS.advancedInputs) !== null;
         if (footer.hidden === shown)
             footer.hidden = !shown;

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own node sizing and rendered-presentation measurement at the ComfyUI boundary. */
 
+import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_NODE_ID_ATTRIBUTE, COMFY_NODE_ID_SELECTOR } from '../core/ComfyNodeCardLandmarks.js';
 import {
   comfyNodeRenderingSize,
@@ -24,7 +25,6 @@ import {
 import { comfyNodePosition, writeComfyPresentationOrigin } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { readVector2 } from '../graph/VectorUtils.js';
-import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { Vec2 } from '../types/common.js';
 import type { LayoutRect } from './AuthoredLayoutSolver.js';
@@ -89,7 +89,7 @@ export function measureNodePresentationRect(
   const pos = readVector2(comfyNodePosition(node), Number.NaN, Number.NaN);
   const size = readVector2(comfyNodeSize(node), Number.NaN, Number.NaN);
   if (![...pos, ...size].every(Number.isFinite)) return null;
-  const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
+  const collapsed = checkedComfyNodeCollapsed(node);
   const renderedSize =
     context.renderer === 'vue' ? readMountedNodeSize(node, context.document) : null;
   if (!collapsed) {
@@ -120,7 +120,7 @@ export function writeNodePresentationPosition(
   rect: LayoutRect,
   renderer: RendererGeometryPolicy['renderer'] = 'litegraph',
 ): void {
-  const collapsed = isRecord(node.flags) && node.flags.collapsed === true;
+  const collapsed = checkedComfyNodeCollapsed(node);
   const usesTitleOffset = renderer === 'vue' || collapsed;
   const target: Vec2 = [rect.x, usesTitleOffset ? rect.y + DEFAULT_TITLE_HEIGHT : rect.y];
   writeComfyPresentationOrigin(node, target);

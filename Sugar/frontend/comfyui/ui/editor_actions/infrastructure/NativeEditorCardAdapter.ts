@@ -14,6 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import {
+  mountedVueComponent,
+  mountedVueProps,
+  mountedVueModelWriter,
+  type ComfyMountedVNode,
+} from '../../surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../../surface/ComfyNodeCardProps.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../../surface/ComfyProjectedWidget.js';
 import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 import {
   hasComfyWidgetCallback,
@@ -72,9 +81,9 @@ export function readNativeEditorCard(
   const vnode = findVueComponents(mountedVueTree(record), comfyVueComponent.graphNode).find(
     (vnode) => resolveVueElement(vnode) === root,
   );
-  const instance = isRecord(vnode?.component) ? vnode.component : {};
-  const props = isRecord(instance.props) ? instance.props : {};
-  const data = isRecord(props.nodeData) ? props.nodeData : {};
+  const instance = vnode == null ? {} : mountedVueComponent(vnode);
+  const props = mountedVueProps(instance);
+  const data = mountedCardNodeData(props);
   if (typeof data.type !== 'string') return null;
   const metadata = [data.widgets, data.sugarcubesEditorWidgets].flatMap((value: unknown) =>
     Array.isArray(value) ? value.filter(isRecord) : [],
@@ -158,27 +167,27 @@ function readAdvancedControl(
 
 /** Retain the native emitter and re-read dynamic constraints at every command execution. */
 function readField(
-  vnode: UnknownRecord,
+  vnode: ComfyMountedVNode,
   root: HTMLElement,
   kind: EditorField['kind'],
   containers: readonly HTMLElement[],
   graph: () => unknown,
   metadata: readonly UnknownRecord[],
 ): NativeEditorField | null {
-  const instance = isRecord(vnode.component) ? vnode.component : {};
-  const props = isRecord(instance.props) ? instance.props : {};
-  const widget = isRecord(props.widget) ? props.widget : {};
+  const instance = mountedVueComponent(vnode);
+  const props = mountedVueProps(instance);
+  const widget = comfyProjectedWidget(props);
   const element = resolveVueElement(vnode),
-    emit = instance.emit;
+    writeModel = mountedVueModelWriter(instance);
   if (
     !element ||
     element.closest(COMFY_NODE_CARD) !== root ||
     typeof widget.name !== 'string' ||
     widget.name === 'control_after_generate' ||
-    typeof emit !== 'function'
+    !writeModel
   )
     return null;
-  const options = (): UnknownRecord => (isRecord(widget.options) ? widget.options : {});
+  const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
   // Comfy normalizes component widget props and removes extension metadata from that copy.
   const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
   const disabled = (): boolean => {
@@ -206,7 +215,7 @@ function readField(
       if (disabled()) return false;
       const next = normalizeValue(kind, value, options(), widget.spec);
       if (next === undefined) return false;
-      emit.call(instance, 'update:modelValue', next);
+      writeModel(next);
       // The existing promoted-widget lease observes native edit events after Vue callbacks settle.
       element.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
@@ -227,7 +236,7 @@ function readUnrenderedField(
     (!owned && !Array.isArray(widget.spec) && !isRecord(widget.spec))
   )
     return null;
-  const options = (): UnknownRecord => (isRecord(widget.options) ? widget.options : {});
+  const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
   if (options().canvasOnly === true || widget.serialize === false) return null;
   const kind: EditorField['kind'] | null =
     widget.type === 'number'

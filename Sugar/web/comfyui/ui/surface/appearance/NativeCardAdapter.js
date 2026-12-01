@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Vue presentation boundaries without touching custom widget internals. */
+import { mountedVueComponent, mountedVueProps, } from '../ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../ComfyNodeCardProps.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
+import { COMFY_SLOT } from '../../core/ComfyVueSlotElements.js';
+import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
@@ -120,10 +126,10 @@ export class NativeCardAdapter {
                     continue;
                 const descriptor = resolveFieldDescriptor(child, candidates, annotated, numericFields, labelElements, seedFields, this.#seeds);
                 const advanced = candidates.some(({ vnode: candidate }) => {
-                    const component = isRecord(candidate.component) ? candidate.component : {};
-                    const props = isRecord(component.props) ? component.props : {};
-                    const widget = isRecord(props.widget) ? props.widget : {};
-                    const options = isRecord(widget.options) ? widget.options : {};
+                    const component = mountedVueComponent(candidate);
+                    const props = mountedVueProps(component);
+                    const widget = comfyProjectedWidget(props);
+                    const options = checkedComfyWidgetOptions(widget);
                     const element = resolveVueElement(candidate);
                     return options.advanced === true && element !== null && child.contains(element);
                 });
@@ -157,21 +163,21 @@ export class NativeCardAdapter {
         const title = header?.querySelector(`${COMFY_NODE_TITLE} .editable-text > span`);
         if (title)
             labelElements.push(title);
-        const headerComponent = isRecord(headerVNode?.component) ? headerVNode.component : {};
-        const headerProps = isRecord(headerComponent.props) ? headerComponent.props : {};
-        const nodeComponent = isRecord(vnode?.component) ? vnode.component : {};
-        const nodeProps = isRecord(nodeComponent.props) ? nodeComponent.props : {};
-        const nodeData = isRecord(nodeProps.nodeData) ? nodeProps.nodeData : {};
+        const headerComponent = headerVNode == null ? {} : mountedVueComponent(headerVNode);
+        const headerProps = mountedVueProps(headerComponent);
+        const nodeComponent = vnode == null ? {} : mountedVueComponent(vnode);
+        const nodeProps = mountedVueProps(nodeComponent);
+        const nodeData = mountedCardNodeData(nodeProps);
         const footer = findVueComponents(vnode, comfyVueComponent.nodeFooter)[0];
-        const footerComponent = isRecord(footer?.component) ? footer.component : {};
-        const footerProps = isRecord(footerComponent.props) ? footerComponent.props : {};
+        const footerComponent = footer == null ? {} : mountedVueComponent(footer);
+        const footerProps = mountedVueProps(footerComponent);
         const button = [...root.querySelectorAll(COMFY_CARD_ACTIONS.advancedInputs)].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const fields = [...root.querySelectorAll('[data-sc-style-fields]')].find((element) => element.closest(COMFY_NODE_CARD) === root) ?? null;
         const visibleFields = Array.from(fields?.children ?? []).some((child) => child instanceof HTMLElement && !child.hidden && child.style.display !== 'none');
         if (visibleFields && !root.closest('.sugarcubes-cube-face__node-card')) {
             for (const slots of findVueComponents(vnode, comfyVueComponent.nodeSlots)) {
                 const container = resolveVueElement(slots);
-                if (container?.closest(COMFY_NODE_CARD) === root && container.querySelector('.lg-slot'))
+                if (container?.closest(COMFY_NODE_CARD) === root && container.querySelector(COMFY_SLOT))
                     mark(container, 'ports', annotated);
             }
         }
@@ -220,9 +226,9 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
     for (const { name, vnode } of candidates) {
         if (!NATIVE_FIELD_COMPONENTS.includes(name) || !contains(vnode))
             continue;
-        const component = isRecord(vnode.component) ? vnode.component : {};
-        const props = isRecord(component.props) ? component.props : {};
-        const widget = isRecord(props.widget) ? props.widget : {};
+        const component = mountedVueComponent(vnode);
+        const props = mountedVueProps(component);
+        const widget = comfyProjectedWidget(props);
         if (typeof widget.name !== 'string')
             continue;
         const descriptor = { name: widget.name, component: name };
@@ -241,9 +247,7 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
                     : name === comfyVueComponent.widgetText
                         ? input?.parentElement
                         : name === comfyVueComponent.widgetSelect
-                            ? control
-                                .querySelector('[data-testid="widget-select-default-trigger"]')
-                                ?.closest('[data-capture-wheel]')
+                            ? comfySelectFrame(findComfySelectTrigger(control))
                             : null;
             if (frame && control.contains(frame))
                 mark(frame, 'edit-frame', annotated);

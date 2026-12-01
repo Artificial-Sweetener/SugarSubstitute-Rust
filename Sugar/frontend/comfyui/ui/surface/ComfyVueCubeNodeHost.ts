@@ -15,12 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount a Cube face inside Comfy's real Nodes 2.0 node root. */
 
+import { containsComfySlot } from '../core/ComfyVueSlotElements.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueParent } from '../core/ComfyVueMount.js';
 import {
-  COMFY_NODE_ID_SELECTOR,
   comfyCardNodeId,
   COMFY_CARD_FIELDS,
   COMFY_IDENTIFIED_NODE_CARD,
@@ -336,7 +336,7 @@ function hideNativeCubeContent(
 
   for (const child of [...body.children]) {
     if (!(child instanceof HTMLElement) || child.dataset.sugarcubeFaceHost !== undefined) continue;
-    if (containsNativeSlot(child)) continue;
+    if (containsComfySlot(child)) continue;
     hideElement(child, hidden);
   }
   return hidden;
@@ -377,12 +377,6 @@ function finiteLength(value: string): number {
 /** Preserve the native header and any host wrapper that owns it. */
 function ownsNativeHeader(element: HTMLElement, nativeHeader: HTMLElement | null): boolean {
   return nativeHeader !== null && (element === nativeHeader || element.contains(nativeHeader));
-}
-
-/** Retain the Nodes 2.0 slot components used for native noodle interaction. */
-function containsNativeSlot(element: HTMLElement): boolean {
-  const slots = `.lg-slot, [data-testid="slot-connection-dot"], ${COMFY_NODE_ID_SELECTOR}[data-slot-index], [data-slot-index]`;
-  return element.matches(slots) || element.querySelector(slots) !== null;
 }
 
 /** Hide one host-owned element while retaining its prior state for restoration. */

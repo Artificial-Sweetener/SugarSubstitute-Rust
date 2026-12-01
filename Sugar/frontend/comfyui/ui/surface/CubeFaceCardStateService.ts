@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Persist shared card visibility and activation through native workflow history. */
+import {
+  checkedComfyGraphExtra,
+  comfyGraphExtraField,
+  setComfyGraphExtra,
+} from '../graph/ComfyGraphExtra.js';
+import { establishedComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes, preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -23,7 +29,7 @@ import {
   type CubeNode,
 } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
-import { isRecord, replaceRecordContents } from '../types/common.js';
+import { replaceRecordContents } from '../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import {
   resolveCubeFaceCardPresentation,
@@ -52,10 +58,8 @@ interface CardHistory {
 export function readCubeFaceCardState(target: CubeFaceCardTarget): CubeSurfaceState {
   return parseCubeSurfaceState(
     isCubeNode(target)
-      ? target.properties.sugarcubes_surface
-      : isRecord(target.extra)
-        ? target.extra.sugarcubes_surface
-        : undefined,
+      ? establishedComfyNodeProperties(target).sugarcubes_surface
+      : comfyGraphExtraField(target, 'sugarcubes_surface', undefined),
   );
 }
 
@@ -119,8 +123,8 @@ export class CubeFaceCardStateService {
       replaceRecordContents(requireCubeSurface(target), serialized);
       this.#nodes.changed(target);
     } else {
-      const extra = isRecord(target.extra) ? target.extra : {};
-      target.extra = extra;
+      const extra = checkedComfyGraphExtra(target, {});
+      setComfyGraphExtra(target, extra);
       extra.sugarcubes_surface = serialized;
       for (const listener of this.#listeners) listener();
     }

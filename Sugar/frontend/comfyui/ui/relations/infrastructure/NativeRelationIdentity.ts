@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate stable node and connection identities before whole-node sharing is offered. */
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { comfyNodeProperties, rereadComfyNodeText } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import {
   comfyLinkOriginId,
@@ -35,9 +39,10 @@ export class NativeRelationIdentity {
   /** Match authored symbols and noneditable connection shapes rather than live numeric node IDs. */
   read(node: ComfyNode, symbol: string, editableNames: readonly string[]): string | null {
     const signature: Array<readonly [string, string, number]> = [];
-    for (const input of node.inputs ?? []) {
-      if (!hasComfySocketLink(input) || editableNames.includes(input.name ?? '')) continue;
-      const graph = node.graph;
+    for (const input of comfyNodeInputs(node) ?? []) {
+      if (!hasComfySocketLink(input) || editableNames.includes(comfySocketName(input) ?? ''))
+        continue;
+      const graph = comfyNodeGraph(node);
       if (!graph) return null;
       let links = this.#links.get(graph);
       if (!links) {
@@ -59,10 +64,10 @@ export class NativeRelationIdentity {
       )
         return null;
       const sourceSymbol =
-        typeof source.properties?.sugarcubes_symbol === 'string'
-          ? source.properties.sugarcubes_symbol
+        typeof comfyNodeProperties(source)?.sugarcubes_symbol === 'string'
+          ? rereadComfyNodeText(source, 'sugarcubes_symbol')
           : String(comfyNodeId(source));
-      signature.push([input.name ?? '', sourceSymbol, comfyLinkOriginSlot(link)]);
+      signature.push([comfySocketName(input) ?? '', sourceSymbol, comfyLinkOriginSlot(link)]);
     }
     signature.sort((left, right) => left[0].localeCompare(right[0]));
     return JSON.stringify([symbol, signature]);

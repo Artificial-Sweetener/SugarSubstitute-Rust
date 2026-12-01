@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
-import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { assignComfyWidgetValue, currentComfyWidgetText, currentComfyWidgetValue, } from '../graph/ComfyWidgetValue.js';
 import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../graph/ComfyWidgetChange.js';
@@ -37,7 +38,7 @@ export class PromptWidgetBinding {
         this.#descriptor = Object.getOwnPropertyDescriptor(widget, 'value');
         const original = nativeValueDescriptor(widget);
         this.#inheritedAccessor = !this.#descriptor && !!(original?.get || original?.set);
-        this.#value = widget.value;
+        this.#value = currentComfyWidgetValue(widget);
         if (this.#descriptor?.configurable === false)
             return;
         Object.defineProperty(widget, 'value', {
@@ -52,7 +53,7 @@ export class PromptWidgetBinding {
                         throw new TypeError('The native prompt value is read-only.');
                     this.#value = value;
                 }
-                const source = widget.value;
+                const source = currentComfyWidgetValue(widget);
                 if (!this.#writing && typeof source === 'string')
                     this.#changed(source);
             },
@@ -61,7 +62,7 @@ export class PromptWidgetBinding {
     }
     /** Read exact serialized text without coercing invalid host values. */
     read() {
-        return typeof this.#widget.value === 'string' ? this.#widget.value : '';
+        return currentComfyWidgetText(this.#widget);
     }
     /**
      * Commit one source edit through native callbacks and one balanced workflow history bracket.
@@ -70,26 +71,26 @@ export class PromptWidgetBinding {
      * only when its callbacks resized the node.
      */
     commit(source) {
-        if (this.#writing || source === this.#widget.value)
+        if (this.#writing || source === currentComfyWidgetValue(this.#widget))
             return;
         const node = this.#node;
         const widget = this.#widget;
         const transaction = captureComfyWidgetTransaction(node);
-        const previous = widget.value;
+        const previous = currentComfyWidgetValue(widget);
         const size = nodeSize(node);
         this.#writing = true;
         try {
             transaction(() => {
                 commitComfyWidgetEdit(node, widget, source, previous, 'canvas');
                 if (nodeSize(node) !== size)
-                    redrawAttachedComfyGraph(node.graph);
+                    redrawAttachedComfyGraph(comfyNodeGraph(node));
             });
         }
         finally {
             this.#writing = false;
         }
         // A host owner may rewrite the value while this edit's callbacks run, inside the same step.
-        const settled = widget.value;
+        const settled = currentComfyWidgetValue(widget);
         if (typeof settled === 'string' && settled !== source)
             this.#changed(settled);
     }
@@ -98,7 +99,7 @@ export class PromptWidgetBinding {
         if (!this.#observing)
             return;
         this.#observing = false;
-        const value = this.#widget.value;
+        const value = currentComfyWidgetValue(this.#widget);
         if (this.#descriptor) {
             Object.defineProperty(this.#widget, 'value', this.#descriptor.get || this.#descriptor.set
                 ? this.#descriptor
@@ -106,7 +107,7 @@ export class PromptWidgetBinding {
         }
         else {
             Reflect.deleteProperty(this.#widget, 'value');
-            if (!this.#inheritedAccessor && this.#widget.value !== value)
+            if (!this.#inheritedAccessor && currentComfyWidgetValue(this.#widget) !== value)
                 assignComfyWidgetValue(this.#widget, value);
         }
     }

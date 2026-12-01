@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own transient native-node state used only while presenting Cube-face cards. */
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { comfyNodeCollapsed, rememberComfyFaceFlags, expandComfyFaceFlags, } from '../graph/ComfyNodeFlags.js';
 import { comfyWidgetName, comfyNodeWidgets, rememberComfyNodeWidgetProperty, setComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
@@ -28,13 +30,6 @@ const PROMPT_WIDGET_TOP_PADDING = 2;
 export function cubeFaceNodeWidgetStartY(node) {
     return findCubeFacePromptWidget(node) ? PROMPT_WIDGET_TOP_PADDING : CUBE_FACE_WIDGET_PADDING;
 }
-/** Create face flags that retain native state except graph collapse. */
-function createCubeFaceFlags(flags) {
-    return {
-        ...(isRecord(flags) ? flags : {}),
-        collapsed: false,
-    };
-}
 /** Create safe Comfy Vue render data with only controls still owned by the node. */
 export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined, allowCollapse = true) {
     const visibleNames = new Set(cubeFacePresentedWidgets(node).map((widget) => comfyWidgetName(widget)));
@@ -45,7 +40,7 @@ export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined
         ...nodeData,
         flags: {
             ...(isRecord(nodeData.flags) ? nodeData.flags : {}),
-            collapsed: allowCollapse && node.flags?.collapsed === true,
+            collapsed: allowCollapse && comfyNodeCollapsed(node),
         },
         inputs: [],
         outputs: [],
@@ -57,14 +52,14 @@ export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined
 /** Expose expanded slotless state during one native operation, then restore exact ownership. */
 export function withCubeFaceNodePresentation(node, operation) {
     const restoreProperties = [
-        rememberNodeProperty(node, 'flags'),
+        rememberComfyFaceFlags(node),
         rememberComfyNodeWidgetProperty(node),
         rememberNodeProperty(node, 'widgets_start_y'),
         rememberNodeProperty(node, 'widgets_up'),
     ];
     setComfyNodeWidgets(node, cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented));
     const widgetLabels = applyDurableWidgetLabels(node);
-    node.flags = createCubeFaceFlags(node.flags);
+    expandComfyFaceFlags(node);
     Reflect.set(node, 'widgets_up', true);
     Reflect.set(node, 'widgets_start_y', cubeFaceNodeWidgetStartY(node));
     try {
@@ -80,7 +75,7 @@ export function withCubeFaceNodePresentation(node, operation) {
 function applyDurableWidgetLabels(node) {
     const remembered = [];
     for (const widget of comfyNodeWidgets(node) ?? []) {
-        const tooltip = widget.options?.tooltip;
+        const tooltip = comfyWidgetOptions(widget)?.tooltip;
         if (typeof tooltip !== 'string' || tooltip.trim() === '')
             continue;
         if (typeof widget.label === 'string' && widget.label !== comfyWidgetName(widget))

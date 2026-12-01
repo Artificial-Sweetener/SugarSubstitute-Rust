@@ -16,6 +16,7 @@
 /** Class names shared by Comfy's PrimeVue controls, SugarCubes markup and provider style sheets. */
 export const comfyControlClass = Object.freeze({
     component: 'p-component',
+    disabled: 'p-disabled',
     button: 'p-button',
     primary: 'p-button-primary',
     secondary: 'p-button-secondary',

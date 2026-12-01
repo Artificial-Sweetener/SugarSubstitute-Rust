@@ -15,6 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
 
+import {
+  checkedComfyGraphExtra,
+  hasComfyGraphExtra,
+  comfyGraphExtra,
+} from '../../graph/ComfyGraphExtra.js';
+import {
+  comfyNodeInputs,
+  comfyNodeOutputs,
+  hasComfyNodeSockets,
+} from '../../graph/ComfyNodeSockets.js';
 import { insertNativeGraphItem } from '../../graph/ComfyGraphTopology.js';
 import {
   captureCubeGraphConfigure,
@@ -131,7 +141,7 @@ export class LegacyCubeContainerMigrationAdapter {
 
   /** Convert one retired envelope and remove it from the configured workflow. */
   #restore(data: UnknownRecord): void {
-    const extra = isRecord(data.extra) ? data.extra : null;
+    const extra = checkedComfyGraphExtra(data, null);
     if (!extra || extra[STORAGE_KEY] === undefined) return;
     let envelope: LegacyContainerEnvelope;
     try {
@@ -216,7 +226,7 @@ export class LegacyCubeContainerMigrationAdapter {
         ? cubes.get(endpoint.containerId)
         : this.#findRootNode(endpoint.nodeId);
     if (!isNativeLinkNode(value)) return null;
-    const slots = direction === 'input' ? value.inputs : value.outputs;
+    const slots = direction === 'input' ? comfyNodeInputs(value) : comfyNodeOutputs(value);
     return slots[endpoint.slot] === undefined ? null : { node: value, slot: endpoint.slot };
   }
 
@@ -290,7 +300,7 @@ function readEndpoint(value: unknown): LegacyEndpoint {
 
 /** Remove the retired envelope after all current serialization owners run. */
 function removeLegacyEnvelope(data: UnknownRecord): void {
-  if (isRecord(data.extra)) Reflect.deleteProperty(data.extra, STORAGE_KEY);
+  if (hasComfyGraphExtra(data)) Reflect.deleteProperty(comfyGraphExtra(data), STORAGE_KEY);
 }
 
 /** Require one non-empty legacy string. */
@@ -327,12 +337,7 @@ function cloneRecord(value: unknown): UnknownRecord {
 
 /** Narrow a graph value to the native link surface used by migration. */
 function isNativeLinkNode(value: unknown): value is NativeLinkNode {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
-    typeof value.connect === 'function'
-  );
+  return isRecord(value) && hasComfyNodeSockets(value) && typeof value.connect === 'function';
 }
 
 /** Preserve useful failure context at the dynamic host boundary. */

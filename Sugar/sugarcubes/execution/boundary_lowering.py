@@ -21,11 +21,9 @@ from __future__ import annotations
 
 from typing import Mapping, MutableMapping
 
+from ..comfy.node_execution_mode import BYPASS_MODE, INACTIVE_MODES, NEVER_MODE
 from .errors import CubeLoweringError
 from .models import BoundaryBinding, CubeBoundaryConnection, CubeTopology
-
-_DISABLED_MODE = 2
-_BYPASS_MODE = 4
 
 
 def apply_topology_edges(
@@ -50,10 +48,7 @@ def apply_topology_edges(
         ).append(edge)
     for target_key in sorted(edges_by_target):
         target_instance_id, target_binding = target_key
-        if topology.instances[target_instance_id].execution_mode in {
-            _DISABLED_MODE,
-            _BYPASS_MODE,
-        }:
+        if topology.instances[target_instance_id].execution_mode in INACTIVE_MODES:
             continue
         edges = edges_by_target[target_key]
         if len(edges) > 1:
@@ -125,9 +120,9 @@ def _resolve_source(
     if source is None:
         return None
     mode = topology.instances[edge.source_instance_id].execution_mode
-    if mode == _DISABLED_MODE:
+    if mode == NEVER_MODE:
         return None
-    if mode != _BYPASS_MODE:
+    if mode != BYPASS_MODE:
         return source if source.node_id in prompt else None
     next_seen = {*seen, source_key}
     candidates: list[BoundaryBinding] = []

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Offer the generation queue's own row menu on the rows of Comfy's job list. */
+import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { mountedComfyStore } from '../../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../../core/ComfyVueMount.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
@@ -95,7 +96,7 @@ export class GenerationQueueRowMenu {
         if (typeof fetchApi !== 'function')
             throw new Error('The Comfy API is unavailable.');
         const call = (path, init) => Reflect.apply(fetchApi, api, [path, init]);
-        const history = await call(`/history/${encodeURIComponent(jobId)}`);
+        const history = await call(comfyPromptHistoryPath(jobId));
         if (!history.ok)
             throw new Error('The job record could not be read.');
         const historyText = await history.text();
@@ -103,7 +104,7 @@ export class GenerationQueueRowMenu {
         // still in the queue.
         let described = { history_text: historyText };
         if (historyText.replace(/\s/g, '') === '{}') {
-            const queue = await call('/queue');
+            const queue = await call(COMFY_PROMPT_QUEUE);
             if (!queue.ok)
                 throw new Error('The queue could not be read.');
             described = { queue_text: await queue.text(), job_id: jobId };

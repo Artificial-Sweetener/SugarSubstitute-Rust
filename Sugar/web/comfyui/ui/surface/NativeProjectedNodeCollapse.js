@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route projected collapse gestures to the exact native node instead of the active graph's ID lookup. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_CARD_ACTIONS } from '../core/ComfyNodeCardLandmarks.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -68,11 +70,11 @@ export class NativeProjectedNodeCollapse {
             typeof this.#node.collapse !== 'function')
             return;
         event.stopImmediatePropagation();
-        this.#motion.toggle(this.#node.flags?.collapsed === true, (collapsed) => {
-            if (collapsed !== (this.#node.flags?.collapsed === true)) {
-                beginComfyGraphChange(this.#node.graph);
+        this.#motion.toggle(comfyNodeCollapsed(this.#node), (collapsed) => {
+            if (collapsed !== comfyNodeCollapsed(this.#node)) {
+                beginComfyGraphChange(comfyNodeGraph(this.#node));
                 this.#node.collapse?.();
-                finishComfyGraphChange(this.#node.graph);
+                finishComfyGraphChange(comfyNodeGraph(this.#node));
             }
             this.#refresh();
         }, { settle: () => settleNativeDisclosure(this.#target) });

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
+from ..comfy.node_execution_mode import INACTIVE_MODES
 from ..cube_model import CubeDocument, CubeSchemaError
 from ..workflow import CanonicalWorkflow
 from .boundary_lowering import (
@@ -66,7 +67,7 @@ class NativeCubeWorkflowLowerer:
             document = _read_optional_document(
                 instance_id, instance.definition_id, embedded.document
             )
-            if instance.execution_mode in {2, 4}:
+            if instance.execution_mode in INACTIVE_MODES:
                 bindings.extend(
                     self._cubes.describe_bindings(
                         instance_id,

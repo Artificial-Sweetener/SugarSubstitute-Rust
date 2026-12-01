@@ -124,13 +124,6 @@ def connection(value: object) -> tuple[str, int] | None:
     return None
 
 
-def node_mode(node: Mapping[str, object]) -> int:
-    """Return one authored LiteGraph execution mode without boolean coercion."""
-
-    mode = node.get("mode", 0)
-    return mode if isinstance(mode, int) and not isinstance(mode, bool) else 0
-
-
 def identifier(value: object) -> str | None:
     """Normalize one persisted workflow identifier."""
 

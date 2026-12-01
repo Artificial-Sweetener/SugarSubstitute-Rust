@@ -23,6 +23,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import cast
 
+from ..cube_model.widget_values import ordered_widget_values
 from ..cube_model.native_subgraph_defaults import (
     native_boundary_widget_names,
     native_surface_widget_defaults,
@@ -71,8 +72,7 @@ def reconcile_saved_node_values(
             ) from error
     definition = definitions.get(class_type)
     if not isinstance(definition, Mapping):
-        values = saved_node.get("widgets_values")
-        if _sequence(values):
+        if ordered_widget_values(saved_node):
             raise LegacyWorkflowImportError(
                 f"Node '{saved_symbol(saved_node)}' lacks its exact saved schema"
             )

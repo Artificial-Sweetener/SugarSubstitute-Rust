@@ -17,6 +17,7 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/Bounds.js`.
  */
 
+import { checkedComfyNodeCollapsed } from './ComfyNodeFlags.js';
 import { comfyNodeSize } from './ComfyNodeSize.js';
 import { comfyNodePosition } from './ComfyNodePosition.js';
 import type { Bounds, RectBounds, Vec2 } from '../types/common.js';
@@ -28,10 +29,6 @@ import { isRecord } from '../types/common.js';
 export interface ComfyNodeLayoutRect extends RectBounds {
   anchorX: number;
   anchorY: number;
-}
-
-function isCollapsedNode(node: ComfyNode | null | undefined): boolean {
-  return isRecord(node?.flags) && node.flags.collapsed === true;
 }
 
 function readLiteGraphNumber(
@@ -60,7 +57,7 @@ export function readNodeLayoutRect(node: ComfyNode | null | undefined): ComfyNod
   const size = node == null ? undefined : comfyNodeSize(node);
   const posReadable = isNodeLayoutVector(pos, 2);
   const sizeReadable = isNodeLayoutVector(size, 2);
-  if (isCollapsedNode(node)) {
+  if (node != null && checkedComfyNodeCollapsed(node)) {
     if (posReadable) {
       const x = Number(pos[0]);
       const yPos = Number(pos[1]);

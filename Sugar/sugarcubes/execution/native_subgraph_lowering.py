@@ -22,6 +22,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 
+from ..comfy.node_execution_mode import (
+    BYPASS_MODE,
+    INACTIVE_MODES,
+    NEVER_MODE,
+    node_mode,
+)
 from ..cube_model import CubeDocument
 from .errors import CubeLoweringError
 from .lowering_values import connection
@@ -35,7 +41,6 @@ from .native_subgraph_values import cycle as _cycle
 from .native_subgraph_values import definition as _definition
 from .native_subgraph_values import identifier as _identifier
 from .native_subgraph_values import missing_output as _missing_output
-from .native_subgraph_values import mode as _mode
 from .native_subgraph_values import native_bypass_entry as _native_bypass_entry
 from .native_subgraph_values import native_links as _native_links
 from .native_subgraph_values import native_name as _native_name
@@ -119,7 +124,7 @@ class _DocumentContext:
         """Resolve every active root node exactly once."""
 
         for symbol in sorted(self.nodes):
-            if _mode(self.nodes[symbol]) not in {2, 4}:
+            if node_mode(self.nodes[symbol]) not in INACTIVE_MODES:
                 self._ensure_node(symbol)
         resolved_outputs = {
             endpoint: self._resolve_output(*endpoint) for endpoint in public_outputs
@@ -191,10 +196,10 @@ class _DocumentContext:
         self.resolving.add(key)
         try:
             node = self._node(symbol)
-            mode = _mode(node)
-            if mode == 2:
+            mode = node_mode(node)
+            if mode == NEVER_MODE:
                 return None
-            if mode == 4:
+            if mode == BYPASS_MODE:
                 bypass = _root_bypass_value(node, output_index, self.definitions)
                 return self._resolve_value(bypass) if bypass is not None else None
             class_type = _class_type(node, f"$.implementation.nodes.{symbol}")
@@ -322,10 +327,10 @@ class _SubgraphScope:
             )
         self.resolving.add(key)
         try:
-            mode = _mode(node)
-            if mode == 2:
+            mode = node_mode(node)
+            if mode == NEVER_MODE:
                 return None
-            if mode == 4:
+            if mode == BYPASS_MODE:
                 entry = _native_bypass_entry(node, output_index, self.definitions)
                 return self._resolve_entry(entry) if entry is not None else None
             class_type = _class_type(node, f"{self.prefix}:{raw_id}")

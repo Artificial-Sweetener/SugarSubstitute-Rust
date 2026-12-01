@@ -14,24 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read and apply values through native LiteGraph node properties. */
+import {
+  comfyNodeProperties,
+  establishedComfyNodeProperties,
+  replaceComfyNodeProperties,
+} from './ComfyNodeProperties.js';
 import { writeWidgetValue } from './Markers.js';
-import { isRecord, type UnknownRecord } from '../types/common.js';
+import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
-
-/** Read the current record so that each operation observes replacements by native callbacks. */
-function comfyNodeProperties(node: ComfyNode): UnknownRecord | undefined {
-  return node.properties;
-}
-
-/** Re-read the record after validation or assignment, including a replacement installed by a native setter. */
-export function establishedComfyNodeProperties(node: ComfyNode): UnknownRecord {
-  return (node as Required<Pick<ComfyNode, 'properties'>>).properties;
-}
-
-/** Replace the entire native record, retaining the supplied object identity. */
-export function replaceComfyNodeProperties(node: ComfyNode, properties: UnknownRecord): void {
-  node.properties = properties;
-}
 
 /** A surface input can use an own property on the native node as its backing value. */
 export function hasComfyNodeProperty(node: ComfyNode, name: string): boolean {

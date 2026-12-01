@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, } from '../../surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../../surface/ComfyNodeCardProps.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../../surface/ComfyProjectedWidget.js';
 import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 import { hasComfyWidgetCallback, invokeComfyWidgetValueCallback, } from '../../graph/ComfyWidgetChange.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
@@ -41,9 +45,9 @@ export function readNativeEditorCard(root, graph = () => null) {
         return null;
     const record = isRecord(mount) ? mount : {};
     const vnode = findVueComponents(mountedVueTree(record), comfyVueComponent.graphNode).find((vnode) => resolveVueElement(vnode) === root);
-    const instance = isRecord(vnode?.component) ? vnode.component : {};
-    const props = isRecord(instance.props) ? instance.props : {};
-    const data = isRecord(props.nodeData) ? props.nodeData : {};
+    const instance = vnode == null ? {} : mountedVueComponent(vnode);
+    const props = mountedVueProps(instance);
+    const data = mountedCardNodeData(props);
     if (typeof data.type !== 'string')
         return null;
     const metadata = [data.widgets, data.sugarcubesEditorWidgets].flatMap((value) => Array.isArray(value) ? value.filter(isRecord) : []);
@@ -114,17 +118,17 @@ function readAdvancedControl(value, button) {
 }
 /** Retain the native emitter and re-read dynamic constraints at every command execution. */
 function readField(vnode, root, kind, containers, graph, metadata) {
-    const instance = isRecord(vnode.component) ? vnode.component : {};
-    const props = isRecord(instance.props) ? instance.props : {};
-    const widget = isRecord(props.widget) ? props.widget : {};
-    const element = resolveVueElement(vnode), emit = instance.emit;
+    const instance = mountedVueComponent(vnode);
+    const props = mountedVueProps(instance);
+    const widget = comfyProjectedWidget(props);
+    const element = resolveVueElement(vnode), writeModel = mountedVueModelWriter(instance);
     if (!element ||
         element.closest(COMFY_NODE_CARD) !== root ||
         typeof widget.name !== 'string' ||
         widget.name === 'control_after_generate' ||
-        typeof emit !== 'function')
+        !writeModel)
         return null;
-    const options = () => (isRecord(widget.options) ? widget.options : {});
+    const options = () => checkedComfyWidgetOptions(widget);
     // Comfy normalizes component widget props and removes extension metadata from that copy.
     const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
     const disabled = () => {
@@ -152,7 +156,7 @@ function readField(vnode, root, kind, containers, graph, metadata) {
             const next = normalizeValue(kind, value, options(), widget.spec);
             if (next === undefined)
                 return false;
-            emit.call(instance, 'update:modelValue', next);
+            writeModel(next);
             // The existing promoted-widget lease observes native edit events after Vue callbacks settle.
             element.dispatchEvent(new Event('change', { bubbles: true }));
             return true;
@@ -165,7 +169,7 @@ function readUnrenderedField(widget, root, owned, graph) {
         widget.name === 'control_after_generate' ||
         (!owned && !Array.isArray(widget.spec) && !isRecord(widget.spec)))
         return null;
-    const options = () => (isRecord(widget.options) ? widget.options : {});
+    const options = () => checkedComfyWidgetOptions(widget);
     if (options().canvasOnly === true || widget.serialize === false)
         return null;
     const kind = widget.type === 'number'

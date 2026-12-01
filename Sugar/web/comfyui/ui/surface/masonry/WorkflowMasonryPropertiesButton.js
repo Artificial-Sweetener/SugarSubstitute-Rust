@@ -14,10 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Gate Comfy's native Properties affordance while masonry owns the workspace. */
-import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_PROPERTIES_SURFACES, comfyPropertiesButtons, } from '../../core/ComfyPropertiesControls.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-const SURFACES = `${COMFY_ACTION_BAR}, [data-testid="properties-panel"]`;
-const ICON = 'i[class~="icon-[lucide--panel-right]"], i[class~="icon-[lucide--panel-left]"]';
 /** Preserve native button state across panel relocation, replacement, and teardown. */
 export class WorkflowMasonryPropertiesButton {
     #document;
@@ -30,7 +28,7 @@ export class WorkflowMasonryPropertiesButton {
     }
     /** Observe only identified Properties buttons, including the open panel's relocated control. */
     setup() {
-        this.#presence ??= new HostSurfaceObserver(this.#document.body, SURFACES, () => this.#reconcile(), { content: true, attributes: ['disabled', 'aria-disabled'] });
+        this.#presence ??= new HostSurfaceObserver(this.#document.body, COMFY_PROPERTIES_SURFACES, () => this.#reconcile(), { content: true, attributes: ['disabled', 'aria-disabled'] });
         this.#reconcile();
     }
     /** Apply the native disabled styling and block pointer and keyboard activation. */
@@ -48,7 +46,7 @@ export class WorkflowMasonryPropertiesButton {
     }
     /** Reapply only scoped, idempotent changes without triggering graph discovery. */
     #reconcile() {
-        const buttons = new Set([...this.#document.querySelectorAll(SURFACES)].flatMap((surface) => [...surface.querySelectorAll('button')].filter((button) => button.querySelector(ICON))));
+        const buttons = comfyPropertiesButtons(this.#document);
         for (const [button, original] of this.#buttons) {
             if (this.#active && buttons.has(button))
                 continue;

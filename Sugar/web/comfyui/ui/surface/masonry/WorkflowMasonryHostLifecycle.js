@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { nullableComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
@@ -55,7 +56,7 @@ export class WorkflowMasonryHostLifecycle {
         this.#search = new MasonrySearchHost({
             document: options.document,
             app: options.app,
-            getGraph: () => options.app?.graph ?? null,
+            getGraph: () => nullableComfyApplicationGraph(options.app),
             reportError: options.reportError,
         });
         this.#stack = new CubeStackHost({

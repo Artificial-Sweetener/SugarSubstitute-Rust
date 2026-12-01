@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Stage reusable source images and selected files through Comfy's normal immutable input upload boundary. */
+import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { isRecord } from '../../types/common.js';
 import { encodeSourcePng } from '../../core/embedded/CanvasPngEncoding.js';
@@ -56,16 +57,8 @@ export class BrowserCanvasSourceAssets {
     }
     /** Validate server-chosen relative input identity before allowing it into persisted source state. */
     async #upload(blob, name) {
-        const form = new FormData();
-        form.append('image', blob, name);
-        form.append('type', 'input');
-        form.append('subfolder', 'sugarcubes/sources');
-        form.append('overwrite', 'false');
-        const response = await this.fetch('/upload/image', {
-            method: 'POST',
-            body: form,
-            signal: AbortSignal.timeout(30000),
-        });
+        const request = comfyInputImageUpload(blob, name, 'sugarcubes/sources', 'stage-source');
+        const response = await this.fetch(...request);
         const result = await response.json();
         if (!response.ok ||
             !isRecord(result) ||

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style prompt decorations while shared provider controls own field presentation. */
+import { COMFY_NODE_WIDGET } from '../../core/ComfyNodeCardLandmarks.js';
 import { promptLineGutterCss } from './PromptDocumentMode.js';
 const installed = new WeakSet<Document>();
 /** Install editor-only decoration rules without recreating input chrome. */
@@ -22,7 +23,7 @@ export function installSugarPromptStyles(document: Document): void {
   const style = document.createElement('style');
   style.dataset.scPromptStyles = '';
   style.textContent = `
-.lg-node-widget :has(> .sc-cube-prompt-editor) > label {
+${COMFY_NODE_WIDGET} :has(> .sc-cube-prompt-editor) > label {
   display: none;
 }
 .sugarprompt-editor {

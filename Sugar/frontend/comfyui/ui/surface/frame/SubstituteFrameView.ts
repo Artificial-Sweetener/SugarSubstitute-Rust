@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the source-matched frame controls independently of host mounts and workflow stores. */
+import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { createFluentIcon, type FluentIconName } from '../../core/FluentIcons.js';
 import { sharedIconUrl, type SharedIconName } from '../../core/SharedElements.js';
 import { createButton } from '../appearance/ControlFactory.js';
@@ -103,17 +104,17 @@ export class SubstituteFrameView {
         {
           label: 'Open workflow',
           icon: fluent('folder-open'),
-          select: () => actions.command('Comfy.OpenWorkflow'),
+          select: () => actions.command(comfyCommandIds.openWorkflow),
         },
         {
           label: 'Save',
           icon: fluent('save'),
-          select: () => actions.command('Comfy.SaveWorkflow'),
+          select: () => actions.command(comfyCommandIds.saveWorkflow),
         },
         {
           label: 'Save as',
           icon: fluent('save-edit'),
-          select: () => actions.command('Comfy.SaveWorkflowAs'),
+          select: () => actions.command(comfyCommandIds.saveWorkflowAs),
         },
         { label: '', separator: true },
         {
@@ -163,12 +164,12 @@ export class SubstituteFrameView {
         {
           label: 'Extensions',
           icon: fluent('puzzle-piece'),
-          select: () => actions.command('Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu'),
+          select: () => actions.command(comfyCommandIds.showCustomNodesManager),
         },
         {
           label: 'Settings',
           icon: fluent('settings'),
-          select: () => actions.command('Comfy.ShowSettingsDialog'),
+          select: () => actions.command(comfyCommandIds.showSettings),
         },
       ],
       actions.report,

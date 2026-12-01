@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Normalize activation chrome while the card-state service owns node enablement. */
+import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
 import { comfyControlClass } from '../../core/ComfyControlClasses.js';
 import { ensureCubeFaceActivationStyles } from '../CubeFaceActivationStyles.js';
 import { activationSwitchGeometry } from './ActivationSwitchGeometry.js';
@@ -49,21 +50,21 @@ export function createNativeActivationSwitch(document: Document): ActivationSwit
   const state = document.createElement('span');
   state.className = 'sugarcubes-cube-face__activation-label';
   const trackRoot = document.createElement('div');
-  trackRoot.className = `p-toggleswitch ${comfyControlClass.component}`;
+  trackRoot.className = `${comfyToggleSwitch.root} ${comfyControlClass.component}`;
   trackRoot.style.position = 'relative';
-  trackRoot.setAttribute('data-pc-name', 'toggleswitch');
+  trackRoot.setAttribute('data-pc-name', comfyToggleSwitch.componentName);
   trackRoot.setAttribute('data-pc-section', 'root');
   trackRoot.setAttribute('data-p-disabled', 'false');
   const control = document.createElement('input');
   control.type = 'checkbox';
   control.setAttribute('role', 'switch');
-  control.className = 'p-toggleswitch-input';
+  control.className = comfyToggleSwitch.input;
   control.setAttribute('data-pc-section', 'input');
   const track = document.createElement('div');
-  track.className = 'p-toggleswitch-slider';
+  track.className = comfyToggleSwitch.slider;
   track.setAttribute('data-pc-section', 'slider');
   const thumb = document.createElement('div');
-  thumb.className = 'p-toggleswitch-handle';
+  thumb.className = comfyToggleSwitch.handle;
   thumb.setAttribute('data-pc-section', 'handle');
   track.append(thumb);
   trackRoot.append(control, track);
@@ -77,7 +78,7 @@ export function createNativeActivationSwitch(document: Document): ActivationSwit
       control.setAttribute('aria-checked', String(checked));
       control.setAttribute('aria-label', actionLabel);
       trackRoot.setAttribute('data-p-checked', String(checked));
-      trackRoot.classList.toggle('p-toggleswitch-checked', checked);
+      trackRoot.classList.toggle(comfyToggleSwitch.checked, checked);
     },
   };
 }

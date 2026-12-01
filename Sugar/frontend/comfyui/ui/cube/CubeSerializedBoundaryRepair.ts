@@ -23,6 +23,8 @@
  * Comfy configures a workflow, each Cube boundary that lists no links gets the ones the
  * definition draws to it; a boundary that lists its links is left exactly as it is.
  */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
+import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { isCubeKind } from './CubeKind.js';
 import { normalizeSubgraphLinks } from '../graph/SubgraphConnectionSerialization.js';
 import { isRecord } from '../types/common.js';
@@ -32,13 +34,12 @@ const OUTPUT_NODE = -20;
 
 /** Fill missing boundary links in every serialized Cube definition; return how many changed. */
 export function repairCubeBoundaryLinks(workflow: unknown): number {
-  if (!isRecord(workflow) || !isRecord(workflow.definitions)) return 0;
-  const definitions = workflow.definitions.subgraphs;
+  const definitions = serializedWorkflowSubgraphs(workflow);
   if (!Array.isArray(definitions)) return 0;
   let repaired = 0;
   for (const definition of definitions) {
-    if (!isRecord(definition) || !isRecord(definition.extra)) continue;
-    if (!isCubeKind(definition.extra.sugarcubes_kind)) continue;
+    if (!isRecord(definition) || !hasComfyGraphExtra(definition)) continue;
+    if (!isCubeKind(comfyGraphExtra(definition).sugarcubes_kind)) continue;
     let links;
     try {
       links = normalizeSubgraphLinks(definition.links);

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Discover workflow sources only at graph boundaries and refresh cached labels in scope. */
+import { comfySubgraphOutputs, comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } from '../../graph/ComfyNodeSubgraph.js';
@@ -25,7 +26,7 @@ import { resolveCubeModelTitle } from '../../cube/CubeModelTitlePresentation.js'
 import { cubeOutputCaption, presentCanvasSources } from '../application/CanvasSourceCaption.js';
 import { NativeSubgraphChangeObserver, } from '../../surface/NativeSubgraphChangeObserver.js';
 import { CanvasGraphSourceTopology } from './CanvasGraphSourceTopology.js';
-import { readWorkflowSourceSavingPreferences } from '../../output_saving/domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
 /** Keep native node handles inside the adapter, never in catalog or application state. */
 export class ComfyCanvasSourceInventory {
     sessions;
@@ -144,7 +145,9 @@ export class ComfyCanvasSourceInventory {
                         this.#authored.set(path, { source, nodes, output: null });
                     if (!hasNativeNodeSubgraph(node))
                         continue;
-                    const outputs = hasNativeSubgraphOutputs(node) ? nativeNodeSubgraph(node).outputs : [];
+                    const outputs = hasNativeSubgraphOutputs(node)
+                        ? comfySubgraphOutputs(nativeNodeSubgraph(node))
+                        : [];
                     outputs.forEach((output, slot) => {
                         const marker = buildCubeOutputExecutionId(path, slot);
                         const source = declared.get(marker);
@@ -254,12 +257,14 @@ function sourceCaption(authored, override) {
         };
     const properties = isRecord(node.properties) ? node.properties : null;
     const metadata = isRecord(properties?.sugarcubes_cube) ? properties.sugarcubes_cube : null;
-    const outputs = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node).outputs : null;
+    const outputs = hasNativeNodeSubgraph(node)
+        ? comfySubgraphOutputs(nativeNodeSubgraph(node))
+        : null;
     const title = captions.at(-1) ?? '';
     const cube = {
         title,
         name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title }).nameText,
-        outputName: label(authored.output.name) || 'Output',
+        outputName: label(comfySubgraphPortName(authored.output)) || 'Output',
         outputCount: Array.isArray(outputs) ? outputs.length : 1,
     };
     return { ...authored.source, cube, ...cubeOutputCaption(cube, captions.slice(0, -1)) };

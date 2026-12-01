@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
+import { rawComfyCommandService, hasComfyCommandExecutor, rawComfyCommandExecutor, } from '../core/ComfyCommandService.js';
 import { comfyExtensionManagerValue } from '../core/ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
@@ -35,10 +37,10 @@ export function createProjects(options) {
     const command = async (id) => {
         const app = options.app;
         const manager = comfyExtensionManagerValue(app);
-        const commands = isRecord(manager) ? manager.command : null;
-        if (!isRecord(commands) || typeof commands.execute !== 'function')
+        const commands = isRecord(manager) ? rawComfyCommandService(manager) : null;
+        if (!isRecord(commands) || !hasComfyCommandExecutor(commands))
             throw new Error("Comfy's commands are unavailable.");
-        await Reflect.apply(commands.execute, commands, [id]);
+        await Reflect.apply(rawComfyCommandExecutor(commands), commands, [id]);
     };
     const fetchApi = (path, init) => {
         const api = options.api;
@@ -98,7 +100,7 @@ export function createProjects(options) {
         },
         notify: options.notify,
         describe: options.describe,
-        exportWorkflow: () => command('Comfy.ExportWorkflow'),
+        exportWorkflow: () => command(comfyCommandIds.exportWorkflow),
     });
     return { commands, open: (name, text) => scripts.openPicked(name, text) };
 }

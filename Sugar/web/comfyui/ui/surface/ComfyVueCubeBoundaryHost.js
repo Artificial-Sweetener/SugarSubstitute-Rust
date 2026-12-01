@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position graph-owned Nodes 2.0 slots on animated Cube boundary gutters. */
+import { optionalComfySocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeProperties, establishedComfyNodeProperties, } from '../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
+import { readComfySlotRow } from '../core/ComfyVueSlotElements.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
@@ -56,15 +60,10 @@ export class ComfyVueCubeBoundaryHost {
     /** Reapply markers after Comfy replaces slot descendants. */
     reconcile() {
         this.#portPresentation?.registerOrigin(this.#node, this.#resolveOriginY);
-        const row = [...this.#body.children].find((child) => child instanceof HTMLElement && child.querySelector('.lg-slot') !== null);
-        if (!row)
+        const boundary = this.#visibleBoundary();
+        if (!boundary)
             return;
-        const inputSlots = [...row.querySelectorAll('.lg-slot--input')];
-        const outputSlots = [...row.querySelectorAll('.lg-slot--output')];
-        const externalInterface = resolveNativeCubeExternalInterface(this.#node);
-        const inputs = this.#applySlotVisibility(inputSlots, externalInterface?.inputSlots ?? inputSlots.map((_, index) => index));
-        const outputs = this.#applySlotVisibility(outputSlots, externalInterface?.outputSlots ?? outputSlots.map((_, index) => index));
-        const outputTitles = measureOutputTitles(this.#body, row, outputs.length);
+        const { row, inputs, outputs, outputTitles } = boundary;
         const nodeRoot = this.#body.closest(COMFY_NODE_CARD) ?? this.#body;
         const priorInputMeasurement = this.#measurements.input;
         const stableInputRowPositions = priorInputMeasurement?.anchors.length === inputs.length
@@ -84,19 +83,26 @@ export class ComfyVueCubeBoundaryHost {
     }
     /** Paint transient positions without feeding animated geometry back into anchor measurement. */
     #renderAnimationFrame() {
-        const row = [...this.#body.children].find((child) => child instanceof HTMLElement && child.querySelector('.lg-slot') !== null);
-        if (!row)
+        const boundary = this.#visibleBoundary();
+        if (!boundary)
             return;
-        const inputSlots = [...row.querySelectorAll('.lg-slot--input')];
-        const outputSlots = [...row.querySelectorAll('.lg-slot--output')];
-        const externalInterface = resolveNativeCubeExternalInterface(this.#node);
-        const inputs = this.#applySlotVisibility(inputSlots, externalInterface?.inputSlots ?? inputSlots.map((_, index) => index));
-        const outputs = this.#applySlotVisibility(outputSlots, externalInterface?.outputSlots ?? outputSlots.map((_, index) => index));
-        const outputTitles = measureOutputTitles(this.#body, row, outputs.length);
+        const { row, inputs, outputs, outputTitles } = boundary;
         this.#markSlots('input', inputs, false);
         this.#markSlots('output', outputs, false);
         this.#renderLeaders(row, outputs, outputTitles);
         this.#requestLayoutSyncForNewGeometry(inputs, outputs);
+    }
+    /** Resolve the current host row and apply the Cube's wired interface before layout or animation. */
+    #visibleBoundary() {
+        const native = readComfySlotRow(this.#body);
+        if (!native)
+            return null;
+        const { row, inputSlots, outputSlots } = native;
+        const externalInterface = resolveNativeCubeExternalInterface(this.#node);
+        const inputs = this.#applySlotVisibility(inputSlots, externalInterface?.inputSlots ?? inputSlots.map((_, index) => index));
+        const outputs = this.#applySlotVisibility(outputSlots, externalInterface?.outputSlots ?? outputSlots.map((_, index) => index));
+        const outputTitles = measureOutputTitles(this.#body, row, outputs.length);
+        return { row, inputs, outputs, outputTitles };
     }
     /** Ask Comfy to remeasure once per semantic boundary geometry revision. */
     #requestLayoutSyncForNewGeometry(inputSlots, outputSlots) {
@@ -210,7 +216,7 @@ export class ComfyVueCubeBoundaryHost {
             return;
         if (!this.#inputLabels.has(label))
             this.#inputLabels.set(label, label.textContent);
-        const type = readPortType(this.#node.inputs?.[index]?.type);
+        const type = readPortType(optionalComfySocketType(comfyNodeInputs(this.#node)?.[index]));
         if (type && label.textContent !== type)
             label.textContent = type;
     }
@@ -233,9 +239,9 @@ function resolveNativeCubeExternalInterface(node) {
     if (!isCubeExternalInterfaceNode(subgraph))
         return null;
     return resolveCubeExternalInterface({
-        ...(node.inputs ? { inputs: node.inputs } : {}),
-        ...(node.outputs ? { outputs: node.outputs } : {}),
-        ...(node.properties ? { properties: node.properties } : {}),
+        ...(comfyNodeInputs(node) ? { inputs: comfyNodeInputs(node) } : {}),
+        ...(comfyNodeOutputs(node) ? { outputs: comfyNodeOutputs(node) } : {}),
+        ...(comfyNodeProperties(node) ? { properties: establishedComfyNodeProperties(node) } : {}),
         subgraph,
     });
 }

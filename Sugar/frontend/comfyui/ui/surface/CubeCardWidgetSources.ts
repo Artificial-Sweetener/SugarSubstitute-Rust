@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve editable Cube-boundary controls without moving their value ownership. */
+import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
 import {
   hasPresentInputWidgetName,
   comfyInputWidget,
@@ -46,7 +47,9 @@ export function presentCubeCardNode(
   const exposed = new Set(sources.map((source) => source.targetName));
   return {
     ...node,
-    inputs: (node.inputs ?? []).filter((input) => !exposed.has(comfyInputWidgetName(input) ?? '')),
+    inputs: (comfyNodeInputs(node) ?? []).filter(
+      (input) => !exposed.has(comfyInputWidgetName(input) ?? ''),
+    ),
   };
 }
 
@@ -56,7 +59,7 @@ export function resolveCubeCardWidgetSources(
   node: ComfyNode,
 ): NativeNodeWidgetSource[] {
   const sources: NativeNodeWidgetSource[] = [];
-  for (const input of node.inputs ?? []) {
+  for (const input of comfyNodeInputs(node) ?? []) {
     if (!hasCurrentComfySocketLink(input) || !hasPresentInputWidgetName(input)) continue;
     const link = readNativeGraphLink(nativeNodeSubgraph(cube), comfySocketLink(input));
     if (
@@ -66,7 +69,7 @@ export function resolveCubeCardWidgetSources(
     )
       continue;
     if (!hasNumericLinkOriginSlot(link)) continue;
-    const boundary = cube.inputs?.[comfyLinkOriginSlot(link)];
+    const boundary = comfyNodeInputs(cube)?.[comfyLinkOriginSlot(link)];
     const name = optionalComfyInputWidgetName(boundary);
     if (
       !boundary ||

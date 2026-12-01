@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue one Comfy prompt per authored prompt scene through the existing submission ownership. */
+import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -126,7 +127,7 @@ function promptField(node, executionId, stack, output) {
     if (!isRecord(queued) || !isRecord(queued.inputs))
         return null;
     const inputs = queued.inputs;
-    const widget = (comfyNodeWidgets(node) ?? []).find((candidate) => (candidate.type === 'customtext' || candidate.options?.multiline === true) &&
+    const widget = (comfyNodeWidgets(node) ?? []).find((candidate) => (candidate.type === 'customtext' || comfyWidgetOptions(candidate)?.multiline === true) &&
         Object.hasOwn(inputs, comfyWidgetName(candidate)));
     if (!widget)
         return null;

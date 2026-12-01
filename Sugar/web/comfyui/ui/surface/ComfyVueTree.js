@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's mounted Vue tree through a guarded adapter boundary. */
+import { mountedVueComponent } from './ComfyMountedComponent.js';
 import { comfyVueComponent, matchesComfyVueComponent, matchesComfyVueComponentSet, } from '../core/ComfyVueComponents.js';
 import { mountedVueTree, mountedVueParent, mountedVueApplication, vueMountById, } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
@@ -84,7 +85,7 @@ function nativeHtmlElement(tree) {
 }
 /** Read only the element rendered by the component's subtree. */
 export function resolveVueComponentElement(vnode) {
-    const component = isRecord(vnode?.component) ? vnode.component : null;
+    const component = vnode == null ? null : mountedVueComponent(vnode, null);
     return nativeHtmlElement(mountedComponentSubtree(component));
 }
 /** Accept a direct VNode element when the mounted subtree has no native element. */
@@ -139,7 +140,7 @@ function* mountedVueNodes(value, isLeaf = () => false) {
 }
 /** Add known Vue tree edges without invoking slots or component code. */
 function enqueueVueChildren(vnode, pending) {
-    const component = isRecord(vnode.component) ? vnode.component : null;
+    const component = mountedVueComponent(vnode, null);
     if (component) {
         pending.push(component.subTree, component.vnode);
     }

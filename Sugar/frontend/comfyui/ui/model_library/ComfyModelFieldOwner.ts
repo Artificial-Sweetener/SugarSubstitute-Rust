@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
+import { currentComfyWidgetText, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
@@ -47,14 +49,14 @@ export function comfyModelFieldOwner(
     receiver: () => {
       const scope = findModelGraphNode(app, node);
       const current = widget();
-      if (!scope || !isRecord(current) || typeof current.value !== 'string') return null;
-      const options = isRecord(current.options) ? current.options : {};
+      if (!scope || !isRecord(current) || !hasCurrentComfyWidgetText(current)) return null;
+      const options = checkedComfyWidgetOptions(current);
       const values = Array.isArray(options.values)
         ? options.values.filter((value: unknown): value is string => typeof value === 'string')
         : [];
       return {
         options: values,
-        readValue: () => (typeof current.value === 'string' ? current.value : ''),
+        readValue: () => currentComfyWidgetText(current),
         disabled: () => current.disabled === true || options.disabled === true,
         writeValue: (value) => {
           commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);

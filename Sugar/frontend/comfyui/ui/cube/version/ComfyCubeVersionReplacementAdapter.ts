@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace one live Cube node while preserving compatible external graph connections. */
 
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import {
   hasCurrentComfySocketLink,
   comfySocketLink,
@@ -138,13 +140,13 @@ function captureConnections(
   request: CubeVersionReplacementRequest,
 ): CapturedConnections {
   const inputs: InputConnection[] = [];
-  request.source.inputs.forEach((input, sourceSlot) => {
+  comfyNodeInputs(request.source).forEach((input, sourceSlot) => {
     if (!hasCurrentComfySocketLink(input)) return;
     const boundaryId = request.sourceBoundaries.inputIdBySlot.get(sourceSlot);
     const targetSlot = boundaryId
       ? request.targetBoundaries.inputSlotById.get(boundaryId)
       : undefined;
-    if (targetSlot == null) throw incompatibleBoundary('input', input.name, boundaryId);
+    if (targetSlot == null) throw incompatibleBoundary('input', comfySocketName(input), boundaryId);
     const connection = readNativeCubeConnection(graph, comfySocketLink(input));
     const outside = connection.source;
     inputs.push({
@@ -155,13 +157,14 @@ function captureConnections(
     });
   });
   const outputs: OutputConnection[] = [];
-  request.source.outputs.forEach((output, sourceSlot) => {
+  comfyNodeOutputs(request.source).forEach((output, sourceSlot) => {
     for (const linkId of comfySocketLinks(output) ?? []) {
       const boundaryId = request.sourceBoundaries.outputIdBySlot.get(sourceSlot);
       const targetSlot = boundaryId
         ? request.targetBoundaries.outputSlotById.get(boundaryId)
         : undefined;
-      if (targetSlot == null) throw incompatibleBoundary('output', output.name, boundaryId);
+      if (targetSlot == null)
+        throw incompatibleBoundary('output', comfySocketName(output), boundaryId);
       const connection = readNativeCubeConnection(graph, linkId);
       const outside = connection.target;
       outputs.push({

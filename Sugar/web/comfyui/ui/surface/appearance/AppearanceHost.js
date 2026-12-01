@@ -33,7 +33,7 @@ import { NATIVE_PRESENTATION_READY_EVENT } from '../NativePresentationReady.js';
 import { NativeCardGraphGeometry } from './NativeCardGraphGeometry.js';
 import { AppearanceState } from './AppearanceState.js';
 import { AccentThemeHost } from './AccentThemeHost.js';
-import { HostColorPalette } from './HostColorPalette.js';
+import { COMFY_PALETTE_CHANGE_EVENT, HostColorPalette } from './HostColorPalette.js';
 import { CubeIconAppearanceHost } from './CubeIconAppearanceHost.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 import { refreshCubeTitleOpticalAlignment } from '../CubeTitleOpticalDomAlignment.js';
@@ -118,8 +118,8 @@ export class AppearanceHost {
             typeof settings.removeEventListener === 'function') {
             const removePaletteListener = settings.removeEventListener;
             const refresh = () => queueMicrotask(() => this.#refreshPalette());
-            settings.addEventListener.call(settings, 'Comfy.ColorPalette.change', refresh);
-            this.#unsubscribePalette = () => removePaletteListener.call(settings, 'Comfy.ColorPalette.change', refresh);
+            settings.addEventListener.call(settings, COMFY_PALETTE_CHANGE_EVENT, refresh);
+            this.#unsubscribePalette = () => removePaletteListener.call(settings, COMFY_PALETTE_CHANGE_EVENT, refresh);
         }
         this.#presence = new HostSurfaceObserver(this.#options.document.body, `${COMFY_NODE_CARD}, ${surfaceSelector}`, (changes) => {
             if (!this.#active)

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture exact existing workflow and catalog artifacts through their established authoritative adapters. */
+import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntime.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
@@ -125,6 +126,6 @@ function existingRow(node: CubeNode): CubeStackRowModel {
     String(metadata.instance_id),
     metadata,
     node.title || nativeNodeSubgraph(node).name,
-    node.mode === 4,
+    isComfyNodeBypassed(node),
   );
 }

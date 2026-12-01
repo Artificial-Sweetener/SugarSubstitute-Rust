@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present ComfyUI's queue as the generation queue: a fly-out from its button, or a pinned panel. */
+import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
 import type { HostSurfaceObserver } from '../../../core/HostSurfaceObserver.js';
 import { captureGraphNodeReader } from '../../../graph/GraphQuery.js';
 import { ContextMenu } from '../../../menus/ContextMenu.js';
@@ -276,7 +277,7 @@ export class GenerationQueueController {
 
   /** Read a node's title from the graph on the page, which is the one that was queued. */
   #nodeName(id: string): string | null {
-    const graph = isRecord(this.options.app) ? this.options.app.graph : null;
+    const graph = graphFromComfyApplicationRecord(() => this.options.app);
     const find = captureGraphNodeReader(isRecord(graph) ? graph : null);
     if (!find) return null;
     // A node inside a subgraph is addressed by a path; its own id is the last part.

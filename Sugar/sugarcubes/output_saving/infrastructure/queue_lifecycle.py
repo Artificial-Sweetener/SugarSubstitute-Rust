@@ -21,6 +21,7 @@ from collections.abc import Callable, Sequence
 import logging
 from typing import Protocol
 
+from ...comfy.queue_entries import PROMPT_ID_SLOT, has_prompt_id_slot
 from ...comfy.queue_methods import QUEUE_TERMINAL_METHODS, NativeQueueMethod
 
 _logger = logging.getLogger(__name__)
@@ -115,11 +116,6 @@ class SavingQueueLifecycle:
             if not isinstance(group, Sequence) or isinstance(group, str | bytes):
                 return None
             for item in group:
-                if (
-                    isinstance(item, Sequence)
-                    and not isinstance(item, str | bytes)
-                    and len(item) > 1
-                    and isinstance(item[1], str)
-                ):
-                    identities.add(item[1])
+                if has_prompt_id_slot(item) and isinstance(item[PROMPT_ID_SLOT], str):
+                    identities.add(item[PROMPT_ID_SLOT])
         return frozenset(identities)

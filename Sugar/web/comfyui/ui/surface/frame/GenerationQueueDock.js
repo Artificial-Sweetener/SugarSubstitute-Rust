@@ -14,12 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Comfy's docked job panel on the right of the frame, with a way to put it away. */
-import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
+import { closeComfyJobHistory } from '../../core/ComfySidebarStore.js';
+import { COMFY_SIDEBAR_PANEL, COMFY_JOB_HISTORY_PANEL } from '../../core/ComfySidebarPanels.js';
 import { PanelReveal } from '../motion/PanelReveal.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-import { isRecord } from '../../types/common.js';
-/** Comfy's docked job panel. */
-export const GENERATION_QUEUE_DOCK = '[data-testid="job-history-sidebar"]';
 /**
  * Set on the page root while the queue is docked, for the frame's styles to read.
  *
@@ -27,16 +25,15 @@ export const GENERATION_QUEUE_DOCK = '[data-testid="job-history-sidebar"]';
  * page after every change anywhere in it; an attribute this owner keeps costs nothing.
  */
 export const GENERATION_QUEUE_DOCKED_ATTRIBUTE = 'data-sc-queue-docked';
-const SIDEBAR_TAB = 'job-history';
 /** Find Comfy's docked job panel's side panel, when the queue is docked. */
 export function findGenerationQueueDock(document) {
     return (document
-        .querySelector(GENERATION_QUEUE_DOCK)
-        ?.closest('.side-bar-panel') ?? null);
+        .querySelector(COMFY_JOB_HISTORY_PANEL)
+        ?.closest(COMFY_SIDEBAR_PANEL) ?? null);
 }
 /** Watch Comfy mount and unmount its docked job panel. */
 export function observeGenerationQueueDock(document, changed) {
-    return new HostSurfaceObserver(document.body, GENERATION_QUEUE_DOCK, changed);
+    return new HostSurfaceObserver(document.body, COMFY_JOB_HISTORY_PANEL, changed);
 }
 /**
  * Present Comfy's docked job panel as the generation queue's pinned sidebar.
@@ -68,7 +65,7 @@ export class GenerationQueueDock {
         this.#hide.setAttribute('aria-label', 'Hide generation queue');
         this.#hide.title = 'Hide generation queue';
         this.#hide.addEventListener('click', this.#close);
-        this.#presence = new HostSurfaceObserver(document.body, GENERATION_QUEUE_DOCK, () => this.#reconcile());
+        this.#presence = new HostSurfaceObserver(document.body, COMFY_JOB_HISTORY_PANEL, () => this.#reconcile());
         this.#reconcile();
     }
     /** Remove the owned button and its listener. */
@@ -89,14 +86,14 @@ export class GenerationQueueDock {
     #reconcile() {
         if (this.#disposed)
             return;
-        const panel = this.document.querySelector(GENERATION_QUEUE_DOCK);
+        const panel = this.document.querySelector(COMFY_JOB_HISTORY_PANEL);
         this.#markDocked(panel !== null);
         if (!panel) {
             this.#shown = null;
             this.#hide.remove();
             return;
         }
-        const side = panel.closest('.side-bar-panel') ?? panel;
+        const side = panel.closest(COMFY_SIDEBAR_PANEL) ?? panel;
         if (this.#shown !== side) {
             this.#shown = side;
             this.#reveal.enter(side, 'right');
@@ -112,8 +109,8 @@ export class GenerationQueueDock {
      * once; while the panel already slides out, `then` runs when that slide ends.
      */
     leave(then) {
-        const panel = this.document.querySelector(GENERATION_QUEUE_DOCK);
-        const side = panel?.closest('.side-bar-panel') ?? panel;
+        const panel = this.document.querySelector(COMFY_JOB_HISTORY_PANEL);
+        const side = panel?.closest(COMFY_SIDEBAR_PANEL) ?? panel;
         if (side)
             this.#reveal.exit(side, 'right', then);
         else
@@ -121,31 +118,6 @@ export class GenerationQueueDock {
     }
     /** Close the panel through the same owner Comfy's own icon column uses. */
     #close = () => {
-        this.leave(() => {
-            const tabs = this.#store('sidebarTab');
-            if (isRecord(tabs) && tabs.activeSidebarTabId === SIDEBAR_TAB)
-                this.#call(tabs, 'toggleSidebarTab', SIDEBAR_TAB);
-        });
+        this.leave(() => closeComfyJobHistory(this.app, (error) => this.report(error)));
     };
-    /** Narrow one of Comfy's stores on each use; they are replaced as Comfy starts. */
-    #store(name) {
-        const manager = comfyExtensionManagerValue(this.app);
-        return isRecord(manager) ? manager[name] : null;
-    }
-    /** Call one store method, reporting a failure instead of leaving the panel half moved. */
-    #call(store, method, ...values) {
-        const target = isRecord(store) ? store[method] : null;
-        if (typeof target !== 'function')
-            return undefined;
-        try {
-            const result = Reflect.apply(target, store, values);
-            if (result instanceof Promise)
-                result.catch((error) => this.report(error));
-            return result;
-        }
-        catch (error) {
-            this.report(error);
-            return undefined;
-        }
-    }
 }

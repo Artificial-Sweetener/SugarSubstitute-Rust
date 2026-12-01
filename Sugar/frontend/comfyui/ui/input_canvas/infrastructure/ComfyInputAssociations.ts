@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind reusable loader relationships to live Comfy topology independently of card and preview lifetimes. */
+import { comfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 import { InputAssetAssociations } from '../application/InputAssetAssociations.js';
 import type {
@@ -137,7 +138,7 @@ export class ComfyInputAssociations implements InputAssetBindingLookup {
     const field = this.#graph.field(mask),
       source = this.binding(image);
     const state = field
-      ? readInputBinding(field.node.properties, 'mask', field.loader.field)
+      ? readInputBinding(comfyNodeProperties(field.node), 'mask', field.loader.field)
       : null;
     return Boolean(
       field &&

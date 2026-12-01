@@ -14,14 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube identity and product description stored on native definitions. */
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { isRecord } from '../../types/common.js';
 /** Write the complete definition-level identity consumed by Comfy serialization. */
 export function writeCubeDefinitionIdentity(subgraph, kind, metadata) {
-    subgraph.extra = {
-        ...(isRecord(subgraph.extra) ? subgraph.extra : {}),
+    setComfyGraphExtra(subgraph, {
+        ...checkedComfyGraphExtra(subgraph, {}),
         sugarcubes_kind: kind,
         sugarcubes_cube: cloneRecord(metadata),
-    };
+    });
     subgraph.description = resolveCubeDefinitionDescription(metadata);
 }
 /** Derive the host tooltip from authoritative Cube metadata. */

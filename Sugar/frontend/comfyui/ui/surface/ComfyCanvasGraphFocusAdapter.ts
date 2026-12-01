@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Focus a Comfy graph viewport through its host-owned transform API. */
 
-import { isRecord } from '../types/common.js';
+import { checkedCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import type { UnknownRecord } from '../types/common.js';
 
 export type GraphViewportBounds = readonly [number, number, number, number];
@@ -37,7 +37,7 @@ export class ComfyCanvasGraphFocusAdapter {
   /** Frame one finite graph-space rectangle using Comfy's native viewport policy. */
   focus(bounds: GraphViewportBounds): boolean {
     if (!bounds.every(Number.isFinite)) return false;
-    const transform = isRecord(this.#canvas.ds) ? this.#canvas.ds : null;
+    const transform = checkedCanvasTransform(this.#canvas);
     const animateToBounds = transform?.animateToBounds;
     const fitToBounds = transform?.fitToBounds;
     const redraw = () => this.#setDirtyCanvas(true, true);

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
+import { comfyDomWidgetVisible } from './ComfyWidgetDisclosure.js';
+import { comfyCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -98,12 +100,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     /** Respect Comfy's own widget and node visibility policies. */
     #isVisible(node, widget) {
         try {
-            const widgetVisibility = widget.isVisible;
-            if (typeof widgetVisibility === 'function' && widgetVisibility.call(widget) === false) {
-                return false;
-            }
-            const nodeVisibility = node.isWidgetVisible;
-            return typeof nodeVisibility !== 'function' || nodeVisibility.call(node, widget) !== false;
+            return comfyDomWidgetVisible(node, widget);
         }
         catch (error) {
             this.#logger?.warn('SugarCubes could not evaluate a native DOM widget.', {
@@ -127,8 +124,8 @@ export class ComfyLiteGraphCubeDomWidgetHost {
             ? (finiteNumber(widget.computedHeight) ?? DEFAULT_WIDGET_HEIGHT)
             : Math.max(1, card.bodyHeight - widgetY);
         const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
-        const scale = Math.max(0.01, finiteNumber(this.#canvas.ds?.scale) ?? 1);
-        const offset = this.#canvas.ds?.offset;
+        const scale = Math.max(0.01, finiteNumber(comfyCanvasTransform(this.#canvas)?.scale) ?? 1);
+        const offset = comfyCanvasTransform(this.#canvas)?.offset;
         const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
         const graphX = card.rect.x + margin;
         const graphY = card.rect.y + titleHeight + widgetY + margin;

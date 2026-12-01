@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
 import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
@@ -68,10 +69,10 @@ export class ComfyCubeCommandAdapter {
     /** Declare every core command whose meaning changes at a Cube boundary. */
     #bindings() {
         return [
-            this.#structuralBinding('Comfy.Graph.ConvertToSubgraph', 'convert'),
-            this.#structuralBinding('Comfy.Graph.UnpackSubgraph', 'unpack'),
+            this.#structuralBinding(comfyCommandIds.convertToSubgraph, 'convert'),
+            this.#structuralBinding(comfyCommandIds.unpackSubgraph, 'unpack'),
             {
-                commandId: 'Comfy.PublishSubgraph',
+                commandId: comfyCommandIds.publishSubgraph,
                 actionId: 'publish',
                 execute: (native, metadata) => {
                     const selection = this.#selection();
@@ -82,7 +83,7 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.Graph.EditSubgraphWidgets',
+                commandId: comfyCommandIds.editSubgraphWidgets,
                 actionId: 'configure-interface',
                 execute: (native, metadata) => {
                     const selection = this.#selection();
@@ -94,19 +95,19 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.SaveWorkflow',
+                commandId: comfyCommandIds.saveWorkflow,
                 actionId: 'save-workflow',
                 execute: (native, metadata) => this.#isCubeRoot()
                     ? void this.#controller.saveActiveEditor(displayedEditorGraph(this.#canvas))
                     : native(metadata),
             },
             {
-                commandId: 'Comfy.Graph.ExitSubgraph',
+                commandId: comfyCommandIds.exitSubgraph,
                 actionId: 'exit-container',
                 execute: (native, metadata) => native(metadata),
             },
             {
-                commandId: 'Comfy.Subgraph.SetDescription',
+                commandId: comfyCommandIds.setSubgraphDescription,
                 actionId: 'set-description',
                 execute: (native, metadata) => {
                     if (!this.#isCubeRoot())
@@ -116,7 +117,7 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.Subgraph.SetSearchAliases',
+                commandId: comfyCommandIds.setSubgraphSearchAliases,
                 actionId: 'set-search-aliases',
                 execute: (native, metadata) => {
                     if (!this.#isCubeRoot())
@@ -125,7 +126,7 @@ export class ComfyCubeCommandAdapter {
                 },
             },
             {
-                commandId: 'Comfy.ClearWorkflow',
+                commandId: comfyCommandIds.clearWorkflow,
                 actionId: 'clear-container',
                 execute: (native, metadata) => this.#isCubeRoot()
                     ? void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas))

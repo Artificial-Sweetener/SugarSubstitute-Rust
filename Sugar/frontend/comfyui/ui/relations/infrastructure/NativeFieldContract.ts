@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate Comfy widget contracts before editable values enter relation policy. */
+import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../../types/graph.js';
 import { isRecord } from '../../types/common.js';
@@ -50,7 +51,7 @@ export function nativeFieldDomain(
       : isRecord(widget.spec)
         ? widget.spec
         : {};
-  const options = widget.options ?? {};
+  const options = comfyWidgetOptions(widget) ?? {};
   const values: unknown =
     typeof options.values === 'function' ? options.values.call(widget, node) : options.values;
   if (Array.isArray(values) && values.every((value: unknown) => typeof value === 'string'))

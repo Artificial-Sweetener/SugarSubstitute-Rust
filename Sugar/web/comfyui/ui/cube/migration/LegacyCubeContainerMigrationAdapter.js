@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Migrate retired extension-owned container persistence into native Cube nodes. */
+import { checkedComfyGraphExtra, hasComfyGraphExtra, comfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeSockets, } from '../../graph/ComfyNodeSockets.js';
 import { insertNativeGraphItem } from '../../graph/ComfyGraphTopology.js';
 import { captureCubeGraphConfigure, captureCubeGraphSerialize, } from '../../graph/ComfyGraphPersistence.js';
 import { isRecord } from '../../types/common.js';
@@ -57,7 +59,7 @@ export class LegacyCubeContainerMigrationAdapter {
     }
     /** Convert one retired envelope and remove it from the configured workflow. */
     #restore(data) {
-        const extra = isRecord(data.extra) ? data.extra : null;
+        const extra = checkedComfyGraphExtra(data, null);
         if (!extra || extra[STORAGE_KEY] === undefined)
             return;
         let envelope;
@@ -136,7 +138,7 @@ export class LegacyCubeContainerMigrationAdapter {
             : this.#findRootNode(endpoint.nodeId);
         if (!isNativeLinkNode(value))
             return null;
-        const slots = direction === 'input' ? value.inputs : value.outputs;
+        const slots = direction === 'input' ? comfyNodeInputs(value) : comfyNodeOutputs(value);
         return slots[endpoint.slot] === undefined ? null : { node: value, slot: endpoint.slot };
     }
     /** Resolve stringified legacy numeric IDs without assuming the host key type. */
@@ -208,8 +210,8 @@ function readEndpoint(value) {
 }
 /** Remove the retired envelope after all current serialization owners run. */
 function removeLegacyEnvelope(data) {
-    if (isRecord(data.extra))
-        Reflect.deleteProperty(data.extra, STORAGE_KEY);
+    if (hasComfyGraphExtra(data))
+        Reflect.deleteProperty(comfyGraphExtra(data), STORAGE_KEY);
 }
 /** Require one non-empty legacy string. */
 function requireString(value, label) {
@@ -241,10 +243,7 @@ function cloneRecord(value) {
 }
 /** Narrow a graph value to the native link surface used by migration. */
 function isNativeLinkNode(value) {
-    return (isRecord(value) &&
-        Array.isArray(value.inputs) &&
-        Array.isArray(value.outputs) &&
-        typeof value.connect === 'function');
+    return isRecord(value) && hasComfyNodeSockets(value) && typeof value.connect === 'function';
 }
 /** Preserve useful failure context at the dynamic host boundary. */
 function readErrorMessage(error) {

@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own transient native-node state used only while presenting Cube-face cards. */
 
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import {
+  comfyNodeCollapsed,
+  rememberComfyFaceFlags,
+  expandComfyFaceFlags,
+} from '../graph/ComfyNodeFlags.js';
 import {
   comfyWidgetName,
   comfyNodeWidgets,
@@ -49,14 +55,6 @@ export function cubeFaceNodeWidgetStartY(node: ComfyNode): number {
   return findCubeFacePromptWidget(node) ? PROMPT_WIDGET_TOP_PADDING : CUBE_FACE_WIDGET_PADDING;
 }
 
-/** Create face flags that retain native state except graph collapse. */
-function createCubeFaceFlags(flags: unknown): UnknownRecord {
-  return {
-    ...(isRecord(flags) ? flags : {}),
-    collapsed: false,
-  };
-}
-
 /** Create safe Comfy Vue render data with only controls still owned by the node. */
 export function createCubeFaceNodeData(
   nodeData: UnknownRecord,
@@ -76,7 +74,7 @@ export function createCubeFaceNodeData(
     ...nodeData,
     flags: {
       ...(isRecord(nodeData.flags) ? nodeData.flags : {}),
-      collapsed: allowCollapse && node.flags?.collapsed === true,
+      collapsed: allowCollapse && comfyNodeCollapsed(node),
     },
     inputs: [],
     outputs: [],
@@ -92,14 +90,14 @@ export function withCubeFaceNodePresentation<Result>(
   operation: () => Result,
 ): Result {
   const restoreProperties = [
-    rememberNodeProperty(node, 'flags'),
+    rememberComfyFaceFlags(node),
     rememberComfyNodeWidgetProperty(node),
     rememberNodeProperty(node, 'widgets_start_y'),
     rememberNodeProperty(node, 'widgets_up'),
   ];
   setComfyNodeWidgets(node, cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented));
   const widgetLabels = applyDurableWidgetLabels(node);
-  node.flags = createCubeFaceFlags(node.flags);
+  expandComfyFaceFlags(node);
   Reflect.set(node, 'widgets_up', true);
   Reflect.set(node, 'widgets_start_y', cubeFaceNodeWidgetStartY(node));
   try {
@@ -114,7 +112,7 @@ export function withCubeFaceNodePresentation<Result>(
 function applyDurableWidgetLabels(node: ComfyNode): RememberedWidgetLabel[] {
   const remembered: RememberedWidgetLabel[] = [];
   for (const widget of comfyNodeWidgets(node) ?? []) {
-    const tooltip = widget.options?.tooltip;
+    const tooltip = comfyWidgetOptions(widget)?.tooltip;
     if (typeof tooltip !== 'string' || tooltip.trim() === '') continue;
     if (typeof widget.label === 'string' && widget.label !== comfyWidgetName(widget)) continue;
     remembered.push({
@@ -136,10 +134,7 @@ function restoreWidgetLabels(remembered: readonly RememberedWidgetLabel[]): void
 }
 
 /** Restore each native layout flag to its original value and ownership after rendering. */
-function rememberNodeProperty(
-  node: ComfyNode,
-  key: 'flags' | 'widgets_start_y' | 'widgets_up',
-): () => void {
+function rememberNodeProperty(node: ComfyNode, key: 'widgets_start_y' | 'widgets_up'): () => void {
   const owned = Object.hasOwn(node, key);
   const value = node[key];
   return () => {

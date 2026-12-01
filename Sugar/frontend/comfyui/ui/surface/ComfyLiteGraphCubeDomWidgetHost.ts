@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
 
+import { comfyDomWidgetVisible } from './ComfyWidgetDisclosure.js';
+import type { ComfyTransformHost } from '../types/graph.js';
+import { comfyCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import { comfyDrawingElement, type ComfyDrawingSurface } from '../graph/ComfyDrawingSurface.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -28,11 +31,7 @@ import { CubePromptDomWidgetSizingHost } from './CubePromptDomWidgetSizingHost.j
 import { mountLiteGraphCanvasOverlay } from './ComfyLiteGraphCanvasOverlay.js';
 import { presentCubeCardNode } from './CubeCardWidgetSources.js';
 
-export interface LiteGraphCubeDomWidgetCanvas extends ComfyDrawingSurface {
-  ds?: {
-    scale?: number;
-    offset?: ArrayLike<number>;
-  };
+export interface LiteGraphCubeDomWidgetCanvas extends ComfyDrawingSurface, ComfyTransformHost {
   read_only?: boolean;
 }
 
@@ -156,12 +155,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
   /** Respect Comfy's own widget and node visibility policies. */
   #isVisible(node: ComfyNode, widget: NativeDomWidget): boolean {
     try {
-      const widgetVisibility = widget.isVisible;
-      if (typeof widgetVisibility === 'function' && widgetVisibility.call(widget) === false) {
-        return false;
-      }
-      const nodeVisibility = node.isWidgetVisible;
-      return typeof nodeVisibility !== 'function' || nodeVisibility.call(node, widget) !== false;
+      return comfyDomWidgetVisible(node, widget);
     } catch (error: unknown) {
       this.#logger?.warn('SugarCubes could not evaluate a native DOM widget.', {
         nodeId: comfyNodeId(node),
@@ -191,8 +185,8 @@ export class ComfyLiteGraphCubeDomWidgetHost {
         ? (finiteNumber(widget.computedHeight) ?? DEFAULT_WIDGET_HEIGHT)
         : Math.max(1, card.bodyHeight - widgetY);
     const titleHeight = Math.max(1, card.rect.height - card.bodyHeight);
-    const scale = Math.max(0.01, finiteNumber(this.#canvas.ds?.scale) ?? 1);
-    const offset = this.#canvas.ds?.offset;
+    const scale = Math.max(0.01, finiteNumber(comfyCanvasTransform(this.#canvas)?.scale) ?? 1);
+    const offset = comfyCanvasTransform(this.#canvas)?.offset;
     const bounds = comfyDrawingElement(this.#canvas).getBoundingClientRect();
     const graphX = card.rect.x + margin;
     const graphY = card.rect.y + titleHeight + widgetY + margin;

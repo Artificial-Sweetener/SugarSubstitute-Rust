@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
+import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
 import { comfyTestIdSelector } from '../core/ComfyTestId.js';
 import { COMFY_NODE_HEADER, COMFY_NODE_TITLE, comfyNodeHeaderTestId, } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -36,7 +37,7 @@ export class CubeNodeTooltipAdapter {
     }
     /** Observe lazy PrimeVue tooltip mounts and reconcile current Cube headers. */
     install() {
-        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_NODE_HEADER},.p-tooltip`, () => this.#schedule(), { content: true });
+        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_NODE_HEADER},${comfyTooltipSelector.root}`, () => this.#schedule(), { content: true });
         this.refresh();
     }
     /** Restore host tooltip text when the graph-bound runtime is replaced. */
@@ -66,7 +67,9 @@ export class CubeNodeTooltipAdapter {
         const title = header?.querySelector(COMFY_NODE_TITLE);
         const tooltipId = title?.getAttribute('aria-describedby');
         const text = tooltipId
-            ? this.#document.getElementById(tooltipId)?.querySelector('.p-tooltip-text')
+            ? this.#document
+                .getElementById(tooltipId)
+                ?.querySelector(comfyTooltipSelector.text)
             : null;
         if (!text)
             return;

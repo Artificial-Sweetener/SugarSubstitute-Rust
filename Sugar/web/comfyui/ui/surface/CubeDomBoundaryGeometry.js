@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure native Nodes 2.0 Cube boundary geometry before presentation mutates layout. */
+import { COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
 const SOCKET_EDGE_INSET = 12;
 const DEFAULT_SOCKET_RADIUS = 6;
 /** Convert DOM-root offsets into node-local graph coordinates and CSS row coordinates. */
@@ -42,7 +43,7 @@ export function measureCubeBoundary(body, nodeRoot, row, slots, measuredRowPosit
 }
 /** Measure one rendered connection-dot radius in unscaled CSS coordinates. */
 export function measureSocketRadius(body, slot) {
-    const dot = slot?.querySelector('[data-testid="slot-connection-dot"]');
+    const dot = slot?.querySelector(COMFY_SLOT_DOT);
     if (!dot)
         return DEFAULT_SOCKET_RADIUS;
     const scale = readScale(body);

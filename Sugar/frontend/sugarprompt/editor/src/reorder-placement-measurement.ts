@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Cold native DOM observation supplies physical line/caret evidence; target resolution never repeats this traversal. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import { requireValue } from '../../core/src/required.js';
 import { admitReorderTargetLayout } from './reorder-layout-admission.js';
 import type { MountedReorderTarget } from './reorder-mounted-target.js';
@@ -33,7 +34,7 @@ export function reorderPhysicalTargetNodes(
   const nodes: Node[] = [];
   for (const target of targets) {
     if (!target.node.isConnected) return null;
-    const parentLine = target.node.closest('.cm-line');
+    const parentLine = target.node.closest(codeMirrorLineSelector);
     if (!parentLine?.isConnected) return null;
     nodes.push(target.node, parentLine);
     if (target.kind === 'chip') continue;
@@ -97,7 +98,7 @@ export function readReorderPhysicalFragments(
     associations = 0;
   for (const target of targets) {
     if (!target.node.isConnected) return null;
-    const parentLine = target.node.closest('.cm-line');
+    const parentLine = target.node.closest(codeMirrorLineSelector);
     if (!parentLine?.isConnected) return null;
     const physical = byTarget.get(identity(target)) ?? [];
     if (!physical.length) return null;

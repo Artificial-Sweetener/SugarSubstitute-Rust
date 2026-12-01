@@ -14,7 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt completed Comfy outputs to the shared model-thumbnail choice contract. */
-import { comfyApplicationRootGraph } from '../core/ComfyApplicationGraph.js';
+import { checkedComfyApplicationCanvasOr } from '../core/ComfyApplicationCanvas.js';
+import {
+  comfySubgraphOutputs,
+  comfySubgraphPortName,
+  hasTextComfySubgraphPortName,
+} from '../graph/ComfySubgraphPorts.js';
+import { comfyDocumentRootOrGraph } from '../core/ComfyApplicationGraph.js';
 import { comfyFileViewUrl } from '../core/ComfyFileView.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import {
@@ -67,7 +73,7 @@ export class ComfyOutputThumbnailSource implements ModelOutputThumbnails {
   /** Offer Current image only when Comfy has one selected node and a concrete image index. */
   activeChoice(): ModelOutputThumbnailChoice | null {
     const app = isRecord(this.#app) ? this.#app : {};
-    const canvas = isRecord(app.canvas) ? app.canvas : {};
+    const canvas = checkedComfyApplicationCanvasOr<UnknownRecord>(app, () => ({}));
     const selected = isRecord(canvas.selected_nodes) ? Object.values(canvas.selected_nodes) : [];
     if (selected.length !== 1) return null;
     const node = selected[0];
@@ -97,7 +103,7 @@ export class ComfyOutputThumbnailSource implements ModelOutputThumbnails {
       ancestors: ReadonlySet<object>;
     }> = [
       {
-        graph: comfyApplicationRootGraph(app) ?? app.graph,
+        graph: comfyDocumentRootOrGraph(app),
         path: [],
         title: '',
         ancestors: new Set(),
@@ -131,13 +137,13 @@ export class ComfyOutputThumbnailSource implements ModelOutputThumbnails {
           pending.push({ graph: nativeNodeSubgraph(node), path, title: sourceLabel, ancestors });
         const boundaryOutputs =
           hasNativeNodeSubgraph(node) && hasNativeSubgraphOutputs(node)
-            ? nativeNodeSubgraph(node).outputs
+            ? comfySubgraphOutputs(nativeNodeSubgraph(node))
             : [];
         const candidates = boundaryOutputs.map((boundary: unknown, slot: number) => ({
           locator: buildCubeOutputExecutionId(locator, slot),
           sourceLabel:
-            isRecord(boundary) && typeof boundary.name === 'string'
-              ? `${sourceLabel} / ${boundary.name}`
+            isRecord(boundary) && hasTextComfySubgraphPortName(boundary)
+              ? `${sourceLabel} / ${comfySubgraphPortName(boundary)}`
               : sourceLabel,
           output: this.#output(buildCubeOutputExecutionId(locator, slot)),
         }));

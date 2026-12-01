@@ -34,12 +34,9 @@ import {
   type CubeBoundsHeader,
   type CubeBoundsPadding,
 } from './CubeBounds.js';
+import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
-import {
-  allocateUniqueInstanceAlias,
-  ensureGroupTitleWatcher,
-  syncInstanceAlias,
-} from './InstanceAliasSync.js';
+import { allocateUniqueInstanceAlias, syncInstanceAlias } from './InstanceAliasSync.js';
 import {
   flattenCubeGroupMetadata,
   getGroupSugarcubes,

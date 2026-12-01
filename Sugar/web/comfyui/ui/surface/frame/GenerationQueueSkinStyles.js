@@ -21,12 +21,15 @@
  * canvas that holds the frame's pinned queue: at the right, at the fly-out's width. It is not
  * resized: Comfy's splitter edge beside it is hidden.
  */
-import { GENERATION_QUEUE_DOCK, GENERATION_QUEUE_DOCKED_ATTRIBUTE } from './GenerationQueueDock.js';
+import { COMFY_QUEUE_FLYOUT } from '../../core/ComfyToolbarLandmarks.js';
+import { comfySplitter } from '../../core/ComfyGraphContainer.js';
+import { COMFY_JOB_HISTORY_PANEL, COMFY_SIDEBAR_PANEL } from '../../core/ComfySidebarPanels.js';
+import { GENERATION_QUEUE_DOCKED_ATTRIBUTE } from './GenerationQueueDock.js';
 import { GENERATION_QUEUE_FLYOUT_WIDTH } from './queue/GenerationQueueViewStyles.js';
 /** ComfyUI's queue fly-out. */
-const FLYOUT = ':root[data-sc-substitute-frame] [data-testid="queue-progress-overlay"]';
+const FLYOUT = `:root[data-sc-substitute-frame] ${COMFY_QUEUE_FLYOUT}`;
 /** The side panel ComfyUI gives its pinned job panel. */
-const DOCK_PANEL = `:root[data-sc-substitute-frame] .side-bar-panel:has(${GENERATION_QUEUE_DOCK})`;
+const DOCK_PANEL = `:root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL}:has(${COMFY_JOB_HISTORY_PANEL})`;
 /** The page while the queue is docked, as the dock's owner marks it on the root. */
 const DOCKED = `:root[data-sc-substitute-frame][${GENERATION_QUEUE_DOCKED_ATTRIBUTE}]`;
 /** Mix the text colour into transparency, which reads right on dark and light surfaces. */
@@ -49,5 +52,5 @@ export const generationQueueSkinCss = `
   ${DOCKED} .sc-generation-actions { width:120px; }
   /* The docked queue is not resized. Comfy's splitter keeps its resizing edge after the panel,
      which the panel's move to the right leaves at the far left of the workspace. */
-  ${DOCKED} .side-bar-panel + .p-splitter-gutter { display:none!important; }
+  ${DOCKED} ${COMFY_SIDEBAR_PANEL} + ${comfySplitter.gutter} { display:none!important; }
 `;

@@ -12,7 +12,7 @@ import {
 } from "./chunk-3U6T6ASA.js";
 import {
   CanvasNavigationBar
-} from "./chunk-VT5Z2X4U.js";
+} from "./chunk-RNG7CHWZ.js";
 import {
   computed,
   defineComponent,

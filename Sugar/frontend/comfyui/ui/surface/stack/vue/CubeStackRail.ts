@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a stable Vue navigation rail with canonical drag constraints and keyboard equivalents. */
+import { COMFY_WHEEL_ATTRIBUTE } from '../../../core/ComfyWheelCapture.js';
 import { defineComponent, h, ref, computed, watch, type PropType } from 'vue';
 import { buttonTag } from '../../appearance/ControlFactory.js';
 import { CUBE_STACK_ROW_HEIGHT, cubeStackRowGap, cubeStackRowStride } from '../CubeStackMetrics.js';
@@ -202,7 +203,7 @@ export const CubeStackRail = defineComponent({
           'data-appearance': props.state.appearance,
           'data-kind': 'rail',
           'data-compact': props.state.compact || undefined,
-          'data-capture-wheel': 'true',
+          [COMFY_WHEEL_ATTRIBUTE]: 'true',
           'data-pointer-dragging': gesture.card.value ? '' : undefined,
           onPointerdownCapture: gesture.beginInteraction,
           onPointercancel: gesture.cancel,

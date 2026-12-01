@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore renderer-safe internal layouts when a native Cube editor mounts. */
 
+import { readGeometryNodeSymbol } from '../../geometry/LiveCubeGeometryIndex.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -25,7 +26,6 @@ import { applyMeasuredNodeGeometry } from '../../geometry/ComfyInstanceGeometry.
 import { hasMountedNodePresentation } from '../../geometry/ComfyNodeGeometry.js';
 import type { NodeRenderer } from '../../geometry/RendererGeometryPolicy.js';
 import type { CanvasGraphChangeSource } from '../../surface/ComfyCanvasGraphChangeAdapter.js';
-import { isRecord } from '../../types/common.js';
 import type { ComfyNode } from '../../types/graph.js';
 import { readNativeCubeAuthoredLayout } from './NativeCubeAuthoredLayout.js';
 import { applyNativeCubeBoundaryLayout } from './NativeCubeBoundaryLayout.js';
@@ -170,10 +170,7 @@ export class NativeCubeGeometryCoordinator {
     if (!cube || !readNativeCubeAuthoredLayout(nativeNodeSubgraph(cube))) return null;
     const nodes = new Map<string, ComfyNode>();
     for (const node of nativeGraphNodes(nativeNodeSubgraph(cube))) {
-      const symbol =
-        isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
-          ? node.properties.sugarcubes_symbol.trim()
-          : '';
+      const symbol = readGeometryNodeSymbol(node);
       if (symbol) nodes.set(symbol, node);
     }
     return nodes.size ? { cube, graph: nativeNodeSubgraph(cube), nodes } : null;

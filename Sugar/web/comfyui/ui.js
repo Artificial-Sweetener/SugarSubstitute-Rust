@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes host integration layer in `frontend/comfyui/ui.js`.
  */
+import { redrawAttachedComfyCanvas } from './ui/graph/ComfyGraphRedraw.js';
 import { activeComfyGraph } from './ui/graph/ComfyActiveGraph.js';
 import { app } from '/scripts/app.js';
 import { api } from '/scripts/api.js';
@@ -183,7 +184,7 @@ const cubeAffordanceController = new CubeHostAffordanceController({
     feedback: ui.toast,
     prepareGraphClear: () => appRef?.clean?.(),
     markGraphDirty: () => {
-        appRef?.canvas?.setDirty?.(true, true);
+        redrawAttachedComfyCanvas(appRef?.canvas);
         const graph = activeComfyGraph(appRef);
         ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
     },

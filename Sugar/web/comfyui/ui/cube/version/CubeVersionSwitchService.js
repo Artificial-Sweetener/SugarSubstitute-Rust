@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Orchestrate exact Cube version loading, state transfer, and atomic replacement. */
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { normalizeCubeVersion } from '../../core/CubeDefinitionKey.js';
@@ -38,7 +39,7 @@ export class CubeVersionSwitchService {
     }
     /** Switch the active instance or return it unchanged when it already uses the target version. */
     async switch(node, targetVersion) {
-        if (node.properties.sugarcubes_kind === 'cube_draft') {
+        if (establishedComfyNodeProperties(node).sugarcubes_kind === 'cube_draft') {
             throw new Error('Draft Cubes do not have selectable versions.');
         }
         const identity = requireCubeIdentity(node);

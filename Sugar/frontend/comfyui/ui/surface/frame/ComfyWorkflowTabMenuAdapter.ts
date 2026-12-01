@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project Comfy's lazy tab action model into the shared Fluent menu without copying host policy. */
+import { mountedVueComponent, mountedVueProps } from '../ComfyMountedComponent.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { mountedVueTree, vueMountById } from '../../core/ComfyVueMount.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
@@ -54,13 +55,13 @@ export class ComfyWorkflowTabMenuAdapter {
     const app = vueMountById(this.document);
     const root: unknown = app ? mountedVueTree(app) : null;
     const workflow = findVueComponents(root, comfyVueComponent.workflowTab).find((node) => {
-      const component = isRecord(node.component) ? node.component : {};
-      const props = isRecord(component.props) ? component.props : {};
+      const component = mountedVueComponent(node);
+      const props = mountedVueProps(component);
       const option = isRecord(props.workflowOption) ? props.workflowOption : {};
       return isRecord(option.workflow) && option.workflow.path === path;
     });
     const menu = findVueComponent(workflow, comfyVueComponent.contextMenuRoot);
-    const component = isRecord(menu?.component) ? menu.component : {};
+    const component = menu == null ? {} : mountedVueComponent(menu);
     const provides = isRecord(component.provides) ? component.provides : {};
     const key = Reflect.ownKeys(provides).find(
       (candidate) => String(candidate) === 'Symbol(ContextMenuRootContext)',
@@ -77,7 +78,7 @@ export class ComfyWorkflowTabMenuAdapter {
       for (let attempt = 0; attempt < 4; attempt++) {
         await Promise.resolve();
         const list = findVueComponent(menu, comfyVueComponent.workflowActionsList);
-        const props = isRecord(list?.props) ? list.props : {};
+        const props = list == null ? {} : mountedVueProps(list);
         const content = findVueComponent(menu, comfyVueComponent.contextMenuContent);
         const element = content ? resolveVueElement(content) : null;
         const nativeSurface =

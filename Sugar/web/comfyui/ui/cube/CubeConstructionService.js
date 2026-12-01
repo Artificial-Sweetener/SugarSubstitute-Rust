@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Construct detached native Cube nodes from prepared imports. */
+import { comfySubgraphInputs } from '../graph/ComfySubgraphPorts.js';
 import { isRecord } from '../types/common.js';
 import { resolveNativeCubeFrameSize } from './node/ComfyCubeNodeFactory.js';
 import { writeCubeDefinitionIdentity } from './node/CubeDefinitionIdentityWriter.js';
@@ -46,7 +47,7 @@ export class CubeConstructionService {
             identity,
             geometry: {
                 position: readPayloadPosition(payload, options.position),
-                size: this.#initialSize(identity, built.subgraph.inputs.length > 0, options),
+                size: this.#initialSize(identity, comfySubgraphInputs(built.subgraph).length > 0, options),
             },
             ...(isRecord(payload.document) ? { document: payload.document } : {}),
         });

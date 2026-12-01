@@ -21,6 +21,7 @@
  * Logs panel is the console, so the same command opens that. Visibility and height are a viewer's
  * convenience, kept in this browser's storage.
  */
+import { comfyCommandServiceOr, rawComfyCommandExecutor } from '../core/ComfyCommandService.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import { SystemClipboard } from '../core/SystemClipboard.js';
 import { PanelReveal } from '../surface/motion/PanelReveal.js';
@@ -191,8 +192,8 @@ export class WorkspaceConsole {
     #runComfyCommand(id) {
         const app = isRecord(this.#options.app) ? this.#options.app : {};
         const manager = comfyExtensionManager(app);
-        const command = isRecord(manager.command) ? manager.command : {};
-        const execute = command.execute;
+        const command = comfyCommandServiceOr(manager, {});
+        const execute = rawComfyCommandExecutor(command);
         if (typeof execute !== 'function') {
             this.#options.report(new Error(`ComfyUI cannot run ${id}.`));
             return;

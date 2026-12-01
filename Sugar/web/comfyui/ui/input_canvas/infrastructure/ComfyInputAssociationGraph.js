@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate live Comfy connections and native subgraph boundaries into portable loader relationships. */
+import { optionalComfySocketName } from '../../graph/ComfySocketName.js';
+import { comfySocketType, optionalComfySocketType, uppercaseComfySocketType, } from '../../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
 import { comfySocketLink, comfySocketLinks, hasComfySocketLink, } from '../../graph/ComfySocketLinks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
@@ -93,7 +96,7 @@ export class ComfyInputAssociationGraph {
             const key = scope.prefix + String(comfyNodeId(node));
             if (this.#paths.get(key) !== node)
                 return [];
-            const linked = new Set((node.inputs ?? []).flatMap((input) => hasComfySocketLink(input) ? [comfyInputFieldName(input)] : []));
+            const linked = new Set((comfyNodeInputs(node) ?? []).flatMap((input) => hasComfySocketLink(input) ? [comfyInputFieldName(input)] : []));
             const pair = inferDimensionFieldPair((comfyNodeWidgets(node) ?? []).flatMap((widget) => comfyWidgetName(widget) &&
                 isSerializedWidget(widget) &&
                 !linked.has(comfyWidgetName(widget))
@@ -102,7 +105,7 @@ export class ComfyInputAssociationGraph {
             return [
                 {
                     key,
-                    outputs: (node.outputs ?? []).map((output) => typeof output.type === 'string' ? output.type.toUpperCase() : null),
+                    outputs: (comfyNodeOutputs(node) ?? []).map(uppercaseComfySocketType),
                     dimensions: pair ? [pair] : [],
                 },
             ];
@@ -120,13 +123,13 @@ export class ComfyInputAssociationGraph {
             const source = sourceKey ? this.#paths.get(sourceKey) : null;
             if (!origin || !sourceKey || !source)
                 continue;
-            const type = source.outputs?.[origin.slot]?.type;
+            const type = optionalComfySocketType(comfyNodeOutputs(source)?.[origin.slot]);
             for (const target of this.#boundaries.resolveInputTargets(consumer, comfyLinkTargetSlot(link))) {
                 const targetKey = scope.prefix + String(target.nodeId);
                 const node = this.#paths.get(targetKey);
                 if (!node)
                     continue;
-                const inputType = node.inputs?.[target.inputSlot]?.type;
+                const inputType = optionalComfySocketType(comfyNodeInputs(node)?.[target.inputSlot]);
                 edges.push({
                     source: sourceKey,
                     output: origin.slot,
@@ -196,24 +199,26 @@ export class ComfyInputAssociationGraph {
             const output = comfyLinkOriginSlot(link), input = comfyLinkTargetSlot(link);
             if (!provider || !consumer || !validSlot(output) || !validSlot(input))
                 continue;
-            const nativeInput = consumer.inputs?.[input];
+            const nativeInput = comfyNodeInputs(consumer)?.[input];
             if (!nativeInput ||
                 (comfySocketLink(nativeInput) != null &&
                     link.id != null &&
                     String(comfySocketLink(nativeInput)) !== String(link.id)))
                 continue;
             const origin = this.#boundaries.resolveOutput(provider, output);
-            const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin ? assetKind(source.outputs?.[origin.slot]?.type) : null;
+            const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin
+                ? assetKind(optionalComfySocketType(comfyNodeOutputs(source)?.[origin.slot]))
+                : null;
             for (const target of this.#boundaries.resolveInputTargets(consumer, input)) {
                 const node = this.#paths.get(scope.prefix + String(target.nodeId));
                 if (!node)
                     continue;
-                const type = node.inputs?.[target.inputSlot]?.type;
+                const type = optionalComfySocketType(comfyNodeInputs(node)?.[target.inputSlot]);
                 const kind = assetKind(type) ?? (type == null || type === '*' ? outputKind : null);
                 if (!kind)
                     continue;
                 if (kind === 'image' &&
-                    !isContextImageInput(comfyWorkflowTypeName(node), node.inputs?.[target.inputSlot]?.name ?? ''))
+                    !isContextImageInput(comfyWorkflowTypeName(node), optionalComfySocketName(comfyNodeInputs(node)?.[target.inputSlot]) ?? ''))
                     continue;
                 const endpoints = source && outputKind === kind
                     ? this.loaders
@@ -239,7 +244,8 @@ export class ComfyInputAssociationGraph {
                             key,
                             kind: endpointKind(node, loader),
                             maskOutput: endpointKind(node, loader) === 'image' &&
-                                Boolean(node.outputs?.some((output) => assetKind(output.type) === 'mask' && comfySocketLinks(output)?.length)),
+                                Boolean(comfyNodeOutputs(node)?.some((output) => assetKind(comfySocketType(output)) === 'mask' &&
+                                    comfySocketLinks(output)?.length)),
                         },
                     ]
                     : [];
@@ -269,7 +275,7 @@ export class ComfyInputAssociationGraph {
 function endpointKind(node, loader) {
     if (loader.kind !== 'image')
         return loader.kind;
-    const used = (kind) => Boolean(node.outputs?.some((output) => assetKind(output.type) === kind && comfySocketLinks(output)?.length));
+    const used = (kind) => Boolean(comfyNodeOutputs(node)?.some((output) => assetKind(comfySocketType(output)) === kind && comfySocketLinks(output)?.length));
     return !used('image') && used('mask') ? 'mask' : 'image';
 }
 /** Admit native node identity before it participates in flattened paths. */

@@ -560,21 +560,6 @@ def _extract_layout_flags(workflow_node: Mapping[str, Any]) -> Dict[str, Any]:
     return result
 
 
-def extract_execution_mode(
-    workflow_node: Optional[Mapping[str, Any]],
-) -> Optional[int]:
-    """Extract non-default LiteGraph execution mode from a workflow node."""
-
-    if not isinstance(workflow_node, Mapping):
-        return None
-    value = workflow_node.get("mode")
-    if isinstance(value, bool) or not isinstance(value, int):
-        return None
-    if value <= 0:
-        return None
-    return value
-
-
 def _extract_layout_style(workflow_node: Mapping[str, Any]) -> Dict[str, Any]:
     """Extract stylistic overrides (color/bgcolor/shape) from the workflow node."""
     result: Dict[str, Any] = {}

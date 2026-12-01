@@ -16,7 +16,7 @@
 /** Adapt Cube mutations to Comfy's authoritative workflow-history boundary. */
 
 import { captureComfyGraphHistory } from '../graph/ComfyGraphHistory.js';
-import { captureComfyGraphRedraw } from '../graph/ComfyGraphRedraw.js';
+import { captureComfyCanvasRedraw, captureComfyGraphRedraw } from '../graph/ComfyGraphRedraw.js';
 import { captureComfyHistoryMethod } from '../graph/ComfyHistoryMethod.js';
 import type { UnknownRecord } from '../types/common.js';
 
@@ -38,7 +38,7 @@ export function createComfyCubeHistoryAdapter(
   const canvasBefore = captureComfyHistoryMethod(options.canvas, 'emitBeforeChange');
   const canvasAfter = captureComfyHistoryMethod(options.canvas, 'emitAfterChange');
   const { before: graphBefore, after: graphAfter } = captureComfyGraphHistory(() => options.graph);
-  const canvasDirty = captureComfyHistoryMethod(options.canvas, 'setDirty');
+  const canvasDirty = captureComfyCanvasRedraw(options.canvas);
   const graphDirty = captureComfyGraphRedraw(options.graph);
   const useCanvasTransactions = canvasBefore !== null && canvasAfter !== null;
 

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render output sources as a segmented tab list whose selection slides between tabs. */
 
+import { COMFY_WHEEL_ATTRIBUTE } from '../../../core/ComfyWheelCapture.js';
 import { defineComponent, h, onBeforeUnmount, onMounted, onUpdated, ref, type PropType } from 'vue';
 import type { CanvasSourceSummary } from '../../domain/CanvasViewPort.js';
 import { placeSegmentIndicator, segmentKeyTarget } from '../../../core/SegmentedSlider.js';
@@ -77,7 +78,7 @@ export const CanvasSourceSlider = defineComponent({
           'aria-hidden': props.measuring ? 'true' : undefined,
           role: 'tablist',
           'aria-label': 'Workflow output sources',
-          'data-capture-wheel': 'true',
+          [COMFY_WHEEL_ATTRIBUTE]: 'true',
         },
         [
           h('span', { class: 'sc-output-slider-indicator', ref: indicator, 'aria-hidden': 'true' }),

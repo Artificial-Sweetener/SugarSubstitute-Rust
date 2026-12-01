@@ -14,20 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode authored source labels and full instance paths from one workflow-owned serialized snapshot. */
+import { executionWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
 import { isRecord } from '../../types/common.js';
 import { outputSourceId } from '../domain/ExecutionIdentity.js';
 import { resolveCubeModelTitle } from '../../cube/CubeModelTitlePresentation.js';
 import { buildCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
-import { readWorkflowSourceSavingPreferences } from '../../output_saving/domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
 /** Inventory serialized topology once at a load/submission boundary, never during media or pointer events. */
 export function decodeComfyWorkflowSources(workflow) {
     if (!record(workflow) || !Array.isArray(workflow.nodes))
         return Object.freeze([]);
     const preferences = readWorkflowSourceSavingPreferences(workflow);
     const definitions = new Map();
-    const declared = record(workflow.definitions) && Array.isArray(workflow.definitions.subgraphs)
-        ? workflow.definitions.subgraphs
-        : [];
+    const declared = executionWorkflowSubgraphs(workflow, record);
     for (const definition of declared)
         if (record(definition) && typeof definition.id === 'string')
             definitions.set(definition.id, definition);

@@ -21,9 +21,8 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
-import { GENERATION_QUEUE_DOCK } from './GenerationQueueDock.js';
+import { COMFY_JOB_HISTORY_PANEL, COMFY_SIDEBAR_PANEL } from '../../core/ComfySidebarPanels.js';
 
-const PANEL = '.side-bar-panel';
 const STYLE_ID = 'sugarcubes-sidebar-close-styles';
 
 /** Keep one close button on the open sidebar panel while the frame is shown. */
@@ -39,7 +38,7 @@ export class SidebarPanelClose {
       const style = document.createElement('style');
       style.id = STYLE_ID;
       style.textContent = `
-        :root[data-sc-substitute-frame] ${PANEL} { position:relative; }
+        :root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL} { position:relative; }
         .sc-sidebar-close { position:absolute; top:6px; right:6px; z-index:5; display:inline-flex;
           align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0;
           border-radius:4px; background:transparent; color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#fff)); cursor:pointer; }
@@ -60,9 +59,14 @@ export class SidebarPanelClose {
   /** Follow panel mounts and content changes. */
   setup(): void {
     if (this.#observer) return;
-    this.#observer = new HostSurfaceObserver(this.document.body, PANEL, this.#attach, {
-      content: true,
-    });
+    this.#observer = new HostSurfaceObserver(
+      this.document.body,
+      COMFY_SIDEBAR_PANEL,
+      this.#attach,
+      {
+        content: true,
+      },
+    );
     this.#attach();
   }
 
@@ -74,8 +78,8 @@ export class SidebarPanelClose {
   }
 
   readonly #attach = (): void => {
-    const panel = this.document.querySelector<HTMLElement>(PANEL);
-    if (!panel || panel.querySelector(GENERATION_QUEUE_DOCK)) {
+    const panel = this.document.querySelector<HTMLElement>(COMFY_SIDEBAR_PANEL);
+    if (!panel || panel.querySelector(COMFY_JOB_HISTORY_PANEL)) {
       this.#button.remove();
       return;
     }

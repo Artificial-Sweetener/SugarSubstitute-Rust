@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style output workspace regions while inheriting Fluent and Comfy appearance tokens. */
 
+import { COMFY_SELECTION_TOOLBOX } from '../../core/ComfyToolbarLandmarks.js';
 import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { MASONRY_STACK_Z_INDEX } from '../../core/OverlayStacking.js';
@@ -47,7 +48,7 @@ export function ensureCanvasWorkspaceStyles(document: Document): void {
     ${COMFY_GRAPH_CONTAINER.byId} > :has(> .dom-widget) { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
     /* ComfyUI centres a selected node's toolbar on ${comfyStyleProperty.tbX}. The canvas pane shows the native image
        through the page, so a toolbar reaching past the pane's edge is cut off there. */
-    ${COMFY_GRAPH_CONTAINER.byId} [data-testid="selection-toolbox"] {
+    ${COMFY_GRAPH_CONTAINER.byId} ${COMFY_SELECTION_TOOLBOX} {
       clip-path:inset(0 max(0px,calc(var(${comfyStyleProperty.tbX},0px) + 50% - var(${CANVAS_PANE_LEFT_PROPERTY},100000px))) 0 0); }
     .sc-output-workspace-topmenu { height:var(--sc-output-toolbar-height); flex-shrink:0; overflow:visible; }
     .sc-output-workspace-topmenu > * { flex-shrink:0; }

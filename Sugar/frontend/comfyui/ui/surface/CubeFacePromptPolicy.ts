@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { comfyPromptRoleInputText } from '../graph/ComfySocketName.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { allComfySocketLinkIds } from '../graph/ComfySocketLinks.js';
 import { comfyNodeType, comfyNodeClassType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
@@ -78,7 +83,7 @@ function hasPromptToken(node: ComfyNode, widget: ComfyWidget): boolean {
 
 /** Recognize the two multiline widget forms Comfy exposes at this renderer boundary. */
 function isEditableMultilineWidget(widget: ComfyWidget): boolean {
-  if (widget.options?.multiline === true || widget.type === 'customtext') return true;
+  if (comfyWidgetOptions(widget)?.multiline === true || widget.type === 'customtext') return true;
   const element = widget.element;
   return typeof HTMLTextAreaElement !== 'undefined' && element instanceof HTMLTextAreaElement;
 }
@@ -96,7 +101,7 @@ function roleFromTokens(values: ReadonlySet<string>): PromptRole | null {
 
 /** Trace CONDITIONING flow to a sampler's named positive or negative input. */
 function resolveDownstreamPromptRole(node: ComfyNode): PromptRole | null {
-  const graph = node.graph;
+  const graph = comfyNodeGraph(node);
   if (!graph || !hasConditioningOutput(node)) return null;
   const nodes = graphNodes(graph);
   const visited = new Set<ComfyNode>();
@@ -110,8 +115,8 @@ function resolveDownstreamPromptRole(node: ComfyNode): PromptRole | null {
     for (const link of outgoingLinks(graph, current)) {
       const target = nodes.get(String(comfyLinkTargetId(link)));
       if (!target) continue;
-      const input = target.inputs?.[numericSlot(comfyLinkTargetSlot(link))];
-      const role = input ? roleForInput(input.name ?? input.label ?? '') : null;
+      const input = comfyNodeInputs(target)?.[numericSlot(comfyLinkTargetSlot(link))];
+      const role = input ? roleForInput(comfyPromptRoleInputText(input)) : null;
       if (role) {
         if (discovered && discovered !== role) return null;
         discovered = role;
@@ -130,7 +135,7 @@ function graphNodes(graph: ComfyGraph): Map<string, ComfyNode> {
 
 /** Yield graph links originating at one node regardless of Comfy's link collection shape. */
 function outgoingLinks(graph: ComfyGraph, node: ComfyNode): ComfyLink[] {
-  const ids = (node.outputs ?? []).flatMap(allComfySocketLinkIds);
+  const ids = (comfyNodeOutputs(node) ?? []).flatMap(allComfySocketLinkIds);
   return ids
     .map((id) => resolveGraphLink(graph, id))
     .filter((link): link is ComfyLink => link !== null);
@@ -138,8 +143,8 @@ function outgoingLinks(graph: ComfyGraph, node: ComfyNode): ComfyLink[] {
 
 /** Restrict topology inference to nodes that can continue CONDITIONING flow. */
 function hasConditioningOutput(node: ComfyNode): boolean {
-  return (node.outputs ?? []).some(
-    (output) => String(output.type ?? '').toUpperCase() === 'CONDITIONING',
+  return (comfyNodeOutputs(node) ?? []).some(
+    (output) => String(comfySocketType(output) ?? '').toUpperCase() === 'CONDITIONING',
   );
 }
 

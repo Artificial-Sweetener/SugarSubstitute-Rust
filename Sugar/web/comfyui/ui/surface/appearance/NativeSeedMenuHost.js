@@ -14,9 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extend exact native seed popovers while Comfy retains ownership of its generation mode controls. */
+import { mountedVueComponent, mountedVueProps } from '../ComfyMountedComponent.js';
+import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
-import { isRecord } from '../../types/common.js';
+import { COMFY_VALUE_CONTROL, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { findNativeNodeVNode, findVueComponents, resolveVueElement } from '../ComfyVueTree.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
@@ -80,7 +82,7 @@ export class NativeSeedMenuHost {
     #click = (event) => {
         if (this.#closing || !(event.target instanceof Element))
             return;
-        const button = event.target.closest('button[data-testid="value-control"]');
+        const button = event.target.closest(`button${COMFY_VALUE_CONTROL}`);
         if (!button || button.disabled || button.closest('[data-sc-seed-box]'))
             return;
         try {
@@ -124,7 +126,7 @@ export class NativeSeedMenuHost {
                     this.close();
                     const trigger = pending.button.isConnected
                         ? pending.button
-                        : pending.root?.querySelector('[data-testid="value-control"]');
+                        : pending.root?.querySelector(COMFY_VALUE_CONTROL);
                     trigger?.focus({ preventScroll: true });
                 }
             }
@@ -157,13 +159,13 @@ export class NativeSeedMenuHost {
                 comfyVueComponent.widgetNumberInput,
                 comfyVueComponent.widgetNumberSlider,
             ])) {
-                const owner = isRecord(component.component) ? component.component : {};
-                const props = isRecord(owner.props) ? owner.props : {};
-                const widget = isRecord(props.widget) ? props.widget : {};
+                const owner = mountedVueComponent(component);
+                const props = mountedVueProps(owner);
+                const widget = comfyProjectedWidget(props);
                 const element = resolveVueElement(component);
                 if (!(element instanceof HTMLElement) || !element.contains(button))
                     continue;
-                const options = isRecord(widget.options) ? widget.options : {};
+                const options = checkedComfyWidgetOptions(widget);
                 const precision = typeof options.precision === 'number' ? options.precision : null;
                 const control = this.#adapter.read(widget, precision);
                 if (control)

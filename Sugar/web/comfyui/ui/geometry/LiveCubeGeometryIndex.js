@@ -14,19 +14,26 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Index live managed cube geometry without interpreting renderer policy. */
+import { comfyNodeProperties, establishedComfyNodeProperties, rereadComfyNodeText, } from '../graph/ComfyNodeProperties.js';
+import { liveGeometryGroupMetadata } from '../graph/GroupMetadata.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { getGraphGroups, getGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { AUTHORED_LAYOUT_KEY, readAuthoredLayoutBaseline, } from './AuthoredLayoutBaseline.js';
+/** Resolve the geometry identity across the host's separate record check, field check and live read. */
+export function readGeometryNodeSymbol(node) {
+    return isRecord(comfyNodeProperties(node)) &&
+        typeof establishedComfyNodeProperties(node).sugarcubes_symbol === 'string'
+        ? rereadComfyNodeText(node, 'sugarcubes_symbol').trim()
+        : '';
+}
 /** Resolve managed groups, authored baselines, and their live nodes from one graph. */
 export function collectLiveGeometryInstances(graph) {
     const graphNodes = getGraphNodes(graph);
     const groups = getGraphGroups(graph);
     const result = [];
     for (const group of groups) {
-        const metadata = isRecord(group.properties) && isRecord(group.properties.sugarcubes)
-            ? group.properties.sugarcubes
-            : null;
+        const metadata = liveGeometryGroupMetadata(group);
         const baseline = readAuthoredLayoutBaseline(metadata?.[AUTHORED_LAYOUT_KEY]);
         if (!metadata || !baseline)
             continue;
@@ -35,9 +42,7 @@ export function collectLiveGeometryInstances(graph) {
         for (const node of graphNodes) {
             if (memberIds.size && !memberIds.has(String(comfyNodeId(node))))
                 continue;
-            const identity = isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
-                ? node.properties.sugarcubes_symbol.trim()
-                : '';
+            const identity = readGeometryNodeSymbol(node);
             if (identity && baseline.entries[identity])
                 nodes.set(identity, node);
         }

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose rail intent from the existing cart, canonical reorder and transient menu owners. */
+import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 /** Keep focused presentation commands separate from host registration and native graph mutation. */
@@ -77,7 +79,7 @@ export function createCubeStackCommands(options) {
                 },
                 entries: [
                     {
-                        label: node.properties.sugarcubes_save_outputs === false
+                        label: establishedComfyNodeProperties(node).sugarcubes_save_outputs === false
                             ? 'Save outputs'
                             : "Don't save outputs",
                         select: () => run(() => current().toggleOutputPersistence(id)),
@@ -117,7 +119,7 @@ export function createCubeStackCommands(options) {
                         : []),
                     {
                         icon: icon('pi-pause'),
-                        label: node.mode === 4 ? 'Remove bypass' : 'Bypass',
+                        label: isComfyNodeBypassed(node) ? 'Remove bypass' : 'Bypass',
                         select: () => run(() => current().toggleBypass(id)),
                     },
                     {

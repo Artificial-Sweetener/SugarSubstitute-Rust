@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { uppercaseComfySocketType } from '../../graph/ComfySocketType.js';
+import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
+import { activeComfyRelationMode, numericComfyNodeMode, comfyExecutionMode, } from '../../graph/ComfyNodeExecutionMode.js';
+import { comfyNodeProperties, establishedComfyNodeProperties, rereadComfyNodeText, } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { optionalComfyInputWidgetName } from '../../graph/ComfyInputWidget.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
@@ -63,12 +68,12 @@ export class NativeRelationInventory {
                 if (cubeIds.has(cubeId))
                     continue;
                 cubeIds.add(cubeId);
-                const surface = parseCubeSurfaceState(root.properties.sugarcubes_surface);
+                const surface = parseCubeSurfaceState(establishedComfyNodeProperties(root).sugarcubes_surface);
                 const cards = projectNodeCards(nativeGraphNodes(nativeNodeSubgraph(root)) ?? [], surface, nativeNodeSubgraph(root), root);
                 for (const card of cards) {
                     const face = card.node;
-                    const symbol = typeof face.properties?.sugarcubes_symbol === 'string'
-                        ? face.properties.sugarcubes_symbol
+                    const symbol = typeof comfyNodeProperties(face)?.sugarcubes_symbol === 'string'
+                        ? rereadComfyNodeText(face, 'sugarcubes_symbol')
                         : String(comfyNodeId(face));
                     const nodeId = JSON.stringify(['cube', cubeId, symbol]);
                     const label = `${root.title ?? 'Cube'} · ${card.label}`;
@@ -89,7 +94,7 @@ export class NativeRelationInventory {
                     const promptRole = cubeFacePromptRole(face);
                     const activation = resolveCubeFaceRevealDecision(face, cardState);
                     const configurationIdentity = configurationIdentities.read(face, symbol, candidates.map((field) => field.contract.name));
-                    const activeMode = typeof face.mode === 'number' && face.mode !== 4 ? face.mode : 0;
+                    const activeMode = activeComfyRelationMode(face);
                     nodes.push({
                         id: nodeId,
                         cubeId,
@@ -103,11 +108,13 @@ export class NativeRelationInventory {
                             configurationIdentity !== null &&
                             optionalNativeSubgraphFlag(face) !== true,
                         ...(promptWidget ? { promptRole } : {}),
-                        mode: activation.enabledChoice ? (cardState?.activeMode ?? activeMode) : 4,
+                        mode: activation.enabledChoice
+                            ? (cardState?.activeMode ?? activeMode)
+                            : comfyExecutionMode.bypass,
                     });
                     editableNodes.push({
                         id: nodeId,
-                        readMode: () => (typeof face.mode === 'number' ? face.mode : 0),
+                        readMode: () => numericComfyNodeMode(face),
                         writeMode: (mode) => {
                             const owner = this.getCardState();
                             if (!owner)
@@ -131,7 +138,8 @@ export class NativeRelationInventory {
         if (!owner || optionalNativeSubgraphFlag(owner.node) !== true)
             return;
         for (const target of this.#boundary.resolveWidgetTargets(owner.node, comfyWidgetName(owner.widget))) {
-            const name = optionalComfyInputWidgetName(target.node.inputs?.[target.inputSlot]) ?? target.inputName;
+            const name = optionalComfyInputWidgetName(comfyNodeInputs(target.node)?.[target.inputSlot]) ??
+                target.inputName;
             const widget = findComfyNodeWidget(target.node, name);
             if (widget)
                 writeNativeField(target.node, widget, value);
@@ -151,7 +159,8 @@ export class NativeRelationInventory {
             ? this.#boundary.resolveWidgetTargets(face, name)
             : [];
         const domains = targets.map((target) => {
-            const inputName = optionalComfyInputWidgetName(target.node.inputs?.[target.inputSlot]) ?? target.inputName;
+            const inputName = optionalComfyInputWidgetName(comfyNodeInputs(target.node)?.[target.inputSlot]) ??
+                target.inputName;
             const leafWidget = findComfyNodeWidget(target.node, inputName);
             return leafWidget ? nativeFieldDomain(target.node, leafWidget, inputName) : null;
         });
@@ -196,16 +205,19 @@ export class NativeRelationInventory {
         ];
     }
 }
+const relationResourceTypes = new Set(['MODEL', 'CLIP', 'VAE']);
 /** Exclude resource origins such as loaders by requiring a MODEL/CLIP/VAE input and matching output. */
 function isResourcePatch(node) {
-    const resources = new Set(['MODEL', 'CLIP', 'VAE']);
-    return [...cubeFaceResourcePassThrough(node)].some((resource) => resources.has(resource));
+    return [...cubeFaceResourcePassThrough(node)].some((resource) => relationResourceTypes.has(resource));
 }
 /** Respect inheritance's resource-origin distinction without maintaining a loader class list. */
 function isResourceProvider(node) {
-    const resources = new Set(['MODEL', 'CLIP', 'VAE']);
-    return ((node.outputs ?? []).some((output) => typeof output.type === 'string' && resources.has(output.type.toUpperCase())) &&
-        !(node.inputs ?? []).some((input) => typeof input.type === 'string' && resources.has(input.type.toUpperCase())));
+    const isResource = (socket) => {
+        const type = uppercaseComfySocketType(socket);
+        return type !== null && relationResourceTypes.has(type);
+    };
+    return ((comfyNodeOutputs(node) ?? []).some(isResource) &&
+        !(comfyNodeInputs(node) ?? []).some(isResource));
 }
 /** Commit through the real widget owner while retaining native callback and graph change semantics. */
 function writeNativeField(node, widget, value) {
@@ -213,5 +225,5 @@ function writeNativeField(node, widget, value) {
         return;
     const previous = widget.value;
     commitComfyWidgetEdit(node, widget, value, previous, 'canvas');
-    redrawAttachedComfyGraph(node.graph);
+    redrawAttachedComfyGraph(comfyNodeGraph(node));
 }

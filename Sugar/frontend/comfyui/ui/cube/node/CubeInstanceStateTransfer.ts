@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Transfer live instance state between native definitions through stable node and field identities. */
 
+import { comfySocketName } from '../../graph/ComfySocketName.js';
+import { copyComfyNodeMode } from '../../graph/ComfyNodeExecutionMode.js';
+import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
+import { comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -37,7 +41,7 @@ export function transferCubeInstanceState(source: CubeNode, target: CubeNode): v
     const targetNode = targetBySymbol.get(symbol);
     if (!targetNode) continue;
     transferNodeFields(sourceNode, targetNode);
-    if (typeof sourceNode.mode === 'number') targetNode.mode = sourceNode.mode;
+    copyComfyNodeMode(sourceNode, targetNode);
   }
   const surface = transferSurfaceState(source, target, sourceBySymbol, targetBySymbol);
   replaceRecordContents(requireCubeSurface(target), serializeCubeSurfaceState(surface));
@@ -78,7 +82,7 @@ function transferSurfaceState(
   for (const targetId of targetState.nodeOrder) {
     if (!nodeOrder.includes(targetId)) nodeOrder.push(targetId);
   }
-  const outputNames = new Set(target.outputs.map((output) => output.name).filter(Boolean));
+  const outputNames = new Set(comfyNodeOutputs(target).map(comfySocketName).filter(Boolean));
   return {
     ...targetState,
     nodeOrder,
@@ -99,8 +103,8 @@ function transferSurfaceState(
 function indexNodesBySymbol(node: CubeNode): Map<string, NativeGraphNode> {
   const indexed = new Map<string, NativeGraphNode>();
   for (const internal of nativeGraphNodes(nativeNodeSubgraph(node))) {
-    const symbol = isRecord(internal.properties)
-      ? readString(internal.properties.sugarcubes_symbol)
+    const symbol = isRecord(establishedComfyNodeProperties(internal))
+      ? readString(establishedComfyNodeProperties(internal).sugarcubes_symbol)
       : '';
     if (!symbol) continue;
     if (indexed.has(symbol)) throw new Error(`Cube node symbol '${symbol}' is duplicated.`);

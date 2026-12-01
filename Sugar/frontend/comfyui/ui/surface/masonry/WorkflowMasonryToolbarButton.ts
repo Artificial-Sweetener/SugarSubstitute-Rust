@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the icon-only view affordance and its position in Comfy's action bar. */
-import { COMFY_ACTION_BAR, findComfyActionBar } from '../../core/ComfyToolbarLandmarks.js';
+import {
+  COMFY_QUEUE_TOGGLE,
+  COMFY_ACTION_BAR,
+  findComfyActionBar,
+} from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { WorkflowViewIcon } from './WorkflowViewIcon.js';
 
@@ -88,7 +92,7 @@ export class WorkflowMasonryToolbarButton {
   #attach(): void {
     if (this.#disposed) return;
     const bar = findComfyActionBar(this.#document);
-    const queue = bar?.querySelector('[data-testid="queue-overlay-toggle"]');
+    const queue = bar?.querySelector(COMFY_QUEUE_TOGGLE);
     let slot = queue?.parentElement ?? null;
     while (slot && slot.parentElement !== bar) slot = slot.parentElement;
     if (!bar || !queue || !slot) {

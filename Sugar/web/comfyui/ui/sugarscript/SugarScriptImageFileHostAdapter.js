@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose independent SugarScript and reconciled-workflow PNG import paths. */
+import { imageWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import { PngSugarScriptArtifactError, readPngSugarScriptMetadata, } from './PngSugarScriptArtifactReader.js';
 /** What an open that reported its failure returns: nothing was opened to restore a run into. */
 const NOT_OPENED = Symbol('not opened');
@@ -222,10 +223,7 @@ function isManagedCubeWorkflow(workflow) {
  * each document and loads through Comfy as it is.
  */
 function isDocumentCarriedWorkflow(workflow) {
-    const definitions = workflow?.definitions;
-    const subgraphs = typeof definitions === 'object' && definitions !== null
-        ? definitions.subgraphs
-        : null;
+    const subgraphs = imageWorkflowSubgraphs(workflow);
     if (!Array.isArray(subgraphs))
         return false;
     let documents = 0;

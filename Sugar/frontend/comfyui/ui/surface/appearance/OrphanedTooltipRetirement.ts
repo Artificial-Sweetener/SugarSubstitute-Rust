@@ -27,11 +27,11 @@
  * keyboard focus is in it, or the pointer is on the tooltip itself.
  */
 
+import { comfyTooltipSelector, mountedComfyTooltipId } from '../../core/ComfyTooltipParts.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 
 /** The properties PrimeVue's tooltip directive keeps on the element a tooltip belongs to. */
 const OWNER_SELECTOR = '[data-pd-tooltip]';
-const SHOWN_TOOLTIP_ID = '$_ptooltipId';
 const HIDE_DELAY = '$_ptooltipHideDelay';
 /** Past the directive's own removal, which runs after its element's hide delay. */
 const SETTLE_MS = 150;
@@ -46,12 +46,16 @@ export class OrphanedTooltipRetirement {
   constructor(private readonly document: Document) {
     document.addEventListener('pointermove', this.#onMove, { capture: true, passive: true });
     // PrimeVue's tooltips carry the identity their element names; SugarCubes' own do not.
-    this.#observer = new HostSurfaceObserver(document.body, '.p-tooltip[id]', (changes) => {
-      for (const change of changes) {
-        if (change.kind === 'mounted') this.#mounted(change.element);
-        else if (change.kind === 'removed') this.#forget(change.element);
-      }
-    });
+    this.#observer = new HostSurfaceObserver(
+      document.body,
+      comfyTooltipSelector.root + '[id]',
+      (changes) => {
+        for (const change of changes) {
+          if (change.kind === 'mounted') this.#mounted(change.element);
+          else if (change.kind === 'removed') this.#forget(change.element);
+        }
+      },
+    );
   }
 
   dispose(): void {
@@ -82,7 +86,7 @@ export class OrphanedTooltipRetirement {
   /** The element on the page that names this tooltip as the one it is showing. */
   #owner(tooltip: HTMLElement): HTMLElement | null {
     for (const element of this.document.querySelectorAll<HTMLElement>(OWNER_SELECTOR))
-      if (Reflect.get(element, SHOWN_TOOLTIP_ID) === tooltip.id) return element;
+      if (mountedComfyTooltipId(element) === tooltip.id) return element;
     return null;
   }
 

@@ -17,6 +17,12 @@
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
 
+import { optionalComfySocketName } from './ComfySocketName.js';
+import { snapshotGroupTitle } from './ComfyGroupTitle.js';
+import { authoredExecutionMode, comfyNodeMode } from './ComfyNodeExecutionMode.js';
+import { comfyNodeFlags } from './ComfyNodeFlags.js';
+import { comfyNodeProperties, optionalComfyNodeProperties } from './ComfyNodeProperties.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from './ComfyNodeSockets.js';
 import { comfyNodePosition } from './ComfyNodePosition.js';
 import { comfyNodeType } from './ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets } from './ComfyNodeWidgets.js';
@@ -29,8 +35,7 @@ import {
 import { comfyNodeId, optionalComfyNodeId } from './ComfyNodeIdentity.js';
 import { getGraphNodes, collectGraphLinks } from './GraphQuery.js';
 import { nativeGroupPosition, nativeGroupSize, readNodeBounds } from './Bounds.js';
-import { isRecord } from '../types/common.js';
-import type { UnknownRecord, Vec2 } from '../types/common.js';
+import { isRecord, type UnknownRecord, type Vec2 } from '../types/common.js';
 import type { ComfyGraph, ComfyGroup, ComfyNode, GraphId } from '../types/graph.js';
 
 interface WidgetSnapshot extends UnknownRecord {
@@ -89,10 +94,7 @@ function isPlainObject(value: unknown): value is UnknownRecord {
  * Sanitize value.
  */
 export function sanitizeValue(value: unknown, seen: WeakSet<object>, depth: number): unknown {
-  if (value == null) {
-    return null;
-  }
-  if (depth > 4) {
+  if (value == null || depth > 4) {
     return null;
   }
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -176,13 +178,6 @@ function normalizeFlags(value: unknown): unknown {
   }
   if (isPlainObject(value)) {
     return Object.keys(value).length ? value : null;
-  }
-  return value;
-}
-
-function normalizeExecutionMode(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    return null;
   }
   return value;
 }
@@ -276,7 +271,7 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       id: symbol,
       type: typeof entry.class_type === 'string' ? entry.class_type : '',
       title: typeof layout.title === 'string' ? layout.title : '',
-      mode: normalizeExecutionMode(entry.mode ?? extras.mode),
+      mode: authoredExecutionMode(entry.mode ?? extras.mode),
       pos,
       size: null,
       flags: normalizeFlags(sanitizeValue(layout.flags, new WeakSet(), 0)),
@@ -304,7 +299,7 @@ export function buildDefinitionSnapshot(definition: unknown): GraphSnapshot | nu
       id: alias,
       type: typeof entry.class_type === 'string' ? entry.class_type : '',
       title: typeof layout.title === 'string' ? layout.title : '',
-      mode: normalizeExecutionMode(entry.mode ?? extras.mode),
+      mode: authoredExecutionMode(entry.mode ?? extras.mode),
       pos,
       size: null,
       flags: normalizeFlags(sanitizeValue(layout.flags, new WeakSet(), 0)),
@@ -385,16 +380,16 @@ function snapshotNode(
         .filter((widget): widget is WidgetSnapshot => widget !== null)
     : [];
   const rawProperties = options.stripSugarcubesProperties
-    ? stripSugarcubesProperties(node.properties)
-    : node.properties;
+    ? stripSugarcubesProperties(comfyNodeProperties(node))
+    : comfyNodeProperties(node);
   return {
     id: String(snapshotId || comfyNodeId(node)),
     type: comfyNodeType(node) || '',
     title: typeof node.title === 'string' ? node.title : '',
-    mode: normalizeExecutionMode(node.mode),
+    mode: authoredExecutionMode(comfyNodeMode(node)),
     pos,
     size: null,
-    flags: normalizeFlags(sanitizeValue(node.flags, new WeakSet(), 0)),
+    flags: normalizeFlags(sanitizeValue(comfyNodeFlags(node), new WeakSet(), 0)),
     properties: sanitizeValue(rawProperties, new WeakSet(), 0),
     widgets,
   };
@@ -424,8 +419,10 @@ function snapshotLinks(
     let targetValue: unknown = targetSlot;
     if (useInputNames) {
       const node = nodeById?.get(targetKey);
-      const input = Array.isArray(node?.inputs) ? node.inputs[targetSlot] : null;
-      const name = typeof input?.name === 'string' ? input.name : null;
+      const input =
+        node != null && hasComfyNodeInputs(node) ? comfyNodeInputs(node)[targetSlot] : null;
+      const name =
+        typeof optionalComfySocketName(input) === 'string' ? optionalComfySocketName(input) : null;
       targetValue = name || String(targetSlot);
     }
     entries.push({
@@ -451,7 +448,7 @@ export function snapshotGroup(
     return null;
   }
   return {
-    title: typeof group.title === 'string' ? group.title : '',
+    title: snapshotGroupTitle(group),
     pos: includePosition ? normalizeVec2(nativeGroupPosition(group)) : null,
     size: includePosition ? normalizeVec2(nativeGroupSize(group)) : null,
     color: sanitizeValue(group.color, new WeakSet(), 0),
@@ -497,7 +494,7 @@ export function buildIdLookup(
   let missing = false;
   for (const id of ids) {
     const node = nodeById.get(id);
-    const symbol = node?.properties?.sugarcubes_symbol;
+    const symbol = optionalComfyNodeProperties(node)?.sugarcubes_symbol;
     if (typeof symbol !== 'string' || !symbol.trim()) {
       missing = true;
       continue;

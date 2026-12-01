@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Perform the generation queue's actions through ComfyUI's own routes, commands and settings. */
+import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
+import { checkedComfyApplicationCanvasOr } from '../../../core/ComfyApplicationCanvas.js';
+import { activeComfySidebarTab, closeComfyJobHistory, COMFY_JOB_HISTORY_TAB, comfySidebarStore, toggleComfySidebarTab, } from '../../../core/ComfySidebarStore.js';
+import { COMFY_PROMPT_QUEUE, COMFY_PROMPT_HISTORY } from '../../../core/ComfyPromptQueueRoutes.js';
 import { CANCEL_COMFY_JOBS, cancelComfyJobPath, comfyJobPath } from './ComfyJobRoutes.js';
 import { nativeNodeFactory } from '../../../graph/ComfyNodeFactoryHost.js';
 import { assignComfyWidgetValue } from '../../../graph/ComfyWidgetValue.js';
@@ -27,7 +31,6 @@ import { isRecord } from '../../../types/common.js';
 export const QUEUE_DOCKED_SETTING = 'Comfy.Queue.QPOV2';
 /** ComfyUI's setting for the run progress bar under its actions. */
 export const QUEUE_PROGRESS_BAR_SETTING = 'Comfy.Queue.ShowRunProgressBar';
-const SIDEBAR_TAB = 'job-history';
 /**
  * Own every change the queue makes to ComfyUI.
  *
@@ -70,17 +73,17 @@ export class ComfyQueueActions {
     }
     /** Forget one finished job. Its saved outputs are not touched. */
     async remove(jobId) {
-        await this.#post('/history', { delete: [jobId] });
+        await this.#post(COMFY_PROMPT_HISTORY, { delete: [jobId] });
         this.changed();
     }
     /** Drop every job that is still waiting. */
     async clearWaiting() {
-        await this.#post('/queue', { clear: true });
+        await this.#post(COMFY_PROMPT_QUEUE, { clear: true });
         this.changed();
     }
     /** Forget every finished job. Saved outputs are not touched. */
     async clearFinished() {
-        await this.#post('/history', { clear: true });
+        await this.#post(COMFY_PROMPT_HISTORY, { clear: true });
         this.changed();
     }
     /** Read the workflow a finished job ran, or null when ComfyUI kept none. */
@@ -100,29 +103,25 @@ export class ComfyQueueActions {
     }
     /** Whether the pinned queue is showing. */
     get panelOpen() {
-        const tabs = this.#store('sidebarTab');
-        return this.docked && isRecord(tabs) && tabs.activeSidebarTabId === SIDEBAR_TAB;
+        const tabs = comfySidebarStore(this.app);
+        return this.docked && activeComfySidebarTab(tabs, COMFY_JOB_HISTORY_TAB);
     }
     /** Pin the queue beside the canvas, or return it to its button. */
     async setDocked(docked) {
         if (!docked)
             await new Promise((left) => this.leave(left));
         await this.#set(QUEUE_DOCKED_SETTING, docked);
-        const tabs = this.#store('sidebarTab');
-        if (!isRecord(tabs))
+        const tabs = comfySidebarStore(this.app);
+        if (!tabs)
             return;
-        const open = tabs.activeSidebarTabId === SIDEBAR_TAB;
+        const open = activeComfySidebarTab(tabs, COMFY_JOB_HISTORY_TAB);
         // ComfyUI registers the panel a moment after the setting changes, so opening waits a turn.
         if (docked && !open)
-            await Promise.resolve().then(() => this.#toggle(tabs, SIDEBAR_TAB));
+            await Promise.resolve().then(() => toggleComfySidebarTab(tabs, COMFY_JOB_HISTORY_TAB));
     }
     /** Put the pinned queue away without unpinning it. */
     closePanel() {
-        this.leave(() => {
-            const tabs = this.#store('sidebarTab');
-            if (isRecord(tabs) && tabs.activeSidebarTabId === SIDEBAR_TAB)
-                this.#toggle(tabs, SIDEBAR_TAB);
-        });
+        this.leave(() => closeComfyJobHistory(this.app));
     }
     get progressBar() {
         return this.#setting(QUEUE_PROGRESS_BAR_SETTING) !== false;
@@ -147,9 +146,9 @@ export class ComfyQueueActions {
     }
     /** Show ComfyUI's panel of generated assets. */
     showAssets() {
-        const tabs = this.#store('sidebarTab');
-        if (isRecord(tabs) && tabs.activeSidebarTabId !== 'assets')
-            this.#toggle(tabs, 'assets');
+        const tabs = comfySidebarStore(this.app);
+        if (tabs && !activeComfySidebarTab(tabs, 'assets'))
+            toggleComfySidebarTab(tabs, 'assets');
     }
     /** ComfyUI's identity of the workflow in the current tab, which its workflow filter compares. */
     get currentWorkflowId() {
@@ -166,7 +165,7 @@ export class ComfyQueueActions {
     addToWorkflow(kind, file, subfolder) {
         const litegraph = Reflect.get(globalThis, 'LiteGraph');
         const create = isRecord(litegraph) ? nativeNodeFactory(litegraph) : null;
-        const graph = isRecord(this.app) ? this.app.graph : null;
+        const graph = graphFromComfyApplicationRecord(() => this.app);
         if (typeof create !== 'function' || !isRecord(graph) || !supportsNativeGraphInsertion(graph))
             return false;
         const type = kind === 'image' ? 'LoadImage' : kind === 'video' ? 'LoadVideo' : 'LoadAudio';
@@ -178,7 +177,7 @@ export class ComfyQueueActions {
         // ComfyUI addresses a file in its output folder by name and the folder's tag.
         if (isRecord(widget))
             assignComfyWidgetValue(widget, `${subfolder ? `${subfolder}/` : ''}${file} [output]`);
-        const canvas = isRecord(this.app) && isRecord(this.app.canvas) ? this.app.canvas : null;
+        const canvas = checkedComfyApplicationCanvasOr(this.app, () => null);
         const area = canvas ? canvas.visible_area : null;
         if (area !== null && typeof area === 'object') {
             const [x, y, width, height] = [0, 1, 2, 3].map((index) => Number(Reflect.get(area, index)));
@@ -219,10 +218,5 @@ export class ComfyQueueActions {
         const set = isRecord(settings) ? settings.set : null;
         if (typeof set === 'function')
             await Reflect.apply(set, settings, [id, value]);
-    }
-    #toggle(tabs, id) {
-        const toggle = tabs.toggleSidebarTab;
-        if (typeof toggle === 'function')
-            Reflect.apply(toggle, tabs, [id]);
     }
 }

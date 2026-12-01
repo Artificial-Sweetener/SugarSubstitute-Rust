@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position Nodes 1.0 native output slots across from Cube preview titles. */
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { resolveCubeCanvasInputSocketCenterX, resolveCubeCanvasOutputSocketCenterX, } from './CubeCanvasBoundaryGeometry.js';
@@ -31,7 +32,7 @@ export class ComfyLiteGraphCubeBoundaryHost {
         this.#presentations.set(node, presentations);
         const current = new Set();
         for (const input of inputs) {
-            const slot = asLiteGraphSlot(node.inputs[input.index]);
+            const slot = asLiteGraphSlot(comfyNodeInputs(node)[input.index]);
             if (!slot)
                 continue;
             current.add(slot);
@@ -42,7 +43,7 @@ export class ComfyLiteGraphCubeBoundaryHost {
             ];
         }
         for (const output of outputs) {
-            const slot = asLiteGraphSlot(node.outputs[output.index]);
+            const slot = asLiteGraphSlot(comfyNodeOutputs(node)[output.index]);
             if (!slot)
                 continue;
             current.add(slot);

@@ -86,3 +86,12 @@ export function findComfyNodeHeader(
   }
   return null;
 }
+
+/** Native widget wrapper shared by prompt labels and Cube socket-row styling. */
+export const COMFY_NODE_WIDGET = '.lg-node-widget';
+
+/** The native widget control used to open the seed mode menu. */
+export const COMFY_VALUE_CONTROL = '[data-testid="value-control"]';
+
+/** Native card outline shared by graph and masonry appearance rules. */
+export const COMFY_NODE_OUTLINE = '[data-testid="node-state-outline-overlay"]';

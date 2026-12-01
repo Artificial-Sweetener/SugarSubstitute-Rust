@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe committed Comfy startup and explicit workflow-persistence choice without DOM or timing guesses. */
+import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { ComfySettingMethods, comfySettingsInUi } from '../../core/ComfyUiSettings.js';
 import { isRecord } from '../../types/common.js';
@@ -35,7 +36,7 @@ export class ComfyDesktopReadiness {
         const methods = settings ? new ComfySettingMethods(settings) : null;
         if (!manager ||
             typeof manager.spinner !== 'boolean' ||
-            typeof manager.$subscribe !== 'function' ||
+            !captureComfyStoreSubscription(manager) ||
             !settings ||
             !methods ||
             !methods.read ||
@@ -50,13 +51,10 @@ export class ComfyDesktopReadiness {
     install() {
         if (this.#stops.length)
             return;
-        const subscribe = this.#manager.$subscribe;
-        if (typeof subscribe !== 'function')
+        const subscribe = captureComfyStoreSubscription(this.#manager);
+        if (!subscribe)
             throw new TypeError('Comfy workspace subscription retired.');
-        const stop = subscribe.call(this.#manager, this.#refresh, {
-            detached: true,
-            flush: 'sync',
-        });
+        const stop = subscribe(this.#refresh, 'sync');
         if (typeof stop !== 'function')
             throw new TypeError('Comfy workspace unsubscribe is unavailable.');
         this.#stops.push(() => stop(), this.sessions.subscribe(this.#refresh));

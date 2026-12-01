@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile focused Cube adapters when Comfy remounts selection surfaces. */
+import { COMFY_SELECTION_TOOLBOX } from '../core/ComfyToolbarLandmarks.js';
+import { comfyMenuParts } from '../core/ComfyMenuParts.js';
 import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
@@ -50,7 +52,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
   install(): void {
     this.#observer = new HostSurfaceObserver(
       this.#document.body,
-      '[data-testid="selection-toolbox"],.p-contextmenu',
+      `${COMFY_SELECTION_TOOLBOX},${comfyMenuParts.context}`,
       () => this.#schedule(),
       { content: true },
     );

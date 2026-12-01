@@ -22,6 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 
+from .serialized_workflow_definitions import require_workflow_subgraphs
 from .cube_model import CubeDocument, CubeSchemaError
 from .execution.portable_boundary_lowering import document_boundary_ports
 from .workflow_analysis import CubeGraphAnalysis, CubeGraphAnalysisService
@@ -67,7 +68,7 @@ class CubeGraphReplacementService:
         definition = next(
             (
                 candidate
-                for candidate in _mutable_subgraphs(mutated)
+                for candidate in require_workflow_subgraphs(mutated)
                 if str(candidate.get("id")) == instance.definition_id
             ),
             None,
@@ -150,18 +151,6 @@ def _mutable_nodes(workflow: dict[str, object]) -> dict[str, dict[str, object]]:
         and not isinstance(value["id"], bool)
         and isinstance(value["id"], str | int)
     }
-
-
-def _mutable_subgraphs(workflow: dict[str, object]) -> list[dict[str, object]]:
-    """Return the mutable native-definition array."""
-
-    definitions = workflow.get("definitions")
-    values = definitions.get("subgraphs") if isinstance(definitions, dict) else None
-    if not isinstance(values, list) or not all(
-        isinstance(value, dict) for value in values
-    ):
-        raise CubeGraphMutationError("Workflow subgraph definitions are unavailable.")
-    return values
 
 
 def _workflow_links(workflow: Mapping[str, object]) -> list[object]:

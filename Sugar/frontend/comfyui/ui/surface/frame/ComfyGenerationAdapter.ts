@@ -14,6 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
+import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
+import {
+  rawComfyCommandService,
+  hasComfyCommandExecutor,
+  rawComfyCommandExecutor,
+} from '../../core/ComfyCommandService.js';
+import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
   COMFY_CANCEL_CURRENT_RUN,
@@ -131,7 +138,7 @@ export class ComfyGenerationAdapter {
     }
     if (!state.generateEnabled) return;
     if (state.mode === 'continuous' && settings) settings.mode = INSTANT_RUNNING;
-    const submission = this.#execute('Comfy.QueuePrompt');
+    const submission = this.#execute(comfyCommandIds.queuePrompt);
     this.#submissions.add(submission);
     this.#notify();
     try {
@@ -179,11 +186,8 @@ export class ComfyGenerationAdapter {
       exclude: '.sc-substitute-frame,.sc-generation-strip,.sc-plugin-toolbar-start',
     });
     const settings = this.#settings();
-    const subscribe = settings?.$subscribe;
-    const stop: unknown =
-      typeof subscribe === 'function'
-        ? subscribe.call(settings, changed, { detached: true, flush: 'post' })
-        : null;
+    const subscribe = settings ? captureComfyStoreSubscription(settings) : null;
+    const stop: unknown = subscribe ? subscribe(changed, 'post') : null;
     return () => {
       this.#listeners.delete(changed);
       observer.disconnect();
@@ -206,8 +210,8 @@ export class ComfyGenerationAdapter {
 
   /** Validate the host command port once per action so unavailable integration fails visibly. */
   #commands(): UnknownRecord | null {
-    const value = this.#manager?.command;
-    return isRecord(value) && typeof value.execute === 'function' ? value : null;
+    const value = this.#manager == null ? undefined : rawComfyCommandService(this.#manager);
+    return isRecord(value) && hasComfyCommandExecutor(value) ? value : null;
   }
 
   /** Publish only this boundary's in-flight command availability transitions. */
@@ -237,8 +241,8 @@ export class ComfyGenerationAdapter {
   /** Keep command failures intact for the shared SugarCubes feedback boundary. */
   async #execute(id: string): Promise<void> {
     const commands = this.#commands();
-    if (!commands || typeof commands.execute !== 'function')
+    if (!commands || !hasComfyCommandExecutor(commands))
       throw new Error('Comfy generation commands are unavailable.');
-    await commands.execute.call(commands, id);
+    await rawComfyCommandExecutor(commands).call(commands, id);
   }
 }

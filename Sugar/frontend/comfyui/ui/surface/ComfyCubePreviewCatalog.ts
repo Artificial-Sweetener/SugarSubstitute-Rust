@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfySubgraphOutputs, comfySubgraphPortName } from '../graph/ComfySubgraphPorts.js';
 import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
@@ -71,34 +73,36 @@ export class ComfyCubePreviewCatalog implements CubePreviewCatalog {
   snapshot(cube: CubeNode): CubePreviewSnapshot {
     const locatedNodes = locateInternalNodes(cube);
     const locatorByNode = new Map(locatedNodes.map(({ node, locator }) => [node, locator]));
-    const outputs: CubeOutputPreview[] = nativeNodeSubgraph(cube).outputs.map((output, index) => {
-      const id = readString(output.name) || String(index);
-      const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), index);
-      const markerItems = this.#readNodeItems(executionId, id);
-      const source = resolveOutputNode(cube, index);
-      const locator = source ? (locatorByNode.get(source) ?? '') : '';
-      const directItems =
-        source && locator ? this.#readLocatedNodeItems({ node: source, locator }, id) : [];
-      const upstreamItems =
-        source && directItems.length === 0
-          ? this.#readNearestUpstreamPreviewItems(cube, source, locatorByNode, id)
-          : [];
-      const items =
-        markerItems.length > 0
-          ? markerItems
-          : directItems.length > 0
-            ? directItems
-            : upstreamItems.length > 0
-              ? upstreamItems
-              : this.#readDownstreamOutputItems(cube, index, id);
-      return { id, label: id, items };
-    });
+    const outputs: CubeOutputPreview[] = comfySubgraphOutputs(nativeNodeSubgraph(cube)).map(
+      (output, index) => {
+        const id = readString(comfySubgraphPortName(output)) || String(index);
+        const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), index);
+        const markerItems = this.#readNodeItems(executionId, id);
+        const source = resolveOutputNode(cube, index);
+        const locator = source ? (locatorByNode.get(source) ?? '') : '';
+        const directItems =
+          source && locator ? this.#readLocatedNodeItems({ node: source, locator }, id) : [];
+        const upstreamItems =
+          source && directItems.length === 0
+            ? this.#readNearestUpstreamPreviewItems(cube, source, locatorByNode, id)
+            : [];
+        const items =
+          markerItems.length > 0
+            ? markerItems
+            : directItems.length > 0
+              ? directItems
+              : upstreamItems.length > 0
+                ? upstreamItems
+                : this.#readDownstreamOutputItems(cube, index, id);
+        return { id, label: id, items };
+      },
+    );
     return { outputs };
   }
 
   /** Resolve final Comfy media from the nearest consumer of one Cube output. */
   #readDownstreamOutputItems(cube: CubeNode, outputSlot: number, label: string): CubePreviewItem[] {
-    const graph = this.#host.getRootGraph?.() ?? cube.graph;
+    const graph = this.#host.getRootGraph?.() ?? comfyNodeGraph(cube);
     if (!graph) return [];
     const links = buildLinkIndex(graph);
     const effectiveLinks = indexEffectiveLinks(this.#host.getEffectiveLinks?.() ?? []);

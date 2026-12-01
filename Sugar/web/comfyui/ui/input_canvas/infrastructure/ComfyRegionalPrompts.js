@@ -2,6 +2,14 @@ import {
   parsePrompt
 } from "../chunk-6OBOTKVC.js";
 
+// frontend/comfyui/ui/graph/ComfyWidgetValue.ts
+function currentComfyWidgetValue(widget) {
+  return widget.value;
+}
+function hasCurrentComfyWidgetText(widget) {
+  return typeof widget.value === "string";
+}
+
 // frontend/comfyui/ui/graph/ComfyNodeType.ts
 function comfyWorkflowNodeType(node) {
   return node.type ?? node.class_type;
@@ -62,7 +70,8 @@ function readRegionalPrompts(topology, mask, node) {
 function promptField(node) {
   for (const name of ["value", "text"]) {
     const widget = findComfyNodeWidget(node, name);
-    if (widget && typeof widget.value === "string") return { widget, value: widget.value };
+    if (widget && hasCurrentComfyWidgetText(widget))
+      return { widget, value: currentComfyWidgetValue(widget) };
   }
   return null;
 }

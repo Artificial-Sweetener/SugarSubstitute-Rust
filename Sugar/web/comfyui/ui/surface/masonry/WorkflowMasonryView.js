@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the continuous scroll surface and measured native card placement. */
+import { COMFY_WHEEL_ATTRIBUTE } from '../../core/ComfyWheelCapture.js';
 import { masonrySupplementCards } from './MasonrySupplementBoundary.js';
 import { WorkflowMasonryRemountQueue } from './WorkflowMasonryRemountQueue.js';
 import { NativeCardGeometryObserver } from '../NativeCardGeometryObserver.js';
@@ -83,7 +84,7 @@ export class WorkflowMasonryView {
         this.element.dataset.scMasonryPreparing = '';
         this.element.setAttribute('aria-label', 'Workflow masonry');
         // Comfy's ancestor capture handler checks this before forwarding wheel input to the graph.
-        this.element.setAttribute('data-capture-wheel', 'true');
+        this.element.setAttribute(COMFY_WHEEL_ATTRIBUTE, 'true');
         this.element.tabIndex = 0;
         this.element.addEventListener('wheel', this.#onWheel, { passive: false });
         this.element.addEventListener(DISCLOSURE_LAYOUT_EVENT, this.#onDisclosureLayout);

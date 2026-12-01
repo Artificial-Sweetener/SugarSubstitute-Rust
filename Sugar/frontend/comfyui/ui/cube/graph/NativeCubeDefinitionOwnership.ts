@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give each Cube exclusive native definitions so editable values have one instance owner. */
+import {
+  comfyNodeProperties,
+  establishedComfyNodeProperties,
+} from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeType, setComfyNodeType, removeComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -55,14 +59,14 @@ export class NativeCubeDefinitionOwnership {
       let definition = original;
       if (previous) {
         definition = this.#clone(original, created);
-        const originalSurface = node.properties?.sugarcubes_surface;
+        const originalSurface = comfyNodeProperties(node)?.sugarcubes_surface;
         assignments.push({ node, original, originalType: comfyNodeType(node), originalSurface });
         const source = isCubeNode(node)
-          ? { ...node, properties: { ...node.properties }, subgraph: original }
+          ? { ...node, properties: { ...establishedComfyNodeProperties(node) }, subgraph: original }
           : null;
         this.#assign(node, definition);
         if (source && isCubeNode(node)) {
-          node.properties.sugarcubes_surface = {};
+          establishedComfyNodeProperties(node).sugarcubes_surface = {};
           transferCubeInstanceState(source, node);
         }
       }
@@ -78,10 +82,15 @@ export class NativeCubeDefinitionOwnership {
           this.#assign(assignment.node, assignment.original);
           if (assignment.originalType === undefined) removeComfyNodeType(assignment.node);
           else setComfyNodeType(assignment.node, assignment.originalType);
-          if (assignment.node.properties) {
+          if (comfyNodeProperties(assignment.node)) {
             if (assignment.originalSurface === undefined)
-              Reflect.deleteProperty(assignment.node.properties, 'sugarcubes_surface');
-            else assignment.node.properties.sugarcubes_surface = assignment.originalSurface;
+              Reflect.deleteProperty(
+                establishedComfyNodeProperties(assignment.node),
+                'sugarcubes_surface',
+              );
+            else
+              establishedComfyNodeProperties(assignment.node).sugarcubes_surface =
+                assignment.originalSurface;
           }
         } catch (restoreError: unknown) {
           failures.push(restoreError);

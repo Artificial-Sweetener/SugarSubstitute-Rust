@@ -15,10 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Classify the narrow node semantics shared with SugarSubstitute Cube cards. */
 
+import { comfyStringSocketType } from '../graph/ComfySocketType.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
-import type { ComfyNode, ComfyInput, ComfyOutput } from '../types/graph.js';
+import type { ComfyNode } from '../types/graph.js';
 
 const HARD_HIDDEN_CLASSES = new Set(['SimpleSyrup.ScheduleAndEncodePromptsWithPromptControl']);
 const HOST_OWNED_ACTIVATION_CLASSES = new Set(['VectorscopeCC']);
@@ -74,20 +76,15 @@ export function inferCubeFaceTransformSignals(node: ComfyNode): ReadonlySet<stri
 /** Classify resource transforms independently from activation presentation and resource providers. */
 export function cubeFaceResourcePassThrough(node: ComfyNode): ReadonlySet<string> {
   const inputs = new Set(
-    (node.inputs ?? [])
-      .map((slot) => resourceSignal(slotType(slot)))
+    (comfyNodeInputs(node) ?? [])
+      .map((slot) => resourceSignal(comfyStringSocketType(slot)))
       .filter((signal): signal is string => signal !== null),
   );
   return new Set(
-    (node.outputs ?? [])
-      .map((slot) => resourceSignal(slotType(slot)))
+    (comfyNodeOutputs(node) ?? [])
+      .map((slot) => resourceSignal(comfyStringSocketType(slot)))
       .filter((signal): signal is string => signal !== null && inputs.has(signal)),
   );
-}
-
-/** Read one dynamic slot type without admitting non-string host values. */
-function slotType(slot: ComfyInput | ComfyOutput): string | null {
-  return typeof slot.type === 'string' ? slot.type : null;
 }
 
 /** Normalize one resource/config type and reject ordinary data/widget signals. */

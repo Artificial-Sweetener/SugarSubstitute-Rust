@@ -15,7 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
 
-import { replaceComfyNodeProperties } from '../../graph/ComfyNodeProperty.js';
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import {
+  establishedComfyNodeProperties,
+  replaceComfyNodeProperties,
+} from '../../graph/ComfyNodeProperties.js';
+import { hasComfySubgraphPorts } from '../../graph/ComfySubgraphPorts.js';
+import { hasComfyNodeSockets } from '../../graph/ComfyNodeSockets.js';
+
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { setComfyCubeFrameSize } from '../../graph/ComfyNodeSize.js';
 import { writeComfyVector } from '../../graph/VectorUtils.js';
@@ -99,7 +106,7 @@ export class ComfyCubeNodeFactory {
     setComfyCubeFrameSize(node, size);
     const kind = configuration.kind === 'draft' ? 'cube_draft' : 'cube';
     replaceComfyNodeProperties(node, {
-      ...node.properties,
+      ...establishedComfyNodeProperties(node),
       sugarcubes_kind: kind,
       sugarcubes_cube: identity,
       sugarcubes_surface: cloneRecord(configuration.surface),
@@ -118,8 +125,7 @@ export function isCubeNode(value: unknown): value is CubeNode {
     isNativeSubgraph(nativeNodeSubgraph(value)) &&
     isNumericVector(value.pos) &&
     isNumericVector(value.size) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs) &&
+    hasComfyNodeSockets(value) &&
     typeof value.connect === 'function' &&
     typeof value.serialize === 'function'
   );
@@ -133,7 +139,7 @@ export function isCubePlacementCandidate(value: unknown): boolean {
   return (
     hasNativeNodeSubgraph(value) &&
     hasDefinitionMetadata(value) &&
-    isCubeKind(nativeNodeSubgraph(value).extra.sugarcubes_kind)
+    isCubeKind(comfyGraphExtra(nativeNodeSubgraph(value)).sugarcubes_kind)
   );
 }
 
@@ -141,7 +147,7 @@ export function isCubePlacementCandidate(value: unknown): boolean {
 function hasDefinitionMetadata(node: {
   subgraph: UnknownRecord;
 }): node is { subgraph: { extra: UnknownRecord } } {
-  return isRecord(nativeNodeSubgraph(node).extra);
+  return isRecord(comfyGraphExtra(nativeNodeSubgraph(node)));
 }
 
 /** Detect a legacy Blueprint wrapper that retained Sugar markers after native publish. */
@@ -161,21 +167,23 @@ export function isSugarMarkedBlueprintNode(value: unknown): boolean {
 
 /** Return whether the native Cube face represents a workflow-only draft. */
 export function isDraftCubeNode(value: unknown): value is CubeNode {
-  return isCubeNode(value) && value.properties.sugarcubes_kind === 'cube_draft';
+  return (
+    isCubeNode(value) && establishedComfyNodeProperties(value).sugarcubes_kind === 'cube_draft'
+  );
 }
 
 /** Return the mutable face state serialized with one native Cube node. */
 export function requireCubeSurface(node: CubeNode): UnknownRecord {
-  const existing = node.properties.sugarcubes_surface;
+  const existing = establishedComfyNodeProperties(node).sugarcubes_surface;
   if (isRecord(existing)) return existing;
   const surface: UnknownRecord = {};
-  node.properties.sugarcubes_surface = surface;
+  establishedComfyNodeProperties(node).sugarcubes_surface = surface;
   return surface;
 }
 
 /** Return the validated per-instance identity serialized with one Cube node. */
 export function requireCubeIdentity(node: CubeNode): UnknownRecord {
-  const identity = node.properties.sugarcubes_cube;
+  const identity = establishedComfyNodeProperties(node).sugarcubes_cube;
   if (!isRecord(identity)) {
     throw new TypeError(
       `Cube node '${String(comfyNodeId(node))}' is missing its instance identity.`,
@@ -192,8 +200,7 @@ function requireSubgraphNode(value: unknown, expectedSubgraph: NativeCubeSubgrap
     nativeNodeSubgraph(value) !== expectedSubgraph ||
     !isNumericVector(value.pos) ||
     !isNumericVector(value.size) ||
-    !Array.isArray(value.inputs) ||
-    !Array.isArray(value.outputs) ||
+    !hasComfyNodeSockets(value) ||
     !isRecord(value.properties) ||
     typeof value.connect !== 'function' ||
     typeof value.serialize !== 'function'
@@ -210,8 +217,7 @@ function isNativeSubgraph(value: unknown): value is NativeCubeSubgraph {
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     hasNativeGraphNodes(value) &&
-    Array.isArray(value.inputs) &&
-    Array.isArray(value.outputs)
+    hasComfySubgraphPorts(value)
   );
 }
 

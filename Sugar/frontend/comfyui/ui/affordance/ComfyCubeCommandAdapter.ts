@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
 
+import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
@@ -110,10 +111,10 @@ export class ComfyCubeCommandAdapter {
   /** Declare every core command whose meaning changes at a Cube boundary. */
   #bindings(): CommandBinding[] {
     return [
-      this.#structuralBinding('Comfy.Graph.ConvertToSubgraph', 'convert'),
-      this.#structuralBinding('Comfy.Graph.UnpackSubgraph', 'unpack'),
+      this.#structuralBinding(comfyCommandIds.convertToSubgraph, 'convert'),
+      this.#structuralBinding(comfyCommandIds.unpackSubgraph, 'unpack'),
       {
-        commandId: 'Comfy.PublishSubgraph',
+        commandId: comfyCommandIds.publishSubgraph,
         actionId: 'publish',
         execute: (native, metadata) => {
           const selection = this.#selection();
@@ -124,7 +125,7 @@ export class ComfyCubeCommandAdapter {
         },
       },
       {
-        commandId: 'Comfy.Graph.EditSubgraphWidgets',
+        commandId: comfyCommandIds.editSubgraphWidgets,
         actionId: 'configure-interface',
         execute: (native, metadata) => {
           const selection = this.#selection();
@@ -136,7 +137,7 @@ export class ComfyCubeCommandAdapter {
         },
       },
       {
-        commandId: 'Comfy.SaveWorkflow',
+        commandId: comfyCommandIds.saveWorkflow,
         actionId: 'save-workflow',
         execute: (native, metadata) =>
           this.#isCubeRoot()
@@ -144,12 +145,12 @@ export class ComfyCubeCommandAdapter {
             : native(metadata),
       },
       {
-        commandId: 'Comfy.Graph.ExitSubgraph',
+        commandId: comfyCommandIds.exitSubgraph,
         actionId: 'exit-container',
         execute: (native, metadata) => native(metadata),
       },
       {
-        commandId: 'Comfy.Subgraph.SetDescription',
+        commandId: comfyCommandIds.setSubgraphDescription,
         actionId: 'set-description',
         execute: (native, metadata) => {
           if (!this.#isCubeRoot()) return native(metadata);
@@ -158,7 +159,7 @@ export class ComfyCubeCommandAdapter {
         },
       },
       {
-        commandId: 'Comfy.Subgraph.SetSearchAliases',
+        commandId: comfyCommandIds.setSubgraphSearchAliases,
         actionId: 'set-search-aliases',
         execute: (native, metadata) => {
           if (!this.#isCubeRoot()) return native(metadata);
@@ -166,7 +167,7 @@ export class ComfyCubeCommandAdapter {
         },
       },
       {
-        commandId: 'Comfy.ClearWorkflow',
+        commandId: comfyCommandIds.clearWorkflow,
         actionId: 'clear-container',
         execute: (native, metadata) =>
           this.#isCubeRoot()

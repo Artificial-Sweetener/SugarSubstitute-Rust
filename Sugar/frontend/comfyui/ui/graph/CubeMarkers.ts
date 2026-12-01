@@ -17,7 +17,12 @@
  * Own SugarCubes marker widget reads and writes.
  */
 
-import { establishedComfyNodeProperties, replaceComfyNodeProperties } from './ComfyNodeProperty.js';
+import {
+  comfyNodeProperties,
+  establishedComfyNodeProperties,
+  replaceComfyNodeProperties,
+  rereadComfyNodeText,
+} from './ComfyNodeProperties.js';
 import { comfyNodeType, hasComfyNodeType } from './ComfyNodeType.js';
 import { liveNodeIdText } from './ComfyNodeIdentity.js';
 import { getGraphNodes } from './GraphQuery.js';
@@ -96,8 +101,8 @@ export function readCubeMarkerInstanceAlias(node: ComfyNode | null | undefined):
  */
 export function readCubeMarkerVersion(node: ComfyNode | null | undefined): string {
   const propertyValue =
-    typeof node?.properties?.sugarcubes_cube_version === 'string'
-      ? node.properties.sugarcubes_cube_version.trim()
+    node != null && typeof comfyNodeProperties(node)?.sugarcubes_cube_version === 'string'
+      ? rereadComfyNodeText(node, 'sugarcubes_cube_version').trim()
       : '';
   if (propertyValue) {
     return propertyValue;
@@ -111,8 +116,8 @@ export function readCubeMarkerVersion(node: ComfyNode | null | undefined): strin
  */
 export function readCubeMarkerRevisionRef(node: ComfyNode | null | undefined): string {
   const propertyValue =
-    typeof node?.properties?.sugarcubes_cube_revision_ref === 'string'
-      ? node.properties.sugarcubes_cube_revision_ref.trim()
+    node != null && typeof comfyNodeProperties(node)?.sugarcubes_cube_revision_ref === 'string'
+      ? rereadComfyNodeText(node, 'sugarcubes_cube_revision_ref').trim()
       : '';
   if (propertyValue) {
     return propertyValue;
@@ -164,7 +169,9 @@ function applyMarkerUpdates(node: ComfyNode, updates: CubeMarkerUpdates): void {
   if (hasOwnValue(updates, 'cubeVersion')) {
     replaceComfyNodeProperties(
       node,
-      node.properties && typeof node.properties === 'object' ? node.properties : {},
+      comfyNodeProperties(node) && typeof establishedComfyNodeProperties(node) === 'object'
+        ? establishedComfyNodeProperties(node)
+        : {},
     );
     establishedComfyNodeProperties(node).sugarcubes_cube_version = normalizeUpdateString(
       updates.cubeVersion,
@@ -173,7 +180,9 @@ function applyMarkerUpdates(node: ComfyNode, updates: CubeMarkerUpdates): void {
   if (hasOwnValue(updates, 'cubeRevisionRef')) {
     replaceComfyNodeProperties(
       node,
-      node.properties && typeof node.properties === 'object' ? node.properties : {},
+      comfyNodeProperties(node) && typeof establishedComfyNodeProperties(node) === 'object'
+        ? establishedComfyNodeProperties(node)
+        : {},
     );
     establishedComfyNodeProperties(node).sugarcubes_cube_revision_ref = normalizeUpdateString(
       updates.cubeRevisionRef,

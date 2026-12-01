@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Zero-width canonical row-edge resources borrow browser line boxes without estimating font height or retaining another layout map. */
+import { codeMirrorLineSelector } from './code-mirror-row-dom.js';
 import type { EditorView } from '@codemirror/view';
 import {
   sameCanonicalRowPaint,
@@ -130,7 +131,7 @@ export function readCanonicalRowEdges(
       throw new Error('canonical-row-edge-geometry');
     let left: number | null = null;
     if (edges.paint.region && plane !== 'scene') {
-      const line = root.closest<HTMLElement>('.cm-line');
+      const line = root.closest<HTMLElement>(codeMirrorLineSelector);
       if (!current() || mounted.get(root) !== edges) return null;
       if (!line) throw new Error('canonical-row-native-line-unavailable');
       left = axes.get(line) ?? null;

@@ -14,10 +14,20 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's mounted workflow action surface without reimplementing workflow policies. */
-import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
+import {
+  rawComfyCommandService,
+  hasComfyCommandExecutor,
+  rawComfyCommandExecutor,
+} from '../../core/ComfyCommandService.js';
+import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
+import { comfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { checkedComfyDocumentRoot } from '../../core/ComfyApplicationGraph.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
   activeComfyWorkflow,
+  requireComfyOpenWorkflows,
+  requireComfyWorkflowReorder,
   hasComfyWorkflowStore,
   rawComfyWorkflowStore,
 } from '../../core/ComfyWorkflowStore.js';
@@ -165,24 +175,26 @@ export class ComfyFrameWorkflowAdapter {
 
   /** Reorder through the host store without mutating workflow contents or session identities. */
   reorder(from: number, to: number): void {
-    const action = this.#workflow.reorderWorkflows;
-    if (typeof action !== 'function') throw new Error('Comfy workflow ordering is unavailable.');
+    const action = requireComfyWorkflowReorder(
+      this.#workflow,
+      () => new Error('Comfy workflow ordering is unavailable.'),
+    );
     action.call(this.#workflow, from, to);
   }
 
   /** Dispatch an existing Comfy command while retaining its native policy and error handling. */
   async command(id: string): Promise<void> {
-    const commands = this.#manager.command;
-    if (!isRecord(commands) || typeof commands.execute !== 'function')
+    const commands = rawComfyCommandService(this.#manager);
+    if (!isRecord(commands) || !hasComfyCommandExecutor(commands))
       throw new Error('Comfy commands are unavailable.');
-    await commands.execute.call(commands, id);
+    await rawComfyCommandExecutor(commands).call(commands, id);
   }
 
   /** Subscribe only to the workflow store, independently of graph discovery and popup mounts. */
   subscribe(listener: () => void): () => void {
-    const action = this.#workflow.$subscribe;
-    if (typeof action !== 'function') throw new Error('Comfy workflow observation is unavailable.');
-    const stop: unknown = action.call(this.#workflow, listener, { detached: true, flush: 'post' });
+    const action = captureComfyStoreSubscription(this.#workflow);
+    if (!action) throw new Error('Comfy workflow observation is unavailable.');
+    const stop: unknown = action(listener, 'post');
     if (typeof stop !== 'function') throw new Error('Comfy workflow teardown is unavailable.');
     return () => {
       stop();
@@ -205,13 +217,11 @@ export class ComfyFrameWorkflowAdapter {
   /** Read one workflow's current document: the live graph when shown, else its tracked state. */
   #document(workflow: UnknownRecord): unknown {
     if (workflow === activeComfyWorkflow(this.#workflow)) {
-      const root = isRecord(comfyApplicationRootGraph(this.#app))
-        ? comfyApplicationRootGraph(this.#app)
-        : this.#app.graph;
+      const root = checkedComfyDocumentRoot(this.#app);
       if (isRecord(root) && typeof root.serialize === 'function') return root.serialize();
     }
-    const tracker = isRecord(workflow.changeTracker) ? workflow.changeTracker : null;
-    if (tracker && isRecord(tracker.activeState)) return tracker.activeState;
+    const tracker = checkedWorkflowTracker(workflow);
+    if (tracker && isRecord(comfyTrackedGraph(tracker))) return comfyTrackedGraph(tracker);
     if (typeof workflow.content !== 'string') return null;
     try {
       return JSON.parse(workflow.content) as unknown;
@@ -223,9 +233,9 @@ export class ComfyFrameWorkflowAdapter {
 
   /** Narrow the dynamic host collection before exposing any workflow facts. */
   #open(): readonly UnknownRecord[] {
-    const workflows = this.#workflow.openWorkflows;
-    if (!Array.isArray(workflows) || !workflows.every(isRecord))
-      throw new Error('Comfy open workflows are malformed.');
-    return workflows;
+    return requireComfyOpenWorkflows(
+      this.#workflow,
+      () => new Error('Comfy open workflows are malformed.'),
+    );
   }
 }

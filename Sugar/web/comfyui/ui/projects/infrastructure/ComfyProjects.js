@@ -14,25 +14,23 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
+import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
+import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
+import { comfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
-import { activeComfyWorkflow, rawComfyWorkflowStore } from '../../core/ComfyWorkflowStore.js';
+import { activeComfyWorkflow, rawComfyOpenWorkflows, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { maskLeaf, PROJECTS_FOLDER } from '../domain/ProjectScript.js';
 /** List, read, write and move project files through Comfy's per-user file storage. */
-export class ComfyProjectFiles {
-    fetchApi;
+export class ComfyProjectFiles extends ComfyUserFileTransport {
     /** Bind the host's configured backend fetch. */
     constructor(fetchApi) {
-        this.fetchApi = fetchApi;
+        super(fetchApi, PROJECTS_FOLDER, 30_000);
     }
     async list() {
-        const response = await this.#request('/userdata?' +
-            new URLSearchParams({
-                dir: PROJECTS_FOLDER,
-                recurse: 'true',
-                full_info: 'true',
-            }).toString());
+        const response = await this.listUserFiles();
         if (response.status === 404)
             return [];
         if (!response.ok)
@@ -45,7 +43,7 @@ export class ComfyProjectFiles {
             : []);
     }
     async read(path) {
-        const response = await this.#request(location(path));
+        const response = await this.readFile(path);
         if (response.status === 404)
             return null;
         if (!response.ok)
@@ -53,16 +51,12 @@ export class ComfyProjectFiles {
         return await response.text();
     }
     async write(path, text) {
-        const response = await this.#request(location(path) + '?overwrite=true', {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            body: text,
-        });
+        const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
         if (!response.ok)
             throw new Error(`The project file could not be written (${String(response.status)}).`);
     }
     async readBytes(path) {
-        const response = await this.#request(location(path));
+        const response = await this.readFile(path);
         if (response.status === 404)
             return null;
         if (!response.ok)
@@ -70,19 +64,12 @@ export class ComfyProjectFiles {
         return await response.blob();
     }
     async writeBytes(path, bytes) {
-        const response = await this.#request(location(path) + '?overwrite=true', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/octet-stream' },
-            body: bytes,
-        });
+        const response = await this.writeFile(path, bytes, 'application/octet-stream', true);
         if (!response.ok)
             throw new Error(`The project file could not be written (${String(response.status)}).`);
     }
     async move(from, to) {
-        const destination = encodeURIComponent(`${PROJECTS_FOLDER}/${to}`);
-        const response = await this.#request(`${location(from)}/move/${destination}?overwrite=false`, {
-            method: 'POST',
-        });
+        const response = await this.moveFile(from, to);
         if (response.status === 409)
             return 'exists';
         if (response.status === 404)
@@ -90,17 +77,6 @@ export class ComfyProjectFiles {
         if (!response.ok)
             throw new Error(`The project file could not be moved (${String(response.status)}).`);
         return 'moved';
-    }
-    /** Bound network IO and release the timeout after the host request settles. */
-    async #request(path, options = {}) {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 30_000);
-        try {
-            return await this.fetchApi(path, { ...options, signal: controller.signal });
-        }
-        finally {
-            clearTimeout(timeout);
-        }
     }
 }
 /** Put masks into, and read them from, the input folder Comfy's loaders read. */
@@ -111,12 +87,8 @@ export class ComfyProjectMaskInputs {
         this.fetchApi = fetchApi;
     }
     async put(inputName, bytes) {
-        const form = new FormData();
-        form.append('image', bytes, maskLeaf(inputName));
-        form.append('subfolder', inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))));
-        form.append('type', 'input');
-        form.append('overwrite', 'true');
-        const response = await this.fetchApi('/upload/image', { method: 'POST', body: form });
+        const request = comfyInputImageUpload(bytes, maskLeaf(inputName), inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))), 'replace-project-mask');
+        const response = await this.fetchApi(...request);
         if (!response.ok)
             throw new Error(`A project mask could not be made loadable (${String(response.status)}).`);
     }
@@ -133,10 +105,6 @@ export class ComfyProjectMaskInputs {
         return await response.blob();
     }
 }
-/** Address one file of the folder; Comfy takes the whole relative path as one encoded segment. */
-function location(path) {
-    return '/userdata/' + encodeURIComponent(`${PROJECTS_FOLDER}/${path}`);
-}
 /** Read a file time Comfy reports in milliseconds. */
 function time(value) {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value) : null;
@@ -152,7 +120,7 @@ export class ComfyProjectWorkflows {
         return isRecord(active) && typeof active.filename === 'string' ? active.filename : null;
     }
     openNames() {
-        const open = this.#store().openWorkflows;
+        const open = rawComfyOpenWorkflows(this.#store());
         return Array.isArray(open)
             ? open.flatMap((workflow) => isRecord(workflow) && typeof workflow.filename === 'string' ? [workflow.filename] : [])
             : [];
@@ -176,7 +144,7 @@ export class ComfyProjectWorkflows {
     }
     /** Let Comfy open its own empty tab, then give that tab the project's name. */
     async openEmpty(name) {
-        await this.options.command('Comfy.NewBlankWorkflow');
+        await this.options.command(comfyCommandIds.newBlankWorkflow);
         const store = this.#store();
         const workflow = activeComfyWorkflow(store);
         if (!isRecord(workflow) || workflow.isTemporary !== true)
@@ -209,7 +177,7 @@ export class ComfyProjectWorkflows {
      */
     markSaved() {
         const workflow = activeComfyWorkflow(this.#store());
-        const tracker = isRecord(workflow) ? workflow.changeTracker : null;
+        const tracker = isRecord(workflow) ? comfyWorkflowTracker(workflow) : null;
         if (!isRecord(tracker))
             return;
         for (const step of ['checkState', 'reset', 'updateModified']) {

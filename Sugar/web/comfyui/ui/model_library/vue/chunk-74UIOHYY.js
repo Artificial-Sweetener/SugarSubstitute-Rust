@@ -10,6 +10,7 @@ import {
 // frontend/comfyui/ui/core/ComfyControlClasses.ts
 var comfyControlClass = Object.freeze({
   component: "p-component",
+  disabled: "p-disabled",
   button: "p-button",
   primary: "p-button-primary",
   secondary: "p-button-secondary",
@@ -25,6 +26,14 @@ var comfyButton = Object.freeze({
 var comfyTextInput = Object.freeze({
   classes: `${comfyControlClass.input} ${comfyControlClass.component}`,
   selector: `.${comfyControlClass.input}.${comfyControlClass.component}`
+});
+
+// frontend/comfyui/ui/core/ComfyWidgetSelect.ts
+var COMFY_SELECT_TRIGGER_ID = "widget-select-default-trigger";
+var COMFY_SELECT_TRIGGER = '[data-testid="' + COMFY_SELECT_TRIGGER_ID + '"]';
+var comfySelectPopup = Object.freeze({
+  select: ".p-select-overlay",
+  autocomplete: ".p-autocomplete-overlay"
 });
 
 // frontend/comfyui/ui/dialogs/ModalDismissal.ts
@@ -96,7 +105,7 @@ var ModalDismissal = class {
       return true;
     const popups = this.document?.querySelectorAll(
       // A card lifted by a drag is put back by Escape before the dialog around it may close.
-      '.p-select-overlay, .p-autocomplete-overlay, [data-sc-floating-surface], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], [data-pointer-dragging]'
+      `${comfySelectPopup.select}, ${comfySelectPopup.autocomplete}, [data-sc-floating-surface], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], [data-pointer-dragging]`
     );
     return [...popups ?? []].some((popup) => {
       if (popup.closest('[hidden], [aria-hidden="true"]')) return false;

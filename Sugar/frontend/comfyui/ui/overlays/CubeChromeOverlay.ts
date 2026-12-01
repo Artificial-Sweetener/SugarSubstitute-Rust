@@ -17,6 +17,7 @@
  * Coordinate Cube chrome lifecycle, rendering, and interaction owners.
  */
 
+import { redrawAttachedComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { CubeChromeGroupTitleHook } from './CubeChromeGroupTitleHook.js';
 import { CubeChromeInteraction } from './CubeChromeInteraction.js';
 import { CubeChromePainter } from './CubeChromePainter.js';
@@ -232,7 +233,7 @@ export class CubeChromeOverlay {
     return this.renderer.isHovered(instanceId, key);
   }
   requestRedraw(): void {
-    this.adapter?.getApp?.()?.canvas?.setDirty?.(true, true);
+    redrawAttachedComfyCanvas(this.adapter?.getApp?.()?.canvas);
   }
   convertEventToCanvasPoint(
     event: MouseEvent | PointerEvent,

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
+import { comfyTrackedGraph } from '../core/ComfyTrackedDocument.js';
+import { comfyWorkflowTracker, hasComfyWorkflowTracker } from '../core/ComfyTrackedWorkflow.js';
 import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { ComfyCanvasHost, } from '../output_canvas/infrastructure/ComfyCanvasHost.js';
 import { WorkflowMasonryHostLifecycle, } from '../surface/masonry/WorkflowMasonryHostLifecycle.js';
@@ -112,8 +114,9 @@ export class ComfyWorkflowWorkspace {
 function committedDocument(workflow) {
     if (!isRecord(workflow))
         return null;
-    if (isRecord(workflow.changeTracker) && isRecord(workflow.changeTracker.activeState))
-        return workflow.changeTracker.activeState;
+    if (hasComfyWorkflowTracker(workflow) &&
+        isRecord(comfyTrackedGraph(comfyWorkflowTracker(workflow))))
+        return comfyTrackedGraph(comfyWorkflowTracker(workflow));
     if (typeof workflow.content !== 'string' || !workflow.content)
         return null;
     try {

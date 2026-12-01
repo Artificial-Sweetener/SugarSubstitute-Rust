@@ -2,6 +2,27 @@ import {
   promptLineGutterCss
 } from "./chunk-Y4LK4XAU.js";
 
+// frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts
+var COMFY_NODE_CARD = ".lg-node";
+var COMFY_NODE_ID_ATTRIBUTE = "data-node-id";
+var COMFY_NODE_ID_SELECTOR = `[${COMFY_NODE_ID_ATTRIBUTE}]`;
+var COMFY_WIDGET_GRID_ID_ATTRIBUTE = "data-widgets-grid-node-id";
+var COMFY_WIDGET_GRID_ID_SELECTOR = `[${COMFY_WIDGET_GRID_ID_ATTRIBUTE}]`;
+var COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}${COMFY_NODE_ID_SELECTOR}`;
+var innerWrapper = "node-inner-wrapper";
+var COMFY_CARD_FIELDS = Object.freeze({
+  label: '[data-testid="widget-layout-field-label"]',
+  body: '[data-testid^="node-body-"]',
+  innerWrapper: `[data-testid="${innerWrapper}"]`,
+  innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`
+});
+var COMFY_CARD_ACTIONS = Object.freeze({
+  collapse: '[data-testid="node-collapse-button"]',
+  advancedInputs: '[data-testid="advanced-inputs-button"]',
+  enterSubgraph: '[data-testid="subgraph-enter-button"]'
+});
+var COMFY_NODE_WIDGET = ".lg-node-widget";
+
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts
 var installed = /* @__PURE__ */ new WeakSet();
 function installSugarPromptStyles(document) {
@@ -9,7 +30,7 @@ function installSugarPromptStyles(document) {
   const style = document.createElement("style");
   style.dataset.scPromptStyles = "";
   style.textContent = `
-.lg-node-widget :has(> .sc-cube-prompt-editor) > label {
+${COMFY_NODE_WIDGET} :has(> .sc-cube-prompt-editor) > label {
   display: none;
 }
 .sugarprompt-editor {

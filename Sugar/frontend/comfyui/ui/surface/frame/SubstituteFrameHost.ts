@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind reversible host frame mounts to the existing workflow, mode and palette authorities. */
+import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { AccentThemeHost } from '../appearance/AccentThemeHost.js';
 import type { HostColorScheme } from '../appearance/HostColorPalette.js';
@@ -349,7 +350,7 @@ export class SubstituteFrameHost {
           return this.#closed.available;
         },
         reorder: (from, to) => this.#adapter?.reorder(from, to),
-        create: () => command('Comfy.NewBlankWorkflow'),
+        create: () => command(comfyCommandIds.newBlankWorkflow),
         report: this.options.report,
       },
       command,

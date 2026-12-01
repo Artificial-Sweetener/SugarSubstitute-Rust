@@ -16,6 +16,13 @@
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
 import {
+  hasOrderedWidgetValues,
+  orderedWidgetValues,
+  setOrderedWidgetValues,
+} from './ComfySerializedWidgetValues.js';
+import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
+import { checkedComfyNodeInputs } from './ComfyNodeSockets.js';
+import {
   hasTextInputWidgetName,
   comfyInputWidget,
   comfyInputWidgetName,
@@ -71,7 +78,7 @@ export function rebindSubgraphWidgetValues(
   const boundaryNamesByNode = indexSubgraphBoundaryWidgetNames(subgraph);
 
   for (const node of subgraph.nodes) {
-    if (!Array.isArray(node?.widgets_values)) {
+    if (!hasOrderedWidgetValues(node)) {
       continue;
     }
     const liveNode = createNode(firstNonemptyComfyNodeType(node));
@@ -88,10 +95,13 @@ export function rebindSubgraphWidgetValues(
       options.historicalWidgetNames?.(node) ?? null,
       options.unidentifiedValues ?? 'error',
     );
-    node.widgets_values = rebuildWidgetValues(
-      liveWidgets,
-      persistedByName,
-      (name) => options.ownedValue?.(node, name) ?? false,
+    setOrderedWidgetValues(
+      node,
+      rebuildWidgetValues(
+        liveWidgets,
+        persistedByName,
+        (name) => options.ownedValue?.(node, name) ?? false,
+      ),
     );
   }
   return subgraph;
@@ -105,7 +115,7 @@ function decodeSerializedWidgetValues(
   historicalWidgetNames: readonly string[] | null,
   unidentifiedValues: 'error' | 'discard',
 ): Map<string, unknown> {
-  const persisted = Array.isArray(node?.widgets_values) ? node.widgets_values : [];
+  const persisted = hasOrderedWidgetValues(node) ? orderedWidgetValues(node) : [];
   const candidates = serializedWidgetNameCandidates(
     node,
     liveWidgets,
@@ -223,7 +233,7 @@ function hasCurrentLayoutEvidence(
   return currentWidgets.some((widget, index) => {
     if (historicalNames.includes(comfyWidgetName(widget))) return false;
     const value = persisted[index];
-    const pickerValues = widget.options?.values;
+    const pickerValues = comfyWidgetOptions(widget)?.values;
     return (
       Object.is(value, widget.value) ||
       (Array.isArray(pickerValues) && pickerValues.some((option) => Object.is(option, value)))
@@ -234,7 +244,7 @@ function hasCurrentLayoutEvidence(
 /** Read every widget identity serialized directly beside the positional values. */
 function readSerializedInputWidgetNames(node: ComfyNode): string[] {
   const names: string[] = [];
-  for (const input of Array.isArray(node?.inputs) ? node.inputs : []) {
+  for (const input of node == null ? [] : checkedComfyNodeInputs(node)) {
     const name =
       input != null && hasTextInputWidgetName(input) && comfyInputWidget(input).name.trim()
         ? comfyInputWidget(input).name.trim()
@@ -259,7 +269,7 @@ function filterLinkedWidgetNames(
   historicalNames: readonly string[],
 ): string[] {
   const names = uniqueWidgetNames(node, historicalNames);
-  const inputs = Array.isArray(node.inputs) ? node.inputs : [];
+  const inputs = checkedComfyNodeInputs(node);
   return names.filter((name) => {
     const linkedInput = inputs.find(
       (input) => optionalComfyInputWidgetName(input)?.trim() === name,
@@ -312,14 +322,14 @@ function rebuildWidgetValues(
 /** Reject absent or stale picker choices so the current host supplies its default. */
 function isValidPersistedWidgetValue(widget: ComfyWidget, value: unknown): boolean {
   if (value === undefined || value === null) return false;
-  const pickerValues = widget.options?.values;
+  const pickerValues = comfyWidgetOptions(widget)?.values;
   return !Array.isArray(pickerValues) || pickerValues.some((option) => Object.is(option, value));
 }
 
 /** Return widget identities whose authoritative values arrive through graph links. */
 function linkedWidgetNames(node: ComfyNode): Set<string> {
   return new Set(
-    (Array.isArray(node.inputs) ? node.inputs : [])
+    checkedComfyNodeInputs(node)
       .filter((input) => optionalComfySocketLink(input) != null)
       .map((input) => comfyInputWidgetName(input)?.trim() ?? '')
       .filter(Boolean),

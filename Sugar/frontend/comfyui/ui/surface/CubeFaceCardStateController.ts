@@ -15,12 +15,15 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reveal and activation transitions for optional Cube-face cards. */
 
+import {
+  comfyNodeMode,
+  setComfyNodeMode,
+  comfyExecutionMode,
+} from '../graph/ComfyNodeExecutionMode.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import type { ComfyNode } from '../types/graph.js';
 import { resolveCubeFaceRevealDecision } from './CubeFaceRevealPolicy.js';
 import type { CubeSurfaceState } from './CubeSurfaceState.js';
-
-const BYPASS_MODE = 4;
 
 /** Persist one reveal override while retaining its independent activation choice. */
 export function setCubeFaceCardRevealed(
@@ -39,7 +42,10 @@ export function setCubeFaceCardRevealed(
     enabledOverride: decision.enabledChoice,
     activeMode,
   };
-  node.mode = revealed && decision.enabledChoice ? activeMode : BYPASS_MODE;
+  setComfyNodeMode(
+    node,
+    revealed && decision.enabledChoice ? activeMode : comfyExecutionMode.bypass,
+  );
 }
 
 /** Change execution while retaining the policy-owned reveal state. */
@@ -58,7 +64,7 @@ export function setCubeFaceNodeEnabled(
     enabledOverride: enabled,
     activeMode,
   };
-  node.mode = enabled && decision.visible ? activeMode : BYPASS_MODE;
+  setComfyNodeMode(node, enabled && decision.visible ? activeMode : comfyExecutionMode.bypass);
 }
 
 /** Copy a linked node's execution choice while preserving this face's independent reveal state. */
@@ -72,20 +78,24 @@ export function setCubeFaceNodeExecutionMode(
   const nodeId = comfyNodeIdText(node);
   const current = state.cards[nodeId];
   const decision = resolveCubeFaceRevealDecision(node, current);
-  const activeMode = mode === BYPASS_MODE ? resolveActiveMode(node, current?.activeMode) : mode;
+  const activeMode =
+    mode === comfyExecutionMode.bypass ? resolveActiveMode(node, current?.activeMode) : mode;
   state.cards[nodeId] = {
     authoredBypass: decision.authoredBypass,
     revealed: decision.revealed,
-    enabledOverride: mode !== BYPASS_MODE,
+    enabledOverride: mode !== comfyExecutionMode.bypass,
     activeMode,
   };
-  node.mode = mode !== BYPASS_MODE && decision.visible ? activeMode : BYPASS_MODE;
+  setComfyNodeMode(
+    node,
+    mode !== comfyExecutionMode.bypass && decision.visible ? activeMode : comfyExecutionMode.bypass,
+  );
 }
 
 /** Retain the last executable mode while a reveal or activation policy bypasses the node. */
 function resolveActiveMode(node: ComfyNode, persistedMode: number | undefined): number {
-  const currentMode = finiteNodeMode(node.mode);
-  return currentMode !== BYPASS_MODE ? currentMode : (persistedMode ?? 0);
+  const currentMode = finiteNodeMode(comfyNodeMode(node));
+  return currentMode !== comfyExecutionMode.bypass ? currentMode : (persistedMode ?? 0);
 }
 
 /** Narrow dynamic LiteGraph modes to finite integer state. */

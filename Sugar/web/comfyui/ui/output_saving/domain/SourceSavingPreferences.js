@@ -47,13 +47,3 @@ export function decodeSourceSavingPreferences(value) {
 export function encodeSourceSavingPreferences(preferences) {
     return { schema_version: 1, sources: Object.fromEntries(preferences) };
 }
-/** Read one workflow-owned namespace while retaining unrelated workflow metadata. */
-export function readWorkflowSourceSavingPreferences(workflow) {
-    const extra = isRecord(workflow) && isRecord(workflow.extra) ? workflow.extra : null;
-    const header = extra?.sugarcubes_output_saving;
-    if (header === undefined || header === null)
-        return new Map();
-    if (!isRecord(header) || Array.isArray(header))
-        throw new Error('Workflow output-saving metadata must be an object.');
-    return decodeSourceSavingPreferences(header.source_preferences);
-}

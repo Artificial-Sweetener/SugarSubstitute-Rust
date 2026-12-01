@@ -21,16 +21,13 @@ import re
 from copy import deepcopy
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from ..comfy.legacy_definition import legacy_export_definition
 from ..comfy.node_registry import (
     optional_nodes_module,
     probed_definition_class,
-    registered_display_name,
 )
 from ..comfy.node_schema import (
     installed_node_internal_type,
-    legacy_input_factory,
-    legacy_node_outputs,
-    legacy_output_node_marker,
     v1_node_info_factory,
 )
 from ..cube_model.picker_fields import compact_picker_field_spec
@@ -167,62 +164,7 @@ def resolve_definition_via_nodes(class_type: str) -> Optional[Mapping[str, Any]]
         runtime_info = node_info_factory()
         return dict(runtime_info) if isinstance(runtime_info, Mapping) else None
 
-    input_types_factory = legacy_input_factory(obj_class)
-    if input_types_factory is not None:
-        input_types = input_types_factory()
-    else:
-        input_types = {}
-
-    info: Dict[str, Any] = {}
-    info["input"] = input_types
-    if isinstance(input_types, Mapping):
-        info["input_order"] = {
-            key: list(value.keys())
-            for key, value in input_types.items()
-            if isinstance(value, Mapping)
-        }
-    else:
-        info["input_order"] = {}
-
-    outputs = legacy_node_outputs(obj_class, ())
-    info["output"] = list(outputs) if isinstance(outputs, (list, tuple)) else outputs
-
-    output_is_list = getattr(obj_class, "OUTPUT_IS_LIST", None)
-    if isinstance(output_is_list, (list, tuple)):
-        info["output_is_list"] = list(output_is_list)
-    elif isinstance(info["output"], list):
-        info["output_is_list"] = [False] * len(info["output"])
-    else:
-        info["output_is_list"] = []
-
-    output_names = getattr(obj_class, "RETURN_NAMES", None)
-    if isinstance(output_names, (list, tuple)):
-        info["output_name"] = list(output_names)
-    else:
-        info["output_name"] = info["output"]
-
-    info["name"] = class_type
-    info["display_name"] = registered_display_name(nodes_module, class_type)
-
-    description = getattr(obj_class, "DESCRIPTION", "")
-    info["description"] = description if isinstance(description, str) else ""
-
-    info["python_module"] = getattr(
-        obj_class, "RELATIVE_PYTHON_MODULE", getattr(obj_class, "__module__", "nodes")
-    )
-    info["category"] = getattr(obj_class, "CATEGORY", "sd")
-    info["output_node"] = bool(legacy_output_node_marker(obj_class))
-
-    if getattr(obj_class, "DEPRECATED", False):
-        info["deprecated"] = True
-    if getattr(obj_class, "EXPERIMENTAL", False):
-        info["experimental"] = True
-
-    api_node = getattr(obj_class, "API_NODE", None)
-    if api_node is not None:
-        info["api_node"] = api_node
-
-    return dict(info)
+    return legacy_export_definition(nodes_module, class_type, obj_class)
 
 
 def _load_comfy_runtime() -> Tuple[Any, Any]:

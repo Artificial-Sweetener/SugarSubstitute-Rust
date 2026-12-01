@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover exact known-job outputs through bounded, cancellable public history requests. */
 
+import { comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { PromptId, WorkflowSessionId, OutputSourceId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
@@ -237,7 +238,7 @@ export class ComfyWorkflowHistoryAdapter {
     if (typeof fetchApi !== 'function')
       throw new TypeError('Comfy history transport is unavailable.');
     const id = job.run.promptId.slice('prompt:'.length);
-    const response: unknown = await fetchApi.call(this.#api, `/history/${encodeURIComponent(id)}`, {
+    const response: unknown = await fetchApi.call(this.#api, comfyPromptHistoryPath(id), {
       signal,
     });
     if (!isRecord(response) || response.ok !== true || typeof response.json !== 'function')

@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native subgraph boundaries to Comfy's flattened prompt identities. */
-import { comfyInputWidgetName, optionalComfyInputWidgetName, } from '../../graph/ComfyInputWidget.js';
+import { comfyLeafInputName } from '../../graph/ComfySocketName.js';
+import { comfyNodeInputs, optionalComfyNodeInputs, optionalComfyNodeOutputs, } from '../../graph/ComfyNodeSockets.js';
+import { matchesComfyPromptInput, optionalComfyInputWidgetName, } from '../../graph/ComfyInputWidget.js';
 import { comfyNodeTypeText } from '../../graph/ComfyNodeType.js';
 import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -46,13 +48,13 @@ export class NativeSubgraphBoundaryResolver {
         }
         const origins = this.resolveWidgetTargets(node, name).map(({ node: leaf, inputSlot, inputName }) => ({
             classType: comfyNodeTypeText(leaf),
-            inputName: optionalComfyInputWidgetName(leaf.inputs?.[inputSlot]) ?? inputName,
+            inputName: optionalComfyInputWidgetName(comfyNodeInputs(leaf)?.[inputSlot]) ?? inputName,
         }));
         return origins.filter((origin, index) => origins.findIndex((other) => other.classType === origin.classType && other.inputName === origin.inputName) === index);
     }
     /** Return exact leaf owners only for a widget explicitly exposed through the native facade. */
     resolveWidgetTargets(node, name) {
-        const slot = node.inputs?.findIndex((input) => comfyInputWidgetName(input) === name || input.name === name) ?? -1;
+        const slot = comfyNodeInputs(node)?.findIndex((input) => matchesComfyPromptInput(input, () => name)) ?? -1;
         if (slot < 0 || !hasComfyNodeId(node))
             return [];
         return this.#resolveInputTargets(node, slot, [comfyNodeId(node)], new Set());
@@ -74,7 +76,7 @@ export class NativeSubgraphBoundaryResolver {
         const resolved = resolveSubgraphOutput(node, slot);
         const outputNode = resolved?.outputNode;
         const outputLink = resolved?.link;
-        const outputSlot = readLinkSlot(outputLink == null ? undefined : comfyLinkOriginSlot(outputLink), outputNode?.outputs, resolved?.output);
+        const outputSlot = readLinkSlot(outputLink == null ? undefined : comfyLinkOriginSlot(outputLink), optionalComfyNodeOutputs(outputNode), resolved?.output);
         if (!outputNode || outputSlot < 0 || !hasComfyNodeId(outputNode))
             return null;
         return this.#resolveOutput(outputNode, outputSlot, [...executionPath, comfyNodeId(outputNode)], nextVisited);
@@ -82,14 +84,14 @@ export class NativeSubgraphBoundaryResolver {
     /** Recurse through input fanout while retaining every exact instance path. */
     #resolveInputTargets(node, slot, executionPath, visited) {
         if (!isTraversableSubgraphNode(node)) {
-            const input = node.inputs?.[slot];
+            const input = comfyNodeInputs(node)?.[slot];
             if (!input)
                 return [];
             return [
                 {
                     nodeId: joinExecutionPath(executionPath),
                     inputSlot: slot,
-                    inputName: readSlotName(input, slot),
+                    inputName: comfyLeafInputName(input, slot),
                     node,
                 },
             ];
@@ -107,7 +109,7 @@ export class NativeSubgraphBoundaryResolver {
         for (const resolved of resolveSubgraphInputs(node, slot)) {
             const inputNode = resolved.inputNode;
             const inputLink = resolved.link;
-            const inputSlot = readLinkSlot(inputLink == null ? undefined : comfyLinkTargetSlot(inputLink), inputNode?.inputs, resolved.input);
+            const inputSlot = readLinkSlot(inputLink == null ? undefined : comfyLinkTargetSlot(inputLink), optionalComfyNodeInputs(inputNode), resolved.input);
             if (!inputNode || inputSlot < 0 || !hasComfyNodeId(inputNode))
                 continue;
             targets.push(...this.#resolveInputTargets(inputNode, inputSlot, [...executionPath, comfyNodeId(inputNode)], nextVisited));
@@ -142,8 +144,8 @@ function resolveConnection(graph, linkId) {
     const outputNode = findComfyGraphNode(graph, comfyLinkOriginId(link), 'recheck');
     const inputSlot = Number(comfyLinkTargetSlot(link));
     const outputSlot = Number(comfyLinkOriginSlot(link));
-    const input = inputNode?.inputs?.[inputSlot];
-    const output = outputNode?.outputs?.[outputSlot];
+    const input = optionalComfyNodeInputs(inputNode)?.[inputSlot];
+    const output = optionalComfyNodeOutputs(outputNode)?.[outputSlot];
     return {
         link,
         ...(inputNode ? { inputNode } : {}),
@@ -162,14 +164,6 @@ function readLinkSlot(value, slots, slot) {
     if (Number.isInteger(index) && index >= 0)
         return index;
     return slot && slots ? slots.indexOf(slot) : -1;
-}
-/** Read a stable input name even when a host node omits one. */
-function readSlotName(slot, index) {
-    for (const value of [slot.name, slot.label]) {
-        if (typeof value === 'string' && value.trim())
-            return value.trim();
-    }
-    return `input.${String(index)}`;
 }
 /** Join the exact flattened execution path used by Comfy subgraphs. */
 function joinExecutionPath(path) {

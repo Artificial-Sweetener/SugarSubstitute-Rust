@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve semantic title icons for shared projected cards without altering node state. */
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -58,7 +59,8 @@ export function resolveNodeCardIcon(node: ComfyNode): NodeCardIcon | null {
   if (isCubeFaceSamplerWorker(node)) return 'application';
   if (
     (comfyNodeWidgets(node) ?? []).some((widget) => {
-      if (widget.type !== 'combo' && !Array.isArray(widget.options?.values)) return false;
+      if (widget.type !== 'combo' && !Array.isArray(comfyWidgetOptions(widget)?.values))
+        return false;
       const name = comfyWidgetName(widget).trim().toLowerCase();
       return (
         name === 'vae_name' ||

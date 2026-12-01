@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native booleans as captioned themed checkboxes with reversible row interaction. */
 
+import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
+import { COMFY_SLOT_DOT } from '../../core/ComfyVueSlotElements.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 interface ToggleRowBinding {
   refresh(): void;
@@ -69,7 +71,7 @@ export class NativeToggleRows {
       let nativeRoot: Element | null = null;
       const refresh = (): void => {
         const input = nativeSwitch(row);
-        const switchRoot = input?.closest('[data-pc-name="toggleswitch"]') ?? input;
+        const switchRoot = input?.closest(comfyToggleSwitch.componentSelector) ?? input;
         if (!input || !switchRoot?.parentElement) {
           nativeRoot?.removeAttribute('data-sc-boolean-native');
           nativeRoot = null;
@@ -117,7 +119,7 @@ export class NativeToggleRows {
         if (
           !(event.target instanceof Element) ||
           event.target.closest(
-            'input, button, a, label, [role="button"], [data-testid="slot-connection-dot"], [role="switch"], [data-sc-boolean-checkbox], [contenteditable="true"]',
+            `input, button, a, label, [role="button"], ${COMFY_SLOT_DOT}, [role="switch"], [data-sc-boolean-checkbox], [contenteditable="true"]`,
           )
         )
           return;

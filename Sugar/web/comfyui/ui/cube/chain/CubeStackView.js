@@ -18,6 +18,7 @@
  * the page's matcher shows. The backend uses both as given, so a queued run, its saved images and
  * a saved project read the stack exactly as the page shows it.
  */
+import { comfySubgraphInputs, comfySubgraphOutputs, hasComfySubgraphInputs, hasComfySubgraphOutputs, comfySubgraphPortName, } from '../../graph/ComfySubgraphPorts.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
@@ -39,8 +40,8 @@ function proximityConnection(value) {
         return [];
     const sourceInstanceId = readString(requireCubeIdentity(outputCube).instance_id);
     const targetInstanceId = readString(requireCubeIdentity(inputCube).instance_id);
-    const sourceBinding = readBoundaryName(nativeNodeSubgraph(outputCube).outputs, match.outputSlot);
-    const targetBinding = readBoundaryName(nativeNodeSubgraph(inputCube).inputs, match.inputSlot);
+    const sourceBinding = readBoundaryName(comfySubgraphOutputs(nativeNodeSubgraph(outputCube)), match.outputSlot);
+    const targetBinding = readBoundaryName(comfySubgraphInputs(nativeNodeSubgraph(inputCube)), match.inputSlot);
     if (!sourceInstanceId || !targetInstanceId || !sourceBinding || !targetBinding)
         return [];
     return [
@@ -74,8 +75,8 @@ function isCubeLike(value) {
     return (isRecord(value) &&
         isRecord(value.properties) &&
         hasNativeNodeSubgraph(value) &&
-        Array.isArray(nativeNodeSubgraph(value).inputs) &&
-        Array.isArray(nativeNodeSubgraph(value).outputs));
+        hasComfySubgraphInputs(nativeNodeSubgraph(value)) &&
+        hasComfySubgraphOutputs(nativeNodeSubgraph(value)));
 }
 /** Read one ordered native boundary name. */
 function readBoundaryName(entries, slotValue) {
@@ -84,7 +85,7 @@ function readBoundaryName(entries, slotValue) {
     if (slotValue < 0 || slotValue >= entries.length)
         return '';
     const entry = entries[slotValue];
-    return isRecord(entry) ? readString(entry.name) : '';
+    return isRecord(entry) ? readString(comfySubgraphPortName(entry)) : '';
 }
 /** Read one non-empty external string. */
 function readString(value) {

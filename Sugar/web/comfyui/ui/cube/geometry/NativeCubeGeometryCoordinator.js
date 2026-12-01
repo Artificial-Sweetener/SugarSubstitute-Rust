@@ -14,13 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore renderer-safe internal layouts when a native Cube editor mounts. */
+import { readGeometryNodeSymbol } from '../../geometry/LiveCubeGeometryIndex.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { applyMeasuredNodeGeometry } from '../../geometry/ComfyInstanceGeometry.js';
 import { hasMountedNodePresentation } from '../../geometry/ComfyNodeGeometry.js';
-import { isRecord } from '../../types/common.js';
 import { readNativeCubeAuthoredLayout } from './NativeCubeAuthoredLayout.js';
 import { applyNativeCubeBoundaryLayout } from './NativeCubeBoundaryLayout.js';
 const MAX_MOUNT_ATTEMPTS = 20;
@@ -129,9 +129,7 @@ export class NativeCubeGeometryCoordinator {
             return null;
         const nodes = new Map();
         for (const node of nativeGraphNodes(nativeNodeSubgraph(cube))) {
-            const symbol = isRecord(node.properties) && typeof node.properties.sugarcubes_symbol === 'string'
-                ? node.properties.sugarcubes_symbol.trim()
-                : '';
+            const symbol = readGeometryNodeSymbol(node);
             if (symbol)
                 nodes.set(symbol, node);
         }

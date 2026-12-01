@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own floating coordinates and docking while retaining one mounted toolbar. */
+import { COMFY_SPLITTER_PANEL } from '../../core/ComfyGraphContainer.js';
 import type {
   OverrideToolbarPlacementStore,
   OverrideToolbarPosition as Position,
@@ -89,7 +90,7 @@ export class OverrideToolbarPlacement {
       this.#setDocked(false);
       if (!this.host.attach(this.root, false)) return false;
     }
-    const parent = this.root.closest<HTMLElement>('.p-splitterpanel') ?? this.root.parentElement;
+    const parent = this.root.closest<HTMLElement>(COMFY_SPLITTER_PANEL) ?? this.root.parentElement;
     if (this.#parent !== parent) {
       this.#observer?.disconnect();
       this.#observer = null;

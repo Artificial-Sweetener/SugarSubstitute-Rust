@@ -16,7 +16,9 @@
 /**
  * Resolve live graph nodes that own SugarCubes surface controls.
  */
-import { optionalComfyInputWidgetName } from './ComfyInputWidget.js';
+import { comfyNodeProperties, rereadComfyNodeText } from './ComfyNodeProperties.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from './ComfyNodeSockets.js';
+import { matchesComfySurfaceInput } from './ComfyInputWidget.js';
 import { hasComfyNodeProperty } from './ComfyNodeProperty.js';
 import { surfaceComfyNodeClass } from './ComfyNodeType.js';
 import { optionalComfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from './ComfyNodeWidgets.js';
@@ -26,8 +28,8 @@ import { getGraphNodes } from './GraphQuery.js';
  * Return the persisted SugarCubes symbol assigned to a live node.
  */
 function readNodeSymbol(node) {
-    return typeof node?.properties?.sugarcubes_symbol === 'string'
-        ? node.properties.sugarcubes_symbol.trim()
+    return node != null && typeof comfyNodeProperties(node)?.sugarcubes_symbol === 'string'
+        ? rereadComfyNodeText(node, 'sugarcubes_symbol').trim()
         : '';
 }
 /**
@@ -65,8 +67,8 @@ function nodeHasInputName(node, inputName) {
         comfyNodeWidgets(node).some((widget) => optionalComfyWidgetName(widget) === inputName)) {
         return true;
     }
-    if (Array.isArray(node.inputs) &&
-        node.inputs.some((input) => input?.name === inputName || optionalComfyInputWidgetName(input) === inputName)) {
+    if (hasComfyNodeInputs(node) &&
+        comfyNodeInputs(node).some((input) => matchesComfySurfaceInput(input, inputName))) {
         return true;
     }
     return hasComfyNodeProperty(node, inputName);

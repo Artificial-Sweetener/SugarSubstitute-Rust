@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Determine which authored native-subgraph boundaries are public Cube ports. */
+import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 /**
  * Surface only boundaries that are connected to authored content.
@@ -26,11 +28,11 @@ export function resolveCubeExternalInterface(node) {
     const graph = nativeNodeSubgraph(node);
     const draft = node.properties?.sugarcubes_kind === 'cube_draft' ||
         node.properties?.sugarcubes_cube?.kind === 'draft' ||
-        graph.extra?.sugarcubes_kind === 'cube_draft' ||
-        graph.extra?.sugarcubes_cube?.kind === 'draft';
+        comfyGraphExtra(graph)?.sugarcubes_kind === 'cube_draft' ||
+        comfyGraphExtra(graph)?.sugarcubes_cube?.kind === 'draft';
     return {
-        inputSlots: resolveConnectedSlots(node.inputs ?? [], readBoundarySlots(graph.inputNode), draft, (slot) => node.resolveSubgraphInputLinks?.(slot)?.length ?? null),
-        outputSlots: resolveConnectedSlots(node.outputs ?? [], readBoundarySlots(graph.outputNode), draft, (slot) => typeof node.resolveSubgraphOutputLink === 'function'
+        inputSlots: resolveConnectedSlots(comfyNodeInputs(node) ?? [], readBoundarySlots(graph.inputNode), draft, (slot) => node.resolveSubgraphInputLinks?.(slot)?.length ?? null),
+        outputSlots: resolveConnectedSlots(comfyNodeOutputs(node) ?? [], readBoundarySlots(graph.outputNode), draft, (slot) => typeof node.resolveSubgraphOutputLink === 'function'
             ? node.resolveSubgraphOutputLink(slot)
                 ? 1
                 : 0

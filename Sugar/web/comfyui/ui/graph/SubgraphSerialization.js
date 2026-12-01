@@ -17,6 +17,10 @@
  * Own the SugarCubes subgraph serialization compatibility helpers in
  * `frontend/comfyui/ui/graph/SubgraphSerialization.js`.
  */
+import { optionalComfySocketName } from './ComfySocketName.js';
+import { optionalComfySocketType } from './ComfySocketType.js';
+import { comfySubgraphPortName, optionalComfySubgraphPortType } from './ComfySubgraphPorts.js';
+import { COMFY_GRAPH_EXTRA, comfyGraphExtra } from './ComfyGraphExtra.js';
 import { isRecord } from '../types/common.js';
 import { normalizeSubgraphLinks, normalizeSubgraphSlotType, readSerializedGraphId, } from './SubgraphConnectionSerialization.js';
 const SUBGRAPH_INPUT_ID = -10;
@@ -96,7 +100,7 @@ function normalizeCurrentSubgraphPayload(entry, subgraphId, options) {
         floatingLinks,
         reroutes,
         groups,
-        extra: normalizeObject(entry.extra),
+        [COMFY_GRAPH_EXTRA]: normalizeObject(comfyGraphExtra(entry)),
     };
 }
 /**
@@ -125,7 +129,7 @@ function normalizeLegacySubgraphPayload(entry, subgraphId, options) {
         floatingLinks: normalizeObjectArray(entry.floatingLinks),
         reroutes,
         groups,
-        extra: normalizeObject(entry.extra),
+        [COMFY_GRAPH_EXTRA]: normalizeObject(comfyGraphExtra(entry)),
     };
 }
 /**
@@ -199,11 +203,11 @@ function normalizeSubgraphIoArray(entries, kind, subgraphId) {
  */
 function normalizeSubgraphIoEntry(entry, index, kind, subgraphId, seenNames) {
     const fallbackName = `${kind}_${index + 1}`;
-    const name = makeUniqueName(readTrimmedString(entry.name) || fallbackName, seenNames);
+    const name = makeUniqueName(readTrimmedString(comfySubgraphPortName(entry)) || fallbackName, seenNames);
     const label = resolveDisplayLabel(entry, name);
     return {
         id: readTrimmedString(entry.id) || `${subgraphId}:${kind}:${index}`,
-        type: normalizeSubgraphSlotType(entry.type),
+        type: normalizeSubgraphSlotType(optionalComfySubgraphPortType(entry)),
         linkIds: normalizeLinkIdArray(entry.linkIds),
         name,
         label,
@@ -247,13 +251,13 @@ function buildLegacySubgraphIo(groupedLinks, nodes, subgraphId, kind, expectedNa
         const slotMeta = resolveLegacyBoundarySlot(slotLinks[0], nodeIndex, kind);
         const fallbackName = `${kind}_${slotIndex + 1}`;
         const name = makeUniqueName(readTrimmedString(expectedNames?.[slotIndex]) ||
-            readTrimmedString(slotMeta?.name) ||
+            readTrimmedString(optionalComfySocketName(slotMeta)) ||
             fallbackName, seenNames);
         const label = resolveDisplayLabel(slotMeta, name);
         const localizedName = readOptionalString(slotMeta?.localized_name);
         ioEntries.push({
             id: `${subgraphId}:${kind}:${slotIndex}`,
-            type: normalizeSubgraphSlotType(slotMeta?.type),
+            type: normalizeSubgraphSlotType(optionalComfySocketType(slotMeta)),
             linkIds: slotLinks.map((link) => link.id),
             name,
             label,

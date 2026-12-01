@@ -15,10 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve SugarSubstitute-compatible reveal and effective activation state. */
 
+import { isComfyNodeBypassed } from '../graph/ComfyNodeExecutionMode.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { CubeFaceCardState } from './CubeSurfaceState.js';
-
-const BYPASS_MODE = 4;
 
 export interface CubeFaceRevealDecision {
   authoredBypass: boolean;
@@ -34,11 +33,11 @@ export function resolveCubeFaceRevealDecision(
   node: ComfyNode,
   persisted: CubeFaceCardState | undefined,
 ): CubeFaceRevealDecision {
-  const authoredBypass = persisted?.authoredBypass ?? node.mode === BYPASS_MODE;
+  const authoredBypass = persisted?.authoredBypass ?? isComfyNodeBypassed(node);
   const revealable = authoredBypass;
   const revealed = revealable && (persisted?.revealed ?? false);
   const visible = !revealable || revealed;
-  const enabledChoice = persisted?.enabledOverride ?? node.mode !== BYPASS_MODE;
+  const enabledChoice = persisted?.enabledOverride ?? !isComfyNodeBypassed(node);
   return {
     authoredBypass,
     revealable,

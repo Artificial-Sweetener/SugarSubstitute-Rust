@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
+import { comfyBreadcrumb } from '../core/ComfyBreadcrumbLandmarks.js';
 import { isInsideComfyEditor } from './ComfyEditorGraph.js';
 import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
@@ -34,7 +35,7 @@ export class WorkflowEditorNavigationHost {
     constructor(options) {
         this.options = options;
         this.#view = new WorkflowEditorNavigationView(options.document, () => this.#run(() => {
-            const back = options.document.querySelector('[data-testid="subgraph-breadcrumb-back"]');
+            const back = options.document.querySelector(comfyBreadcrumb.back);
             if (!back)
                 throw new Error('Comfy parent graph navigation is unavailable.');
             back.click();
@@ -48,7 +49,7 @@ export class WorkflowEditorNavigationHost {
             return;
         const { document } = this.options;
         document.head.append(this.#style);
-        this.#presence = new HostSurfaceObserver(document.body, `.subgraph-breadcrumb,${COMFY_ACTION_BAR},.sc-orb-actions`, () => this.#reconcile(), {
+        this.#presence = new HostSurfaceObserver(document.body, `${comfyBreadcrumb.root},${COMFY_ACTION_BAR},.sc-orb-actions`, () => this.#reconcile(), {
             content: true,
             characterData: true,
             attributes: ['data-active'],
@@ -81,18 +82,16 @@ export class WorkflowEditorNavigationHost {
             ? document.querySelector('.sc-orb-actions [aria-label="Set Global Override"]')
             : null);
         const bar = findComfyActionBar(document);
-        const native = document.querySelector('.subgraph-breadcrumb');
-        const back = native?.querySelector('[data-testid="subgraph-breadcrumb-back"]');
+        const native = document.querySelector(comfyBreadcrumb.root);
+        const back = native?.querySelector(comfyBreadcrumb.back);
         if (!nested || !bar || !native || !back) {
             this.#restoreNative();
             this.#view.clear();
             return;
         }
-        const entries = [
-            ...native.querySelectorAll('[data-testid^="subgraph-breadcrumb-item-"]'),
-        ];
+        const entries = [...native.querySelectorAll(comfyBreadcrumb.entries)];
         const items = entries.map((entry, index) => {
-            const nativeLabel = entry.querySelector('.p-breadcrumb-item-label');
+            const nativeLabel = entry.querySelector(comfyBreadcrumb.label);
             const modelTitle = nativeLabel?.querySelector('.sugarcubes-model-title');
             const label = modelTitle?.getAttribute('aria-label') ??
                 nativeLabel?.textContent ??

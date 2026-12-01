@@ -5,6 +5,9 @@ import {
   ModelTransferView
 } from "./chunk-4P35URDN.js";
 import {
+  COMFY_WHEEL_SELECTOR
+} from "./chunk-IAY45J62.js";
+import {
   modelPickerPlacement
 } from "./chunk-JK626FTQ.js";
 import {
@@ -233,7 +236,7 @@ function routeComboClick(documentRef, event) {
   }
   const inlineSearch = event.target.closest("[data-sc-inline-search]");
   const frame = event.target.closest(
-    "[data-sc-style-combo-frame], [data-capture-wheel]"
+    `[data-sc-style-combo-frame], ${COMFY_WHEEL_SELECTOR}`
   );
   const activation = event.target.closest(
     '[role="combobox"], .sc-model-field-arrow, button[aria-hidden="true"]'

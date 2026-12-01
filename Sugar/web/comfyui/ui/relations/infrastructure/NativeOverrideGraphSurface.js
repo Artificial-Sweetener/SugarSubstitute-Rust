@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
+import { comfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
+import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { exposesNativeGraphPlacement, insertNativeGraphItem, optionallyRemoveNativeGraphItem, } from '../../graph/ComfyGraphTopology.js';
 import { captureOverrideGraphSerialize, } from '../../graph/ComfyGraphPersistence.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
@@ -66,8 +68,8 @@ export class NativeOverrideGraphSurface {
         const content = this.document.createElement('div');
         content.className = 'sc-overrides-graph-content';
         const node = createNativeOverrideGraphNode(this.runtime(), content, () => this.#height);
-        const saved = readOverrideGraphLayout(graph.extra);
-        assignComfyNodePosition(node, saved ? [saved.x, saved.y] : graphOrigin(app?.canvas?.ds));
+        const saved = readOverrideGraphLayout(comfyGraphExtra(graph));
+        assignComfyNodePosition(node, saved ? [saved.x, saved.y] : graphOrigin(attachedCanvasTransform(app?.canvas)));
         setRequiredComfyNodeSize(node, () => [saved?.width ?? 400, this.#height + 40]);
         this.#graph = graph;
         this.#node = node;
@@ -111,7 +113,7 @@ export class NativeOverrideGraphSurface {
             releaseMasonrySupplement(this.#root, this.#content);
         const graph = this.#graph, node = this.#node;
         if (graph && node) {
-            graph.extra = writeOverrideGraphLayout(graph.extra, captureOverrideGraphLayout(node));
+            setComfyGraphExtra(graph, writeOverrideGraphLayout(comfyGraphExtra(graph), captureOverrideGraphLayout(node)));
             this.#root?.removeAttribute('data-sc-overrides-graph');
             if (this.#root?.parentElement === this.#content)
                 this.#root.remove();
@@ -150,7 +152,7 @@ export class NativeOverrideGraphSurface {
         if (Array.isArray(data.nodes))
             data.nodes = data.nodes.filter((node) => !isNativeOverrideGraphNode(node));
         if (this.#node)
-            data.extra = writeOverrideGraphLayout(data.extra, captureOverrideGraphLayout(this.#node));
+            setComfyGraphExtra(data, writeOverrideGraphLayout(comfyGraphExtra(data), captureOverrideGraphLayout(this.#node)));
     };
     /** Repair restored or pasted presentation copies while preserving the authoritative live card. */
     #removeStaleNodes(graph, live) {

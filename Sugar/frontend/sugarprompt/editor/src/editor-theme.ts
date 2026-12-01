@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native editor appearance is prepared separately from its editing lifetime. */
+import { codeMirrorLineSelector, codeMirrorWidgetBufferSelector } from './code-mirror-row-dom.js';
 import { EditorView } from '@codemirror/view';
 
 /** One application-supplied semantic foreground owns every native error decoration. */
@@ -51,12 +52,12 @@ export const editorTheme = EditorView.theme({
     lineHeight: '19px',
     color: 'inherit',
   },
-  '.cm-line': { padding: '0' },
+  [codeMirrorLineSelector]: { padding: '0' },
   // CodeMirror's zero-width widget buffer is a bare `img` that places the caret beside a widget and
   // gives empty lines their measurable box. Host pages and user stylesheets restyle bare images
   // (`height: auto`, `display: none`, `max-height: 0`), which collapses that box and makes vertical
   // motion skip every empty line, so the metrics CodeMirror depends on are pinned against them.
-  '.cm-widgetBuffer': {
+  [codeMirrorWidgetBufferSelector]: {
     display: 'inline !important',
     position: 'static !important',
     float: 'none !important',

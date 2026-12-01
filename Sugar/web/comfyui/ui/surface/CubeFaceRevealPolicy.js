@@ -14,14 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve SugarSubstitute-compatible reveal and effective activation state. */
-const BYPASS_MODE = 4;
+import { isComfyNodeBypassed } from '../graph/ComfyNodeExecutionMode.js';
 /** Resolve reveal independently from the activation choice it gates. */
 export function resolveCubeFaceRevealDecision(node, persisted) {
-    const authoredBypass = persisted?.authoredBypass ?? node.mode === BYPASS_MODE;
+    const authoredBypass = persisted?.authoredBypass ?? isComfyNodeBypassed(node);
     const revealable = authoredBypass;
     const revealed = revealable && (persisted?.revealed ?? false);
     const visible = !revealable || revealed;
-    const enabledChoice = persisted?.enabledOverride ?? node.mode !== BYPASS_MODE;
+    const enabledChoice = persisted?.enabledOverride ?? !isComfyNodeBypassed(node);
     return {
         authoredBypass,
         revealable,

@@ -16,6 +16,8 @@
 /**
  * Own low-level writes from prepared import entries into live ComfyUI nodes.
  */
+import { comfySocketName } from '../graph/ComfySocketName.js';
+import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeInputs, } from '../graph/ComfyNodeSockets.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyWidgetName, comfyNodeWidgets, hasComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
@@ -48,8 +50,8 @@ export function resolveOutputSlotIndex(node, slotSpec) {
     if (typeof slotSpec === 'number' && Number.isFinite(slotSpec))
         return slotSpec;
     if (typeof slotSpec === 'string' && slotSpec) {
-        const outputs = node.outputs ?? [];
-        const byName = outputs.findIndex((output) => output.name === slotSpec);
+        const outputs = comfyNodeOutputs(node) ?? [];
+        const byName = outputs.findIndex((output) => comfySocketName(output) === slotSpec);
         if (byName !== -1)
             return byName;
         const parsed = Number(slotSpec);
@@ -60,9 +62,9 @@ export function resolveOutputSlotIndex(node, slotSpec) {
 }
 /** Find a named input slot on one live node. */
 export function resolveInputSlotIndex(node, inputName) {
-    if (!Array.isArray(node.inputs))
+    if (!hasComfyNodeInputs(node))
         return -1;
-    return node.inputs.findIndex((input) => input.name === inputName);
+    return comfyNodeInputs(node).findIndex((input) => comfySocketName(input) === inputName);
 }
 /** Ensure a prepared connection can target a named node input. */
 export function ensureInputSlot(node, inputName) {
@@ -90,9 +92,4 @@ export function applyNodeProperties(node, extras) {
     for (const [key, propertyValue] of Object.entries(extras.properties)) {
         writeComfyNodeProperty(node, key, propertyValue, 'serialized property');
     }
-}
-/** Apply a positive serialized execution mode to one imported node. */
-export function applyExecutionMode(node, value) {
-    if (typeof value === 'number' && Number.isInteger(value) && value > 0)
-        node.mode = value;
 }

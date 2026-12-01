@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extract persisted group-era Cubes before Comfy configures their runtime objects. */
 
+import { declaredWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
 import { linkTupleField } from '../../graph/ComfyLinkTuple.js';
 import {
   canonicalLinkOriginId,
@@ -404,9 +405,8 @@ export class LegacyCubeWorkflowExtractor {
 
 /** Index co-persisted native subgraph definitions used by nested legacy wrappers. */
 function indexEmbeddedSubgraphDefinitions(workflow: UnknownRecord): Map<string, UnknownRecord> {
-  const envelope = isRecord(workflow.definitions) ? workflow.definitions : {};
   const index = new Map<string, UnknownRecord>();
-  for (const definition of readRecords(envelope.subgraphs)) {
+  for (const definition of readRecords(declaredWorkflowSubgraphs(workflow))) {
     const key = readIdKey(definition.id);
     if (key) index.set(key, cloneRecord(definition));
   }

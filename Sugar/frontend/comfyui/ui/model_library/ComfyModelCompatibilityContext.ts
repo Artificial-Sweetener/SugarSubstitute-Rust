@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read masonry model lineage through native graph connections and portable Cube requirements. */
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfySocketName } from '../graph/ComfySocketName.js';
+import { comfySocketType } from '../graph/ComfySocketType.js';
+import { checkedComfyGraphExtra } from '../graph/ComfyGraphExtra.js';
+import { comfyNodeInputs, hasComfyNodeInputs } from '../graph/ComfyNodeSockets.js';
 import { comfySocketLink, hasDefinedComfySocketLink } from '../graph/ComfySocketLinks.js';
 import { comfyNodeWidgets, hasComfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { canonicalLinkOriginId } from '../graph/ComfyLinkEndpoints.js';
@@ -59,7 +64,7 @@ export function comfyModelCompatibilityContext(
         return { architecture, family, addon, label: model.traits?.familyName || architecture };
     }
   }
-  const extra = isRecord(scope.graph.extra) ? scope.graph.extra : {};
+  const extra = checkedComfyGraphExtra(scope.graph, {});
   const identity = isRecord(extra.sugarcubes_cube) ? extra.sugarcubes_cube : {};
   const document = isRecord(extra.sugarcubes_document) ? extra.sugarcubes_document : {};
   const metadata = isRecord(document.metadata) ? document.metadata : {};
@@ -92,9 +97,13 @@ function upstreamModel(
   seen.add(node);
   if (hasComfyNodeWidgets(node))
     for (const widget of comfyNodeWidgets(node)) {
-      if (!isRecord(widget) || typeof widget.name !== 'string' || typeof widget.value !== 'string')
+      if (
+        !isRecord(widget) ||
+        typeof widget.name !== 'string' ||
+        !hasCurrentComfyWidgetText(widget)
+      )
         continue;
-      const value = widget.value;
+      const value = currentComfyWidgetValue(widget);
       const kind = snapshot.fieldContracts.find(
         (field) => field.classType === node.type && field.inputName === widget.name,
       )?.kind;
@@ -105,11 +114,14 @@ function upstreamModel(
       );
       return matches.length === 1 ? (matches[0] ?? null) : null;
     }
-  const inputs = Array.isArray(node.inputs)
-    ? node.inputs
+  const inputs = hasComfyNodeInputs(node)
+    ? comfyNodeInputs(node)
         .filter(isRecord)
         .filter(
-          (input) => input.type === 'MODEL' || input.name === 'model' || node.type === 'Reroute',
+          (input) =>
+            comfySocketType(input) === 'MODEL' ||
+            comfySocketName(input) === 'model' ||
+            node.type === 'Reroute',
         )
     : [];
   if (

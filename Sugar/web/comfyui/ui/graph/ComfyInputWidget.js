@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the widget binding stored on a live or serialized Comfy input socket. */
+import { comfySocketName, optionalComfySocketName } from './ComfySocketName.js';
 import { isRecord } from '../types/common.js';
 /** Return the host binding unchanged, including a malformed or inherited serialized value. */
 export function comfyInputWidget(input) {
@@ -31,6 +32,14 @@ export function hasNamedSerializedInputWidget(input) {
 export function comfyInputWidgetName(input) {
     return comfyInputWidget(input)?.name;
 }
+/** Match the aliases used by native prompt routing, reading each side of a comparison in order. */
+export function matchesComfyPromptInput(input, readFieldName) {
+    return (comfyInputWidgetName(input) === readFieldName() || comfySocketName(input) === readFieldName());
+}
+/** Surface control lookup checks the socket's own name first and tolerates sparse inputs. */
+export function matchesComfySurfaceInput(input, name) {
+    return optionalComfySocketName(input) === name || optionalComfyInputWidgetName(input) === name;
+}
 /** Check the native name's type before a serializer or card policy reads it again. */
 export function hasTextInputWidgetName(input) {
     return typeof comfyInputWidgetName(input) === 'string';
@@ -45,5 +54,5 @@ export function optionalComfyInputWidgetName(input) {
 }
 /** Resolve the widget identity before the socket name, preserving an explicitly empty binding. */
 export function comfyInputFieldName(input) {
-    return comfyInputWidgetName(input) ?? input.name;
+    return comfyInputWidgetName(input) ?? comfySocketName(input);
 }

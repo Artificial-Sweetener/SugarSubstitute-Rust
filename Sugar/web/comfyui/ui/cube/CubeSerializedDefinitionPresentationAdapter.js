@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prepare Cube descriptions before Comfy registers serialized Subgraph node definitions. */
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
+import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { isCubeKind } from './CubeKind.js';
 import { resolveCubeDefinitionDescription } from './node/CubeDefinitionIdentityWriter.js';
 import { isRecord } from '../types/common.js';
@@ -21,18 +23,16 @@ import { isRecord } from '../types/common.js';
 export class CubeSerializedDefinitionPresentationAdapter {
     /** Supply Cube metadata to generated native node definitions before registration. */
     prepare(workflow) {
-        if (!isRecord(workflow) || !isRecord(workflow.definitions))
-            return 0;
-        const definitions = workflow.definitions.subgraphs;
+        const definitions = serializedWorkflowSubgraphs(workflow);
         if (!Array.isArray(definitions))
             return 0;
         let changed = 0;
         for (const definition of definitions) {
-            if (!isRecord(definition) || !isRecord(definition.extra))
+            if (!isRecord(definition) || !hasComfyGraphExtra(definition))
                 continue;
-            if (!isCubeKind(definition.extra.sugarcubes_kind))
+            if (!isCubeKind(comfyGraphExtra(definition).sugarcubes_kind))
                 continue;
-            const metadata = definition.extra.sugarcubes_cube;
+            const metadata = comfyGraphExtra(definition).sugarcubes_cube;
             if (!isRecord(metadata))
                 continue;
             definition.description = resolveCubeDefinitionDescription(metadata);

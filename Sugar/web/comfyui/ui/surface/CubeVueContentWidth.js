@@ -14,11 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure available content width on the installed Vue Cube card. */
+import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { CUBE_INPUT_GUTTER_WIDTH } from './CubePortGutterLayout.js';
 import { CUBE_VUE_CONTENT_HORIZONTAL_INSET } from './CubeSurfaceGeometry.js';
 /** Exclude only input labels because output slots overlay the preview's right rail. */
 export function resolveCubeVueContentWidth(node) {
-    const inputGutterWidth = node.inputs.length > 0 ? CUBE_INPUT_GUTTER_WIDTH : 0;
+    const inputGutterWidth = comfyNodeInputs(node).length > 0 ? CUBE_INPUT_GUTTER_WIDTH : 0;
     return Math.max(1, Number(comfyNodeSize(node)[0]) - CUBE_VUE_CONTENT_HORIZONTAL_INSET - inputGutterWidth);
 }

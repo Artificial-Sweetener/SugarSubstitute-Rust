@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Attach the construction-time name to the execution envelope and recipe copy without changing the host graph. */
-import { isRecord } from '../types/common.js';
+import { COMFY_GRAPH_EXTRA, checkedComfyGraphExtra } from '../graph/ComfyGraphExtra.js';
+import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { WorkflowSubmissionContext } from '../execution/domain/WorkflowSubmission.js';
 
 /** Preserve caller data while supporting Comfy's native recipe-only metadata and SugarCubes' direct envelope. */
@@ -28,7 +29,7 @@ export function attachSavingRunContext(
   const extra = isRecord(payload.extra_data) ? payload.extra_data : {};
   const saving = isRecord(extra.sugarcubes_output_saving) ? extra.sugarcubes_output_saving : {};
   const workflow = isRecord(payload.workflow) ? payload.workflow : null;
-  const recipeExtra = workflow && isRecord(workflow.extra) ? workflow.extra : {};
+  const recipeExtra: UnknownRecord = workflow ? checkedComfyGraphExtra(workflow, {}) : {};
   const recipeSaving = isRecord(recipeExtra.sugarcubes_output_saving)
     ? recipeExtra.sugarcubes_output_saving
     : {};
@@ -38,7 +39,7 @@ export function attachSavingRunContext(
       ? {
           workflow: {
             ...workflow,
-            extra: {
+            [COMFY_GRAPH_EXTRA]: {
               ...recipeExtra,
               sugarcubes_output_saving: { ...recipeSaving, workflow_name: title },
             },

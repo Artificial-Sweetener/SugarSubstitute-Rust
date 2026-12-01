@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
 
+import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
@@ -516,7 +517,7 @@ export class ComfyLiteGraphCubeNodeHost {
 
   /** Request one native canvas repaint. */
   #refresh(): void {
-    this.#canvas.setDirty?.(true, true);
+    redrawComfyCanvas(this.#canvas);
   }
 
   /** Recompute drawn Cube cards when the shared density preference changes. */

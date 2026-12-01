@@ -14,15 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Make Comfy's color palette follow the connected desktop host's theme for this document only. */
+import { comfyPaletteLandmark } from '../../core/ComfyPaletteLandmarks.js';
 import { comfySettingsValues } from '../../core/ComfyUiSettings.js';
 import type { UnknownRecord } from '../../types/common.js';
 
 /** Comfy's persisted palette setting; this owner changes only the page's in-memory value of it. */
 const PALETTE_SETTING = 'Comfy.ColorPalette';
+/** Comfy dispatches this event when the active palette changes. */
+export const COMFY_PALETTE_CHANGE_EVENT = 'Comfy.ColorPalette.change';
 /** Comfy ships exactly one dark and one light palette under these identifiers. */
 const SHIPPED_PALETTE = { dark: 'dark', light: 'light' } as const;
-/** Comfy puts this class on the root for every dark palette and removes it for every light one. */
-const DARK_ROOT_CLASS = 'dark-theme';
 
 /** Let the desktop frame hand the host's theme to Comfy without depending on its palette store. */
 export interface HostColorScheme {
@@ -74,7 +75,8 @@ export class HostColorPalette implements HostColorScheme {
     }
     const current = values[PALETTE_SETTING];
     if (current !== this.#applied) this.#saved = current;
-    if (this.document.documentElement.classList.contains(DARK_ROOT_CLASS) === target) return;
+    if (this.document.documentElement.classList.contains(comfyPaletteLandmark.darkClass) === target)
+      return;
     const palette = target ? SHIPPED_PALETTE.dark : SHIPPED_PALETTE.light;
     values[PALETTE_SETTING] = palette;
     this.#applied = palette;

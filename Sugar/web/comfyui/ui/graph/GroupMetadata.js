@@ -16,6 +16,7 @@
 /**
  * Own SugarCubes managed group metadata.
  */
+import { assignGroupTitle, groupDisplayTitle } from './ComfyGroupTitle.js';
 import { isRecord } from '../types/common.js';
 function cloneJson(value, fallback) {
     if (value == null) {
@@ -286,6 +287,30 @@ export function serializeCubeGroupMetadataForCubeLayout(metadata) {
         (!Array.isArray(value) || value.length > 0) &&
         (typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 0)));
 }
+/** Read the optional stored value before deciding whether a bounds write can proceed. */
+export function storedGroupMetadata(group) {
+    return group?.properties?.sugarcubes;
+}
+/** Read metadata from the current native bag after validating the bag's shape. */
+export function metadataFromGroupProperties(group) {
+    return isRecord(group.properties) ? group.properties.sugarcubes : null;
+}
+/** Geometry uses the live value after checking both the host bag and the metadata. */
+export function liveGeometryGroupMetadata(group) {
+    return isRecord(metadataFromGroupProperties(group))
+        ? group.properties.sugarcubes
+        : null;
+}
+/** Preserve existing native records, including arrays with named properties. */
+export function ensureGroupProperties(group) {
+    if (!group.properties || typeof group.properties !== 'object') {
+        group.properties = {};
+    }
+}
+/** Assign to the record currently installed by the native properties setter. */
+export function assignGroupMetadata(group, data) {
+    group.properties.sugarcubes = data;
+}
 /**
  * Get group sugarcubes.
  */
@@ -307,10 +332,8 @@ export function setGroupSugarcubes(group, data) {
     if (!group || typeof group !== 'object') {
         return;
     }
-    if (!group.properties || typeof group.properties !== 'object') {
-        group.properties = {};
-    }
-    group.properties.sugarcubes = data;
+    ensureGroupProperties(group);
+    assignGroupMetadata(group, data);
 }
 /**
  * Normalize graph-local instance alias.
@@ -331,8 +354,8 @@ export function normalizeGroupInstanceAlias(group, metadata, fallbackInstanceAli
     if (next && instanceAlias) {
         next.instance_alias = instanceAlias;
     }
-    if (safeGroup && instanceAlias && safeGroup.title !== instanceAlias) {
-        safeGroup.title = instanceAlias;
+    if (safeGroup && instanceAlias) {
+        assignGroupTitle(safeGroup, instanceAlias);
     }
     return { instanceAlias, metadata: next };
 }
@@ -348,7 +371,7 @@ export function resolveInstanceDisplayName({ metadata, group, fallback, } = {}) 
     if (defaultAlias) {
         return defaultAlias;
     }
-    const title = typeof group?.title === 'string' ? group.title.trim() : '';
+    const title = groupDisplayTitle(group);
     if (title) {
         return title;
     }
@@ -367,7 +390,7 @@ export function resolveCubeDisplayName({ metadata, group, fallback, } = {}) {
     if (cubeId) {
         return cubeId;
     }
-    const title = typeof group?.title === 'string' ? group.title.trim() : '';
+    const title = groupDisplayTitle(group);
     if (title) {
         return title;
     }

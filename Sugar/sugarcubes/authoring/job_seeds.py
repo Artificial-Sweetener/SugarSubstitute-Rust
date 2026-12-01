@@ -26,6 +26,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from ..comfy.queue_entries import EXTRA_DATA_SLOT, PROMPT_ID_SLOT, PROMPT_SLOT
 from .workflow_script_state import field_meaning
 
 _SEED = "seed"
@@ -58,10 +59,10 @@ def read_job_seeds(history: object) -> tuple[JobSeed, ...]:
     if (
         not isinstance(prompt, Sequence)
         or isinstance(prompt, (str, bytes))
-        or len(prompt) < 4
+        or len(prompt) <= EXTRA_DATA_SLOT
     ):
         return ()
-    nodes, extra = prompt[2], prompt[3]
+    nodes, extra = prompt[PROMPT_SLOT], prompt[EXTRA_DATA_SLOT]
     aliases = _instance_aliases(extra)
     if not isinstance(nodes, Mapping) or not aliases:
         return ()
@@ -113,8 +114,8 @@ def read_queued_job_seeds(queue: object, job_id: str) -> tuple[JobSeed, ...]:
             if (
                 isinstance(item, Sequence)
                 and not isinstance(item, (str, bytes))
-                and len(item) >= 4
-                and item[1] == job_id
+                and len(item) > EXTRA_DATA_SLOT
+                and item[PROMPT_ID_SLOT] == job_id
             ):
                 return read_job_seeds({"prompt": item})
     return ()

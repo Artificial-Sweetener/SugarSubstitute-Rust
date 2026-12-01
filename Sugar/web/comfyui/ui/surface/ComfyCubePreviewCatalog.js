@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project workflow-owned media through native Cube boundary and ancestry lookup. */
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfySubgraphOutputs, comfySubgraphPortName } from '../graph/ComfySubgraphPorts.js';
 import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
@@ -34,8 +36,8 @@ export class ComfyCubePreviewCatalog {
     snapshot(cube) {
         const locatedNodes = locateInternalNodes(cube);
         const locatorByNode = new Map(locatedNodes.map(({ node, locator }) => [node, locator]));
-        const outputs = nativeNodeSubgraph(cube).outputs.map((output, index) => {
-            const id = readString(output.name) || String(index);
+        const outputs = comfySubgraphOutputs(nativeNodeSubgraph(cube)).map((output, index) => {
+            const id = readString(comfySubgraphPortName(output)) || String(index);
             const executionId = buildCubeOutputExecutionId(comfyNodeId(cube), index);
             const markerItems = this.#readNodeItems(executionId, id);
             const source = resolveOutputNode(cube, index);
@@ -57,7 +59,7 @@ export class ComfyCubePreviewCatalog {
     }
     /** Resolve final Comfy media from the nearest consumer of one Cube output. */
     #readDownstreamOutputItems(cube, outputSlot, label) {
-        const graph = this.#host.getRootGraph?.() ?? cube.graph;
+        const graph = this.#host.getRootGraph?.() ?? comfyNodeGraph(cube);
         if (!graph)
             return [];
         const links = buildLinkIndex(graph);

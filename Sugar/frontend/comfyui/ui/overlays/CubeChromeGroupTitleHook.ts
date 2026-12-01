@@ -17,6 +17,7 @@
  * Own the LiteGraph group draw-hook lifecycle for Cube title projection.
  */
 
+import { withHiddenGroupTitle } from '../graph/ComfyGroupTitle.js';
 import { getGroupSugarcubes } from '../graph/GroupMetadata.js';
 import { CubeChromePainter } from './CubeChromePainter.js';
 import type { ComfyGroup } from '../types/graph.js';
@@ -86,23 +87,7 @@ export class CubeChromeGroupTitleHook {
     originalDraw: GroupDraw,
     args: unknown[],
   ): unknown {
-    const titleDescriptor = Object.getOwnPropertyDescriptor(group, 'title');
-    const hadTitleDescriptor = Boolean(titleDescriptor);
-    try {
-      Object.defineProperty(group, 'title', {
-        value: '',
-        writable: true,
-        enumerable: titleDescriptor?.enumerable ?? true,
-        configurable: true,
-      });
-      originalDraw.apply(group, args);
-    } finally {
-      if (hadTitleDescriptor && titleDescriptor) {
-        Object.defineProperty(group, 'title', titleDescriptor);
-      } else {
-        delete group.title;
-      }
-    }
+    withHiddenGroupTitle(group, () => originalDraw.apply(group, args));
 
     const ctx = args[1];
     const canvasInstance = args[0];

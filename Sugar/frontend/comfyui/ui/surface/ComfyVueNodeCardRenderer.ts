@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's real Nodes 2.0 component as a Cube-face sub-card. */
 
+import { comfyAdvancedShown } from './ComfyWidgetDisclosure.js';
+import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
 import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
@@ -186,7 +188,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         // Comfy snapshots advanced footer state at setup instead of watching native node changes.
         const vnodeValue = this.#runtime.h(this.#component, {
           nodeData,
-          key: node.showAdvanced === true,
+          key: comfyAdvancedShown(node),
         });
         if (!isRecord(vnodeValue)) {
           throw new TypeError('Comfy native renderer returned an invalid VNode.');
@@ -377,8 +379,8 @@ function revocableCallback(callback: () => void): { invoke: () => void; revoke: 
 function annotateNativeBypassBadge(vnode: unknown, nativeRoot: HTMLElement | null): void {
   const header = findVueComponent(vnode, comfyVueComponent.nodeHeader);
   for (const badge of findVueComponents(header, comfyVueComponent.nodeBadge)) {
-    const component = isRecord(badge.component) ? badge.component : {};
-    const props = isRecord(component.props) ? component.props : {};
+    const component = mountedVueComponent(badge);
+    const props = mountedVueProps(component);
     const element = resolveVueComponentElement(badge);
     if (!element || element.closest(COMFY_NODE_CARD) !== nativeRoot) continue;
     if (props.cssIcon === 'icon-[lucide--redo-dot]') {

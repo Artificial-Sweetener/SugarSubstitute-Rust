@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decide whether a prompt's text reaches an encoder that loads the LoRAs written in it. */
+import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { trimmedComfyClassName } from '../graph/ComfyNodeType.js';
 import { comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyLinkOriginId, comfyLinkTargetId } from '../graph/ComfyLinkEndpoints.js';
@@ -40,7 +42,7 @@ export function feedsPromptControl(node) {
  * nodes between it and the encoder are not sources of models and are left out.
  */
 export function promptUpstreamValues(node) {
-    const graph = node.graph;
+    const graph = comfyNodeGraph(node);
     const encoders = promptControlEncoders(node);
     if (!graph || !encoders.length)
         return [];
@@ -63,8 +65,8 @@ export function promptUpstreamValues(node) {
             if (!origin)
                 continue;
             for (const widget of comfyNodeWidgets(origin) ?? [])
-                if (typeof widget.value === 'string' && widget.value)
-                    values.push(widget.value);
+                if (hasCurrentComfyWidgetText(widget) && currentComfyWidgetValue(widget))
+                    values.push(currentComfyWidgetValue(widget));
             pending.push(key);
         }
     return values;
@@ -92,7 +94,7 @@ function promptControlEncoders(node) {
 /** The prompt's node and every node its text passes through, stopping at encoders. */
 function textPath(node) {
     const visited = new Set([String(comfyNodeId(node))]);
-    const graph = node.graph;
+    const graph = comfyNodeGraph(node);
     if (!graph)
         return visited;
     const nodes = graphNodes(node);
@@ -115,7 +117,7 @@ function textPath(node) {
 }
 /** Index the members of the node's own graph by identity. */
 function graphNodes(node) {
-    const graph = node.graph;
+    const graph = comfyNodeGraph(node);
     return new Map((preferredGraphNodes(graph) ?? []).map((member) => [String(comfyNodeId(member)), member]));
 }
 /** Match the encoder by its registered class, never by a title a person can rename. */

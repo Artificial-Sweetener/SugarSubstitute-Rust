@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own non-persisted library classification for the active workflow. */
 
+import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { isRecord } from '../types/common.js';
 import { contentDigest } from '../core/ContentDigest.js';
@@ -186,7 +187,7 @@ function readClassificationResponse(value: unknown): ClassificationResponse {
  */
 function classificationKey(workflow: unknown): string | null {
   if (!isRecord(workflow) || !Array.isArray(workflow.nodes)) return null;
-  const definitions = isRecord(workflow.definitions) ? workflow.definitions.subgraphs : undefined;
+  const definitions = serializedWorkflowSubgraphs(workflow);
   const instances = workflow.nodes.map((node: unknown) => {
     if (!isRecord(node)) return null;
     const properties = isRecord(node.properties) ? node.properties : {};

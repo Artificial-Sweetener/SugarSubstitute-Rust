@@ -5,6 +5,9 @@ import {
   useReorderGesture
 } from "./chunk-GB44H652.js";
 import {
+  COMFY_WHEEL_ATTRIBUTE
+} from "./chunk-MB2FTWEA.js";
+import {
   useCubeStackFocus
 } from "./chunk-RURRSIT4.js";
 import {
@@ -231,7 +234,7 @@ var CubeStackCart = defineComponent({
           [
             h(
               "div",
-              { class: "sc-cube-stack-cart__scroll", "data-capture-wheel": "true" },
+              { class: "sc-cube-stack-cart__scroll", [COMFY_WHEEL_ATTRIBUTE]: "true" },
               groups.value.length ? groups.value.map(
                 (group) => h("section", { key: group.model }, [
                   h("h3", { class: "sc-cube-stack-cart__model" }, group.model),
@@ -268,7 +271,7 @@ var CubeStackCart = defineComponent({
               "div",
               {
                 class: "sc-cube-stack-cart__scroll sc-cube-stack-cart__drop",
-                "data-capture-wheel": "true"
+                [COMFY_WHEEL_ATTRIBUTE]: "true"
               },
               [
                 h(

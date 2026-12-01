@@ -1,0 +1,38 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Identify native PrimeVue and LiteGraph menu elements for reversible Cube actions and frame styling. */
+const context = '.p-contextmenu';
+/** Resolve the native row from an icon or click target inside a mounted PrimeVue menu. */
+export function closestComfyMenuRow(element) {
+    return element?.closest('li') ?? null;
+}
+/** PrimeVue menu roots and row parts used by native action lookup and frame styles. */
+export const comfyMenuParts = Object.freeze({
+    context,
+    roots: [context, '.p-tieredmenu', '.p-menu'].join(','),
+    items: '.p-contextmenu-item,.p-tieredmenu-item,.p-menu-item',
+    content: '.p-contextmenu-item-content,.p-tieredmenu-item-content,.p-menu-item-content',
+    submenuLabel: '.p-menu-submenu-label',
+    itemLabel: '.p-menu-item-label',
+});
+/** The classic LiteGraph context menu renders separate title, action, disabled and separator rows. */
+export const liteGraphMenuParts = Object.freeze({
+    root: '.litecontextmenu',
+    title: '.litemenu-title',
+    entry: '.litemenu-entry',
+    disabled: '.disabled',
+    separator: '.separator',
+});

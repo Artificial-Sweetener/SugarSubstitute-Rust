@@ -14,12 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the native graph history pair used to commit an authoritative widget edit. */
+import { comfyNodeGraph } from './ComfyNodeGraph.js';
 import { captureComfyGraphEdit } from './ComfyGraphHistory.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 
 /** Resolve history before the editor reads widget state, then bracket only its actual write. */
 export function captureComfyWidgetTransaction(node: ComfyNode): (write: () => void) => void {
-  const root = isRecord(node.rootGraph) ? node.rootGraph : node.graph;
+  const root = isRecord(node.rootGraph) ? node.rootGraph : comfyNodeGraph(node);
   return captureComfyGraphEdit(root);
 }
