@@ -29,17 +29,19 @@ interface GraphNode {
 }
 interface Workflow {
   definitions: {
-    subgraphs: {
-      extra: {
-        sugarcubes_document: {
-          implementation: {
-            nodes: Record<string, GraphNode>;
-            definitions: Record<string, unknown>;
-            inputs: Record<string, { targets: [string, string][] }>;
+    subgraphs: [
+      {
+        extra: {
+          sugarcubes_document: {
+            implementation: {
+              nodes: Record<string, GraphNode> & { color: GraphNode };
+              definitions: Record<string, unknown>;
+              inputs: { 'input.width': { targets: [string, string][] } };
+            };
           };
         };
-      };
-    }[];
+      },
+    ];
   };
 }
 interface Receipt {
@@ -283,9 +285,12 @@ test('the registered native replacement rewrites the executed Cube prompt and pr
       message: 'native-replacement: Comfy actually executes the replaced image in the accepted job',
     })
     .toBeTruthy();
-  const record = await history(),
-    nativeNode = record.prompt[2]['solid-1:color'],
+  const record = await history();
+  if (!record) throw new Error('native-replacement: the accepted job vanished from native history');
+  const nativeNode = record.prompt[2]['solid-1:color'],
     images = Object.values(record.outputs).flatMap((o) => o.images ?? []);
+  if (!nativeNode)
+    throw new Error('native-replacement: history lost the replaced image node solid-1:color');
   const nativeSource = (record.prompt[3].extra_pnginfo as { workflow?: Workflow } | undefined)
     ?.workflow;
   const dimensions = await Promise.all(

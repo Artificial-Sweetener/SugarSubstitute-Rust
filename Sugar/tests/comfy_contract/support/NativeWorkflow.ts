@@ -24,7 +24,7 @@ export async function waitForWorkflowRestore(page: Page, timeout?: number): Prom
       return host.app?.extensionManager?.spinner === false;
     },
     undefined,
-    { timeout },
+    timeout === undefined ? {} : { timeout },
   );
 }
 

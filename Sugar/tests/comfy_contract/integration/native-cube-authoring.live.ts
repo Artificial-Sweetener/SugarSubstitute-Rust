@@ -76,6 +76,7 @@ async function authorSelected(page: Page, mode: AuthorAction = 'selection') {
     const root = host.graph,
       canvas = host.canvas,
       source = root._nodes[0];
+    if (!source) throw new Error('Missing the ordinary swatch in the installed graph');
     if (mode === 'subgraph') {
       const converted = root.convertToSubgraph(new Set([source]));
       canvas.selectItems([converted.node]);

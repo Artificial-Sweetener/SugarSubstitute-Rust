@@ -41,7 +41,7 @@ async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
     ]);
     if (typeof label === 'string' && reason) {
       failure.message = label.includes(reason.message) ? label : label + ': ' + reason.message;
-      failure.stack = reason.stack;
+      if (reason.stack !== undefined) failure.stack = reason.stack;
     }
   } catch {
     // A navigation can destroy a console argument's execution context before it is read.
@@ -55,7 +55,11 @@ export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promi
   page.on('pageerror', (error) => {
     messages.push(error.stack ?? error.message);
     failures.push(
-      Promise.resolve({ kind: 'exception', message: error.message, stack: error.stack }),
+      Promise.resolve({
+        kind: 'exception',
+        message: error.message,
+        ...(error.stack !== undefined ? { stack: error.stack } : {}),
+      }),
     );
   });
   page.on('response', (response) => {
