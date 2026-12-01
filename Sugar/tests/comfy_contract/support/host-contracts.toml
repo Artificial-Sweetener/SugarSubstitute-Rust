@@ -2462,3 +2462,24 @@ test = "credentials on a native model card"
 owners = ["frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"]
 assumption = "Opening credential entry disables focus in the originating discovery header and footer. The second native card header stays interactive, and cancel restores focusability without changing a model or saving a key."
 repair = "Inspect the active dialog title’s real header class, inert ancestry, keyboard focus, adjacent header and restored footer after Cancel."
+
+[[contract]]
+id = "native-wire-path-and-release"
+test = "graph to masonry captures both native wire types"
+owners = ["frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"]
+assumption = "Straight, linear and spline transitions retain the IMAGE and LATENT wire shapes and distinct colors. Returning to the graph restores both native renderer descriptors and both links."
+repair = "Compare the per-mode native routes, sampled command sequences, colors, and descriptor ownership before capture and after double release."
+
+[[contract]]
+id = "native-wire-background-dpi"
+test = "high DPI travelling wire endpoints"
+owners = ["frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"]
+assumption = "Both ends of each travelling IMAGE and LATENT wire stay within two CSS pixels of their corresponding native Vue sockets on a separate high-DPI background buffer."
+repair = "Compare the recorded SVG endpoint and native socket centers in screen space and inspect foreground/background dimensions, DPR and transform."
+
+[[contract]]
+id = "native-wire-stack-order"
+test = "travelling wire paint stays below"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"]
+assumption = "During graph-to-masonry travel the wire SVG sits above the graph canvas and below the mounted native card layer, ignores pointer input, and disappears on return."
+repair = "Inspect the ordered direct children of the graph container, the layer actually containing the native card, the rendered SVG and its removal."

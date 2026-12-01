@@ -2772,7 +2772,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-wire-path-and-release"
+      ],
       "upstream": [
         "LGraphCanvas.linkRenderer.pathRenderer drawLink and drawLinkPath"
       ],
@@ -2785,7 +2787,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-wire-background-dpi"
+      ],
       "upstream": [
         "LGraphCanvas.bgcanvas relative to the foreground drawing canvas"
       ],
@@ -2799,7 +2803,9 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-wire-stack-order"
+      ],
       "upstream": [
         "Comfy graph canvas and node-layer wrappers .ph-no-capture or .isolate"
       ],
