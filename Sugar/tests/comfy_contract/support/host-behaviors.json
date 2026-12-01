@@ -3188,7 +3188,9 @@
       "owners": [
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-preview-hover-position"
+      ],
       "upstream": [
         "LiteGraph canvas.graph_mouse, node position, node size and canvas transform vectors"
       ],
@@ -4501,7 +4503,9 @@
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-gallery-reveal-identity"
+      ],
       "upstream": [
         "ComfyUI_frontend ImagePreview.vue owns image-preview, the image-grid test ID, preview buttons and img children. SugarCubes resolves the clicked image to its exact grid ordinal or active single-image index."
       ],
@@ -4514,7 +4518,9 @@
       "owners": [
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-gallery-toolbar-position"
+      ],
       "upstream": [
         "ImagePreview.vue renders its .actions toolbar in the preview panel. ComfyImageRevealDom reads its bounds to position the SugarCubes button beside that toolbar."
       ],
@@ -4557,7 +4563,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-preview-format-cache"
+      ],
       "upstream": [
         "ComfyApp.getPreviewFormatParam and getRandParam"
       ],

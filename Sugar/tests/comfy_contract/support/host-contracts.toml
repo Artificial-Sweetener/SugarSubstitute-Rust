@@ -2105,3 +2105,31 @@ test = "the embedded Comfy page switches"
 owners = ["frontend/comfyui/ui/surface/appearance/HostColorPalette.ts"]
 assumption = "Custom, System and Custom select their exact declared colors on the live Comfy page. Choosing System preserves the locally saved custom value."
 repair = "Compare the declared panel capability and system color with the chosen source, computed accent and native saved preference after each switch."
+
+[[contract]]
+id = "native-gallery-reveal-identity"
+test = "the second installed gallery image retains"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"]
+assumption = "The button and context menu on the second native image both reveal that exact saved file at batch index 1. Selecting the first image reveals its distinct file at index 0."
+repair = "Compare source button, native menu target, batch index, item ID and filename with the two executed outputs."
+
+[[contract]]
+id = "native-gallery-toolbar-position"
+test = "the native reveal button remains beside"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"]
+assumption = "The 32-pixel reveal button stays eight graph pixels from the original image toolbar and image top before and after resizing the native node."
+repair = "Compare native toolbar and reveal bounds, scale, node widths and original action ownership."
+
+[[contract]]
+id = "native-preview-format-cache"
+test = "the Cube preview requests the installed format"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "The stable Cube preview identifies the saved file, preserves the native WebP quality setting and removes the native random query only after constructing the URL. Fetching it returns WebP bytes."
+repair = "Compare installed format and random suffixes, raw and stable URLs, file identity and response encoding."
+
+[[contract]]
+id = "legacy-preview-hover-position"
+test = "the installed legacy preview hover places"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts"]
+assumption = "At 1.3 zoom the second preview has its reveal button eight screen pixels inside its real native image rectangle. Leaving the image removes the button."
+repair = "Compare the native image rectangle, pointer coordinates, selected filename and measured floating button bounds."
