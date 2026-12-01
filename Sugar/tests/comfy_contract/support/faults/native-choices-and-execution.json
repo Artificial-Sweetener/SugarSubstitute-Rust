@@ -1,0 +1,16 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-frame-running.js": "native-frame-running.js",
+    "native-choice-gestures.js": "native-choice-gestures.js",
+    "native-runtime-recovery.js": "native-runtime-recovery.js",
+    "native-job-recovery.js": "native-job-recovery.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-frame-running.js\"></script><script type=\"module\" src=\"./native-choice-gestures.js\"></script><script type=\"module\" src=\"./native-runtime-recovery.js\"></script><script type=\"module\" src=\"./native-job-recovery.js\"></script></head>"
+    }
+  ]
+}

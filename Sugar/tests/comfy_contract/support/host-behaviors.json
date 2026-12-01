@@ -1276,7 +1276,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-inline-progress"
+      ],
       "upstream": [
         "ComfyUI_frontend v1.47.11 src/components/actionbar/ComfyActionbar.vue and src/components/queue/QueueInlineProgress.vue emits queue-inline-progress. SubstituteFrameStyles.ts suppresses inline queue progress while the frame displays its own progress."
       ],
@@ -1289,7 +1291,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-queue-banner"
+      ],
       "upstream": [
         "ComfyUI_frontend v1.47.11 src/components/queue/QueueNotificationBannerHost.vue emits queue-notification-banner. SubstituteFrameStyles.ts suppresses queue notification banner while the frame displays its own progress."
       ],
@@ -1302,7 +1306,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-linear-progress"
+      ],
       "upstream": [
         "ComfyUI_frontend v1.47.11 src/renderer/extensions/linearMode/LinearProgressBar.vue emits linear-progress-overall. SubstituteFrameStyles.ts suppresses linear mode progress wrapper while the frame displays its own progress."
       ],
@@ -1356,7 +1362,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-primary-run"
+      ],
       "upstream": [
         "ComfyActionbar queue button group and its first button"
       ],
@@ -1526,7 +1534,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-job-open"
+      ],
       "upstream": [
         "ComfyApp.loadGraphData"
       ],
@@ -1583,7 +1593,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-framed-progress-setting"
+      ],
       "upstream": [
         "module, endpoint or setting /settings/",
         "module, endpoint or setting Comfy.Queue.ShowRunProgressBar",

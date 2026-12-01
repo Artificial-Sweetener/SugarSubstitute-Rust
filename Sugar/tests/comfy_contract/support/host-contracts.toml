@@ -1601,3 +1601,45 @@ test = "restricted real sampler options reject"
 owners = ["frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"]
 assumption = "Only the linked sampler choice is blocked for pointer and keyboard, with the blocking participant named. Other choices commit, a separate portal stays untouched and release restores the option."
 repair = "Compare the selected label after each input, visible restriction attributes, second portal and selection after disposal."
+
+[[contract]]
+id = "installed-framed-inline-progress"
+test = "hides and restores the active native inline progress bar"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+assumption = "During a real browser-submitted job, the installed inline progress paints before and after frame ownership, and stays hidden while the frame shows its own progress."
+repair = "Inspect the mounted queue-inline-progress, its native progress widths and computed paint through frame activation and release."
+
+[[contract]]
+id = "installed-framed-queue-banner"
+test = "hides and restores the mounted native queue notification banner"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+assumption = "A native batch-queue notification is visible before and after frame ownership and hidden while the Substitute frame is active."
+repair = "Compare the actual native banner text, dimensions and display across activation and release."
+
+[[contract]]
+id = "installed-framed-linear-progress"
+test = "hides and restores the visible native linear workflow progress bar"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+assumption = "The executing linear workflow shows its native progress wrapper before and after the Substitute frame temporarily takes over."
+repair = "Inspect the real linear mode command, running workflow, progress wrapper and computed visibility in each mode."
+
+[[contract]]
+id = "installed-framed-primary-run"
+test = "Substitute Generate action follows the mounted primary"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"]
+assumption = "The Generate control tracks the actual primary native Run button as it goes from enabled to disabled and back."
+repair = "Compare the reported native queue-button state to the frame Generate state and inspect the action bar button ordering."
+
+[[contract]]
+id = "installed-framed-job-open"
+test = "frame restores the selected native job as its own graph"
+owners = ["frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts"]
+assumption = "Open as Workflow Tab loads both named nodes and their saved image link from the selected native job alongside the preceding graph."
+repair = "Compare the job ID and recorded native graph with the resulting canvas, titles, link and previous selection."
+
+[[contract]]
+id = "installed-framed-progress-setting"
+test = "stored native run-progress preference defaults off"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
+assumption = "An unset native progress-bar preference defaults off. Choosing Show run progress bar persists a true preference and rechecks the queue menu after reload."
+repair = "Compare the native settings response before takeover, the frame default, the menu choice, and its reopened state."
