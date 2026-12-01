@@ -933,3 +933,10 @@ test = "each frame workflow caption matches the mounted native tab"
 owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts"]
 assumption = "S162-labels. Every caption matches its named native workflow tab in native order."
 repair = "Inspect the mounted workflow label and the filename projected through the session adapter for the same native path."
+
+[[contract]]
+id = "portable-transient-widget-values"
+test = "the portable workflow keeps native image settings and excludes transient preview text and mode"
+owners = ["frontend/comfyui/ui/graph/WidgetValueSerialization.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
+assumption = "S66. A portable workflow retains the native image width, height, batch and color. PreviewAny text and display mode remain transient even when they hold values."
+repair = "Compare the real preview widget serialize field and options.serialize with the named values written into the portable node snapshot. Check the neighboring persistent fields by name and value."
