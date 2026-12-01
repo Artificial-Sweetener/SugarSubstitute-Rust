@@ -1,0 +1,13 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-legacy-card-draw.js": "native-legacy-card-draw.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-legacy-card-draw.js\"></script></head>"
+    }
+  ]
+}

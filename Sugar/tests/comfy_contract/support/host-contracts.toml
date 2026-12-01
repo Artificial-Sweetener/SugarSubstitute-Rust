@@ -1762,3 +1762,59 @@ test = "publishing native Vue definitions places"
 owners = ["frontend/comfyui/ui.ts"]
 assumption = "The populated native Vue registration hook places all projected Cube definitions before ordinary node definitions. The native factory still constructs the correct Cube and ordinary node."
 repair = "Compare the observed indices, native type registrations and factory results following real Comfy combo publication."
+
+[[contract]]
+id = "projected-native-flags-restore"
+test = "collapsed native flags recover"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
+assumption = "The actual renderer sees expanded flags and retains custom flag 17. Both inherited and own collapsed flag records return with identical descriptors after drawing."
+repair = "Compare flags and ownership in the native renderer, after a successful draw, and after a forced renderer exception."
+
+[[contract]]
+id = "projected-native-widget-list-restore"
+test = "failed native card extraction restores"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"]
+assumption = "The installed width control is available in the projected draw. An interrupted extraction restores the exact native widget list, member identities, order and property ownership."
+repair = "Inspect the projected widget names and the original live list, descriptors and identity after each draw."
+
+[[contract]]
+id = "projected-native-title-glyph"
+test = "custom native title callbacks survive"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts"]
+assumption = "The projected native subgraph substitutes its Cube glyph without invoking its original custom title callback. Both title methods and descriptors return on success and interruption."
+repair = "Compare the observed title callback identity and invocation counts with the before and after descriptors."
+
+[[contract]]
+id = "projected-native-subgraph-button"
+test = "ordinary native subgraph button survives"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts"]
+assumption = "Only the projected card suppresses its native subgraph button. The unprojected neighboring subgraph still draws its title control."
+repair = "Inspect skip_subgraph_button and the neighboring native draw callback after normal and failing projected draws."
+
+[[contract]]
+id = "projected-native-widget-origin"
+test = "legacy face widgets occupy"
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+assumption = "The projected image’s native fields start at y=6 above the slots. Leaving that draw restores inherited widgets_up=false and widgets_start_y=41."
+repair = "Compare the native drawing coordinates and property ownership during both draws and after their return."
+
+[[contract]]
+id = "projected-native-widget-caption"
+test = "native card labels retain the authored"
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+assumption = "The authored width caption survives the real draw. The height field temporarily displays its saved tooltip, then returns to its inherited native label."
+repair = "Compare the native label and ownership before, during and after drawing both fields."
+
+[[contract]]
+id = "installed-renderer-geometry-switch"
+test = "automatic geometry follows actual switches"
+owners = ["frontend/comfyui/ui/geometry/RendererGeometryPolicy.ts"]
+assumption = "Switching the native renderer selects the 225px Vue minimum and the zero LiteGraph minimum automatically. Returning to LiteGraph restores zero."
+repair = "Compare the native setting, live vueNodesMode and the renderer and width chosen by the geometry policy."
+
+[[contract]]
+id = "installed-legacy-class-height"
+test = "installed native class slot origin"
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts"]
+assumption = "The projected card uses a 436px body for class slot origin 410 and a 506px body for class minimum 500."
+repair = "Compare both native constructor bounds with the allocated card heights and inspect the selected slot, widget and class minimum."

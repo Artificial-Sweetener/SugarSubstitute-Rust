@@ -2873,7 +2873,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-flags-restore"
+      ],
       "upstream": [
         "LiteGraph LGraphNode.flags"
       ],
@@ -2886,7 +2888,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-widget-list-restore"
+      ],
       "upstream": [
         "LiteGraph LGraphNode.widgets"
       ],
@@ -2899,7 +2903,9 @@
       "owners": [
         "frontend/comfyui/ui/geometry/RendererGeometryPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-renderer-geometry-switch"
+      ],
       "upstream": [
         "LiteGraph.vueNodesMode"
       ],
@@ -2912,7 +2918,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-title-glyph"
+      ],
       "upstream": [
         "LiteGraph node.drawTitleBox and onDrawTitleBox"
       ],
@@ -2925,7 +2933,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-subgraph-button"
+      ],
       "upstream": [
         "LiteGraph node.skip_subgraph_button"
       ],
@@ -2938,7 +2948,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-widget-origin"
+      ],
       "upstream": [
         "LiteGraph LGraphNode.widgets_up and widgets_start_y"
       ],
@@ -2951,7 +2963,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-native-widget-caption"
+      ],
       "upstream": [
         "LiteGraph widget.label and options.tooltip"
       ],
@@ -3112,7 +3126,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-legacy-class-height"
+      ],
       "upstream": [
         "LiteGraph node constructor.slot_start_y and min_height"
       ],
