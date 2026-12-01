@@ -293,6 +293,42 @@ def install() -> None:
     server.routes.get("/sugar-test-host/output-events/{token}")(read_output_capture)
     server.routes.delete("/sugar-test-host/output-events/{token}")(release_output_capture)
 
+    from .host_library_source import LocalLibrarySource
+
+    library_source = LocalLibrarySource()
+
+    async def prepare_library_source(request: web.Request) -> web.Response:
+        output, events = cube_output_api()
+        package = output.__module__.rsplit(".", 1)[0]
+        repo = request.match_info["repo"]
+        if repo not in {"SourceFixture", "StaleFixture"}:
+            raise web.HTTPNotFound()
+        pack = Path(events.__file__).resolve().parents[2]
+        return web.json_response(await asyncio.to_thread(library_source.prepare, pack, package, repo))
+
+    async def read_library_source(request: web.Request) -> web.Response:
+        repo = request.match_info["repo"]
+        if repo not in library_source.sources:
+            raise web.HTTPNotFound()
+        return web.json_response(await asyncio.to_thread(library_source.state, repo))
+
+    server.routes.post("/sugar-test-host/library-source/{repo}")(prepare_library_source)
+    server.routes.get("/sugar-test-host/library-source/{repo}")(read_library_source)
+
+    async def captured_definition(request: web.Request) -> web.Response:
+        """Read one persisted content-addressed object from this disposable installation."""
+        digest = request.match_info["digest"]
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            raise web.HTTPBadRequest(reason="Expected a lowercase SHA-256 digest")
+        _, output_events = cube_output_api()
+        pack = Path(output_events.__file__).resolve().parents[2]
+        artifact = pack / ".sugarcubes" / "captured_cubes" / "objects" / (digest + ".json")
+        if not artifact.is_file():
+            raise web.HTTPNotFound()
+        return web.json_response(json.loads(artifact.read_bytes()))
+
+    server.routes.get("/sugar-test-host/captured-definition/{digest}")(captured_definition)
+
     async def register_legacy_image(request: web.Request) -> web.Response:
         """Use Comfy's installed replacement registry with a dedicated retired CPU image type."""
         from comfy_api.latest import io

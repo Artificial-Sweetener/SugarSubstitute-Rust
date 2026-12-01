@@ -261,6 +261,7 @@ def running_host(
         "host_route_resolution.py",
         "host_mesh_fixture.py",
         "host_queue_fixture.py",
+        "host_library_source.py",
         "host_monitoring.py",
         "backend-call-forms.json",
     ):

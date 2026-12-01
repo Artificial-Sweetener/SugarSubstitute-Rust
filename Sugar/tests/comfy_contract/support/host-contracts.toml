@@ -1468,3 +1468,38 @@ test = "the same native Cube placement"
 owners = ["frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"]
 assumption = "The native root accepts a cloned Cube and the active nested graph rejects the same placement with a top-level workflow message while preserving its members."
 repair = "Compare root and displayed identities, membership before and after the native add and the original rejection feedback."
+
+[[contract]]
+id = "installed-readonly-library-menu"
+test = "installed read-only Cube menu keeps"
+owners = ["frontend/comfyui/ui.ts"]
+assumption = "The installed native menu offers Keep, Capture and Fork for a read-only embedded Cube. Keep confirms the original identity and graph, and definition saving is absent."
+repair = "Inspect the installed classification, actual native menu rows and Keep notification for the selected Cube."
+
+[[contract]]
+id = "installed-library-capture-payload"
+test = "capturing edited native Cube content"
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+assumption = "The persisted content-addressed object keeps the edited height 37 in the saved graph and portable prompt under the original version and source instance."
+repair = "Compare the file read from the disposable host with the executing native prompt, received definition id, classification and submitted semantic hash."
+
+[[contract]]
+id = "installed-library-fork-payload"
+test = "forking the edited native Cube reopens"
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+assumption = "The new local Cube reopens and executes the edited image at height 37 under its own identity. The source instance remains unchanged."
+repair = "Inspect native graphToPrompt payload, fork receipt and lineage, the original instance, and the new Cube’s independently compiled prompt or loader error."
+
+[[contract]]
+id = "installed-library-source-sync"
+test = "approved current native Cube synchronization"
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+assumption = "After approval Comfy fetches the changed source Git commit at height 24, reports it as divergent and leaves the native embedded version and executed height 37 unchanged."
+repair = "Compare both Git heads and source file heights with the embedded identity, current native prompt, classified hash and source-sync receipt."
+
+[[contract]]
+id = "installed-library-source-stale"
+test = "stale edited native Cube synchronization"
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+assumption = "Changing the embedded height to 49 while approval is open rejects the stale classification with HTTP 409 before any Git fetch."
+repair = "Compare the native edited definition, original semantic hash, unchanged checkout and stale rejection."

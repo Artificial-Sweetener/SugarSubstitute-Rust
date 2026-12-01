@@ -863,7 +863,9 @@
       "owners": [
         "frontend/comfyui/ui.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-readonly-library-menu"
+      ],
       "upstream": [
         "register host extension SugarCubes.UI",
         "registered extension field SugarCubes.UI.name",
@@ -2392,7 +2394,9 @@
       "owners": [
         "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-library-capture-payload"
+      ],
       "upstream": [
         "app.graph",
         "app.graphToPrompt"
@@ -2406,7 +2410,9 @@
       "owners": [
         "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-library-fork-payload"
+      ],
       "upstream": [
         "app.graph",
         "app.graphToPrompt"
@@ -2420,7 +2426,10 @@
       "owners": [
         "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-library-source-sync",
+        "installed-library-source-stale"
+      ],
       "upstream": [
         "app.graph",
         "app.graphToPrompt"
