@@ -19,18 +19,28 @@ from __future__ import annotations
 
 import argparse
 import base64
-import difflib
 import hashlib
 import tomllib
 import json
 import os
 import re
-import subprocess
-import tempfile
-from dataclasses import asdict, dataclass
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Sequence
 from typing import Any, Iterator
 
+from source_review import (
+    capability_finding,
+    change_location,
+    definition_changes,
+    frontend_location,
+    related_core_changes,
+    related_frontend_locations,
+)
+from behavior_coverage import write_behavior_coverage, write_behavior_review
+from issue_alert import MARKER, publish, report_excerpt
 from browser_errors import BrowserError, legacy_console_errors, observed_errors
 from presentation import (
     AppearanceStates,
@@ -44,16 +54,31 @@ from presentation import (
     theme_snapshot_changes,
 )
 from members import MemberChange, changed_members
+from route_repairs import route_repair_excerpt
 from execution_paths import (
     Samples,
     execution_samples,
     execution_deltas,
     repair_execution_excerpt,
 )
-from host_state import first_measurement_change, measurement_excerpt
-from host_errors import sugar_tracebacks
+from host_state import (
+    REFERENCE_LINE_ENDINGS,
+    first_measurement_change,
+    measurement_excerpt,
+    artifact_path,
+    json_snapshot_summaries,
+    screenshot_regions,
+)
+from host_errors import BackendFrame, backend_error_highlights, sugar_tracebacks
+from contract_cases import (
+    SUPPORT,
+    case_prefixes,
+    contract_for_case,
+    load_contracts,
+    required_contracts,
+)
+from shards import assemble, shard_count, specs
 
-MARKER = "<!-- sugarcubes-upstream-compatibility -->"
 BROWSERS = ("chromium", "firefox")
 
 
@@ -72,19 +97,121 @@ class Check:
     measured_browser_errors: bool = False
     host_states: tuple[Any, ...] = ()
     measured_outcomes: tuple[Any, ...] = ()
+    valid_measurements: bool = True
+
+    @property
+    def reference_format_failure(self) -> bool:
+        """Identify a failed snapshot whose attached JSON values all match byte-for-byte after LF normalization."""
+        return bool(self.error and self.assertions) and all(
+            message.endswith(REFERENCE_LINE_ENDINGS) for _, message in self.assertions
+        )
+
+    @property
+    def installed_assertion(self) -> str:
+        """Describe only the behavior reached by this browser on this host."""
+        if (
+            self.reference_format_failure
+            or setup_incomplete(self)
+            or not self.valid_measurements
+        ):
+            return "Unverified"
+        return "Failed on real Comfy" if self.error else "Passed on real Comfy"
 
     @property
     def comparable_states(self) -> tuple[Any, ...]:
         """Use the scenario's declared outcome precision while retaining the complete native measurements."""
         return self.measured_outcomes or self.host_states
 
+    @property
+    def failure_observations(self) -> tuple[tuple[str, str], ...]:
+        """Pair failures with their assertion locations, including runner-level failures."""
+        if self.assertions:
+            return self.assertions
+        if self.error:
+            return ((f"{self.source}:{self.line}", observed_difference(self.error)),)
+        return ()
+
 
 MEASURED_DRIFT = "Measured outcome changed with passing assertions"
+FAILED_MEASUREMENT_DRIFT = "Measured outcome changed before the same assertion failed"
+
+
+def scenario_replay(check: Check) -> str:
+    """Format a focused PowerShell replay using the observed browser and scenario title."""
+    expression = re.escape(check.name).replace("'", "''")
+    return (
+        "python -m tools.compatibility.host --comfy $comfy --python $python --output $output "
+        f"-- --project {check.browser} --grep '{expression}$'"
+    )
+
+
+def startup_observation(check: Check) -> dict[str, Any]:
+    """Read the installed page's acquisition evidence only when its scenario failed."""
+    if check.error:
+        for state in check.host_states:
+            startup = state.get("startup") if isinstance(state, dict) else None
+            if isinstance(startup, dict) and startup.get("outcome") in (
+                "failed",
+                "unconfirmed",
+            ):
+                return startup
+    return {}
+
+
+def startup_repair(check: Check) -> list[str]:
+    """Describe which parts of the real extension loaded before the user action could run."""
+    observed = startup_observation(check)
+    if not observed:
+        return []
+    scripts = observed.get("completedPackScripts", [])
+    pending = observed.get("pendingPaths", [])
+    errors = observed.get("errors", [])
+    if (
+        not isinstance(scripts, list)
+        or not all(isinstance(path, str) for path in scripts)
+        or not isinstance(pending, list)
+        or not all(isinstance(path, str) for path in pending)
+        or not isinstance(errors, list)
+        or not all(
+            isinstance(item, dict)
+            and isinstance(item.get("problem"), str)
+            and isinstance(item.get("path"), str)
+            for item in errors
+        )
+    ):
+        return [
+            "Frontend startup stopped before the scenario. The captured startup request evidence is malformed.",
+            "",
+        ]
+    lines = [
+        "The feature scenario stopped during frontend startup.",
+        (
+            "SugarCubes.UI explicitly reported failed."
+            if observed["outcome"] == "failed"
+            else "The browser never confirmed a terminal SugarCubes.UI setup result."
+        ),
+        f"The browser finished {len(scripts)} distinct local SugarCubes script requests. {len(pending)} distinct local paths were still pending.",
+    ]
+    for failure in errors[:5]:
+        lines.append(f"- {failure['problem']} · `{failure['path']}`")
+    if pending:
+        lines.append(
+            "Pending paths include "
+            + ", ".join(f"`{path}`" for path in pending[:5])
+            + "."
+        )
+    lines.extend(
+        [
+            "Inspect the first module or setup error in browser-errors and the page-load signal in `Sugar/frontend/comfyui/ui/core/updates/PageLoadReport.ts`. The full script list, pending paths and request errors are in the recorded host state.",
+            "",
+        ]
+    )
+    return lines
 
 
 def setup_incomplete(check: Check) -> bool:
     """Identify browser and fixture acquisition failures before attributing a user outcome."""
-    return bool(
+    return bool(startup_observation(check)) or bool(
         re.search(
             r'while setting up "(?:loaded|unpatchedHost|page|context|browser|backendMeasurement)"'
             r'|Tearing down "(?:context|browser)" exceeded|browserType\.launch:',
@@ -93,10 +220,103 @@ def setup_incomplete(check: Check) -> bool:
     )
 
 
+def shared_failure_measurement(check: Check, control: Check | None) -> str:
+    """Compare only captures reached on both hosts before a feature assertion failed."""
+    if not control or not (check.error and control.error):
+        return ""
+    if setup_incomplete(check) or setup_incomplete(control):
+        return ""
+    if not (check.valid_measurements and control.valid_measurements):
+        return ""
+    if bool(check.measured_outcomes) != bool(control.measured_outcomes):
+        return ""
+    shared = min(len(check.comparable_states), len(control.comparable_states))
+    return first_measurement_change(
+        control.comparable_states[:shared], check.comparable_states[:shared]
+    )
+
+
+@dataclass
+class ScenarioFindings:
+    """Collect confirmed scenario changes from every completed observation in the run."""
+
+    regressions: dict[tuple[str, str, str], set[str]] = field(default_factory=dict)
+    changed_failures: dict[tuple[str, str, str, str], set[str]] = field(
+        default_factory=dict
+    )
+    failure_measurements: dict[tuple[str, str, str], set[str]] = field(
+        default_factory=dict
+    )
+
+    def record(
+        self,
+        lane: str,
+        check: Check,
+        control: Check | None,
+        classification: str,
+    ) -> str:
+        """Group actionable evidence by scenario, difference, assertion source and affected hosts."""
+        if classification in {"New divergence", MEASURED_DRIFT} and control:
+            measured = check.failure_observations or (
+                (
+                    f"{check.source}:{check.line}",
+                    first_measurement_change(
+                        control.comparable_states, check.comparable_states
+                    ),
+                ),
+            )
+            first_field = (
+                first_measurement_change(
+                    control.comparable_states, check.comparable_states
+                )
+                if check.failure_observations
+                and control.comparable_states
+                and check.comparable_states
+                else ""
+            )
+            for index, (source, difference) in enumerate(measured):
+                if index == 0 and first_field and first_field not in difference:
+                    difference = f"{difference} · {first_field}"
+                self.regressions.setdefault(
+                    (check.name, difference, source), set()
+                ).add(f"{lane} ({check.browser})")
+        elif (
+            classification == "Different failure on the candidate and control"
+            and control
+        ):
+            before = Counter(control.failure_observations)
+            after = Counter(check.failure_observations)
+            host = f"{lane} ({check.browser})"
+            for side, observations in (
+                ("Candidate", after - before),
+                ("Control", before - after),
+            ):
+                for (source, value), count in observations.items():
+                    difference = f"{count} × {value}" if count > 1 else value
+                    self.changed_failures.setdefault(
+                        (check.name, side, difference, source), set()
+                    ).add(host)
+        difference = (
+            shared_failure_measurement(check, control) if lane != "control" else ""
+        )
+        if difference:
+            key = (check.name, difference, f"{check.source}:{check.line}")
+            self.failure_measurements.setdefault(key, set()).add(
+                f"{lane} ({check.browser})"
+            )
+        return difference
+
+
 def outcome_comparison(lane: str, check: Check, control: Check | None) -> str:
     """Classify a terminal observation against the same scenario and browser on the control."""
+    if startup_observation(check).get("outcome") == "failed":
+        return "SugarCubes frontend setup failed before the scenario"
     if setup_incomplete(check):
         return "Browser or host setup incomplete"
+    if check.reference_format_failure:
+        return "Reference file line endings differ"
+    if control and control.reference_format_failure and not check.error:
+        return "Control reference file line endings differ"
     if lane == "control":
         return "Control failure" if check.error else "Control observation"
     if control is None:
@@ -115,11 +335,30 @@ def outcome_comparison(lane: str, check: Check, control: Check | None) -> str:
         return "Recovered" if control.error else "Also passed on the control"
     if not control.error:
         return "New divergence"
-    if [value for _, value in control.assertions] == [
-        value for _, value in check.assertions
-    ] and observed_difference(control.error) == observed_difference(check.error):
+    if Counter(control.failure_observations) == Counter(check.failure_observations):
+        if shared_failure_measurement(check, control):
+            return FAILED_MEASUREMENT_DRIFT
         return "Also fails on the control"
     return "Different failure on the candidate and control"
+
+
+def renderer_repair_evidence(review: dict[str, Any]) -> list[str]:
+    """Explain which part of native module acquisition failed in this installed frontend."""
+    lines = [
+        f"The renderer lookup visited {review['visitedCount']} modules. The shipped frontend contains {review['javascriptFiles']} JavaScript files."
+    ]
+    for path, outcome in review["componentExports"].items():
+        if outcome == "native component export found":
+            lines.append(f"- The native component export was found in `{path}`.")
+    for name, locations in review["markers"].items():
+        if not locations["shipped"]:
+            lines.append(f"- No shipped JavaScript file contains the literal `{name}`.")
+        elif locations["outsideTraversal"]:
+            outside = locations["outsideTraversal"]
+            lines.append(
+                f"- {len(outside)} unvisited files contain `{name}`, including `{outside[0]}`."
+            )
+    return [*lines, ""]
 
 
 def member_measurements(
@@ -153,13 +392,6 @@ def member_measurements(
         )
 
 
-def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
-    """Include nested renderer, feature and state groups from Playwright."""
-    for suite in suites:
-        yield from suite.get("specs", [])
-        yield from specs(suite.get("suites", []))
-
-
 class InterruptedChecks(ValueError):
     """Carry terminal observations and the identities that the runner never finished."""
 
@@ -191,13 +423,16 @@ class InterruptedChecks(ValueError):
         """Keep every completed assertion while identifying unobserved behavior for retry."""
         rows = []
         for check in self.outcomes.values():
-            rule = next((c for c in contracts if c["test"] in check.name), {})
+            rule = contract_for_case(contracts, check.name) or {}
             before = (baseline or {}).get((check.name, check.browser))
             comparison = outcome_comparison(lane_name or lane.name, check, before)
             rows.append(
                 {
                     "scenario": check.name,
                     "comparison": comparison,
+                    "sharedFailureMeasurement": shared_failure_measurement(
+                        check, before
+                    ),
                     "controlAssertions": before.assertions if before else None,
                     "browserErrors": [asdict(error) for error in check.browser_errors],
                     "measuredBrowserErrors": check.measured_browser_errors,
@@ -212,6 +447,7 @@ class InterruptedChecks(ValueError):
                     "hostStates": check.host_states,
                     "intendedBehavior": rule.get("assumption"),
                     "repair": rule.get("repair"),
+                    "replay": scenario_replay(check),
                     "owners": rule.get("owners", []),
                     "attachments": check.attachments,
                 }
@@ -228,14 +464,27 @@ class InterruptedChecks(ValueError):
             ),
             encoding="utf-8",
         )
+        drift = [row for row in rows if row["comparison"] == MEASURED_DRIFT]
         lines = [
             f"Recorded outcomes include {len(rows) - len(failed)} passed, {len(failed)} failed and "
             f"{len(self.unfinished)} unfinished. See `{lane.name}/partial-outcomes.json` for every check.",
             observation_marker(
                 [
                     sorted(
-                        (row["browser"], row["scenario"], row["assertions"])
-                        for row in failed
+                        (
+                            row["browser"],
+                            row["scenario"],
+                            row["assertions"],
+                            (
+                                observation_marker(
+                                    [row["controlOutcomes"], row["observedOutcomes"]]
+                                )
+                                if row["sharedFailureMeasurement"]
+                                or row["comparison"] == MEASURED_DRIFT
+                                else None
+                            ),
+                        )
+                        for row in failed + drift
                     ),
                     sorted(
                         (row["browser"], row["scenario"], row["status"])
@@ -247,7 +496,6 @@ class InterruptedChecks(ValueError):
         ]
         for message in self.messages[:2]:
             lines.extend([message.partition("\n")[0][:350], ""])
-        drift = [row for row in rows if row["comparison"] == MEASURED_DRIFT]
         if drift:
             lines.extend(
                 [
@@ -255,7 +503,10 @@ class InterruptedChecks(ValueError):
                     "",
                 ]
             )
-        for row in (failed + drift)[:4]:
+        changed = [row for row in failed if row["sharedFailureMeasurement"]]
+        for row in (
+            changed + drift + [r for r in failed if not r["sharedFailureMeasurement"]]
+        )[:4]:
             lines.append(
                 f"**{row['comparison']}** · {row['browser']} · {row['scenario']} · `{row['source']}`"
             )
@@ -269,7 +520,17 @@ class InterruptedChecks(ValueError):
                 )
             if row["repair"]:
                 lines.append(str(row["repair"]))
-            lines.append("")
+            if row["owners"]:
+                lines.append(
+                    "SugarCubes: " + ", ".join(f"`{owner}`" for owner in row["owners"])
+                )
+            lines.extend(
+                [
+                    "",
+                    f"Single-check replay from Sugar with PowerShell: `{row['replay']}`",
+                    "",
+                ]
+            )
         return lines
 
 
@@ -302,6 +563,9 @@ def checks(
                     }
                 )
                 continue
+            attachments = results[-1].get("attachments", [])
+            snapshots = json_snapshot_summaries(path.parent, attachments)
+            regions = screenshot_regions(path.parent, attachments)
             error = ""
             assertions: list[tuple[str, str]] = []
             if results[-1]["status"] != "passed":
@@ -315,16 +579,27 @@ def checks(
                     location = item.get("location") or {}
                     file = str(location.get("file") or "").replace("\\", "/")
                     suite = "tests/comfy_contract/"
-                    source = (
-                        suite + file.split(suite, 1)[1]
-                        if suite in file
-                        else "tests/comfy_contract/integration/"
-                        + spec["file"].replace("\\", "/")
-                    )
+                    scenario_file = spec["file"].replace("\\", "/")
+                    source = suite + "integration/" + scenario_file
+                    line = spec["line"]
+                    if location.get("line"):
+                        if suite in file:
+                            source = suite + file.split(suite, 1)[1]
+                            line = location["line"]
+                        elif file == scenario_file:
+                            line = location["line"]
                     snapshot = re.search(r"(?m)^\s*Snapshot:\s*([^\n]+)", message)
                     observation = observed_difference(message)
                     if snapshot:
-                        observation = f"{snapshot[1].strip()} — {observation}"
+                        label = snapshot[1].strip()
+                        observation = f"{label} — {snapshots.get(label, observation)}"
+                        if label in regions:
+                            region = regions[label]
+                            if re.search(r"\b\d+ pixels \(ratio ", observation):
+                                region = (
+                                    "Changed region " + region.partition(" inside ")[2]
+                                )
+                            observation = observation.rstrip(".") + ". " + region
                     elif message.startswith("Error: ") and not message.startswith(
                         "Error: expect("
                     ):
@@ -333,7 +608,7 @@ def checks(
                             observation = f"{heading} — {observation}"
                     assertions.append(
                         (
-                            f"Sugar/{source}:{location.get('line') or spec['line']}",
+                            f"Sugar/{source}:{line}",
                             observation,
                         )
                     )
@@ -342,7 +617,6 @@ def checks(
                 )
                 error = re.sub(r"\x1b\[[0-9;]*m", "", error)
             files = []
-            attachments = results[-1].get("attachments", [])
             browser_errors: tuple[BrowserError, ...] = ()
             host_states = []
             measured_outcomes = []
@@ -368,14 +642,11 @@ def checks(
                     captures.append(
                         json.loads(base64.b64decode(attachment["body"], validate=True))
                     )
-                raw = attachment.get("path", "").replace("\\", "/")
-                if "/artifacts/" in raw:
-                    relative = Path("artifacts") / raw.split("/artifacts/", 1)[1]
-                    target = (path.parent / relative).resolve()
-                    if target.is_relative_to((path.parent / "artifacts").resolve()):
-                        files.append(relative.as_posix())
-                        if attachment.get("name") == "trace":
-                            trace = target
+                relative = artifact_path(path.parent, attachment.get("path", ""))
+                if relative is not None:
+                    files.append(relative.as_posix())
+                    if attachment.get("name") == "trace":
+                        trace = path.parent / relative
             if (
                 require_browser_errors
                 and not measured_errors
@@ -384,34 +655,19 @@ def checks(
                 raise ValueError(f"Missing browser error capture: {key}")
             if error and not measured_errors and trace and trace.is_file():
                 browser_errors = legacy_console_errors(trace)
-            for actual in files:
-                if actual.endswith("-actual.json"):
-                    reference = actual.replace("-actual.json", "-expected.json")
-                    if (
-                        reference in files
-                        and (path.parent / actual).is_file()
-                        and (path.parent / reference).is_file()
-                    ):
-                        before = (
-                            (path.parent / reference)
-                            .read_text(encoding="utf-8")
-                            .splitlines()
-                        )
-                        after = (
-                            (path.parent / actual)
-                            .read_text(encoding="utf-8")
-                            .splitlines()
-                        )
-                        error = (
-                            "\n".join(
-                                difflib.unified_diff(
-                                    before, after, "expected", "actual", n=2
-                                )
-                            )
-                            + "\n"
-                            + error
-                        )
-            if measured_outcomes and len(measured_outcomes) != len(host_states):
+            if snapshots and error:
+                error = (
+                    "\n".join(
+                        f"Snapshot difference: {name} — {changes}"
+                        for name, changes in snapshots.items()
+                    )
+                    + "\n"
+                    + error
+                )
+            valid_measurements = not measured_outcomes or len(measured_outcomes) == len(
+                host_states
+            )
+            if not valid_measurements:
                 message = (
                     f"{key}: observed {len(measured_outcomes)} outcome projections and "
                     f"{len(host_states)} raw measurements. Attach each projection with its corresponding raw state."
@@ -441,6 +697,7 @@ def checks(
                 measured_errors,
                 tuple(host_states),
                 tuple(measured_outcomes),
+                valid_measurements,
             )
     runner_errors = [*report.get("errors", []), *evidence_errors]
     if unfinished or runner_errors:
@@ -459,24 +716,7 @@ def verify_contract_cases(
     for contract in contracts:
         names = {name for name, _ in outcomes if contract["test"] in name}
         expected: set[str] = set()
-        prefixes = contract.get("case_prefixes")
-        if source := contract.get("case_prefix_source"):
-            support = (
-                Path(__file__).resolve().parents[2]
-                / "Sugar/tests/comfy_contract/support"
-            )
-            prefixes = [
-                form["case"] for form in json.loads((support / source).read_bytes())
-            ]
-        if prefixes is not None and (
-            not isinstance(prefixes, list)
-            or not prefixes
-            or not all(
-                isinstance(prefix, str) and prefix.strip() for prefix in prefixes
-            )
-        ):
-            raise ValueError(f"Invalid real-host case prefixes for {contract['id']}")
-        for prefix in prefixes or [""]:
+        for prefix in case_prefixes(contract):
             cases = {
                 name for name in names if not prefix or name.startswith(prefix + " ")
             }
@@ -498,7 +738,7 @@ def verify_contract_cases(
     for name, browser in outcomes:
         if browser not in {"chromium", "firefox"}:
             raise ValueError(f"Unexpected real-host project for {name}: {browser}")
-        if sum(contract["test"] in name for contract in contracts) != 1:
+        if not contract_for_case(contracts, name):
             raise ValueError(f"Missing or ambiguous repair contract for {name}")
 
 
@@ -527,6 +767,70 @@ def live_fixture_results(
                 row[lane] = "failed" if check.error else "passed"
         rows.append(row)
     return rows
+
+
+def historical_repair_fixtures(
+    interfaces: list[dict[str, Any]],
+    failed_contracts: set[str],
+    contracts: list[dict[str, Any]],
+    changed_interfaces: dict[str, set[str]],
+) -> list[str]:
+    """Show the failed behavior's declared fixtures and owners before its wider import graph."""
+    failures = {
+        rule["id"]: rule for rule in contracts if rule["id"] in failed_contracts
+    }
+    direct = []
+    downstream = 0
+    for row in interfaces:
+        if row["name"] in changed_interfaces:
+            continue
+        fixture_contracts = set()
+        for fixture in row["fixtures"]:
+            path, _, title = fixture.partition("::")
+            if path.startswith("tests/comfy_contract/integration/") and path.endswith(
+                ".live.ts"
+            ):
+                rule = contract_for_case(contracts, title)
+                if rule and rule["id"] in failures:
+                    fixture_contracts.add(rule["id"])
+        inherited = failed_contracts.intersection(row["live_contracts"])
+        owners = {
+            key for key, rule in failures.items() if row["owner"] in rule["owners"]
+        }
+        cases = fixture_contracts | owners
+        if not cases and inherited:
+            if "live_contract_sources" in row:
+                downstream += 1
+                continue
+            cases = inherited
+        if cases:
+            direct.append((not fixture_contracts, row["name"], row, cases))
+    if not direct and not downstream:
+        return []
+    lines = ["### Historical behavior and repair fixtures", ""]
+    for _, _, row, cases in sorted(direct, key=lambda item: item[:2]):
+        lines.extend(
+            [
+                f"- **{row['name']}** · `{row['owner']}` · {', '.join(sorted(cases))}",
+                f"  {row['behavior']}",
+                *(
+                    f"  - `{probe['query']}` at `Sugar/{probe['query_source']}`. "
+                    f"The native search root is acquired at `Sugar/{probe['scope_source']}`."
+                    for probe in row.get("scoped_dom_queries", [])
+                ),
+                "  " + ", ".join(f"`{fixture}`" for fixture in row["fixtures"]),
+                "",
+            ]
+        )
+    if downstream:
+        lines.extend(
+            [
+                f"Additional interfaces used by the affected code through module imports ({downstream}). "
+                "The control artifact's `host-interfaces.json` lists their downstream consumers, fixtures and proof groups.",
+                "",
+            ]
+        )
+    return lines
 
 
 def changed_object_fields(lines: list[str]) -> str:
@@ -562,12 +866,51 @@ def observed_difference(error: str) -> str:
     """Prefer a measured size, a changed field, or the host error over a generic assertion header."""
     lines = [line.strip() for line in error.splitlines() if line.strip()]
     for line in lines:
-        if "Expected an image" in line or "NativeRendererCompatibilityError:" in line:
+        if (
+            "Expected an image" in line
+            or "NativeRendererCompatibilityError:" in line
+            or re.match(r"^\d+ pixels \(ratio ", line)
+        ):
             return line[:240]
+    for line in lines:
+        if line.startswith("Snapshot difference: "):
+            return line.removeprefix("Snapshot difference: ")
     if any("NativeRendererCompatibilityError@" in line for line in lines):
         message = next((line for line in lines if line.startswith("Error: ")), None)
         if message:
             return message[:240]
+    timeout = re.search(
+        r"(?m)^TimeoutError: apiRequestContext\.\w+: Timeout (\d+)ms exceeded\.", error
+    )
+    if timeout:
+        request = re.search(r"(?m)^\s*-\s*→\s*([A-Z]+)\s+(\S+)", error[timeout.end() :])
+        if request:
+            target = re.sub(
+                r"^https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?=/)",
+                "",
+                request[2],
+            )
+            return f"{request[1]} {target} timed out after {timeout[1]} ms"
+    action = re.search(
+        r"(?m)^TimeoutError: locator\.(\w+): Timeout (\d+)ms exceeded", error
+    )
+    if action:
+        for line in reversed(lines):
+            if line.endswith(" intercepts pointer events"):
+                blocker = (
+                    line.removeprefix("- ")
+                    .removesuffix(" intercepts pointer events")
+                    .split(" from <", 1)[0]
+                )
+                target = next(
+                    (
+                        line.partition("- waiting for ")[2]
+                        for line in lines
+                        if line.startswith("- waiting for ")
+                    ),
+                    "the target",
+                )
+                return f"{action[1]} on {target[:85]} timed out after {action[2]} ms. Pointer intercepted by {blocker[:145]}"
     if field_changes := changed_object_fields(lines):
         return field_changes
     measurements = [
@@ -578,17 +921,21 @@ def observed_difference(error: str) -> str:
         )
     ]
     if measurements:
+        selector = next(
+            (
+                line.removeprefix("Locator:").strip()
+                for line in lines
+                if line.startswith("Locator:")
+            ),
+            "",
+        )
         if len(measurements) == 1 and "Error: element(s) not found" in lines:
-            selector = next(
-                (
-                    line.removeprefix("Locator: ")
-                    for line in lines
-                    if line.startswith("Locator: ")
-                ),
-                "the reported selector",
+            measurements.append(
+                f"Observed: no element matched {selector or 'the reported selector'}"
             )
-            measurements.append(f"Observed: no element matched {selector}")
-        return " ".join(measurements[:2])[:240]
+            return " ".join(measurements)[:240]
+        observed = " ".join(measurements[:2])
+        return (f"{observed} on {selector}" if selector else observed)[:240]
     changes = [
         line
         for line in lines
@@ -597,8 +944,10 @@ def observed_difference(error: str) -> str:
             ("+++", "---", "- Expected", "+ Received", "- Timeout ", "- waiting for ")
         )
     ]
+    removed = next((line for line in changes if line.startswith("-")), "")
+    added = next((line for line in changes if line.startswith("+")), "")
     return (
-        " ".join(changes[:2])[:240]
+        " ".join([removed, added] if removed and added else changes[:2])[:240]
         if changes
         else next(iter(lines), "Unknown failure")[:240]
     )
@@ -612,6 +961,85 @@ def observation_marker(values: object) -> str:
     return f"<!-- observations:{digest} -->"
 
 
+def matched_host_changes(
+    matched: list[tuple[dict[str, str], dict[tuple[str, str], Check]]],
+) -> list[str]:
+    """Compare real installations that share a core revision or a frontend version."""
+    lines = []
+    for index, (candidate, after) in enumerate(matched):
+        for reference, before in matched[:index]:
+            same_core = candidate["core"] == reference["core"]
+            same_frontend = candidate["frontend"] == reference["frontend"]
+            if same_core == same_frontend:
+                continue
+            compared = 0
+            differences = []
+            for key in sorted(before.keys() & after.keys()):
+                prior, current = before[key], after[key]
+                if "Unverified" in (
+                    prior.installed_assertion,
+                    current.installed_assertion,
+                ):
+                    continue
+                compared += 1
+                status = outcome_comparison(candidate["name"], current, prior)
+                if status in (
+                    "Also passed on the control",
+                    "Also fails on the control",
+                ):
+                    continue
+                if status == MEASURED_DRIFT:
+                    detail = first_measurement_change(
+                        prior.comparable_states, current.comparable_states
+                    )
+                elif status == FAILED_MEASUREMENT_DRIFT:
+                    detail = shared_failure_measurement(current, prior)
+                elif prior.error and current.error:
+                    before_counts = Counter(prior.failure_observations)
+                    after_counts = Counter(current.failure_observations)
+                    detail = " · ".join(
+                        f"{before_counts[observation]} → {after_counts[observation]} "
+                        f"occurrences at `{observation[0]}` — {observation[1]}"
+                        for observation in (before_counts | after_counts)
+                        if before_counts[observation] != after_counts[observation]
+                    )
+                else:
+                    earlier = (
+                        " · ".join(value for _, value in prior.failure_observations)
+                        or "Passed"
+                    )
+                    later = (
+                        " · ".join(value for _, value in current.failure_observations)
+                        or "Passed"
+                    )
+                    detail = earlier[:260] + " → " + later[:260]
+                differences.append(
+                    f"- **{current.name}** ({current.browser}) · {detail} (`{current.source}:{current.line}`)"
+                )
+            fixed = (
+                "Same core " + candidate["core"]
+                if same_core
+                else "Same frontend " + candidate["frontend"]
+            )
+            changed = "frontend" if same_core else "core"
+            lines.extend(
+                [
+                    f"**{reference['name']} → {candidate['name']}** · {fixed} · {changed} "
+                    f"`{reference[changed]}` → `{candidate[changed]}`. "
+                    f"{compared} comparable scenarios, {len(differences)} changed, "
+                    f"{len(before.keys() | after.keys()) - compared} unverified.",
+                    "",
+                    *differences,
+                    "",
+                ]
+            )
+    return (
+        ["### Comparisons holding one host component constant", "", *lines]
+        if lines
+        else []
+    )
+
+
 def summarize(
     matrix: dict[str, Any],
     evidence: Path,
@@ -623,38 +1051,49 @@ def summarize(
 ) -> tuple[str, bool, bool]:
     """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown."""
     repository = Path(__file__).resolve().parents[2]
-    contracts_file = (
-        repository / "Sugar/tests/comfy_contract/support/host-contracts.toml"
-    )
-    contracts = tomllib.loads(contracts_file.read_text(encoding="utf-8"))["contract"]
+    contracts = load_contracts()
+    scheduled_contracts = required_contracts(matrix, contracts)
     lines = [
         MARKER,
         "## SugarCubes upstream compatibility",
         "",
         f"[Run and failure artifacts]({run_url})",
+        "Open each host’s behavior-coverage.md in the report artifact for intended outcomes, observed assertions, control comparisons and unverified cases.",
         "",
     ]
+    if "pr_contracts" in matrix:
+        lines.extend(
+            [
+                f"Pull request selection covers {len(scheduled_contracts)} of {len(contracts)} installed-host contracts, including their declared variants.",
+                "Included contracts are "
+                + ", ".join(sorted(matrix["pr_contracts"]))
+                + ".",
+                "",
+            ]
+        )
     baseline: dict[tuple[str, str], Check] = {}
+    matched_hosts: list[tuple[dict[str, str], dict[tuple[str, str], Check]]] = []
     planned_control: set[tuple[str, str]] = set()
     overview = ["| Host | Passed | Failed |", "| --- | ---: | ---: |"]
-    regressions: dict[tuple[str, str, str], set[str]] = {}
+    findings = ScenarioFindings()
+    source_findings: set[str] = set()
     browser_divergences: dict[BrowserError, set[str]] = {}
     failed_contracts: set[str] = set()
-    backend_errors: dict[tuple[str, tuple[str, ...]], list[str]] = {}
+    backend_errors: dict[tuple[str, tuple[BackendFrame, ...]], list[str]] = {}
     failed = False
     complete = True
     control_sources: dict[str, Any] = {}
-    control_exceptions: set[tuple[str, tuple[str, ...]]] | None = None
+    control_exceptions: set[tuple[str, tuple[BackendFrame, ...]]] | None = None
     control_coverage: dict[str, Any] = {}
     control_digest: dict[str, str] = {}
     control_execution: Samples = {}
     control_appearance: AppearanceStates = {}
     control_presentation: dict[tuple[str, str], dict[str, list[str]]] = {}
     inventory = json.loads(
-        (contracts_file.parent / "host-dependencies.json").read_text(encoding="utf-8")
+        (SUPPORT / "host-dependencies.json").read_text(encoding="utf-8")
     )
     rules = tomllib.loads(
-        (contracts_file.parent / "host-ownership.toml").read_text(encoding="utf-8")
+        (SUPPORT / "host-ownership.toml").read_text(encoding="utf-8")
     )["interaction"]
     repair_by_expression = {
         (rule["owner"], dependency): rule
@@ -668,6 +1107,7 @@ def summarize(
         if dependency.startswith("native component ")
     }
     changed_interfaces: dict[str, set[str]] = {}
+    routing_findings: dict[str, set[str]] = {}
     fixture_evidence: dict[tuple[str, str, str], set[str]] = {}
     sites: dict[tuple[str, str], list[int]] = {}
     delegated_probes: dict[str, set[str]] = {}
@@ -675,10 +1115,55 @@ def summarize(
     runtime_control = evidence / (
         f"{browser_project}-control" if browser_project else "control"
     )
+    interfaces: list[dict[str, Any]] = []
+    interface_file = shared_control / "host-interfaces.json"
+    if interface_file.exists() or require_ci_stages:
+        try:
+            records = json.loads(interface_file.read_bytes())
+            if (
+                not isinstance(records, list)
+                or not records
+                or not all(
+                    isinstance(row, dict)
+                    and all(
+                        isinstance(row.get(key), str)
+                        for key in ("name", "owner", "behavior")
+                    )
+                    and isinstance(row.get("fixtures"), list)
+                    and all(isinstance(fixture, str) for fixture in row["fixtures"])
+                    for row in records
+                )
+            ):
+                raise ValueError("Missing reviewed Comfy interface records")
+            interfaces = records
+        except (OSError, ValueError) as error:
+            lines.extend([f"**Interface repair evidence unavailable.** {error}", ""])
+            failed, complete = True, False
+    bundled_theme_properties: dict[str, list[dict[str, Any]]] = {}
+    if browser_project != "firefox":
+        (shared_control / "behavior-review.md").unlink(missing_ok=True)
+    remaining_review = None
+    scope_review = shared_control / "ownership-review.json"
+    if scope_review.is_file():
+        try:
+            scope = json.loads(scope_review.read_bytes())
+            bundled_theme_properties = scope.get("bundled_theme_properties", {})
+            remaining_review = scope.get("review")
+            if not isinstance(bundled_theme_properties, dict):
+                raise ValueError("Bundled theme properties must be keyed by CSS name")
+        except (OSError, ValueError, AttributeError) as error:
+            bundled_theme_properties = {}
+            lines.extend(
+                [f"**Bundled theme source inventory unavailable.** {error}", ""]
+            )
+            complete, failed = False, True
     ledger = shared_control / "touch-points.json"
     if ledger.is_file():
         try:
-            for site in json.loads(ledger.read_text(encoding="utf-8")):
+            contacts = json.loads(ledger.read_text(encoding="utf-8"))
+            if remaining_review is not None and browser_project != "firefox":
+                write_behavior_review(shared_control, remaining_review, contacts, scope)
+            for site in contacts:
                 if site["kind"] == "DOM probe" and (
                     owner := site.get("declaration_owner")
                 ):
@@ -701,10 +1186,15 @@ def summarize(
     for lane in matrix["include"]:
         name = lane["name"]
         location = evidence / (f"{browser_project}-{name}" if browser_project else name)
+        coverage_browsers = (browser_project,) if browser_project else BROWSERS
+        observed_behaviors: dict[tuple[str, str], Check] = {}
         (location / "partial-outcomes.json").unlink(missing_ok=True)
         execution_artifact = location / "scenario-execution-changes.json"
         execution_artifact.unlink(missing_ok=True)
         execution_changes = []
+        upstream_artifact = location / "upstream-review.json"
+        review: dict[str, dict[str, Any]] = {}
+        upstream_artifact.unlink(missing_ok=True)
         state_artifact = location / "scenario-host-states.json"
         state_artifact.unlink(missing_ok=True)
         state_report = []
@@ -792,11 +1282,13 @@ def summarize(
                 for check in outcomes.values()
                 for row in theme_snapshot_changes(
                     location,
-                    contracts_file.parent / "reference-images",
+                    SUPPORT / "reference-images",
                     check.name,
                     check.browser,
                     check.attachments,
                     provider_sites,
+                    visual_sites,
+                    bundled_theme_properties,
                 )
             ]
             if stages and (
@@ -814,7 +1306,9 @@ def summarize(
                 )
                 complete, failed = False, True
             if stamp.exists() and control_digest:
-                measured_execution = execution_samples(location, set(inventory))
+                measured_execution = execution_samples(
+                    location, set(coverage or inventory)
+                )
                 if name == "control":
                     control_execution = measured_execution
                 else:
@@ -837,11 +1331,21 @@ def summarize(
                         f"Missing mounted appearance measurements: {sorted(absent_states)}"
                     )
 
-            if require_full_suite and not scene:
+            if (
+                require_full_suite
+                and not scene
+                and (
+                    "pr_contracts" not in matrix
+                    or any(
+                        c.measured_browser_errors and not c.error
+                        for c in outcomes.values()
+                    )
+                )
+            ):
                 raise ValueError("Native selector and CSS measurements unavailable")
             if require_full_suite:
                 verify_contract_cases(
-                    contracts,
+                    scheduled_contracts,
                     outcomes,
                     (browser_project,) if browser_project else BROWSERS,
                 )
@@ -875,6 +1379,16 @@ def summarize(
                     overview.append(f"| {name} | incomplete | incomplete |")
                     complete, failed = False, True
                     continue
+                observed_behaviors = error.outcomes
+                for key, check in error.outcomes.items():
+                    control = baseline.get(key)
+                    classification = outcome_comparison(name, check, control)
+                    findings.record(name, check, control, classification)
+                    if (
+                        check.error or classification == MEASURED_DRIFT
+                    ) and not setup_incomplete(check):
+                        if contract := contract_for_case(contracts, check.name):
+                            failed_contracts.add(contract["id"])
                 lines.extend(error.evidence(location, contracts, baseline, name))
                 if name == "control":
                     baseline = error.outcomes
@@ -891,6 +1405,23 @@ def summarize(
             complete = False
             failed = True
             continue
+        else:
+            observed_behaviors = outcomes
+            if control_digest and stamp.is_file() and fingerprint == control_digest:
+                matched_hosts.append((lane, outcomes))
+        finally:
+            write_behavior_coverage(
+                location,
+                lane,
+                contracts,
+                coverage_browsers,
+                observed_behaviors,
+                {
+                    key: outcome_comparison(name, check, baseline.get(key))
+                    for key, check in observed_behaviors.items()
+                },
+                interfaces,
+            )
         if theme_changes:
             theme_artifact.write_text(
                 json.dumps(theme_changes, indent=2), encoding="utf-8"
@@ -921,6 +1452,24 @@ def summarize(
                 lines.append(
                     f"- {row['scenario']} ({row['browser']}, {row['phase']}), `{row['role']}` · expected `{row['expected']}`, observed `{row['actual']}`. Reference `{row['reference']}`."
                 )
+                inputs = (
+                    row.get("propertyInputs", {}).get(row["role"], {}).get("inputs", [])
+                )
+                if inputs:
+                    lines.append(
+                        "  - Matching CSS references "
+                        + ", ".join(f"`{name}`" for name in inputs)
+                        + ". The evidence includes their computed values, declarations and source locations."
+                    )
+                    for name in inputs:
+                        uses = row["propertyInputs"][name].get("bundledSourceUses", [])
+                        if uses:
+                            site = uses[0]
+                            lines.append(
+                                f"  - Bundled {site['use']} of `{name}` in `{site['module']}` "
+                                f"({site['version']}), deployed at `{site['asset']}:{site['line']}:{site['column']}`."
+                            )
+                            break
                 for css in row.get("matchingDeclarations", []):
                     if 0 in css["matches"] and css["value"] == row["actual"]:
                         declaration = css["value"] + (
@@ -974,7 +1523,7 @@ def summarize(
                 else:
                     comparison = "new on candidate"
                 source = problem.authored_source(repository)
-                contract = next((c for c in contracts if c["test"] in check.name), None)
+                contract = contract_for_case(contracts, check.name)
                 browser_evidence.append(
                     {
                         "check": check.name,
@@ -1093,7 +1642,16 @@ def summarize(
                         "",
                     ]
                 )
-                for item in differences[:4]:
+                highlights = sorted(
+                    differences,
+                    key=lambda change: (
+                        not bool(change.get("repair")),
+                        bool(change["actual"]) or not change["expected"],
+                        "state" not in change,
+                        not bool(change.get("sugarLocations")),
+                    ),
+                )
+                for item in highlights[:4]:
                     state = f" · {item['state']}" if "state" in item else ""
                     selector = str(item["selector"])
                     interface = style_rules.get(selector)
@@ -1116,7 +1674,7 @@ def summarize(
             direct = {path for path, row in coverage.items() if row["assertions"]}
             lines.extend(
                 [
-                    f"Runtime measurements reached {len(reachable)} of {len(coverage)} indexed source files. {len(direct)} have an explicitly assigned outcome assertion. `{location.name}/coverage-index.json` lists every file, scenario, and coverage gap.",
+                    f"Runtime measurements reached {len(reachable)} of {len(coverage)} sources in the coverage inventory. {len(direct)} have an explicitly assigned outcome assertion. `{location.name}/coverage-index.json` lists the measured scenarios for each source.",
                     "",
                 ]
             )
@@ -1174,63 +1732,33 @@ def summarize(
             and not sources.get("error")
             and not control_sources.get("error")
         ):
-            missing = sorted(
-                set(control_sources["frontend"]) - set(sources["frontend"])
-            )
+            previous_symbols = control_sources["frontend"].keys()
+            current_symbols = sources["frontend"].keys()
+            missing = sorted(previous_symbols - current_symbols)
+            added = sorted(current_symbols - previous_symbols)
+            old_core, new_core = control_sources["core"], sources["core"]
             changed = {
-                k: (v, sources["core"].get(k))
-                for k, v in control_sources["core"].items()
-                if sources["core"].get(k) != v
+                key: (old_core.get(key), new_core.get(key))
+                for key in sorted(old_core.keys() | new_core.keys())
+                if old_core.get(key) != new_core.get(key)
             }
-            review = {}
-            unverified: set[str] = set()
-            for path, before in control_sources.get("definitions", {}).items():
-                after = sources.get("definitions", {}).get(path)
-                if after and before["sha256"] == after["sha256"]:
-                    continue
-                owners = sorted(
-                    {
-                        owner
-                        for symbol in before["anchors"].split(", ")
-                        for owner in control_sources.get("consumers", {}).get(
-                            symbol, []
-                        )
-                    }
-                )
-                review[path] = {
-                    "control": before,
-                    "candidate": after,
-                    "sugarSources": owners,
-                }
-                unverified.update(
-                    owner
-                    for owner in owners
-                    if not control_coverage.get(owner, {}).get("assertions")
-                )
-            for symbol, original in control_sources.get("coreDefinitions", {}).items():
-                candidate = sources.get("coreDefinitions", {}).get(symbol)
-                if candidate and original["sha256"] == candidate["sha256"]:
-                    continue
-                review[symbol] = {
-                    "control": original,
-                    "candidate": candidate,
-                    "sugarSources": original["sugarSources"],
-                }
-                unverified.update(
-                    owner
-                    for owner in original["sugarSources"]
-                    if not control_coverage.get(owner, {}).get("assertions")
-                )
+            review = definition_changes(control_sources, sources)
+            unverified = {
+                owner
+                for facts in review.values()
+                for owner in facts["sugarSources"]
+                if not control_coverage.get(owner, {}).get("assertions")
+            }
             if review:
                 changes = {
                     path: [
-                        facts["control"].get("sha256"),
+                        (facts["control"] or {}).get("sha256"),
                         (facts["candidate"] or {}).get("sha256"),
                     ]
                     for path, facts in review.items()
                 }
                 lines.append(observation_marker(changes))
-                (location / "upstream-review.json").write_text(
+                upstream_artifact.write_text(
                     json.dumps(review, indent=2), encoding="utf-8"
                 )
                 lines.extend(
@@ -1246,8 +1774,17 @@ def summarize(
                             "",
                         ]
                     )
+                    for symbol, facts in review.items():
+                        owners = sorted(unverified.intersection(facts["sugarSources"]))
+                        if owners:
+                            before = change_location(symbol, facts["control"])
+                            after = change_location(symbol, facts["candidate"])
+                            source_findings.add(
+                                f"- **{symbol}** — {name}. Upstream `{before}` → `{after}`. Review `Sugar/{owners[0]}` in `{location.name}/upstream-review.json`."
+                            )
+                            break
                     failed = True
-            if missing or changed:
+            if missing or added or changed:
                 lines.extend(
                     [
                         "**Upstream implementation changes requiring review**",
@@ -1256,29 +1793,67 @@ def summarize(
                         "",
                     ]
                 )
-                for symbol in missing:
-                    owners = control_sources.get("consumers", {}).get(symbol, [])
+                for symbol in [*missing, *added]:
+                    available = symbol in current_symbols
+                    host = sources if available else control_sources
+                    owners = host.get("consumers", {}).get(symbol, [])
                     if rule := component_rules.get(symbol):
                         changed_interfaces.setdefault(rule["name"], set()).add(symbol)
-                    definition_locations = []
-                    definitions = control_sources.get("definitions", {})
-                    for path in control_sources["frontend"][symbol]:
-                        numbers = (
-                            definitions.get(path, {}).get("lines", {}).get(symbol, [])
-                        )
-                        if numbers:
-                            definition_locations.append(f"{path}:{numbers[0]}")
-                    refs = definition_locations or control_sources["frontend"][symbol]
+                    description = "now contains" if available else "no longer contains"
+                    side = "Candidate" if available else "Control"
                     lines.append(
-                        f"- Frontend source no longer contains `{symbol}`. Control locations "
-                        + ", ".join(f"`{path}`" for path in refs[:3])
+                        f"- Frontend source {description} `{symbol}`. {side} locations "
+                        + frontend_location(host, symbol)
                         + ". SugarCubes consumers "
                         + ", ".join(f"`{path}`" for path in owners[:3])
                         + "."
                     )
                 for key, (before, after) in changed.items():
-                    lines.append(
-                        f"- Core `{key}`: `{before}` → `{after if after is not None else 'absent'}`."
+                    facts = review.get(key, {})
+                    declaration = facts.get("candidate") or facts.get("control")
+                    row = f"- Core `{key}`: `{before if before is not None else 'absent'}` → `{after if after is not None else 'absent'}`."
+                    if declaration:
+                        callers = ", ".join(
+                            f"`Sugar/{owner}`" for owner in facts["sugarSources"][:3]
+                        )
+                        row += f" Inspect `{change_location(key, declaration)}`." + (
+                            f" Consumers {callers}." if callers else ""
+                        )
+                    lines.append(row)
+                for symbols, host, observation in (
+                    (added, sources, "Previously absent, now present at"),
+                    (
+                        missing,
+                        control_sources,
+                        "Previously present here and now absent",
+                    ),
+                ):
+                    if symbols:
+                        symbol = symbols[0]
+                        source_findings.add(
+                            capability_finding(
+                                symbol,
+                                name,
+                                f"{observation} {frontend_location(host, symbol)}",
+                                host.get("consumers", {}).get(symbol, []),
+                            )
+                        )
+                if changed:
+                    symbol = next(
+                        (key for key in changed if key in review), next(iter(changed))
+                    )
+                    before, after = changed[symbol]
+                    facts = review.get(symbol, {})
+                    location_on_host = change_location(
+                        symbol, facts.get("candidate") or facts.get("control") or {}
+                    )
+                    source_findings.add(
+                        capability_finding(
+                            symbol,
+                            name,
+                            f"Core signature `{before if before is not None else 'absent'}` → `{after if after is not None else 'absent'}` at `{location_on_host}`",
+                            facts.get("sugarSources", []),
+                        )
                     )
                 lines.append("")
                 failed = True
@@ -1300,7 +1875,7 @@ def summarize(
                 check,
                 runtime_control,
                 location,
-                contracts_file.parent / "reference-images",
+                SUPPORT / "reference-images",
             )
             try:
                 member_changes = [
@@ -1384,6 +1959,28 @@ def summarize(
                     "",
                 ]
             )
+        renderer_file = location / "renderer-module-review.json"
+        renderer_sources = {}
+        if renderer_file.is_file():
+            try:
+                for attachment, renderer_review in json.loads(
+                    renderer_file.read_bytes()
+                ).items():
+                    renderer_sources[attachment] = renderer_repair_evidence(
+                        renderer_review
+                    )
+            except (
+                OSError,
+                ValueError,
+                AttributeError,
+                KeyError,
+                TypeError,
+                IndexError,
+            ) as error:
+                lines.append(
+                    f"**Renderer diagnostic incomplete.** {renderer_file.name}: {error}"
+                )
+                complete, failed = False, True
         incidents = failures + [
             check
             for key, check in outcomes.items()
@@ -1395,28 +1992,21 @@ def summarize(
             classification = outcome_comparison(name, check, control)
             if setup_incomplete(check) or (control and setup_incomplete(control)):
                 complete = False
-            contract = next((c for c in contracts if c["test"] in check.name), None)
+            contract = contract_for_case(contracts, check.name)
             if (
                 contract
-                and classification != "Browser or host setup incomplete"
+                and not setup_incomplete(check)
                 and (check.name, check.browser) not in fully_attributed
             ):
                 failed_contracts.add(contract["id"])
-            if classification in {"New divergence", MEASURED_DRIFT} and control:
-                observation = (
-                    check.name,
-                    (
-                        observed_difference(check.error)
-                        if check.error
-                        else first_measurement_change(
-                            control.comparable_states, check.comparable_states
-                        )
-                    ),
-                    f"{check.source}:{check.line}",
+            frontend_locations = (
+                related_frontend_locations(
+                    review, control_sources, sources, contract["owners"]
                 )
-                regressions.setdefault(observation, set()).add(
-                    f"{name} ({check.browser})"
-                )
+                if review and contract and not setup_incomplete(check)
+                else []
+            )
+            measured_failure = findings.record(name, check, control, classification)
             repair = (
                 [
                     contract["assumption"],
@@ -1427,10 +2017,63 @@ def summarize(
                     + ", ".join(f"`{owner}`" for owner in contract["owners"]),
                     "",
                 ]
-                if contract
-                else []
+                if contract and not setup_incomplete(check)
+                else startup_repair(check)
             )
+            for attachment in check.attachments:
+                if renderer := renderer_sources.get(attachment):
+                    repair.extend(renderer)
+            if frontend_locations:
+                repair.extend(["Changed upstream locations referenced by the listed SugarCubes owners:", ""])
+                repair.extend(f"- `{item}`" for item in frontend_locations[:3])
+                repair.append("")
+            related = (
+                related_core_changes(review, contract["owners"])
+                if contract and not setup_incomplete(check)
+                else {}
+            )
+            if related:
+                repair.append(
+                    "Changed ComfyUI definitions used by this scenario's SugarCubes owners:"
+                )
+                repair.append("")
+                for index, (symbol, owners) in enumerate(list(related.items())[:3]):
+                    change = review[symbol]
+                    before = change_location(symbol, change["control"])
+                    after = change_location(symbol, change["candidate"])
+                    position = (
+                        f"`{after}`" if before == after else f"`{before}` → `{after}`"
+                    )
+                    repair.append(f"- `{symbol}` · {position} · `Sugar/{owners[0]}`")
+                    if index == 0 and (
+                        classification in {"New divergence", MEASURED_DRIFT}
+                        or measured_failure
+                    ):
+                        source_findings.add(
+                            f"- **{symbol}** — {name}. Changed ComfyUI source {position} "
+                            f"is used by `Sugar/{owners[0]}`, an owner of **{check.name}**."
+                        )
+                repair.extend(
+                    [
+                        f"All {len(related)} matches have source evidence in `{location.name}/upstream-review.json`.",
+                        "",
+                    ]
+                )
             prior_states = control.host_states if control and name != "control" else ()
+            if contract and contract["id"] == "public-route-resolution":
+                for finding in route_repair_excerpt(
+                    prior_states, check.host_states, inventory, sites
+                ):
+                    mount = "server.PromptServer.add_routes"
+                    native_definition = sources.get("coreDefinitions", {}).get(mount)
+                    if native_definition:
+                        location_on_host = change_location(mount, native_definition)
+                        finding += (
+                            f" Comfy route mounting: `{location_on_host}` (`{mount}`)."
+                        )
+                    routing_findings.setdefault(finding, set()).add(
+                        f"{name} ({check.browser})"
+                    )
             if check.host_states or prior_states:
                 state_report.append(
                     {
@@ -1439,6 +2082,11 @@ def summarize(
                         "classification": classification,
                         "control": prior_states,
                         "observed": check.host_states,
+                        **(
+                            {"changedCoreDefinitionsByOwner": related}
+                            if related
+                            else {}
+                        ),
                         **(
                             {
                                 "comparedControl": control.comparable_states,
@@ -1450,7 +2098,6 @@ def summarize(
                         ),
                     }
                 )
-            filter_expression = re.escape(check.name).replace("'", "''")
             lines.extend(
                 [
                     f"**{classification} · {check.browser} · {check.name}**",
@@ -1468,7 +2115,8 @@ def summarize(
                         measurement_excerpt(
                             control.comparable_states, check.comparable_states
                         )
-                        if classification == MEASURED_DRIFT and control
+                        if (classification == MEASURED_DRIFT or measured_failure)
+                        and control
                         else (
                             measurement_excerpt(prior_states, check.host_states)
                             if name != "control"
@@ -1502,7 +2150,7 @@ def summarize(
                         ]
                     ),
                     "",
-                    f"Single-check replay from Sugar with PowerShell: `python -m tools.compatibility.host --comfy $comfy --python $python --output $output -- --project {check.browser} --grep '{filter_expression}'`",
+                    f"Single-check replay from Sugar with PowerShell: `{scenario_replay(check)}`",
                     "",
                     *(
                         [
@@ -1510,7 +2158,8 @@ def summarize(
                                 [control.comparable_states, check.comparable_states]
                             )
                         ]
-                        if classification == MEASURED_DRIFT and control
+                        if (classification == MEASURED_DRIFT or measured_failure)
+                        and control
                         else []
                     ),
                     *[f"- `{location.name}/{file}`" for file in check.attachments],
@@ -1556,6 +2205,49 @@ def summarize(
                 json.dumps(state_report, indent=2), encoding="utf-8"
             )
     highlights = []
+    if findings.regressions:
+        highlights.extend(["### Checks that diverged from the control", ""])
+        for (title, example, source), regression_hosts in findings.regressions.items():
+            quoted = example.replace("`", "'")
+            highlights.extend(
+                [
+                    f"- **{title}** — {', '.join(sorted(regression_hosts))}. `{quoted}` (`{source}`)",
+                    "",
+                ]
+            )
+    if routing_findings:
+        highlights.extend(["### HTTP route resolution failures", ""])
+        for finding, hosts in routing_findings.items():
+            highlights.extend([f"- **{', '.join(sorted(hosts))}** — {finding}", ""])
+    if findings.changed_failures:
+        highlights.extend(
+            ["### Changed assertions in checks that already failed on the control", ""]
+        )
+        for (
+            title,
+            side,
+            difference,
+            source,
+        ), hosts in findings.changed_failures.items():
+            quoted = difference.replace("`", "'")
+            highlights.extend(
+                [
+                    f"- **{title}** — {', '.join(sorted(hosts))}. {side} only: `{quoted}` (`{source}`)",
+                    "",
+                ]
+            )
+    if findings.failure_measurements:
+        highlights.extend(
+            ["### Measured changes in checks that failed on both hosts", ""]
+        )
+        for (title, difference, source), hosts in findings.failure_measurements.items():
+            quoted = difference.replace("`", "'")
+            highlights.extend(
+                [
+                    f"- **{title}** — {', '.join(sorted(hosts))}. `{quoted}` (`{source}`)",
+                    "",
+                ]
+            )
     if changed_interfaces:
         highlights.extend(["### Repair evidence for changed native interfaces", ""])
         for rule in rules:
@@ -1581,6 +2273,15 @@ def summarize(
                     "",
                 ]
             )
+    if source_findings:
+        highlights.extend(
+            [
+                "### Upstream changes requiring source review",
+                "",
+                *sorted(source_findings),
+                "",
+            ]
+        )
     if browser_divergences:
         highlights.extend(["### New SugarCubes browser errors", ""])
         for problem, affected in sorted(browser_divergences.items()):
@@ -1603,62 +2304,20 @@ def summarize(
             )
     if backend_errors:
         highlights.extend(["### Server exceptions involving SugarCubes", ""])
-        for (exception, frames), hosts in backend_errors.items():
-            owner = next(
-                frame for frame in reversed(frames) if frame.startswith("Sugar/")
-            )
-            highlights.extend(
-                [f"- **{', '.join(hosts)}** · `{exception}` · `{owner}`", ""]
-            )
-    if regressions:
-        highlights.extend(["### Checks that diverged from the control", ""])
-        for (title, example, source), regression_hosts in regressions.items():
-            quoted = example.replace("`", "'")
-            highlights.extend(
-                [
-                    f"- **{title}** — {', '.join(sorted(regression_hosts))}. `{quoted}` (`{source}`)",
-                    "",
-                ]
-            )
-    interface_file = shared_control / "host-interfaces.json"
-    if interface_file.exists() or require_ci_stages:
+        highlights.extend(backend_error_highlights(backend_errors, rules, sites))
+    if interfaces:
         try:
-            interfaces = json.loads(interface_file.read_text(encoding="utf-8"))
-            if not isinstance(interfaces, list) or not interfaces:
-                raise ValueError("Missing reviewed Comfy interface records")
-            related = [
-                row
-                for row in interfaces
-                if row["name"] not in changed_interfaces
-                and failed_contracts.intersection(row["live_contracts"])
-            ]
-            if related:
-                highlights.extend(["### Historical behavior and repair fixtures", ""])
-                for row in related:
-                    scenarios = sorted(
-                        failed_contracts.intersection(row["live_contracts"])
-                    )
-                    highlights.extend(
-                        [
-                            f"- **{row['name']}** · `{row['owner']}` · {', '.join(scenarios)}",
-                            f"  {row['behavior']}",
-                            "  "
-                            + ", ".join(f"`{fixture}`" for fixture in row["fixtures"]),
-                            "",
-                        ]
-                    )
-                highlights.extend(
-                    [
-                        "The control artifact's `host-interfaces.json` lists direct module consumers and proof groups for each interface.",
-                        "",
-                    ]
+            highlights.extend(
+                historical_repair_fixtures(
+                    interfaces, failed_contracts, contracts, changed_interfaces
                 )
+            )
         except (OSError, TypeError, ValueError, KeyError) as error:
             highlights.extend(
                 [f"**Interface repair evidence unavailable.** {error}", ""]
             )
             failed, complete = True, False
-    lines[5:5] = [*overview, "", *highlights]
+    lines[5:5] = [*overview, "", *highlights, *matched_host_changes(matched_hosts)]
     return "\n".join(lines), failed, complete
 
 
@@ -1717,152 +2376,6 @@ def summarize_browser_runs(
     )
 
 
-def gh(*arguments: str) -> str:
-    """Run the issue API in the reporting job only."""
-    return subprocess.check_output(
-        ["gh", *arguments], text=True, encoding="utf-8", timeout=60
-    )
-
-
-def notify_issue_change(repo: str, number: int, signature: str, body: str) -> None:
-    """Deliver a changed result once even if a previous run stopped before updating the issue."""
-    marker = f"<!-- sugarcubes-upstream-change:{signature} -->"
-    previous = gh(
-        "api",
-        "--paginate",
-        f"repos/{repo}/issues/{number}/comments?per_page=100",
-        "--jq",
-        r'.[] | select(.user.login == "github-actions[bot]") | .body | split("\n")[0] | select(startswith("<!-- sugarcubes-upstream-change:"))',
-    ).splitlines()
-    if previous[-1:] == [marker]:
-        return
-    run = next(
-        (
-            line
-            for line in body.splitlines()
-            if line.startswith("[Run and failure artifacts](")
-        ),
-        "",
-    )
-    message = f"{marker}\nThe upstream comparison changed. The run contains the latest failures and replay evidence."
-    if run:
-        message += f"\n\n{run}"
-    gh("issue", "comment", str(number), "--repo", repo, "--body", message)
-
-
-def report_excerpt(body: str, limit: int) -> str:
-    """Keep both browsers visible in size-limited issue and job summaries."""
-    encoded = body.encode("utf-8")
-    if len(encoded) <= limit:
-        return body
-    chromium = "\n## Chromium\n"
-    firefox = "\n## Firefox\n"
-    prefix, separator, sections = body.partition(chromium)
-    left, other, right = sections.partition(firefox)
-    if not separator or not other:
-        return encoded[:limit].decode("utf-8", errors="ignore")
-    remaining = limit - len((prefix + chromium + firefox).encode("utf-8"))
-    if remaining < 0:
-        return encoded[:limit].decode("utf-8", errors="ignore")
-    left_bytes, right_bytes = left.encode("utf-8"), right.encode("utf-8")
-    left_budget = max(remaining // 2, remaining - len(right_bytes))
-    right_budget = remaining - min(left_budget, len(left_bytes))
-    return (
-        prefix
-        + chromium
-        + left_bytes[:left_budget].decode("utf-8", errors="ignore")
-        + firefox
-        + right_bytes[:right_budget].decode("utf-8", errors="ignore")
-    )
-
-
-def publish(body: str, failed: bool, repo: str) -> None:
-    """Update the one active incident, or resolve it after a fully green comparison."""
-    title = "SugarCubes upstream compatibility needs attention"
-    issues = json.loads(
-        gh(
-            "issue",
-            "list",
-            "--repo",
-            repo,
-            "--state",
-            "open",
-            "--search",
-            f'"{title}" in:title',
-            "--json",
-            "number,title,body,author",
-            "--limit",
-            "100",
-        )
-    )
-    current = next(
-        (
-            i
-            for i in issues
-            if i["title"] == title
-            and i["body"].startswith(MARKER)
-            and i["author"]["login"] in {"app/github-actions", "github-actions[bot]"}
-        ),
-        None,
-    )
-    if not current and not failed:
-        return
-    comparable = "\n".join(
-        line.partition(" · ComfyUI ")[0] if line.startswith("### ") else line
-        for line in body.splitlines()
-        if line.startswith(
-            (
-                "### ",
-                "**",
-                "- **",
-                "- Native member ",
-                "- Frontend source",
-                "- Core",
-                "Expected:",
-                "Received:",
-                "<!-- observations:",
-                "Upstream release discovery failed",
-            )
-        )
-    )
-    signature = hashlib.sha256(comparable.encode()).hexdigest()
-    marker = f"<!-- report:{signature} -->"
-    unchanged = bool(current and marker in current["body"])
-    clipped = report_excerpt(body, 61000)
-    if clipped != body:
-        clipped += "\n\nFull comparison and every replay artifact are available from the run linked above."
-    issue_body = clipped + "\n" + marker
-    if current and current["body"] == issue_body and failed:
-        return
-    with tempfile.TemporaryDirectory() as temporary:
-        file = Path(temporary) / "issue.md"
-        file.write_text(issue_body, encoding="utf-8")
-        if current:
-            if failed and not unchanged:
-                notify_issue_change(repo, current["number"], signature, body)
-            gh(
-                "api",
-                "--method",
-                "PATCH",
-                f"repos/{repo}/issues/{current['number']}",
-                "-F",
-                f"body=@{file}",
-            )
-            if not failed:
-                gh("issue", "close", str(current["number"]), "--repo", repo)
-        else:
-            gh(
-                "issue",
-                "create",
-                "--repo",
-                repo,
-                "--title",
-                title,
-                "--body-file",
-                str(file),
-            )
-
-
 def main() -> None:
     """Save a job summary, publish the incident if authorized, and expose terminal state."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1881,7 +2394,14 @@ def main() -> None:
         action="store_true",
         help="Compare an explicitly selected subset in a local replay",
     )
+    parser.add_argument(
+        "--shard-artifacts",
+        type=Path,
+        help="Downloaded per-shard job artifacts to assemble in a fresh evidence directory",
+    )
     options = parser.parse_args()
+    if options.shard_artifacts and not options.browser_artifacts:
+        parser.error("--shard-artifacts requires --browser-artifacts")
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     ci = bool(os.environ.get("GITHUB_RUN_ID"))
     if ci and options.focused:
@@ -1923,23 +2443,66 @@ def main() -> None:
         compare_runs = (
             summarize_browser_runs if options.browser_artifacts else summarize
         )
+        matrix = json.loads(options.matrix)
+        if "pr_contracts" in matrix and (
+            options.publish
+            or ci
+            and os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+        ):
+            parser.error(
+                "Selected contract matrices are only valid for pull request previews and local comparisons"
+            )
+        shard_errors = []
+        if options.shard_artifacts:
+            options.evidence.mkdir(parents=True, exist_ok=True)
+            (options.evidence / "scheduled-matrix.json").write_text(
+                json.dumps(matrix, indent=2), encoding="utf-8"
+            )
+            partitions = shard_count(matrix)
+            for lane in matrix["include"]:
+                for browser in BROWSERS:
+                    shard_errors.extend(
+                        assemble(
+                            options.shard_artifacts,
+                            options.evidence,
+                            browser,
+                            lane,
+                            partitions,
+                        )
+                    )
         body, failed, complete = compare_runs(
-            json.loads(options.matrix),
+            matrix,
             options.evidence,
             url,
             require_full_suite=not options.focused,
-            require_ci_stages=ci,
+            require_ci_stages=ci or options.shard_artifacts is not None,
         )
+        if options.shard_artifacts:
+            body += "\nScreenshots, traces and original Comfy logs are in the per-shard artifacts. Each browser and host’s shard-index.json maps scenario names to the artifact that ran them.\n"
+        if shard_errors:
+            body += (
+                "\n### Incomplete browser shards\n\n"
+                + "\n".join(f"- {message}" for message in shard_errors)
+                + "\n"
+            )
+            failed, complete = True, False
     else:
         body = (
             f"{MARKER}\nUpstream release discovery failed.\n\n[Inspect the run]({url})."
         )
+        failed, complete = True, False
+    if options.publish and os.environ.get("FIRST_REPORTER_STATUS") in {
+        "failure",
+        "cancelled",
+    }:
+        body += "\n**First-alert delivery needs attention.** Inspect the first-alert job. The full comparison above includes the available browser results.\n"
         failed, complete = True, False
     destination = (
         Path("compatibility-report.md")
         if ci
         else options.evidence / "compatibility-report.md"
     )
+    destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(body, encoding="utf-8")
     if not ci:
         print(destination)
@@ -1957,6 +2520,29 @@ def main() -> None:
         )
     if options.publish:
         publish(body, failed, repo)
+        if discovered := os.environ.get("DISCOVERED_AT"):
+            start = datetime.fromisoformat(discovered)
+            finished = datetime.now(timezone.utc)
+            timing: dict[str, object] = {
+                "discoveredAt": discovered,
+                "finalReportAt": finished.isoformat(),
+                "secondsToFinalReport": round((finished - start).total_seconds(), 1),
+                "firstReporter": os.environ.get("FIRST_REPORTER_STATUS"),
+            }
+            for variable, label in (
+                ("FIRST_SEEN_AT", "FirstConfirmedDifference"),
+                ("FIRST_PUBLISHED_AT", "FirstIssueNotification"),
+            ):
+                when = os.environ.get(variable)
+                timing[label[0].lower() + label[1:] + "At"] = when or None
+                timing["secondsTo" + label] = (
+                    round((datetime.fromisoformat(when) - start).total_seconds(), 1)
+                    if when
+                    else None
+                )
+            (options.evidence / "alert-timing.json").write_text(
+                json.dumps(timing, indent=2) + "\n", encoding="utf-8"
+            )
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write(
             f"complete={str(complete).lower()}\nfailed={str(failed).lower()}\n"

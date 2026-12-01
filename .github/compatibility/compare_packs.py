@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -49,11 +50,60 @@ def identity(directory: Path) -> dict[str, str]:
         "frontend": versions["frontend"],
         "suite": stamps["suite"],
         "product": stamps["product"],
+        "packaged_suite": stamps.get("packaged_suite", stamps["suite"]),
+        "harness_product": stamps.get("harness_product", stamps["product"]),
         "packages": hashlib.sha256("\n".join(sorted(packages)).encode()).hexdigest(),
         "playwright": json.loads((directory / "checks.json").read_bytes())["config"][
             "version"
         ],
     }
+
+
+def handler_line_moves(original: Check, candidate: Check) -> dict[str, dict[str, str]]:
+    """Identify a source-line-only difference after both runs verified historical handler identities."""
+    if (
+        original.error
+        or candidate.error
+        or not original.host_states
+        or not candidate.host_states
+    ):
+        return {}
+    old, new = original.host_states[0], candidate.host_states[0]
+    if not all(
+        isinstance(state, dict)
+        and state.get("registrationChanges") == {}
+        and state.get("differences") == {}
+        and isinstance(state.get("registrations"), dict)
+        for state in (old, new)
+    ):
+        return {}
+    before, after = old["registrations"], new["registrations"]
+    if before.keys() != after.keys():
+        return {}
+
+    # Compare every remaining raw measurement even when the outcome projection agreed.
+    def rest(check: Check) -> str:
+        first, *others = check.host_states
+        return json.dumps(
+            [{k: v for k, v in first.items() if k != "registrations"}, *others],
+            sort_keys=True,
+        )
+
+    if rest(original) != rest(candidate):
+        return {}
+    moves = {}
+    for route, previous in before.items():
+        current = after[route]
+        if previous == current:
+            continue
+        if not isinstance(previous, str) or not isinstance(current, str):
+            return {}
+        pattern = r"([^:]+\.py):[1-9]\d* \(([^()]+)\)"
+        left, right = re.fullmatch(pattern, previous), re.fullmatch(pattern, current)
+        if not left or not right or left.groups() != right.groups():
+            return {}
+        moves[route] = {"original": previous, "candidate": current}
+    return moves
 
 
 def captures(directory: Path, check: Check) -> dict[str, str]:
@@ -74,7 +124,10 @@ def captures(directory: Path, check: Check) -> dict[str, str]:
 def compare(original: Path, candidate: Path) -> dict[str, Any]:
     """Pair each browser and scenario, preserving changed evidence on both passes and failures."""
     identities = [identity(directory) for directory in (original, candidate)]
-    for key in ("core", "frontend", "suite", "packages", "playwright"):
+    common = ["core", "frontend", "suite", "packages", "playwright"]
+    if any(stamp["product"] != stamp["harness_product"] for stamp in identities):
+        common.append("harness_product")
+    for key in common:
         if identities[0][key] != identities[1][key]:
             raise ValueError(
                 f"Different {key}: {identities[0][key]} vs {identities[1][key]}"
@@ -107,6 +160,7 @@ def compare(original: Path, candidate: Path) -> dict[str, Any]:
             review = True
             continue
         classification = outcome_comparison("candidate", after, before)
+        moves = handler_line_moves(before, after)
         deltas = {}
         for field, values in (
             ("hostStates", [before.host_states, after.host_states]),
@@ -120,6 +174,8 @@ def compare(original: Path, candidate: Path) -> dict[str, Any]:
                 [before.measured_browser_errors, after.measured_browser_errors],
             ),
         ):
+            if field == "hostStates" and moves:
+                continue
             # Compare JSON representations so that true and 1 remain distinct.
             if json.dumps(values[0], sort_keys=True) != json.dumps(
                 values[1], sort_keys=True
@@ -141,6 +197,8 @@ def compare(original: Path, candidate: Path) -> dict[str, Any]:
             "result": classification,
             "differences": deltas,
         }
+        if moves:
+            row["handlerSourceLineMoves"] = moves
         if before.error or after.error:
             row["originalAssertions"], row["candidateAssertions"] = (
                 before.assertions,

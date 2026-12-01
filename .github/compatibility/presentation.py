@@ -153,29 +153,23 @@ def presentation_differences(
     sources: dict[str, list[str]],
     style_rules: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, object]]:
-    """Compare passing scenes, retaining only control observations shared by both engines."""
+    """Compare the full recorded scene against its passing control in the same browser."""
     changes = []
-    for identity, expected in sorted(control.items()):
-        scenario, browser = identity
-        if identity not in passed or identity not in candidate:
-            continue
-        sibling = control.get(
-            (scenario, "firefox" if browser == "chromium" else "chromium"), {}
-        )
-        for selector, values in expected.items():
-            actual = candidate[identity].get(selector, [])
-            shared = sorted(set(values) & set(sibling.get(selector, [])))
-            if not shared or set(shared).issubset(actual):
-                continue
-            change = appearance_change(
-                identity,
-                selector,
-                shared,
-                actual,
-                sources,
-                style_rules.get(selector) if style_rules else None,
-            )
-            changes.append(change)
+    for identity in sorted(passed & control.keys() & candidate.keys()):
+        expected, actual = control[identity], candidate[identity]
+        for selector in sorted(expected.keys() | actual.keys()):
+            before, after = expected.get(selector, []), actual.get(selector, [])
+            if before != after:
+                changes.append(
+                    appearance_change(
+                        identity,
+                        selector,
+                        before,
+                        after,
+                        sources,
+                        style_rules.get(selector) if style_rules else None,
+                    )
+                )
     return changes
 
 
@@ -234,6 +228,47 @@ def generated_css_locations(
     return patterns
 
 
+def theme_input_chain(
+    payload: dict[str, Any],
+    role: str,
+    source_sites: dict[str, set[tuple[str, int]]],
+    bundled_properties: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any]:
+    """Follow the recorded declarations for this role, including alternate rules and fallback inputs."""
+    if "inputs" not in payload and "computed" not in payload:
+        return {}
+    inputs, computed = payload.get("inputs"), payload.get("computed")
+    if not isinstance(inputs, dict) or not isinstance(computed, dict):
+        raise ValueError(f"Invalid CSS input evidence for {role}")
+    found: dict[str, Any] = {}
+    pending = [role]
+    while pending:
+        name = pending.pop()
+        if name in found:
+            continue
+        children = inputs.get(name)
+        if (
+            not isinstance(children, list)
+            or not all(
+                isinstance(child, str) and child.startswith("--") for child in children
+            )
+            or not isinstance(computed.get(name), str)
+        ):
+            raise ValueError(f"Incomplete CSS input evidence for {name}")
+        found[name] = {
+            "inputs": children,
+            "computedOnNode": computed[name],
+            "matchingDeclarations": payload["declarations"].get(name, []),
+            "sourceLocations": [
+                f"{path}:{line}" for path, line in sorted(source_sites.get(name, set()))
+            ],
+        }
+        if name in bundled_properties:
+            found[name]["bundledSourceUses"] = bundled_properties[name]
+        pending.extend(reversed(children))
+    return found
+
+
 def theme_snapshot_changes(
     directory: Path,
     references: Path,
@@ -241,6 +276,8 @@ def theme_snapshot_changes(
     browser: str,
     attachments: tuple[str, ...],
     provider_sites: dict[str, list[str]],
+    source_sites: dict[str, set[tuple[str, int]]] | None = None,
+    bundled_properties: dict[str, list[dict[str, Any]]] | None = None,
 ) -> list[dict[str, Any]]:
     """Trace every changed portable theme value to its checked-in baseline and authored providers."""
     rows: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -334,5 +371,8 @@ def theme_snapshot_changes(
                     matchingDeclarations=payload["declarations"].get(role, []),
                     ancestors=payload["ancestors"],
                     unreadableSheets=payload["unreadableSheets"],
+                    propertyInputs=theme_input_chain(
+                        payload, role, source_sites or {}, bundled_properties or {}
+                    ),
                 )
     return list(rows.values())

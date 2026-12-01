@@ -1,0 +1,195 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Exercise the full report reader against complete and interrupted browser partitions."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from report import InterruptedChecks, checks
+from shards import assemble, read, write
+
+
+class ShardedEvidence(unittest.TestCase):
+    """Keep independently scheduled cases and their evidence attributable to the exact job."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.raw = root / "raw"
+        self.output = root / "joined"
+        self.lane = {"name": "control", "core": "old", "frontend": "1.0"}
+        self.plan = self.raw / "browser-plan"
+        self.plan.mkdir(parents=True)
+        for number in (1, 2, 3):
+            title = f"scenario {number}"
+            source = {"file": "graph.live.ts", "line": number}
+            write(self.plan, f"firefox-{number}.json", {title: source})
+            shard = self.shard(number)
+            artifact = shard / "artifacts" / title / "frame.txt"
+            artifact.parent.mkdir(parents=True)
+            artifact.write_text(title)
+            check = {
+                "title": title,
+                **source,
+                "tests": [
+                    {
+                        "projectName": "firefox",
+                        "results": [
+                            {
+                                "status": "passed",
+                                "attachments": [
+                                    {
+                                        "name": "frame",
+                                        "path": f"Z:/host/artifacts/{title}/frame.txt",
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            }
+            write(
+                shard,
+                "checks.json",
+                {
+                    "config": {"shard": {"current": number, "total": 3}},
+                    "suites": [{"specs": [check]}],
+                },
+            )
+            write(shard, "versions.json", self.lane)
+            write(shard, "pack-source.json", {"pack": "original", "suite": "same"})
+            write(shard, "upstream.json", {"frontend": {"marker": []}})
+            write(
+                shard,
+                "coverage-index.json",
+                {
+                    "graph.ts": {
+                        "area": ["graph"],
+                        "assertions": ["contract"],
+                        "reached": [title],
+                    }
+                },
+            )
+            write(
+                shard,
+                "stages.json",
+                {
+                    "install": "success",
+                    "runtime": "success",
+                    "inventory": "skipped",
+                    "drill": "skipped",
+                },
+            )
+            (shard / "comfy.log").write_text(f"host {number}", encoding="utf-8-sig")
+
+    def shard(self, number: int) -> Path:
+        return self.raw / f"firefox-control-shard-{number}"
+
+    def join(self) -> tuple[Path, list[str]]:
+        issues = assemble(self.raw, self.output, "firefox", self.lane, 3)
+        return self.output / "firefox-control", issues
+
+    def test_all_shards_keep_trace_paths_logs_coverage_and_real_failures(self) -> None:
+        part = self.shard(3)
+        report = read(part, "checks.json")
+        result = report["suites"][0]["specs"][0]["tests"][0]["results"][0]
+        result.update(status="failed", errors=[{"message": "Expected cube bounds"}])
+        write(part, "checks.json", report)
+        write(part, "stages.json", {**read(part, "stages.json"), "runtime": "failure"})
+        write(
+            part,
+            "renderer-module-review.json",
+            {"artifacts/scenario 3/frame.txt": {"markers": {}}},
+        )
+        joined, issues = self.join()
+        self.assertEqual(issues, [])
+        outcomes = checks(joined / "checks.json")
+        self.assertEqual(len(outcomes), 3)
+        failed = outcomes["scenario 3", "firefox"]
+        self.assertIn("Expected cube bounds", failed.error)
+        self.assertEqual((joined / failed.attachments[0]).read_text(), "scenario 3")
+        self.assertEqual(
+            read(joined, "renderer-module-review.json"),
+            read(part, "renderer-module-review.json"),
+        )
+        self.assertEqual(
+            read(joined, "coverage-index.json")["graph.ts"]["reached"],
+            ["scenario 1", "scenario 2", "scenario 3"],
+        )
+        self.assertEqual(
+            read(joined, "shard-index.json")["scenarios"]["scenario 3"], part.name
+        )
+        self.assertIn("host 2", (joined / "comfy.log").read_text())
+        self.assertEqual(read(joined, "stages.json")["runtime"], "failure")
+
+    def test_missing_shard_preserves_observed_cases_and_names_every_unstarted_case(
+        self,
+    ) -> None:
+        self.shard(2).rename(self.raw / "unavailable")
+        joined, issues = self.join()
+        self.assertIn("shard-2", issues[0])
+        with self.assertRaises(InterruptedChecks) as raised:
+            checks(joined / "checks.json")
+        self.assertEqual(
+            set(raised.exception.outcomes),
+            {("scenario 1", "firefox"), ("scenario 3", "firefox")},
+        )
+        self.assertEqual(
+            raised.exception.unfinished,
+            [{"scenario": "scenario 2", "browser": "firefox", "status": "unstarted"}],
+        )
+        self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])
+
+    def test_wrong_pack_is_excluded_even_if_its_cases_passed(self) -> None:
+        write(self.shard(2), "pack-source.json", {"pack": "different"})
+        joined, issues = self.join()
+        self.assertIn("differs between shards", issues[0])
+        self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])
+
+    def test_cross_shard_duplicate_cannot_replace_an_unstarted_case(self) -> None:
+        part = self.shard(2)
+        doc = read(part, "checks.json")
+        doc["suites"][0]["specs"][0]["title"] = "scenario 1"
+        write(part, "checks.json", doc)
+        joined, issues = self.join()
+        self.assertIn("duplicate scenario identity", issues[0])
+        self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])
+
+    def test_failed_launcher_is_visible_even_when_another_shard_has_a_real_failure(
+        self,
+    ) -> None:
+        part = self.shard(1)
+        write(part, "stages.json", {**read(part, "stages.json"), "runtime": "failure"})
+        joined, issues = self.join()
+        self.assertIn("without a terminal assertion failure", issues[0])
+        with self.assertRaises(InterruptedChecks) as raised:
+            checks(joined / "checks.json")
+        self.assertEqual(len(raised.exception.outcomes), 3)
+
+    def test_mismatched_runner_partition_or_missing_plan_cannot_turn_green(
+        self,
+    ) -> None:
+        part = self.shard(2)
+        doc = read(part, "checks.json")
+        doc["config"]["shard"]["total"] = 2
+        write(part, "checks.json", doc)
+        (self.plan / "firefox-3.json").unlink()
+        joined, issues = self.join()
+        self.assertTrue(any("different shard" in item for item in issues))
+        self.assertTrue(any("planned scenarios unavailable" in item for item in issues))
+        self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])

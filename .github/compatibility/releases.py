@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+from shards import shard_count
+
 CORE = "https://api.github.com/repos/Comfy-Org/ComfyUI"
 CONTROL = (
     Path(__file__).resolve().parents[2]
@@ -98,11 +100,21 @@ def main() -> None:
         action="store_true",
         help="Run the pinned control and latest stable pair for an area-local PR",
     )
-    options = parser.parse_args()
-    matrix = json.dumps(
-        {"include": resolve(representative=options.representative)},
-        separators=(",", ":"),
+    parser.add_argument(
+        "--pr-contracts",
+        type=json.loads,
+        help="Area-local pull request contract IDs and title fragments",
     )
+    options = parser.parse_args()
+    plan = {
+        "include": resolve(
+            representative=options.representative or options.pr_contracts is not None
+        )
+    }
+    if options.pr_contracts is not None:
+        plan["pr_contracts"] = options.pr_contracts
+    partitions = shard_count(plan)
+    matrix = json.dumps(plan, separators=(",", ":"))
     if options.github_output:
         trees = subprocess.check_output(
             [
@@ -118,6 +130,11 @@ def main() -> None:
         with open(options.github_output, "a", encoding="utf-8") as output:
             output.write(f"matrix={matrix}\n")
             output.write(f"key={identity}\n")
+            shards = [
+                {"current": index, "total": partitions}
+                for index in range(1, partitions + 1)
+            ]
+            output.write(f"shards={json.dumps(shards)}\n")
     else:
         print(matrix)
 

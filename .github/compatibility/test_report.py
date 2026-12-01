@@ -17,15 +17,29 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import base64
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from issue_alert import (
+    MARKER,
+    notification_findings,
+    notify_issue_change,
+    publish,
+    report_excerpt,
+)
 from browser_errors import observed_errors
-from compare_packs import compare
+from host_errors import BackendFrame, backend_repair_context
+from source_review import related_core_changes, related_frontend_locations
+from route_repairs import route_repair_excerpt
+from compare_packs import compare, handler_line_moves
+from contract_cases import required_contracts
 from presentation import (
     appearance_differences,
     presentation_differences,
@@ -33,30 +47,377 @@ from presentation import (
     presentation_sources,
     generated_css_locations,
 )
+from behavior_coverage import write_behavior_coverage
 from report import (
     Check,
-    MARKER,
+    checks,
     live_fixture_results,
     member_measurements,
     observed_difference,
-    publish,
     summarize,
     summarize_browser_runs,
-    report_excerpt,
     verify_contract_cases,
+    outcome_comparison,
 )
 from execution_paths import (
     execution_samples,
     execution_deltas,
     repair_execution_excerpt,
 )
-from drill import inject_fault, rename_native_user_file_keyword
+from drill import (
+    inject_fault,
+    hide_identity_policy_alias,
+    rename_native_user_file_keyword,
+)
 from releases import CORE, resolve
 from members import change_sites, changed_members
 
 
 class FailureEvidence(unittest.TestCase):
     """Make missing UI landmarks actionable from the incident summary."""
+
+    def test_behavior_table_separates_passed_assertions_drift_and_unobserved_forms(
+        self,
+    ) -> None:
+        """Keep a changed measured value visible even when the browser assertion passes."""
+        rule = {
+            "id": "palette",
+            "test": "restores native colors",
+            "case_prefixes": ["Fluent", "Spectrum"],
+            "owners": ["palette.ts"],
+            "assumption": "Restore the visible card color.",
+        }
+        name = "Fluent restores native colors"
+        key = (name, "chromium")
+        before = Check(
+            name,
+            "chromium",
+            "Sugar/tests/installed/palette.live.ts",
+            12,
+            "",
+            (),
+            (),
+            host_states=({"color": "red"},),
+        )
+        after = Check(
+            name,
+            "chromium",
+            "Sugar/tests/installed/palette.live.ts",
+            12,
+            "",
+            (),
+            (),
+            host_states=({"color": "blue"},),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_behavior_coverage(
+                root,
+                {"name": "candidate", "core": "abc", "frontend": "1.2.3"},
+                [rule],
+                ("chromium",),
+                {key: after},
+                {key: outcome_comparison("candidate", after, before)},
+                [
+                    {
+                        "name": "Local palette fallback",
+                        "owner": "palette.ts",
+                        "behavior": "Restore a missing role",
+                        "fixtures": ["tests/local.ts::fallback"],
+                    },
+                    {
+                        "name": "Installed color",
+                        "owner": "palette.ts",
+                        "behavior": "Read a mounted card",
+                        "fixtures": ["tests/installed/palette.live.ts::" + name],
+                    },
+                    {
+                        "name": "Another palette reader",
+                        "owner": "palette.ts",
+                        "behavior": "Read another surface",
+                        "fixtures": ["tests/installed/other.live.ts::" + name],
+                    },
+                ],
+            )
+            rows = (root / "behavior-coverage.md").read_text("utf-8").splitlines()
+        observed = next(row for row in rows if "| Fluent |" in row)
+        self.assertIn("Passed on real Comfy", observed)
+        self.assertIn("Measured outcome changed", observed)
+        self.assertIn("palette.live.ts:12", observed)
+        missing = next(row for row in rows if "| Spectrum |" in row)
+        self.assertIn("Unverified", missing)
+        self.assertNotIn("Passed on real Comfy", missing)
+        self.assertIn(
+            "Fixture only", next(row for row in rows if "Local palette fallback" in row)
+        )
+        self.assertIn(
+            "Passed on real Comfy",
+            next(row for row in rows if "Installed color" in row),
+        )
+        self.assertIn(
+            "unverified", next(row for row in rows if "Another palette reader" in row)
+        )
+
+    def test_area_review_counts_a_source_once_and_keeps_incidental_coverage_visible(
+        self,
+    ) -> None:
+        """Keep a source with two unresolved assumptions separate from a proven outcome."""
+        from behavior_coverage import write_behavior_review
+
+        observations = [
+            {
+                "kind": "DOM lookup",
+                "expression": ".row",
+                "sites": {"frame.ts": [1, 2], "menu.ts": [3]},
+            },
+            {
+                "kind": "CSS custom property",
+                "expression": "--rail",
+                "sites": {"frame.ts": [4]},
+            },
+        ]
+        sites = [
+            {
+                "path": path,
+                "area": ["surface"],
+                "contracts": contracts,
+                "line": line,
+                "kind": kind,
+                "assumption": expression,
+                "intent": "Place the visible row",
+            }
+            for path, contracts, line, kind, expression in [
+                ("frame.ts", ["frame-menu"], 1, "DOM lookup", ".row"),
+                ("frame.ts", ["frame-menu"], 2, "DOM lookup", ".row"),
+                ("frame.ts", ["frame-menu"], 4, "CSS custom property", "--rail"),
+                ("menu.ts", [], 3, "DOM lookup", ".row"),
+            ]
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_behavior_review(
+                root, observations, sites, {"product_css_observations": 12}
+            )
+            rows = (root / "behavior-review.md").read_text("utf-8").splitlines()
+        self.assertIn("- SugarCubes CSS — 12 source observations", rows)
+        self.assertIn("| surface | 2 | 1 | 1 |", rows)
+        self.assertIn(
+            "| frame.ts | CSS custom property, DOM lookup | frame-menu |", rows
+        )
+        self.assertIn("| menu.ts | DOM lookup | None assigned |", rows)
+        operation = next(row for row in rows if row.startswith("| frame.ts · Place"))
+        self.assertIn("DOM lookup .row · L1, 2", operation)
+        self.assertIn("CSS custom property --rail · L4", operation)
+
+    def test_completed_project_command_survives_a_later_failed_save(self) -> None:
+        """Keep a successful open, an unproved save and an unassigned command distinct."""
+        from behavior_coverage import shipped_commands
+
+        opened, saved = "SugarCubes.OpenSugarScript", "SugarCubes.SaveSugarScript"
+        check = Check(
+            "project actions",
+            "chromium",
+            "projects.live.ts",
+            12,
+            "Save did not write the new file",
+            (),
+            (),
+            host_states=({"verifiedCommand": opened},),
+        )
+        rows = shipped_commands(
+            [{"id": "project", "registered_commands": [opened, saved]}],
+            ("chromium",),
+            {"project": [check]},
+        )
+        self.assertIn(
+            "Passed", next(row for row in rows if row.startswith("| " + opened + " ·"))
+        )
+        self.assertIn(
+            "Unverified",
+            next(row for row in rows if row.startswith("| " + saved + " ·")),
+        )
+        self.assertTrue(any("No execution scenario assigned" in row for row in rows))
+
+    def test_frontend_repair_locations_match_the_incident_owner_and_unique_symbol(
+        self,
+    ) -> None:
+        def host(lines: list[int]) -> dict[str, Any]:
+            return {
+                "consumers": {
+                    "restore": ["a.ts"],
+                    "other": ["b.ts"],
+                    "common": ["a.ts"],
+                },
+                "frontend": {
+                    "restore": ["node.ts"],
+                    "other": ["node.ts"],
+                    "common": ["node.ts", "ui.ts"],
+                },
+                "definitions": {
+                    "node.ts": {
+                        "lines": {"restore": lines, "other": lines, "common": lines}
+                    }
+                },
+            }
+
+        self.assertEqual(
+            related_frontend_locations(
+                {"node.ts": {}}, host([5]), host([27, 29]), ["a.ts"]
+            ),
+            ["restore (node.ts:5 → node.ts:27,29)"],
+        )
+        self.assertFalse(
+            related_frontend_locations({}, host([5]), host([27]), ["a.ts"])
+        )
+
+    def test_changed_core_definitions_match_only_the_incident_owners(self) -> None:
+        changes = {
+            "worker": {
+                "candidate": {"sugarSources": ["queue.py"]},
+                "control": None,
+                "sugarSources": ["queue.py", "elsewhere.py"],
+            },
+            "removed": {
+                "candidate": None,
+                "control": {"sugarSources": ["queue.py"]},
+                "sugarSources": ["queue.py"],
+            },
+            "other": {
+                "candidate": {"sugarSources": ["elsewhere.py"]},
+                "control": None,
+                "sugarSources": ["elsewhere.py"],
+            },
+            "bundle.js": {
+                "candidate": {"anchors": "queue"},
+                "control": None,
+                "sugarSources": ["queue.py"],
+            },
+        }
+        self.assertEqual(
+            related_core_changes(changes, ["queue.py"]),
+            {"worker": ["queue.py"], "removed": ["queue.py"]},
+        )
+
+    def test_backend_repair_uses_exact_stack_sites_before_module_context(self) -> None:
+        rules = [
+            {
+                "name": name,
+                "owner": "queue.py",
+                "behavior": behavior,
+                "dependencies": [name],
+                "fixtures": [fixture],
+            }
+            for name, behavior, fixture in [
+                ("lookup", "Return the current queue.", "test.py::lookup"),
+                ("release", "Retire the owned job.", "test.py::release"),
+            ]
+        ]
+        frames = (
+            BackendFrame("Sugar/queue.py", 19, "cleanup"),
+            BackendFrame("ComfyUI/execution.py", 42, "delete_history_item"),
+        )
+        sites = {("queue.py", "release"): [19]}
+        detail = "\n".join(backend_repair_context(frames, rules, sites))
+        self.assertIn("Inventoried operation", detail)
+        self.assertIn("queue.py:19 in cleanup", detail)
+        self.assertIn("Retire the owned job.", detail)
+        self.assertIn("test.py::release", detail)
+        self.assertNotIn("test.py::lookup", detail)
+        self.assertFalse(backend_repair_context(frames, rules, {}))
+        self.assertIn(
+            "innermost SugarCubes module",
+            backend_repair_context(frames, rules[1:], {})[0],
+        )
+
+    def test_matching_assertion_failures_compare_shared_projected_outcomes(
+        self,
+    ) -> None:
+        from dataclasses import replace
+        from report import FAILED_MEASUREMENT_DRIFT, outcome_comparison
+
+        before = Check(
+            "mode",
+            "chromium",
+            "mode.ts",
+            9,
+            "expected active",
+            (),
+            (),
+            host_states=({"privateId": "old"},),
+            measured_outcomes=({"mode": 0},),
+        )
+        after = replace(before, host_states=({"privateId": "new"},))
+        self.assertEqual(
+            outcome_comparison("new", after, before), "Also fails on the control"
+        )
+        later_capture = replace(
+            after,
+            measured_outcomes=({"mode": 0}, {"mode": 4}),
+            host_states=({"privateId": "new"}, {"privateId": "later"}),
+        )
+        self.assertEqual(
+            outcome_comparison("new", later_capture, before),
+            "Also fails on the control",
+        )
+        changed = replace(after, measured_outcomes=({"mode": False},))
+        self.assertEqual(
+            outcome_comparison("new", changed, before), FAILED_MEASUREMENT_DRIFT
+        )
+        for unusable in (
+            replace(changed, valid_measurements=False),
+            replace(changed, measured_outcomes=()),
+        ):
+            self.assertEqual(
+                outcome_comparison("new", unusable, before), "Also fails on the control"
+            )
+        setup = replace(changed, error='Test timeout while setting up "loaded".')
+        self.assertEqual(
+            outcome_comparison("new", setup, before), "Browser or host setup incomplete"
+        )
+
+    def test_startup_failure_is_distinct_from_missing_setup_and_an_unexercised_feature(
+        self,
+    ) -> None:
+        from report import outcome_comparison, setup_incomplete, startup_repair
+
+        case = dict(
+            name="read staged image",
+            browser="firefox",
+            source="case.ts",
+            line=4,
+            error="not reached",
+            attachments=(),
+            assertions=(),
+        )
+        snapshot = {
+            "outcome": "failed",
+            "completedPackScripts": ["/extensions/SugarCubes/index.js"],
+            "pendingPaths": ["/object_info"],
+            "errors": [{"path": "/assets/graph.js", "problem": "HTTP 404"}],
+        }
+        check = Check(**case, host_states=({"startup": snapshot},))
+        self.assertTrue(setup_incomplete(check))
+        self.assertEqual(
+            outcome_comparison("new", check, None),
+            "SugarCubes frontend setup failed before the scenario",
+        )
+        evidence = "\n".join(startup_repair(check))
+        for fragment in (
+            "explicitly reported failed",
+            "1 distinct local SugarCubes",
+            "/object_info",
+            "/assets/graph.js",
+            "HTTP 404",
+            "PageLoadReport.ts",
+        ):
+            self.assertIn(fragment, evidence)
+        snapshot["outcome"] = "unconfirmed"
+        self.assertEqual(
+            outcome_comparison("new", check, None), "Browser or host setup incomplete"
+        )
+        self.assertIn("never confirmed", "\n".join(startup_repair(check)))
+        snapshot["errors"] = [None]
+        self.assertIn("malformed", "\n".join(startup_repair(check)))
 
     def test_missing_measurement_keeps_other_results_and_the_original_assertion(
         self,
@@ -680,6 +1041,132 @@ class FailureEvidence(unittest.TestCase):
                 [{"source": "group.ts", "expression": expression, "lines": [52]}],
             )
 
+    def test_head_only_alias_failure_points_to_head_callers(self) -> None:
+        name = "GET /sugarcubes/status"
+        findings = route_repair_excerpt(
+            (),
+            (
+                {
+                    "registrations": {name: "status"},
+                    "differences": {
+                        f"{name} | HEAD /api/sugarcubes/status": {
+                            "shouldReachRegistration": True,
+                            "registeredHandler": "status",
+                            "resolvedHandler": "static",
+                        }
+                    },
+                },
+            ),
+            {
+                "status-get.ts": ["extension request path GET /sugarcubes/status"],
+                "status-head.ts": ["extension request path HEAD /sugarcubes/status"],
+            },
+            {},
+        )
+        [finding] = findings
+        self.assertIn("status-head.ts", finding)
+        self.assertNotIn("status-get.ts", finding)
+
+    def test_swapped_registered_handler_reports_target_even_if_both_prefixes_reach_it(
+        self,
+    ) -> None:
+        route = "GET /sugarcubes/example"
+        expected = "sugarcubes/routes.py#read_current"
+        observed = "sugarcubes/routes.py:82 (read_previous)"
+        [finding] = route_repair_excerpt(
+            (),
+            (
+                {
+                    "registrations": {route: observed},
+                    "differences": {},
+                    "registrationChanges": {
+                        route: {
+                            "expected": expected,
+                            "observed": "sugarcubes/routes.py#read_previous",
+                        }
+                    },
+                },
+            ),
+            {"client.ts": ["extension request path GET /sugarcubes/example"]},
+            {("client.ts", "extension request path GET /sugarcubes/example"): [5]},
+        )
+        self.assertIn(expected, finding)
+        self.assertIn(observed, finding)
+        self.assertIn("client.ts:5", finding)
+
+    def test_only_handler_line_metadata_moves_without_requiring_pack_review(
+        self,
+    ) -> None:
+        from dataclasses import replace
+
+        before = Check("routing", "chromium", "routing.live.ts", 1, "", (), ())
+        route = "GET /sugarcubes/revisions"
+
+        def state(location: str, **extra: object) -> Check:
+            return replace(
+                before,
+                host_states=(
+                    {
+                        "registrations": {route: location},
+                        "registrationChanges": {},
+                        "differences": {},
+                        **extra,
+                    },
+                ),
+            )
+
+        original = state("routes.py:12 (list_revisions)", examined=2)
+        moved = state("routes.py:30 (list_revisions)", examined=2)
+        self.assertEqual(set(handler_line_moves(original, moved)), {route})
+        self.assertFalse(
+            handler_line_moves(
+                original, state("routes.py:30 (list_revisions)", examined=1)
+            )
+        )
+        self.assertFalse(
+            handler_line_moves(original, state("routes.py:30 (read_other)", examined=2))
+        )
+        self.assertFalse(
+            handler_line_moves(
+                original,
+                replace(moved, host_states=(*moved.host_states, {"changed": True})),
+            )
+        )
+
+    def test_disappearing_route_identifies_control_handler_and_matching_client_methods(
+        self,
+    ) -> None:
+        route = "POST /sugarcubes/actions/{item}"
+        origin = "sugarcubes/routes.py:37 (activate)"
+        exact = "extension request path POST /sugarcubes/actions/{}?wait=1"
+        dynamic = "extension request path * /sugarcubes/actions/{}"
+        unrelated = "extension request path GET /sugarcubes/actions/{}"
+        findings = route_repair_excerpt(
+            ({"registrations": {route: origin}},),
+            ({"registrations": {}, "differences": {}},),
+            {"actions.ts": [exact, dynamic, unrelated]},
+            {
+                ("actions.ts", exact): [9, 11],
+                ("actions.ts", dynamic): [11, 13],
+                ("actions.ts", unrelated): [20],
+            },
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn(origin, findings[0])
+        self.assertIn("Request source: `actions.ts:9`", findings[0])
+        self.assertIn(
+            "Request source with caller-selectable method: `actions.ts:11`", findings[0]
+        )
+        self.assertIn("Method unresolved at this call", findings[0])
+        self.assertIn("actions.ts:13", findings[0])
+        self.assertNotIn("actions.ts:20", findings[0])
+        self.assertTrue(
+            notification_findings(
+                "### HTTP route resolution failures\n- **latest (chromium)** — "
+                + findings[0]
+            )
+        )
+
     def test_backend_member_diff_uses_measured_control_even_when_both_checks_fail(
         self,
     ) -> None:
@@ -1006,6 +1493,74 @@ class FailureEvidence(unittest.TestCase):
                     [(expected, [17])],
                 )
 
+    def test_json_assertions_show_exact_fields_from_the_downloaded_playwright_pair(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case = root / "artifacts" / "case"
+            case.mkdir(parents=True)
+            before = [
+                {"name": "Save", "box": [32, 32]},
+                {"name": "Previous scroll step"},
+            ]
+            after = [{"name": "Save", "box": [32, 18]}]
+            for side, data in (("expected", before), ("actual", after)):
+                (case / f"form-{side}.json").write_text(json.dumps(data))
+            actual = {
+                "name": "form-actual.json",
+                "path": "Z:/runner/artifacts/case/form-actual.json",
+            }
+            # The reporter lists the runner's checkout for the expectation. The copied pair is portable.
+            expected = {
+                "name": "form-expected.json",
+                "path": "Z:/checkout/reference-images/chromium/form.json",
+            }
+            message = "Snapshot: form.json\n-  },\n-  {"
+            entry = {
+                "status": "failed",
+                "errors": [{"message": message}],
+                "attachments": [actual, expected],
+            }
+            spec = {
+                "title": "form",
+                "file": "form.live.ts",
+                "line": 20,
+                "tests": [{"projectName": "chromium", "results": [entry]}],
+            }
+            report = root / "checks.json"
+            report.write_text(json.dumps({"suites": [{"specs": [spec]}]}))
+
+            def observed() -> Check:
+                return checks(report)["form", "chromium"]
+
+            check = observed()
+            self.assertIn("/0/box/1 32 → 18", check.assertions[0][1])
+            self.assertIn(
+                '/1 {"name": "Previous scroll step"} → <absent>', check.assertions[0][1]
+            )
+            self.assertEqual(observed_difference(check.error), check.assertions[0][1])
+            (case / "form-expected.json").unlink()
+            self.assertNotIn("32 → 18", observed().assertions[0][1])
+            (root / "form-actual.json").write_text(json.dumps(after))
+            (root / "form-expected.json").write_text(json.dumps(before))
+            actual["path"] = "Z:/runner/artifacts/../form-actual.json"
+            report.write_text(json.dumps({"suites": [{"specs": [spec]}]}))
+            self.assertNotIn("32 → 18", observed().assertions[0][1])
+
+    def test_native_request_timeouts_name_the_endpoint_across_ephemeral_ports(
+        self,
+    ) -> None:
+        for port in (64593, 5043):
+            message = (
+                "TimeoutError: apiRequestContext.post: Timeout 12000ms exceeded.\nCall log:\n"
+                f" - → POST http://127.0.0.1:{port}/upload/image\n - user-agent: Playwright"
+            )
+            self.assertEqual(
+                observed_difference(message),
+                "POST /upload/image timed out after 12000 ms",
+            )
+
     def test_missing_element_names_both_expectation_and_selector(self) -> None:
         message = (
             "Locator: locator('#toolbar')\nExpected: 44px\nError: element(s) not found"
@@ -1015,12 +1570,173 @@ class FailureEvidence(unittest.TestCase):
             "Expected: 44px Observed: no element matched locator('#toolbar')",
         )
 
+    def test_fixed_component_comparison_counts_repeated_assertions_at_their_source(
+        self,
+    ):
+        from report import matched_host_changes
+
+        location = "registration.live.ts:19"
+        error = "Timeout waiting for registration"
+        repeated = Check(
+            "Registration", "firefox", "registration.live.ts", 12, error, (), ()
+        )
+        old = replace(repeated, assertions=((location, error), (location, error)))
+        new = replace(repeated, assertions=((location, error),))
+        key = ("Registration", "firefox")
+        lines = matched_host_changes(
+            [
+                ({"name": "release", "core": "a", "frontend": "1"}, {key: old}),
+                ({"name": "latest", "core": "a", "frontend": "2"}, {key: new}),
+            ]
+        )
+        self.assertIn(
+            "2 → 1 occurrences at `registration.live.ts:19` — Timeout waiting for registration",
+            "\n".join(lines),
+        )
+
+    def test_fixed_component_comparison_distinguishes_measured_drift_and_missing_evidence(
+        self,
+    ) -> None:
+        """Localize observed differences between two frontends installed on the same core."""
+        from report import matched_host_changes
+
+        sample = Check(
+            "Card width",
+            "chromium",
+            "card.live.ts",
+            42,
+            "",
+            (),
+            (),
+            host_states=({"width": 44},),
+        )
+        unknown = replace(sample, name="Dialog", valid_measurements=False)
+        old = {("Card width", "chromium"): sample, ("Dialog", "chromium"): unknown}
+        new = {
+            **old,
+            ("Card width", "chromium"): replace(sample, host_states=({"width": 52},)),
+        }
+        lines = matched_host_changes(
+            [
+                ({"name": "release", "core": "a", "frontend": "1"}, old),
+                ({"name": "unrelated", "core": "b", "frontend": "3"}, old),
+                ({"name": "standalone-frontend", "core": "a", "frontend": "2"}, new),
+            ]
+        )
+        message = "\n".join(lines)
+        self.assertIn("Same core a", message)
+        self.assertIn("1 comparable scenarios, 1 changed, 1 unverified", message)
+        self.assertIn("44", message)
+        self.assertIn("52", message)
+        self.assertIn("card.live.ts:42", message)
+        self.assertNotIn("unrelated", message)
+
+    def test_snapshot_line_endings_identify_the_checkout_and_keep_numeric_differences(
+        self,
+    ) -> None:
+        """Require equal bytes after LF normalization before assigning a reference format failure."""
+        from host_state import REFERENCE_LINE_ENDINGS, json_snapshot_summaries
+        from report import outcome_comparison
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "artifacts" / "geometry"
+            folder.mkdir(parents=True)
+            actual = folder / "sockets-actual.json"
+            expected = folder / "sockets-expected.json"
+            expected.write_bytes(b'{\r\n  "x": 112\r\n}')
+            actual.write_bytes(b'{\n  "x": 112\n}')
+            attachments = [{"path": str(actual)}]
+            message = json_snapshot_summaries(root, attachments)["sockets.json"]
+            self.assertEqual(message, REFERENCE_LINE_ENDINGS)
+            failed = Check(
+                "Geometry",
+                "chromium",
+                "sockets.ts",
+                4,
+                "Snapshot mismatch",
+                (),
+                (("sockets.ts:4", message),),
+            )
+            self.assertEqual(failed.installed_assertion, "Unverified")
+            self.assertEqual(
+                outcome_comparison("release", failed, None),
+                "Reference file line endings differ",
+            )
+            actual.write_bytes(b'{\n  "x": 114\n}')
+            observed = json_snapshot_summaries(root, attachments)["sockets.json"]
+            self.assertIn("112", observed)
+            self.assertIn("114", observed)
+            self.assertNotEqual(observed, message)
+            self.assertFalse(
+                replace(
+                    failed,
+                    assertions=((*failed.assertions, ("sockets.ts:5", observed))),
+                ).reference_format_failure
+            )
+
+    def test_changed_count_identifies_which_mounted_surface_was_measured(self) -> None:
+        """Keep the editor and its parent selector with zero-versus-two evidence in the alert."""
+        locator = (
+            "locator('.sugarcubes-workflow-masonry').locator('.cm-content:visible')"
+        )
+        message = f"Locator:  {locator}\nExpected: 2\nReceived: 0\nTimeout: 12000ms"
+        self.assertEqual(
+            observed_difference(message), f"Expected: 2 Received: 0 on {locator}"
+        )
+
+    def test_screenshot_summary_reports_inclusive_coordinates_and_preserves_old_artifacts(
+        self,
+    ) -> None:
+        """Only attribute geometry measured inside the dimensions of the recorded image."""
+        from host_state import screenshot_regions
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            part = root / "artifacts" / "case"
+            part.mkdir(parents=True)
+            attachments = [{"path": "Z:/host/artifacts/case/card-diff.png"}]
+            receipt = part / "card-diff.json"
+            self.assertEqual(screenshot_regions(root, attachments), {})
+            data = {"bounds": [1, 2, 4, 6], "highlightPixels": 4, "diffSize": [10, 12]}
+            receipt.write_text(json.dumps(data))
+            self.assertIn(
+                "x=1..3, y=2..5", screenshot_regions(root, attachments)["card.png"]
+            )
+            receipt.write_text(json.dumps({**data, "bounds": [1, 2, 14, 6]}))
+            self.assertEqual(screenshot_regions(root, attachments), {})
+
+    def test_click_timeout_names_the_blocker_and_the_button_that_was_visible(
+        self,
+    ) -> None:
+        """Expose hit testing failures even when the locator resolved successfully."""
+        message = "\n".join(
+            [
+                "TimeoutError: locator.click: Timeout 12000ms exceeded.",
+                "  - waiting for getByTestId('queue-overlay-toggle')",
+                '  - locator resolved to <button data-testid="queue-overlay-toggle">',
+                '  - <div class="opening"></div> intercepts pointer events',
+                '  - <span class="sc-generation-queue-slot"></span> from <header class="sc-substitute-frame">…</header> subtree intercepts pointer events',
+            ]
+        )
+        self.assertEqual(
+            observed_difference(message),
+            "click on getByTestId('queue-overlay-toggle') timed out after 12000 ms. Pointer intercepted by "
+            + '<span class="sc-generation-queue-slot"></span>',
+        )
+
     def test_visible_field_differences_report_expected_and_observed_spelling(
         self,
     ) -> None:
         """Keep literal user-facing labels when polling reports a timeout after its value diff."""
         error = 'EmptyImage must show all four authored fields\n- Expected  - 1\n+ Received  + 1\n-   "Color",\n+   "color",\n- Timeout 12000ms exceeded'
         self.assertEqual(observed_difference(error), '-   "Color", +   "color",')
+        self.assertEqual(
+            observed_difference(
+                '- Expected  - 2\n+ Received  + 2\n-   "last",\n-   "middle",\n+   "middle",\n+   "last",'
+            ),
+            '-   "last", +   "middle",',
+        )
         self.assertEqual(
             observed_difference(error.replace('+   "color",\n', "")), '-   "Color",'
         )
@@ -1041,6 +1757,65 @@ class AssertionMeasurements(unittest.TestCase):
 class IssueLifecycle(unittest.TestCase):
     """Drive the GitHub CLI boundary while observing the actual issue body and incident identity."""
 
+    def test_notification_names_new_measured_divergence_and_its_replay(self) -> None:
+        """An existing failure remains visible while the changed field reaches subscribers."""
+        prior = (
+            "### Checks that diverged from the control\n- **Old failure** — unchanged."
+        )
+        change = "- **Rollback** — candidate (chromium). /0/exactRollback true → false (case.ts:7)"
+        report = (
+            "[Run and failure artifacts](run-link)\n"
+            + prior
+            + "\n### Measured changes in checks that failed on both hosts\n"
+            + change
+        )
+        messages: list[str] = []
+
+        def capture(*args: str) -> str:
+            if args[:2] == ("issue", "comment"):
+                messages.append(Path(args[-1]).read_text(encoding="utf-8"))
+            return ""
+
+        rule = {
+            "id": "rollback",
+            "test": "Rollback",
+            "assumption": "Restore prior metadata.",
+            "repair": "Inspect the native setter.",
+            "owners": ["graph/Extra.ts"],
+        }
+        with (
+            patch("issue_alert.gh", capture),
+            patch("issue_alert.load_contracts", return_value=[rule]),
+        ):
+            notify_issue_change("test/repo", 7, "changed", report, prior)
+        self.assertEqual(len(messages), 1)
+        self.assertIn(change, messages[0])
+        self.assertIn("[Run and failure artifacts](run-link)", messages[0])
+        self.assertNotIn("Old failure", messages[0])
+        self.assertIn("Restore prior metadata.", messages[0])
+        self.assertIn("Inspect the native setter.", messages[0])
+        self.assertIn("Sugar/graph/Extra.ts", messages[0])
+
+    def test_changed_secondary_capability_reaches_the_issue_comment(self) -> None:
+        """Keep later source changes visible when the browser result and first example match."""
+        first = "### Upstream changes requiring source review\n- **first** — unchanged"
+        header = "## Chromium\n### stable · ComfyUI `abc` · frontend `1`\n"
+        old = first + "\n" + header + "- Core `first`: `old` → `new`.\n"
+        change = "- Core `second`: `absent` → `self`. Inspect `server.py:42`. Consumers `Sugar/reader.py`."
+        messages = []
+
+        def capture(*args: str) -> str:
+            if args[:2] == ("issue", "comment"):
+                messages.append(Path(args[-1]).read_text(encoding="utf-8"))
+            return ""
+
+        with patch("issue_alert.gh", capture):
+            notify_issue_change("fixture/repo", 1, "new", old + change, old)
+        self.assertEqual(len(messages), 1)
+        self.assertIn("**Chromium stable** — Core `second`", messages[0])
+        self.assertIn("server.py:42", messages[0])
+        self.assertNotIn("Core `first`", messages[0])
+
     def test_create_repeat_change_and_recover(self) -> None:
         """Notify once per new incident state and close a recovered incident."""
         issues: list[dict[str, object]] = []
@@ -1051,8 +1826,8 @@ class IssueLifecycle(unittest.TestCase):
         fail_comment = False
 
         def github(*args: str) -> str:
-            if args[:2] == ("issue", "list"):
-                return json.dumps(issues)
+            if args[:2] == ("api", "--paginate") and "issues?state=open" in args[2]:
+                return "\n".join(json.dumps(issue) for issue in issues)
             if args[:2] == ("issue", "create"):
                 issues.append(
                     {
@@ -1068,7 +1843,9 @@ class IssueLifecycle(unittest.TestCase):
             elif args[:2] == ("issue", "comment"):
                 if fail_comment:
                     raise RuntimeError("comment unavailable")
-                comments.append(args[-1].splitlines()[0])
+                comments.append(
+                    Path(args[-1]).read_text(encoding="utf-8").splitlines()[0]
+                )
                 events.append("comment")
             elif args[0] == "api":
                 if fail_edit:
@@ -1086,7 +1863,7 @@ class IssueLifecycle(unittest.TestCase):
             + "\n### candidate · ComfyUI `old` · frontend `1`\n**New divergence · toolbar**\nExpected: 44px\nReceived: 52px"
         )
         changed = first.replace("52px", "60px")
-        with patch("report.gh", github):
+        with patch("issue_alert.gh", github):
             publish(first, True, "test/repo")
             publish(first, True, "test/repo")
             publish(first.replace("`old`", "`next`"), True, "test/repo")
@@ -1169,6 +1946,95 @@ class ReleaseDiscovery(unittest.TestCase):
 
 class Qualification(unittest.TestCase):
     """Exercise green, broken and incomplete comparisons using actual reporter-format files."""
+
+    def test_renderer_issue_identifies_the_component_and_missing_shipped_helper(
+        self,
+    ) -> None:
+        scenario = "projected cards can acquire the real native component and its matching Vue runtime"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            matrix = {
+                "include": [
+                    {"name": lane, "core": "abc", "frontend": "1"}
+                    for lane in ("control", "new")
+                ]
+            }
+            asset = "artifacts/renderer/attachments/native-module-discovery-copy.json"
+            for lane in matrix["include"]:
+                directory = root / lane["name"]
+                directory.mkdir()
+                (directory / "versions.json").write_text(json.dumps(lane))
+                (directory / "upstream.json").write_text('{"core":{},"frontend":{}}')
+                (directory / "comfy.log").write_text("")
+                result = {"status": "passed", "attachments": []}
+                if lane["name"] == "new":
+                    result.update(
+                        status="failed",
+                        error={"message": "missing capabilities"},
+                        attachments=[
+                            {
+                                "name": "native-module-discovery",
+                                "path": "C:/run/" + asset,
+                            }
+                        ],
+                    )
+                    (directory / "renderer-module-review.json").write_text(
+                        json.dumps(
+                            {
+                                asset: {
+                                    "visitedCount": 128,
+                                    "javascriptFiles": 1128,
+                                    "componentExports": {
+                                        "/assets/GraphView.js": "native component export found"
+                                    },
+                                    "markers": {
+                                        "extractVueNodeData": {
+                                            "shipped": [],
+                                            "outsideTraversal": [],
+                                        },
+                                        "optional": {
+                                            "shipped": ["/lazy.js"],
+                                            "outsideTraversal": ["/lazy.js"],
+                                        },
+                                    },
+                                }
+                            }
+                        )
+                    )
+                (directory / "checks.json").write_text(
+                    json.dumps(
+                        {
+                            "suites": [
+                                {
+                                    "specs": [
+                                        {
+                                            "title": scenario,
+                                            "file": "native-host.live.ts",
+                                            "line": 70,
+                                            "tests": [
+                                                {
+                                                    "projectName": "chromium",
+                                                    "results": [result],
+                                                }
+                                            ],
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    )
+                )
+            body, failed, _ = summarize(matrix, root, "test-run")
+            self.assertTrue(failed)
+            for value in (
+                "visited 128 modules",
+                "1128 JavaScript files",
+                "/assets/GraphView.js",
+                "No shipped JavaScript file contains the literal `extractVueNodeData`",
+                "/lazy.js",
+                "ComfyRuntimeModuleLoader.ts",
+            ):
+                self.assertIn(value, body)
 
     def test_console_error_alerts_on_passing_scenario_with_its_source_and_intended_behavior(
         self,
@@ -1308,6 +2174,32 @@ class Qualification(unittest.TestCase):
                 any("cube_stack_preferences" in case for case in repair["fixtures"])
             )
 
+    def test_scoped_pr_requires_every_variant_and_upstream_requires_every_contract(
+        self,
+    ) -> None:
+        """A complete PR receipt can still be incomplete for the scheduled upstream monitor."""
+        rules = [
+            {"id": "modes", "test": "mounted card", "case_prefixes": ["legacy", "vue"]},
+            {"id": "queue", "test": "saved output"},
+        ]
+        selection = {"pr_contracts": {"modes": "mounted card"}}
+        chosen = required_contracts(selection, rules)
+        outcomes = {
+            (name, "chromium"): Check(name, "chromium", "card.live.ts", 1, "", (), ())
+            for name in ("legacy mounted card", "vue mounted card")
+        }
+        verify_contract_cases(chosen, outcomes, ("chromium",))
+        with self.assertRaisesRegex(ValueError, "queue"):
+            verify_contract_cases(
+                required_contracts({}, rules), outcomes, ("chromium",)
+            )
+        del outcomes["vue mounted card", "chromium"]
+        with self.assertRaisesRegex(ValueError, "modes vue"):
+            verify_contract_cases(chosen, outcomes, ("chromium",))
+        for invalid in ({}, {"unknown": "mounted card"}, {"modes": "renamed"}):
+            with self.assertRaises(ValueError):
+                required_contracts({"pr_contracts": invalid}, rules)
+
     def test_full_qualification_requires_each_named_case_in_each_browser(self) -> None:
         contract = {
             "id": "renderers",
@@ -1349,6 +2241,25 @@ class Qualification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "renderers gimp"):
             verify_contract_cases([contract], outcomes)
 
+    def test_route_drill_preserves_unprefixed_handlers_and_other_methods(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            core = Path(temp)
+            server = core / "server.py"
+            server.write_text(
+                '    api_routes.route(route.method, "/api" + route.path)(route.handler, **route.kwargs)\n'
+                "    self.app.add_routes(self.routes)\n"
+            )
+            hide_identity_policy_alias(core)
+            changed = server.read_text()
+            self.assertIn(
+                'route.method == "GET" and route.path == "/sugarcubes/identity_policy"',
+                changed,
+            )
+            self.assertIn('else "/api" + route.path', changed)
+            self.assertIn("self.app.add_routes(self.routes)", changed)
+            with self.assertRaises(ValueError):
+                hide_identity_policy_alias(core)
+
     def test_native_keyword_drill_changes_only_the_callers_keyword(self) -> None:
         """The upstream method still executes with the replacement keyword."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -1367,6 +2278,29 @@ class Qualification(unittest.TestCase):
                 resolve(None, "path", create_dir=False)
             with self.assertRaisesRegex(ValueError, "pinned"):
                 rename_native_user_file_keyword(core)
+
+    def test_qualification_requires_every_recorded_editor_release(self) -> None:
+        from contract_cases import SUPPORT, case_prefixes
+
+        contract = {
+            "id": "recorded-editor-presentation",
+            "test": "recorded editor presentation survives Comfy startup",
+            "recorded_profile_directory": "integrations/shared/conformance/profiles",
+        }
+        profiles = SUPPORT.parents[2] / contract["recorded_profile_directory"]
+        names = [f"{p.parent.name} {p.stem}" for p in sorted(profiles.glob("*/*.json"))]
+        self.assertIn("substitute 0.1.0", names)
+        self.assertEqual(case_prefixes(contract), names)
+        outcomes = {}
+        for prefix in names:
+            title = prefix + " " + contract["test"]
+            outcomes[title, "chromium"] = Check(
+                title, "chromium", "editor-panel.live.ts", 1, "", (), ()
+            )
+        verify_contract_cases([contract], outcomes, browsers=("chromium",))
+        del outcomes[names[0] + " " + contract["test"], "chromium"]
+        with self.assertRaisesRegex(ValueError, "Missing or ambiguous real-host case"):
+            verify_contract_cases([contract], outcomes, browsers=("chromium",))
 
     def test_python_call_form_qualification_requires_each_native_signature_in_both_browsers(
         self,
@@ -1503,6 +2437,16 @@ class Qualification(unittest.TestCase):
                         "phase": "remounted",
                         "values": {role: "471ms"},
                         "declarations": {role: [css]},
+                        "inputs": {
+                            role: ["--duration", "--fallback"],
+                            "--duration": [role],
+                            "--fallback": [],
+                        },
+                        "computed": {
+                            role: "471ms",
+                            "--duration": "",
+                            "--fallback": "471ms",
+                        },
                         "ancestors": [{"tag": "article"}],
                         "unreadableSheets": ["/external.css"],
                     }
@@ -1515,6 +2459,19 @@ class Qualification(unittest.TestCase):
                 "chromium",
                 (name,),
                 {role: ["FluentThemeTokens.ts:107"]},
+                {"--duration": {("styles.ts", 9)}},
+                {
+                    "--duration": [
+                        {
+                            "module": "node_modules/tokens/duration.js",
+                            "version": "1.2.0",
+                            "use": "reference",
+                            "asset": "web/runtime.js",
+                            "line": 7,
+                            "column": 22,
+                        }
+                    ]
+                },
             )
             self.assertEqual(
                 (change["phase"], change["expected"], change["actual"]),
@@ -1523,6 +2480,15 @@ class Qualification(unittest.TestCase):
             self.assertEqual(change["matchingDeclarations"], [css])
             self.assertEqual(change["unreadableSheets"], ["/external.css"])
             self.assertEqual(change["declarationEvidence"], name)
+            chain = change["propertyInputs"]
+            self.assertEqual(set(chain), {role, "--duration", "--fallback"})
+            self.assertEqual(chain["--duration"]["sourceLocations"], ["styles.ts:9"])
+            self.assertEqual(chain["--fallback"]["computedOnNode"], "471ms")
+            self.assertEqual(
+                chain["--duration"]["bundledSourceUses"][0]["module"],
+                "node_modules/tokens/duration.js",
+            )
+            self.assertNotIn("bundledSourceUses", chain["--fallback"])
 
     def test_changed_graph_container_reports_its_declaration_and_missing_capture(
         self,
@@ -1595,33 +2561,42 @@ class Qualification(unittest.TestCase):
             self.assertIn("Missing mounted appearance measurement", body)
             self.assertIn("output-pane", body)
 
-    def test_scene_differences_require_matching_control_engines_and_passing_replay(
+    def test_passing_scene_compares_its_own_browser_with_partial_shard_evidence(
         self,
     ) -> None:
-        """Preserve the expected native role, actual role and SugarCubes repair location."""
+        """An independently arriving sibling cannot suppress or change another browser's result."""
         key = ("workflow actions", "chromium")
-        control = {
-            key: {".actions": ["button"], "--accent": ["red"], ".transient": ["div"]},
-            (key[0], "firefox"): {".actions": ["button"], "--accent": ["red"]},
+        sibling = (key[0], "firefox")
+        control = {key: {".actions": ["button"], "--accent": ["red"], ".tab": ["div"]}}
+        candidate = {
+            key: {
+                ".actions": ["button", "div[role=group]"],
+                "--accent": ["red"],
+                ".extra": ["span"],
+            }
         }
-        candidate = {key: {".actions": ["div[role=group]"], "--accent": ["red"]}}
         owners = {".actions": ["frontend/toolbar.ts"]}
         self.assertEqual(
             presentation_differences(control, candidate, set(), owners), []
         )
         changes = presentation_differences(control, candidate, {key}, owners)
         self.assertEqual(
-            changes,
             [
-                {
-                    "scenario": key[0],
-                    "browser": key[1],
-                    "selector": ".actions",
-                    "expected": ["button"],
-                    "actual": ["div[role=group]"],
-                    "sugarSources": ["frontend/toolbar.ts"],
-                }
+                (entry["selector"], entry["expected"], entry["actual"])
+                for entry in changes
             ],
+            [
+                (".actions", ["button"], ["button", "div[role=group]"]),
+                (".extra", [], ["span"]),
+                (".tab", ["div"], []),
+            ],
+        )
+        self.assertEqual(changes[0]["sugarSources"], owners[".actions"])
+        control[sibling] = {"--accent": ["blue"]}
+        candidate[sibling] = control[sibling]
+        self.assertEqual(
+            presentation_differences(control, candidate, {sibling, key}, owners),
+            changes,
         )
 
     def test_scoped_color_change_identifies_its_property_owner_and_specific_callers(
@@ -1810,6 +2785,41 @@ class Qualification(unittest.TestCase):
             self.assertEqual(row["observed"][0]["nativeDefinition"], "dialog.py:90")
             self.assertEqual(row["comparedObserved"], [{"width": 44}])
 
+            candidate = root / "new/checks.json"
+            receipt = json.loads(candidate.read_bytes())
+            receipt["errors"] = [{"message": "Runner stopped after the dialog check"}]
+            candidate.write_text(json.dumps(receipt))
+            partial_report, failed, complete = summarize(matrix, root, "url")
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn(
+                f"- **{title}** — new (chromium). `/0/width  12 → 44`", partial_report
+            )
+            self.assertIn("Single-check replay", partial_report)
+            self.assertNotIn("/0/nativeDefinition", partial_report)
+            write("new", 44)
+
+            for lane in ("control", "new"):
+                path = root / lane / "checks.json"
+                receipt = json.loads(path.read_bytes())
+                observed = receipt["suites"][0]["specs"][0]["tests"][0]["results"][0]
+                observed.update(
+                    status="failed", errors=[{"message": "shared assertion failed"}]
+                )
+                path.write_text(json.dumps(receipt))
+            report, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed)
+            self.assertFalse(complete)
+            self.assertIn(
+                "### Measured changes in checks that failed on both hosts", report
+            )
+            self.assertIn(
+                "Measured outcome changed before the same assertion failed", report
+            )
+            self.assertIn("/0/width  12 → 44", report)
+            self.assertIn("Single-check replay", report)
+            self.assertNotIn("/0/nativeDefinition", report)
+
     def test_classifies_candidate_control_and_missing_results(self) -> None:
         """Never classify a missing control or runtime artifact as a passing comparison."""
         matrix = {
@@ -1865,6 +2875,9 @@ class Qualification(unittest.TestCase):
             self.assertIn("New divergence", body)
             partial = json.loads((root / "new/partial-outcomes.json").read_bytes())
             self.assertEqual(partial["completed"][0]["comparison"], "New divergence")
+            finding = "- **Substitute frame retains a 44px toolbar row on the live graph** — new (chromium)"
+            self.assertIn(finding, body)
+            self.assertIn("### Checks that diverged from the control", body)
             record("new", "failed")
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed)
@@ -1976,6 +2989,13 @@ class Qualification(unittest.TestCase):
                             "name": "Locate the native action bar",
                             "owner": "toolbar.ts",
                             "behavior": "Keep the native toolbar at its reviewed height.",
+                            "scoped_dom_queries": [
+                                {
+                                    "query": "querySelector(button)",
+                                    "query_source": "toolbar.ts:18:5",
+                                    "scope_source": "toolbar.ts:14:7",
+                                }
+                            ],
                             "fixtures": [
                                 "tests/frame/contract/toolbar.test.ts::native toolbar height"
                             ],
@@ -1987,6 +3007,26 @@ class Qualification(unittest.TestCase):
             )
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertIn("Historical behavior and repair fixtures", body)
+            self.assertIn("querySelector(button)` at `Sugar/toolbar.ts:18:5", body)
+            self.assertIn(
+                "native search root is acquired at `Sugar/toolbar.ts:14:7", body
+            )
+            self.assertIn("toolbar.test.ts::native toolbar height", body)
+            records = json.loads(interface_file.read_text(encoding="utf-8"))
+            records.append(
+                {
+                    "name": "Imported helper",
+                    "owner": "helper.ts",
+                    "behavior": "Unrelated helper behavior.",
+                    "fixtures": ["tests/units/helpers.ts::helper"],
+                    "live_contracts": ["substitute-toolbar"],
+                    "live_contract_sources": {"substitute-toolbar": ["toolbar.ts"]},
+                }
+            )
+            interface_file.write_text(json.dumps(records), encoding="utf-8")
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertIn("used by the affected code through module imports (1)", body)
+            self.assertNotIn("Unrelated helper behavior.", body)
             self.assertIn("toolbar.test.ts::native toolbar height", body)
             self.assertTrue(failed and complete)
             self.assertIn("New divergence", body)
@@ -2031,10 +3071,27 @@ class Qualification(unittest.TestCase):
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertIn("Different failure on the candidate and control", body)
             self.assertIn(
+                "Changed assertions in checks that already failed on the control", body
+            )
+            self.assertRegex(body, r"Candidate only: .*289px")
+            self.assertRegex(body, r"Control only: .*297px")
+            self.assertIn(
                 "fluent-native-card.png — Expected an image 270px by 299px, received 270px by 289px",
                 body,
             )
             self.assertIn("renderers.live.ts:37", body)
+            candidate_file = root / "new/checks.json"
+            candidate = json.loads(candidate_file.read_text())
+            assertion = candidate["suites"][0]["specs"][0]["tests"][0]["results"][0][
+                "errors"
+            ][-1]
+            assertion["message"] = assertion["message"].replace("289px", "297px")
+            assertion["location"]["line"] = 52
+            candidate_file.write_text(json.dumps(candidate))
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertIn("Different failure on the candidate and control", body)
+            self.assertRegex(body, r"Candidate only: .*297px.*renderers\.live\.ts:52")
+            self.assertRegex(body, r"Control only: .*297px.*renderers\.live\.ts:37")
             (root / "control/checks.json").unlink()
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)
@@ -2072,6 +3129,50 @@ class Qualification(unittest.TestCase):
                 review["server.PromptServer.queue_updated"]["candidate"]["sha256"],
                 "new",
             )
+            candidate = root / "new/upstream.json"
+            before_additions = candidate.read_bytes()
+            additions = json.loads(before_additions)
+            additions["core"]["server.available"] = "self"
+            additions["coreDefinitions"]["server.available"] = {
+                "file": "server.py",
+                "line": 42,
+                "sha256": "added",
+                "sugarSources": ["reader.py"],
+            }
+            additions["frontend"]["optional-hook"] = ["src/Optional.vue"]
+            additions["definitions"] = {
+                "src/Optional.vue": {
+                    "anchors": "optional-hook",
+                    "sha256": "added",
+                    "lines": {"optional-hook": [17]},
+                }
+            }
+            additions["consumers"] = {"optional-hook": ["feature.ts"]}
+            candidate.write_text(json.dumps(additions))
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and complete)
+            self.assertIn(
+                "Frontend source now contains `optional-hook`. Candidate locations `src/Optional.vue:17`",
+                body,
+            )
+            self.assertIn("Core `server.available`: `absent` → `self`", body)
+            self.assertTrue(
+                any(
+                    "src/Optional.vue:17" in row and "Sugar/feature.ts" in row
+                    for row in notification_findings(body)
+                )
+            )
+            additions_report = json.loads(
+                (root / "new/upstream-review.json").read_bytes()
+            )
+            self.assertIsNone(additions_report["server.available"]["control"])
+            self.assertEqual(
+                additions_report["server.available"]["sugarSources"], ["reader.py"]
+            )
+            self.assertEqual(
+                additions_report["src/Optional.vue"]["sugarSources"], ["feature.ts"]
+            )
+            candidate.write_bytes(before_additions)
             header_path = "src/NodeHeader.vue"
             for name in ("control", "new"):
                 source = root / name / "upstream.json"
