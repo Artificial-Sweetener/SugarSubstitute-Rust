@@ -1965,3 +1965,45 @@ test = "a real Cube draft exposes only"
 owners = ["frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts"]
 assumption = "An empty Cube draft displays no public ports. Connecting its image input reveals only Camera image and connecting its output also reveals Corrected image."
 repair = "Compare live native boundary link IDs and the ordered input and output slots selected for the closed Cube after each connection."
+
+[[contract]]
+id = "installed-sidebar-scrollbar"
+test = "the native node library scrolls"
+owners = ["frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"]
+assumption = "The overflowing native sidebar hides its original scrollbar. Fluent and PhotoPro replacement controls scroll the same content to both ends."
+repair = "Compare native overflow and PrimeVue bar visibility to the replacement aria-controls, scrollTop and maximum for each theme."
+
+[[contract]]
+id = "native-late-navigation-release"
+test = "late native navigation preserves"
+owners = ["frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"]
+assumption = "A native minimap mounted after masonry starts becomes inert and hidden, then regains its original important opacity of 0.63 and its pre-existing inert state."
+repair = "Inspect the late native minimap element, captured transition, computed opacity and original style priority at release."
+
+[[contract]]
+id = "unprojected-card-travel-restoration"
+test = "an unprojected native card fades"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts"]
+assumption = "An unrelated ordinary graph card fades to zero and cannot receive input during travel. Its original 0.63 important opacity and interactive state return on release."
+repair = "Trace the nonparticipating native card identity, transition frames, computed opacity and HTML inert state."
+
+[[contract]]
+id = "native-next-prompt-preview-method"
+test = "the generation settings restore"
+owners = ["frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
+assumption = "Selecting Latent RGB, disabling and re-enabling previews, and reopening settings retains latent2rgb in the UI and on the next native prompt."
+repair = "Compare each native preference read, the reopened select value and extra_data.preview_method on the accepted prompt."
+
+[[contract]]
+id = "native-running-control-replacement"
+test = "replacing the native action bar while"
+owners = ["frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"]
+assumption = "While the same job is running, a replacement Comfy action bar owns the enabled Cancel control and SugarCubes releases its marker from the old node."
+repair = "Inspect the disconnected cancel button and its replacement, the projected control and the exact running prompt before and after focus mode."
+
+[[contract]]
+id = "native-job-row-identity"
+test = "native job row actions distinguish"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"]
+assumption = "A unique native thumbnail title and an exact job ID each open only the matching history. An unmarked duplicated filename disables the command."
+repair = "Compare the two native history IDs, actual thumbnail filenames, row attribute and requested history paths."

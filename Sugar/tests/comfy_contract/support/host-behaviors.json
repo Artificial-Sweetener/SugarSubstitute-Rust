@@ -1353,7 +1353,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-sidebar-scrollbar"
+      ],
       "upstream": [
         "Comfy SidebarTabTemplate.vue uses PrimeVue ScrollPanel"
       ],
@@ -1486,7 +1488,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-job-row-identity"
+      ],
       "upstream": [
         "Comfy history row data-job-id, title descendants and task list"
       ],
@@ -1574,7 +1578,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-late-navigation-release"
+      ],
       "upstream": [
         "ARIA landmark Canvas Toolbar",
         "DOM selector declaration [aria-label=\"Canvas Toolbar\"], .minimap-main-container",
@@ -1589,7 +1595,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-running-control-replacement"
+      ],
       "upstream": [
         "ARIA landmark Cancel current run",
         "DOM selector declaration button[aria-label=\"Cancel current run\"]"
@@ -1620,7 +1628,9 @@
       "owners": [
         "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-next-prompt-preview-method"
+      ],
       "upstream": [
         "module, endpoint or setting Comfy.Execution.PreviewMethod"
       ],
@@ -3436,7 +3446,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "unprojected-card-travel-restoration"
+      ],
       "upstream": [
         "Comfy Vue .lg-node root and SugarCubes masonry container"
       ],

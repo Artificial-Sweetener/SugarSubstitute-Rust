@@ -381,3 +381,78 @@ test('the stored native run-progress preference defaults off and an explicit que
     persisted: true,
   });
 });
+
+test('replacing the native action bar while one job runs releases its retired cancel control', async ({
+  loaded: page,
+  request,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  const release = await heldBrowserWorkflow(page, request, false);
+  try {
+    const running = async () => {
+      const r = await request.get('/queue');
+      await expect(r).toBeOK();
+      return (await r.json()).queue_running.map((row: unknown[]) => String(row[1])) as string[];
+    };
+    await expect.poll(running).toHaveLength(1);
+    const beforeJobs = await running();
+    await frame(page, true);
+    const cancel = page
+      .locator('.actionbar-container button[aria-label="Cancel current run"]')
+      .first();
+    const old = await cancel.elementHandle({ timeout: 2200 }).catch(() => null);
+    const before = old
+      ? await old.evaluate((n) => ({
+          disabled: (n as HTMLButtonElement).disabled,
+          marked: n.hasAttribute('data-sc-generation-native'),
+        }))
+      : null;
+    await command(page, 'Workspace.ToggleFocusMode');
+    if (old)
+      await expect
+        .poll(() => old.evaluate((n) => n.isConnected), { timeout: 1700 })
+        .toBe(false)
+        .catch(() => {});
+    const retired = old ? await old.evaluate((n) => !n.isConnected) : false;
+    await command(page, 'Workspace.ToggleFocusMode');
+    const next = await cancel.elementHandle({ timeout: 2300 }).catch(() => null);
+    const current = next
+      ? await next.evaluate(
+          (n, old) => ({
+            new: n !== old,
+            disabled: (n as HTMLButtonElement).disabled,
+            marked: n.hasAttribute('data-sc-generation-native'),
+          }),
+          old,
+        )
+      : null;
+    const oldReleased = old
+      ? await old.evaluate((n) => !n.hasAttribute('data-sc-generation-native'))
+      : false;
+    const afterJobs = await running();
+    const projected = page.getByRole('button', { name: 'Cancel generation', exact: true });
+    const active = (await projected.count()) === 1 && (await projected.isEnabled());
+    const actual = {
+      before,
+      retired,
+      current,
+      oldReleased,
+      active,
+      sameJob: beforeJobs.length === 1 && beforeJobs[0] === afterJobs[0],
+    };
+    await observeInstalledBehavior(info, { beforeJobs, afterJobs, actual }, actual);
+    expect(
+      actual,
+      'P14: focus mode retires the running native toolbar; its replacement owns Cancel, the old control loses the frame marker and the same native job remains cancellable',
+    ).toEqual({
+      before: { disabled: false, marked: true },
+      retired: true,
+      current: { new: true, disabled: false, marked: true },
+      oldReleased: true,
+      active: true,
+      sameJob: true,
+    });
+  } finally {
+    await release();
+  }
+});
