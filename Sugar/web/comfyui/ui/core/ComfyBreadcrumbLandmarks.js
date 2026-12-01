@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The native breadcrumb tree and inspector controls used during subgraph navigation. */
 import { comfyTestIdSelector } from './ComfyTestId.js';
+/** Selectors for Comfy's subgraph breadcrumb and its per-graph entries. */
 export const comfyBreadcrumb = Object.freeze({
     root: '.subgraph-breadcrumb',
     label: '.p-breadcrumb-item-label',

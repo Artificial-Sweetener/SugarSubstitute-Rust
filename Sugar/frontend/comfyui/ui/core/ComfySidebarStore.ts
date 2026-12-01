@@ -23,6 +23,7 @@ interface ComfySidebarState extends UnknownRecord {
   readonly sidebarTabs?: unknown;
 }
 
+/** The sidebar tab id Comfy gives its job history. */
 export const COMFY_JOB_HISTORY_TAB = 'job-history';
 
 /** Resolve the current store at the caller's lifecycle point, including while Comfy is starting. */

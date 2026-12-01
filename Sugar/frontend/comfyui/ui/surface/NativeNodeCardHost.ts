@@ -82,7 +82,7 @@ export class NativeNodeCardHost {
     cell.dataset.cubeNodeId = comfyNodeIdText(node);
     cell.dataset.cubeColumnSpan = String(card.columnSpan ?? 1);
     if (comfyNodeGraph(node)?.id !== undefined)
-      cell.dataset.cubeNodeLocator = `${String(comfyNodeGraph(node)!.id)}:${comfyNodeIdText(node)}`;
+      cell.dataset.cubeNodeLocator = `${String((comfyNodeGraph(node) as unknown as { id: unknown }).id)}:${comfyNodeIdText(node)}`;
     const target = cell.ownerDocument.createElement('div');
     target.className = 'sugarcubes-cube-face__native-card-mount';
     cell.append(target);

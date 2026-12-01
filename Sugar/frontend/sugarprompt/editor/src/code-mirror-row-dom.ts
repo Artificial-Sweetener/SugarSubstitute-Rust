@@ -16,6 +16,7 @@
 /** CodeMirror's rendered document lines and zero-width caret spacers in the projected prompt. */
 export const codeMirrorLineSelector = '.cm-line';
 const widgetBufferClass = 'cm-widgetBuffer';
+/** CodeMirror's zero-width caret spacer beside an inline widget. */
 export const codeMirrorWidgetBufferSelector = `.${widgetBufferClass}` as const;
 
 /** Pinned native widget buffers carry zero paint and replaced-inline layout, never host media. */

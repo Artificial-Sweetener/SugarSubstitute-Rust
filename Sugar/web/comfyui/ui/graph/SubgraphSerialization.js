@@ -203,7 +203,8 @@ function normalizeSubgraphIoArray(entries, kind, subgraphId) {
  */
 function normalizeSubgraphIoEntry(entry, index, kind, subgraphId, seenNames) {
     const fallbackName = `${kind}_${index + 1}`;
-    const name = makeUniqueName(readTrimmedString(comfySubgraphPortName(entry)) || fallbackName, seenNames);
+    const declared = readTrimmedString(comfySubgraphPortName(entry)) || fallbackName;
+    const name = makeUniqueName(declared, seenNames);
     const label = resolveDisplayLabel(entry, name);
     return {
         id: readTrimmedString(entry.id) || `${subgraphId}:${kind}:${index}`,

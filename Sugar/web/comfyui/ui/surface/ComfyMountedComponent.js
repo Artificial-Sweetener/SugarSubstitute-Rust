@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the component instance, props and reactive field bindings from Comfy's mounted Vue tree. */
 import { isRecord } from '../types/common.js';
+/** Validate with the first read and return the second. */
 export function mountedVueComponent(node, missing) {
     return isRecord(node.component) ? node.component : missing === null ? null : {};
 }

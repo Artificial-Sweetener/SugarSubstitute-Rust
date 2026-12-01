@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Native palette markers used by root tracking, ancestor styles and document-wide fallback. */
 const darkClass = 'dark-theme';
+/** Markers Comfy sets on the document for the active palette. */
 export const comfyPaletteLandmark = Object.freeze({
   darkClass,
   darkSelector: `.${darkClass}`,

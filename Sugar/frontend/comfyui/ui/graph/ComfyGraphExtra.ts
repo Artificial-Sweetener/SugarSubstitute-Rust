@@ -22,8 +22,11 @@ export const COMFY_GRAPH_EXTRA = 'extra';
 
 /** Read the current slot once, preserving the known schema of a narrowed subgraph. */
 export function comfyGraphExtra<T>(graph: { extra: T }): T;
+/** Read an optional slot whose schema the caller already knows. */
 export function comfyGraphExtra<T>(graph: { extra?: T }): T | undefined;
+/** Read the slot of a graph whose metadata is not yet validated. */
 export function comfyGraphExtra(graph: object): unknown;
+/** Read the property once so a later host replacement is visible to the next call. */
 export function comfyGraphExtra(graph: object): unknown {
   return (graph as ComfyGraphExtraOwner).extra;
 }
@@ -37,7 +40,9 @@ export function hasComfyGraphExtra<G extends object>(
 
 /** Native getters may replace the record between validation and its use. */
 export function checkedComfyGraphExtra(graph: object, fallback: UnknownRecord): UnknownRecord;
+/** Report a missing record as null for callers that skip it. */
 export function checkedComfyGraphExtra(graph: object, fallback: null): UnknownRecord | null;
+/** Validate with the first read and return the second. */
 export function checkedComfyGraphExtra(
   graph: object,
   fallback: UnknownRecord | null,

@@ -17,6 +17,7 @@
 import { isRecord } from '../types/common.js';
 /** Native serialized workflows and subgraphs use the same field name as the live graph. */
 export const COMFY_GRAPH_EXTRA = 'extra';
+/** Read the property once so a later host replacement is visible to the next call. */
 export function comfyGraphExtra(graph) {
     return graph.extra;
 }
@@ -24,6 +25,7 @@ export function comfyGraphExtra(graph) {
 export function hasComfyGraphExtra(graph) {
     return isRecord(comfyGraphExtra(graph));
 }
+/** Validate with the first read and return the second. */
 export function checkedComfyGraphExtra(graph, fallback) {
     return hasComfyGraphExtra(graph) ? comfyGraphExtra(graph) : fallback;
 }

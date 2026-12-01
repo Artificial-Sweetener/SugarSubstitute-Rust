@@ -16,6 +16,7 @@
 /** Read the sidebar capabilities Comfy exposes to the application menu and queue. */
 import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
+/** The sidebar tab id Comfy gives its job history. */
 export const COMFY_JOB_HISTORY_TAB = 'job-history';
 /** Resolve the current store at the caller's lifecycle point, including while Comfy is starting. */
 export function comfySidebarStore(app) {

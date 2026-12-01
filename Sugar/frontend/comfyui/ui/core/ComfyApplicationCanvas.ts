@@ -40,7 +40,9 @@ export function currentComfyApplicationCanvas(
 
 /** Keep the current canvas read separate from any root fallback or record check. */
 export function storedComfyApplicationCanvas<Canvas>(app: { canvas: Canvas }): Canvas;
+/** Read the canvas of an application record whose shape is not yet validated. */
 export function storedComfyApplicationCanvas(app: UnknownRecord): unknown;
+/** Read the property once so a later host replacement is visible to the next call. */
 export function storedComfyApplicationCanvas(app: UnknownRecord): unknown {
   return app.canvas;
 }

@@ -1,3 +1,4 @@
+/** LiteGraph's numeric execution modes. */
 export const comfyExecutionMode = Object.freeze({ always: 0, never: 2, bypass: 4 });
 /** Preserve the original slot, including an absent or malformed value needed for rollback. */
 export function comfyNodeMode(node) {
@@ -7,6 +8,7 @@ export function comfyNodeMode(node) {
 export function setComfyNodeMode(node, value) {
     node.mode = value;
 }
+/** Whether the node currently passes its inputs through without running. */
 export function isComfyNodeBypassed(node) {
     return node.mode === comfyExecutionMode.bypass;
 }

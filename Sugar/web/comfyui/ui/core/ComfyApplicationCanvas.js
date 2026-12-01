@@ -7,6 +7,7 @@ function comfyRootGraphCanvas(app) {
 export function currentComfyApplicationCanvas(app) {
     return app?.canvas ?? comfyRootGraphCanvas(app) ?? null;
 }
+/** Read the property once so a later host replacement is visible to the next call. */
 export function storedComfyApplicationCanvas(app) {
     return app.canvas;
 }

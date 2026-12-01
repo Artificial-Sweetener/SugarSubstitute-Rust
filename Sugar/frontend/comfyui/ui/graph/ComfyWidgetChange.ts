@@ -90,7 +90,8 @@ export function commitComfyWidgetEdit(
   context: 'value' | 'canvas',
 ): void {
   assignComfyWidgetValue(widget, value);
-  if (context === 'canvas') widget.callback?.call(widget, value, node, comfyNodeGraph(node)?.canvas);
+  if (context === 'canvas')
+    widget.callback?.call(widget, value, node, comfyNodeGraph(node)?.canvas);
   else notifyComfyWidgetValue(widget, () => value);
   notifyComfyWidgetChanged(node, widget, value, previous);
 }

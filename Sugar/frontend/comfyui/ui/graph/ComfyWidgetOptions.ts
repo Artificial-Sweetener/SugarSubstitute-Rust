@@ -25,6 +25,7 @@ export function comfyWidgetOptions<W extends NativeWidgetOptions>(widget: W): W[
   return widget.options;
 }
 
+/** Read the options of a widget that may be absent. */
 export function optionalComfyWidgetOptions<W extends NativeWidgetOptions>(
   widget: W | null | undefined,
 ): W['options'] | undefined {

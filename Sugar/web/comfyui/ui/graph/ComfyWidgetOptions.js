@@ -19,6 +19,7 @@ import { isRecord } from '../types/common.js';
 export function comfyWidgetOptions(widget) {
     return widget.options;
 }
+/** Read the options of a widget that may be absent. */
 export function optionalComfyWidgetOptions(widget) {
     return widget?.options;
 }

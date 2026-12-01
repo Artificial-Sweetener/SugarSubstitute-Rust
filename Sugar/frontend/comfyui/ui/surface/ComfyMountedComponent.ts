@@ -40,10 +40,12 @@ interface ComfyMountedProxy extends UnknownRecord {
 
 /** Return the second native read on success. Tree walkers use null to skip a missing edge. */
 export function mountedVueComponent(node: ComfyMountedVNode): ComfyMountedInstance;
+/** Report a missing component as null for tree walkers. */
 export function mountedVueComponent(
   node: ComfyMountedVNode,
   missing: null,
 ): ComfyMountedInstance | null;
+/** Validate with the first read and return the second. */
 export function mountedVueComponent(
   node: ComfyMountedVNode,
   missing?: null,

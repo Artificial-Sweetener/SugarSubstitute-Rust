@@ -16,6 +16,7 @@
 /** PrimeVue switch markup used by native widget lookup, activation controls and theme rules. */
 const componentName = 'toggleswitch';
 
+/** Parts of the PrimeVue switch Comfy renders for boolean widgets. */
 export const comfyToggleSwitch = Object.freeze({
   componentName,
   componentSelector: `[data-pc-name="${componentName}"]`,

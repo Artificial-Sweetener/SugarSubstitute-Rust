@@ -18,6 +18,7 @@ import { COMFY_ACTION_BAR } from './ComfyToolbarLandmarks.js';
 
 const right = 'lucide--panel-right';
 const left = 'lucide--panel-left';
+/** The two native surfaces that can hold the Properties toggle. */
 export const COMFY_PROPERTIES_SURFACES = `${COMFY_ACTION_BAR}, [data-testid="properties-panel"]`;
 
 /** Preserve token matching for descendants during one-off DOM queries. */

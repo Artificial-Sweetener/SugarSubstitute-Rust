@@ -15,4 +15,5 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** DOM landmarks shared by the frame's ordinary sidebar, pinned queue and corresponding styles. */
 export const COMFY_SIDEBAR_PANEL = '.side-bar-panel';
+/** Comfy's job history panel inside the sidebar. */
 export const COMFY_JOB_HISTORY_PANEL = '[data-testid="job-history-sidebar"]';

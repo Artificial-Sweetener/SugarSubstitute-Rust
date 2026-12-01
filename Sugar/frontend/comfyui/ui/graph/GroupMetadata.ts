@@ -450,7 +450,7 @@ export function metadataFromGroupProperties(group: ComfyGroup): unknown {
 /** Geometry uses the live value after checking both the host bag and the metadata. */
 export function liveGeometryGroupMetadata(group: ComfyGroup): UnknownRecord | null {
   return isRecord(metadataFromGroupProperties(group))
-    ? (group.properties!.sugarcubes as UnknownRecord)
+    ? ((group.properties as unknown as UnknownRecord).sugarcubes as UnknownRecord)
     : null;
 }
 
@@ -466,7 +466,7 @@ export function assignGroupMetadata(
   group: ComfyGroup,
   data: CubeGroupMetadataRecord | CubeGroupMetadata,
 ): void {
-  group.properties!.sugarcubes = data;
+  (group.properties as unknown as UnknownRecord).sugarcubes = data;
 }
 
 /**
