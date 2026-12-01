@@ -2224,3 +2224,38 @@ test = "the legacy prompt allocation follows"
 owners = ["frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"]
 assumption = "Increasing the margin from 3 to 17 graph pixels shifts the prompt down and right by 14 and reduces each dimension by 28 at the active zoom."
 repair = "Inspect the native widget margin, actual textarea allocation and CSS-pixel measurements divided by graph zoom."
+
+[[contract]]
+id = "native-draft-footer-routing"
+test = "the owning native Cube footer opens"
+owners = ["frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"]
+assumption = "The editable Cube footer reads Edit Cube in its visible label, title and accessible name. It opens the draft while the adjacent ordinary Enter subgraph action still opens its own graph."
+repair = "Compare the original and remaining ordinary button, draft and neighbor graph identities, and all three Cube labels."
+
+[[contract]]
+id = "nested-subgraph-footer-ownership"
+test = "the projected native subgraph footer stays"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "A nested real subgraph retains its native footer in the mounted projection with zero rendered area. The one visible outer Cube footer opens the owning draft."
+repair = "Inspect the nested native button and wrapper visibility, its projected node identity, and the graph reached by the outer footer."
+
+[[contract]]
+id = "native-metadata-hud-gutters"
+test = "the editable Cube metadata HUD follows"
+owners = ["frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts"]
+assumption = "The open draft HUD stays 16 CSS pixels from the current native canvas on all four sides of its available area, across a real window resize."
+repair = "Compare HUD and canvas rectangles, configured maximum dimensions and measured offsets at both viewport sizes."
+
+[[contract]]
+id = "native-wrapper-color-scope"
+test = "a native wrapper color change affects"
+owners = ["frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts"]
+assumption = "Only the owning Cube inherits its native header and body colors. Its backdrop is 70 percent as bright. Release removes the three owned tokens and preserves both original wrapper and adjacent card colors."
+repair = "Inspect the native wrapper styles, owning and adjacent tokens and exact post-release values."
+
+[[contract]]
+id = "native-nested-collapse-owner"
+test = "the native projected collapse gesture"
+owners = ["frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
+assumption = "The clicked nested card collapses. Its adjacent node remains expanded and its noncollapsible control is disabled or unavailable."
+repair = "Compare native collapsed flags, mounted toggle availability and recipients before and after the actual collapse gesture."

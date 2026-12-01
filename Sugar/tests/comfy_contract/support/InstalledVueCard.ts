@@ -36,11 +36,12 @@ interface CardNode extends ComfyNode {
 }
 interface Host {
   graph: Graph;
-  canvas: { centerOnNode(n: CardNode): void; openSubgraph(g: Graph): void };
+  canvas: { graph: Graph; centerOnNode(n: CardNode): void; openSubgraph(g: Graph): void };
   loadGraphData(d: unknown): Promise<void>;
 }
 export type ProjectionSetup = {
   nested?: boolean;
+  visibleNodeId?: string | number;
   applicationProviders?: boolean;
   advanced?: boolean;
   types?: [string, string];
@@ -105,18 +106,25 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
     }
     const rendering = await loadComfyVueRenderRuntime(document);
     const appContext = findComfyVueAppContext(document.querySelector<HTMLElement>('#vue-app')!)!;
-    if (!setup.nested)
+    if (!setup.nested && setup.visibleNodeId === undefined)
       await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
-    const graph = setup.nested ? h.graph._nodes[0]!.subgraph : h.graph;
+    const graph =
+      setup.visibleNodeId !== undefined
+        ? h.canvas.graph
+        : setup.nested
+          ? h.graph._nodes[0]!.subgraph
+          : h.graph;
     if (setup.nested) h.canvas.openSubgraph(graph);
     const results = [];
     for (let index = 0; index < 2; index++) {
       const node =
-        setup.nested && index === 0
-          ? graph._nodes[0]!
-          : (window.LiteGraph!.createNode(
-              setup.types?.[index] ?? (setup.nested ? 'EmptyImage' : 'EmptyLatentImage'),
-            ) as unknown as CardNode);
+        index === 0 && setup.visibleNodeId !== undefined
+          ? graph._nodes.find((node) => node.id === setup.visibleNodeId)!
+          : setup.nested && index === 0
+            ? graph._nodes[0]!
+            : (window.LiteGraph!.createNode(
+                setup.types?.[index] ?? (setup.nested ? 'EmptyImage' : 'EmptyLatentImage'),
+              ) as unknown as CardNode);
       if (!graph._nodes.includes(node)) {
         node.title = index === 0 ? 'First projected card' : 'Neighbor projected card';
         node.pos = [250 + 330 * index, 230];
@@ -185,6 +193,7 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
           await settle();
         },
         settle,
+        release: () => active.unmount(),
         acquisition,
       });
     }

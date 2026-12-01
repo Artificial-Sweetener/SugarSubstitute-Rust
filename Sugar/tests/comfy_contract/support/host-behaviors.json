@@ -3163,7 +3163,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-metadata-hud-gutters"
+      ],
       "upstream": [
         "Comfy graph container > graph canvas"
       ],
@@ -3339,7 +3341,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-draft-footer-routing"
+      ],
       "upstream": [
         "Comfy subgraph-enter-button and nested label span"
       ],
@@ -3352,7 +3356,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-wrapper-color-scope"
+      ],
       "upstream": [
         "Comfy Vue node card inner wrapper selector"
       ],
@@ -3393,7 +3399,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "nested-subgraph-footer-ownership"
+      ],
       "upstream": [
         "Comfy Vue card footer element and fallback .isolate.-z-1.-mt-5"
       ],
@@ -3633,7 +3641,9 @@
         "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
         "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-nested-collapse-owner"
+      ],
       "upstream": [
         "node.collapse",
         "node.collapsible",
