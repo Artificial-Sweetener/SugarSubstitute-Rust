@@ -2427,3 +2427,31 @@ test = "dragging an offered file between"
 owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
 assumption = "Moving the offered PNG from the first to the second Cube routes exactly one drop to each real inner node. Native dragleave clears the current target, and the enclosing Cube never receives the file."
 repair = "Inspect native face availability, inner and outer node identities, the active target at the document boundary, native file callbacks and dragleave."
+
+[[contract]]
+id = "native-project-input-capture"
+test = "saving the active project captures"
+owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"]
+assumption = "Saving the active project captures West’s red PNG and East’s blue PNG from the real execution prompt. Reopening the saved Sugar script restores both native loader fields."
+repair = "Inspect the original compiled inputs, captured project serialization, persisted Sugar script and reopened filenames."
+
+[[contract]]
+id = "native-nested-input-path-order"
+test = "two nested native input instances keep"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts", "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts"]
+assumption = "Two instances of the same input Cube keep their authored West/East order, separate instance-qualified source paths and independent red/blue image values after saving and reopening."
+repair = "Compare nested decoded source paths and projected binding entries to each live and reopened compiled LoadImage node."
+
+[[contract]]
+id = "native-input-surface-titles"
+test = "workflow input surface rows follow"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts"]
+assumption = "The input surface shows West plate and East plate on their original files. Clearing the first title changes its label to LoadImage and preserves both source keys and files."
+repair = "Compare the published surface labels, selected filenames and stable native paths for the adjacent loaders."
+
+[[contract]]
+id = "native-linked-file-source-ownership"
+test = "connecting an authored input file"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
+assumption = "When the red loader is connected to the blue file source, both native compilation and SugarCubes preparation use blue. Reopening restores the wire and exact upstream selection without reapplying red."
+repair = "Compare the native link ID, upstream widget, compiled filename and actual prepared filename before and after loading the saved graph."

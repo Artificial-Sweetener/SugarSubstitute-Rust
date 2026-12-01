@@ -1,0 +1,87 @@
+{
+  "cube_id": "Artificial-Sweetener/Base-Cubes/InputSwatch.cube",
+  "version": "1.0.0",
+  "metadata": {
+    "default_alias": "InputSwatch"
+  },
+  "implementation": {
+    "nodes": {
+      "photo": {
+        "class_type": "LoadImage",
+        "inputs": {
+          "image": "compat-native-red.png"
+        }
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "output.image": [
+        "photo",
+        0
+      ]
+    },
+    "layout": {
+      "nodes": {
+        "photo": {
+          "title": "Input photo",
+          "pos": [
+            0,
+            0
+          ],
+          "size": [
+            320,
+            260
+          ]
+        }
+      }
+    },
+    "definitions": {
+      "LoadImage": {
+        "input": {
+          "required": {
+            "image": [
+              [
+                "compat-native-red.png",
+                "compat-native-blue.png"
+              ],
+              {
+                "image_upload": true
+              }
+            ]
+          }
+        },
+        "output": [
+          "IMAGE",
+          "MASK"
+        ],
+        "output_name": [
+          "IMAGE",
+          "MASK"
+        ]
+      }
+    },
+    "subgraphs": []
+  },
+  "surface": {
+    "default_flavor_id": "default",
+    "controls": [
+      {
+        "control_id": "photo.image",
+        "symbol": "photo",
+        "input_name": "image",
+        "label": "Photo",
+        "class_type": "LoadImage",
+        "value_type": "string"
+      }
+    ]
+  },
+  "flavors": {
+    "authored": [
+      {
+        "id": "default",
+        "name": "Default",
+        "values": {}
+      }
+    ]
+  }
+}

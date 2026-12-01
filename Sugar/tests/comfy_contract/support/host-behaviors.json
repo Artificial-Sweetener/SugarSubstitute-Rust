@@ -2424,7 +2424,9 @@
       "owners": [
         "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-project-input-capture"
+      ],
       "upstream": [
         "ComfyApp.graphToPrompt"
       ],
@@ -2438,7 +2440,9 @@
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-nested-input-path-order"
+      ],
       "upstream": [
         "Comfy serialized workflow nodes arrays in the root and embedded definitions"
       ],
@@ -4737,7 +4741,9 @@
       "owners": [
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-input-surface-titles"
+      ],
       "upstream": [
         "node.title"
       ],
@@ -4786,7 +4792,9 @@
       "owners": [
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-linked-file-source-ownership"
+      ],
       "upstream": [
         "widget.value"
       ],
