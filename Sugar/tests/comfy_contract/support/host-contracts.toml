@@ -1069,3 +1069,66 @@ test = "reopening a native workflow selects its intended initial view"
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts", "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts"]
 assumption = "S183. A recorded graph or masonry view wins for ordinary and Cube workflows. With no recorded view an ordinary workflow opens as graph and a Cube workflow opens as masonry."
 repair = "Compare native committed document extra.sugarcubes_view and root Cube markers against the visible Workflow masonry region after Comfy opens the named tab."
+
+[[contract]]
+id = "native-breadcrumb-metadata"
+test = "metadata row on the native Cube breadcrumb"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
+assumption = "S4. A click on the mounted native metadata row opens the editable Cube Name field and focuses it exactly once."
+repair = "Inspect the native breadcrumb icon and row interception, metadata focus call, actual editable Name input and recorded focus event."
+
+[[contract]]
+id = "native-breadcrumb-double-click"
+test = "double click on the native Cube breadcrumb"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
+assumption = "S5. A pointer double-click on the visible native Cube entry focuses its editable Cube Name once."
+repair = "Compare the active graph ID and native entry with the metadata field receiving focus. Inspect the native double-click selector and metadata HUD focus target."
+
+[[contract]]
+id = "native-breadcrumb-clear"
+test = "native breadcrumb trash clears only the displayed Cube"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
+assumption = "S4-clear. The native trash action asks for confirmation, then clears the displayed Cube while preserving its external ports, root graph and unrelated node."
+repair = "Inspect the portalled native trash row, displayed graph identity, root member IDs and boundary port counts before and after confirmation."
+
+[[contract]]
+id = "native-breadcrumb-visible-tooltip"
+test = "hovering the native borrowed Cube breadcrumb"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
+assumption = "S6. The tooltip mounted by PrimeVue for the hovered Cube entry displays the Cube action label while visible and dismisses on leave."
+repair = "Compare the active native tooltip ID and actual text with the entry label. Inspect the directive-owned overlay and accessible description relationship."
+
+[[contract]]
+id = "native-workflow-menu-cube-save"
+test = "save native Workflow menu row follows"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts"]
+assumption = "S91. The real Reka Workflow menu labels its primary save action Save Cube within the Cube and restores the original wording on exit."
+repair = "Compare the same native save row outside, inside and after leaving the Cube. Inspect the portalled menu and its text element."
+
+[[contract]]
+id = "native-workflow-menu-cube-trash"
+test = "trash native Workflow menu row follows"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts"]
+assumption = "S91-clear. The native Workflow menu trash row says Clear Cube implementation in the Cube, then regains its original text on exit."
+repair = "Inspect the native trash action and its text element across displayed-graph changes."
+
+[[contract]]
+id = "native-cube-authoring-definition"
+test = "definition after native Cube authoring"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"]
+assumption = "S77. The installed root owns exactly one authored Cube with its registered definition. The selected image moves into that definition with its identity and title."
+repair = "Inspect the created native subgraph, root registry, type ID, inner node title and graph ownership."
+
+[[contract]]
+id = "native-cube-authoring-selection"
+test = "selection after native Cube authoring"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"]
+assumption = "S97. Converting the selected image withdraws the selection action, clears obsolete selected items and dismisses their native selection toolbox."
+repair = "Compare selected items and available native actions before and after conversion and inspect the native toolbar refresh."
+
+[[contract]]
+id = "native-cube-clone-admission"
+test = "the native clone path rejects a Cube buried"
+owners = ["frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts"]
+assumption = "guard-native-clone. A copied ordinary subgraph containing a nested Cube leaves the native registry untouched. An ordinary copy creates a registered clone with the same inner image."
+repair = "Compare clipboard nodes and definitions, root membership and the cloned graph after the public clone deserializer forwards a permitted copy."

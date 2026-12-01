@@ -594,7 +594,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-breadcrumb-metadata"
+      ],
       "upstream": [
         "SubgraphBreadcrumbItem.vue mounts a PrimeVue Menu model from useWorkflowActionsMenu, with a graph-keyed popup test ID. The chrome adapter finds the native item by its icon, updates the label and captures the click to focus Cube metadata or open Cube-specific clear confirmation. Its search-alias restriction applies when a host supplies that item."
       ],
@@ -607,7 +609,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-breadcrumb-clear"
+      ],
       "upstream": [
         "SubgraphBreadcrumbItem.vue mounts a PrimeVue Menu model from useWorkflowActionsMenu, with a graph-keyed popup test ID. The chrome adapter finds the native item by its icon, updates the label and captures the click to focus Cube metadata or open Cube-specific clear confirmation. Its search-alias restriction applies when a host supplies that item."
       ],
@@ -620,7 +624,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-breadcrumb-double-click"
+      ],
       "upstream": [
         "The adapter resolves the graph-keyed SubgraphBreadcrumbItem.vue wrapper in a captured dblclick and forwards to CubeEditorMetadataHud.focus. Comfy's native handleClick normally starts rename for click detail 2. The projected current entry is a span and does not forward double-clicks."
       ],
@@ -633,7 +639,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-breadcrumb-visible-tooltip"
+      ],
       "upstream": [
         "The native breadcrumb and native Back button use PrimeVue tooltips. ComfyCubeEditorChromeAdapter follows aria-describedby on the borrowed element into the same document and relabels the tooltip text if it has already mounted."
       ],
@@ -685,7 +693,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-workflow-menu-cube-save"
+      ],
       "upstream": [
         "Comfy WorkflowActionsList uses Reka's open menu, menuitem, icon and text span"
       ],
@@ -698,7 +708,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-workflow-menu-cube-trash"
+      ],
       "upstream": [
         "Comfy WorkflowActionsList uses Reka's open menu, menuitem, icon and text span"
       ],
@@ -711,7 +723,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-authoring-selection"
+      ],
       "upstream": [
         "LGraphCanvas.updateSelectedItems"
       ],
@@ -769,7 +783,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-clone-admission"
+      ],
       "upstream": [
         "host clipboard deserializer _deserializeItems"
       ],
@@ -2138,7 +2154,9 @@
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-authoring-definition"
+      ],
       "upstream": [
         "ComfyApp.graph, LGraph.createSubgraph and subgraphs registry"
       ],
