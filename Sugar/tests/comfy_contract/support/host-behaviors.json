@@ -1512,7 +1512,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "enabled-manager-native-toolbar"
+      ],
       "upstream": [
         "Comfy native extensions icon and its enclosing button"
       ],
@@ -1650,7 +1652,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyCommandIds.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "enabled-manager-frame-command"
+      ],
       "upstream": [
         "module, endpoint or setting Comfy.ClearWorkflow",
         "module, endpoint or setting Comfy.ExportWorkflow",

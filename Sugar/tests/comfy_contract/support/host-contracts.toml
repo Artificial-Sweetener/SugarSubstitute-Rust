@@ -1720,3 +1720,17 @@ test = "docked native queue hides only"
 owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
 assumption = "The sidebar gutter is usable beside the native node library, disappears beside the docked queue and returns on exit. The separate graph gutter retains its display and width."
 repair = "Compare both native gutters and their measured widths with the node library active, queue active and node library restored."
+
+[[contract]]
+id = "enabled-manager-native-toolbar"
+test = "installed Manager toolbar button yields"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"]
+assumption = "With Manager enabled, its native Extensions button is reachable before and after the frame and its exact native wrapper is hidden only while the frame offers Extensions."
+repair = "Inspect the native button hit target and original wrapper display, row membership and mark before, during and after frame ownership."
+
+[[contract]]
+id = "enabled-manager-frame-command"
+test = "framed Extensions menu opens the actual"
+owners = ["frontend/comfyui/ui/core/ComfyCommandIds.ts"]
+assumption = "With native Manager enabled, the frame opens the actual Nodes Manager dialog and All Extensions catalog. The disabled upstream command opens extension settings."
+repair = "Compare the real server Manager flag with the dialog heading and catalog, then trace the native ShowCustomNodesMenu command from the frame."

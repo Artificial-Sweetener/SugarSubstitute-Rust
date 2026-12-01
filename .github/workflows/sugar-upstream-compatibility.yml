@@ -106,11 +106,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install -r upstream/requirements.txt -r Sugar/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Test-Path upstream/manager_requirements.txt) {
+            python -m pip install -r upstream/manager_requirements.txt
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
           python -m pip install "comfyui-frontend-package==$env:FRONTEND"
       - name: Exercise the installed pack
         id: runtime
         working-directory: Sugar
-        run: python -m tools.compatibility.host --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }}
+        run: python -m tools.compatibility.host --with-manager --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }}
       - name: Verify control alerts for appearance, exports and Python calling conventions
         id: drill
         if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && github.event_name != 'schedule'

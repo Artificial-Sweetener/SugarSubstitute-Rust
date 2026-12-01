@@ -1,0 +1,14 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-manager-frame.js": "native-manager-frame.js",
+    "native-run-docking.js": "native-run-docking.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-manager-frame.js\"></script><script type=\"module\" src=\"./native-run-docking.js\"></script></head>"
+    }
+  ]
+}

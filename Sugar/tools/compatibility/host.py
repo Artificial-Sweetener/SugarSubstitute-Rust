@@ -192,6 +192,7 @@ def running_host(
     frontend_root: Path | None = None,
     *,
     pack_source: Path = SUGAR,
+    enable_manager: bool = False,
 ) -> Iterator[str]:
     """Wait for this specific CPU host, preserving its log through probe or setup failures."""
     core = scratch / "comfy"
@@ -291,6 +292,11 @@ def running_host(
         "SugarCubes",
         "SugarCompatibilityObserver",
     ]
+    if enable_manager and (core / "manager_requirements.txt").is_file():
+        manager = base / "user" / "__manager"
+        manager.mkdir(parents=True, exist_ok=True)
+        (manager / "config.ini").write_text("[default]\nnetwork_mode = offline\n", encoding="utf-8")
+        args.append("--enable-manager")
     if frontend_root:
         args.extend(["--front-end-root", str(frontend_root.resolve())])
     with (evidence / "comfy.log").open("w", encoding="utf-8") as log:
@@ -328,6 +334,7 @@ def main() -> int:
     parser.add_argument(
         "--frontend-root", type=Path, help="Serve an explicitly supplied built frontend"
     )
+    parser.add_argument("--with-manager", action="store_true", help="Enable the release-pinned Manager in the disposable host")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--test-timeout",
@@ -414,6 +421,7 @@ def main() -> int:
             output,
             args.frontend_root,
             pack_source=pack_source,
+            enable_manager=args.with_manager,
         ) as address:
             test_args = list(args.playwright_args)
             if test_args[:1] == ["--"]:
