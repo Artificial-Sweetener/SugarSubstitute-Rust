@@ -3755,7 +3755,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-reveal-menu-card-label"
+      ],
       "upstream": [
         "node.title"
       ],
@@ -4527,7 +4529,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-prompt-card-role-and-order"
+      ],
       "upstream": [
         "node.title",
         "widget.type"
@@ -4541,7 +4545,9 @@
       "owners": [
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-prompt-editor-accessible-title"
+      ],
       "upstream": [
         "node.title"
       ],

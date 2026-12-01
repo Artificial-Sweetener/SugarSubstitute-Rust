@@ -2539,3 +2539,24 @@ test = "the native Cube color overrides reach"
 owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts", "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts"]
 assumption = "The Cube title paints #ab4972 and the enclosed native card body paints #406080. The surrounding backdrop uses 70% of the body brightness. Removing overrides restores the live palette in each native renderer."
 repair = "Compare the installed Vue card color tokens with actual LiteGraph fill colors during the Cube draw and with both renderers after clearing the node colors."
+
+[[contract]]
+id = "native-prompt-editor-accessible-title"
+test = "mounted prompt editors announce"
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+assumption = "The real prompt editors announce West prompt and East prompt for their respective nodes. Remounting the first with an absent native title announces Cube prompt and keeps the second label intact."
+repair = "Inspect the native titles, mounted CodeMirror content labels, and field identity before and after remounting the same native widget."
+
+[[contract]]
+id = "native-prompt-card-role-and-order"
+test = "native multiline prompt cards retain"
+owners = ["frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
+assumption = "Positive and negative multiline native prompt cards appear first in that order and span two columns. The ordinary image card occupies one column in both renderer modes."
+repair = "Compare native widget types, resolved semantic roles, projected order, actual card identities and rendered column spans after changing renderer."
+
+[[contract]]
+id = "native-reveal-menu-card-label"
+test = "optional native face cards retain"
+owners = ["frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
+assumption = "Optional cards use their own authored titles in the face and reveal chooser. Clearing a title shows the native type, and a missing type shows the numbered fallback. Selecting the choice reveals only that same native card."
+repair = "Compare stable native node IDs with the face labels, menu choices, checked state and changed visibility in each title state."
