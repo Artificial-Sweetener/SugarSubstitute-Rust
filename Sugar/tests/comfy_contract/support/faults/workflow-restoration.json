@@ -1,0 +1,15 @@
+{
+  "frontend": "1.47.11",
+  "changes": [
+    {
+      "asset": "assets/settingStore-DN0jW9sH.js",
+      "before": "reorderWorkflows=(e,t)=>{let n=i.value[e];i.value.splice(e,1),i.value.splice(t,0,n)}",
+      "after": "reorderWorkflows=(e,t)=>{}"
+    },
+    {
+      "asset": "assets/settingStore-DN0jW9sH.js",
+      "before": "async loadGraphData(e,t=!0,n=!0,r=null,i={}){",
+      "after": "async loadGraphData(e,t=!0,n=!0,r=null,i={}){if(e?.nodes && ((typeof r===\"string\"&&r.startsWith(\"Reopen \"))||e.nodes.some(n=>[\"Recovered desktop swatch\",\"Desktop recovery swatch\"].includes(n.title)))){e=JSON.parse(JSON.stringify(e));if(typeof r===\"string\"&&r.startsWith(\"Reopen \")){let cube=e.nodes.some(n=>n.properties?.sugarcubes_kind),mode=e.extra?.sugarcubes_view??(cube?\"masonry\":\"graph\");e.extra={...e.extra,sugarcubes_view:mode===\"masonry\"?\"graph\":\"masonry\"};}for(let n of e.nodes){if(n.title===\"Recovered desktop swatch\"||n.title===\"Desktop recovery swatch\")n.title=\"Native graph discarded checkpoint title\";}}"
+    }
+  ]
+}
