@@ -1017,3 +1017,24 @@ test = "projected native subgraph workflow glyph is suppressed"
 owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
 assumption = "S134. The native workflow glyph paints on an ordinary subgraph and stays hidden on its projection. Unmounting leaves the native glyph alone."
 repair = "Inspect the actual icon in the native enter-subgraph button, its class, individual display and hidden state in the projected renderer."
+
+[[contract]]
+id = "desktop-committed-persistence"
+test = "committed desktop readiness honors the native workflow persistence preference"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"]
+assumption = "P15. At committed startup the desktop peer observes the saved native workflow-persistence setting. A later opt-in survives the next startup."
+repair = "Compare the native Comfy.Workflow.Persist preference after reload with the workflowPersistence bit on the first committed desktop ready message."
+
+[[contract]]
+id = "desktop-native-front-version"
+test = "the desktop checkpoint carries the actual installed frontend version"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts"]
+assumption = "S182. A captured desktop checkpoint identifies the installed frontend package. Losing the native version marker produces Unavailable without losing the SugarCubes version."
+repair = "Compare the frontend field in the transferred checkpoint against the installation receipt and the native window version marker."
+
+[[contract]]
+id = "desktop-native-workflow-commit"
+test = "desktop readiness waits for Comfy to finish loading the named native document"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"]
+assumption = "S181. Desktop startup remains uncommitted while Comfy loads the actual workflow. The first committed message sees the settled spinner, the named restored tab and its saved graph."
+repair = "Inspect the startup ready timeline against Comfy spinner, active workflow and loaded node title. Compare graph load completion with the session commitment fence."
