@@ -1846,3 +1846,31 @@ test = "the real sampler exposes its native number domain"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]
 assumption = "A mounted sampler publishes its integer steps range and complete ordered sampler choices from the installed schema, and excludes control_after_generate."
 repair = "Compare the native sampler widget options and constructor nodeData with the backend object_info and the domain admitted by NativeFieldContract."
+
+[[contract]]
+id = "host-vue-mount-identities"
+test = "native application and card tree paths"
+owners = ["frontend/comfyui/ui/core/ComfyVueMount.ts"]
+assumption = "The native app ID and Vue marker identify the same app; production and development Vue tree paths resolve two separate real card instances."
+repair = "Inspect #vue-app, data-v-app, __vue_app__, _vnode and __vueParentComponent on the installed app and both graph cards."
+
+[[contract]]
+id = "host-card-replaced-header"
+test = "a replaced native header adopts"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
+assumption = "A visible header accessory moves exactly once from its retired native header to the same restored node, never attaches to the neighbor, and releases on disposal."
+repair = "Compare the old and restored card header elements, their node IDs and the owning header accessory before and after workflow reload."
+
+[[contract]]
+id = "host-native-row-action-owner"
+test = "a field action on the second native width"
+owners = ["frontend/comfyui/ui/surface/NativeFieldActionMount.ts", "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts"]
+assumption = "Each width row owns its button. The second button changes only its own width to 768 while both heights and the first width remain unchanged."
+repair = "Compare the native field name, row, value container and owned command on each mounted card."
+
+[[contract]]
+id = "host-styled-title-edit"
+test = "renaming a styled native card reports"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]
+assumption = "The ordinary styled title identifies the resting native label, preserves its text in the active editor, and shows the committed rename without touching the neighbor."
+repair = "Compare node-title and its editable-text child in display and edit states with the native card adapter label elements."
