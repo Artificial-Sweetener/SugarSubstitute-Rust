@@ -1286,3 +1286,38 @@ test = "replacing the native running preview"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
 assumption = "The second native PNG replaces the first during execution. Each object URL is revoked exactly once when replaced or released."
 repair = "Compare the two decoded RGB pixels, current preview index and URL revocation indexes against the installed queue observer."
+
+[[contract]]
+id = "browser-tagged-direct-handoff"
+test = "tagged direct browser submission passes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"]
+assumption = "While a displayed Cube is queued, its tagged prompt is intercepted once, an ordinary native prompt reaches Comfy independently and a later installed transport survives release."
+repair = "Compare both actual HTTP routes and prompt IDs, the retained transport identity and whether the original serialized workflow acquired the private request tag."
+
+[[contract]]
+id = "browser-direct-service-metadata"
+test = "displayed Cube passes the real browser client"
+owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+assumption = "The outgoing direct submission carries the installed client ID, both service fields and the displayed Cube stack."
+repair = "Compare receipt acceptance and transmitted client, service and stack metadata at the queue request. Test service values are unique public fixtures."
+
+[[contract]]
+id = "browser-queue-observer-chain"
+test = "installed queuePrompt observer chain sees"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"]
+assumption = "The installed queue delivers one prepared and one accepted or rejected callback for each corresponding native response, and leaves a later wrapper active after disposal."
+repair = "Compare native callback order, the exact accepted prompt ID, rejected validation, and the independently submitted post-disposal job."
+
+[[contract]]
+id = "native-cube-output-event-identity"
+test = "real Cube output event identifies"
+owners = ["sugarcubes/nodes.py"]
+assumption = "The observer receives the queued prompt ID, native output node ID, list index and exact saved image. Executing the marker outside Comfy has no execution identifiers."
+repair = "Compare the emitted Cube output event against the job receipt, native history and decoded PNG alongside the standalone marker invocation."
+
+[[contract]]
+id = "native-projected-queue-one-scene"
+test = "queueing one authored scene from the projected prompt"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"]
+assumption = "Queue this scene on Night submits the universal and Night text once. The executed prompt and serialized widgets retain that text and exclude the Morning text."
+repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."

@@ -22,7 +22,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "browser-tagged-direct-handoff"
+      ],
       "upstream": [
         "CubeHostExecutionComposition passes the public API client to ComfyDirectPromptTransport. Its installer temporarily wraps fetchApi, calls the original for untagged requests, and restores it only while it owns the slot."
       ],
@@ -35,7 +37,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "browser-queue-observer-chain"
+      ],
       "upstream": [
         "CubeHostExecutionComposition injects the API client into ComfyPromptQueueBridge. The bridge owns api.queuePrompt while it prepares submissions and relinquishes its own wrapper on disposal."
       ],
@@ -48,7 +52,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-projected-queue-one-scene"
+      ],
       "upstream": [
         "ComfyWorkflowScenePrompts.queueScene calls the live app.queuePrompt with position 0 and batch size 1 while it holds the requested scene. Its finally block releases that scene selection."
       ],
@@ -158,7 +164,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "browser-direct-service-metadata"
+      ],
       "upstream": [
         "typed host member ComfyHostApi.apiKey",
         "typed host member ComfyHostApi.authToken",
@@ -173,7 +181,9 @@
       "owners": [
         "sugarcubes/nodes.py"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-output-event-identity"
+      ],
       "upstream": [
         "host import target comfy_execution.utils",
         "host import target comfy_execution.utils.get_executing_context",

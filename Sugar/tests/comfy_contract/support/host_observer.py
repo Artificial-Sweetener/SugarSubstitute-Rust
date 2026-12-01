@@ -247,6 +247,52 @@ def install() -> None:
 
     startup_events = observe_startup(server)
 
+    class OutputCapture:
+        def __init__(self) -> None:
+            self.events = []
+
+        def on_cube_output(self, event) -> None:
+            from dataclasses import asdict
+
+            self.events.append(asdict(event))
+
+    output_captures = {}
+
+    def cube_output_api():
+        output = sys.modules["nodes"].NODE_CLASS_MAPPINGS["SugarCubes.CubeOutput"]
+        package = output.__module__.rsplit(".", 1)[0]
+        return output, import_module(".runtime.cube_output_events", package)
+
+    async def start_output_capture(request: web.Request) -> web.Response:
+        output, events = cube_output_api()
+        token = uuid4().hex
+        captured = OutputCapture()
+        events.register_cube_output_observer(captured)
+        try:
+            output().forward("out-of-execution witness", "Compatibility/Standalone.cube", "Standalone")
+        except BaseException:
+            events.unregister_cube_output_observer(captured)
+            raise
+        output_captures[token] = captured
+        return web.json_response({"token": token, "outside": captured.events[0]})
+
+    async def read_output_capture(request: web.Request) -> web.Response:
+        capture = output_captures.get(request.match_info["token"])
+        if capture is None:
+            raise web.HTTPNotFound()
+        return web.json_response(list(capture.events))
+
+    async def release_output_capture(request: web.Request) -> web.Response:
+        capture = output_captures.pop(request.match_info["token"], None)
+        if capture is not None:
+            _, events = cube_output_api()
+            events.unregister_cube_output_observer(capture)
+        return web.json_response({"released": True})
+
+    server.routes.post("/sugar-test-host/output-events")(start_output_capture)
+    server.routes.get("/sugar-test-host/output-events/{token}")(read_output_capture)
+    server.routes.delete("/sugar-test-host/output-events/{token}")(release_output_capture)
+
     async def register_legacy_image(request: web.Request) -> web.Response:
         """Use Comfy's installed replacement registry with a dedicated retired CPU image type."""
         from comfy_api.latest import io

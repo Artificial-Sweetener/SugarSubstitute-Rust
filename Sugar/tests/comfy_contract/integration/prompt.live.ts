@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Edit a genuine Cube prompt through the native widget and SugarPrompt's browser editor. */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import { command, importIntoBlank, setting } from '../support/NativeWorkflow.js';
@@ -127,4 +128,103 @@ test('the projected prompt keeps a blank line editable between two text lines af
   await expect(content).toBeHidden();
   await command(page, 'SugarCubes.ToggleMasonry');
   await expect.poll(() => editableRows(lines)).toEqual(['top', 'x', 'bottom']);
+});
+
+test('queueing one authored scene from the projected prompt submits exactly its own text and saved workflow', async ({
+  loaded: page,
+}, info) => {
+  let content: Locator;
+  try {
+    content = await openPrompt(page);
+  } catch (error) {
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        unreachedBehaviors: ['S16'],
+        stage: 'The installed host did not mount the projected prompt editor for the active Cube',
+        detail: String(error),
+      }),
+    });
+    throw error;
+  }
+  const source = 'a castle\n\n**Morning\nsunrise\n\n**Night\nstars';
+  await content.locator('.cm-line').first().click();
+  await content.press('ControlOrMeta+a');
+  await pasteText(content, source);
+  const night = content.locator('.cm-line').filter({ hasText: 'stars' });
+  await expect(night).toBeVisible();
+  await night.click({ button: 'right' });
+  const run = page.getByText('Queue this scene', { exact: true });
+  await expect(
+    run,
+    'S16: the second authored scene offers its installed Queue this scene command',
+  ).toBeVisible();
+  const path = '/sugarcubes/v2/executions/queue';
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith(path)) requests.push(r.url());
+  });
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(path)),
+    run.click(),
+  ]);
+  const body = (await response.json()) as {
+    accepted?: boolean;
+    prompt_id: string;
+    execution_prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+  };
+  const nodes = Object.values(body.execution_prompt ?? {}).filter(
+    (n) => n.class_type === 'PrimitiveStringMultiline',
+  );
+  const history = async () =>
+    (await (await page.request.get('/history/' + body.prompt_id)).json())[body.prompt_id];
+  await expect
+    .poll(history, { message: 'S16: the selected scene is actually executed by Comfy' })
+    .toBeTruthy();
+  const record = await history();
+  const widgetTexts: string[] = [];
+  function visit(value: unknown): void {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    for (const [key, member] of Object.entries(value)) {
+      if (key === 'widgets_values' && Array.isArray(member))
+        widgetTexts.push(...member.filter((v): v is string => typeof v === 'string'));
+      else if (key === 'sugarcubes_widget_values' && member && typeof member === 'object')
+        widgetTexts.push(
+          ...Object.values(member).filter((v): v is string => typeof v === 'string'),
+        );
+      else visit(member);
+    }
+  }
+  visit(record.prompt?.[3]?.extra_pnginfo?.workflow);
+  const expected = 'a castle\n\nstars';
+  const actual = {
+    requests: requests.length,
+    accepted: body.accepted,
+    executed: nodes.map((n) => n.inputs.value),
+    savedSelectedScene: widgetTexts.includes(expected),
+    siblingTextSent: widgetTexts.some((text) => text.includes('sunrise')),
+  };
+  await observeInstalledBehavior(
+    info,
+    {
+      actual,
+      promptId: body.prompt_id,
+      nativeWorkflow: record.prompt?.[3]?.extra_pnginfo?.workflow,
+    },
+    actual,
+  );
+  expect(
+    actual,
+    'S16: only Night is queued and its execution text and native saved workflow retain the shared prefix and stars',
+  ).toEqual({
+    requests: 1,
+    accepted: true,
+    executed: [expected],
+    savedSelectedScene: true,
+    siblingTextSent: false,
+  });
 });
