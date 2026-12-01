@@ -39,7 +39,9 @@ def materialize(source: Path, output: Path, profile: Path) -> None:
             edits[asset] = asset.read_text(encoding="utf-8")
         original = change["before"]
         if not original or edits[asset].count(original) != 1:
-            raise ValueError(f"Expected one matching host operation in {asset.name} for frontend {definition['frontend']}")
+            raise ValueError(
+                f"Expected one matching host operation in {asset.name} for frontend {definition['frontend']}"
+            )
         edits[asset] = edits[asset].replace(original, change["after"])
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as staging:

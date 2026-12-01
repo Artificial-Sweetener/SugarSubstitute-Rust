@@ -581,7 +581,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-selected-cube-info"
+      ],
       "upstream": [
         "Comfy SelectionToolbox.vue mounts ConvertToSubgraphButton.vue, ConfigureSubgraph.vue and SaveToSubgraphLibrary.vue. The adapter scopes button lookup to each native icon's closest button and hides the matching quick actions. InfoButton.vue mounts only when useSelectionState.canOpenNodeInfo finds a node definition and the new menu is enabled."
       ],
@@ -680,7 +682,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-selected-cube-versions"
+      ],
       "upstream": [
         "Comfy selection toolbox color-picker-button and its trailing icon"
       ],

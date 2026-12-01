@@ -38,6 +38,23 @@ from urllib.request import urlopen
 SUGAR = Path(__file__).resolve().parents[2]
 
 
+def seed_catalog_history(catalog: Path) -> None:
+    """Give the disposable installed Cube a real historical revision for its native version menu."""
+    current = catalog / "Compatibility.cube"
+    content = current.read_bytes()
+    old = json.loads(content)
+    old["version"] = "0.9.0"
+    old["description"] = "Historical compatibility swatch."
+    git(catalog, "init", "--quiet")
+    try:
+        current.write_text(json.dumps(old), encoding="utf-8")
+        git(catalog, "add", "--", current.name)
+        git(catalog, "-c", "user.name=SugarCubes compatibility", "-c", "user.email=compatibility@localhost",
+            "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + str(catalog / ".git" / "empty-hooks"), "commit", "--quiet", "-m", "Record the historical swatch")
+    finally:
+        current.write_bytes(content)
+
+
 def git(root: Path, *arguments: str) -> str:
     """Read the source identity or Git's list of distributable source files."""
     return subprocess.check_output(
@@ -184,6 +201,7 @@ def running_host(
     catalog.mkdir(parents=True)
     for fixture in (SUGAR / "tests/comfy_contract/support").glob("*.cube"):
         shutil.copyfile(fixture, catalog / fixture.name)
+    seed_catalog_history(catalog)
     observer = base / "custom_nodes" / "SugarCompatibilityObserver"
     observer.mkdir()
     shutil.copyfile(

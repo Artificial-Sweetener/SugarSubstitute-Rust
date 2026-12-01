@@ -1132,3 +1132,17 @@ test = "the native clone path rejects a Cube buried"
 owners = ["frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts"]
 assumption = "guard-native-clone. A copied ordinary subgraph containing a nested Cube leaves the native registry untouched. An ordinary copy creates a registered clone with the same inner image."
 repair = "Compare clipboard nodes and definitions, root membership and the cloned graph after the public clone deserializer forwards a permitted copy."
+
+[[contract]]
+id = "native-selected-cube-info"
+test = "the native Info action is suppressed"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"]
+assumption = "S3. If Comfy provides Info for the selected Cube, SugarCubes hides that original control and returns its visibility after deselection."
+repair = "Compare the native Info button hidden flag, inline display, priority and attachment before and after native selection changes."
+
+[[contract]]
+id = "native-selected-cube-versions"
+test = "the native selected Cube opens its installed version choices"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts"]
+assumption = "S90. The selected Cube exposes the version control in the native toolbox and opens the installed 1.0.0 and historical 0.9.0 choices."
+repair = "Inspect the real native color control and adjacent selected-node action, version button, current selection and opened menu against the disposable Git history."
