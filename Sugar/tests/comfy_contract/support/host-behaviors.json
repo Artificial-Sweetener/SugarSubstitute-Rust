@@ -3196,7 +3196,9 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts",
         "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-face-explicit-node-palette"
+      ],
       "upstream": [
         "LiteGraph LGraphNode.color and bgcolor"
       ],
@@ -3284,7 +3286,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-face-legacy-slot-container"
+      ],
       "upstream": [
         "Historical Comfy Vue .lg-node-slots container, removed by ComfyUI_frontend commit e606ff34e; modern slots use the neighboring selectors"
       ],

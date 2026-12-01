@@ -2525,3 +2525,17 @@ test = "masonry identifies graph and nested cards"
 owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"]
 assumption = "A loose card and two Cube-face cards that share a local node ID resolve to three distinct native elements and projected destinations under their correct owners."
 repair = "Compare each namespaced masonry ID, resolved native element and nearest owning graph card for the shared ID."
+
+[[contract]]
+id = "native-face-legacy-slot-container"
+test = "a closed projected native card hides"
+owners = ["frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
+assumption = "A native node in a closed Cube face hides its native sockets, including the historical .lg-node-slots wrapper when supplied. A neighboring graph node retains visible sockets, and release restores the original card."
+repair = "Inspect the detected host slot structure, before/during/after rectangles and computed display on both cards. Replay frontend 1.31.1 to reach the historical container."
+
+[[contract]]
+id = "native-face-explicit-node-palette"
+test = "the native Cube color overrides reach"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts", "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts"]
+assumption = "The Cube title paints #ab4972 and the enclosed native card body paints #406080. The surrounding backdrop uses 70% of the body brightness. Removing overrides restores the live palette in each native renderer."
+repair = "Compare the installed Vue card color tokens with actual LiteGraph fill colors during the Cube draw and with both renderers after clearing the node colors."
