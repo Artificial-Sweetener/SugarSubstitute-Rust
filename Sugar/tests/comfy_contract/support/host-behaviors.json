@@ -2838,7 +2838,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-moved-socket-layout-sync"
+      ],
       "upstream": [
         "host runtime function extractVueNodeData",
         "host runtime function requestSlotLayoutSyncForAllNodes"
@@ -3372,7 +3374,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-slot-label"
+      ],
       "upstream": [
         "Comfy node slot text component class"
       ],
@@ -3533,7 +3537,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-masonry-card-instance-target"
+      ],
       "upstream": [
         "Comfy Vue .lg-node and data-node-id on actual graph nodes"
       ],
@@ -3759,7 +3765,9 @@
         "frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
         "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-cube-socket-pointer-link"
+      ],
       "upstream": [
         "DOM selector declaration .lg-slot",
         "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",

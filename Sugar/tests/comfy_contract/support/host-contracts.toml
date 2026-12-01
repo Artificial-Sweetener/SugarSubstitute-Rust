@@ -2497,3 +2497,31 @@ test = "saving output preferences uses the newly active native canvas"
 owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"]
 assumption = "Saving the active output label updates only its source path and delivers the complete history transaction to the current native canvas. The other selected output and its canvas remain independent."
 repair = "Compare selected native output IDs, source preferences after reopening, and before/after callbacks received by each canvas."
+
+[[contract]]
+id = "native-cube-slot-label"
+test = "renaming a native Cube socket"
+owners = ["frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts"]
+assumption = "The closed Cube shows the concise native type IMAGE and then MASK on the same mounted input. The stored socket name and neighboring Cube’s label stay independent."
+repair = "Compare the mounted Vue slot text and its native name/type before and after reconciliation."
+
+[[contract]]
+id = "native-cube-socket-pointer-link"
+test = "dragging the projected native output socket"
+owners = ["frontend/comfyui/ui/core/ComfyVueSlotElements.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
+assumption = "Dragging between two actual Cube socket dots creates exactly one IMAGE link with the original origin and target slots, and reopening the workflow preserves that link."
+repair = "Inspect the hit-tested event targets and native link origin, target, and slot indexes before and after remount."
+
+[[contract]]
+id = "native-moved-socket-layout-sync"
+test = "the extracted native slot layout sync"
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"]
+assumption = "Moving the projected input dot by 64 local pixels moves the attached native wire endpoint to that dot while its upstream endpoint stays fixed."
+repair = "Inspect native drawLink endpoints in CSS pixels, both actual socket centers and extraction errors before and after asking the installed Vue runtime to synchronize layout."
+
+[[contract]]
+id = "native-masonry-card-instance-target"
+test = "masonry identifies graph and nested cards"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"]
+assumption = "A loose card and two Cube-face cards that share a local node ID resolve to three distinct native elements and projected destinations under their correct owners."
+repair = "Compare each namespaced masonry ID, resolved native element and nearest owning graph card for the shared ID."
