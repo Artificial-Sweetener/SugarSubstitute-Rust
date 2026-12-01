@@ -88,3 +88,94 @@ for (const transport of ['native', 'uxp'] as const) {
     await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
   });
 }
+
+test('the embedded Comfy page switches between its declared system accent and the saved custom color', async ({
+  page,
+  request,
+}, info) => {
+  const key = 'SugarCubes.Appearance.AccentColor',
+    source = 'SugarCubes.Appearance.AccentSource';
+  const expected = { system: '#a84a69', custom: '#216dab' };
+  const darkIndicator = { custom: '#52b1ff', system: '#ff87af' };
+  const prev = await (await request.get('/settings')).json();
+  try {
+    await openEditorPanel(page, editorHost, editorSession, 'native', [
+      {
+        protocol: 'sugarcubes.host',
+        version: 1,
+        session: editorSession,
+        type: 'description',
+        protocols: [{ name: 'sugarcubes.panel', version: 3 }],
+        capabilities: [{ name: 'presentation.system-accent' }],
+      },
+      {
+        ...panelConfiguration,
+        presentation: { ...panelConfiguration.presentation, accentColor: expected.system },
+      },
+    ]);
+    await expectSugarLoaded(page);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-compatibility-receipt',
+      /"type":"applied"/,
+    );
+    if (await page.locator('meta[name=sugar-compatibility-fault]').count())
+      await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+    await setting(page, key, expected.custom);
+    const rows = [];
+    for (const chosen of ['custom', 'system', 'custom'] as const) {
+      await setting(page, source, chosen);
+      const color = () =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement)
+            .getPropertyValue('--sc-accent-color')
+            .trim()
+            .toLowerCase(),
+        );
+      await expect
+        .poll(color, { timeout: 1500 })
+        .toBe(darkIndicator[chosen])
+        .catch(() => {});
+      const stored = async () => (await request.get('/settings')).json();
+      await expect
+        .poll(
+          async () => {
+            const profile = await stored();
+            return [profile[key], profile[source]];
+          },
+          { timeout: 4000 },
+        )
+        .toEqual([expected.custom, chosen])
+        .catch(() => {});
+      const preferences = await stored();
+      rows.push({
+        source: chosen,
+        displayed: await color(),
+        custom: preferences[key],
+        savedSource: preferences[source],
+      });
+    }
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ configured: expected, darkIndicator, rows }),
+    });
+    await info.attach('measured-host-outcome', {
+      contentType: 'application/json',
+      body: JSON.stringify(rows),
+    });
+    expect(
+      rows,
+      'Both source changes repaint the installed page, and its saved custom color survives the system accent',
+    ).toEqual(
+      ['custom', 'system', 'custom'].map((source) => ({
+        source,
+        savedSource: source,
+        displayed: darkIndicator[source as keyof typeof darkIndicator],
+        custom: expected.custom,
+      })),
+    );
+  } finally {
+    await request.post('/settings', {
+      data: { [key]: prev[key] ?? '#479ef5', [source]: prev[source] ?? 'system' },
+    });
+  }
+});

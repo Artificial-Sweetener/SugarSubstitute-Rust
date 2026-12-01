@@ -2077,3 +2077,31 @@ test = "a native mixed-selection context menu"
 owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts"]
 assumption = "The mixed Cube selection hides structural and single-Cube library actions, retains Pin, and permits pinning real selected nodes. An ordinary selection restores Convert to Subgraph."
 repair = "Compare the selected node identities, visible native menu rows, Cube library commands and the Pin action’s actual graph result."
+
+[[contract]]
+id = "installed-modal-native-escape"
+test = "the installed choice popup receives"
+owners = ["frontend/comfyui/ui/dialogs/ModalDismissal.ts"]
+assumption = "The first Escape closes the actual installed choice popup while its SugarCubes form remains visible. The second Escape dismisses the form."
+repair = "Compare the installed PrimeVue or Reka option and its owning dialog after each key."
+
+[[contract]]
+id = "installed-checkbox-held-accent"
+test = "a pressed installed checked control"
+owners = ["frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"]
+assumption = "Holding a checked native checkbox applies the selected pressed accent to both its background and border. Two distinct accent selections produce distinct colors."
+repair = "Inspect the native checkbox component, checked and active states, the pressed token and computed box and border colors while the pointer is held."
+
+[[contract]]
+id = "installed-preset-user-isolation"
+test = "a named native user preset"
+owners = ["frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"]
+assumption = "The Unicode preset retains its ID, label, node inputs and scope in its owning Comfy account. A second Comfy account sees a missing file and an empty library."
+repair = "Compare the decoded per-user JSON, reopened preset and the second account’s native GET status."
+
+[[contract]]
+id = "installed-embedded-system-accent"
+test = "the embedded Comfy page switches"
+owners = ["frontend/comfyui/ui/surface/appearance/HostColorPalette.ts"]
+assumption = "Custom, System and Custom select their exact declared colors on the live Comfy page. Choosing System preserves the locally saved custom value."
+repair = "Compare the declared panel capability and system color with the chosen source, computed accent and native saved preference after each switch."

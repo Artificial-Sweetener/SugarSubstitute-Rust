@@ -245,6 +245,29 @@ def install() -> None:
     """Register the isolated observer after the host has constructed its application."""
     server = getattr(sys.modules["server"], "PromptServer").instance
 
+    profile_mode: dict[str, bool] = {}
+
+    async def open_profile_mode(request: web.Request) -> web.Response:
+        """Let the disposable server exercise its installed multi-user routes for one scenario."""
+        if profile_mode:
+            return web.Response(status=409, text="A native profile scenario is active")
+        args = import_module("comfy.cli_args").args
+        token = uuid4().hex
+        profile_mode[token] = args.multi_user
+        args.multi_user = True
+        return web.json_response({"token": token})
+
+    async def close_profile_mode(request: web.Request) -> web.Response:
+        token = request.match_info["token"]
+        if token not in profile_mode:
+            return web.Response(status=404)
+        import_module("comfy.cli_args").args.multi_user = profile_mode.pop(token)
+        return web.Response(status=204)
+
+    server.routes.post("/sugar-test-host/profile-mode")(open_profile_mode)
+    server.routes.delete("/sugar-test-host/profile-mode/{token}")(close_profile_mode)
+
+
     startup_events = observe_startup(server)
 
     class OutputCapture:

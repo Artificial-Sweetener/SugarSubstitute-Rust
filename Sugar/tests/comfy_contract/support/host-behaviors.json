@@ -1159,7 +1159,9 @@
       "owners": [
         "frontend/comfyui/ui/dialogs/ModalDismissal.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-modal-native-escape"
+      ],
       "upstream": [
         "Comfy Select and AutoComplete overlays, expanded ARIA controls and Reka popup state"
       ],
@@ -1187,7 +1189,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-checkbox-held-accent"
+      ],
       "upstream": [
         "Comfy's PrimeVue Checkbox checked root and box"
       ],
@@ -2044,7 +2048,9 @@
         "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
         "frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-preset-user-isolation"
+      ],
       "upstream": [
         "api.fetchApi",
         "host user file route /userdata",
@@ -4105,7 +4111,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-embedded-system-accent"
+      ],
       "upstream": [
         "module, endpoint or setting Comfy.ColorPalette",
         "module, endpoint or setting Comfy.ColorPalette.change"
