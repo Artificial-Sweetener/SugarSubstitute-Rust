@@ -4550,7 +4550,9 @@
       "owners": [
         "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-save-prefix-reopen"
+      ],
       "upstream": [
         "Comfy data-node-id and filename_prefix widget accessible name"
       ],
@@ -4580,7 +4582,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-dropped-run-output-sources"
+      ],
       "upstream": [
         "api.fetchApi"
       ],
@@ -4626,7 +4630,9 @@
       "owners": [
         "sugarcubes/output_saving/infrastructure/http_routes.py"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-mask-staging-finally"
+      ],
       "upstream": [
         "host mask upload interception /api/upload/mask",
         "host mask upload interception /upload/mask"

@@ -1916,3 +1916,24 @@ test = "a later native loader removal handler survives"
 owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"]
 assumption = "When a later extension owns onRemoved, clearing input bindings leaves that callback installed. Removing the native node invokes the later handler exactly once."
 repair = "Compare the installed onRemoved slot before and after releasing input bindings against the independent later callback."
+
+[[contract]]
+id = "native-mask-staging-finally"
+test = "a managed original survives native mask failure"
+owners = ["sugarcubes/output_saving/infrastructure/http_routes.py"]
+assumption = "Both native mask paths receive a staged byte-for-byte copy of the managed original. Native rejection and successful upload each remove only their own staging file and preserve the registered original."
+repair = "Compare native status, original and staged SHA-256, staging/removal event pairs and remaining temporary files on both native routes."
+
+[[contract]]
+id = "native-save-prefix-reopen"
+test = "releasing managed prefix editing"
+owners = ["frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts"]
+assumption = "Managed saving protects the native SaveImage field; releasing it restores editing. The reopened native prefix and actual PNG filename retain the authored directory and prefix."
+repair = "Inspect filename_prefix and its read-only input, saved native widgets, API prompt, filename and subfolder in native history."
+
+[[contract]]
+id = "native-dropped-run-output-sources"
+test = "dropping one native result"
+owners = ["frontend/comfyui/ui/execution/infrastructure/RunImages.ts"]
+assumption = "Dropping the second real PNG opens its saved workflow and restores both sources by native ID, one-based image index and exact filename and RGB pixels."
+repair = "Compare managed PNG run metadata, the actual run-images response, restored source count and both files against native history."

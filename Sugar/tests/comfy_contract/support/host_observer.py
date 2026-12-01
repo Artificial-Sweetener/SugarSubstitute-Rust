@@ -389,6 +389,54 @@ def install() -> None:
     server.routes.post("/sugar-test-host/queue-gates")(open_queue_gate)
     server.routes.delete("/sugar-test-host/queue-gates/{token}")(release_queue_gate)
 
+    mask_watch: dict[str, Any] = {}
+
+    async def start_mask_watch(request: web.Request) -> web.Response:
+        """Record staged native mask inputs in this disposable host for one test."""
+        if mask_watch:
+            raise web.HTTPConflict(reason="A mask capture is already active")
+        from hashlib import sha256
+
+        module = next(
+            item for name, item in tuple(sys.modules.items())
+            if name.endswith(".output_saving.infrastructure.native_mask_bridge")
+        )
+        bridge = module.NativeManagedMaskBridge
+        stage, remove = bridge._stage, bridge._remove
+        events: list[dict[str, object]] = []
+        token = uuid4().hex
+
+        def staged(owner: Any, source: Path, destination: Path) -> None:
+            stage(owner, source, destination)
+            events.append({
+                "event": "staged", "name": destination.name,
+                "original": sha256(source.read_bytes()).hexdigest(),
+                "copy": sha256(destination.read_bytes()).hexdigest(),
+            })
+
+        def removed(owner: Any, destination: Path) -> None:
+            remove(owner, destination)
+            events.append({"event": "removed", "name": destination.name, "exists": destination.exists()})
+
+        mask_watch.update(token=token, events=events, bridge=bridge, stage=stage, remove=remove)
+        bridge._stage, bridge._remove = staged, removed
+        return web.json_response({"token": token})
+
+    async def mask_watch_state(request: web.Request) -> web.Response:
+        if request.match_info["token"] != mask_watch.get("token"):
+            raise web.HTTPNotFound()
+        root = Path(import_module("folder_paths").get_temp_directory()) / "SugarCubes_mask_sources"
+        response = {"events": list(mask_watch["events"]), "remaining": sorted(f.name for f in root.glob("*"))}
+        if request.method == "DELETE":
+            bridge = mask_watch["bridge"]
+            bridge._stage, bridge._remove = mask_watch["stage"], mask_watch["remove"]
+            mask_watch.clear()
+        return web.json_response(response)
+
+    server.routes.post("/sugar-test-host/mask-staging")(start_mask_watch)
+    server.routes.get("/sugar-test-host/mask-staging/{token}")(mask_watch_state)
+    server.routes.delete("/sugar-test-host/mask-staging/{token}")(mask_watch_state)
+
     refreshed_models: dict[str, Path] = {}
 
     async def add_model_choice(request: web.Request) -> web.Response:
