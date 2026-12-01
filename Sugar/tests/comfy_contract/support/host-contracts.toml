@@ -1412,3 +1412,31 @@ test = "resizing a native managed group commits"
 owners = ["frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"]
 assumption = "A native resize of the managed group saves 515 by 280. Resizing the ordinary group to 390 by 215 leaves its neighbor’s metadata intact."
 repair = "Inspect each native resizingGroup handle, the ordinary group and stored managed bounds at both commits."
+
+[[contract]]
+id = "native-editor-text-history"
+test = "focused prompt undo and redo retain"
+owners = ["frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts"]
+assumption = "Undo and redo change the active prompt between the exact edited and original text. The moved native Cube and earlier native workflow history entries survive both operations."
+repair = "Inspect the native ChangeTracker undo prefix, redo depth, moved Cube position and active widget text."
+
+[[contract]]
+id = "native-editor-graph-key-ownership"
+test = "installed canvas keyboard filter withholds"
+owners = ["frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts"]
+assumption = "Normal editor keyups avoid a graph repaint. Releasing a space drag in read-only canvas mode, an outside graph key and the restored native handler each redraw once."
+repair = "Compare the five native graph change counts, the held callback identity and the restored capture listener."
+
+[[contract]]
+id = "native-editor-widget-permissions"
+test = "the projected prompt follows the active native widget"
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+assumption = "A disabled native prompt keeps its text and focus as keys are typed. Enabling the same widget allows the next edit immediately."
+repair = "Compare the stored computedDisabled flag, accepted refresh, actual focus, editable text and keyboard effects on each side of the permission change."
+
+[[contract]]
+id = "native-editor-value-release"
+test = "retiring the displayed prompt restores"
+owners = ["frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts"]
+assumption = "Workflow replacement restores the original value descriptor and retains the last committed prompt. Read and write through the same retired native widget after release."
+repair = "Compare the getter, setter and descriptor flags with their captured native values. Inspect the committed, retired and subsequently written text."

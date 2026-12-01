@@ -159,7 +159,22 @@ test('native socket connect and disconnect update both ends and the installed pr
     const connected = read();
     right.disconnectInput(0);
     await afterFrames();
-    return { connected, disconnected: read() };
+    const started = performance.now();
+    while (
+      !manager.proximity
+        .executionDebugState()
+        .overlay.some((pair) => pair.output_id === left.id && pair.input_id === right.id) &&
+      performance.now() - started < 3000
+    ) {
+      await new Promise(requestAnimationFrame);
+    }
+    return {
+      connected,
+      disconnected: read(),
+      elapsedAfterDisconnectMs: Math.round(performance.now() - started),
+      positions: [Array.from(left.pos), Array.from(right.pos)],
+      widths: [left.size[0], right.size[0]],
+    };
   });
   const { connected, disconnected } = events;
   const result = {
@@ -382,7 +397,9 @@ test('resizing a native managed group commits its bounds and leaves an ordinary 
       resize(w: number, h: number): boolean;
       serialize(): { bounding: number[]; properties?: { sugarcubes?: unknown } };
     }
-    const lite = Reflect.get(window, 'LiteGraph') as unknown as { LGraphGroup: new (title: string) => Group };
+    const lite = Reflect.get(window, 'LiteGraph') as unknown as {
+      LGraphGroup: new (title: string) => Group;
+    };
     const canvas = host.canvas as NativeCanvas & {
       resizingGroup: Group | null;
       onAfterChange(): void;

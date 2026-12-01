@@ -3974,7 +3974,9 @@
       "owners": [
         "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-editor-text-history"
+      ],
       "upstream": [
         "Comfy capture-phase ChangeTracker expects textarea type on the CodeMirror content element"
       ],
@@ -4156,7 +4158,9 @@
       "owners": [
         "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-editor-graph-key-ownership"
+      ],
       "upstream": [
         "LGraphCanvas._key_callback and read_only"
       ],
@@ -4169,7 +4173,9 @@
       "owners": [
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-editor-widget-permissions"
+      ],
       "upstream": [
         "Comfy widget.computedDisabled"
       ],
@@ -4182,7 +4188,9 @@
       "owners": [
         "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-editor-value-release"
+      ],
       "upstream": [
         "Comfy widget.value property ownership"
       ],
