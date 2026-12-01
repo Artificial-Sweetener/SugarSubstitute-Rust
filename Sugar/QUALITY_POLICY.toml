@@ -9,6 +9,7 @@ scripts = [
   "format:check",
   "lint:python",
   "audit:standards",
+  "check:host-access",
   "typecheck:frontend",
   "typecheck:tests",
   "typecheck:canvas-tests",

@@ -137,6 +137,15 @@ Engineering priority is maintainability, clear architecture, behavior safety dur
 - Fail closed when trust, validation, or external verification is uncertain.
 - Never log secrets, tokens, credentials, or sensitive local paths beyond what is necessary for diagnosis.
 
+## Comfy Host Access Rules
+
+- SugarCubes may call ComfyUI's documented extension and custom-node API directly. Every other contact with ComfyUI (private members, native DOM landmarks and classes, undocumented routes, host modules, serialized host fields) goes through the adapter that owns that interaction.
+- `tests/comfy_contract/support/host-ownership.toml` is the register of those adapters. Each `[[interaction]]` names its single owning module, the host dependencies it implements, the behavior SugarCubes relies on, and the tests that prove it.
+- Before writing code that touches ComfyUI outside the documented API, find the interaction in the register and call its owner. When no owner exists, add one adapter module and its `[[interaction]]` entry in the same change, with `behavior` and at least one `fixtures` test that exercises it; a behavior that depends on the installed host also gets a `tests/comfy_contract/integration/*.live.ts` scenario.
+- Never read or write a registered host dependency from a second module, and never add a path to the register's recorded exceptions. That list only shrinks.
+- `npm run check:host-access` enforces this. It runs in `npm run check`, `npm run check:changed` and `npm run check:staged`, and fails with the file, line and owner to call. After a reviewed change to an adapter's host contact, refresh the snapshots with `python -m tools.compatibility.inventory --write-index` and commit them with the change.
+- `COMPATIBILITY.md` describes the upstream compatibility checks built on this register.
+
 ## DOM Safety Rules
 
 - Host mutations must be filtered into identified surface changes at the adapter boundary. Added portals never promote their parent (especially `body` or `documentElement`) into a discovery root.
@@ -177,6 +186,7 @@ Engineering priority is maintainability, clear architecture, behavior safety dur
 - Python checks run in the interpreter on `PATH`, which must provide the dependencies `pyproject.toml` declares (`python -m pip install -e ".[dev]"`). Strict mypy refuses an interpreter that lacks them and names the missing packages, because it would otherwise report type errors that no source change can fix.
 - Use `npm run format` only to apply formatting. Validation and CI use `npm run format:check` and must not rewrite source.
 - Run `npm run architecture` for the worktree and `npm run architecture:staged` for the exact Git index.
+- Run `npm run check:host-access` to verify that every ComfyUI contact outside the documented API has one registered owner and a test.
 - Run `npm run check:staged` (also `check:commit`) for the exact Git-index source and policy snapshot. CI runs the complete `npm run check` gate and rejects tracked-file mutation.
 - The quality gate must remain green for completed changes unless an explicit blocker is reported.
 - Author frontend TypeScript and static inputs under `frontend`; treat `web` as the compiler-owned ComfyUI deployment tree.
