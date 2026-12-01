@@ -1370,3 +1370,45 @@ test = "installed queue store lookup"
 owners = ["frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
 assumption = "The next native queue store lookup follows the current Pinia registration and reads its active jobs count."
 repair = "Compare the exact original and replacement objects and record which store receives the active job count read."
+
+[[contract]]
+id = "installed-socket-ownership-refresh"
+test = "native socket connect and disconnect"
+owners = ["frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"]
+assumption = "The directed Cube candidate disappears after a real link owns its sockets, then returns with the same endpoints after a socket disconnect. Both native nodes receive their connection callbacks."
+repair = "Inspect raw callback receivers, physical link IDs at each end and the displayed proximity pairs."
+
+[[contract]]
+id = "installed-clean-overlay-order"
+test = "native workflow clean clears"
+owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
+assumption = "The candidate is visible immediately before cleaning and gone when native root graph clearing starts, with both nodes still present."
+repair = "Compare the matched source and destination and the state captured at entry to the native root clear."
+
+[[contract]]
+id = "installed-native-collapse-refresh"
+test = "native collapse and expansion"
+owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
+assumption = "A native Cube toggles its collapsed flag twice. Only expansion schedules a containment and dirty refresh for its own graph."
+repair = "Inspect the native flags, the movement coordinator and the node-expand refresh on the active graph."
+
+[[contract]]
+id = "installed-native-overlay-lifetime"
+test = "native canvas background and foreground paint"
+owners = ["frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"]
+assumption = "A single normal canvas draw paints background proximity and foreground chrome exactly once. Reinstalling is idempotent and a disposed overlay receives neither callback."
+repair = "Compare the native draw order and owner after install, repeat install and disposal."
+
+[[contract]]
+id = "installed-displayed-proximity"
+test = "switching into a native subgraph recomputes proximity"
+owners = ["frontend/comfyui/ui/overlays/ProximityOverlay.ts"]
+assumption = "The root shows the expected candidate. The nested display shows only its own wires. Removing and restoring root adjacency redraws the correct displayed graph."
+repair = "Inspect actual native node and graph identities, recorded redraw targets and the two endpoint sets."
+
+[[contract]]
+id = "installed-native-group-resize"
+test = "resizing a native managed group commits"
+owners = ["frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"]
+assumption = "A native resize of the managed group saves 515 by 280. Resizing the ordinary group to 390 by 215 leaves its neighbor’s metadata intact."
+repair = "Inspect each native resizingGroup handle, the ordinary group and stored managed bounds at both commits."

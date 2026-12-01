@@ -2428,7 +2428,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-socket-ownership-refresh"
+      ],
       "upstream": [
         "ProximityGraphMutationTracker.attach installs graph.onConnectionChange and graph.onNodeConnectionChange wrappers. The callback provider depends on the LiteGraph generation. The tracker waits two scheduler frames on those notifications; explicit graph.removeLink has a separate hook."
       ],
@@ -2518,7 +2520,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-group-resize"
+      ],
       "upstream": [
         "LGraphCanvas.selected_group, resizingGroup and selected_group_resizing"
       ],
@@ -2576,7 +2580,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-overlay-lifetime"
+      ],
       "upstream": [
         "LiteGraph.LGraphCanvas.prototype"
       ],
@@ -2589,7 +2595,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-clean-overlay-order"
+      ],
       "upstream": [
         "ComfyApp.clean"
       ],
@@ -2602,7 +2610,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-collapse-refresh"
+      ],
       "upstream": [
         "LiteGraph.LGraphNode.prototype.collapse"
       ],
@@ -2716,7 +2726,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-displayed-proximity"
+      ],
       "upstream": [
         "app.canvas",
         "app.graph",
