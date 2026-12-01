@@ -23,7 +23,7 @@ export function nativeDomScope(program: ts.Program, receiver: ts.Expression) {
   const seen = new Set<ts.Symbol>();
   let expression = receiver;
   let collection = false;
-  while (true) {
+  for (;;) {
     if (ts.isParenthesizedExpression(expression) || ts.isNonNullExpression(expression)) {
       expression = expression.expression;
       continue;

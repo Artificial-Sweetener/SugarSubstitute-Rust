@@ -28,9 +28,9 @@ test('the historical Vue toast fallback mounts exactly one real notification and
     detail = 'Only the mounted native service received this message';
   const lease = await page.evaluateHandle(
     async ({ summary, detail }) => {
-      const root = document.querySelector('#vue-app') as HTMLElement & {
-        __vue_app__: { config: { globalProperties: { $toast?: HostToast } } };
-      };
+      const root = document.querySelector<
+        HTMLElement & { __vue_app__: { config: { globalProperties: { $toast?: HostToast } } } }
+      >('#vue-app')!;
       const vue = root.__vue_app__,
         native = vue.config.globalProperties.$toast;
       const module = '/extensions/SugarCubes/comfyui/ui/core/ComfyAdapter.js';
@@ -94,12 +94,17 @@ for (const store of ['command', 'queue'] as const) {
     'the installed ' + store + ' store lookup follows a native Pinia replacement and restoration',
     async ({ loaded: page }, info) => {
       const actual = await page.evaluate(async (store) => {
-        type NativeStore = { getCommand?(id: string): object; activeJobsCount?: number };
-        const root = document.querySelector('#vue-app') as HTMLElement & {
-          __vue_app__: {
-            config: { globalProperties: { $pinia: { _s: Map<string, NativeStore> } } };
-          };
-        };
+        interface NativeStore {
+          getCommand?(id: string): object;
+          activeJobsCount?: number;
+        }
+        const root = document.querySelector<
+          HTMLElement & {
+            __vue_app__: {
+              config: { globalProperties: { $pinia: { _s: Map<string, NativeStore> } } };
+            };
+          }
+        >('#vue-app')!;
         const map = root.__vue_app__.config.globalProperties.$pinia._s,
           original = map.get(store);
         if (!original)

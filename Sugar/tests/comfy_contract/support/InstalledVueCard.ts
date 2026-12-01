@@ -39,13 +39,13 @@ interface Host {
   canvas: { graph: Graph; centerOnNode(n: CardNode): void; openSubgraph(g: Graph): void };
   loadGraphData(d: unknown): Promise<void>;
 }
-export type ProjectionSetup = {
+export interface ProjectionSetup {
   nested?: boolean;
   visibleNodeId?: string | number;
   applicationProviders?: boolean;
   advanced?: boolean;
   types?: [string, string];
-};
+}
 
 /** Exercise the card consumer with the component and data that Comfy itself mounted.
  * Supply the real parent providers for downstream checks so a broken top-level acquisition

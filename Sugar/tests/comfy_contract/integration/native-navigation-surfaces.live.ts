@@ -172,7 +172,7 @@ for (const target of ['navigation', 'unprojected'] as const) {
         }
         reveal.reconcile(root, sections);
         const forward = reveal.frames(true);
-        let entering = subject ? forward.find((f) => f.element === subject)?.frames : null;
+        const entering = subject ? forward.find((f) => f.element === subject)?.frames : null;
         if (target === 'navigation') {
           const settings = (
             app as unknown as {

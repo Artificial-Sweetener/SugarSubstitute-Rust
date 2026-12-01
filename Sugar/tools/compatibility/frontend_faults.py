@@ -51,9 +51,13 @@ def materialize(source: Path, output: Path, profile: Path) -> None:
             destination = (copy / name).resolve()
             source_file = (profile.parent / fixture).resolve()
             if not destination.is_relative_to(copy) or destination.exists():
-                raise ValueError(f"Expected a new asset within the isolated frontend: {name}")
+                raise ValueError(
+                    f"Expected a new asset within the isolated frontend: {name}"
+                )
             if not source_file.is_relative_to(profile.parent.resolve()):
-                raise ValueError(f"Fixture outside the fault profile directory: {fixture}")
+                raise ValueError(
+                    f"Fixture outside the fault profile directory: {fixture}"
+                )
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source_file, destination)
         for asset, content in edits.items():

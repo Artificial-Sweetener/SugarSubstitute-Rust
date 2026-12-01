@@ -240,13 +240,13 @@ test('a managed original survives native mask failure and success with both stag
     await expect(capture).toBeOK();
     const { token } = (await capture.json()) as { token: string };
     const observation = '/sugar-test-host/mask-staging/' + token;
-    type MaskEvent = {
+    interface MaskEvent {
       event: string;
       name: string;
       original?: string;
       copy?: string;
       exists?: boolean;
-    };
+    }
     const read = async () => {
       const response = await request.get(observation);
       await expect(response).toBeOK();
@@ -510,7 +510,11 @@ test('dropping one native result restores the files of both saving nodes to thei
     });
     await expect(receipt).toBeOK();
     const id = (await receipt.json()).prompt_id;
-    type Ref = { filename: string; subfolder: string; type: string };
+    interface Ref {
+      filename: string;
+      subfolder: string;
+      type: string;
+    }
     const outputs = async () => {
       const r = await request.get('/history/' + id);
       await expect(r).toBeOK();
@@ -519,7 +523,7 @@ test('dropping one native result restores the files of both saving nodes to thei
     await expect.poll(outputs).toBeDefined();
     const history = (await outputs())!,
       refs = setup.ids.map((id) => history[id]!.images[0]!);
-    const dropped = await request.get('/view', { params: refs[1]! });
+    const dropped = await request.get('/view', { params: { ...refs[1]! } });
     await expect(dropped).toBeOK();
     const data = await dropped.body();
     const png = UPNG.decode(Uint8Array.from(data).buffer);
@@ -577,7 +581,7 @@ test('dropping one native result restores the files of both saving nodes to thei
       { data: Array.from(data), filename: refs[1]!.filename, run },
     );
     const rows = result.calls[0]?.images ?? [];
-    const stable: {source: string; index: number; filename: unknown; rgb: number[]}[] = [];
+    const stable: { source: string; index: number; filename: unknown; rgb: number[] }[] = [];
     for (const row of rows) {
       const image = row.image;
       const f = await request.get('/view', {

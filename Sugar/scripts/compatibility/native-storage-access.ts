@@ -99,7 +99,7 @@ export function canvasAttachment(
     return type.isStringLiteral() ? type.value : undefined;
   }
   if (key(access) !== 'canvas') return undefined;
-  let graph = access.expression;
+  let graph: ts.Expression = access.expression;
   const seen = new Set<ts.Expression>();
   while (ts.isIdentifier(graph) && !seen.has(graph)) {
     seen.add(graph);

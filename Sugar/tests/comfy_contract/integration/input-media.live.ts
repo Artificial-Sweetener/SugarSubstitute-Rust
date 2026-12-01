@@ -121,12 +121,10 @@ test('native loader selection follows current scalar and ordered files and repor
       binding.dispose();
     }
   });
-  await test
-    .info()
-    .attach('measured-host-state', {
-      body: JSON.stringify(actual),
-      contentType: 'application/json',
-    });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(actual),
+    contentType: 'application/json',
+  });
   expect(actual).toEqual({
     empty: [],
     scalar: ['first.png'],

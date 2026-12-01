@@ -50,7 +50,11 @@ interface Graph {
 }
 interface Host {
   graph: Graph;
-  canvas: { selectItems(n: Node[]): void; copyToClipboard(): void; pasteFromClipboard(): void };
+  canvas: {
+    selectItems(n: Node[]): void;
+    copyToClipboard(): void | Promise<void>;
+    pasteFromClipboard(): void | Promise<void>;
+  };
   loadGraphData(v: unknown): Promise<void>;
   graphToPrompt(): Promise<{
     output: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
@@ -330,9 +334,9 @@ test('native configure and serialize delegate with the graph receiver and preser
       graph[name] = previous;
       try {
         const slot = capture(graph);
-        function delegate(this: NativeGraph, data: Data) {
+        const delegate = function (this: NativeGraph, data: Data) {
           slot.previous?.call(this, data);
-        }
+        };
         slot.install(delegate);
         if (name === 'onConfigure') graph.configure(saved);
         else graph.serialize();

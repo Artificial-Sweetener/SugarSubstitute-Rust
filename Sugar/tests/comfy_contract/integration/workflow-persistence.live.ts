@@ -34,13 +34,15 @@ test('reopening a run workflow shows the resolved prompt and keeps the editable 
   await loadWorkflow(page);
   const measured = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    type SavedNode = {
+    interface SavedNode {
       id: number | string;
       type: string;
       widgets_values?: unknown[];
       widgets_values_named?: Record<string, unknown>;
-    };
-    type Saved = { nodes: SavedNode[] };
+    }
+    interface Saved {
+      nodes: SavedNode[];
+    }
     const host = app as unknown as {
       graph: { add(node: ComfyNode): void; getNodeById(id: number | string): ComfyNode };
       graphToPrompt(): Promise<{ workflow: Saved }>;
@@ -277,8 +279,14 @@ test('saving merges live Cube definitions over stale entries and preserves decla
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
   const observed = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    type Saved = { id: string; name: string };
-    type Envelope = { subgraphs: Saved[]; fixture?: string[] };
+    interface Saved {
+      id: string;
+      name: string;
+    }
+    interface Envelope {
+      subgraphs: Saved[];
+      fixture?: string[];
+    }
     const module = '/extensions/SugarCubes/comfyui/ui/graph/WorkflowPayloadBuilder.js';
     const {
       enrichWorkflowPayload,

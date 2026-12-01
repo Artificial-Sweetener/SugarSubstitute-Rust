@@ -162,7 +162,11 @@ test('selecting a Cube changes the public labels of the same native command obje
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
   const actions = await page.evaluateHandle(async () => {
     const { app } = await import('/scripts/app.js');
-    type Command = { id: string; label?: string; menubarLabel?: string };
+    interface Command {
+      id: string;
+      label?: string;
+      menubarLabel?: string;
+    }
     const native = app as unknown as { extensionManager: { command: { commands: Command[] } } };
     const acquire = (id: string) =>
       native.extensionManager.command.commands.find((item) => item.id === id);

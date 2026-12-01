@@ -273,12 +273,10 @@ test('native group bounds preserve metadata precedence, sibling properties and c
       groups: [{ id: 7, title: 'Bounds probe', bounding: [50, 50, 640, 300], flags: {} }],
     },
   );
-  await test
-    .info()
-    .attach('measured-host-state', {
-      body: JSON.stringify(observed),
-      contentType: 'application/json',
-    });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
   expect(observed).toMatchObject({
     missing: { allocated: true, attached: false },
     rejected: null,

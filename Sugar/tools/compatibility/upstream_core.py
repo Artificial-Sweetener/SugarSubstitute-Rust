@@ -315,10 +315,10 @@ def python_definitions(
                 if call:
                     attributes.add(call[1])
             elif value.startswith("host protocol "):
-                member = re.match(r"host protocol (\w+)\.(\w+)", value)
-                if member and member[1] in interfaces:
-                    module, cls = interfaces[member[1]]
-                    field = f"{cls}.{member[2]}" if cls else member[2]
+                protocol = re.match(r"host protocol (\w+)\.(\w+)", value)
+                if protocol and protocol[1] in interfaces:
+                    module, cls = interfaces[protocol[1]]
+                    field = f"{cls}.{protocol[2]}" if cls else protocol[2]
                     requested[module].add(field)
                     consumers[f"{module}.{field}"].add(path)
         for module in imports:

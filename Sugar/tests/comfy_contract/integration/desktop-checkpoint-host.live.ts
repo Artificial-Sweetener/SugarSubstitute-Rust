@@ -394,7 +394,12 @@ async function openNamedDocuments(page: Page, names: string[]) {
 async function nativeTabs(page: Page) {
   return page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    type Doc = { path: string; filename: string; isTemporary: boolean; lastModified: number };
+    interface Doc {
+      path: string;
+      filename: string;
+      isTemporary: boolean;
+      lastModified: number;
+    }
     const host = app as unknown as {
       extensionManager: { workflow: { openWorkflows: Doc[]; activeWorkflow: Doc } };
       graph: { getNodeById(id: number): { title: string } | null };
@@ -482,13 +487,13 @@ async function installSavedSwatch(page: Page) {
   await openNamedDocuments(page, ['Disk sibling', 'Native file swatch']);
   return page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    type Saved = {
+    interface Saved {
       path: string;
       lastModified: number;
       isTemporary: boolean;
       load(): Promise<void>;
       activeState: unknown;
-    };
+    }
     const host = app as unknown as {
       graph: { serialize(): unknown };
       extensionManager: {
@@ -668,20 +673,20 @@ for (const newest of ['native', 'desktop'] as const) {
       };
       const times = await page.evaluate(
         ({ path, graph, historical }) => {
-          type Index = {
+          interface Index {
             entries: Record<
               string,
               { path: string; updatedAt: number; isTemporary: boolean; name: string }
             >;
-          };
-          type DraftStore = {
+          }
+          interface DraftStore {
             saveDraft(
               path: string,
               graph: string,
               metadata: { name: string; isTemporary: boolean },
             ): boolean;
             getDraft(path: string): unknown;
-          };
+          }
           const host = Reflect.get(window, 'app') as {
             extensionManager: { workflow: { _p: { _s: Map<string, DraftStore> } } };
           };

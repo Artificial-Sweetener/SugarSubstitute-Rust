@@ -80,7 +80,10 @@ test('checkpoint choices with matching basenames retain their native root and ex
     );
   const result = await page.evaluate(async (values) => {
     const { app } = await import('/scripts/app.js');
-    type Node = { id: number; widgets: { name: string; value: unknown }[] };
+    interface Node {
+      id: number;
+      widgets: { name: string; value: unknown }[];
+    }
     const host = app as unknown as {
       loadGraphData(data: unknown): Promise<void>;
       graph: { serialize(): unknown; getNodeById(id: number): Node; add(node: Node): void };

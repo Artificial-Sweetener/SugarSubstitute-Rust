@@ -268,22 +268,20 @@ def install() -> None:
     server.routes.post("/sugar-test-host/profile-mode")(open_profile_mode)
     server.routes.delete("/sugar-test-host/profile-mode/{token}")(close_profile_mode)
 
-
     startup_events = observe_startup(server)
-
 
     class OutputCapture:
         def __init__(self) -> None:
-            self.events = []
+            self.events: list[dict[str, Any]] = []
 
-        def on_cube_output(self, event) -> None:
+        def on_cube_output(self, event: Any) -> None:
             from dataclasses import asdict
 
             self.events.append(asdict(event))
 
-    output_captures = {}
+    output_captures: dict[str, OutputCapture] = {}
 
-    def cube_output_api():
+    def cube_output_api() -> tuple[Any, Any]:
         output = sys.modules["nodes"].NODE_CLASS_MAPPINGS["SugarCubes.CubeOutput"]
         package = output.__module__.rsplit(".", 1)[0]
         return output, import_module(".runtime.cube_output_events", package)
@@ -294,7 +292,11 @@ def install() -> None:
         captured = OutputCapture()
         events.register_cube_output_observer(captured)
         try:
-            output().forward("out-of-execution witness", "Compatibility/Standalone.cube", "Standalone")
+            output().forward(
+                "out-of-execution witness",
+                "Compatibility/Standalone.cube",
+                "Standalone",
+            )
         except BaseException:
             events.unregister_cube_output_observer(captured)
             raise
@@ -316,7 +318,9 @@ def install() -> None:
 
     server.routes.post("/sugar-test-host/output-events")(start_output_capture)
     server.routes.get("/sugar-test-host/output-events/{token}")(read_output_capture)
-    server.routes.delete("/sugar-test-host/output-events/{token}")(release_output_capture)
+    server.routes.delete("/sugar-test-host/output-events/{token}")(
+        release_output_capture
+    )
 
     from .host_library_source import LocalLibrarySource
 
@@ -329,7 +333,9 @@ def install() -> None:
         if repo not in {"SourceFixture", "StaleFixture"}:
             raise web.HTTPNotFound()
         pack = Path(events.__file__).resolve().parents[2]
-        return web.json_response(await asyncio.to_thread(library_source.prepare, pack, package, repo))
+        return web.json_response(
+            await asyncio.to_thread(library_source.prepare, pack, package, repo)
+        )
 
     async def read_library_source(request: web.Request) -> web.Response:
         repo = request.match_info["repo"]
@@ -347,16 +353,20 @@ def install() -> None:
             raise web.HTTPBadRequest(reason="Expected a lowercase SHA-256 digest")
         _, output_events = cube_output_api()
         pack = Path(output_events.__file__).resolve().parents[2]
-        artifact = pack / ".sugarcubes" / "captured_cubes" / "objects" / (digest + ".json")
+        artifact = (
+            pack / ".sugarcubes" / "captured_cubes" / "objects" / (digest + ".json")
+        )
         if not artifact.is_file():
             raise web.HTTPNotFound()
         return web.json_response(json.loads(artifact.read_bytes()))
 
-    server.routes.get("/sugar-test-host/captured-definition/{digest}")(captured_definition)
+    server.routes.get("/sugar-test-host/captured-definition/{digest}")(
+        captured_definition
+    )
 
     async def register_legacy_image(request: web.Request) -> web.Response:
         """Use Comfy's installed replacement registry with a dedicated retired CPU image type."""
-        from comfy_api.latest import io
+        io = import_module("comfy_api.latest").io
 
         server.node_replace_manager.register(
             io.NodeReplace(
@@ -372,7 +382,9 @@ def install() -> None:
         )
         return web.json_response({"registered": "SugarCompatibilityRetiredImage"})
 
-    server.routes.post("/sugar-test-host/replacements/legacy-image")(register_legacy_image)
+    server.routes.post("/sugar-test-host/replacements/legacy-image")(
+        register_legacy_image
+    )
 
     async def read(request: web.Request) -> web.Response:
         """Resolve facts at request time, after the host has loaded all custom nodes."""
@@ -394,7 +406,9 @@ def install() -> None:
         ).host_civitai_credential_store
         folders = import_module("folder_paths")
         user_root = Path(folders.get_user_directory()).resolve()
-        expected = (Path(folders.get_system_user_directory("sugarcubes")) / "credentials").resolve()
+        expected = (
+            Path(folders.get_system_user_directory("sugarcubes")) / "credentials"
+        ).resolve()
         directory = factory()._path.parent.resolve()
         relative = (
             directory.relative_to(user_root).as_posix()
@@ -407,7 +421,11 @@ def install() -> None:
             marker = "compatibility-witness-" + uuid4().hex + ".txt"
             (directory / marker).write_text("private scope witness", encoding="utf-8")
         return web.json_response(
-            {"directory": relative, "matchesPrivateDirectory": directory == expected, "marker": marker}
+            {
+                "directory": relative,
+                "matchesPrivateDirectory": directory == expected,
+                "marker": marker,
+            }
         )
 
     server.routes.post("/sugar-test-host/private-store-sample")(private_store_sample)
@@ -454,7 +472,8 @@ def install() -> None:
         from hashlib import sha256
 
         module = next(
-            item for name, item in tuple(sys.modules.items())
+            item
+            for name, item in tuple(sys.modules.items())
             if name.endswith(".output_saving.infrastructure.native_mask_bridge")
         )
         bridge = module.NativeManagedMaskBridge
@@ -464,25 +483,42 @@ def install() -> None:
 
         def staged(owner: Any, source: Path, destination: Path) -> None:
             stage(owner, source, destination)
-            events.append({
-                "event": "staged", "name": destination.name,
-                "original": sha256(source.read_bytes()).hexdigest(),
-                "copy": sha256(destination.read_bytes()).hexdigest(),
-            })
+            events.append(
+                {
+                    "event": "staged",
+                    "name": destination.name,
+                    "original": sha256(source.read_bytes()).hexdigest(),
+                    "copy": sha256(destination.read_bytes()).hexdigest(),
+                }
+            )
 
         def removed(owner: Any, destination: Path) -> None:
             remove(owner, destination)
-            events.append({"event": "removed", "name": destination.name, "exists": destination.exists()})
+            events.append(
+                {
+                    "event": "removed",
+                    "name": destination.name,
+                    "exists": destination.exists(),
+                }
+            )
 
-        mask_watch.update(token=token, events=events, bridge=bridge, stage=stage, remove=remove)
+        mask_watch.update(
+            token=token, events=events, bridge=bridge, stage=stage, remove=remove
+        )
         bridge._stage, bridge._remove = staged, removed
         return web.json_response({"token": token})
 
     async def mask_watch_state(request: web.Request) -> web.Response:
         if request.match_info["token"] != mask_watch.get("token"):
             raise web.HTTPNotFound()
-        root = Path(import_module("folder_paths").get_temp_directory()) / "SugarCubes_mask_sources"
-        response = {"events": list(mask_watch["events"]), "remaining": sorted(f.name for f in root.glob("*"))}
+        root = (
+            Path(import_module("folder_paths").get_temp_directory())
+            / "SugarCubes_mask_sources"
+        )
+        response = {
+            "events": list(mask_watch["events"]),
+            "remaining": sorted(f.name for f in root.glob("*")),
+        }
         if request.method == "DELETE":
             bridge = mask_watch["bridge"]
             bridge._stage, bridge._remove = mask_watch["stage"], mask_watch["remove"]
@@ -498,7 +534,11 @@ def install() -> None:
     async def add_model_choice(request: web.Request) -> web.Response:
         """Add a unique valid checkpoint to this disposable host's native checkpoints root."""
         folders = import_module("folder_paths")
-        source = Path(folders.get_full_path_or_raise("checkpoints", "compatibility-catalog-only.safetensors"))
+        source = Path(
+            folders.get_full_path_or_raise(
+                "checkpoints", "compatibility-catalog-only.safetensors"
+            )
+        )
         token = uuid4().hex
         model = source.with_name(f"compatibility-refresh-{token}.safetensors")
         model.write_bytes(source.read_bytes())
@@ -522,10 +562,18 @@ def install() -> None:
         reserved = f"compatibility route /?#%+ {original}"
         _, pending = queue.get_current_queue()
         queued = next((item for item in pending if item[1] == original), None)
-        if not queued or queued[3].get("sugarcubes_output_saving", {}).get("workflow_name") != "Reserved route fixture":
-            raise web.HTTPConflict(reason="Expected the pending historical compatibility job")
+        if (
+            not queued
+            or queued[3].get("sugarcubes_output_saving", {}).get("workflow_name")
+            != "Reserved route fixture"
+        ):
+            raise web.HTTPConflict(
+                reason="Expected the pending historical compatibility job"
+            )
         if not queue.delete_queue_item(lambda item: item[1] == original):
-            raise web.HTTPConflict(reason="The test worker already consumed the pending job")
+            raise web.HTTPConflict(
+                reason="The test worker already consumed the pending job"
+            )
         queue.put((queued[0], reserved, *queued[2:]))
         return web.json_response({"id": reserved})
 
@@ -642,13 +690,21 @@ def install() -> None:
             )
         return web.json_response(result)
 
-    server.routes.get("/sugar-test-host/export-registered-labels")(export_registered_labels)
+    server.routes.get("/sugar-test-host/export-registered-labels")(
+        export_registered_labels
+    )
 
     async def repeat_output_saving_install(request: web.Request) -> web.Response:
         """Repeat the pack's real installation on the same PromptServer and count its handlers."""
+
         def saving_hooks() -> list[object]:
-            return [handler for handler in server.on_prompt_handlers
-                    if type(handler).__module__.endswith(".output_saving.infrastructure.native_prompt_hook")]
+            return [
+                handler
+                for handler in server.on_prompt_handlers
+                if type(handler).__module__.endswith(
+                    ".output_saving.infrastructure.native_prompt_hook"
+                )
+            ]
 
         before = saving_hooks()
         if not before:
@@ -657,9 +713,13 @@ def install() -> None:
         integration = import_module(".integration", package)
         integration.install_output_saving(type(server))
         after = saving_hooks()
-        return web.json_response({"before": len(before), "after": len(after), "sameHandler": before == after})
+        return web.json_response(
+            {"before": len(before), "after": len(after), "sameHandler": before == after}
+        )
 
-    server.routes.post("/sugar-test-host/reinstall-output-saving")(repeat_output_saving_install)
+    server.routes.post("/sugar-test-host/reinstall-output-saving")(
+        repeat_output_saving_install
+    )
 
     async def image_privacy(request: web.Request) -> web.Response:
         """Exercise both native CLI flag states on this isolated, single-worker host."""
@@ -667,7 +727,9 @@ def install() -> None:
         previous = arguments.disable_metadata
         value = await request.json()
         if type(value) is not bool:
-            raise web.HTTPBadRequest(reason="Expected a boolean disable_metadata setting")
+            raise web.HTTPBadRequest(
+                reason="Expected a boolean disable_metadata setting"
+            )
         arguments.disable_metadata = value
         return web.json_response({"previous": bool(previous)})
 

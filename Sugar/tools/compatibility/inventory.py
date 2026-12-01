@@ -463,7 +463,9 @@ def main() -> None:
         raise SystemExit(
             "Changed host dependencies require review:\n" + "\n".join(drift)
         )
-    print(f"{len(entries)} source observations indexed across {len(index)} source files")
+    print(
+        f"{len(entries)} source observations indexed across {len(index)} source files"
+    )
 
 
 if __name__ == "__main__":

@@ -27,7 +27,10 @@ function tab(page: Page, name: string) {
 async function nativeState(page: Page) {
   return page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
-    type Doc = { filename: string; path: string };
+    interface Doc {
+      filename: string;
+      path: string;
+    }
     const host = app as unknown as {
       extensionManager: { workflow: { openWorkflows: Doc[]; activeWorkflow: Doc } };
       graph: {

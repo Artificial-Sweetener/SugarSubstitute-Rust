@@ -91,7 +91,7 @@ async function watchQueue(page: Page) {
                 bitmap.close();
               }
             })
-            .catch((error) => {
+            .catch((error: unknown) => {
               errors.push(String(error));
               return [];
             }),

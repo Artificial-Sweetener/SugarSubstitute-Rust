@@ -49,8 +49,21 @@ def seed_catalog_history(catalog: Path) -> None:
     try:
         current.write_text(json.dumps(old), encoding="utf-8")
         git(catalog, "add", "--", current.name)
-        git(catalog, "-c", "user.name=SugarCubes compatibility", "-c", "user.email=compatibility@localhost",
-            "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + str(catalog / ".git" / "empty-hooks"), "commit", "--quiet", "-m", "Record the historical swatch")
+        git(
+            catalog,
+            "-c",
+            "user.name=SugarCubes compatibility",
+            "-c",
+            "user.email=compatibility@localhost",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=" + str(catalog / ".git" / "empty-hooks"),
+            "commit",
+            "--quiet",
+            "-m",
+            "Record the historical swatch",
+        )
     finally:
         current.write_bytes(content)
 
@@ -91,7 +104,9 @@ def file_stamp(name: str, content: bytes) -> bytes:
     return name.encode() + b"\0" + hashlib.sha256(content).digest()
 
 
-def install_pack(source: Path, target: Path, suite: Path, suite_target: Path | None = None) -> dict[str, str]:
+def install_pack(
+    source: Path, target: Path, suite: Path, suite_target: Path | None = None
+) -> dict[str, str]:
     """Install the selected product verbatim and identify the harness that actually drives it."""
     product_hash = hashlib.sha256()
     packaged_suite = hashlib.sha256()
@@ -222,7 +237,9 @@ def running_host(
     extra = scratch / "extra-models"
     for directory, channels in ((checkpoints / "active", 4), (extra / "secondary", 8)):
         directory.mkdir(parents=True)
-        write_shape_checkpoint(directory / "same-name.safetensors", {"sample": [channels]})
+        write_shape_checkpoint(
+            directory / "same-name.safetensors", {"sample": [channels]}
+        )
     extra_config = scratch / "extra_model_paths.yaml"
     extra_config.write_text(
         "compatibility:\n  checkpoints: " + json.dumps(extra.as_posix()) + "\n",
@@ -295,7 +312,9 @@ def running_host(
     if enable_manager and (core / "manager_requirements.txt").is_file():
         manager = base / "user" / "__manager"
         manager.mkdir(parents=True, exist_ok=True)
-        (manager / "config.ini").write_text("[default]\nnetwork_mode = offline\n", encoding="utf-8")
+        (manager / "config.ini").write_text(
+            "[default]\nnetwork_mode = offline\n", encoding="utf-8"
+        )
         args.append("--enable-manager")
     if frontend_root:
         args.extend(["--front-end-root", str(frontend_root.resolve())])
@@ -334,7 +353,11 @@ def main() -> int:
     parser.add_argument(
         "--frontend-root", type=Path, help="Serve an explicitly supplied built frontend"
     )
-    parser.add_argument("--with-manager", action="store_true", help="Enable the release-pinned Manager in the disposable host")
+    parser.add_argument(
+        "--with-manager",
+        action="store_true",
+        help="Enable the release-pinned Manager in the disposable host",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--test-timeout",
@@ -426,7 +449,11 @@ def main() -> int:
             test_args = list(args.playwright_args)
             if test_args[:1] == ["--"]:
                 test_args.pop(0)
-            suite = SUGAR if edits_reference else installed_suite(Path(temporary), pack_source)
+            suite = (
+                SUGAR
+                if edits_reference
+                else installed_suite(Path(temporary), pack_source)
+            )
             if suite != SUGAR:
                 share_node_dependencies(suite)
             result = subprocess.run(

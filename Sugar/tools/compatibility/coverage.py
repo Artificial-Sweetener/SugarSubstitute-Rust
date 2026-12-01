@@ -35,7 +35,9 @@ def record_coverage(output: Path) -> None:
     policy = load_test_policy(ROOT / "TEST_POLICY.toml")
     dependencies = policy.host_dependencies
     if dependencies is None:
-        raise ValueError("Source coverage requires the reviewed production source scope")
+        raise ValueError(
+            "Source coverage requires the reviewed production source scope"
+        )
     observed: dict[str, list[str]] = defaultdict(list)
     for file in sorted((output / "source-coverage").glob("*.json")):
         sample = json.loads(file.read_text(encoding="utf-8"))

@@ -24,14 +24,14 @@ test('every user-file consumer retains its own callback receiver and abort deadl
   try {
     const active: { receiver: unknown; path: string; signal: AbortSignal }[] = [];
     const sentinel = new Error('native request aborted');
-    function fetchFile(this: unknown, path: string, init?: RequestInit): Promise<never> {
+    const fetchFile = function (this: unknown, path: string, init?: RequestInit): Promise<never> {
       const signal = init?.signal;
       if (!signal) throw new Error('Native file request had no abort signal.');
       active.push({ receiver: this, path, signal });
       return new Promise((_, reject) =>
         signal.addEventListener('abort', () => reject(sentinel), { once: true }),
       );
-    }
+    };
     const presets = new ComfyPresetRepository(fetchFile);
     const project = new ComfyProjectFiles(fetchFile);
     const wildcard = new ComfyUserFolder(fetchFile, 'sugar/wildcards', 'wildcard file');

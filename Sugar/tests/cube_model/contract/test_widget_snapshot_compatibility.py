@@ -34,7 +34,8 @@ from sugarcubes.cube_model.native_subgraph_defaults import (
 
 def test_positional_sequence_identity_and_snapshot_presence_are_independent() -> None:
     """Empty, absent and malformed slots affect decoding and backfill differently."""
-    for values in ([], (), (None, "fixed", 3)):
+    sequences: tuple[object, ...] = ([], (), (None, "fixed", 3))
+    for values in sequences:
         assert ordered_widget_values({"widgets_values": values}) is values
     assert not has_workflow_widget_snapshot({})
     for key in ("widgets_values", "sugarcubes_widget_values"):

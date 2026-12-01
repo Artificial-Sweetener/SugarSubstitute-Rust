@@ -232,6 +232,8 @@ function frozenLandmark(
         field = constantInitializer(checker.getShorthandAssignmentValueSymbol(property), checker);
     } else if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)) {
       if (property.name.text === node.name.text) field = property.initializer;
+    } else if (ts.isMethodDeclaration(property) && ts.isIdentifier(property.name)) {
+      if (property.name.text === node.name.text) field = undefined;
     } else return;
   }
   return field;

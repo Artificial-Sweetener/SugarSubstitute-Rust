@@ -42,10 +42,10 @@ for (const cube of [false, true]) {
         const evidence = await page.evaluate(
           async ({ recorded, title }) => {
             const { app } = await import('/scripts/app.js');
-            type Graph = {
+            interface Graph {
               extra?: Record<string, unknown>;
               nodes: { properties?: { sugarcubes_kind?: string } }[];
-            };
+            }
             const host = app as unknown as {
               graph: { serialize(): Graph };
               loadGraphData(

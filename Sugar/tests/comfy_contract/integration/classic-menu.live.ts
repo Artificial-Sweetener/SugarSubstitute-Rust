@@ -22,7 +22,11 @@ import type { Page } from '@playwright/test';
 async function sampleClassicMenu(page: Page, enabled: boolean) {
   await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
   return page.evaluate(() => {
-    type Entry = { content: string; disabled?: boolean; callback?(): void };
+    interface Entry {
+      content: string;
+      disabled?: boolean;
+      callback?(): void;
+    }
     const host = window.LiteGraph as typeof window.LiteGraph & {
       ContextMenu: new (
         values: (Entry | null)[],

@@ -109,7 +109,13 @@ test('the managed group paints its icon then its title with native font, padding
       throw new Error('The installed group prototype has no active SugarCubes title renderer.');
     const ctx = document.createElement('canvas').getContext('2d');
     if (!ctx) throw new Error('No canvas drawing context.');
-    type Paint = { text: string; x: number; y: number; font: string; ink: string };
+    interface Paint {
+      text: string;
+      x: number;
+      y: number;
+      font: string;
+      ink: string;
+    }
     const events: Paint[] = [];
     const fill = ctx.fillText.bind(ctx);
     ctx.fillText = (text, x, y) => {

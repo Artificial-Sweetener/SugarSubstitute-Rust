@@ -177,7 +177,7 @@ for (const source of program.getSourceFiles()) {
       ...originDetails,
     });
   };
-  function persistedOrWidgetMember(key: string): string | undefined {
+  const persistedOrWidgetMember = (key: string): string | undefined => {
     if (key === 'widgets_values') return 'host serialized widget values';
     if (key === 'sugarcubes_composition') return 'workflow composition property';
     if (path.startsWith('frontend/') && (key === 'sugarcubesPanelHost' || key === 'uxpHost'))
@@ -188,7 +188,7 @@ for (const source of program.getSourceFiles()) {
     )
       return 'host restricted choice option';
     return undefined;
-  }
+  };
   const recordMember = (node: ts.Node, key: string, receiver?: ts.Node): string | undefined => {
     if (receiver && !key.startsWith('__sugarcubes_'))
       for (const owner of prototypes.owners(receiver))
@@ -389,7 +389,11 @@ for (const source of program.getSourceFiles()) {
                 : fileName;
               const position = file.getLineAndCharacterOfPosition(declaration.getStart(file));
               location =
-                name + ':' + String(position.line + 1) + ':' + String(position.character + 1);
+                String(name) +
+                ':' +
+                String(position.line + 1) +
+                ':' +
+                String(position.character + 1);
             }
           }
           record(
@@ -572,9 +576,9 @@ for (const source of program.getSourceFiles()) {
           const scope_source =
             relative(process.cwd(), origin.fileName).replaceAll('\\', '/') +
             ':' +
-            (location.line + 1) +
+            String(location.line + 1) +
             ':' +
-            (location.character + 1);
+            String(location.character + 1);
           for (const value of possibilities) {
             const literal = value.isStringLiteral();
             const kind = literal ? 'scoped native DOM probe' : 'unresolved scoped native DOM probe';

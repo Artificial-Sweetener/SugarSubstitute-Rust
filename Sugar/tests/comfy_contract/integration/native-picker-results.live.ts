@@ -180,7 +180,9 @@ test('publishing native Vue definitions places Cube registrations first and pres
     interface Def {
       name: string;
     }
-    type Owner = { beforeRegisterVueAppNodeDefs?: (defs: Def[]) => void };
+    interface Owner {
+      beforeRegisterVueAppNodeDefs?: (defs: Def[]) => void;
+    }
     const host = app as unknown as { extensions: Owner[] };
     const ext = host.extensions.find(
       (e) => e.beforeRegisterVueAppNodeDefs && Reflect.get(e, 'name')?.startsWith('SugarCubes.'),
@@ -219,7 +221,7 @@ test('publishing native Vue definitions places Cube registrations first and pres
     const calls = await tap.evaluate((t) => t.events);
     const constructors = await page.evaluate((type) => {
       const lite = window.LiteGraph as unknown as {
-        registered_node_types: Record<string, Function>;
+        registered_node_types: Record<string, unknown>;
         createNode(
           t: string,
         ): { type: string; properties?: { sugarcubes_cube?: { cube_id: string } } } | null;

@@ -327,7 +327,7 @@ for (const later of [false, true]) {
         captured.original = function (this: ComfyNode, ...args: unknown[]) {
           called++;
           receiver = this === node;
-          return typeof previous === "function" ? previous.apply(this, args) : undefined;
+          return typeof previous === 'function' ? previous.apply(this, args) : undefined;
         };
         node.onRemoved = captured.original;
         const binding = get.call(this, node, loader);

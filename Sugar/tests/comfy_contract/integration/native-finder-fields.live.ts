@@ -243,20 +243,20 @@ test('finder queries and native text matches return independently across two ope
       projectWorkflowMasonry,
     }: typeof import('../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js') =
       await import(base + 'surface/masonry/WorkflowMasonryProjection.js');
-    type Node = {
+    interface Node {
       id: string | number;
       title: string;
       type: string;
       pos: number[];
       widgets: { value: unknown }[];
       subgraph?: Graph;
-    };
-    type Graph = {
+    }
+    interface Graph {
       id: string;
       _nodes: Node[];
       add(n: Node): void;
       convertToSubgraph(x: Set<Node>): unknown;
-    };
+    }
     const h = app as unknown as {
       graph: Graph;
       canvas: {

@@ -71,7 +71,8 @@ test('Fluent sampler search follows its native field, accepts the highlighted op
             : false,
         sized:
           button && field && input
-            ? Math.abs(input.width - button.width) <= 2 && Math.abs(input.height - field.height) <= 2
+            ? Math.abs(input.width - button.width) <= 2 &&
+              Math.abs(input.height - field.height) <= 2
             : false,
         field: field?.toJSON(),
         button: button?.toJSON(),

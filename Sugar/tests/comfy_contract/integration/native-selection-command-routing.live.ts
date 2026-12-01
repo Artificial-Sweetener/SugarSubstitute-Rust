@@ -47,7 +47,7 @@ interface MenuAttachment {
   owner: { dispose(): void; install(): void };
   node: MenuHost['canvas']['getNodeMenuOptions'];
   canvas: MenuHost['canvas']['getCanvasMenuOptions'];
-  command?: Function;
+  command?: unknown;
 }
 async function selectionFixture(page: Page) {
   await waitForWorkflowRestore(page);

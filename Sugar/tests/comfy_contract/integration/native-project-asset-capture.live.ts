@@ -21,12 +21,12 @@ import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { APIRequestContext, Page } from '@playwright/test';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
-type Saved = {
+interface Saved {
   nodes: Record<string, unknown>[];
   definitions?: { subgraphs: Saved[] };
   id?: string;
   extra?: Record<string, unknown>;
-};
+}
 interface Loader extends ComfyNode {
   id: string | number;
   type: string;

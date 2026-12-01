@@ -17,14 +17,14 @@
 import { test, expect } from '../support/LiveComfy.js';
 import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
-type Native = {
+interface Native {
   id: number;
   type: string;
   title: string;
   pos: number[];
   widgets: { name: string; value: unknown }[];
   connect(i: number, to: Native, slot: number): unknown;
-};
+}
 interface Graph {
   detachCanvas(c: Canvas): void;
   clear(): void;

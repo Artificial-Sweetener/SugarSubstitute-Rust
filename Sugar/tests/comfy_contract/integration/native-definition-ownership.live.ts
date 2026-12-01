@@ -178,7 +178,7 @@ test('nested promoted values resolve through both installed registry views after
       restoration.capture(
         outer as unknown as Record<string, unknown>,
         new Set([nested.type]),
-        (type) => window.LiteGraph!.createNode(type) as ComfyNode,
+        (type) => window.LiteGraph!.createNode(type)!,
       );
       field.value = 128;
       try {

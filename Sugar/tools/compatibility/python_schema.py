@@ -123,9 +123,8 @@ def builtin_inspections(
                 yield from inspect(
                     node, names if not isinstance(scope, ast.ClassDef) else inherited
                 )
-            elif (
-                isinstance(node, ast.Call)
-                and (operations := values(node.func) & _OPERATIONS)
+            elif isinstance(node, ast.Call) and (
+                operations := values(node.func) & _OPERATIONS
             ):
                 if len(node.args) >= 2 and (attributes := operations - {"callable"}):
                     yield node, attributes, values(node.args[1])

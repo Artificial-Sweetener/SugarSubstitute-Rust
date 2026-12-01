@@ -27,7 +27,7 @@ interface Node extends ComfyNode {
   inputs: { name: string; type: string; link: string | number | null }[];
 }
 interface Graph extends ComfyGraph {
-  removeLink(id:string|number):void;
+  removeLink(id: string | number): void;
   _nodes: Node[];
   links: Map<
     string | number,
@@ -104,7 +104,9 @@ test('renaming a native Cube socket reconciles its displayed type without renami
     const node = nodes[0]!,
       socket = node.inputs[0]!,
       original = { name: socket.name, type: socket.type };
-    window.dispatchEvent(new CustomEvent('compatibility-slot-label', { detail: labels[0]??null }));
+    window.dispatchEvent(
+      new CustomEvent('compatibility-slot-label', { detail: labels[0] ?? null }),
+    );
     const owner = new ComfyVueCubeBoundaryHost({ node, body: bodies[0]!, titleHeight: 30 });
     const before = read();
     socket.name = 'Matte inlet';

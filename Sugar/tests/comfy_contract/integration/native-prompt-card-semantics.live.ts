@@ -236,7 +236,7 @@ test('native multiline prompt cards retain positive and negative order and width
             ...document.querySelectorAll<HTMLElement>(
               '[data-masonry-card],[data-cube-column-span]',
             ),
-          ].map((e) => ({ ...e.dataset })),
+          ].map((e) => Object.fromEntries(Object.entries(e.dataset))),
           planned,
           rendered,
           widgets: g._nodes.map((n) => n.widgets?.map((w) => [w.name, w.type])),

@@ -24,8 +24,17 @@ import subprocess
 
 def _git(root: Path, *args: str) -> str:
     return subprocess.check_output(
-        ["git", "-C", str(root), "-c", "user.name=Compatibility", "-c",
-         "user.email=compatibility@invalid.example", *args], text=True
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=Compatibility",
+            "-c",
+            "user.email=compatibility@invalid.example",
+            *args,
+        ],
+        text=True,
     ).strip()
 
 
@@ -45,7 +54,9 @@ class LocalLibrarySource:
         origin = pack.parent.parent / ("compatibility-origin-" + repo)
         origin.mkdir()
         _git(origin, "init", "--quiet", "-b", "main")
-        content = json.loads((root / "Artificial-Sweetener/Base-Cubes/Compatibility.cube").read_bytes())
+        content = json.loads(
+            (root / "Artificial-Sweetener/Base-Cubes/Compatibility.cube").read_bytes()
+        )
         content["cube_id"] = f"Compatibility/{repo}/SourceHeight.cube"
         content["metadata"]["default_alias"] = "SourceHeight"
         asset = origin / "SourceHeight.cube"
@@ -57,21 +68,38 @@ class LocalLibrarySource:
             if height == 16:
                 checkout = root / "Compatibility" / repo
                 checkout.parent.mkdir(exist_ok=True)
-                _git(checkout.parent, "clone", "--quiet", "--", origin.resolve().as_uri(), repo)
+                _git(
+                    checkout.parent,
+                    "clone",
+                    "--quiet",
+                    "--",
+                    origin.resolve().as_uri(),
+                    repo,
+                )
         self.sources[repo] = origin, checkout
         if not self.bound:
-            preflight = import_module(".backend.services.tracked_repo_preflight_service", package)
+            preflight = import_module(
+                ".backend.services.tracked_repo_preflight_service", package
+            )
             previous_tree = preflight.TrackedRepoPreflightService._load_github_tree
             sources = self.sources
 
-            def local_tree(service, *, owner: str, repo: str, branch: str):
+            def local_tree(
+                service: object, *, owner: str, repo: str, branch: str
+            ) -> object:
                 if owner == "Compatibility" and repo in sources:
                     remote, _ = sources[repo]
-                    paths = _git(remote, "ls-tree", "-r", "--name-only", branch).splitlines()
-                    return preflight.HttpJsonResponse(200, {}, {
-                        "tree": [{"type": "blob", "path": path} for path in paths],
-                        "truncated": False,
-                    })
+                    paths = _git(
+                        remote, "ls-tree", "-r", "--name-only", branch
+                    ).splitlines()
+                    return preflight.HttpJsonResponse(
+                        200,
+                        {},
+                        {
+                            "tree": [{"type": "blob", "path": path} for path in paths],
+                            "truncated": False,
+                        },
+                    )
                 return previous_tree(service, owner=owner, repo=repo, branch=branch)
 
             preflight.TrackedRepoPreflightService._load_github_tree = local_tree
@@ -80,9 +108,17 @@ class LocalLibrarySource:
 
     def state(self, repo: str) -> dict[str, object]:
         origin, checkout = self.sources[repo]
+
         def height(directory: Path) -> int:
             cube = json.loads((directory / "SourceHeight.cube").read_bytes())
-            return cube["implementation"]["nodes"]["color"]["inputs"]["height"]
-        return {"sourceHead": _git(origin, "rev-parse", "HEAD"),
-                "checkoutHead": _git(checkout, "rev-parse", "HEAD"),
-                "sourceHeight": height(origin), "checkoutHeight": height(checkout)}
+            source_height: int = cube["implementation"]["nodes"]["color"]["inputs"][
+                "height"
+            ]
+            return source_height
+
+        return {
+            "sourceHead": _git(origin, "rev-parse", "HEAD"),
+            "checkoutHead": _git(checkout, "rev-parse", "HEAD"),
+            "sourceHeight": height(origin),
+            "checkoutHeight": height(checkout),
+        }

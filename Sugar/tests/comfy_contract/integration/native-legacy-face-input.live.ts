@@ -153,7 +153,9 @@ async function legacyFace(page: Page, title = 30) {
         requireLiteGraphCubeNodeCanvas(canvas as unknown as Record<string, unknown>),
         canvas,
       );
-    } catch {}
+    } catch {
+      // A canvas the owner refuses leaves admitted false.
+    }
     const locate = (v: unknown): unknown => {
       if (!v || typeof v !== 'object') return undefined;
       const obj = v as Record<string, unknown>;

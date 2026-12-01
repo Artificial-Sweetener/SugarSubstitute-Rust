@@ -254,7 +254,7 @@ export function recordHostReference(
     return;
   }
   const bindings = declaration?.bindings;
-  if (bindings?.length === 1) dependency = 'host module export ' + bindings[0];
+  if (bindings?.length === 1) dependency = 'host module export ' + String(bindings[0]);
   record(
     node,
     'module, endpoint or setting',

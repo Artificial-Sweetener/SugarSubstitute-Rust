@@ -66,12 +66,14 @@ def test_mutation_distinguishes_missing_immutable_and_malformed_envelopes() -> N
     assert envelope["sibling"] == "retained"
     assert envelope["subgraphs"] is installed
     assert workflow_subgraphs(workflow_definition_fields(installed)) is installed
-    for invalid in [None, MappingProxyType({"subgraphs": []})]:
+    unavailable: list[object] = [None, MappingProxyType({"subgraphs": []})]
+    for envelope_value in unavailable:
         with pytest.raises(
             CubeGraphMutationError, match="Workflow definitions are unavailable"
         ):
-            ensure_workflow_subgraphs({"definitions": invalid})
-    for invalid in [(), [None], "invalid"]:
+            ensure_workflow_subgraphs({"definitions": envelope_value})
+    malformed: list[object] = [(), [None], "invalid"]
+    for invalid in malformed:
         broken: dict[str, object] = {"definitions": {"subgraphs": invalid}}
         with pytest.raises(
             CubeGraphMutationError,

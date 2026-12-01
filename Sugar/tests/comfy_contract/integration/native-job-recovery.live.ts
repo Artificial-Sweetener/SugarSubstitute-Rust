@@ -16,7 +16,7 @@
 
 import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../support/LiveComfy.js';
-import {openGenerationQueue} from '../support/GenerationQueueButton.js';
+import { openGenerationQueue } from '../support/GenerationQueueButton.js';
 import { seededNativeCube } from '../support/SeededNativeCube.js';
 import { withHeldNativeQueue } from '../support/HeldNativeQueue.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
@@ -90,11 +90,11 @@ test('a historical native job key with reserved characters opens and cancels onl
       let changed = 0;
       const errors: string[] = [];
       const actions = new ComfyQueueActions(api as unknown as ComfyQueueApi, null, () => changed++);
-      const detail = await actions.workflow(id).catch((e) => {
+      const detail = await actions.workflow(id).catch((e: unknown) => {
         errors.push(String(e));
         return null;
       });
-      await actions.cancel(id).catch((e) => errors.push(String(e)));
+      await actions.cancel(id).catch((e: unknown) => errors.push(String(e)));
       return { detail, changed, errors };
     }, id);
     const neighbor = await jobState(request, nearby),
@@ -258,7 +258,7 @@ test('the selected generation queue row applies its exact native seed beyond the
   await expect(response).toBeOK();
   const id = (await response.json()).prompt_id;
   await expect.poll(() => jobState(request, id)).toBe('completed');
-  const {pointer,obstruction}=await openGenerationQueue(page);
+  const { pointer, obstruction } = await openGenerationQueue(page);
   const row = page.locator('.sc-generation-queue-row[data-job-id="' + id + '"]');
   await expect(
     row,

@@ -83,9 +83,9 @@ async function openInstalledMenu(page: Page, family: Family) {
         { label: 'Disabled native row', disabled: true },
       ],
     });
-    const owner = document.querySelector('#vue-app') as HTMLElement & {
-      __vue_app__: { _context: unknown };
-    };
+    const owner = document.querySelector<HTMLElement & { __vue_app__: { _context: unknown } }>(
+      '#vue-app',
+    )!;
     vnode.appContext = owner.__vue_app__._context;
     runtime.render(vnode, target);
     launch.onclick = (event) => vnode.component.proxy.show(event);

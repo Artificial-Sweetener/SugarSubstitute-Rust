@@ -70,6 +70,9 @@ HOST_NAMES = {
 }
 
 
+LOCATED_NODES = (ast.expr, ast.stmt, ast.alias, ast.keyword)
+
+
 def native_execution_mode_slot(node: ast.AST) -> bool:
     """Recognize the serialized LiteGraph slot without matching seed or image modes."""
     if isinstance(node, ast.Assign):
@@ -279,7 +282,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
                 )
             )
     for node in ast.walk(tree):
-        if native_execution_mode_slot(node):
+        if isinstance(node, LOCATED_NODES) and native_execution_mode_slot(node):
             result.append(
                 Touch(
                     path,
@@ -343,7 +346,9 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         column=source_column(lines, node),
                     )
                 )
-        if reference := named_host_setting(path, node, exports):
+        if isinstance(node, LOCATED_NODES) and (
+            reference := named_host_setting(path, node, exports)
+        ):
             result.append(replace(reference, column=source_column(lines, node)))
         if (
             isinstance(node, ast.ImportFrom)

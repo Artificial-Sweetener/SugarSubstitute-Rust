@@ -181,9 +181,7 @@ def native_queue_contacts(
         owner = (
             scope
             if isinstance(scope, ast.ClassDef)
-            else containing_class.get(parent)
-            if parent
-            else None
+            else containing_class.get(parent) if parent else None
         )
         containing_class[scope] = owner
         names = set(aliases.get(parent, set())) if parent else set()

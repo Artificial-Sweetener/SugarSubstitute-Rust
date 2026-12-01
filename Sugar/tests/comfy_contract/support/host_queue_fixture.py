@@ -25,6 +25,9 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
+# How often a held native node asks Comfy whether the run was interrupted.
+INTERRUPT_POLL_SECONDS = 0.05
+
 
 class NativeQueueHold:
     """Keep this disposable worker busy until its matching test releases it."""
@@ -38,7 +41,10 @@ class NativeQueueHold:
 
     @classmethod
     def INPUT_TYPES(cls) -> dict[str, object]:
-        return {"required": {"token": ("STRING", {})}, "optional": {"behavior": (["hold", "interrupt", "error", "previews"],)}}
+        return {
+            "required": {"token": ("STRING", {})},
+            "optional": {"behavior": (["hold", "interrupt", "error", "previews"],)},
+        }
 
     @classmethod
     def open(cls) -> str:
@@ -65,18 +71,28 @@ class NativeQueueHold:
 
                     progress = import_module("comfy.utils").ProgressBar(10)
                     for step, pixel in ((3, (17, 85, 204)), (7, (200, 30, 90))):
-                        progress.update_absolute(step, preview=("PNG", Image.new("RGB", (2, 1), pixel), None))
+                        progress.update_absolute(
+                            step, preview=("PNG", Image.new("RGB", (2, 1), pixel), None)
+                        )
                 if behavior == "interrupt":
-                    check = import_module("comfy.model_management").throw_exception_if_processing_interrupted
+                    check = import_module(
+                        "comfy.model_management"
+                    ).throw_exception_if_processing_interrupted
                     deadline = monotonic() + guard.HANG_GUARD_SECONDS
-                    while not event.wait(0.05):
+                    while not event.wait(INTERRUPT_POLL_SECONDS):
                         check()
                         if monotonic() >= deadline:
-                            raise guard.HangGuardExpired("The native worker received neither an interrupt nor a release")
+                            raise guard.HangGuardExpired(
+                                "The native worker received neither an interrupt nor a release"
+                            )
                 else:
-                    guard.wait_for_event(event, "the browser to release its pending queue")
+                    guard.wait_for_event(
+                        event, "the browser to release its pending queue"
+                    )
                 if behavior == "error":
-                    raise ValueError("Compatibility image evaluation failed at the held native node")
+                    raise ValueError(
+                        "Compatibility image evaluation failed at the held native node"
+                    )
             finally:
                 self.release(token)
         return ()

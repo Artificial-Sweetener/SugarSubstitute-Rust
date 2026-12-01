@@ -83,11 +83,11 @@ test('dimension discovery measures the selected output compiled from the mounted
       ComfySpatialProbeClient,
     }: typeof import('../../../frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.js') =
       await import(path + 'ComfySpatialProbeClient.js');
-    type Node = {
+    interface Node {
       id: number;
       connect(slot: number, target: Node, input: number): unknown;
       title: string;
-    };
+    }
     const graph = app.graph as unknown as { getNodeById(id: number): Node; add(node: Node): void };
     const source = graph.getNodeById(1);
     const output = window.LiteGraph?.createNode('PreviewImage') as unknown as Node;

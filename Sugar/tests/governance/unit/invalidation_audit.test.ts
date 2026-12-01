@@ -137,12 +137,21 @@ test('checks the actual selector in a frozen landmark table and rejects mutable,
   expect(
     audit(consumer, false, 'const graph=".native"; export const scopes=Object.freeze({graph});'),
   ).toEqual([]);
+  expect(
+    audit(
+      consumer,
+      false,
+      'export const scopes=Object.freeze({graph:".native", item(id:string){return `#${id}`;}});',
+    ),
+  ).toEqual([]);
   for (const source of [
     'const graph=".native," + "*"; export const scopes=Object.freeze({graph});',
     'let graph=".native"; export const scopes=Object.freeze({graph});',
     'const graph=".native" + (location.hash as ".known"); export const scopes=Object.freeze({graph});',
     'const graph=".native" + 1; export const scopes=Object.freeze({graph});',
     'export const scopes=Object.freeze({graph:"*"});',
+    'export const scopes=Object.freeze({graph:".native", graph(){return "*";}});',
+    'export const scopes=Object.freeze({graph:".native", get menu(){return "*";}});',
     'export const scopes={graph:".native"} as const;',
     'export const scopes=Object.freeze({graph:location.hash as ".native"});',
     'const fake={freeze: (x:unknown)=>({graph:"*"})}; export const scopes=fake.freeze({graph:".native"});',

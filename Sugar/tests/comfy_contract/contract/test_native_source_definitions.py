@@ -56,12 +56,19 @@ def test_queue_shape_links_readers_to_the_native_snapshot_and_public_projection(
     }
     _, found = python_definitions(tmp_path, readers)
     for symbol in ("GET /queue", "GET /queue -> server.py::project"):
-        assert found[symbol]["sugarSources"] == ["browser.ts", "slots.py", "transport.ts"]
+        assert found[symbol]["sugarSources"] == [
+            "browser.ts",
+            "slots.py",
+            "transport.ts",
+        ]
     assert found["GET /queue"]["line"] == 2
-    assert found["execution.PromptQueue.put"]["sugarSources"] == ["browser.ts", "slots.py"]
-    assert found["execution.PromptQueue.get_current_queue_volatile"]["sugarSources"] == [
-        "browser.ts", "saving.py", "slots.py"
+    assert found["execution.PromptQueue.put"]["sugarSources"] == [
+        "browser.ts",
+        "slots.py",
     ]
+    assert found["execution.PromptQueue.get_current_queue_volatile"][
+        "sugarSources"
+    ] == ["browser.ts", "saving.py", "slots.py"]
 
 
 def test_waiting_heap_fingerprints_the_native_fields_worker_and_notification(

@@ -126,13 +126,11 @@ async function linkedCubes(page: Page) {
     const read = () => ({
       wires: edges(),
       roles: roleEdges(),
-      catalog: rt.nodes
-        .list()
-        .map((n) => ({
-          id: String(n.id),
-          instance: identity(n as unknown as GraphNode),
-          version: version(n),
-        })),
+      catalog: rt.nodes.list().map((n) => ({
+        id: String(n.id),
+        instance: identity(n as unknown as GraphNode),
+        version: version(n),
+      })),
       present: [width, source, filter, preview].map((n) => graph._nodes.includes(n)),
     });
     return { rt, graph, source, filter, preview, width, first, second, read };

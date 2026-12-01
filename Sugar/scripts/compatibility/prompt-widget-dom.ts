@@ -126,7 +126,7 @@ export function promptWidgetSelectors(program: ts.Program, sources: readonly ts.
             for (const flag of [false, true]) {
               const literal = flag ? checker.getTrueType() : checker.getFalseType();
               if (checker.isTypeAssignableTo(literal, value))
-                element.booleanData.set(target.name.text + '=' + flag, target);
+                element.booleanData.set(target.name.text + '=' + String(flag), target);
             }
           }
         }
@@ -146,7 +146,7 @@ export function promptWidgetSelectors(program: ts.Program, sources: readonly ts.
         const declared = element.classes.get(match[1]);
         if (!declared) continue;
         if (match[2]) {
-          const attribute = element.booleanData.get(match[2] + '=' + match[4]);
+          const attribute = element.booleanData.get(match[2] + '=' + String(match[4]));
           if (!attribute) continue;
           found.push(attribute);
         }

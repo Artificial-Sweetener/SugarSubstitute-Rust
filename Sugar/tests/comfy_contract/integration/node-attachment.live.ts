@@ -324,8 +324,8 @@ test('Flavor and host lookups keep the workflow root while the native canvas edi
       app as unknown as import('../../../frontend/comfyui/ui/types/graph.js').ComfyApplication;
     const canvas = host.canvas as {
       graph: object;
-      openSubgraph(graph: object, node: object): void;
-      setGraph(graph: object): void;
+      openSubgraph(graph: object, node: object): void | Promise<void>;
+      setGraph(graph: object): void | Promise<void>;
     };
     const adapter = new ComfyAdapter({ app: host });
     const flavors = new FlavorGraphProjection(adapter);
@@ -397,7 +397,7 @@ test('LiteGraph forwards drops to the hit Cube card and releases only its own ca
       const received: string[] = [];
       const accepted = Promise.resolve(true);
       const native: { recipient: string; type: string; coordinates: boolean }[] = [];
-      function capture(recipient: string, event: DragEvent) {
+      const capture = (recipient: string, event: DragEvent): void => {
         if (event === inside || event === outside) return;
         native.push({
           recipient,
@@ -406,7 +406,7 @@ test('LiteGraph forwards drops to the hit Cube card and releases only its own ca
             Number.isFinite(Reflect.get(event, 'canvasX')) &&
             Number.isFinite(Reflect.get(event, 'canvasY')),
         });
-      }
+      };
       card.onDragOver = function (event) {
         capture('card', event);
         if (this === card && event === inside) received.push('card over');

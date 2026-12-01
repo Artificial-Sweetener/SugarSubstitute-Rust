@@ -32,8 +32,8 @@ interface NativeNode {
   drawTitleBox?: (...args: unknown[]) => void;
   onDrawTitleBox?: (...args: unknown[]) => void;
   skip_subgraph_button?: boolean;
-  subgraph?: {id:string};
-  properties?: {sugarcubes_cube?:unknown};
+  subgraph?: { id: string };
+  properties?: { sugarcubes_cube?: unknown };
 }
 const drawCases = [
   [
@@ -68,10 +68,11 @@ for (const [id, title] of drawCases) {
       const image = window.LiteGraph!.createNode('EmptyImage')!;
       app.graph.add(image);
       const node = (id === 'S67' || id === 'S68' ? cube : image) as unknown as NativeNode;
-      const candidate = id==='S68'&&cube.subgraph ? window.LiteGraph!.createNode(cube.subgraph.id) : null;
-      if(candidate)app.graph.add(candidate);
-      const neighbor = candidate as unknown as NativeNode|null;
-      if(neighbor)neighbor.skip_subgraph_button=false;
+      const candidate =
+        id === 'S68' && cube.subgraph ? window.LiteGraph!.createNode(cube.subgraph.id) : null;
+      if (candidate) app.graph.add(candidate);
+      const neighbor = candidate as unknown as NativeNode | null;
+      if (neighbor) neighbor.skip_subgraph_button = false;
       const bitmap = document.createElement('canvas');
       bitmap.width = 600;
       bitmap.height = 420;

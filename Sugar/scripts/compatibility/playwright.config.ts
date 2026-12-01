@@ -36,8 +36,10 @@ function selectedCases(selection: string | undefined): RegExp[] | undefined {
   });
 }
 
+const selected = selectedCases(process.env.SUGAR_COMPAT_PR_CONTRACTS);
+
 export default defineConfig({
-  grep: selectedCases(process.env.SUGAR_COMPAT_PR_CONTRACTS),
+  ...(selected ? { grep: selected } : {}),
   testDir: '../../tests/comfy_contract/integration',
   testMatch: '**/*.live.ts',
   outputDir: path.join(output, 'artifacts'),
