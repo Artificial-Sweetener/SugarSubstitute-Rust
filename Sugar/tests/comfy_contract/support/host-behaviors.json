@@ -4313,7 +4313,9 @@
       "owners": [
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-searchable-text-field-selection"
+      ],
       "upstream": [
         "Comfy Vue widget rows with textarea or non-combo input"
       ],
@@ -4326,7 +4328,9 @@
       "owners": [
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-row-live-finder-refresh"
+      ],
       "upstream": [
         "Comfy node-widget test ID"
       ],
@@ -4557,7 +4561,9 @@
       "owners": [
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-workflow-subgraph-finder-scope"
+      ],
       "upstream": [
         "graph.id"
       ],

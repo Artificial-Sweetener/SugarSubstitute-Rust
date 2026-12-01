@@ -2378,3 +2378,24 @@ test = "refreshing installed combo definitions"
 owners = ["frontend/comfyui/ui.ts"]
 assumption = "Refreshing the installed ImageScale definition adds lanczos to the mounted field, retains bilinear, and delivers one prepare and one change notification."
 repair = "Compare the original and restored host options, mounted native menu, selected value and SugarCubes extension refresh notifications."
+
+[[contract]]
+id = "native-searchable-text-field-selection"
+test = "masonry finder selects distinct text"
+owners = ["frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"]
+assumption = "Searching aurora highlights and selects that exact range in the first native textarea. Comet selects only the second single-line field. A control exposed as a combobox is excluded from free-text selection."
+repair = "Compare native control types, selected substrings, match counts, mounted card IDs and the combobox role branch."
+
+[[contract]]
+id = "native-row-live-finder-refresh"
+test = "editing an installed masonry row"
+owners = ["frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts"]
+assumption = "Keeping solstice in the finder gives no match, one match on the second card when the user enters summer solstice, and no match after editing it to summer sky."
+repair = "Inspect native input/change delivery, mounted row identity, live widget values and per-step finder results."
+
+[[contract]]
+id = "native-workflow-subgraph-finder-scope"
+test = "finder queries and native text matches"
+owners = ["frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts"]
+assumption = "The root workflow restores amber, its nested graph restores violet and the second tab restores silver. Each query matches exactly one native card when returning to its graph."
+repair = "Compare the active workflow and native graph identities, reopened search input and visible result count at every switch."
