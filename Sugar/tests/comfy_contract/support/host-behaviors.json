@@ -1166,7 +1166,9 @@
       "owners": [
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-editor-writable-controls"
+      ],
       "upstream": [
         "Comfy widget component's input or textarea element"
       ],
@@ -3230,7 +3232,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-locally-owned-widgets"
+      ],
       "upstream": [
         "Comfy Vue nodeData.widgets"
       ],
@@ -3243,7 +3247,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-projected-flag-ownership"
+      ],
       "upstream": [
         "Comfy Vue nodeData.flags"
       ],
@@ -3379,7 +3385,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyVueTree.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-provider-backed-fields"
+      ],
       "upstream": [
         "Comfy Vue app._context"
       ],
@@ -3407,7 +3415,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-advanced-disclosure"
+      ],
       "upstream": [
         "Comfy Vue nodeData.widgets and native footer showAdvancedInputsButton"
       ],
@@ -3536,7 +3546,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyVueMount.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-footer-independent-state"
+      ],
       "upstream": [
         "host private member _vnode"
       ],
@@ -4256,7 +4268,9 @@
       "owners": [
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-card-specific-editor"
+      ],
       "upstream": [
         "Comfy native node card and header markup queried relative to the nearest card"
       ],

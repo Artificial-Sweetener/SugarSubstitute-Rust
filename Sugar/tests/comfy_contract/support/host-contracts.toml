@@ -2007,3 +2007,52 @@ test = "native job row actions distinguish"
 owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"]
 assumption = "A unique native thumbnail title and an exact job ID each open only the matching history. An unmarked duplicated filename disables the command."
 repair = "Compare the two native history IDs, actual thumbnail filenames, row attribute and requested history paths."
+
+[[contract]]
+id = "native-card-specific-editor"
+test = "adjacent projected native editors retain"
+owners = ["frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts"]
+assumption = "Each projected editor resolves the original header ID, title, node type and authored fields of its own native card, including after the neighbor remounts."
+repair = "Compare each native graph ID, selected header ID, title and ordered field list before and after the second mount."
+
+[[contract]]
+id = "native-editor-writable-controls"
+test = "projected field writes obey"
+owners = ["frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts"]
+assumption = "A read-only or disabled native input rejects editor actions. The same action writes the enabled neighbor without changing the protected node."
+repair = "Compare HTML input state, adapter availability, write results and the two native widget values."
+
+[[contract]]
+id = "native-locally-owned-widgets"
+test = "a linked promoted width leaves"
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+assumption = "The promoted, connected width is absent from the local native Vue controls. Height, batch size and color retain their authored order and height remains editable."
+repair = "Inspect the native input link, both sets of visible widget names and the nested native height after editing."
+
+[[contract]]
+id = "native-projected-flag-ownership"
+test = "a projected collapse changes"
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+assumption = "The projected collapse state follows its graph node. The native pinned flag survives collapse, expansion and refresh without changing the adjacent graph node."
+repair = "Compare the pinned and collapsed flags on both graph nodes and Vue nodeData and the visible native header at each stage."
+
+[[contract]]
+id = "native-footer-independent-state"
+test = "advanced native controls keep"
+owners = ["frontend/comfyui/ui/core/ComfyVueMount.ts"]
+assumption = "The mounted native render tree retains the correct advanced state and visible fields after the selected card loses its footer control."
+repair = "Inspect the actual footer, advanced row, native disclosure owner and the adjacent card before and after toggle."
+
+[[contract]]
+id = "projected-advanced-disclosure"
+test = "a projected native disclosure follows"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]
+assumption = "An expanded card with an advanced field exposes the disclosure, a collapsed or ordinary card hides it, and expanding restores the original control."
+repair = "Compare native disclosure visibility in both cards at each collapse state with the underlying widget options."
+
+[[contract]]
+id = "native-provider-backed-fields"
+test = "the installed application providers serve"
+owners = ["frontend/comfyui/ui/surface/ComfyVueTree.ts"]
+assumption = "The production renderer resolves the installed application context. Editing steps through the native KSampler field changes only its graph node."
+repair = "Inspect renderer acquisition, native component error text, input availability and both graph nodes’ step values."
