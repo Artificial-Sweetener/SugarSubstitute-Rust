@@ -83,11 +83,11 @@ async function structure(page: Page, operation: 'convert' | 'unpack') {
           children: def._nodes.map((n) => n.title),
         })),
         wires: (graph.asSerialisable().links ?? []).map((l) => [
-            graph.getNodeById(l.origin_id).title,
-            l.origin_slot,
-            graph.getNodeById(l.target_id).title,
-            l.target_slot,
-          ]),
+          graph.getNodeById(l.origin_id).title,
+          l.origin_slot,
+          graph.getNodeById(l.target_id).title,
+          l.target_slot,
+        ]),
       };
     }
     const before = snapshot();

@@ -19,6 +19,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import type {
+  SessionCheckpoint,
   SessionMessage,
   SessionOperation,
 } from '../../../integrations/contracts/SessionProtocol.generated.js';
@@ -34,6 +35,7 @@ interface ReadyObservation {
 interface Peer {
   observations: ReadyObservation[];
   requestCapture(): string;
+  restore(checkpoint: SessionCheckpoint): Promise<string>;
 }
 declare global {
   interface Window {
@@ -47,14 +49,49 @@ async function connect(page: Page, persist: boolean) {
     const scope = {
       installation: '1'.repeat(32),
       profile: 'compatibility',
-      workspace: crypto.randomUUID(),
-      backend: crypto.randomUUID(),
+      workspace: '98a4a63e-8aee-4167-b5cb-c9bd1dcaf017',
+      backend: '045f84ad-74fb-4214-a52c-a2f122b0ee84',
     };
     const observations: ReadyObservation[] = [];
     let receive: ((m: SessionMessage) => void) | null = null;
     let revision = 0;
     const peer: Peer = {
       observations,
+      async restore(checkpoint) {
+        const text = JSON.stringify(checkpoint);
+        const bytes = new TextEncoder().encode(text);
+        const hash = await crypto.subtle.digest('SHA-256', bytes);
+        const digest = Array.from(new Uint8Array(hash), (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        const ready = observations
+          .map((row) => row.message)
+          .reverse()
+          .find((m) => m.operation.kind === 'ready');
+        if (!receive || ready?.operation.kind !== 'ready')
+          throw new Error('Missing native ready fence during restore');
+        const requestId = crypto.randomUUID();
+        const transferId = crypto.randomUUID();
+        const operations: SessionOperation[] = [
+          {
+            kind: 'begin',
+            transfer: {
+              id: transferId,
+              checkpointId: checkpoint.id,
+              revision: checkpoint.revision,
+              bytes: bytes.length,
+              chunks: 1,
+              digest,
+              direction: 'materialize',
+            },
+          },
+          { kind: 'chunk', transferId, index: 0, text },
+          { kind: 'commit', transferId },
+          { kind: 'materialize', transferId, fence: ready.operation.fence },
+        ];
+        for (const operation of operations) receive({ ...ready, requestId, operation });
+        return requestId;
+      },
       requestCapture() {
         const ready = observations
           .map((r) => r.message)
@@ -92,10 +129,16 @@ async function connect(page: Page, persist: boolean) {
                 };
               }
             | undefined;
-          if (message.operation.kind === 'acknowledged' && message.operation.phase === 'captured') {
+          if (
+            message.operation.kind === 'acknowledged' &&
+            (message.operation.phase === 'captured' || message.operation.phase === 'materialized')
+          ) {
             const acknowledgement: SessionMessage = {
               ...message,
-              operation: { ...message.operation, phase: 'durable' },
+              operation: {
+                ...message.operation,
+                phase: message.operation.phase === 'captured' ? 'durable' : 'restored',
+              },
             };
             queueMicrotask(() => receive?.(acknowledgement));
           }
@@ -128,9 +171,7 @@ async function capture(page: Page) {
   await expect
     .poll(async () => (await ready(page)).at(-1)?.message.operation)
     .toMatchObject({ kind: 'ready', committed: true, workflowPersistence: true });
-  const id = await page.evaluate(() =>
-    window.compatibilitySessionPeer.requestCapture(),
-  );
+  const id = await page.evaluate(() => window.compatibilitySessionPeer.requestCapture());
   const messages = async () =>
     (await observations(page))
       .map((row) => row.message)
@@ -145,11 +186,7 @@ async function capture(page: Page) {
   const chunks = (await messages())
     .filter((m): m is Extract<SessionOperation, { kind: 'chunk' }> => m.kind === 'chunk')
     .sort((a, b) => a.index - b.index);
-  return JSON.parse(chunks.map((m) => m.text).join('')) as {
-    frontend: string;
-    sugarcubes: string;
-    entries: unknown[];
-  };
+  return JSON.parse(chunks.map((m) => m.text).join('')) as SessionCheckpoint;
 }
 
 test('committed desktop readiness honors the native workflow persistence preference from startup', async ({
@@ -300,3 +337,382 @@ test('desktop readiness waits for Comfy to finish loading the named native docum
     'S181: no desktop commit can precede native loading completion',
   ).toEqual([]);
 });
+
+async function materialize(page: Page, checkpoint: SessionCheckpoint) {
+  const id = await page.evaluate(
+    (value) => window.compatibilitySessionPeer.restore(value),
+    checkpoint,
+  );
+  await expect
+    .poll(
+      async () =>
+        (await observations(page))
+          .filter((row) => row.message.requestId === id)
+          .map((row) => row.message.operation)
+          .find(
+            (op) =>
+              op.kind === 'error' || (op.kind === 'acknowledged' && op.phase === 'materialized'),
+          ),
+      { message: 'Comfy must acknowledge materialization of the transferred desktop checkpoint' },
+    )
+    .toMatchObject({ kind: 'acknowledged', phase: 'materialized' });
+}
+
+async function openNamedDocuments(page: Page, names: string[]) {
+  await loadWorkflow(page);
+  await page.evaluate(async (names) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      graph: { serialize(): { nodes: { id: number; title: string }[] } };
+      loadGraphData(data: unknown, clean: boolean, restore: boolean, name: string): Promise<void>;
+    };
+    for (const name of names) {
+      const graph = structuredClone(host.graph.serialize());
+      const node = graph.nodes.find((node) => node.id === 1);
+      if (!node) throw new Error('The native workflow must contain its identifying swatch');
+      node.title = name + ' swatch';
+      await host.loadGraphData(graph, true, true, name);
+    }
+  }, names);
+}
+
+async function nativeTabs(page: Page) {
+  return page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    type Doc = { path: string; filename: string; isTemporary: boolean; lastModified: number };
+    const host = app as unknown as {
+      extensionManager: { workflow: { openWorkflows: Doc[]; activeWorkflow: Doc } };
+      graph: { getNodeById(id: number): { title: string } | null };
+    };
+    const { openWorkflows, activeWorkflow } = host.extensionManager.workflow;
+    return {
+      paths: openWorkflows.map((w) => w.path),
+      active: activeWorkflow.path,
+      title: host.graph.getNodeById(1)?.title,
+      temporary: activeWorkflow.isTemporary,
+      modified: activeWorkflow.lastModified,
+    };
+  });
+}
+
+test('desktop checkpoint restores recorded tab order and preserves unrelated native tabs in order', async ({
+  loaded: page,
+}, info) => {
+  await connect(page, true);
+  const names = ['Record Amber', 'Other Sage', 'Record Indigo', 'Other Coral'];
+  await openNamedDocuments(page, names);
+  const before = await nativeTabs(page);
+  const checkpoint = await capture(page);
+  const entries = ['Record Indigo', 'Record Amber'].map((name) => {
+    const entry = checkpoint.entries.find((entry) => entry.document.name === name);
+    if (!entry)
+      throw new Error(
+        'Missing named native checkpoint entry: ' +
+          name +
+          ' among ' +
+          JSON.stringify(
+            checkpoint.entries.map((e) => ({ name: e.document.name, path: e.document.path })),
+          ),
+      );
+    return entry;
+  });
+  const recorded = entries.map(
+    (e) =>
+      before.paths.find(
+        (path) =>
+          path.endsWith('/' + e.document.name + '.json') || path === e.document.name + '.json',
+      )!,
+  );
+  expect(
+    recorded.every(Boolean),
+    'Both recorded document names resolve to real native tab paths',
+  ).toBe(true);
+  const expected = [...recorded, ...before.paths.filter((path) => !recorded.includes(path))];
+  expect(before.paths).not.toEqual(expected);
+  const restore = { ...checkpoint, entries, activeEntry: entries[1].id };
+  await reopenDesktop(page);
+  expect(
+    (await nativeTabs(page)).paths,
+    'Native drafts restore the independent and recorded documents before checkpoint materialization',
+  ).toEqual(before.paths);
+  await materialize(page, restore);
+  const actual = await nativeTabs(page);
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ before, recorded, expected, actual }),
+  });
+  expect(
+    actual.paths,
+    'desktop-tab-order: recorded documents lead in checkpoint order and all unrelated native tabs retain their relative order',
+  ).toEqual(expected);
+  expect(
+    [actual.active, actual.title],
+    'desktop-tab-order: the recorded active native tab shows its own graph',
+  ).toEqual([recorded[1], 'Record Amber swatch']);
+});
+
+async function reopenDesktop(page: Page) {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await waitForWorkflowRestore(page);
+  await expect
+    .poll(async () => (await ready(page)).at(-1)?.message.operation)
+    .toMatchObject({ committed: true });
+}
+async function installSavedSwatch(page: Page) {
+  await openNamedDocuments(page, ['Disk sibling', 'Native file swatch']);
+  return page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    type Saved = {
+      path: string;
+      lastModified: number;
+      isTemporary: boolean;
+      load(): Promise<void>;
+      activeState: unknown;
+    };
+    const host = app as unknown as {
+      graph: { serialize(): unknown };
+      extensionManager: {
+        workflow: { syncWorkflows(): Promise<void>; getWorkflowByPath(path: string): Saved };
+      };
+      loadGraphData(
+        graph: unknown,
+        clean: boolean,
+        restore: boolean,
+        workflow: Saved,
+      ): Promise<void>;
+    };
+    const path = 'workflows/Disk swatch ' + crypto.randomUUID() + '.json';
+    const response = await fetch(
+      '/api/userdata/' + encodeURIComponent(path) + '?overwrite=true&full_info=true',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(host.graph.serialize()),
+      },
+    );
+    if (!response.ok) throw new Error('Saving the native workflow file failed: ' + response.status);
+    const file = (await response.json()) as { modified: number };
+    const store = host.extensionManager.workflow;
+    await store.syncWorkflows();
+    const saved = store.getWorkflowByPath(path);
+    if (!saved || saved.isTemporary)
+      throw new Error('The actual saved workflow must appear in the host file store');
+    await saved.load();
+    await host.loadGraphData(saved.activeState, true, true, saved);
+    return { path, modified: file.modified };
+  });
+}
+function replaceCheckpointTitle(
+  checkpoint: SessionCheckpoint,
+  entry: SessionCheckpoint['entries'][number],
+  title: string,
+  capturedAt: number,
+) {
+  const graph = JSON.parse(entry.document.graphJson) as { nodes: { id: number; title: string }[] };
+  const swatch = graph.nodes.find((node) => node.id === 1);
+  if (!swatch) throw new Error('Missing swatch in the native captured desktop graph');
+  swatch.title = title;
+  return {
+    ...checkpoint,
+    capturedAt,
+    entries: checkpoint.entries.map((e) =>
+      e !== entry
+        ? e
+        : {
+            ...entry,
+            document: { ...entry.document, graphJson: JSON.stringify(graph), dirty: true },
+          },
+    ),
+  };
+}
+for (const authority of ['file', 'checkpoint'] as const) {
+  test(
+    authority + ' desktop restore keeps the native saved tab and shows the newer document',
+    async ({ loaded: page }, info) => {
+      await connect(page, true);
+      const file = await installSavedSwatch(page);
+      const checkpoint = await capture(page);
+      const title = 'Desktop recovery swatch';
+      // Isolate the saved-file comparison from native draft recovery, which has its own check.
+      await page.evaluate(({ path, modified }) => {
+        for (const key of Object.keys(localStorage).filter((key) =>
+          key.startsWith('Comfy.Workflow.DraftIndex.v2:'),
+        )) {
+          const value = JSON.parse(localStorage.getItem(key)!) as {
+            entries: Record<string, { path: string; updatedAt: number }>;
+          };
+          for (const item of Object.values(value.entries))
+            if (item.path === path) item.updatedAt = modified - 2000;
+          localStorage.setItem(key, JSON.stringify(value));
+        }
+      }, file);
+      const saved = checkpoint.entries.find((e) => e.document.path === file.path);
+      if (!saved) throw new Error('The native saved file was absent from the desktop checkpoint');
+      const transfer = replaceCheckpointTitle(
+        checkpoint,
+        saved,
+        title,
+        authority === 'file' ? file.modified - 1 : Date.now() + 60000,
+      );
+      await reopenDesktop(page);
+      const before = await nativeTabs(page);
+      expect(
+        before,
+        'S180: the native store reopened the saved file with its disk timestamp and original graph',
+      ).toMatchObject({
+        active: file.path,
+        temporary: false,
+        modified: file.modified,
+        title: 'Native file swatch swatch',
+      });
+      const identity = await page.evaluateHandle(async () => {
+        const { app } = await import('/scripts/app.js');
+        const store = (
+          app as unknown as {
+            extensionManager: { workflow: { activeWorkflow: object; openWorkflows: object[] } };
+          }
+        ).extensionManager.workflow;
+        const subject = store.activeWorkflow,
+          peers = store.openWorkflows.slice();
+        return () => ({
+          active: store.activeWorkflow === subject,
+          peers: peers.every((p, i) => store.openWorkflows[i] === p),
+        });
+      });
+      try {
+        await materialize(page, transfer);
+        const actual = await nativeTabs(page),
+          same = await identity.evaluate((read) => read());
+        await info.attach('measured-host-state', {
+          contentType: 'application/json',
+          body: JSON.stringify({
+            authority,
+            file,
+            capturedAt: transfer.capturedAt,
+            before,
+            actual,
+            same,
+          }),
+        });
+        expect(
+          same,
+          'S180: materialization preserves native tab and sibling object identity',
+        ).toEqual({ active: true, peers: true });
+        expect(
+          actual.paths,
+          'S180: materialization preserves all native tab paths and their order',
+        ).toEqual(before.paths);
+        expect(
+          [actual.active, actual.title],
+          'S180: the active native saved workflow shows the newer ' + authority + ' document',
+        ).toEqual([file.path, authority === 'file' ? 'Native file swatch swatch' : title]);
+      } finally {
+        await identity.dispose();
+      }
+    },
+  );
+}
+
+for (const newest of ['native', 'desktop'] as const) {
+  test(
+    newest +
+      ' desktop restoration compares the newest recoverable draft across two native workspaces',
+    async ({ loaded: page }, info) => {
+      await connect(page, true);
+      await openNamedDocuments(page, ['Recoverable Amber']);
+      const native = await nativeTabs(page);
+      const checkpoint = await capture(page);
+      const entry = checkpoint.entries.find((e) => e.document.name === 'Recoverable Amber');
+      if (!entry) throw new Error('Expected the drafted native workflow in the desktop checkpoint');
+      const times = await page.evaluate(
+        ({ path, graph }) => {
+          type Index = {
+            entries: Record<
+              string,
+              { path: string; updatedAt: number; isTemporary: boolean; name: string }
+            >;
+          };
+          type DraftStore = {
+            saveDraft(
+              path: string,
+              graph: string,
+              metadata: { name: string; isTemporary: boolean },
+            ): boolean;
+            getDraft(path: string): unknown;
+          };
+          const host = Reflect.get(window, 'app') as {
+            extensionManager: { workflow: { _p: { _s: Map<string, DraftStore> } } };
+          };
+          const store = host.extensionManager.workflow._p._s.get('workflowDraftV2');
+          if (!store) throw new Error('Native Comfy draft storage is unavailable');
+          const workspace = 'Comfy.Workspace.Current',
+            initial = sessionStorage.getItem(workspace);
+          const write = (scope: string) => {
+            if (scope === 'personal') sessionStorage.removeItem(workspace);
+            else sessionStorage.setItem(workspace, JSON.stringify({ type: 'team', id: scope }));
+            if (
+              !store.saveDraft(path, graph, {
+                name: 'Recoverable Amber.json',
+                isTemporary: true,
+              }) ||
+              !store.getDraft(path)
+            )
+              throw new Error('The native store failed to recover its ' + scope + ' draft');
+            const index = JSON.parse(
+              localStorage.getItem('Comfy.Workflow.DraftIndex.v2:' + scope)!,
+            ) as Index;
+            return Object.values(index.entries).find((e) => e.path === path)!.updatedAt;
+          };
+          return (async () => {
+            try {
+              const first = write('personal');
+              await new Promise<void>((resolve) => setTimeout(resolve, 30));
+              const second = write('compatibility-peer');
+              return { first, second };
+            } finally {
+              if (initial === null) sessionStorage.removeItem(workspace);
+              else sessionStorage.setItem(workspace, initial);
+            }
+          })();
+        },
+        { path: native.active, graph: entry.document.graphJson },
+      );
+      expect(
+        times.second - times.first,
+        'P24: independently recoverable drafts have distinct native timestamps',
+      ).toBeGreaterThan(1);
+      const capturedAt = newest === 'native' ? times.first + 1 : times.second + 1;
+      const transfer = replaceCheckpointTitle(
+        checkpoint,
+        entry,
+        'Recovered desktop swatch',
+        capturedAt,
+      );
+      await reopenDesktop(page);
+      const before = await nativeTabs(page);
+      expect(before.active).toBe(native.active);
+      const rewritten = await page.evaluate((path) => {
+        const index = JSON.parse(
+          localStorage.getItem('Comfy.Workflow.DraftIndex.v2:personal')!,
+        ) as { entries: Record<string, { path: string; updatedAt: number }> };
+        return Object.values(index.entries).find((e) => e.path === path)?.updatedAt;
+      }, native.active);
+      expect(rewritten, 'Comfy rewrites the active native draft after boot').toBeGreaterThan(
+        capturedAt,
+      );
+      await materialize(page, transfer);
+      const actual = await nativeTabs(page);
+      const expected = newest === 'native' ? native.title : 'Recovered desktop swatch';
+      await info.attach('measured-host-state', {
+        contentType: 'application/json',
+        body: JSON.stringify({ times, capturedAt, rewritten, newest, expected, actual }),
+      });
+      expect(
+        [actual.active, actual.title],
+        'P24: compare both pre-startup draft times before adopting the newer ' +
+          newest +
+          ' document',
+      ).toEqual([native.active, expected]);
+    },
+  );
+}

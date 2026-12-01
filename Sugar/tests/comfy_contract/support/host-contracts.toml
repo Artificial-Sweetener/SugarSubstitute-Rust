@@ -1038,3 +1038,34 @@ test = "desktop readiness waits for Comfy to finish loading the named native doc
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"]
 assumption = "S181. Desktop startup remains uncommitted while Comfy loads the actual workflow. The first committed message sees the settled spinner, the named restored tab and its saved graph."
 repair = "Inspect the startup ready timeline against Comfy spinner, active workflow and loaded node title. Compare graph load completion with the session commitment fence."
+
+[[contract]]
+id = "desktop-recorded-tab-order"
+test = "desktop checkpoint restores recorded tab order"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"]
+assumption = "desktop-tab-order. Restoring recorded native tabs puts those tabs first, retains the order of unrelated tabs and shows the recorded active graph."
+repair = "Compare recorded paths, all open native paths, active path and swatch title before and after materialization. Inspect the Comfy workflow reorder and graph load owners."
+
+[[contract]]
+id = "desktop-saved-file-freshness"
+case_prefixes = ["file", "checkpoint"]
+test = "desktop restore keeps the native saved tab"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts"]
+assumption = "S180. The original saved tab keeps the newer of its actual native file and desktop checkpoint while sibling order and object identity stay intact."
+repair = "Compare the native userdata timestamp to capturedAt, the title of the mounted graph and the original workflow objects. Inspect the saved-file and draft comparison and active load receiver."
+
+[[contract]]
+id = "desktop-multi-workspace-drafts"
+case_prefixes = ["native", "desktop"]
+test = "desktop restoration compares the newest recoverable draft"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts"]
+assumption = "P24. Startup compares the newest recoverable native draft from both workspace indexes and ignores timestamps Comfy rewrites during startup."
+repair = "Compare both native index times, the checkpoint time, the timestamp after startup and the actual graph title. Inspect draft index keys, entry paths and when SugarCubes snapshots the indexes."
+
+[[contract]]
+id = "reopened-document-initial-view"
+case_prefixes = ["ordinary default", "ordinary graph", "ordinary masonry", "Cube default", "Cube graph", "Cube masonry"]
+test = "reopening a native workflow selects its intended initial view"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts", "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts"]
+assumption = "S183. A recorded graph or masonry view wins for ordinary and Cube workflows. With no recorded view an ordinary workflow opens as graph and a Cube workflow opens as masonry."
+repair = "Compare native committed document extra.sugarcubes_view and root Cube markers against the visible Workflow masonry region after Comfy opens the named tab."
