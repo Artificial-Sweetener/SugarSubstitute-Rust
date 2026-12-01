@@ -75,36 +75,77 @@ def write_shape_checkpoint(path: Path, shapes: dict[str, list[int]]) -> None:
     path.write_bytes(len(header).to_bytes(8, "little") + header + bytes(offset))
 
 
-def copy_checkout(
-    source: Path, target: Path, *, working: bool = False
-) -> dict[str, str]:
-    """Copy repository files without personal settings, other installed packs or databases."""
+def checkout_files(
+    source: Path, *, working: bool, paths: tuple[str, ...] = (".",)
+) -> list[str]:
+    """Enumerate the exact files of a checkout using Git's ignore rules."""
     options = ["--others", "--exclude-standard"] if working else []
-    files = git(source, "ls-files", "--cached", *options, "-z", "--", ".")
-    digests = {kind: hashlib.sha256() for kind in ("product", "suite")}
-    for name in sorted(set(files.split("\x00")) - {""}):
-        original = source / name
-        if original.is_file():
-            destination = target / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            if working:
-                content = original.read_bytes()
-                destination.write_bytes(content)
-                kind = (
-                    "suite"
-                    if name.startswith(("tests/", "scripts/", "tools/"))
-                    else "product"
-                )
-                digests[kind].update(
-                    name.encode() + b"\0" + hashlib.sha256(content).digest()
-                )
-            else:
-                shutil.copyfile(original, destination)
-    return (
-        {kind: digest.hexdigest() for kind, digest in digests.items()}
-        if working
-        else {}
+    files = git(source, "ls-files", "--cached", *options, "-z", "--", *paths)
+    return sorted(
+        name for name in set(files.split("\x00")) if name and (source / name).is_file()
     )
+
+
+def file_stamp(name: str, content: bytes) -> bytes:
+    """Include both the relative name and contents in an installation or suite fingerprint."""
+    return name.encode() + b"\0" + hashlib.sha256(content).digest()
+
+
+def install_pack(source: Path, target: Path, suite: Path, suite_target: Path | None = None) -> dict[str, str]:
+    """Install the selected product verbatim and identify the harness that actually drives it."""
+    product_hash = hashlib.sha256()
+    packaged_suite = hashlib.sha256()
+    suite_dirs = ("tests", "scripts", "tools")
+    for name in checkout_files(source, working=True):
+        content = (source / name).read_bytes()
+        dest = target / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(content)
+        digest = (
+            packaged_suite if name.partition("/")[0] in suite_dirs else product_hash
+        )
+        digest.update(file_stamp(name, content))
+    harness_product, actual_suite = product_hash, packaged_suite
+    if source != suite:
+        # A scenario can import an assertion helper from the frontend, and the runner reads root configuration.
+        harness_product, actual_suite = hashlib.sha256(), hashlib.sha256()
+        for name in checkout_files(suite, working=True):
+            digest = (
+                actual_suite
+                if name.partition("/")[0] in suite_dirs
+                else harness_product
+            )
+            content = (suite / name).read_bytes()
+            if suite_target is not None:
+                destination = suite_target / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(content)
+            digest.update(file_stamp(name, content))
+    return {
+        "product": product_hash.hexdigest(),
+        "suite": actual_suite.hexdigest(),
+        "packaged_suite": packaged_suite.hexdigest(),
+        "harness_product": harness_product.hexdigest(),
+    }
+
+
+def installed_suite(scratch: Path, pack_source: Path) -> Path:
+    """The unchanged test checkout driving this host, including fixtures imported by browser workers."""
+    if pack_source == SUGAR:
+        return scratch / "profile" / "custom_nodes" / "SugarCubes"
+    return scratch / "harness"
+
+
+def share_node_dependencies(suite: Path) -> None:
+    """Resolve Node dependencies from the existing installation without copying them into artifacts."""
+    dependencies = SUGAR / "node_modules"
+    link = suite / "node_modules"
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(dependencies), str(link))
+    else:
+        link.symlink_to(dependencies, target_is_directory=True)
 
 
 def loopback_port() -> int:
@@ -149,11 +190,16 @@ def running_host(
     scratch: Path,
     evidence: Path,
     frontend_root: Path | None = None,
+    *,
+    pack_source: Path = SUGAR,
 ) -> Iterator[str]:
     """Wait for this specific CPU host, preserving its log through probe or setup failures."""
     core = scratch / "comfy"
     base = scratch / "profile"
-    copy_checkout(checkout, core)
+    for name in checkout_files(checkout, working=False):
+        destination = core / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(checkout / name, destination)
     # The saved installation preference must take effect before Comfy registers loaders.
     from sugarcubes_model_roots.store import ModelRootStore
 
@@ -193,31 +239,33 @@ def running_host(
             diffusers_shapes[name] = [1, 768]
     write_shape_checkpoint(checkpoints / "diffusers-only.safetensors", diffusers_shapes)
     pack = base / "custom_nodes" / "SugarCubes"
-    digests = copy_checkout(SUGAR, pack, working=True)
+    suite = installed_suite(scratch, pack_source)
+    digests = install_pack(pack_source, pack, SUGAR, suite)
     (evidence / "pack-source.json").write_text(
         json.dumps(digests, indent=2), encoding="utf-8"
     )
     catalog = pack / ".sugarcubes" / "Artificial-Sweetener" / "Base-Cubes"
     catalog.mkdir(parents=True)
-    for fixture in (SUGAR / "tests/comfy_contract/support").glob("*.cube"):
+    for fixture in (suite / "tests/comfy_contract/support").glob("*.cube"):
         shutil.copyfile(fixture, catalog / fixture.name)
     seed_catalog_history(catalog)
     observer = base / "custom_nodes" / "SugarCompatibilityObserver"
     observer.mkdir()
     shutil.copyfile(
-        SUGAR / "tests/comfy_contract/support/host_observer.py",
+        suite / "tests/comfy_contract/support/host_observer.py",
         observer / "__init__.py",
     )
-    shutil.copyfile(SUGAR / "tests/support/no_progress.py", observer / "no_progress.py")
+    shutil.copyfile(suite / "tests/support/no_progress.py", observer / "no_progress.py")
     for resource in (
         "host_protocol_binding.py",
+        "host_route_resolution.py",
         "host_mesh_fixture.py",
         "host_queue_fixture.py",
         "host_monitoring.py",
         "backend-call-forms.json",
     ):
         shutil.copyfile(
-            SUGAR / "tests/comfy_contract/support" / resource, observer / resource
+            suite / "tests/comfy_contract/support" / resource, observer / resource
         )
     port = loopback_port()
     address = f"http://127.0.0.1:{port}"
@@ -271,6 +319,12 @@ def main() -> int:
     parser.add_argument("--comfy", type=Path, required=True)
     parser.add_argument("--python", type=Path, required=True)
     parser.add_argument(
+        "--pack",
+        type=Path,
+        default=SUGAR,
+        help="Install the SugarCubes product from this checkout while running this harness and its fixtures",
+    )
+    parser.add_argument(
         "--frontend-root", type=Path, help="Serve an explicitly supplied built frontend"
     )
     parser.add_argument("--output", type=Path, required=True)
@@ -284,6 +338,12 @@ def main() -> int:
     args = parser.parse_args()
     if args.test_timeout < 1:
         parser.error("--test-timeout must be a positive number of seconds")
+    pack_source = args.pack.resolve()
+    if (
+        not (pack_source / "__init__.py").is_file()
+        or not (pack_source / "sugarcubes").is_dir()
+    ):
+        parser.error("--pack must name the SugarCubes component directory")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     checkout, python = args.comfy.resolve(), args.python.resolve()
@@ -298,9 +358,10 @@ def main() -> int:
     identity = {
         "core": git(checkout, "rev-parse", "HEAD").strip(),
         "frontend": frontend,
-        "sugar": git(SUGAR, "rev-parse", "HEAD").strip(),
+        "sugar": git(pack_source, "rev-parse", "HEAD").strip(),
+        "suite_commit": git(SUGAR, "rev-parse", "HEAD").strip(),
     }
-    identity["sugar_status"] = git(SUGAR, "status", "--short", "--", ".")
+    identity["sugar_status"] = git(pack_source, "status", "--short", "--", ".")
     identity["core_status"] = git(checkout, "status", "--short", "--untracked-files=no")
     if args.frontend_root:
         identity["frontend_override_index_sha256"] = hashlib.sha256(
@@ -346,11 +407,19 @@ def main() -> int:
         )
     with tempfile.TemporaryDirectory(dir=output.parent, prefix="comfy-") as temporary:
         with running_host(
-            checkout, python, Path(temporary), output, args.frontend_root
+            checkout,
+            python,
+            Path(temporary),
+            output,
+            args.frontend_root,
+            pack_source=pack_source,
         ) as address:
             test_args = list(args.playwright_args)
             if test_args[:1] == ["--"]:
                 test_args.pop(0)
+            suite = SUGAR if edits_reference else installed_suite(Path(temporary), pack_source)
+            if suite != SUGAR:
+                share_node_dependencies(suite)
             result = subprocess.run(
                 [
                     "node",
@@ -362,7 +431,7 @@ def main() -> int:
                     str(args.test_timeout * 1000),
                     *test_args,
                 ],
-                cwd=SUGAR,
+                cwd=suite,
                 env={
                     **os.environ,
                     "SUGAR_COMFY_URL": address,
@@ -378,7 +447,15 @@ def main() -> int:
             )
             from tools.compatibility.coverage import record_coverage
 
+            from tools.compatibility.renderer_discovery import record_renderer_sources
+
+            from tools.compatibility.screenshot_evidence import (
+                record_screenshot_differences,
+            )
+
+            record_screenshot_differences(output)
             record_coverage(output)
+            record_renderer_sources(output, python, args.frontend_root)
             return result.returncode
 
 
