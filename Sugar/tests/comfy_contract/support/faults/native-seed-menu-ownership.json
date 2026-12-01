@@ -1,0 +1,13 @@
+{
+  "frontend": "1.47.11",
+  "files": {
+    "native-seed-menu-ownership.js": "native-seed-menu-ownership.js"
+  },
+  "changes": [
+    {
+      "asset": "index.html",
+      "before": "</head>",
+      "after": "<meta name=\"sugar-compatibility-fault\" content=\"loading\"><script type=\"module\" src=\"./native-seed-menu-ownership.js\"></script></head>"
+    }
+  ]
+}

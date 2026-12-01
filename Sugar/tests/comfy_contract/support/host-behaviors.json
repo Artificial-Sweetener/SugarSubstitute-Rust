@@ -1074,7 +1074,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "accepted-native-seed-reuse"
+      ],
       "upstream": [
         "ValueControlButton.vue supplies the trigger. ValueControlPopover.vue renders fixed, randomize and active modes using labeled radio buttons. NativeSeedMenuHost identifies that popup before adding its reuse action and uses the original fixed radio when restoring."
       ],
@@ -1117,7 +1119,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-controlled-seed-generation"
+      ],
       "upstream": [
         "Comfy window.comfyAPI.valueControl"
       ],
@@ -1130,7 +1134,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-seed-undo-focus"
+      ],
       "upstream": [
         "Comfy WidgetWithControl renders a native spinbutton"
       ],
@@ -1219,7 +1225,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-seed-menu-admission"
+      ],
       "upstream": [
         "DOM selector declaration [data-testid=\"value-control\"]",
         "host control landmark value-control",
@@ -4256,7 +4264,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-companion-override-lease"
+      ],
       "upstream": [
         "Comfy widget.linkedWidgets"
       ],

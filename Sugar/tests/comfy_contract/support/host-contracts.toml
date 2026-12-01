@@ -2308,3 +2308,38 @@ test = "reordering two exposed native outputs"
 owners = ["frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts"]
 assumption = "Moving Alternate swatch ahead of image reverses both named Source outputs in the canvas inventory while keeping the same inner nodes."
 repair = "Compare the native subgraph output order, the two prompt-only slot identities, their output names, and the inventory refresh count."
+
+[[contract]]
+id = "native-seed-menu-admission"
+test = "the installed seed menu preserves"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
+assumption = "All four native modes remain in order and fixed stays selected. The popup gets one Reuse last action which enables only after Comfy accepts a seed for this workflow."
+repair = "Compare native radios, selected mode, accepted prompt seed and the injected reuse row before and after submission."
+
+[[contract]]
+id = "accepted-native-seed-reuse"
+test = "reusing the last accepted native seed"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts"]
+assumption = "Reuse last restores the exact accepted seed 2468135790123, sets fixed mode, closes the popup and focuses the originating native trigger."
+repair = "Inspect the accepted prompt digits, offered action, original trigger focus, linked control mode and reopened radio."
+
+[[contract]]
+id = "native-controlled-seed-generation"
+test = "the linked native seed control advances"
+owners = ["frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts"]
+assumption = "A shared native seed at 119 advances exactly once before queue submission under increment mode. Its accepted value and reopened workflow both read 120 and the saved mode remains increment."
+repair = "Compare the native control_after_generate link, shared value and mode, accepted job and serialized/reopened workflow."
+
+[[contract]]
+id = "native-companion-override-lease"
+test = "moving a native seed into global overrides"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"]
+assumption = "Moving the seed into global overrides hides both the local seed and its linked generation mode. Disabling the override restores the same seed and its native mode control."
+repair = "Compare the native owner and linked widget presentation, visible toolbar control, local trigger count and retained value at each step."
+
+[[contract]]
+id = "native-seed-undo-focus"
+test = "undoing the shared seed mode focuses"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
+assumption = "Undo restores fixed mode and the replacement native seed spinbutton receives the keyboard focus held by its predecessor."
+repair = "Compare the old and new native spinbuttons, actual focus, history depth and saved generation mode before and after undo."
