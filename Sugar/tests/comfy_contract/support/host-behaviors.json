@@ -121,7 +121,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-exact-job-seed"
+      ],
       "upstream": [
         "ComfyApp.api.fetchApi and saved job record"
       ],
@@ -198,7 +200,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-reserved-job-id"
+      ],
       "upstream": [
         "host job route /jobs",
         "native request path GET /jobs/{}",
@@ -316,7 +320,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-native-missed-terminal"
+      ],
       "upstream": [
         "api event execution_error",
         "api event execution_interrupted",

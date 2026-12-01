@@ -1531,3 +1531,24 @@ test = "returning from the displayed Cube restores"
 owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
 assumption = "Returning to the parent graph selects the original Cube and restores its version action without selecting its ordinary sibling."
 repair = "Compare the root and displayed graph, original and restored selected identities and the resulting native selection toolbar."
+
+[[contract]]
+id = "installed-native-reserved-job-id"
+test = "historical native job key with reserved characters"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts"]
+assumption = "Detail and cancellation both reach exactly the historical native queue key containing spaces, a slash, question mark, hash, percent and plus. Its pending neighbor remains untouched."
+repair = "Inspect the browser request paths and HTTP verbs, the native returned identity, the remaining queue and the neighbor status."
+
+[[contract]]
+id = "installed-native-missed-terminal"
+test = "real websocket reconnect recovers"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "A native job that finishes while Chromium is offline is recovered exactly once after WebSocket reconnection. Its row changes from running to completed."
+repair = "Compare the offline and restored rows, missed execution_success, reconnected event, and native job history."
+
+[[contract]]
+id = "installed-native-exact-job-seed"
+test = "selected generation queue row applies"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"]
+assumption = "The row menu applies the exact unsigned 64-bit seed 18446744073709551615 to its own Cube field and preserves those digits in the saved workflow."
+repair = "Trace the selected native job ID, raw history digits, seed extraction receipt, adopted live field and serialized exact value."

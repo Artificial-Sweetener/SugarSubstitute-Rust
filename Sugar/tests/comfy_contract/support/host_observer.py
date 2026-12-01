@@ -389,6 +389,23 @@ def install() -> None:
     server.routes.post("/sugar-test-host/queue-gates")(open_queue_gate)
     server.routes.delete("/sugar-test-host/queue-gates/{token}")(release_queue_gate)
 
+    async def historical_job_id(request: web.Request) -> web.Response:
+        """Supply a historical native queue entry whose key cannot be submitted by newer clients."""
+        body = await request.json()
+        queue = server.prompt_queue
+        original = str(body["original"])
+        reserved = f"compatibility route /?#%+ {original}"
+        _, pending = queue.get_current_queue()
+        queued = next((item for item in pending if item[1] == original), None)
+        if not queued or queued[3].get("sugarcubes_output_saving", {}).get("workflow_name") != "Reserved route fixture":
+            raise web.HTTPConflict(reason="Expected the pending historical compatibility job")
+        if not queue.delete_queue_item(lambda item: item[1] == original):
+            raise web.HTTPConflict(reason="The test worker already consumed the pending job")
+        queue.put((queued[0], reserved, *queued[2:]))
+        return web.json_response({"id": reserved})
+
+    server.routes.post("/sugar-test-host/historical-job-id")(historical_job_id)
+
     async def observe_queue_methods(request: web.Request) -> web.Response:
         """Run native insertion and retirement transitions independently of the active worker."""
         from .host_queue_fixture import queue_observations
