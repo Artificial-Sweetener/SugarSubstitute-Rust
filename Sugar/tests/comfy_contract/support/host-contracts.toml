@@ -2560,3 +2560,24 @@ test = "optional native face cards retain"
 owners = ["frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
 assumption = "Optional cards use their own authored titles in the face and reveal chooser. Clearing a title shows the native type, and a missing type shows the numbered fallback. Selecting the choice reveals only that same native card."
 repair = "Compare stable native node IDs with the face labels, menu choices, checked state and changed visibility in each title state."
+
+[[contract]]
+id = "native-selected-card-outline"
+test = "selected native nodes show their outline"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
+assumption = "The selected graph node shows its native outline, its masonry card suppresses the selection stroke, and the same selected graph node regains its original outline on return."
+repair = "Compare native outline element classes, computed border/outline widths and colors on the same node before, during and after masonry."
+
+[[contract]]
+id = "native-executing-masonry-outline"
+test = "a running native node keeps its execution stroke"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
+assumption = "While an actual CPU node is executing, its masonry projection retains the running stroke in the same color as the regular graph. Execution remains visible independently of ordinary selection."
+repair = "Compare the active native job ID and sampled visible stroke on the graph and masonry card while the same queue gate is held."
+
+[[contract]]
+id = "native-overrides-pin-coordinate"
+test = "the Overrides pin follows"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"]
+assumption = "The Overrides menu pin stays vertically centered on its native title and inset ten local pixels from its right edge. The canvas-only placement follows the same title after pan and zoom."
+repair = "Compare pin and header rectangles, then the independent canvas transform and real node position, at two zoom and pan settings."

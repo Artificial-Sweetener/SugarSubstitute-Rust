@@ -3624,7 +3624,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-selected-card-outline"
+      ],
       "upstream": [
         "host node outline landmark node-state-outline-overlay"
       ],
@@ -3637,7 +3639,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-executing-masonry-outline"
+      ],
       "upstream": [
         "host node outline landmark node-state-outline-overlay"
       ],
@@ -3742,7 +3746,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-overrides-pin-coordinate"
+      ],
       "upstream": [
         "app.canvas"
       ],
