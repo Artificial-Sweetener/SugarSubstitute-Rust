@@ -19,8 +19,19 @@ pub(in crate::production) const RECOVERY_SOURCE_BYTES: u64 = 16 * 1024;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::production) enum RecoveryPhase {
     Migrate,
-    Capture { after: Option<[u8; 32]> },
-    Producer { journal: [u8; 32] },
+    Capture {
+        after: Option<[u8; 32]>,
+    },
+    Producer {
+        journal: [u8; 32],
+    },
+    /// Read, one per step, the capture of an earlier coordinator run for the crash it left,
+    /// after the seed named `after`.
+    Coordinators {
+        after: Option<[u8; 32]>,
+    },
+    /// Retire, one per step, the window seeds earlier coordinators left with nothing to report.
+    StaleSeeds,
     Scan,
 }
 pub(in crate::production) struct RecoveryInput {
@@ -28,6 +39,8 @@ pub(in crate::production) struct RecoveryInput {
     pub(in crate::production) scope: IncidentRecoveryScope,
     pub(in crate::production) at: IncidentUtc,
     pub(in crate::production) capture: Option<sugarsubstitute_crash::CaptureRootSource>,
+    /// The installation root, where a custody helper marks a coordinator death it showed.
+    pub(in crate::production) installation: std::path::PathBuf,
     pub(in crate::production) storage_operation: LogicalStoreOperationKey,
     pub(in crate::production) phase: RecoveryPhase,
 }
@@ -168,6 +181,11 @@ impl RecoveryOperation {
                         self.next = Some(RecoveryPhase::Migrate);
                         return Ok(());
                     }
+                    // A seed removal an earlier process left half done is finished first.
+                    if repository.recover_one_seed_retirement(context)? {
+                        self.next = Some(RecoveryPhase::Migrate);
+                        return Ok(());
+                    }
                     let changed =
                         repository.migrate_one_pending_summary(&mut self.migration, context)?;
                     self.next = Some(if changed {
@@ -176,6 +194,18 @@ impl RecoveryOperation {
                         RecoveryPhase::Capture { after: None }
                     } else {
                         self.native_source_unavailable = true;
+                        RecoveryPhase::StaleSeeds
+                    });
+                }
+                RecoveryPhase::Coordinators { after } => {
+                    self.recover_coordinator(after, context)?
+                }
+                RecoveryPhase::StaleSeeds => {
+                    // Without the capture source no earlier coordinator's capture was read.
+                    let checked = input.capture.is_some();
+                    self.next = Some(if repository.retire_one_stale_seed(checked, context)? {
+                        RecoveryPhase::StaleSeeds
+                    } else {
                         RecoveryPhase::Scan
                     });
                 }

@@ -233,5 +233,7 @@ pub use origin::{
 
 mod historical;
 
+mod predecessor;
+
 mod promotion;
 pub use promotion::{CapturePromotionValidator, RecordedCapturePromotion};

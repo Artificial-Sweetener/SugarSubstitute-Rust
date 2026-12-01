@@ -182,11 +182,16 @@ impl ForwardWait {
     pub(crate) fn reelected(&mut self) {
         self.closing |= self.serving || self.peer.is_none();
     }
-    /// The wait is over: the copy took this launch, or this launch won election. The surface
-    /// closes on its next poll.
+    /// The wait is over: the copy took this launch, this launch won election, or this launch is
+    /// closing. The surface closes on its next poll. A probe or an ending still in flight is
+    /// released to the execution owner, which disposes whatever it completes with.
     pub(crate) fn resolve(&mut self) {
         self.resolved = true;
         self.native_wake = None;
+        self.probe.release();
+        if matches!(self.ending, Some(Ending::Running(_))) {
+            self.ending = None;
+        }
         self.set_phase(ConflictPhase::Done);
     }
     /// Whether the surface is due and not yet taken: the wait has lasted two seconds, or the

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
 import { hasComfyApplicationCanvasRecord, storedComfyApplicationCanvas, } from '../../core/ComfyApplicationCanvas.js';
-import { comfyTrackedGraph, comfyTrackedBaseline, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
+import { comfyTrackedGraph, comfyTrackedBaseline, setComfyTrackedBaseline, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
 import { comfyWorkflowTracker, checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
@@ -98,7 +98,7 @@ export class ComfyDesktopDocuments {
      * Show the tab of `document` as Comfy opens a tab: read its document if Comfy has not, then
      * load it into that tab. Returns whether the shown tab changed.
      */
-    async activate(document) {
+    async activate(document, pythonImport = false) {
         const workflow = this.#open().find((candidate) => describes(candidate, document));
         if (!workflow || workflow === activeComfyWorkflow(this.#workflow))
             return false;
@@ -108,7 +108,44 @@ export class ComfyDesktopDocuments {
         if (!tracker || !isRecord(comfyTrackedGraph(tracker)))
             throw new Error('The restored active workflow holds no document.');
         await invoke(this.#app, 'loadGraphData', comfyTrackedGraph(tracker), true, true, workflow);
+        // Comfy makes the graph it just displayed the saved baseline when switching tabs.
+        const displayed = pythonImport ? checkedWorkflowTracker(workflow) : null;
+        if (displayed) {
+            setComfyTrackedBaseline(displayed, parseGraph(document.baselineGraphJson ?? document.graphJson));
+            workflow.isModified = document.dirty;
+        }
         return true;
+    }
+    /** A fresh WebView starts with a blank temporary tab before receiving the imported workspace. */
+    pythonStartupTab(entries) {
+        const open = this.#open();
+        const tab = open[0];
+        if (open.length !== 1 ||
+            !tab ||
+            !entries.length ||
+            entries.some((entry) => describes(tab, entry.document)))
+            return undefined;
+        return tab === activeComfyWorkflow(this.#workflow) && this.#blankStartupTab(tab)
+            ? tab
+            : undefined;
+    }
+    /** Retire only the original, still empty starter after the imported active tab is visible. */
+    async closePythonStartupTab(tab) {
+        if (tab !== activeComfyWorkflow(this.#workflow) &&
+            this.#open().includes(tab) &&
+            this.#blankStartupTab(tab))
+            await invoke(this.#workflow, 'closeWorkflow', tab);
+    }
+    #blankStartupTab(tab) {
+        if (tab.isTemporary !== true || tab.isModified === true || tab.filename !== 'Unsaved Workflow')
+            return false;
+        const tracker = checkedWorkflowTracker(tab);
+        const graph = (tracker ? comfyTrackedGraph(tracker) : undefined) ?? parseGraph(tab.content);
+        return (isRecord(graph) &&
+            Array.isArray(graph.nodes) &&
+            graph.nodes.length === 0 &&
+            ['links', 'groups'].every((key) => graph[key] === undefined || (Array.isArray(graph[key]) && graph[key].length === 0)) &&
+            !graph.definitions);
     }
     /** Comfy's open tabs, in their order. */
     #open() {

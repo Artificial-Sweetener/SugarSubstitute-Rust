@@ -152,10 +152,11 @@ fn host_command_checks_exact_scope_origin_and_original_admitted_charge() -> Resu
     Ok(())
 }
 
-/// A workspace save that finishes as the window closes answers a page that is leaving: the
-/// answer is dropped, while unrelated commands after close began remain refused.
+/// A workspace save that finishes, or an update check that fails, as the window closes answers a
+/// page that is leaving: the message is dropped, while unrelated commands after close began
+/// remain refused.
 #[test]
-fn a_session_message_queued_after_close_began_is_dropped_not_refused() -> Result {
+fn a_page_message_queued_after_close_began_is_dropped_not_refused() -> Result {
     use crate::{DesktopStartupCommand, host_contract::ClosingAdmission};
     let bootstrap = bootstrap()?;
     let message = SessionMessage {
@@ -183,6 +184,17 @@ fn a_session_message_queued_after_close_began_is_dropped_not_refused() -> Result
         &message.origin,
     )?;
     assert_eq!(DesktopStartupCommand::SendSession(command).while_closing(), ClosingAdmission::Drop);
+    // An update check that fails as the window closes changes the state the page shows.
+    let updates = MemoryLease::new(crate::UpdatesCommand::STORAGE_BYTES, Box::new(Release));
+    let update = crate::UpdatesCommand::new(
+        identity()?,
+        &sugarsubstitute_contracts::host_updates::UpdatesHostMessage::Accepted(
+            sugarsubstitute_contracts::host_updates::UpdatesRequestName::new("check-1")?,
+        ),
+        sugarsubstitute_contracts::host_updates::UpdatesProtocol::V2,
+        updates.claim(crate::UpdatesCommand::STORAGE_BYTES)?,
+    )?;
+    assert_eq!(DesktopStartupCommand::SendUpdates(update).while_closing(), ClosingAdmission::Drop);
     assert_eq!(DesktopStartupCommand::Close.while_closing(), ClosingAdmission::Run);
     assert_eq!(
         DesktopStartupCommand::RevealMain(identity()?).while_closing(),

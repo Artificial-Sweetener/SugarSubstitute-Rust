@@ -258,7 +258,7 @@ fn configured_japanese_locale_reaches_production_report_view_work_without_web_co
     let mut receiving = super::super::incident_reporting::IncidentReporting::new();
     assert!(receiving.view_work(binding).is_err());
     receiving.configure_locale(projected.locale)?;
-    let ReportingWork::View { binding: actual, locale, root_capture_degraded } =
+    let ReportingWork::View { binding: actual, locale, root_capture_degraded, .. } =
         receiving.view_work(binding)?
     else {
         return Err("Report view work changed kind".into());

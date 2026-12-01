@@ -214,6 +214,7 @@ impl RecoveryPreparation {
                 root.capture.as_ref(),
                 resources,
                 budget,
+                false,
             )?;
         }
         Ok(old.closed

@@ -18,28 +18,37 @@ caused by: "
         } else {
             "; caused by: "
         };
-        for depth in 0..16 {
+        let mut previous = String::new();
+        let (mut depth, mut skipped) = (0, 0);
+        while depth < 16 {
             let Some(current) = cause else { return Ok(()) };
+            let text = match current.downcast_ref::<EntryTransportError>() {
+                Some(
+                    transport @ (EntryTransportError::Closed
+                    | EntryTransportError::Busy
+                    | EntryTransportError::InvalidOperation
+                    | EntryTransportError::InvalidDeadline
+                    | EntryTransportError::InvalidPhase
+                    | EntryTransportError::Authentication
+                    | EntryTransportError::Malformed
+                    | EntryTransportError::Capacity),
+                ) => format!("{transport:?}"),
+                _ => current.to_string(),
+            };
+            if depth != 0
+                && skipped < 16
+                && crate::diagnostics::cause_chain::repeats(&previous, &text)
+            {
+                skipped += 1;
+                cause = current.source();
+                continue;
+            }
             if depth != 0 {
                 f.write_str(separator)?;
             }
-            if let Some(transport) = current.downcast_ref::<EntryTransportError>()
-                && matches!(
-                    transport,
-                    EntryTransportError::Closed
-                        | EntryTransportError::Busy
-                        | EntryTransportError::InvalidOperation
-                        | EntryTransportError::InvalidDeadline
-                        | EntryTransportError::InvalidPhase
-                        | EntryTransportError::Authentication
-                        | EntryTransportError::Malformed
-                        | EntryTransportError::Capacity
-                )
-            {
-                fmt::Debug::fmt(transport, f)?;
-            } else {
-                fmt::Display::fmt(current, f)?;
-            }
+            depth += 1;
+            f.write_str(&text)?;
+            previous = text;
             if current
                 .downcast_ref::<sugarsubstitute_configuration::startup::StartupConfigurationError>()
                 .is_some()

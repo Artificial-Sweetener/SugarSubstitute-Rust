@@ -121,12 +121,14 @@ fn crash_body() -> TestResult {
         text.clone(),
         lease.claim(text.capacity() as u64 + 4096)?,
         ReportRestartAvailability::Available,
+        sugarsubstitute_contracts::incident::ReportOccasion::Current,
     )?;
     let committed = crate::report::NativeReportView::from_claimed(
         ReportBinding::new(binding.incident(), IncidentRevision::new(2)?, binding.session()),
         text.clone(),
         lease.claim(text.capacity() as u64 + 4096)?,
         ReportRestartAvailability::Available,
+        sugarsubstitute_contracts::incident::ReportOccasion::Current,
     )?;
     let options = crate::report::ReportSurfaceOptions::new(view, "en", lease)?;
     let session = Rc::new(RefCell::new(AcknowledgingSession {

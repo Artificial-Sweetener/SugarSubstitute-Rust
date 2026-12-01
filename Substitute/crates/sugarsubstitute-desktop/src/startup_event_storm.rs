@@ -1,25 +1,64 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Name the events that keep the startup loop's queue from ever emptying while the splash retires.
+//! Name why the splash never finishes retiring, leaving the window hidden with nothing shown.
 //!
 //! Splash retirement advances only when the queue empties (`MainEventsCleared`). A stream of
-//! events that never lets it empty leaves the window hidden with nothing shown, the thread busy
-//! dispatching. This counts events by kind while the splash retires and says once, by count and
-//! never by time, which kinds they were.
+//! events that never lets it empty keeps the thread busy dispatching; this counts events by kind
+//! while the splash retires and says once, by count and never by time, which kinds they were.
+//! A retirement whose steps run but never finish is named too: once, after as many events, with
+//! how often the queue emptied, how many teardown steps ran and the phase still waited on.
 
 /// Events without an emptied queue before the storm is named.
 const STORM_EVENTS: u64 = 20_000;
+/// Events while the splash retires before an unfinished retirement is named. A retirement takes
+/// a handful of loop turns.
+const STALL_EVENTS: u64 = 20_000;
 /// Distinct kinds counted; a further kind is counted as "other".
 const KINDS: usize = 24;
 
-/// Events seen since the queue last emptied, by kind.
+/// Events seen since the queue last emptied, by kind, and the course of the retirement.
 #[derive(Default)]
 pub(super) struct EventStorm {
     since_cleared: u64,
     kinds: Vec<(String, u64)>,
     reported: bool,
+    retiring_events: u64,
+    cleared_turns: u64,
+    steps: u64,
+    stall_reported: bool,
 }
 impl EventStorm {
+    /// Count one event while the splash retires; name an unfinished retirement once, with the
+    /// phase `phase` reports.
+    pub(super) fn retiring(&mut self, cleared: bool, phase: impl FnOnce() -> &'static str) {
+        self.retiring_events += 1;
+        if cleared {
+            self.cleared_turns += 1;
+        }
+        if self.retiring_events == STALL_EVENTS && !self.stall_reported {
+            self.stall_reported = true;
+            tracing::error!(
+                operation = "startup_retirement_stalled",
+                events = self.retiring_events,
+                emptied = self.cleared_turns,
+                steps = self.steps,
+                phase = phase(),
+                "The splash has not finished retiring"
+            );
+        }
+    }
+
+    /// One teardown step of the retiring splash ran.
+    pub(super) fn stepped(&mut self) {
+        self.steps += 1;
+    }
+
+    /// Whether an unfinished retirement was named.
+    #[cfg(test)]
+    pub(super) const fn stall_reported(&self) -> bool {
+        self.stall_reported
+    }
+
     /// The queue emptied: whatever came before was no storm.
     pub(super) fn cleared(&mut self) {
         self.since_cleared = 0;
@@ -93,6 +132,20 @@ mod tests {
         assert!(!storm.reported());
         storm.observe(|| "RedrawRequested".to_owned());
         assert!(storm.reported());
+    }
+
+    /// A retirement that keeps getting its turns but never finishes is named once, after a
+    /// count of events and never a time.
+    #[test]
+    fn an_unfinished_retirement_is_named_once_by_count() {
+        let mut storm = EventStorm::default();
+        for turn in 0..STALL_EVENTS - 1 {
+            storm.retiring(turn % 3 == 0, || "controls: peers");
+            storm.stepped();
+        }
+        assert!(!storm.stall_reported());
+        storm.retiring(true, || "controls: peers");
+        assert!(storm.stall_reported());
     }
 
     /// An event's kind names its variant and what it carries, never its payload.

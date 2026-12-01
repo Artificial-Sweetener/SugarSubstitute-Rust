@@ -19,9 +19,12 @@ pub(crate) mod committed_parser;
 pub(crate) mod desktop_driver;
 pub(crate) mod finished_report;
 pub(crate) mod incident_utc;
+pub(crate) mod local_time;
 mod module_pin;
+pub(crate) mod own_images;
 mod pins;
 pub(crate) mod symbol_provider;
+mod wer_registration;
 pub(crate) mod windows_version;
 
 pub(crate) const CALLBACK_PIN_BYTES: usize = 64 * 1024;

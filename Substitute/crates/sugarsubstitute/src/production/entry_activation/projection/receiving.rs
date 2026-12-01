@@ -63,7 +63,11 @@ impl ProductionActivation {
                     .as_mut()
                     .ok_or("Backend owner absent")?
                     .backend
-                    .configure_custody(self.executable.clone(), self.working_directory.clone())
+                    .configure_custody(
+                        self.executable.clone(),
+                        self.working_directory.clone(),
+                        value.locale,
+                    )
                     .map_err(outer)?;
             }
             if let JobOutcome::Success(value) = &mut completion.outcome

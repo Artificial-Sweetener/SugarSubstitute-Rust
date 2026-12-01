@@ -38,7 +38,8 @@ impl RecoveryOperation {
             if matches!(phase, RecoveryPhase::Producer { .. }) {
                 return Err(IncidentStoreError::RecoveryConflict);
             }
-            self.next = Some(RecoveryPhase::Scan);
+            // Every recorded window capture is read: earlier coordinators' own crashes go next.
+            self.next = Some(RecoveryPhase::Coordinators { after: None });
             return Ok(());
         };
         let digest = candidate.name_digest();
@@ -67,6 +68,56 @@ impl RecoveryOperation {
             RecoveryPhase::Capture { .. } => RecoveryPhase::Producer { journal: digest },
             _ => RecoveryPhase::Capture { after: Some(digest) },
         });
+        Ok(())
+    }
+    /// Publish the crash the next earlier coordinator run after `after` left in its own capture.
+    /// A run whose death its custody helper already showed is published acknowledged, so its
+    /// dump and stacks are kept but it is not reported again; the helper's mark is removed only
+    /// after that. Once every such run is read, seeds left with nothing to report go next.
+    #[expect(clippy::result_large_err, reason = "Keep funded RecoveryOperation cause inline")]
+    pub(super) fn recover_coordinator(
+        &mut self,
+        after: Option<[u8; 32]>,
+        context: &JobContext,
+    ) -> Result<(), IncidentStoreError> {
+        let input = self.input.as_ref().ok_or(IncidentStoreError::RecoveryConflict)?;
+        let source = input.capture.as_ref().ok_or(IncidentStoreError::RecoveryConflict)?;
+        let repository = self.repository.as_mut().ok_or(IncidentStoreError::RecoveryConflict)?;
+        let Some((key, digest)) = repository.next_predecessor_coordinator(after, context)? else {
+            self.next = Some(RecoveryPhase::StaleSeeds);
+            return Ok(());
+        };
+        self.next = Some(RecoveryPhase::Coordinators { after: Some(digest) });
+        let IncidentSubject::Supervisor(predecessor) = key.subject() else {
+            return Err(IncidentStoreError::RecoveryConflict);
+        };
+        use sugarsubstitute_supervision::coordinator_report;
+        let installation = input.installation.as_path();
+        // A mark that cannot be read never blocks recovery; the crash is then reported here too.
+        let shown =
+            coordinator_report::presented(installation, &predecessor).unwrap_or_else(|cause| {
+                tracing::warn!(operation = "coordinator_death_mark_unread", cause = %cause,
+                    "Whether an earlier coordinator's death was shown could not be read");
+                false
+            });
+        let output = self.historical.as_mut().ok_or(IncidentStoreError::Capacity)?;
+        self.historical_state = Some(repository.recover_predecessor_coordinator(
+            source,
+            key,
+            input.at,
+            shown.then_some(input.at),
+            output,
+            context,
+        )?);
+        if shown {
+            if let Err(cause) = coordinator_report::clear_presented(installation, &predecessor) {
+                tracing::warn!(operation = "coordinator_death_mark_kept", cause = %cause,
+                    "The mark of a shown coordinator death could not be removed");
+            }
+            tracing::info!(operation = "coordinator_crash_already_shown", coordinator = ?predecessor,
+                state = ?self.historical_state,
+                "An earlier coordinator's death was shown by its helper; it is kept, not reported again");
+        }
         Ok(())
     }
     pub(super) fn rearm(&mut self, input: &mut Option<RecoveryInput>) -> Result<(), RecoveryIssue> {

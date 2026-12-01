@@ -155,6 +155,7 @@ impl IncidentReporting {
                             return Err("Actual report action binding changed".into());
                         }
                         if self.fresh_supervisor
+                            && self.occasion == ReportOccasion::Current
                             && command.action() == ReportAction::DismissAndRequestRestart
                         {
                             if self.deferred_restart.is_some() {
@@ -167,7 +168,7 @@ impl IncidentReporting {
                             ));
                             return Ok(());
                         }
-                        let Some(copied) = restart_guard::admit(command, self.restart, || {
+                        let Some(copied) = restart_guard::admit(command, self.restart(), || {
                             Ok(host.report_action(command, request_context.request)?)
                         })?
                         else {

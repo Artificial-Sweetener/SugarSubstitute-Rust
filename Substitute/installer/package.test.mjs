@@ -17,7 +17,7 @@ async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'substitute-application-contract-'))
   const app = path.join(root, 'app'), cubes = path.join(root, 'SugarCubes-1.2.3.zip'), build = path.join(root, 'build')
   for (const [base, files] of [
-    [app, ['sugarsubstitute.exe', 'sugarsubstitute.pdb', 'sugarsubstitute_crashpad_client.dll', 'sugarsubstitute_crashpad_client.pdb', 'crashpad_handler.exe', 'crashpad_handler.pdb', 'sugarsubstitute-release-v1.manifest', 'sugarsubstitute-release-v1.sig', 'sugarsubstitute-launcher.exe', 'sugarsubstitute_launcher.pdb', 'sugarsubstitute-updater.exe', 'sugarsubstitute_updater.pdb']],
+    [app, ['sugarsubstitute.exe', 'sugarsubstitute.pdb', 'sugarsubstitute_crashpad_client.dll', 'sugarsubstitute_crashpad_client.pdb', 'crashpad_handler.exe', 'crashpad_handler.pdb', 'crashpad_wer.dll', 'crashpad_wer.pdb', 'sugarsubstitute-release-v1.manifest', 'sugarsubstitute-release-v1.sig', 'sugarsubstitute-launcher.exe', 'sugarsubstitute_launcher.pdb', 'sugarsubstitute-updater.exe', 'sugarsubstitute_updater.pdb']],
     [build, ['worker/package.json', 'worker/out/main/index.cjs', 'worker/runtime/node.exe', 'worker/runtime/LICENSE']],
   ]) {
     for (const file of files) {
@@ -60,7 +60,7 @@ test('packaging authenticates the producer declaration byte-for-byte, including 
   assert.equal(result.minimumUpdaterRelease, 2)
   assert.ok(manifest.files.some(file => file.path === 'worker/runtime/node.exe'))
   assert.ok(manifest.files.every(file => !file.path.toLowerCase().includes('electron')))
-  assert.equal(result.dependencies.length, 6)
+  assert.equal(result.dependencies.length, 7)
   assert.equal(result.dependencies.filter(value => value.name === 'vcruntime140.dll').length, 1)
   const runtime = manifest.files.find(file => file.path === 'app/vcruntime140.dll')
   assert.equal(runtime.sha256, hash(await fs.readFile(f.runtimeFiles[0])))

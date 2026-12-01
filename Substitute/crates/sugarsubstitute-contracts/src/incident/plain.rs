@@ -15,6 +15,8 @@ pub enum FailedPart {
     Window,
     /// The background process that starts, supervises and closes everything else.
     Background,
+    /// The launcher that picks the installed release and starts it.
+    Launcher,
 }
 
 /// What went wrong, as far as the evidence tells.
@@ -38,6 +40,8 @@ pub enum FailureCause {
     FailedStart,
     /// It stopped responding and its watchdog ended it.
     StoppedResponding,
+    /// Its watchdog helper ended unexpectedly, so it closed.
+    WatchdogLost,
     /// Nothing says why.
     NoReason,
 }
@@ -88,6 +92,7 @@ pub const fn exception_name(code: u32) -> Option<&'static str> {
         0xC000_0094 => "integer divide by zero",
         0xE06D_7363 => "C++ exception",
         0x5353_5744 => "ended by the watchdog for not responding",
+        0xFFFF_FFFF => "ended from outside, as Task Manager does",
         101 => "Rust panic",
         _ => return None,
     })
@@ -154,6 +159,14 @@ pub struct PlainFailure {
 impl PlainFailure {
     /// The sentence in the reader's language.
     pub fn sentence(&self, words: &ReportMessages) -> String {
+        self.fill(words.sentence, words)
+    }
+    /// The sentence for a failure of an earlier run, saying `when` it happened, as
+    /// [`occurred_phrase`](crate::localization::incident::occurred_phrase) words it.
+    pub fn past_sentence(&self, words: &ReportMessages, when: &str) -> String {
+        self.fill(words.past_sentence, words).replace("{when}", when)
+    }
+    fn fill(&self, template: &str, words: &ReportMessages) -> String {
         let part = words.parts[self.part as usize];
         let why = words.whys[self.cause as usize];
         // A start that did not finish was starting: saying so again adds nothing.
@@ -161,7 +174,7 @@ impl PlainFailure {
             (FailureCause::FailedStart, Some(FailureActivity::Starting)) | (_, None) => "",
             (_, Some(activity)) => words.doings[activity as usize],
         };
-        words.sentence.replace("{part}", part).replace("{why}", why).replace("{doing}", doing)
+        template.replace("{part}", part).replace("{why}", why).replace("{doing}", doing)
     }
 }
 
@@ -205,7 +218,41 @@ mod tests {
         }
     }
 
+    /// A failure of an earlier run is told in the past with when it happened, in every language.
+    #[test]
+    fn an_earlier_runs_failure_says_when_it_happened() {
+        let failure = PlainFailure {
+            part: FailedPart::Window,
+            cause: FailureCause::AccessViolation,
+            activity: Some(FailureActivity::DrawingCanvas),
+        };
+        assert_eq!(
+            failure.past_sentence(messages("en").report, "today at 3:12 PM"),
+            "The SugarSubstitute window crashed reading or writing memory it does not own while drawing the canvas today at 3:12 PM."
+        );
+        for locale in LOCALES {
+            let sentence = failure.past_sentence(locale.report, "WHEN");
+            assert!(!sentence.contains('{'), "{}: {sentence}", locale.id);
+            assert!(sentence.contains("WHEN"), "{}: {sentence}", locale.id);
+            assert!(sentence.contains(locale.report.whys[0]), "{}", locale.id);
+        }
+    }
+
     /// Exception codes, failing operations and faulting modules map to their plain words.
+    /// A coordinator that closed because its watchdog helper ended says so.
+    #[test]
+    fn a_lost_watchdog_is_named() {
+        let failure = PlainFailure {
+            part: FailedPart::Background,
+            cause: FailureCause::WatchdogLost,
+            activity: None,
+        };
+        assert_eq!(
+            failure.sentence(messages("en").report),
+            "SugarSubstitute's background process closed because its watchdog helper ended unexpectedly."
+        );
+    }
+
     #[test]
     fn evidence_maps_to_its_plain_words() {
         assert_eq!(FailureCause::from_exception(0xC000_0005), Some(FailureCause::AccessViolation));
@@ -217,6 +264,7 @@ mod tests {
         assert_eq!(FailureCause::from_exception(0xFFFF_FFFF), None);
         assert_eq!(FailureCause::from_exception(1), None);
         assert_eq!(exception_name(0xC000_00FD), Some("stack overflow"));
+        assert_eq!(exception_name(0xFFFF_FFFF), Some("ended from outside, as Task Manager does"));
         assert_eq!(
             FailureActivity::from_operation("poll_frame"),
             Some(FailureActivity::DrawingWindow)

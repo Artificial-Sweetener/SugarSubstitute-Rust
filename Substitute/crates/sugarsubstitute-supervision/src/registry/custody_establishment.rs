@@ -39,6 +39,18 @@ impl Establishment {
             Err(RegistryError::invalid("custody_establishment_target_live"))
         }
     }
+    /// Close the destinations of an acknowledged establishment while its helper still runs.
+    /// The helper adopted every output, so the coordinator need not outlive it.
+    pub(super) fn close_adopted(&mut self) -> Result<(), RegistryError> {
+        if !self.complete {
+            return Err(RegistryError::invalid("custody_establishment_unadopted"));
+        }
+        self.destination.close_adopted()?;
+        if let Some(trial) = &mut self.trial {
+            trial.destination.close_adopted()?;
+        }
+        Ok(())
+    }
 }
 impl WindowsProcessRegistry {
     /// Account for independent protected snapshot work only when this coordinator owns a trial.

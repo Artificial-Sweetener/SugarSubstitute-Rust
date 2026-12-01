@@ -21,6 +21,7 @@ mod startup_tests;
 mod tests;
 use std::{error::Error, io, num::NonZeroUsize, path::PathBuf, sync::Arc, time::Instant};
 use sugarsubstitute_contracts::{
+    configuration::LocaleId,
     execution::{
         Clock, CompletionWake, ExecutionPort, JobClass, JobContext, JobOutcome, JobSpec, Moment,
         Operation, OwnedJob, Scope, ScopeId, ScopeSpec,
@@ -126,6 +127,9 @@ pub(super) struct Launcher {
     abandoned: bool,
     failure: Option<Box<dyn Error>>,
     finished: bool,
+    /// The language this engine's release saved, read by the route job; a launch failure is
+    /// reported in it.
+    report_locale: Arc<std::sync::OnceLock<LocaleId>>,
 }
 
 /// The update took too long to begin, so the accepted version starts instead.
@@ -175,7 +179,13 @@ impl Launcher {
             abandoned: false,
             failure: None,
             finished: false,
+            report_locale: Arc::new(std::sync::OnceLock::new()),
         }
+    }
+    /// The language a launch failure is reported in, once this engine's release settings were
+    /// read.
+    pub(super) fn report_locale(&self) -> Option<LocaleId> {
+        self.report_locale.get().copied()
     }
     /// A generation's launch engine first hands startup to the generation that should run.
     pub(super) fn engine(

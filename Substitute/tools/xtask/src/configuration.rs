@@ -169,6 +169,12 @@ pub(crate) fn check(
                 ),
             )?;
             require(
+                !findings.contains(&access::Capability::Registration) || owner.layer == "adapter",
+                format!(
+                    "configuration: {relative} registers with the operating system outside a platform adapter"
+                ),
+            )?;
+            require(
                 !findings.contains(&access::Capability::Codec)
                     || owner.package == policy.owner
                     || owner.layer == "tooling"

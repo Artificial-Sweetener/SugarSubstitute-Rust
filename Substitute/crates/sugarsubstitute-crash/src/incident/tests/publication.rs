@@ -40,6 +40,150 @@ fn repository_seed_actual_repeat_and_changed_content_preserves_original() -> Tes
         Ok(())
     })
 }
+/// The store holds at most 128 seeds and nothing removes one: the 129th window run's seed is
+/// refused. Each launch of the application publishes one, so this is the launch at which a
+/// window can no longer be seeded.
+#[test]
+fn the_seed_after_the_128th_is_refused() -> TestResult {
+    admitted(|context| {
+        let (_fixture, mut repository) = setup(&context)?;
+        let base = test_seed()?;
+        let IncidentSubject::Desktop(run) = base.key().subject() else {
+            return Err("fixture seed is not a window run".into());
+        };
+        let seed = |generation: u64| -> Result<IncidentSeed, TestError> {
+            let run = sugarsubstitute_contracts::lifecycle::RunKey {
+                generation: sugarsubstitute_contracts::lifecycle::RunGeneration::new(generation)?,
+                ..run
+            };
+            Ok(IncidentSeed::new(
+                IncidentKey::new(IncidentSubject::Desktop(run)),
+                base.revision(),
+                base.build().clone(),
+                base.created(),
+                IncidentStage::DesktopInitialization,
+            )?)
+        };
+        for generation in 1..=128 {
+            repository.publish_seed(seed(generation)?, &context)?;
+        }
+        let refused = repository.publish_seed(seed(129)?, &context);
+        assert!(refused.is_err(), "the 129th seed was stored");
+        Ok(())
+    })
+}
+/// At launch, the window seeds an earlier coordinator left with nothing to report are retired
+/// one by one, and that coordinator's own seed once its capture was read for a crash; the
+/// current coordinator's seeds and a recovery producer's seed are kept.
+#[test]
+fn stale_window_seeds_of_earlier_coordinators_are_retired_at_launch() -> TestResult {
+    admitted(|context| {
+        let (_fixture, mut repository) = setup(&context)?;
+        let base = test_seed()?;
+        let IncidentSubject::Desktop(run) = base.key().subject() else {
+            return Err("fixture seed is not a window run".into());
+        };
+        let earlier = sugarsubstitute_contracts::lifecycle::CoordinatorKey {
+            epoch: sugarsubstitute_contracts::lifecycle::CoordinatorEpoch::new([7; 16])?,
+            ..run.owner
+        };
+        let seed = |owner, generation: u64| -> Result<IncidentSeed, TestError> {
+            let run = sugarsubstitute_contracts::lifecycle::RunKey {
+                owner,
+                generation: sugarsubstitute_contracts::lifecycle::RunGeneration::new(generation)?,
+                ..run
+            };
+            Ok(IncidentSeed::new(
+                IncidentKey::new(IncidentSubject::Desktop(run)),
+                base.revision(),
+                base.build().clone(),
+                base.created(),
+                IncidentStage::DesktopInitialization,
+            )?)
+        };
+        let coordinator = |owner, stage| -> Result<IncidentSeed, TestError> {
+            Ok(IncidentSeed::new(
+                IncidentKey::new(IncidentSubject::Supervisor(owner)),
+                base.revision(),
+                base.build().clone(),
+                base.created(),
+                stage,
+            )?)
+        };
+        let producer = sugarsubstitute_contracts::lifecycle::CoordinatorKey {
+            epoch: sugarsubstitute_contracts::lifecycle::CoordinatorEpoch::new([9; 16])?,
+            ..run.owner
+        };
+        for generation in 1..=3 {
+            repository.publish_seed(seed(earlier, generation)?, &context)?;
+        }
+        repository.publish_seed(seed(run.owner, 1)?, &context)?;
+        repository.publish_seed(coordinator(earlier, IncidentStage::Startup)?, &context)?;
+        repository.publish_seed(coordinator(run.owner, IncidentStage::Startup)?, &context)?;
+        repository.publish_seed(
+            coordinator(producer, IncidentStage::SupervisorInitialization)?,
+            &context,
+        )?;
+        let mut retired = 0;
+        while repository.retire_one_stale_seed(false, &context)? {
+            retired += 1;
+        }
+        assert_eq!(retired, 3, "only the earlier window seeds go before captures are read");
+        // The earlier coordinator run is the one run whose capture is read for its own crash.
+        let (found, digest) =
+            repository.next_predecessor_coordinator(None, &context)?.ok_or("no earlier run")?;
+        assert_eq!(found, IncidentKey::new(IncidentSubject::Supervisor(earlier)));
+        assert_eq!(repository.next_predecessor_coordinator(Some(digest), &context)?, None);
+        assert!(repository.retire_one_stale_seed(true, &context)?);
+        assert!(!repository.retire_one_stale_seed(true, &context)?);
+        assert_eq!(repository.next_predecessor_coordinator(None, &context)?, None);
+        // The current coordinator's own seeds and the recovery producer's seed are still there.
+        assert!(repository.retire_seed(seed(run.owner, 1)?.key(), &context)?);
+        assert!(
+            repository
+                .retire_seed(IncidentKey::new(IncidentSubject::Supervisor(run.owner)), &context)?
+        );
+        assert!(
+            repository
+                .retire_seed(IncidentKey::new(IncidentSubject::Supervisor(producer)), &context)?
+        );
+        repository.retire(&context)?;
+        Ok(())
+    })
+}
+/// A seed whose run ended with nothing to report is removed, and that makes room: the store
+/// takes a new seed again, and removing a seed that is already gone changes nothing.
+#[test]
+fn retiring_a_seed_makes_room_for_the_next() -> TestResult {
+    admitted(|context| {
+        let (_fixture, mut repository) = setup(&context)?;
+        let base = test_seed()?;
+        let IncidentSubject::Desktop(run) = base.key().subject() else {
+            return Err("fixture seed is not a window run".into());
+        };
+        let seed = |generation: u64| -> Result<IncidentSeed, TestError> {
+            let run = sugarsubstitute_contracts::lifecycle::RunKey {
+                generation: sugarsubstitute_contracts::lifecycle::RunGeneration::new(generation)?,
+                ..run
+            };
+            Ok(IncidentSeed::new(
+                IncidentKey::new(IncidentSubject::Desktop(run)),
+                base.revision(),
+                base.build().clone(),
+                base.created(),
+                IncidentStage::DesktopInitialization,
+            )?)
+        };
+        for generation in 1..=128 {
+            repository.publish_seed(seed(generation)?, &context)?;
+        }
+        assert!(repository.retire_seed(seed(1)?.key(), &context)?);
+        assert!(!repository.retire_seed(seed(1)?.key(), &context)?);
+        repository.publish_seed(seed(129)?, &context)?;
+        repository.retire(&context)?;
+        Ok(())
+    })
+}
 #[test]
 fn repository_summary_commit_load_and_stale_cas_are_actual() -> TestResult {
     admitted(|context| {

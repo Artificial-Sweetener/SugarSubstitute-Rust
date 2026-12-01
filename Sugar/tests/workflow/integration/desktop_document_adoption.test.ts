@@ -18,6 +18,40 @@ import { expect, test } from '@jest/globals';
 import { desktopRuntimeFixture } from '../support/desktop_runtime.js';
 import { DesktopSessionCancellation } from '../../../frontend/comfyui/ui/workflow/domain/DesktopSession.js';
 
+test.each([false, true])(
+  'a Python import retires only a pristine startup tab (edited=%s)',
+  async (edited) => {
+    const f = await desktopRuntimeFixture();
+    const example = f.checkpoint.entries[0];
+    if (!example) throw new Error('Missing fixture entry');
+    const [starter] = await f.host.reopen(
+      [
+        {
+          ...example.document,
+          name: 'Unsaved Workflow',
+          temporary: true,
+          path: null,
+          graphJson: JSON.stringify({ nodes: [], groups: [], links: [] }),
+          baselineGraphJson: null,
+        },
+      ],
+      0,
+    );
+    if (!starter) throw new Error('Missing startup tab');
+    starter.isModified = edited;
+    f.host.committed();
+    const saved = { ...f.checkpoint, producer: 'SugarSubstitute/Python 0.28.0' };
+    for (const { document } of saved.entries) {
+      if (document.path) f.host.save(document.path, JSON.parse(document.graphJson) as object);
+    }
+    const restored = await f.runtime.materialize(saved, new DesktopSessionCancellation());
+    expect(restored).toHaveLength(saved.entries.length);
+    expect(f.host.workflow.openWorkflows.includes(starter)).toBe(edited);
+    expect(f.host.workflow.openWorkflows.length).toBe(saved.entries.length + Number(edited));
+    f.dispose();
+  },
+);
+
 const older = { nodes: [{ id: 7, type: 'SaveImage', title: 'Before the last edits' }], extra: {} };
 
 /** Reopen every checkpoint tab as Comfy does after a page that died: with an older document. */
@@ -69,6 +103,32 @@ test('a draft Comfy kept after the checkpoint was captured stays, and so does a 
   expect(
     temporaryTab.changeTracker?.activeState ?? JSON.parse(temporaryTab.content ?? '{}'),
   ).toEqual(older);
+  expect(f.errors).toEqual([]);
+  f.dispose();
+});
+
+test('a freshly copied Python project reopens with its unsaved edits and original baseline', async () => {
+  const { f, tabs, saved } = await reopenedOlder(1);
+  const [named] = tabs;
+  if (!named) throw new Error('Expected the saved workflow.');
+  named.lastModified = f.checkpoint.capturedAt + 100;
+  const checkpoint = {
+    ...f.checkpoint,
+    producer: 'SugarSubstitute/Python 0.28.0',
+    entries: f.checkpoint.entries.map((entry) => ({
+      ...entry,
+      document: { ...entry.document, dirty: true, baselineGraphJson: JSON.stringify(older) },
+    })),
+  };
+  await f.runtime.materialize(checkpoint, new DesktopSessionCancellation());
+  const doc = checkpoint.entries[0]!.document;
+  expect(named.changeTracker?.activeState).toEqual(saved[0]);
+  expect(named.changeTracker?.initialState).toEqual(
+    JSON.parse(doc.baselineGraphJson ?? doc.graphJson),
+  );
+  expect(named.isModified).toBe(doc.dirty);
+  expect(f.host.workflow.openWorkflows).toEqual(tabs);
+  expect(f.host.workflow.activeWorkflow).toBe(named);
   expect(f.errors).toEqual([]);
   f.dispose();
 });

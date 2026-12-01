@@ -35,7 +35,8 @@ impl WindowsProfileLease {
             && self.pending.is_none()
             && state.retired
             && state.desktop_custody.is_none()
-            && state.custody_release.as_ref().is_none_or(|release| release.ack.is_some())
+            // A handed-off family is released by the helper later; that release is not observed here.
+            && state.custody_release.as_ref().is_none_or(|release| release.ack.is_some() && !release.handoff)
             && self.shared.active.load(Ordering::Acquire) == RELEASED
         {
             self.shared.release_observed.store(true, Ordering::Release);

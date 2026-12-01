@@ -10,7 +10,7 @@ use sugarsubstitute_contracts::{
     backend_custody::{
         BackendCustodyCommand as Command, BackendCustodyFrame, BackendCustodyReceipt as Receipt,
     },
-    execution::CounterDeadline,
+    execution::{CounterDeadline, Moment},
 };
 use sugarsubstitute_execution::backend_custody::{
     BackendCustodyMemory, BackendCustodyProcessWatch, BackendCustodyWake,
@@ -92,7 +92,8 @@ impl State {
             Command::ProfilePrepare { .. }
             | Command::ProfilePublished { .. }
             | Command::ProfileRoot { .. }
-            | Command::ProfileStop { .. } => {
+            | Command::ProfileStop { .. }
+            | Command::ProfileRelinquish { .. } => {
                 return self.apply_profile(frame, memory, wake, context);
             }
             Command::Establish { parent, pid, birth, containment, trial } => {
@@ -238,6 +239,14 @@ impl State {
                 let until = memory
                     .decode_counter(source, true)
                     .map_err(|cause| ClaimError::new("custody_finish_cutoff", cause))?;
+                // A family the coordinator handed over earlier keeps this helper running
+                // until that family's own, later cutoff.
+                let until = self
+                    .registrations
+                    .iter()
+                    .flatten()
+                    .filter_map(Entry::relinquished_until)
+                    .fold(until, Moment::max);
                 self.stop(until)?;
                 self.reply_until = Some(self.control.cleanup(until)?.until());
                 self.finish_authorized = true;

@@ -57,6 +57,7 @@ impl ProcessActive {
             if let Some(reason) = task::stop_reason_at(&self.context, now) {
                 self.outcome = Some(task::stopped_outcome(reason));
             } else if let Some(lease) = &mut self.lease {
+                let _timed = crate::slow_call::SlowCall::start("process_watch_start");
                 if let Err(error) = lease.start(self.work.correlation, self.signal.clone()) {
                     self.outcome = Some(JobOutcome::Failure(error));
                 }
@@ -86,6 +87,7 @@ impl ProcessActive {
         if self.outcome.is_none() {
             return;
         }
+        let retire_timed = crate::slow_call::SlowCall::start("process_watch_retire");
         if let Some(lease) = &mut self.lease
             && let Err(error) = lease.retire()
         {
@@ -99,10 +101,19 @@ impl ProcessActive {
         }
         // Only a successful retire permits destroying the callback/handle owner.
         drop(self.lease.take());
+        drop(retire_timed);
         // Observe the end after synchronous retirement actually returns. A clock
         // panic here is caught with this Active and its outcome still retained.
         let ended = if clock_available { core.clock.now() } else { now };
         self.completed = true;
+        tracing::info!(
+            operation = "native_process_watch_finished",
+            correlation = self.work.correlation.get(),
+            exited = matches!(self.outcome, Some(JobOutcome::Success(_))),
+            watched_ms = ended.as_nanos().saturating_sub(self.started.as_nanos()) / 1_000_000,
+            "A native process watch finished on the native worker"
+        );
+        let _timed = crate::slow_call::SlowCall::start("process_watch_finish");
         if let Some(outcome) = self.outcome.take() {
             self.work.job.finish_in_custody_at(&self.context, Some(self.started), ended, outcome);
         }
@@ -128,7 +139,28 @@ enum Active {
     ProcessCreation(crate::process_creation::worker::Owner),
     BackendCustody(crate::backend_custody::worker::Active),
 }
+/// A native operation holding the single native worker this long delays every other native
+/// wait, so it is reported.
+const SLOW_NATIVE_STEP_NANOS: u64 = 200_000_000;
+
 impl Active {
+    /// The kind of native operation, for diagnostics.
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Process(_) => "process_watch",
+            Self::Fixture(_) => "fixture_session",
+            Self::Child(_) => "fixture_child",
+            Self::Pipe(_) => "lifecycle_pipe",
+            Self::Forward(_) => "fixture_forward",
+            Self::Output(_) => "output",
+            Self::Entry(_) => "coordinator_entry",
+            Self::CaptureAttach(_) => "capture_attach",
+            Self::Environment(_) => "entry_environment",
+            Self::DesktopCapture(_) => "desktop_capture",
+            Self::ProcessCreation(_) => "process_creation",
+            Self::BackendCustody(_) => "backend_custody",
+        }
+    }
     fn new(queued: QueuedJob, core: &Arc<Core>, now: Moment) -> Option<Self> {
         let Work::Native(work) = queued.work else { return None };
         Some(match work {
@@ -359,14 +391,24 @@ fn worker(_exit: WorkerExit, core: Arc<Core>, mut active: Vec<Active>) {
                 active[index].fail_owner(cause);
             }
             if let Err(payload) = catch_unwind(AssertUnwindSafe(|| {
-                active[index].progress(
-                    &core,
-                    now,
-                    fatal.is_none()
-                        && !core
-                            .native_identity_unrestored
-                            .load(std::sync::atomic::Ordering::Acquire),
-                )
+                let clock_available = fatal.is_none()
+                    && !core.native_identity_unrestored.load(std::sync::atomic::Ordering::Acquire);
+                let before = if clock_available { Some(core.clock.now()) } else { None };
+                active[index].progress(&core, now, clock_available);
+                // A step that left the worker's identity unrestored forbids further clock use.
+                if let Some(before) = before.filter(|_| {
+                    !core.native_identity_unrestored.load(std::sync::atomic::Ordering::Acquire)
+                }) {
+                    let held = core.clock.now().as_nanos().saturating_sub(before.as_nanos());
+                    if held >= SLOW_NATIVE_STEP_NANOS {
+                        tracing::warn!(
+                            operation = "native_slow_step",
+                            kind = active[index].kind(),
+                            held_ms = held / 1_000_000,
+                            "One native operation held the native worker"
+                        );
+                    }
+                }
             })) {
                 now = owner_panicked(&core, &mut fatal, payload);
             }

@@ -289,7 +289,12 @@ fn retire_custody_metadata(
         state.custody_destination = None;
     }
     if let Some(establishment) = &mut state.establishment {
-        establishment.close_after_exit()?;
+        // A relinquished helper keeps running to finish a family it took over.
+        if state.relinquished {
+            establishment.close_adopted()?;
+        } else {
+            establishment.close_after_exit()?;
+        }
         state.establishment = None;
     }
     state.custody_release = None;

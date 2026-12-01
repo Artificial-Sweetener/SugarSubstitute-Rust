@@ -182,6 +182,8 @@ pub(crate) fn retire_backend(
     predecessor: Option<&[u8; 128]>,
     context: &sugarsubstitute_contracts::execution::JobContext,
 ) -> Result<(), ClaimError> {
+    let _timed =
+        sugarsubstitute_execution::slow_call::SlowCall::start("custody_retire_backend_record");
     let encoded = expected.as_ref().map(Record::encode);
     let observed = record_file::retire_publication(file, encoded.as_ref(), context)?;
     if prepare_backend_release(observed, expected, predecessor)? {

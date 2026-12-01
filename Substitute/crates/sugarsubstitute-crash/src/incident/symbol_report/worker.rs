@@ -86,13 +86,21 @@ fn resolve(
     }
     let dump = data.dump.as_mut().ok_or(Cause::State)?;
     let frame = dump.exception_frame().map_err(Cause::Frame)?;
-    data.observation = Some(
-        data.provider
-            .as_mut()
-            .ok_or(Cause::State)?
-            .resolve(data.selected.as_ref().ok_or(Cause::State)?, frame, request.dump)
-            .map_err(Cause::Provider)?,
-    );
+    let provider = data.provider.as_mut().ok_or(Cause::State)?;
+    let mut observation = provider
+        .resolve(data.selected.as_ref().ok_or(Cause::State)?, frame, request.dump)
+        .map_err(Cause::Provider)?;
+    // Every thread's call stack is further evidence: a dump whose threads cannot be walked
+    // still yields its failing frame.
+    let images = crate::native::own_images::OwnImages::current();
+    if let Ok(walked) = dump.walk_threads(&images) {
+        let release = frame.image_base()..frame.image_base() + u64::from(frame.image_size());
+        let stacks = crate::incident::stack_text::describe(&walked, &images, |address| {
+            release.contains(&address).then(|| provider.name_release(address)).flatten()
+        });
+        observation.attach_stacks(stacks);
+    }
+    data.observation = Some(observation);
     // Actual final observation happens while Main is Running and all pins/fence remain held.
     // Paired cleanup is close-only and cannot fabricate fresh read authority.
     dump.check_current().map_err(Cause::Dump)?;

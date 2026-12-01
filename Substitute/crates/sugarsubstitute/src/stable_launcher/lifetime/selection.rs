@@ -68,7 +68,18 @@ impl Launcher {
                 let root = self.root.clone();
                 let (generation, hops) =
                     self.route.clone().ok_or("Launch engine generation absent")?;
+                let report_locale = Arc::clone(&self.report_locale);
                 self.submit(Task::Route, move |context| {
+                    match setup_storage::saved_locale(&root, &generation, &context) {
+                        Ok(locale) => {
+                            report_locale.get_or_init(|| locale);
+                        }
+                        Err(cause) => tracing::warn!(
+                            operation = "launcher_saved_locale_unread",
+                            cause = %cause,
+                            "The release's saved language could not be read; a launch failure is reported in English"
+                        ),
+                    }
                     setup_storage::route_launch(&root, &generation, hops, &context)
                         .map(Work::Routed)
                         .map_err(io::Error::other)

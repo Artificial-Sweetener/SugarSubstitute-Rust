@@ -15,7 +15,7 @@ pub const USER: &str = "<user>";
 pub const REDACTED: &str = "<redacted>";
 
 /// Words that introduce a credential value (`token=…`, `password: …`, `api_key "…"`).
-const CREDENTIAL_WORDS: [&str; 9] = [
+pub const CREDENTIAL_WORDS: [&str; 9] = [
     "access_token",
     "api_key",
     "apikey",
@@ -27,7 +27,7 @@ const CREDENTIAL_WORDS: [&str; 9] = [
     "token",
 ];
 /// Folders whose next path segment is an account name.
-const PROFILE_ROOTS: [&str; 3] = ["\\users\\", "/users/", "/home/"];
+pub const PROFILE_ROOTS: [&str; 3] = ["\\users\\", "/users/", "/home/"];
 
 /// Scrub diagnostic text for one person's machine.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -42,6 +42,14 @@ impl Scrubber {
             .map(|home| home.trim_end_matches(['\\', '/']).replace('/', "\\").to_ascii_lowercase())
             .filter(|home| home.len() > 3);
         Self { home }
+    }
+    /// The person's profile folder, lowercase with backslashes, when there is one.
+    pub fn home(&self) -> Option<&str> {
+        self.home.as_deref()
+    }
+    /// The person's account name: the last segment of their profile folder.
+    pub fn account(&self) -> Option<&str> {
+        self.home()?.rsplit('\\').next().filter(|name| !name.is_empty())
     }
     /// Return `text` with the profile folder, account names, credentials and web logins and
     /// queries replaced, keeping every other character.

@@ -72,10 +72,13 @@ impl SeedPreparation {
     pub(super) const fn new() -> Self {
         Self { job: None, completed: None, notice: None, admitted: false }
     }
-    /// Use only the actual capture owner's cached selected build and current entry cutoff.
+    /// Use only the actual capture owner's cached selected build and current entry cutoff. The
+    /// seed is the window run's (`Desktop`, `DesktopInitialization`) or the coordinator's own
+    /// (`Supervisor`, `Startup`).
     pub(super) fn submit(
         &mut self,
-        run: RunKey,
+        key: IncidentKey,
+        stage: IncidentStage,
         build: CaptureBuildIdentity,
         resources: &EntryResources<'_>,
         until: Moment,
@@ -93,7 +96,7 @@ impl SeedPreparation {
         };
         self.job =
             Some(resources.client.submit_blocking(resources.finite, spec, move |context| {
-                prepare(run, build, &context)
+                prepare(key, stage, build, &context)
             })?);
         self.admitted = true;
         Ok(())
@@ -152,7 +155,8 @@ impl SeedPreparation {
     }
 }
 fn prepare(
-    run: RunKey,
+    key: IncidentKey,
+    stage: IncidentStage,
     build: CaptureBuildIdentity,
     context: &JobContext,
 ) -> std::result::Result<SeedMaterial, MaterialFailure> {
@@ -168,11 +172,11 @@ fn prepare(
         let at = IncidentUtc::from_unix_seconds(i64::try_from(elapsed.as_secs())?)?;
         let budget = IncidentOperationBudget::new(context.now())?;
         let seed = IncidentSeed::new(
-            IncidentKey::new(IncidentSubject::Desktop(run)),
+            key,
             IncidentRevision::new(1)?,
             BuildIdentity::new(build.as_str()?)?,
             at,
-            IncidentStage::DesktopInitialization,
+            stage,
         )?;
         if context.cancellation_requested()
             || context.deadline().is_none_or(|until| context.now() >= until)

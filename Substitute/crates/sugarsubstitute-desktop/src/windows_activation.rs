@@ -73,6 +73,26 @@ pub fn activate_desktop_process(pid: u32, creation_time_100ns: u64) -> Result<bo
     restore_window(pid)
 }
 
+/// The visible main window of the running desktop born at `creation_time_100ns`, which a report
+/// of an earlier run's failure opens over. Returns `None` once that process has exited or shows
+/// no window. Native query failures preserve their cause.
+pub(crate) fn desktop_main_window(
+    pid: u32,
+    creation_time_100ns: u64,
+) -> Result<Option<HWND>, DesktopError> {
+    let verified = open_verified(pid, creation_time_100ns, PROCESS_SYNCHRONIZE)
+        .map_err(|cause| DesktopError::new("desktop_main_window_process", cause))?;
+    if verified.is_none() {
+        return Ok(None);
+    }
+    let mut selection = Selection { pid, visible: None, hidden: None };
+    // SAFETY: EnumWindows invokes the callback synchronously with this live stack
+    // value. The callback never retains pointers or unwinds across the ABI.
+    unsafe { EnumWindows(Some(select), LPARAM((&raw mut selection) as isize)) }
+        .map_err(|cause| DesktopError::new("desktop_main_window", cause))?;
+    Ok(selection.visible)
+}
+
 /// Ask each top-level window of an authenticated process to answer a null message, waiting at
 /// most one second per window. This blocks the calling thread, so it runs in an owned
 /// blocking job, never on a UI thread. A window Windows already reports hung answers at once.

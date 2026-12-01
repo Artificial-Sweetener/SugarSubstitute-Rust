@@ -39,13 +39,25 @@ impl ProductionActivation {
                 }
             }
         }
+        // The coordinator's own seed is published before any window: a coordinator crash from
+        // here on is found at the next launch even when nothing survives to report it.
+        let registered = capture.capture.snapshot().state
+            == sugarsubstitute_contracts::crash::CaptureState::Registered;
+        let supervisor_seeded = match record.projected.as_ref() {
+            Some(JobCompletion { outcome: JobOutcome::Success(projected), .. })
+                if !admission_closed && registered =>
+            {
+                incidents.supervisor_seed_ready(capture, backend, resources, projected.until)?
+            }
+            _ => false,
+        };
         if !admission_closed
+            && supervisor_seeded
             && record.attach.is_none()
             && record.start.is_none()
             && let Some(JobCompletion { outcome: JobOutcome::Success(projected), .. }) =
                 record.projected.as_ref()
-            && capture.capture.snapshot().state
-                == sugarsubstitute_contracts::crash::CaptureState::Registered
+            && registered
         {
             record.attach = Some(
                 capture
@@ -81,7 +93,7 @@ impl ProductionActivation {
                     value
                 }
             };
-            Self::close_record(record, backend, Some(capture), resources, budget)?;
+            Self::close_record(record, backend, Some(capture), resources, budget, false)?;
             return Ok(());
         }
         let output_failure = start.output.as_mut().and_then(|output| {
@@ -326,6 +338,7 @@ impl ProductionActivation {
         if let Some(cause) = output_failure {
             return Err(cause);
         }
+        incidents.release_recovered_reports(record)?;
         if record.failed.is_some() && record.collection.source_retired() {
             if record.failed_shutdown.is_none() {
                 record.failed_shutdown =
@@ -336,7 +349,7 @@ impl ProductionActivation {
             }
             let budget =
                 record.failed_shutdown.ok_or("Original failed family cleanup budget missing")?;
-            Self::close_record(record, backend, Some(capture), resources, budget)?;
+            Self::close_record(record, backend, Some(capture), resources, budget, false)?;
             Self::adopt_failed_family(record, incidents)?;
         }
         Ok(())

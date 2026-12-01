@@ -17,7 +17,7 @@ use std::{collections::TryReserveError, error::Error, fmt};
 use sugarsubstitute_contracts::{
     execution::{MemoryClaim, MemoryClaimError, MemoryLease},
     incident::*,
-    localization::messages,
+    localization::{incident::LocalDateTime, messages},
 };
 use writer::Writer;
 
@@ -28,6 +28,22 @@ pub struct ReportEvidence<'a> {
     pub host_failure: Option<&'a HostFailureFact>,
     /// The failing process's recent log and what the run was.
     pub log: Option<&'a FailureLog>,
+    /// Every thread's call stack from the dump, crashing thread first, when it was walked.
+    pub stacks: Option<&'a str>,
+    /// What the run was when nothing kept its log, as a background process that crashed with
+    /// nothing left to collect it: the reading process's own version and Windows, given only
+    /// for a run of the same build on this machine. A kept log's facts come first.
+    pub runtime: Option<&'a crate::incident::FailureRuntime>,
+}
+
+/// When an earlier run's failure happened and the time now, both in the reader's time zone, for
+/// a report shown when the application next starts.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PreviousRunTime {
+    /// When the failure happened.
+    pub occurred: LocalDateTime,
+    /// The time the report is written.
+    pub now: LocalDateTime,
 }
 
 /// Owned immutable report text with its actual allocation charge.
@@ -46,11 +62,13 @@ impl ReportView {
     /// Write the report of one committed incident from its summary and kept evidence.
     ///
     /// Its first line is the heading and its first bold line the plain sentence a report window
-    /// shows beneath it. The coverage flag adds a localized note within the same bound.
+    /// shows beneath it. The coverage flag adds a localized note within the same bound. A
+    /// failure an earlier run left behind is told in the past, saying when it happened.
     ///
     /// # Errors
     /// Rejects mismatched binding/namespace, allocation failure or insufficient already
     /// admitted credit before retaining new text.
+    #[allow(clippy::too_many_arguments)]
     pub fn format(
         summary: &IncidentSummary,
         binding: ReportBinding,
@@ -59,6 +77,7 @@ impl ReportView {
         locale: &str,
         lease: &MemoryLease,
         root_capture_degraded: bool,
+        previous_run: Option<PreviousRunTime>,
     ) -> Result<Self, ReportViewError> {
         if summary.seed().key() != binding.incident()
             || summary.revision() != binding.revision()
@@ -71,7 +90,14 @@ impl ReportView {
             .map_err(ReportViewError::Credit)?;
         let labels = messages(locale).report;
         let mut writer = Writer::new(Self::MAX_BYTES, labels.omitted)?;
-        markdown::write(&mut writer, summary, evidence, labels, root_capture_degraded);
+        markdown::write(
+            &mut writer,
+            summary,
+            evidence,
+            labels,
+            root_capture_degraded,
+            previous_run,
+        );
         Ok(Self { text: writer.finish(), binding, claim })
     }
     /// Borrow the complete report text, with LF line endings and final LF.

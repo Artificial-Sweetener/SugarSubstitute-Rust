@@ -35,7 +35,7 @@ fn twenty_second_preparation_retains_acknowledged_native_capacity_until_checked_
         return Err("First actual release did not latch cleanup".into());
     };
     assert_eq!(budget.graceful_until, Moment::from_nanos(30_000_000_000));
-    assert_eq!(budget.settle_until, Moment::from_nanos(35_000_000_000));
+    assert_eq!(budget.settle_until, Moment::from_nanos(50_000_000_000));
     boundary.retiring.wait()?;
     assert!(retirement.try_take_report().is_none());
     assert_eq!(scope.snapshot().reserved_bytes, 16_384);
@@ -71,7 +71,7 @@ fn long_lived_prepared_pin_latches_first_scope_shutdown_without_launch_time_clea
         return Err("Scope shutdown failed to stop terminal preparation custody".into());
     };
     assert_eq!(original.graceful_until, Moment::from_nanos(3_610_000_000_000));
-    assert_eq!(original.settle_until, Moment::from_nanos(3_615_000_000_000));
+    assert_eq!(original.settle_until, Moment::from_nanos(3_630_000_000_000));
     rig.clock.advance(1_000_000_000);
     let shared = pin.shared.clone();
     let _retirement = pin.release();
@@ -105,7 +105,7 @@ fn cleanup_total_publishes_uncertain_once_and_late_close_preserves_original_term
     rig.clock.wait_until_registered(budget.graceful_until)?;
     rig.clock.advance(10_000_000_000);
     rig.clock.wait_until_registered(budget.settle_until)?;
-    rig.clock.advance(5_000_000_000);
+    rig.clock.advance(20_000_000_000);
     let failure = take_retirement_report(&rig, &mut retirement)?;
     assert!(matches!(failure, Err(types::CaptureAttachFailure::Uncertain)));
     assert_eq!(scope.snapshot().reserved_bytes, 16_384);

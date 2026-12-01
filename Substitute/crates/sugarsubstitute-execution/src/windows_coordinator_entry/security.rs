@@ -52,6 +52,7 @@ impl PeerPin {
         own: Identity,
         message: bool,
     ) -> Result<KernelPeer, EntryTransportError> {
+        let _timed = crate::slow_call::SlowCall::start("entry_verify_peer");
         let mut pid = 0;
         let mut session = 0;
         // SAFETY: the retained connected pipe and fixed DWORD outputs remain live.
@@ -138,6 +139,7 @@ pub(super) fn own_identity(
     token: &mut Handle,
     image: &mut Handle,
 ) -> Result<Identity, EntryTransportError> {
+    let _timed = crate::slow_call::SlowCall::start("entry_own_identity");
     // SAFETY: the current-process pseudo handle is retained by Windows and never closed here.
     let process = unsafe { GetCurrentProcess() };
     let identity = security::process_identity(process, token)?;
@@ -159,6 +161,7 @@ fn alive(process: HANDLE) -> Result<(), EntryTransportError> {
     }
 }
 fn image_identity(process: HANDLE, image: &mut Handle) -> Result<[u8; 24], EntryTransportError> {
+    let _timed = crate::slow_call::SlowCall::start("entry_image_identity");
     let mut path = [0u16; 4096];
     let mut length = path.len() as u32;
     // SAFETY: exact fixed output capacity is supplied and the process query handle remains live.

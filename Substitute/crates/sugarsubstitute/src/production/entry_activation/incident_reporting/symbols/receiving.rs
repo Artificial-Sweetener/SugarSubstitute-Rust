@@ -47,9 +47,10 @@ impl IncidentReporting {
     ) -> Result<bool> {
         if self.symbols.is_none() {
             let needed = match host.next_effect()? {
+                // Every showing of a report with a dump derives its call stacks; a summary
+                // without its failing frame also records it.
                 Some(IncidentEffect::LaunchReporter { summary, .. }) => {
                     matches!(summary.facts().capture(), CaptureEvidence::Finished(_))
-                        && !matches!(summary.facts().symbols(), SymbolOutcome::Resolved(_))
                 }
                 _ => false,
             };
@@ -84,6 +85,9 @@ impl IncidentReporting {
                 );
             }
             return Ok(false);
+        }
+        if let Some(text) = symbols.take_stacks() {
+            self.thread_stacks = Some((symbols.binding().incident(), std::sync::Arc::from(text)));
         }
         if symbols.ready() {
             return Ok(true);

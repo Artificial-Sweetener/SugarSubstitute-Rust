@@ -29,13 +29,13 @@ fn stopping_keeps_original_cleanup_timers_after_acknowledged_success_until_actua
         return Err("Owner shutdown did not latch actual cleanup".into());
     };
     assert_eq!(budget.graceful_until, Moment::from_nanos(10_000_000_000));
-    assert_eq!(budget.settle_until, Moment::from_nanos(15_000_000_000));
+    assert_eq!(budget.settle_until, Moment::from_nanos(30_000_000_000));
     let mut retirement = pin.release();
     boundary.retiring.wait()?;
     rig.clock.advance(10_000_000_000);
     rig.clock.wait_until_registered(budget.settle_until)?;
     assert!(retirement.try_take_report().is_none());
-    rig.clock.advance(5_000_000_000);
+    rig.clock.advance(20_000_000_000);
     let failure = take_retirement_report(&rig, &mut retirement)?;
     assert!(matches!(failure, Err(types::CaptureAttachFailure::Uncertain)));
     assert!(retirement.try_take_report().is_none());

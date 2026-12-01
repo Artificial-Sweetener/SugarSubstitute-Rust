@@ -82,6 +82,8 @@ impl<const N: usize> RecordBoundary<N> for NativeRecordBoundary {
         read::activated(&value.handle, expected, check)
     }
     fn flush_stage(&mut self, value: &mut Stage<N>) -> Result<(), ClaimError> {
+        let _timed =
+            sugarsubstitute_execution::slow_call::SlowCall::start("claim_record_flush_activated");
         value.handle.budget().check()?;
         // SAFETY: The actual retained writable owner remains armed through flush.
         unsafe { FlushFileBuffers(value.handle.raw()) }

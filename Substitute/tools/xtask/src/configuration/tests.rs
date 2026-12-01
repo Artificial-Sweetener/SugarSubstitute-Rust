@@ -119,6 +119,43 @@ fn every_auxiliary_language_rejects_quoted_alias_native_and_browser_routes() -> 
     Ok(())
 }
 
+/// A registry write is one reviewed operating-system registration: accepted only in a platform
+/// adapter with an exact record, never unreviewed, stale or elsewhere; a settings store stays
+/// rejected even when reviewed.
+#[test]
+fn registry_registration_needs_an_exact_review_in_a_platform_adapter() -> Result<()> {
+    let path = "crates/host/src/registration.rs";
+    let source = "use windows::Win32::System::Registry::{RegCreateKeyExW, RegSetValueExW as list};";
+    let (repository, mut policy) = fixture()?;
+    fixtures::write(repository.root(), path, source)?;
+    assert!(check(&repository, &policy).is_err(), "accepted an unreviewed registration");
+    register(&repository, &mut policy, path, source)?;
+    assert_eq!(policy.records[0].capabilities, BTreeSet::from([access::Capability::Registration]));
+    check(&repository, &policy)?;
+    fixtures::write(repository.root(), path, &format!("{source} fn changed() {{}}"))?;
+    assert!(check(&repository, &policy).is_err(), "accepted a stale registration review");
+    let (mut repository, mut policy) = fixture()?;
+    repository.architecture.owners[0].layer = "application".into();
+    register(&repository, &mut policy, path, source)?;
+    assert!(check(&repository, &policy).is_err(), "accepted a registration outside an adapter");
+    for store in [
+        "use windows::Win32::System::Registry::RegSetValueExW; const S: &str = \"localStorage\"; fn f() { localStorage(); }",
+        "fn f() { NSUserDefaults(); RegDeleteValueW(); }",
+    ] {
+        let (repository, mut policy) = fixture()?;
+        register(&repository, &mut policy, path, store)?;
+        assert!(check(&repository, &policy).is_err(), "accepted a settings store: {store}");
+    }
+    for name in ["RegSetKeyValueW", "RegDeleteValueW", "RegDeleteTreeW", "RegOpenKeyExA"] {
+        assert!(
+            access::findings(&format!("{name}(key)"), false)?
+                .contains(&access::Capability::Registration),
+            "missed {name}"
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn backend_dependency_identity_rejects_renamed_optional_target_and_test_routes() -> Result<()> {
     for backend in ["config", "figment", "confy", "winreg", "directories-next", "toml"] {

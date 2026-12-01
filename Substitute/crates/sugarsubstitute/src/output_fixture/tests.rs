@@ -87,7 +87,7 @@ fn original_cleanup_budget_is_fixed_ten_and_fifteen_seconds_without_reset() -> R
         sugarsubstitute_execution::qualification_time::anchor(),
     )?;
     assert_eq!(stop.budget.graceful_until.as_nanos(), 10_000_000_100);
-    assert_eq!(stop.budget.settle_until.as_nanos(), 15_000_000_100);
+    assert_eq!(stop.budget.settle_until.as_nanos(), 30_000_000_100);
     assert_eq!(stop.next(), Some(stop.grace));
     Ok(())
 }

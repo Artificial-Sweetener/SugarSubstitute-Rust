@@ -101,7 +101,7 @@ fn deadlines_never_reset_or_fabricate_native_settlement_and_regression_rejects()
     let budget =
         transaction.begin(run, shutdown, CompletionIntent::Normal, 0, Moment::from_nanos(123))?;
     assert_eq!(budget.graceful_until.as_nanos(), 10_000_000_123);
-    assert_eq!(budget.settle_until.as_nanos(), 15_000_000_123);
+    assert_eq!(budget.settle_until.as_nanos(), 30_000_000_123);
     assert_eq!(
         transaction.begin(run, shutdown, CompletionIntent::Normal, 0, Moment::from_nanos(999))?,
         budget

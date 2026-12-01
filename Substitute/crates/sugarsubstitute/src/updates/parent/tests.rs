@@ -277,7 +277,7 @@ fn expired_cleanup_preserves_unsettled_custody_without_admission_or_deadline_ren
     let mut parent = partial(client.clone()).map_err(|cause| cause as Box<dyn Error>)?;
     parent.close(None).map_err(|cause| cause as Box<dyn Error>)?;
     let original = parent.shutdown;
-    clock.0.store(16_000_000_000, Ordering::SeqCst);
+    clock.0.store(31_000_000_000, Ordering::SeqCst);
     let jobs = JobSequence::new();
     let batch = CompletionBatch { notifications: vec![], remaining: 0 };
     parent.advance(&batch, &jobs).map_err(|cause| cause as Box<dyn Error>)?;

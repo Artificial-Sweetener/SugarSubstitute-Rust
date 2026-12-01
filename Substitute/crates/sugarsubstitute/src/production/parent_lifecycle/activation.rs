@@ -8,6 +8,12 @@ impl ParentLifecycle {
         self.peer.filter(|_| self.accepts_reactivation())
     }
 
+    /// The verified desktop whose main window is revealed and still open: a report of an earlier
+    /// run's failure is shown over that window.
+    pub(in crate::production) fn revealed_main_peer(&self) -> Option<VerifiedLifecyclePeer> {
+        self.activation_peer().filter(|_| self.main.snapshot().reveal_observed)
+    }
+
     /// An allocated exit transaction is idle until an actual close is accepted.
     pub(super) fn accepts_reactivation(&self) -> bool {
         !(self.closed

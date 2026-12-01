@@ -136,7 +136,7 @@ fn current_acquisition_survives_thousands_of_replay_evictions_and_selects_exact_
     churn(&mut parent)?;
     retire(&mut parent, identity()?)?;
     let budget = prepare(&mut parent, identity()?, RequestId::new(3)?)?;
-    assert_eq!(budget.started, moment(220));
+    assert_eq!(budget.started, moment(205));
     assert_eq!(budget.settle_until, moment(235));
     let cleanup = parent.attempt_cleanup.as_ref().ok_or("Cleanup missing")?;
     assert_eq!(cleanup.origin, acquisition_header()?);

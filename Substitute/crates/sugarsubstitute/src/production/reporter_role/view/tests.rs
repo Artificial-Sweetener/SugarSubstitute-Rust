@@ -44,6 +44,7 @@ fn partial_or_wrong_offset_cannot_publish_view_and_complete_text_keeps_original_
         assert!(matches!(
             receiver.apply_frame(
                 frame(DiagnosticCommand::BeginView {
+                    occasion: ReportOccasion::Current,
                     restart:
                         sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
                     session,
@@ -83,6 +84,7 @@ fn partial_or_wrong_offset_cannot_publish_view_and_complete_text_keeps_original_
         assert!(matches!(
             receiver.apply_frame(
                 frame(DiagnosticCommand::BeginView {
+                    occasion: ReportOccasion::Current,
                     restart:
                         sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
                     session,
@@ -114,6 +116,7 @@ fn complete_wire_text_that_cannot_enter_native_controls_retains_original_bytes()
         let mut receiver = ViewReceiver::new(&context);
         receiver.apply_frame(
             frame(DiagnosticCommand::BeginView {
+                occasion: ReportOccasion::Current,
                 restart: sugarsubstitute_contracts::incident::ReportRestartAvailability::Available,
                 session,
                 total: text.len() as u64,
@@ -182,6 +185,7 @@ fn complete_authenticated_view_retains_unavailable_restart_and_original_charge()
         let mut receiver = ViewReceiver::new(&context);
         receiver.apply_frame(
             frame(DiagnosticCommand::BeginView {
+                occasion: ReportOccasion::Current,
                 session,
                 restart: ReportRestartAvailability::Unavailable,
                 total: bytes.len() as u64,

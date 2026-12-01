@@ -321,9 +321,11 @@ impl IncidentReporting {
                         .wire_request
                         .checked_add(chunks + 1)
                         .ok_or("Report stream request identity exhausted")?;
+                    let (restart, occasion) = (self.restart(), self.occasion);
                     let work = self.store.as_mut().ok_or("Actual view store missing")?;
                     work.stream_plan = Some(ReporterViewPlan {
-                        restart: self.restart,
+                        restart,
+                        occasion,
                         key: self.key.ok_or("Actual report key missing")?,
                         first_request: request,
                         context: DiagnosticContext {
@@ -389,6 +391,13 @@ impl IncidentReporting {
             binding,
             locale: self.locale.ok_or("Registered report locale missing")?.as_str(),
             root_capture_degraded: self.fresh_supervisor,
+            stacks: self
+                .thread_stacks
+                .as_ref()
+                .filter(|(incident, _)| *incident == binding.incident())
+                .map(|(_, text)| text.clone()),
+            occasion: self.occasion,
+            reader_build: self.recovery_source.as_ref().and_then(|source| source.build.clone()),
         })
     }
 }

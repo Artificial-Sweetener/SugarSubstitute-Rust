@@ -56,7 +56,11 @@ impl DbgHelpSymbolProvider {
             owner.construction = Some(cause);
             return Err(owner);
         }
-        if origin.control_storage_bytes() + 3 * size_of::<Fields>() + BUFFER_BYTES + 65_536
+        if origin.control_storage_bytes()
+            + 3 * size_of::<Fields>()
+            + BUFFER_BYTES
+            + 65_536
+            + crate::incident::stack_text::MAX_BYTES
             > 1_048_576
         {
             owner.construction =
@@ -145,9 +149,20 @@ impl DbgHelpSymbolProvider {
 /// Fields drop before the original shared control/claim; no Clone or extraction escapes.
 pub struct SymbolFrameObservation {
     frame: FailingFrame,
+    stacks: Option<String>,
     _original: SymbolProviderOrigin,
 }
 impl SymbolFrameObservation {
+    /// Keep every thread's call stack text, bounded by `stack_text::MAX_BYTES`, with the frame.
+    pub(crate) fn attach_stacks(&mut self, stacks: String) {
+        if stacks.len() <= crate::incident::stack_text::MAX_BYTES {
+            self.stacks = Some(stacks);
+        }
+    }
+    /// Move out every thread's call stack text, when the dump's threads could be walked.
+    pub fn take_stacks(&mut self) -> Option<String> {
+        self.stacks.take()
+    }
     /// Observe the real original Main owner and effective cutoff after native work and cleanup.
     /// This readonly correlation performs no Running, effect, clock or cancellation check.
     pub(crate) fn original_admission(
@@ -189,7 +204,10 @@ impl Drop for DbgHelpSymbolProvider {
         }
     }
 }
-const _: () = assert!(3 * size_of::<Fields>() + BUFFER_BYTES + 65_536 < 1_048_576);
+const _: () = assert!(
+    3 * size_of::<Fields>() + BUFFER_BYTES + 65_536 + crate::incident::stack_text::MAX_BYTES
+        < 1_048_576
+);
 
 impl std::fmt::Debug for DbgHelpSymbolProvider {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

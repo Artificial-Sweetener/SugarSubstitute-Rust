@@ -63,10 +63,16 @@ fn committed_host_failure_is_reported_without_a_native_dump()
                 current.summary(),
                 binding,
                 current.evictions(),
-                crate::report_view::ReportEvidence { host_failure: Some(&restored), log: None },
+                crate::report_view::ReportEvidence {
+                    host_failure: Some(&restored),
+                    log: None,
+                    stacks: None,
+                    runtime: None,
+                },
                 locale.id,
                 context.memory(),
                 false,
+                None,
             )?;
             let text = view.text();
             assert!(

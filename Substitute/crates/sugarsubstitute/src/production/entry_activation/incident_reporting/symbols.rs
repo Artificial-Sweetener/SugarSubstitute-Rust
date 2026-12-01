@@ -45,6 +45,11 @@ pub(super) struct SymbolReceiving {
     runtime: Option<(ExecutionId, ScopeId)>,
     adopted_passive: Option<crate::production::incident_host::AdoptedPassiveReporting>,
     passive: Option<RetainedPassiveReporting>,
+    /// Every thread's call stack the job derived, moved out for this session's views.
+    stacks: Option<String>,
+    /// The summary already holds its failing frame: the job runs for the call stacks only and
+    /// records nothing.
+    evidence_only: bool,
 }
 enum SymbolReceivingCause {
     Admission(AdmissionError),
@@ -92,10 +97,10 @@ impl SymbolReceiving {
             || binding.revision() != read_scope.expected_revision()
             || summary.seed().key() != binding.incident()
             || summary.revision() != binding.revision()
-            || matches!(summary.facts().symbols(), SymbolOutcome::Resolved(_))
         {
             return Err("Original symbol read correlation changed".into());
         }
+        let evidence_only = matches!(summary.facts().symbols(), SymbolOutcome::Resolved(_));
         let (key, revision) = (binding.incident(), binding.revision());
         let request = SymbolReportRequest::new(
             protected.take().ok_or("Actual protected Symbol request already consumed")?,
@@ -125,7 +130,13 @@ impl SymbolReceiving {
             runtime: None,
             adopted_passive: None,
             passive: None,
+            stacks: None,
+            evidence_only,
         })
+    }
+    /// Move out the call stacks text the job derived, once.
+    pub(super) fn take_stacks(&mut self) -> Option<String> {
+        self.stacks.take()
     }
     /// Feed the same genuine global batch once; this owner never drains or waits for execution.
     pub(super) fn capture(&mut self, batch: &CompletionBatch) {

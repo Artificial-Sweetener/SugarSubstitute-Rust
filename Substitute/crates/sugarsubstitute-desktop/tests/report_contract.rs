@@ -42,6 +42,7 @@ fn view() -> Result<NativeReportView, Box<dyn Error>> {
         "报告\n".into(),
         lease.claim(512)?,
         ReportRestartAvailability::Available,
+        sugarsubstitute_contracts::incident::ReportOccasion::Current,
     )?)
 }
 #[test]
@@ -53,6 +54,7 @@ fn inert_view_transfer_keeps_exact_bytes_binding_and_noncloneable_credit()
         "报告\n".into(),
         lease.claim(512)?,
         ReportRestartAvailability::Available,
+        sugarsubstitute_contracts::incident::ReportOccasion::Current,
     )?;
     assert_eq!(view.binding(), binding()?);
     assert_eq!(view.text(), "报告\n");
@@ -71,7 +73,8 @@ fn malformed_native_text_rejects_and_releases_its_owned_credit() -> Result<(), B
                 binding()?,
                 text.into(),
                 lease.claim(512)?,
-                ReportRestartAvailability::Available
+                ReportRestartAvailability::Available,
+                sugarsubstitute_contracts::incident::ReportOccasion::Current,
             )
             .is_err()
         );
@@ -91,7 +94,8 @@ fn allocation_capacity_and_header_credit_are_checked_separately_from_length()
             binding()?,
             large,
             lease.claim(1_000_000)?,
-            ReportRestartAvailability::Available
+            ReportRestartAvailability::Available,
+            sugarsubstitute_contracts::incident::ReportOccasion::Current,
         )
         .is_err()
     );
@@ -100,7 +104,8 @@ fn allocation_capacity_and_header_credit_are_checked_separately_from_length()
             binding()?,
             "small\n".into(),
             lease.claim(6)?,
-            ReportRestartAvailability::Available
+            ReportRestartAvailability::Available,
+            sugarsubstitute_contracts::incident::ReportOccasion::Current,
         )
         .is_err()
     );

@@ -98,6 +98,9 @@ pub enum DiagnosticCommand<'a> {
         session: ReportSessionId,
         /// Current supervisor restart presentation decision, not native authority.
         restart: ReportRestartAvailability,
+        /// Whether the failure is this run's or an earlier run's; an earlier run's never offers
+        /// a restart.
+        occasion: ReportOccasion,
         /// Total redacted UTF8 bytes.
         total: u64,
         /// Complete digest.
@@ -123,6 +126,8 @@ pub enum DiagnosticCommand<'a> {
         session: ReportSessionId,
         /// Current supervisor restart presentation decision, not native authority.
         restart: ReportRestartAvailability,
+        /// Whether the failure is this run's or an earlier run's, as for `BeginView`.
+        occasion: ReportOccasion,
         /// Exact previous visible revision.
         old: IncidentRevision,
         /// New total redacted UTF8 bytes.

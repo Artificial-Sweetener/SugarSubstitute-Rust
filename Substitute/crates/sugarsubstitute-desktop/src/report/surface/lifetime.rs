@@ -397,7 +397,7 @@ impl Lifetime for ReportLifetime<'_> {
     fn copied(&mut self, result: std::result::Result<(), CopyFailure>) -> Result {
         let words = self.presentation.words;
         self.state.status = Some(match &result {
-            Ok(()) => ReportStatus { text: words.copied.into(), error: false },
+            Ok(()) => ReportStatus { text: self.presentation.copied.into(), error: false },
             Err(cause) => {
                 tracing::error!(operation = "report_copy", cause = ?cause, "Report copy failed");
                 ReportStatus { text: words.copy_failed.into(), error: true }

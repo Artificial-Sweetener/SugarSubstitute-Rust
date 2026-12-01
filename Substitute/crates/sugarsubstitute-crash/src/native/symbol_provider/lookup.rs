@@ -258,6 +258,40 @@ impl DbgHelpSymbolProvider {
             SymbolName::new(&name).map_err(ProviderCause::Facts)?,
             None,
         );
-        Ok(SymbolFrameObservation { frame, _original: origin.clone() })
+        Ok(SymbolFrameObservation { frame, stacks: None, _original: origin.clone() })
+    }
+
+    /// Name `address` in the release image the failing frame loaded, as `function+0xoffset`,
+    /// through the same exact local session. The caller passes only addresses inside that image.
+    /// `None` when the session is not resolved or the address names no symbol.
+    pub(crate) fn name_release(&mut self, address: u64) -> Option<String> {
+        let origin = self.original.as_ref()?;
+        origin.check_effect().ok()?;
+        let f = self.fields.as_mut()?;
+        if f.first.is_some() || f.module.is_none() {
+            return None;
+        }
+        let api = f.api.as_ref()?;
+        let process = HANDLE(f.process? as *mut std::ffi::c_void);
+        let symbol = f.symbol.as_mut_ptr().cast::<SYMBOL_INFOW>();
+        // Safety: 8-byte aligned buffer covers exact header plus 512 UTF16 name words.
+        unsafe {
+            (*symbol).SizeOfStruct = size_of::<SYMBOL_INFOW>() as u32;
+            (*symbol).MaxNameLen = 512;
+        }
+        let mut displacement = 0;
+        // Safety: the initialized local-only session and its loaded module are still owned; the
+        // output buffer is owned and sized above.
+        unsafe { (api.from_addr)(process, address, &mut displacement, symbol) }.ok().ok()?;
+        origin.check_effect().ok()?;
+        // Safety: successful API header in bounded fixed storage; length validated below.
+        let length = unsafe { (*symbol).NameLen } as usize;
+        if length == 0 || length > 512 {
+            return None;
+        }
+        // Safety: name storage starts inside the same aligned buffer and covers the length.
+        let words = unsafe { std::slice::from_raw_parts((*symbol).Name.as_ptr(), length) };
+        let name = String::from_utf16_lossy(words);
+        Some(if displacement == 0 { name } else { format!("{name}+0x{displacement:x}") })
     }
 }

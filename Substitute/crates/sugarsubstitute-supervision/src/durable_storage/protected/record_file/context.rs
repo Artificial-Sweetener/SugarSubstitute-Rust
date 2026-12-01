@@ -85,8 +85,11 @@ impl PublicationContext {
             }
         } else {
             let now = current.now().as_nanos();
+            // A publication's cleanup never outlasts the close it belongs to.
+            let total = sugarsubstitute_contracts::lifecycle::ShutdownBudget::TOTAL.as_secs()
+                * 1_000_000_000;
             let limit = now
-                .checked_add(15_000_000_000)
+                .checked_add(total)
                 .ok_or_else(|| ClaimError::invalid("publication_cleanup_bound"))?;
             if deadline.as_nanos() > limit {
                 return Err(ClaimError::invalid("publication_cleanup_bound"));

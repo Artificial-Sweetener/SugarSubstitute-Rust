@@ -124,3 +124,17 @@ fn a_fallback_reads_a_later_releases_trial_and_starts_the_accepted_release() -> 
     assert_eq!(decide(&read, &a, MAX_ENGINE_HOPS)?, Decision::Run(Route::AcceptedOnly));
     Ok(())
 }
+
+/// A route that failed on storage keeps what the storage failure was caused by, so a launcher
+/// report shows the operating-system cause and not only "selection storage failed".
+#[test]
+fn a_storage_failure_keeps_its_cause_in_the_chain() {
+    let failure =
+        RouteFailure::from(io::Error::new(io::ErrorKind::PermissionDenied, "record denied"));
+    assert_eq!(failure.to_string(), "Installation selection storage failed");
+    assert_eq!(
+        std::error::Error::source(&failure).map(ToString::to_string).as_deref(),
+        Some("record denied")
+    );
+    assert!(std::error::Error::source(&RouteFailure::Foreign).is_none());
+}

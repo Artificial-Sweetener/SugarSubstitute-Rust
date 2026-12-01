@@ -44,6 +44,7 @@ fn capture_only_reports_an_unobserved_exit_and_names_the_native_fault_and_part()
                 locale,
                 &lease,
                 false,
+                None,
             )?;
             let text = view.text();
             assert!(text.contains("| Exit status | not observed |"), "{text}");

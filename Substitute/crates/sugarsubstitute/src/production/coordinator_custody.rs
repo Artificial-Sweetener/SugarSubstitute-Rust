@@ -16,6 +16,7 @@ use std::{
 use sugarsubstitute_contracts::lifecycle::{ResourceKey, ShutdownBudget, ShutdownId};
 use sugarsubstitute_contracts::{
     backend_custody::{BackendCustodyKey, BackendCustodySession},
+    configuration::LocaleId,
     execution::{JobClass, JobSpec, Moment, Operation, ScopeSpec},
     lifecycle::CoordinatorKey,
 };
@@ -28,6 +29,8 @@ pub(crate) struct CoordinatorCustody {
     attachment: attachment::Attachment,
     executable: PathBuf,
     installation: PathBuf,
+    /// The session's presentation language, in which the helper reports the coordinator's death.
+    locale: LocaleId,
     environment: Option<LaunchEnvironment>,
     ticket: Option<LaunchTicket>,
     until: Moment,
@@ -51,6 +54,7 @@ impl CoordinatorCustody {
         owner: CoordinatorKey,
         executable: PathBuf,
         installation: PathBuf,
+        locale: LocaleId,
         environment: LaunchEnvironment,
         until: Moment,
         resources: &mut BackendResources<'_>,
@@ -63,6 +67,7 @@ impl CoordinatorCustody {
             attachment,
             executable,
             installation,
+            locale,
             environment: Some(environment),
             ticket: None,
             until,
@@ -140,6 +145,8 @@ impl CoordinatorCustody {
                 hex(key.owner().epoch.bytes()),
                 "--session".into(),
                 key.session().get().to_string(),
+                "--locale".into(),
+                self.locale.as_str().to_owned(),
                 "--installation".into(),
             ];
             let mut arguments: Vec<Vec<u16>> =

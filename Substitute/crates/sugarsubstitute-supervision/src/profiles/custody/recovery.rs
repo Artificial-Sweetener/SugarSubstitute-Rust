@@ -219,6 +219,7 @@ impl WindowsProfileLease {
                         nonce: None,
                         counter: None,
                         ack: None,
+                        handoff: false,
                     });
                 }
                 port.acquire(state, &path, run, context)

@@ -131,6 +131,7 @@ pub(crate) fn resolve_namespace(
     handles: &mut Vec<Handle>,
     budget: Budget,
 ) -> Result<ResolvedNamespace, ClaimError> {
+    let _timed = sugarsubstitute_execution::slow_call::SlowCall::start("custody_resolve_namespace");
     let mut phase = NativePhase::ordinary(&budget)?;
     let account =
         resolve_current(handles, budget.clone(), PrimaryAccountAccess::AccountStorage, &mut phase)?;

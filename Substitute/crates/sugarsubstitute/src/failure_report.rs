@@ -38,6 +38,7 @@ impl SelfReport<'_> {
         }
         FailureDocument {
             plain: self.plain,
+            previous_run: None,
             note: None,
             occurred_unix: std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

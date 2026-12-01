@@ -126,12 +126,14 @@ impl Stream {
                 None => DiagnosticCommand::BeginView {
                     session,
                     restart: self.plan.restart,
+                    occasion: self.plan.occasion,
                     total: bytes.len() as u64,
                     sha256: digest,
                 },
                 Some(old) => DiagnosticCommand::ReplaceView {
                     session,
                     restart: self.plan.restart,
+                    occasion: self.plan.occasion,
                     old,
                     total: bytes.len() as u64,
                     sha256: digest,

@@ -18,7 +18,9 @@ impl IncidentReporting {
         if owner.namespace != binding.incident().subject().coordinator().namespace {
             return Err("Actual report namespace mismatch".into());
         }
-        let (startup, locale) = if owner == binding.incident().subject().coordinator() {
+        let current = owner == binding.incident().subject().coordinator();
+        self.occasion = if current { ReportOccasion::Current } else { ReportOccasion::PreviousRun };
+        let (startup, locale) = if current {
             let IncidentSubject::Desktop(run) = binding.incident().subject() else {
                 return Err("Live report source is not a desktop".into());
             };
@@ -117,6 +119,7 @@ impl IncidentReporting {
                         .take()
                         .ok_or("Actual registered Reporter startup missing")?,
                     self.locale.ok_or("Registered report locale missing")?,
+                    self.report_owner(),
                 ));
             }
             self.receiving_session.preparing_mut()?.launch.job =

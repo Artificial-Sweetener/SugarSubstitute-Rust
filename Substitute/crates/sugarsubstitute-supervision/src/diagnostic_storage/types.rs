@@ -24,8 +24,10 @@ pub const DIAGNOSTIC_STAGE_BOUND: usize = 8;
 pub const DIAGNOSTIC_READ_BOUND: usize = 4;
 /// Maximum original normal operation duration, measured in monotonic nanoseconds.
 pub const DIAGNOSTIC_OPERATION_NANOS: u64 = 60_000_000_000;
-/// Maximum original checked-cleanup duration, measured in monotonic nanoseconds.
-pub const DIAGNOSTIC_CLEANUP_NANOS: u64 = 15_000_000_000;
+/// Maximum original checked-cleanup duration, measured in monotonic nanoseconds: a cleanup
+/// never outlasts the close it belongs to.
+pub const DIAGNOSTIC_CLEANUP_NANOS: u64 =
+    sugarsubstitute_contracts::lifecycle::ShutdownBudget::TOTAL.as_secs() * 1_000_000_000;
 
 /// Name only typed protected objects; strings and paths cannot authorize access.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

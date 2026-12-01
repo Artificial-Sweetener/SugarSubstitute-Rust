@@ -22,11 +22,19 @@ use std::{error::Error, ffi::OsString};
 /// panicked, or stopped responding and was ended), nothing else is left to say so: once the
 /// helper's own work has settled, it tells the user.
 pub(super) fn run(arguments: impl IntoIterator<Item = OsString>) -> Result<(), Box<dyn Error>> {
-    let mut lifetime = lifetime::Lifetime::new(role::Role::parse(arguments)?);
+    let role = role::Role::parse(arguments)?;
+    let locale = role.locale;
+    let owner = role.key.owner();
+    let installation = role.installation.clone();
+    let mut lifetime = lifetime::Lifetime::new(role);
     let pumped = sugarsubstitute_desktop::run_headless(&mut lifetime);
+    let exit = lifetime.host_exit();
     witness_report::present(
-        lifetime.host_exit(),
+        exit,
         lifetime.parent_stacks(),
+        witness_report::left_report(exit, installation.as_deref(), &owner),
+        locale.as_str(),
+        || witness_report::remember_presented(installation.as_deref(), &owner),
         sugarsubstitute_desktop::show_running_failure,
     );
     pumped?;

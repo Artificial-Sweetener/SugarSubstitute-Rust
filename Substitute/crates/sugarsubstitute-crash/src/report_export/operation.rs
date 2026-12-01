@@ -8,7 +8,10 @@ use crate::{
     report_view::ReportView,
 };
 use std::borrow::Borrow;
-use sugarsubstitute_contracts::incident::{ExportSelection, ReportBinding};
+use sugarsubstitute_contracts::{
+    diagnostics::Scrubber,
+    incident::{ExportSelection, ReportBinding},
+};
 use sugarsubstitute_execution::{
     CommittedReaderOrigin, CommittedReaderRetirement, ReportExportAdmission, ReportExportOrigin,
     ReportExportRetirement,
@@ -52,6 +55,8 @@ struct Fields<V> {
     intent: ReportExportIntent,
     view: Option<V>,
     dump: Option<IncidentDumpReadLease>,
+    /// Who the exported dump is redacted for.
+    scrubber: Scrubber,
     buffer: [u8; stream::CHUNK],
     attempted: bool,
     written: Option<stream::Written>,
@@ -66,6 +71,7 @@ impl<V: Borrow<ReportView>> ReportExportOperation<V> {
     /// This performs no native receiving effect. The immutable view's existing charge
     /// and source's original reader claim are retained, never charged to this admission.
     /// `V` keeps the presentation owner and its slot inseparable from the report text.
+    /// An exported dump is redacted for `scrubber`'s person.
     /// # Errors
     /// Invalid admission returns the same inputs in the rejection tuple.
     // Rejection returns the complete fixed stack selection before any new allocation.
@@ -75,6 +81,7 @@ impl<V: Borrow<ReportView>> ReportExportOperation<V> {
         intent: ReportExportIntent,
         view: V,
         dump: Option<IncidentDumpReadLease>,
+        scrubber: Scrubber,
     ) -> Result<
         Self,
         (E, ReportExportAdmission, ReportExportIntent, V, Option<IncidentDumpReadLease>),
@@ -92,6 +99,7 @@ impl<V: Borrow<ReportView>> ReportExportOperation<V> {
                 intent,
                 view: Some(view),
                 dump,
+                scrubber,
                 buffer: [0; stream::CHUNK],
                 attempted: false,
                 written: None,
@@ -180,6 +188,7 @@ impl<V: Borrow<ReportView>> ReportExportOperation<V> {
             &mut self.destination,
             fields.view.as_ref().ok_or(E::Rejected(C::Identity))?.borrow(),
             fields.dump.as_mut(),
+            &fields.scrubber,
             &mut fields.buffer,
         )?;
         self.destination.flush()?;

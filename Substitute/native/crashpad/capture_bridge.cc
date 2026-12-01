@@ -61,8 +61,37 @@ bool InspectCapturedEvent(sugarsubstitute::OwnedAttach* owner, size_t index) {
 bool CommitCaptured(sugarsubstitute::OwnedAttach* owner) {
   return client.CommitCapturedEvents(owner);
 }
+// Windows Error Reporting's helper beside this DLL writes the dump of a fail-fast exit, which
+// skips every in-process handler. Registration needs the handler's dump events, so it follows
+// a started or installed handler; a failure leaves ordinary capture working.
+std::atomic<uint32_t> wer_state{0};
+std::atomic<uint32_t> wer_error{0};
+void RegisterWer() {
+  HMODULE self = nullptr;
+  wchar_t path[MAX_PATH + 1] = {};
+  if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                          reinterpret_cast<LPCWSTR>(&RegisterWer), &self)) {
+    wer_error = GetLastError(); wer_state = 2; return;
+  }
+  const DWORD length = GetModuleFileNameW(self, path, MAX_PATH + 1);
+  if (!length || length > MAX_PATH) {
+    wer_error = length ? ERROR_INSUFFICIENT_BUFFER : GetLastError(); wer_state = 2; return;
+  }
+  std::wstring module(path, length);
+  const size_t leaf = module.find_last_of(L'\\');
+  if (leaf == std::wstring::npos) { wer_error = ERROR_BAD_PATHNAME; wer_state = 2; return; }
+  module.replace(leaf + 1, std::wstring::npos, L"crashpad_wer.dll");
+  // The error mode is inherited from the parent. One that hides Windows Error Reporting's
+  // fault UI (as Python and some launchers set) also stops WER from running at all, helper
+  // included; the helper claims each fail-fast, so WER shows no UI of its own.
+  SetErrorMode(GetErrorMode() & ~SEM_NOGPFAULTERRORBOX);
+  if (client.RegisterWerModule(module)) { wer_state = 1; return; }
+  wer_error = GetLastError(); wer_state = 2;
+}
 bool InstallCaptured(sugarsubstitute::OwnedAttach* owner) {
-  return client.InstallCapturedHandlers(owner);
+  if (!client.InstallCapturedHandlers(owner)) return false;
+  RegisterWer();
+  return true;
 }
 const sugarsubstitute::AttachRuntime captured_runtime = {
   &InitializeCaptured, &InspectCapturedEvent, &CommitCaptured, &InstallCaptured
@@ -160,7 +189,13 @@ void ss_capture_start_v1(const SsCaptureInput* input, SsCaptureResult* result) {
   }
   if (registered && !source.Publish(retained, client.GetHandlerIPCPipe()))
     retained.connection.Fail(ERROR_INVALID_DATA);
+  if (registered && !retained.connection.error) RegisterWer();
   Facts(result, registered);
+}
+
+uint32_t ss_capture_wer_v1(uint32_t* error) {
+  if (error) *error = wer_error.load();
+  return wer_state.load();
 }
 
 void ss_capture_retire_io_v1(SsCaptureResult* result) {

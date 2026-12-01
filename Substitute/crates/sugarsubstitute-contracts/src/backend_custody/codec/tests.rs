@@ -158,9 +158,11 @@ fn profile_commands_keep_genuine_run_and_prepared_family_in_fixed384_bytes() -> 
         },
         BackendCustodyCommand::ProfileRoot { profile, process: 48, pid: 10, birth: 11 },
         BackendCustodyCommand::ProfileStop { profile, until_ticks: 200, frequency: 10 },
+        BackendCustodyCommand::ProfileRelinquish { profile, until_ticks: 200, frequency: 10 },
         BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfilePrepared(profile)),
         BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfileRoot(profile)),
         BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfileReleased(profile)),
+        BackendCustodyCommand::Receipt(BackendCustodyReceipt::ProfileRelinquished(profile)),
     ] {
         let frame = BackendCustodyFrame { key, nonce: 1, command };
         let bytes = frame.encode()?;

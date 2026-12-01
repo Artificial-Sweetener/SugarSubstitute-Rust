@@ -16,6 +16,9 @@ use sugarsubstitute_contracts::{
 pub struct FailureDocument {
     /// What happened, in plain words.
     pub plain: PlainFailure,
+    /// For a failure an earlier run left behind, when it happened in the reader's words, such as
+    /// "today at 3:12 PM": the heading then says it happened the last time the application ran.
+    pub previous_run: Option<String>,
     /// A note shown above the facts, such as a capture that was not available.
     pub note: Option<String>,
     /// When it happened, in Unix seconds, when known.
@@ -73,9 +76,13 @@ impl FailureDocument {
             out.push_str(text);
             out.push('\n');
         };
-        line(&format!("## {}", words.title));
+        let (title, sentence) = match &self.previous_run {
+            Some(when) => (words.previous_title, self.plain.past_sentence(words, when)),
+            None => (words.title, self.plain.sentence(words)),
+        };
+        line(&format!("## {title}"));
         line("");
-        line(&format!("**{}**", self.plain.sentence(words)));
+        line(&format!("**{sentence}**"));
         line("");
         if let Some(note) = &self.note {
             line(&format!("> {note}"));
@@ -86,6 +93,7 @@ impl FailureDocument {
         let part = match self.plain.part {
             FailedPart::Window => "The window process",
             FailedPart::Background => "The background process (coordinator)",
+            FailedPart::Launcher => "The launcher",
         };
         line(&row("What failed", part));
         if let Some(seconds) = self.occurred_unix {
@@ -117,8 +125,12 @@ pub const BODY_BYTES: usize = 60_000;
 /// Room each collapsed section's wrapping takes beyond its title and text.
 const SECTION_WRAPPING: usize = 64;
 
-/// The sections cut to fit `room` bytes: the longest gives up its oldest lines first, and says
-/// how many it left out.
+/// Title of the section holding every thread's call stack. It lists the crashing thread first,
+/// so when it must give up lines it gives up its last ones.
+pub(super) const STACKS_SECTION: &str = "Call stacks of every thread";
+
+/// The sections cut to fit `room` bytes: the longest gives up its oldest lines first (the call
+/// stacks their last), and says how many it left out.
 fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
     let mut fitted = sections.to_vec();
     let size = |sections: &[(String, String)]| {
@@ -129,8 +141,14 @@ fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
     };
     while size(&fitted) > room {
         let over = size(&fitted) - room;
-        let Some((_, text)) = fitted.iter_mut().max_by_key(|(_, text)| text.len()) else { break };
-        let lines: Vec<&str> = text.lines().collect();
+        let Some((title, text)) = fitted.iter_mut().max_by_key(|(_, text)| text.len()) else {
+            break;
+        };
+        let from_end = title.as_str() == STACKS_SECTION;
+        let mut lines: Vec<&str> = text.lines().collect();
+        if from_end {
+            lines.reverse();
+        }
         let mut cut = 0;
         let mut dropped = 0;
         while dropped < lines.len() && cut < over + 80 {
@@ -140,9 +158,20 @@ fn fitted(sections: &[(String, String)], room: usize) -> Vec<(String, String)> {
         if dropped == 0 {
             break;
         }
-        let kept = lines[dropped..].join("\n");
-        *text =
-            format!("[{dropped} earlier lines left out so the report fits a GitHub issue]\n{kept}");
+        let mut kept = lines[dropped..].to_vec();
+        let shortened = if from_end {
+            kept.reverse();
+            format!(
+                "{}\n[{dropped} later lines left out so the report fits a GitHub issue]",
+                kept.join("\n")
+            )
+        } else {
+            format!(
+                "[{dropped} earlier lines left out so the report fits a GitHub issue]\n{}",
+                kept.join("\n")
+            )
+        };
+        *text = shortened;
     }
     fitted
 }
@@ -164,7 +193,7 @@ pub fn log_section(text: &str, dropped: u64) -> Option<(String, String)> {
 /// An exit status as a developer reads it: an exception or the watchdog's status in hex with
 /// its name, anything else in decimal.
 pub fn exit_status_text(code: u32) -> String {
-    let shown = if is_fault_status(code) || code == UNRESPONSIVE_EXIT_STATUS {
+    let shown = if is_fault_status(code) || code == UNRESPONSIVE_EXIT_STATUS || code == u32::MAX {
         format!("0x{code:08X}")
     } else {
         code.to_string()

@@ -6,6 +6,8 @@ pub(super) struct CurrentReportSource {
     pub(super) run: RunKey,
     pub(super) startup: sugarsubstitute_execution::RegisteredStartupSource,
     pub(super) locale: sugarsubstitute_contracts::configuration::LocaleId,
+    /// This coordinator's registered capture build, when its capture is registered.
+    pub(super) build: Option<std::sync::Arc<str>>,
 }
 impl IncidentReporting {
     /// Called only from the actual authenticated incoming projection before recovery scan.
@@ -14,6 +16,7 @@ impl IncidentReporting {
         run: RunKey,
         startup: sugarsubstitute_execution::RegisteredStartupSource,
         locale: sugarsubstitute_contracts::configuration::LocaleId,
+        build: Option<std::sync::Arc<str>>,
     ) -> Result<()> {
         if let Some(original) = &self.recovery_source {
             if original.run != run
@@ -24,7 +27,7 @@ impl IncidentReporting {
             }
             return Ok(());
         }
-        self.recovery_source = Some(CurrentReportSource { run, startup, locale });
+        self.recovery_source = Some(CurrentReportSource { run, startup, locale, build });
         Ok(())
     }
     /// Recovered subject is data only. Require the retained real current Record/source still matches.

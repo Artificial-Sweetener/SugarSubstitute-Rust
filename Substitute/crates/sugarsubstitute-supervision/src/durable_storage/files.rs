@@ -284,6 +284,15 @@ pub(crate) fn read_bounded(file: &mut File, maximum: usize) -> io::Result<Vec<u8
     })
 }
 
+/// Remove one file the caller's pinned parent holds; an absent file is already removed.
+pub(crate) fn remove_file(path: &Path) -> io::Result<()> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(cause) => Err(cause),
+    }
+}
+
 /// Flush complete bytes into an absent name while the caller retains its parent ancestry.
 pub(crate) fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let _operation =

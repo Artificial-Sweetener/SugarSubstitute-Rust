@@ -84,6 +84,7 @@ fn view(
         locale,
         &lease,
         false,
+        None,
     )?)
 }
 fn log(text: &str) -> FailureLog {
@@ -130,6 +131,59 @@ fn the_report_opens_with_a_plain_sentence_then_the_facts() -> Result<(), Box<dyn
     Ok(())
 }
 
+/// A failure an earlier run left behind is headed as having happened the last time the
+/// application ran, and its sentence says when, in every language; the facts are unchanged.
+#[test]
+fn an_earlier_runs_report_says_it_happened_the_last_time_it_ran() -> Result<(), Box<dyn Error>> {
+    use sugarsubstitute_contracts::localization::incident::{LocalDateTime, occurred_phrase};
+    let time = PreviousRunTime {
+        occurred: LocalDateTime { year: 2026, month: 11, day: 28, hour: 15, minute: 12 },
+        now: LocalDateTime { year: 2026, month: 11, day: 28, hour: 16, minute: 0 },
+    };
+    let summary = summary()?;
+    for locale in LOCALES {
+        let words = locale.report;
+        let (lease, _) = lease(1_000_000);
+        let report = ReportView::format(
+            &summary,
+            binding(&summary)?,
+            ledger(&summary)?,
+            ReportEvidence::default(),
+            locale.id,
+            &lease,
+            false,
+            Some(time),
+        )?;
+        let current = view(&summary, ReportEvidence::default(), locale.id)?;
+        let lines: Vec<&str> = report.text().lines().collect();
+        assert_eq!(lines[0], format!("## {}", words.previous_title));
+        let when = occurred_phrase(words, time.occurred, time.now);
+        let plain = PlainFailure {
+            part: FailedPart::Window,
+            cause: FailureCause::NoReason,
+            activity: None,
+        };
+        assert_eq!(lines[2], format!("**{}**", plain.past_sentence(words, &when)));
+        let facts = |text: &str| text.lines().skip(3).collect::<Vec<_>>().join("\n");
+        assert_eq!(facts(report.text()), facts(current.text()), "{}", locale.id);
+    }
+    let (english_lease, _) = lease(1_000_000);
+    let english = ReportView::format(
+        &summary,
+        binding(&summary)?,
+        ledger(&summary)?,
+        ReportEvidence::default(),
+        "en",
+        &english_lease,
+        false,
+        Some(time),
+    )?;
+    assert!(english.text().starts_with(
+        "## SugarSubstitute closed unexpectedly the last time it ran\n\n**The SugarSubstitute window stopped without leaving a reason today at 3:12 PM.**\n"
+    ));
+    Ok(())
+}
+
 /// A native crash is named for its exception, with the code a developer searches for.
 #[test]
 fn a_native_crash_is_named_for_its_exception() -> Result<(), Box<dyn Error>> {
@@ -144,6 +198,10 @@ fn a_native_crash_is_named_for_its_exception() -> Result<(), Box<dyn Error>> {
         report.text()
     );
     assert!(report.text().contains("| Exit status | 0xC00000FD (stack overflow) |"));
+    // A native crash whose symbols were never read never claims there was no native crash.
+    assert!(report.text().contains("| Failing frame | not resolved |"), "{}", report.text());
+    let plain = view(&summary()?, ReportEvidence::default(), "en")?;
+    assert!(plain.text().contains("| Failing frame | not resolved (no native crash) |"));
     // An exception no record explains is still named in the failure row.
     let aborted = summary_with(
         ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 0xC000_0409 },
@@ -176,8 +234,11 @@ fn the_reported_error_and_the_log_explain_the_failure() -> Result<(), Box<dyn Er
     let log = log(
         "INFO start\nERROR sugarsubstitute::startup: The running application failed and closes operation=\"application_frame_failed\" cause_chain=Workspace checkpoint rejected: Stale; caused by: checkpoint 7 is older than 9\n",
     );
-    let report =
-        view(&summary()?, ReportEvidence { host_failure: Some(&fact), log: Some(&log) }, "en")?;
+    let report = view(
+        &summary()?,
+        ReportEvidence { host_failure: Some(&fact), log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
     let text = report.text();
     assert!(text.contains(
         "**The SugarSubstitute window ran into an error it could not recover from while drawing the window.**"
@@ -199,6 +260,71 @@ fn the_reported_error_and_the_log_explain_the_failure() -> Result<(), Box<dyn Er
     Ok(())
 }
 
+/// The cause section holds what the failed window logged; the coordinator noticing it go is a
+/// consequence, kept in the log section only.
+#[test]
+fn the_cause_is_what_the_failed_process_logged() -> Result<(), Box<dyn Error>> {
+    let log = log(
+        "2026-11-28T14:05:08.1Z [window] ERROR w: lifetime ended operation=\"application_startup\" cause_chain=poll_frame failed\n\
+         2026-11-28T14:05:08.8Z [coordinator] ERROR c: Actual parent transition rejected operation=\"parent_lifecycle_transition_failed\"\n",
+    );
+    let report = view(
+        &summary()?,
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
+    let text = report.text();
+    let cause = text
+        .split("<details><summary>Cause</summary>")
+        .nth(1)
+        .and_then(|rest| rest.split("</details>").next())
+        .ok_or("cause section absent")?;
+    assert!(cause.contains("poll_frame failed"), "{text}");
+    assert!(!cause.contains("parent_lifecycle_transition_failed"), "{text}");
+    assert!(text.contains("parent_lifecycle_transition_failed"), "the log keeps it: {text}");
+    let window = crate::incident::FailureLog::WINDOW;
+    assert!(crate::incident::FailureLog::written_by(
+        "2026-11-28T00:00:00Z [window] INFO x",
+        window
+    ));
+    assert!(!crate::incident::FailureLog::written_by("[coordinator] INFO x", window));
+    assert!(crate::incident::FailureLog::written_by("INFO untagged", window));
+    Ok(())
+}
+
+/// Every thread's call stack is a collapsed section; when the report must shrink, it keeps the
+/// crashing thread at its top and gives up its last lines.
+#[test]
+fn every_threads_stack_is_shown_crashing_thread_first() -> Result<(), Box<dyn Error>> {
+    let mut stacks = String::from("thread 9 (crashed)\n   0  sugarsubstitute.exe!app::poll+0x2f\n");
+    for id in 0..2000 {
+        stacks.push_str(&format!("thread {id}\n   0  ntdll.dll!NtWaitForSingleObject+0x14\n"));
+    }
+    let line = format!("INFO w: {}\n", "x".repeat(300));
+    let log = log(&line.repeat(20));
+    let report = view(
+        &summary()?,
+        ReportEvidence {
+            host_failure: None,
+            log: Some(&log),
+            stacks: Some(&stacks),
+            runtime: None,
+        },
+        "en",
+    )?;
+    let text = report.text();
+    assert!(text.len() <= super::document::BODY_BYTES, "{}", text.len());
+    let section = text
+        .split("<details><summary>Call stacks of every thread</summary>")
+        .nth(1)
+        .ok_or("stacks section absent")?;
+    assert!(section.trim_start().starts_with("```text\nthread 9 (crashed)\n"), "{section}");
+    assert!(section.contains("later lines left out so the report fits a GitHub issue]"));
+    let none = view(&summary()?, ReportEvidence::default(), "en")?;
+    assert!(!none.text().contains("Call stacks of every thread"));
+    Ok(())
+}
+
 /// Without a recorded fact, the failure row names the root cause of the newest error the log
 /// records, never "no recorded cause" while the log holds one.
 #[test]
@@ -206,7 +332,11 @@ fn a_logged_error_names_the_failure_when_nothing_else_does() -> Result<(), Box<d
     let log = log(
         "ERROR sugarsubstitute: lifetime ended operation=\"application_startup\" cause_chain=Lifetime failed; caused by: poll_frame: Workspace checkpoint rejected\n",
     );
-    let report = view(&summary()?, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    let report = view(
+        &summary()?,
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(
         report.text().contains("| Failure | error: poll_frame: Workspace checkpoint rejected |"),
         "{}",
@@ -221,7 +351,11 @@ fn a_logged_error_names_the_failure_when_nothing_else_does() -> Result<(), Box<d
 fn a_report_always_fits_a_github_issue() -> Result<(), Box<dyn Error>> {
     let line = format!("INFO w: {}\n", "x".repeat(300));
     let log = log(&line.repeat(400));
-    let report = view(&summary()?, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    let report = view(
+        &summary()?,
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(report.text().len() <= super::document::BODY_BYTES, "{}", report.text().len());
     assert!(report.text().contains("earlier lines left out so the report fits a GitHub issue]"));
     assert!(report.text().contains("| What failed |"));
@@ -240,10 +374,18 @@ fn a_failure_after_the_close_began_happened_while_closing() -> Result<(), Box<dy
         "INFO w: The window begins its close operation=\"startup_close_begins\" reason=Close\n";
     let failed = "ERROR w: This process panicked operation=\"process_panicked\" file=\"a.rs\" line=1 panic=x\n";
     let closing = log(&format!("{begun}{failed}"));
-    let report = view(&panicked, ReportEvidence { host_failure: None, log: Some(&closing) }, "en")?;
+    let report = view(
+        &panicked,
+        ReportEvidence { host_failure: None, log: Some(&closing), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(report.text().contains("hit an internal error while closing."), "{}", report.text());
     let after = log(&format!("{failed}{begun}"));
-    let report = view(&panicked, ReportEvidence { host_failure: None, log: Some(&after) }, "en")?;
+    let report = view(
+        &panicked,
+        ReportEvidence { host_failure: None, log: Some(&after), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(!report.text().contains("while closing"), "{}", report.text());
     Ok(())
 }
@@ -258,7 +400,11 @@ fn a_panic_reports_its_message_and_location() -> Result<(), Box<dyn Error>> {
         ExitAttribution::Desktop { kind: DesktopExitKind::Unexpected, status: 101 },
         FailureEvidence::RustPanic,
     )?;
-    let report = view(&panicked, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    let report = view(
+        &panicked,
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(
         report
             .text()
@@ -285,7 +431,11 @@ fn a_panic_reports_its_message_and_location() -> Result<(), Box<dyn Error>> {
 #[test]
 fn a_log_holding_a_fence_cannot_close_its_section() -> Result<(), Box<dyn Error>> {
     let log = log("before\n```\nafter\n");
-    let report = view(&summary()?, ReportEvidence { host_failure: None, log: Some(&log) }, "en")?;
+    let report = view(
+        &summary()?,
+        ReportEvidence { host_failure: None, log: Some(&log), stacks: None, runtime: None },
+        "en",
+    )?;
     assert!(report.text().contains("````text\nbefore\n```\nafter\n````"), "{}", report.text());
     Ok(())
 }
@@ -304,7 +454,16 @@ fn exact_namespace_and_revision_reject_before_credit() -> Result<(), Box<dyn Err
     let wrong =
         ReportBinding::new(s.seed().key(), IncidentRevision::new(3)?, ReportSessionId::new(1)?);
     assert!(matches!(
-        ReportView::format(&s, wrong, ledger(&s)?, ReportEvidence::default(), "en", &lease, false),
+        ReportView::format(
+            &s,
+            wrong,
+            ledger(&s)?,
+            ReportEvidence::default(),
+            "en",
+            &lease,
+            false,
+            None
+        ),
         Err(ReportViewError::Identity)
     ));
     let wrong_ledger = SummaryEvictions::new(NamespaceId::new([2; 32]), 0, 0, 0, None)?;
@@ -316,7 +475,8 @@ fn exact_namespace_and_revision_reject_before_credit() -> Result<(), Box<dyn Err
             ReportEvidence::default(),
             "en",
             &lease,
-            false
+            false,
+            None
         ),
         Err(ReportViewError::Identity)
     ));
@@ -337,6 +497,7 @@ fn transferred_text_keeps_one_credit_until_actual_allocation_drop() -> Result<()
         "en",
         &lease,
         false,
+        None,
     )?;
     assert!(lease.claim(1).is_err());
     let (_, text, claim) = view.into_parts();
@@ -366,3 +527,5 @@ fn bounded_writer_preserves_unicode_and_explicit_omission_inside_ceiling()
 mod degraded;
 
 mod capture_only;
+
+mod runtime;

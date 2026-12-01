@@ -14,7 +14,7 @@ use sugarsubstitute_contracts::{
 
 struct SeedTransaction {
     transaction: Option<transactions::DiagnosticTransaction>,
-    run: RunKey,
+    key: sugarsubstitute_contracts::incident::IncidentKey,
     scope: IncidentOperationScope,
     submitted: bool,
     cleanup_until: Option<Moment>,
@@ -31,6 +31,11 @@ pub(super) struct IncidentFlow {
     pub(super) transactions: transactions::DiagnosticTransactions,
     pub(super) collection_run: Option<RunKey>,
     recovery: recovery::RecoveryFlow,
+    /// Reports of earlier runs' failures may be shown: a window is up, or failed before it was.
+    recovered_reports_released: bool,
+    /// The coordinator's own seed, published once its crash capture is registered.
+    supervisor: super::incident_seed::SeedPreparation,
+    supervisor_seeded: bool,
 }
 impl IncidentFlow {
     /// Close original jobs before releasing the namespace or capture registration.
@@ -92,7 +97,42 @@ impl IncidentFlow {
             transactions: transactions::DiagnosticTransactions::new(),
             collection_run: None,
             recovery: recovery::RecoveryFlow::new(),
+            recovered_reports_released: false,
+            supervisor: super::incident_seed::SeedPreparation::new(),
+            supervisor_seeded: false,
         }
+    }
+    /// Let reports of earlier runs' failures show once `record`'s window is revealed, over that
+    /// window, or once it failed before revealing, on their own. Before that they wait, so the
+    /// application opens first. A release refused while other incident work is queued is tried
+    /// again on a later turn.
+    pub(super) fn release_recovered_reports(&mut self, record: &Record) -> Result<()> {
+        if self.recovered_reports_released || self.host.closing() || !self.host.prepared() {
+            return Ok(());
+        }
+        let revealed = record.parent.as_ref().and_then(|parent| parent.revealed_main_peer());
+        let failed = record.failed.is_some()
+            || record.pending_desktop_failure.is_some()
+            || record.failed_cause.is_some();
+        if revealed.is_none() && !failed {
+            return Ok(());
+        }
+        match self.host.release_recovered_reports() {
+            Ok(()) => {}
+            Err(HostIssue::Pending) => return Ok(()),
+            Err(cause) => return Err(cause.into()),
+        }
+        self.recovered_reports_released = true;
+        let owner = revealed
+            .filter(|_| !failed)
+            .map(|peer| (peer.process_id(), peer.creation_time_100ns()));
+        self.reporting.show_recovered_over(owner);
+        tracing::info!(
+            operation = "recovered_reports_released",
+            over_window = owner.is_some(),
+            "Reports of earlier runs' failures may now be shown"
+        );
+        Ok(())
     }
     /// Transfer the native entry namespace once before actual capture or child effects.
     pub(super) fn prepare(&mut self, resources: &mut EntryResources<'_>) -> Result<()> {
@@ -135,7 +175,8 @@ impl IncidentFlow {
     }
     /// Consume actual constructor/helper terminals during both normal progress and retirement.
     pub(super) fn capture(&mut self, batch: &CompletionBatch) -> Result<()> {
-        let results: [Result<()>; 8] = [
+        let results: [Result<()>; 9] = [
+            self.supervisor.capture(batch),
             self.reporting.capture(batch),
             self.host.capture_recovery(batch).map_err(Into::into),
             self.host.capture(batch).map(|_| ()).map_err(Into::into),
@@ -155,8 +196,9 @@ impl IncidentFlow {
     }
     /// Seed only the same already held profile and enrolled run before native child creation.
     /// Every denial preserves original data and source custody; retries reuse one cutoff.
-    /// Ordinary startup waits pending historical reports. A genuine same-run recovery grant
-    /// admits its pre-ACK seed because that report's ACK depends on this checked fresh preparation.
+    /// Ordinary startup waits for recovery's store scan, not for earlier runs' reports: those
+    /// are shown over the window once it is up. A genuine same-run recovery grant admits its
+    /// pre-ACK seed because that report's ACK depends on this checked fresh preparation.
     pub(super) fn seed_ready(
         &mut self,
         record: &mut Record,
@@ -175,7 +217,7 @@ impl IncidentFlow {
             }
         }
         if !self.seed_busy()
-            && (recovery.is_none() && self.recovery.pending()
+            && (recovery.is_none() && self.recovery.scanning()
                 || !self.transactions.available()
                 || self.host.next_effect()?.is_some())
         {
@@ -193,12 +235,20 @@ impl IncidentFlow {
         }
         let selected =
             capture.capture.registration_build().ok_or("Actual selected build missing")?;
-        record.seed.submit(record.run, selected, resources, start.value()?.until)?;
+        record.seed.submit(
+            sugarsubstitute_contracts::incident::IncidentKey::new(
+                sugarsubstitute_contracts::incident::IncidentSubject::Desktop(record.run),
+            ),
+            sugarsubstitute_contracts::incident::IncidentStage::DesktopInitialization,
+            selected,
+            resources,
+            start.value()?.until,
+        )?;
         let Some(material) = record.seed.material()? else {
             return Ok(false);
         };
         if let Some(active) = &self.seed {
-            if active.run != record.run {
+            if active.key != desktop_key(record.run) {
                 return Ok(false);
             }
         } else {
@@ -220,14 +270,39 @@ impl IncidentFlow {
                 )
                 .map_err(outer)?
                 .enroll_run(enrollment)?;
+            self.begin_seed(
+                desktop_key(record.run),
+                material.seed.clone(),
+                material.context,
+                backend,
+                resources,
+            )?;
+        }
+        if !self.settle_seed(resources)? {
+            return Ok(false);
+        }
+        record.seeded = true;
+        Ok(true)
+    }
+
+    /// Hand `seed` to the coordinator and start its durable publication in the one seed slot.
+    fn begin_seed(
+        &mut self,
+        key: sugarsubstitute_contracts::incident::IncidentKey,
+        seed: sugarsubstitute_contracts::incident::IncidentSeed,
+        context: sugarsubstitute_application::incident::IncidentRequestContext,
+        backend: &mut CoordinatorBackend,
+        resources: &EntryResources<'_>,
+    ) -> Result<()> {
+        {
             self.host.seed(
                 backend
                     .incident_policy(
                         sugarsubstitute_application::supervision::ResourceStorageInput::Current,
                     )
                     .map_err(outer)?,
-                material.seed.clone(),
-                material.context,
+                seed,
+                context,
             )?;
             let Some(IncidentEffect::PublishSeed { scope, seed }) = self.host.next_effect()? else {
                 return Err("Actual seed command missing".into());
@@ -246,7 +321,7 @@ impl IncidentFlow {
             }
             self.seed = Some(SeedTransaction {
                 transaction,
-                run: record.run,
+                key,
                 scope,
                 submitted: false,
                 cleanup_until: None,
@@ -277,6 +352,12 @@ impl IncidentFlow {
                 return Err(cause.into());
             }
         }
+        Ok(())
+    }
+
+    /// Carry the active seed publication through its worker and cleanup to adoption; true once
+    /// it is adopted and the slot is free again.
+    fn settle_seed(&mut self, resources: &EntryResources<'_>) -> Result<bool> {
         let active = self.seed.as_mut().ok_or("Actual seed transaction missing")?;
         let service = self.host.seed_service()?;
         if !active.submitted {
@@ -316,10 +397,16 @@ impl IncidentFlow {
         let scope = active.scope;
         self.transactions.retired(active.scope.operation(), &mut active.transaction)?;
         self.host.adopt_seed_service(scope)?;
-        record.seeded = true;
         self.seed = None;
         Ok(true)
     }
+}
+
+/// The incident key of a window run.
+pub(super) fn desktop_key(run: RunKey) -> sugarsubstitute_contracts::incident::IncidentKey {
+    sugarsubstitute_contracts::incident::IncidentKey::new(
+        sugarsubstitute_contracts::incident::IncidentSubject::Desktop(run),
+    )
 }
 
 impl IncidentFlow {
@@ -359,4 +446,7 @@ mod recovery;
 
 #[path = "incident_flow/recovery_seed.rs"]
 mod recovery_seed;
+
+#[path = "incident_flow/supervisor_seed.rs"]
+mod supervisor_seed;
 pub(super) use crate::production::diagnostic_helper::RetiredRecoverySeed;

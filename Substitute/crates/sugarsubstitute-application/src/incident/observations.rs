@@ -191,4 +191,7 @@ pub enum IncidentServiceObservation {
         /// Exact current recovery scope.
         scope: IncidentRecoveryScope,
     },
+    /// The application's window is up, or none will come: reports of earlier runs' failures may
+    /// now be shown. Until then they wait, so the window opens first and they show over it.
+    RecoveredReportsReleased,
 }

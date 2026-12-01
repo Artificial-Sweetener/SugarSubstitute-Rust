@@ -192,7 +192,7 @@ fn original_alarm_conversion_and_shutdown_boundaries_never_reset_or_spin() -> Re
     let start = Moment::from_nanos(17);
     let mut stop = StopPlan::new(start, Moment::from_nanos(19), native, Moment::from_nanos(23))?;
     assert_eq!(stop.budget.graceful_until.as_nanos(), 10_000_000_017);
-    assert_eq!(stop.budget.settle_until.as_nanos(), 15_000_000_017);
+    assert_eq!(stop.budget.settle_until.as_nanos(), 30_000_000_017);
     assert_eq!(stop.next_deadline(), native.checked_add(Duration::from_nanos(9_999_999_994)));
     assert_eq!(stop.due(stop.budget.graceful_until), (true, false));
     assert_eq!(stop.due(stop.budget.graceful_until), (false, false));

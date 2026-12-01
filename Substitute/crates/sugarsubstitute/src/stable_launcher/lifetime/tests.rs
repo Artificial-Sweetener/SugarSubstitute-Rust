@@ -85,7 +85,7 @@ fn expired_cleanup_joins_workers_but_never_claims_creator_retirement() -> Result
     let (mut launcher, clock, wake) = fixture()?;
     launcher.request_shutdown()?;
     let cutoff = launcher.cleanup_until;
-    clock.0.store(16_000_000_000, Ordering::SeqCst);
+    clock.0.store(31_000_000_000, Ordering::SeqCst);
     assert!(launcher.poll_shutdown().is_err());
     assert!(launcher.cutoff_reported);
     assert!(launcher.launch.is_some());
@@ -107,7 +107,7 @@ fn actual_join_observed_late_is_not_reported_as_a_launcher_timeout() -> Result<(
     launcher.request_shutdown()?;
     observe(&wake, || launcher.poll_shutdown())?;
     assert!(launcher.launch.is_none());
-    clock.0.store(20_000_000_000, Ordering::SeqCst);
+    clock.0.store(35_000_000_000, Ordering::SeqCst);
     assert!(launcher.poll_shutdown()?);
     assert!(!launcher.cutoff_reported);
     launcher.finish_shutdown()?;

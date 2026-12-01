@@ -18,7 +18,8 @@ trait Boundary {
     /// Borrow the actual original nonce; unavailable state cannot imply never issued.
     fn finish_status(&self) -> BackendCustodyFinishStatus;
     /// Begin and advance the exact registered helper family with its immutable budget.
-    fn retire_family(&mut self, budget: ShutdownBudget) -> Result<bool>;
+    /// After `finished`, the helper is left to end by itself instead of being forced.
+    fn retire_family(&mut self, budget: ShutdownBudget, finished: bool) -> Result<bool>;
     /// Close the original pipe only after its helper family has actually retired.
     fn close_pipe(&mut self) -> Result<()>;
     /// Transfer the original typed completion after callbacks, handles and loans retire.
@@ -155,7 +156,7 @@ impl Retirement {
             let helper_budget = *self
                 .helper_budget
                 .get_or_insert(ShutdownBudget { graceful_until: finish_grace, ..original });
-            if port.retire_family(helper_budget)? {
+            if port.retire_family(helper_budget, self.finish_received)? {
                 if !self.pipe_closed {
                     port.close_pipe()?;
                     self.pipe_closed = true;

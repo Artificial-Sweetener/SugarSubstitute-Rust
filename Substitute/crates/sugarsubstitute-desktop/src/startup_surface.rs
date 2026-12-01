@@ -118,6 +118,16 @@ impl Splash {
         }
         Ok(())
     }
+    /// The teardown phase a retiring splash still waits on, named for a retirement that never
+    /// finishes.
+    pub(super) fn retirement_phase(&self) -> &'static str {
+        match (&self.controls, &self.presenter, &self.window) {
+            (Some(controls), _, _) => controls.unretired(),
+            (None, Some(_), _) => "presenter",
+            (None, None, Some(_)) => "window",
+            (None, None, None) => "presentations",
+        }
+    }
     /// Perform one checked teardown phase; never cancel the backend through splash retirement.
     pub(super) fn retire_step(&mut self) -> Result<bool, DesktopError> {
         if self.retired {

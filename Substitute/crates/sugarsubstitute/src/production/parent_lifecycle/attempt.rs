@@ -266,10 +266,12 @@ impl ParentLifecycle {
     }
 }
 
-/// Translate the fixed original fifteen-second interval from its actual decoded QPC cutoff.
+/// Translate the fixed original interval from its actual decoded QPC cutoff.
 /// Waiting for native main retirement cannot renew backend cleanup.
 fn attempt_budget(until: Moment, now: Moment) -> std::result::Result<ShutdownBudget, ParentError> {
-    let started = until.as_nanos().checked_sub(15_000_000_000).ok_or(ParentError::WrongPhase)?;
+    let total =
+        u64::try_from(ShutdownBudget::TOTAL.as_nanos()).map_err(|_| ParentError::WrongPhase)?;
+    let started = until.as_nanos().checked_sub(total).ok_or(ParentError::WrongPhase)?;
     let started = Moment::from_nanos(started);
     if now < started || now >= until {
         return Err(ParentError::WrongPhase);
@@ -284,16 +286,16 @@ fn attempt_budget(until: Moment, now: Moment) -> std::result::Result<ShutdownBud
 mod tests {
     use super::*;
     #[test]
-    fn delayed_attempt_request_keeps_original_fifteen_second_cleanup_interval()
+    fn delayed_attempt_request_keeps_original_cleanup_interval()
     -> std::result::Result<(), ParentError> {
-        let until = Moment::from_nanos(15_000_000_000);
+        let until = Moment::from_nanos(30_000_000_000);
         let early = attempt_budget(until, Moment::from_nanos(1))?;
-        let delayed = attempt_budget(until, Moment::from_nanos(13_000_000_000))?;
+        let delayed = attempt_budget(until, Moment::from_nanos(28_000_000_000))?;
         assert_eq!(early, delayed);
         assert_eq!(delayed.started, Moment::from_nanos(0));
         assert_eq!(delayed.settle_until, until);
         assert!(attempt_budget(until, until).is_err());
-        assert!(attempt_budget(Moment::from_nanos(16_000_000_000), Moment::from_nanos(0)).is_err());
+        assert!(attempt_budget(Moment::from_nanos(31_000_000_000), Moment::from_nanos(0)).is_err());
         Ok(())
     }
 }

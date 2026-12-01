@@ -82,7 +82,7 @@ test('a signed release holds the build, the crash handler, the manifest and its 
     const manifest = await fs.readFile(path.join(output, manifestFile))
     assert.ok(verifyManifest(manifest, await fs.readFile(path.join(output, signatureFile)), key.publicBlob))
     assert.equal(receipt.key_id, keyId(key.publicBlob))
-    assert.equal(receipt.files.length, 8)
+    assert.equal(receipt.files.length, 10)
     await assert.rejects(signRelease({
       application, crashHandler, anchor, release: 'substitute-0_2_0', output, privatePem: key.privatePem,
       produceManifest: async () => manifestFor(key.publicBlob),

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Publish one checked historical finished capture without inventing an observed process exit.
+mod predecessor;
 mod publication;
 use super::*;
 use crate::capture::CaptureRootSource;
+pub(in crate::incident) use predecessor::predecessor_run;
 use sugarsubstitute_contracts::{
     execution::{JobContext, MemoryClaim},
     incident::*,

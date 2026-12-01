@@ -4,7 +4,18 @@
 #[cfg(windows)]
 pub(crate) mod committed_dump;
 #[cfg(windows)]
+pub(crate) mod stack_text;
+#[cfg(windows)]
+pub(crate) mod stack_walk;
+#[cfg(windows)]
 mod symbol_frame;
+/// Most bytes of the call stacks text a symbol job derives from a dump.
+#[cfg(windows)]
+pub use stack_text::MAX_BYTES as STACKS_TEXT_BYTES;
+#[cfg(all(windows, test))]
+pub(crate) use symbol_frame::WalkedThread;
+#[cfg(windows)]
+pub(crate) use symbol_frame::WalkedThreads;
 #[cfg(windows)]
 mod symbol_report;
 #[cfg(windows)]
@@ -110,8 +121,8 @@ pub use codec_capture::{
     CaptureRecordedFileFacts, RecoveryCaptureOriginRecord,
 };
 pub use codec_ledger::{
-    IncidentFileFacts, IncidentStoreState, SummaryEvictionJournal, decode_store_state,
-    encode_store_state,
+    IncidentFileFacts, IncidentStoreState, SeedRetirementJournal, SummaryEvictionJournal,
+    decode_store_state, encode_store_state,
 };
 pub use codec_migration::{SummaryMigrationArchive, SummaryMigrationJournal};
 pub use codec_retention::{PayloadDiscardJournal, PayloadDiscardVictimFacts};
@@ -125,6 +136,8 @@ pub use failure_log::{FailureLog, FailureRuntime};
 #[cfg(windows)]
 mod failure_log_read;
 mod host_failure;
+#[cfg(windows)]
+mod seed_retirement;
 pub use host_failure::{HostFailureCategory, HostFailureFact};
 #[cfg(windows)]
 mod host_failure_read;

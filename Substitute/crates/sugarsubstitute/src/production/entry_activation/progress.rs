@@ -107,6 +107,9 @@ impl ProductionActivation {
                     .into_iter()
                     .flat_map(|budget| [budget.graceful_until, budget.settle_until])
             }))
+            // A closing window family is forced at its grace and, at coordinator close, handed to
+            // the custody helper on time even when nothing else wakes: its pipe may be gone.
+            .chain(self.records.iter().flatten().flat_map(|held| held.record.family_deadlines()))
             .chain(self.recovery_pending.iter().flat_map(|pending| pending.deadlines()))
             .chain(self.incidents.reporting.deadlines())
             .chain(self.incidents.recovery_deadline())
@@ -154,7 +157,12 @@ impl ProductionActivation {
                 }
             }
             let source = self.capture.as_ref().and_then(CaptureRegistration::root_source);
-            if !self.incidents.recover_pending(&self.records, source, resources)? {
+            if !self.incidents.recover_pending(
+                &self.records,
+                source,
+                &self.working_directory,
+                resources,
+            )? {
                 return Ok(());
             }
         }
@@ -328,7 +336,7 @@ impl ProductionActivation {
                 };
                 if let Some(budget) = budget
                     && let Err(cause) =
-                        Self::close_record(record, backend, Some(capture), resources, budget)
+                        Self::close_record(record, backend, Some(capture), resources, budget, false)
                 {
                     failure.get_or_insert(cause);
                 }

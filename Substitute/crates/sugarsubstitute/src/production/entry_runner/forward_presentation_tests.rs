@@ -50,6 +50,18 @@ fn a_forwarding_launch_admits_its_loop_when_the_wait_must_be_shown() -> Result<(
     Ok(())
 }
 
+/// A closing launch resolves its wait, releasing any probe in flight, instead of leaving the
+/// wait open while its shutdown runs.
+#[test]
+fn a_closing_launch_resolves_its_wait() -> Result<(), Box<dyn Error>> {
+    let (mut runner, _clock) = forwarding()?;
+    runner.closing = true;
+    runner.advance_forward_wait()?;
+    let wait = runner.forward_wait.as_ref().ok_or("wait missing")?;
+    assert_eq!(wait.wake_at(), None, "a resolved wait is never consulted again");
+    Ok(())
+}
+
 /// A launch whose forward was accepted never opens a loop for a surface.
 #[test]
 fn an_accepted_forward_never_admits_the_loop_for_a_surface() -> Result<(), Box<dyn Error>> {

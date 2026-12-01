@@ -133,7 +133,7 @@ fn registered_temporary_transfer_retains_original_capsule_without_physical_retir
         return Err("Actual original cleanup tuple missing".into());
     };
     assert_eq!(budget.graceful_until.as_nanos(), 10_000_000_000);
-    assert_eq!(budget.settle_until.as_nanos(), 15_000_000_000);
+    assert_eq!(budget.settle_until.as_nanos(), 30_000_000_000);
     active.progress(&core, now, true);
     assert!(active.completed());
     assert_eq!(session.control().temporary_settled(), DesktopCaptureTemporaryState::Transferred);

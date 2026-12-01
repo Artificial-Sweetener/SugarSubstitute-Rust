@@ -38,6 +38,25 @@ fn every_non_sensitive_link_of_a_fatal_cause_stays_readable() {
     );
 }
 
+/// A wrapper that writes `operation: cause` and also names that cause as its source shows the
+/// cause once; the chain still continues past it.
+#[test]
+fn a_link_that_only_repeats_the_end_of_the_one_before_is_shown_once() {
+    let cause = chain(&[
+        "Production entry failed",
+        "headless_activity: Injected proof fault: coordinator_error",
+        "Injected proof fault: coordinator_error",
+        "Access is denied",
+    ]);
+    assert_eq!(
+        CauseChain(cause.as_ref()).to_string(),
+        "Production entry failed; caused by: headless_activity: Injected proof fault: \
+         coordinator_error; caused by: Access is denied"
+    );
+    assert!(repeats("op: inner", "inner"));
+    assert!(!repeats("inner", "inner") && !repeats("op: inner", "") && !repeats("a", "b"));
+}
+
 #[test]
 fn a_link_naming_a_path_url_or_credential_stays_readable_without_the_person() {
     let cause = chain(&[

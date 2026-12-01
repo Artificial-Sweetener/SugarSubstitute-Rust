@@ -17,6 +17,7 @@ fn degraded_notice_is_optional_localized_and_uses_the_existing_exact_credit()
             locale,
             &lease,
             false,
+            None,
         )?;
         let notice = messages(locale).report.recovery_capture_degraded;
         assert!(!ordinary.text().contains(notice));
@@ -30,6 +31,7 @@ fn degraded_notice_is_optional_localized_and_uses_the_existing_exact_credit()
             locale,
             &lease,
             true,
+            None,
         )?;
         assert_eq!(degraded.text().matches(notice).count(), 1);
         assert_eq!(degraded.text().replace(&format!("> {notice}\n\n"), ""), expected);
@@ -59,7 +61,8 @@ fn degraded_coverage_cannot_bypass_binding_or_existing_allocation_bound()
                 ReportEvidence::default(),
                 "en",
                 &insufficient,
-                root_capture_degraded
+                root_capture_degraded,
+                None
             ),
             Err(ReportViewError::Credit(_))
         ));
@@ -80,7 +83,8 @@ fn degraded_coverage_cannot_bypass_binding_or_existing_allocation_bound()
             ReportEvidence::default(),
             "en",
             &lease,
-            true
+            true,
+            None
         ),
         Err(ReportViewError::Identity)
     ));

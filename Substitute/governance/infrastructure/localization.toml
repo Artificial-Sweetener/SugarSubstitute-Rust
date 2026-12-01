@@ -42,7 +42,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/child/retirement/tests.rs"
-source_sha256 = "sha256:9849961905d54a87587232cda37328cfde4e594d28faab4e63b9ad830b63eeaa"
+source_sha256 = "sha256:3545bc0e3b8e05a12283c4f8ee10f02b793d3d084af173d7cda6e6b168d07aeb"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Verify the real transaction queue and immutable cleanup budget without native authority fakes."
 
@@ -60,7 +60,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner.rs"
-source_sha256 = "sha256:e075cff843ea5381233419037562d886c3d8ca15803bfcef66492bf0b4463a55"
+source_sha256 = "sha256:d56dd68858e8f74de89f4dbbb2b5f865f597c2b91c51d4d0cbe45d57f39be344"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Retain real entry, authority, child and execution lifetimes through native pumping."
 
@@ -78,19 +78,19 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/setup.rs"
-source_sha256 = "sha256:a469c75ee7fa93337ab21ef1662e5a99198099227561bd1b361a58cba92a996a"
+source_sha256 = "sha256:919d13b5a20b9ce5129ff10a85323555c5af47ea66c5695631ddeac12490c751"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Compose the branded installer with isolated upstream provisioning and native ownership."
 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
-source_sha256 = "sha256:10f94ad3fb1ac62937048f6a603491f1f18a8f8d45a688a2ab245ba381435ac6"
+source_sha256 = "sha256:bc1c298d0a41c4737786d2887777f99710b16b3abd3d7f94da85fb463884cf03"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Stable installed entry point; the selected application owns the only visible startup window."
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/bridge.rs"
-source_sha256 = "sha256:6e95604391c021dae87338e380ad4d6fb4848c99defdcf644e1772bf930c3a3f"
+source_sha256 = "sha256:3bd1347ba949ca8bdf894c0fcbb43b492a1efffd35dede8f1db865f22e96878d"
 kind = "native"
 rationale = "Fixed native ABI symbol lookup for Exact v1 ABI; a process-lifetime pin precedes every possible callback installation.. Symbol names and native failure causes are technical/diagnostic identities; no product corpus or locale selection is created."
 
@@ -108,13 +108,13 @@ rationale = "Fixed native ABI symbol lookup for Bind only fixed DbgHelp exports 
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/capture_only.rs"
-source_sha256 = "sha256:72cd0f6fce6d1d55440034d2284225ec90b92ea50c7220e98362a2e72af1b6a1"
+source_sha256 = "sha256:b8c71c600bcc1c314965e52e614543f3cf0250ce952659944423e2b182835d18"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Format supplied bounded capture facts honestly; these fixtures create no native capture proof."
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/report_view/tests/degraded.rs"
-source_sha256 = "sha256:1aecee1f1ce3c1fd65c740bf672fb070ff7dd1f3d0a789641b4437e36badf300"
+source_sha256 = "sha256:eb3510a4e9d6a5c233edd349773d167ddb95067e33a0593f5a92e676b8099f09"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises localized registry coverage; it grants no production text route. Keep localized degraded coverage explicit inside the same bounded owned report credit."
 
@@ -192,13 +192,13 @@ rationale = "Native boundary: Present bounded final Root failure details after i
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_surface.rs"
-source_sha256 = "sha256:17caaa4cc3d93b0b5949bff1f0c2a62457925a92f0bda55642da3c1cd9c5a8b7"
+source_sha256 = "sha256:a7668005739c2caf0652b2226f5baf4c118c70e73d83cfb33eff0b43b3d52949"
 kind = "native"
 rationale = "Native boundary: Own accepted splash presentation independently of backend and main lifetimes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_activation.rs"
-source_sha256 = "sha256:16ee3e1c09704fa366605897a704f5e8676f033ff4e8f8fa624d24a338daff90"
+source_sha256 = "sha256:c0ef688619d07b29c4998af5d1ea2b05285eb1a71d6900245270b0a4fc4787b9"
 kind = "native"
 rationale = "Native boundary: Restore an authenticated desktop process's existing top-level window.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -240,7 +240,7 @@ rationale = "Native boundary: Own hidden RichEdit resources and the outer qualif
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_controls.rs"
-source_sha256 = "sha256:973ad86d94077d677af338601c7d1455d6692da4c58a07d333bf32155f4412a0"
+source_sha256 = "sha256:7dbf0b49c3c83a2d4442b42eca29cb86f11ef2443f07e4d848af342672ac7c00"
 kind = "native"
 rationale = "Native boundary: Own native accessible buttons and the bounded read-only console through checked retirement.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -696,7 +696,7 @@ rationale = "Native placement fixture uses fixed caption labels only to construc
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_session_contract/tests.rs"
-source_sha256 = "sha256:c7ee0ca1ae68b296fbee0cd5adf3955b94ff475681636f669a27d6abaa47bf1f"
+source_sha256 = "sha256:d6e89be831652d3c539478959b3a8d8e24cba1e2e7eb4006b15c252653097e5a"
 kind = "fixture"
 rationale = "Session admission fixture uses fixed caption labels while testing exact scope, profile and bridge rejection."
 

@@ -44,6 +44,7 @@ impl Fixture {
             python: String::new(),
             models: root.path().join("unchanged models"),
             outputs: root.path().join("unchanged outputs"),
+            python_preferences: None,
             selection_token: (mode == "managed").then(|| "native-plan".into()),
         };
         check(context)?;

@@ -257,6 +257,7 @@ fn changing_restart_eligibility_cannot_reuse_an_original_authenticated_view_requ
     let frame = reporter(
         1,
         DiagnosticCommand::BeginView {
+            occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
             session,
             restart: ReportRestartAvailability::Unavailable,
             total: 1,
@@ -270,6 +271,7 @@ fn changing_restart_eligibility_cannot_reuse_an_original_authenticated_view_requ
     assert!(matches!(router.admit(&bytes)?, DiagnosticAdmission::Pending));
     let changed = DiagnosticFrame {
         command: DiagnosticCommand::BeginView {
+            occasion: sugarsubstitute_contracts::incident::ReportOccasion::Current,
             session,
             restart: ReportRestartAvailability::Available,
             total: 1,

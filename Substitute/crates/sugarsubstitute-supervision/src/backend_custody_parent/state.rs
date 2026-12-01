@@ -267,6 +267,10 @@ fn matches_reply(command: BackendCustodyCommand, receipt: BackendCustodyReceipt)
         | (
             BackendCustodyCommand::ProfileStop { profile, .. },
             BackendCustodyReceipt::ProfileReleased(actual),
+        )
+        | (
+            BackendCustodyCommand::ProfileRelinquish { profile, .. },
+            BackendCustodyReceipt::ProfileRelinquished(actual),
         ) => profile == actual,
         (BackendCustodyCommand::Heartbeat, BackendCustodyReceipt::Heartbeat)
         | (BackendCustodyCommand::Establish { .. }, BackendCustodyReceipt::Established)
@@ -300,6 +304,7 @@ fn command_kind(command: &BackendCustodyCommand) -> &'static str {
         BackendCustodyCommand::ProfilePublished { .. } => "ProfilePublished",
         BackendCustodyCommand::ProfileRoot { .. } => "ProfileRoot",
         BackendCustodyCommand::ProfileStop { .. } => "ProfileStop",
+        BackendCustodyCommand::ProfileRelinquish { .. } => "ProfileRelinquish",
         BackendCustodyCommand::Finish { .. } => "Finish",
         BackendCustodyCommand::Receipt(_) => "Receipt",
     }

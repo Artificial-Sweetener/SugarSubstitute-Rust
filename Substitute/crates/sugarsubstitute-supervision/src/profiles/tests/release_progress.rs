@@ -130,6 +130,27 @@ fn actual_released_atomic_does_not_retire_an_unconsumed_owned_job() -> TestResul
 }
 
 #[test]
+fn handoff_needs_a_launched_family_that_was_forced_and_is_still_exiting() -> TestResult {
+    let mut harness = Harness::new()?;
+    assert_eq!(harness.acquire()?.kind, TerminalKind::Success);
+    let spec = harness.spec(100)?;
+    assert!(matches!(
+        harness.lease.submit_handoff(&harness.client, &harness.scope, spec, &harness.registry),
+        Err(ClaimAdmissionError::Busy)
+    ));
+    assert!(!harness.lease.release_submitted());
+    assert!(!harness.lease.custody_handoff_acknowledged());
+    let release = harness.spec(100)?;
+    harness.lease.submit_release(&harness.client, &harness.scope, release, &harness.registry)?;
+    assert!(harness.lease.release_submitted());
+    let batch = harness.terminal_batch()?;
+    assert_eq!(harness.lease.consume(&batch)?.ok_or("Release completion absent")?.job, release.id);
+    assert!(!harness.lease.custody_handoff_acknowledged());
+    harness.finish_workers();
+    Ok(())
+}
+
+#[test]
 fn completed_profile_job_drains_despite_original_custody_transport_failure() -> TestResult {
     use crate::backend_custody_parent::observation_fixture;
     use sugarsubstitute_contracts::{backend_custody::*, execution::*};
@@ -166,6 +187,7 @@ fn completed_profile_job_drains_despite_original_custody_transport_failure() -> 
             nonce: None,
             counter: None,
             ack: None,
+            handoff: false,
         });
     let observed = h.lease.consume(&batch);
     assert!(!h.lease.snapshot().pending, "Original completed job starved: {observed:?}");
@@ -239,6 +261,7 @@ fn actual_failed_profile_job_keeps_worker_primary_and_original_transport_seconda
             nonce: None,
             counter: None,
             ack: None,
+            handoff: false,
         });
     let completed = h.lease.consume(&batch)?.ok_or("Original terminal result absent")?;
     assert!(!h.lease.snapshot().pending);

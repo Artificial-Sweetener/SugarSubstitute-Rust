@@ -324,8 +324,8 @@ fn advance(
             let (window, window_dropped) = output.recent_log();
             let (coordinator, coordinator_dropped) = crate::diagnostics::tail::recent();
             let text = crate::diagnostics::tail::interleave(&[
-                ("window", &window),
-                ("coordinator", &coordinator),
+                (sugarsubstitute_crash::incident::FailureLog::WINDOW, &window),
+                (sugarsubstitute_crash::incident::FailureLog::COORDINATOR, &coordinator),
             ]);
             let dropped = window_dropped + coordinator_dropped;
             let runtime = FailureRuntime {

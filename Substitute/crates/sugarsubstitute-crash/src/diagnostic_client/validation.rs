@@ -75,9 +75,14 @@ pub(super) fn check(frame: &DiagnosticFrame<'_>) -> Result<(), DiagnosticWireErr
         C::RetainExport(choice) | C::SaveSelectionReady { selection: choice, .. } => {
             selection(choice)?
         }
-        C::BeginView { total, .. } | C::ReplaceView { total, .. } => {
+        C::BeginView { total, restart, occasion, .. }
+        | C::ReplaceView { total, restart, occasion, .. } => {
             if total == 0 || total > 262_144 {
                 return Err(E::Capacity);
+            }
+            // An earlier run's failure is shown over the running window: no restart.
+            if occasion == ReportOccasion::PreviousRun && restart.allows_restart() {
+                return Err(E::Shape);
             }
         }
         C::ViewChunk { chunk, .. } => {

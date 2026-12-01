@@ -92,6 +92,10 @@ export class ComfyDesktopMaterialization {
     this.options.bindings.changed();
     try {
       const current = (): boolean => !cancellation.cancelled() && !this.options.retired();
+      const fromPython = checkpoint.producer.startsWith('SugarSubstitute/Python ');
+      const starter = fromPython
+        ? this.options.documents.pythonStartupTab(checkpoint.entries)
+        : undefined;
       let contexts = this.options.documents.match(checkpoint.entries, current);
       // The checkpoint decides the tabs: those Comfy did not reopen are reopened from it.
       const missing = new Set(
@@ -106,7 +110,13 @@ export class ComfyDesktopMaterialization {
         const context = contexts.get(entry.id);
         if (!context) continue;
         if (
-          await this.options.adoption.adopt(entry.document, context, checkpoint.capturedAt, current)
+          await this.options.adoption.adopt(
+            entry.document,
+            context,
+            checkpoint.capturedAt,
+            current,
+            fromPython,
+          )
         )
           adopted = true;
         this.options.assertCurrent(cancellation);
@@ -115,11 +125,15 @@ export class ComfyDesktopMaterialization {
       this.options.documents.arrange(checkpoint.entries);
       const shownEntry = checkpoint.entries.find((entry) => entry.id === checkpoint.activeEntry);
       if (shownEntry && contexts.has(shownEntry.id)) {
-        if (await this.options.documents.activate(shownEntry.document)) adopted = true;
+        if (await this.options.documents.activate(shownEntry.document, fromPython)) adopted = true;
         this.options.assertCurrent(cancellation);
       }
       // Loading a document gives its tab a new occurrence; name the tabs again.
-      if (adopted) contexts = this.options.documents.match(checkpoint.entries, current);
+      if (starter && contexts.size === checkpoint.entries.length) {
+        await this.options.documents.closePythonStartupTab(starter);
+        this.options.assertCurrent(cancellation);
+      }
+      if (adopted || starter) contexts = this.options.documents.match(checkpoint.entries, current);
       const entries = checkpoint.entries.filter((entry) => contexts.has(entry.id));
       this.options.assertCurrent(cancellation);
       this.options.bindings.synchronize(this.options.execution.sessions.read());

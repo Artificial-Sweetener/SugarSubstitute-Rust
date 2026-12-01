@@ -6,7 +6,7 @@
 //! the log below them are for whoever fixes the failure: English labels, exact values, and every
 //! long part collapsed behind its own `<details>` so an issue stays short until opened.
 use super::{
-    ReportEvidence, Writer,
+    PreviousRunTime, ReportEvidence, Writer,
     document::{FailureDocument, exit_status_text, log_section},
 };
 use crate::incident::HostFailureCategory;
@@ -14,7 +14,7 @@ use sugarsubstitute_contracts::{
     incident::*,
     installation::{UNRESPONSIVE_EXIT_STATUS, is_fault_status},
     lifecycle::DesktopExitKind,
-    localization::incident::ReportMessages,
+    localization::incident::{ReportMessages, occurred_phrase},
     startup::StartupFailureCode,
 };
 
@@ -29,8 +29,13 @@ pub(super) fn write(
     evidence: ReportEvidence<'_>,
     labels: &ReportMessages,
     root_capture_degraded: bool,
+    previous_run: Option<PreviousRunTime>,
 ) {
-    w.bytes(document(summary, evidence, labels, root_capture_degraded).markdown(labels).as_bytes());
+    let document = FailureDocument {
+        previous_run: previous_run.map(|time| occurred_phrase(labels, time.occurred, time.now)),
+        ..document(summary, evidence, labels, root_capture_degraded)
+    };
+    w.bytes(document.markdown(labels).as_bytes());
 }
 
 /// The report of one committed incident, from its summary and the evidence kept with it.
@@ -41,14 +46,19 @@ fn document(
     root_capture_degraded: bool,
 ) -> FailureDocument {
     let facts = summary.facts();
-    let runtime = evidence.log.map(crate::incident::FailureLog::runtime);
+    let runtime = evidence.log.map(crate::incident::FailureLog::runtime).or(evidence.runtime);
     let mut sections = vec![
-        ("Cause".to_owned(), cause_lines(evidence)),
+        ("Cause".to_owned(), cause_lines(evidence, summary.seed().key().subject())),
         ("Panic call stack".to_owned(), panic_stack(evidence)),
+        (
+            super::document::STACKS_SECTION.to_owned(),
+            evidence.stacks.unwrap_or_default().to_owned(),
+        ),
     ];
     sections.extend(evidence.log.and_then(|log| log_section(log.text(), log.dropped())));
     FailureDocument {
         plain: plain(summary, evidence),
+        previous_run: None,
         note: root_capture_degraded.then(|| labels.recovery_capture_degraded.to_owned()),
         occurred_unix: Some(facts.retention().occurred().unix_seconds()),
         version: runtime.map_or_else(|| "unknown".to_owned(), |runtime| runtime.version.clone()),
@@ -56,7 +66,7 @@ fn document(
         windows: runtime.map(|runtime| runtime.windows.clone()).unwrap_or_default(),
         exit: Some(exit_status(facts.exit())),
         failure: failure(facts.failure(), facts.exit(), evidence),
-        failing_frame: Some(failing_frame(facts.symbols())),
+        failing_frame: Some(failing_frame(facts.symbols(), native_crash(facts))),
         dump: Some(dump(facts.capture())),
         sections,
     }
@@ -243,7 +253,21 @@ fn panic_line(log: &str) -> Option<&str> {
     log.lines().rev().find(|line| line.contains("operation=\"process_panicked\""))
 }
 
-fn failing_frame(symbols: &SymbolOutcome) -> String {
+/// Whether the process ended in a native crash: its exception was recorded, a dump was taken or
+/// it exited with a fault status.
+fn native_crash(facts: &SummaryFacts) -> bool {
+    let status = match facts.exit() {
+        ExitAttribution::Desktop { status, .. } | ExitAttribution::Supervisor { status } => {
+            u32::try_from(status).ok()
+        }
+        ExitAttribution::CaptureOnly => None,
+    };
+    matches!(facts.failure(), FailureEvidence::NativeFault { .. })
+        || matches!(facts.capture(), CaptureEvidence::Finished(_))
+        || status.is_some_and(is_fault_status)
+}
+
+fn failing_frame(symbols: &SymbolOutcome, native: bool) -> String {
     match symbols {
         SymbolOutcome::Resolved(frame) => {
             let mut text = format!(
@@ -269,6 +293,8 @@ fn failing_frame(symbols: &SymbolOutcome) -> String {
                 None => format!("not resolved: {reason}"),
             }
         }
+        // No result was recorded: for a native crash its symbols could not be read.
+        SymbolOutcome::NotRequested if native => "not resolved".to_owned(),
         SymbolOutcome::NotRequested => "not resolved (no native crash)".to_owned(),
     }
 }
@@ -293,16 +319,23 @@ fn dump(capture: CaptureEvidence) -> String {
     }
 }
 
-/// The lines that say why: the panic record and every error the log holds, newest last, each
-/// cause chain written one link per line beneath its record.
-fn cause_lines(evidence: ReportEvidence<'_>) -> String {
+/// The lines that say why: the panic record and every error the failed process logged, newest
+/// last, each cause chain written one link per line beneath its record. What the other process
+/// logged in reply, such as the coordinator seeing its window go, is a consequence and stays in
+/// the log section.
+fn cause_lines(evidence: ReportEvidence<'_>, subject: IncidentSubject) -> String {
     let Some(log) = evidence.log else { return String::new() };
+    let failed = match subject {
+        IncidentSubject::Desktop(_) => crate::incident::FailureLog::WINDOW,
+        IncidentSubject::Supervisor(_) => crate::incident::FailureLog::COORDINATOR,
+    };
     let mut found: Vec<&str> = log
         .text()
         .lines()
         .filter(|line| {
             // The panic's frames have their own section.
-            !line.contains("operation=\"process_panicked_frame\"")
+            crate::incident::FailureLog::written_by(line, failed)
+                && !line.contains("operation=\"process_panicked_frame\"")
                 && (line.contains(" ERROR ")
                     || line.contains("cause_chain=")
                     || line.contains("operation=\"process_panicked\""))

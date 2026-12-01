@@ -43,9 +43,34 @@ fn record(info: &PanicHookInfo<'_>) {
     // The call stack that led here, one record per frame so each survives on its own. The
     // release keeps line tables and ships its symbols, so frames name their source lines.
     let backtrace = std::backtrace::Backtrace::force_capture().to_string();
-    for (index, frame) in frames(&backtrace).into_iter().enumerate().take(FRAMES) {
+    let frames: Vec<String> = frames(&backtrace).into_iter().take(FRAMES).collect();
+    for (index, frame) in frames.iter().enumerate() {
         tracing::error!(operation = FRAME_OPERATION, index, at = %frame, "Panic call stack frame");
     }
+    let failure = match location {
+        Some(at) => format!("Rust panic at {}:{}: {message}", at.file(), at.line()),
+        None => format!("Rust panic: {message}"),
+    };
+    if let Ok(mut last) = LAST.lock() {
+        *last = Some(Recorded { failure, frames });
+    }
+}
+
+/// What the last panic of this process recorded, for its own failure report.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct Recorded {
+    /// `Rust panic at file:line: message`.
+    pub(crate) failure: String,
+    /// The call stack from the panicking code, one `function at file:line` per frame.
+    pub(crate) frames: Vec<String>,
+}
+
+static LAST: std::sync::Mutex<Option<Recorded>> = std::sync::Mutex::new(None);
+
+/// The last panic this process recorded, when it recorded one.
+#[cfg_attr(not(all(windows, feature = "windows-native-host")), allow(dead_code))]
+pub(crate) fn last() -> Option<Recorded> {
+    LAST.lock().ok().and_then(|last| last.clone())
 }
 
 /// Operation name of one call stack frame of a panic.

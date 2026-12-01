@@ -4,6 +4,9 @@
 use std::{error::Error, fmt, sync::Arc};
 use sugarsubstitute_contracts::execution::{AdmissionError, PanicCause};
 
+/// Stage of a failure that is the custody helper's own exit.
+pub(crate) const CUSTODY_HELPER_EXITED: &str = "custody_helper_exited";
+
 /// Reject bounded launch storage before execution admission or native effects.
 pub enum RegistryInputError {
     /// Output binding/owner/resource generation does not match the owned launch.
@@ -149,6 +152,11 @@ impl RegistryError {
     pub const fn stage(&self) -> &'static str {
         self.stage
     }
+    /// Whether this failure is the custody helper's exit: the watchdog that outlives its
+    /// coordinator is gone, so the coordinator cannot keep running unwatched.
+    pub fn custody_helper_exited(&self) -> bool {
+        self.stage == CUSTODY_HELPER_EXITED
+    }
     /// Borrow only a concrete original Win32 leaf, retaining all cause ownership.
     /// Unknown leaf callbacks, formatting and secondary causes are never inspected.
     pub fn win32_code(&self) -> Option<u32> {
@@ -211,7 +219,7 @@ impl fmt::Debug for RegistryError {
 }
 impl fmt::Display for RegistryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Windows registry operation {} failed", self.stage)
+        write!(f, "Owned process registry operation {} failed", self.stage)
     }
 }
 impl Error for RegistryError {

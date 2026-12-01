@@ -73,6 +73,8 @@ struct NativeState {
     cleanup: Option<CleanupFacts>,
     failure: Option<RegistryError>,
     forced: bool,
+    /// The custody helper finishes this family; its cleanup stops waiting on it.
+    relinquished: bool,
     port: Arc<dyn NativePort>,
 }
 impl Drop for NativeState {
@@ -181,6 +183,10 @@ struct Record {
     unread: [bool; 5],
 }
 impl Record {
+    /// The custody helper finishes this closing family; cancelled watches are its expected end.
+    fn relinquished(&self) -> bool {
+        lock(&self.shared.native).relinquished
+    }
     fn custody_retirement_pending(&self) -> bool {
         if self.creation.is_some() || self.establishment_job.is_some() || self.cleanup.is_some() {
             return true;
@@ -381,6 +387,7 @@ impl Drop for WindowsProcessRegistry {
 mod claim_identity;
 mod cleanup;
 mod construction;
+mod relinquish;
 pub(crate) use claim_identity::RegistryIdentity;
 mod backend_custody;
 mod completion;

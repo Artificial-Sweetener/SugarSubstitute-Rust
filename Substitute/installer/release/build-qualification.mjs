@@ -16,6 +16,8 @@ export function nativeBuildArguments(names, target, profile, features) {
 /** Explicit producing-build capabilities for isolated native qualification. */
 export function qualificationFeatures(selection) {
   if (selection === undefined) return []
+  // A disposable signed release uses the public anchor from its own key ceremony.
+  if (selection === '--local-signed-updates') return ['k1-native-qualification', 'sugarsubstitute-supervision/local-update-qualification']
   if (!['--local-k1', '--local-updates'].includes(selection)) throw new Error('Unknown native qualification selection')
   const features = ['sugarsubstitute-supervision/local-k1-symbol-trust', 'k1-native-qualification']
   if (selection === '--local-updates') features.push('sugarsubstitute-supervision/local-update-qualification')

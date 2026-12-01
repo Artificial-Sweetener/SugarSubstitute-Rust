@@ -28,6 +28,7 @@ fn native_publication_reopens_with_the_runtime_configuration_contract() -> TestR
             python: String::new(),
             models: temporary.path().join("models"),
             outputs: temporary.path().join("出力 🙂"),
+            python_preferences: None,
             selection_token: None,
         };
         let cube = temporary.path().join("SugarCubes");
@@ -88,6 +89,7 @@ fn owned_publication_confines_comfy_defaults_below_installation_user() -> TestRe
             python: String::new(),
             models: temporary.path().join("models"),
             outputs: temporary.path().join("explicit output"),
+            python_preferences: None,
             selection_token: Some("selected-plan".into()),
         };
         write(generation.path(), &selection, &runtime, &temporary.path().join("cube"))?;

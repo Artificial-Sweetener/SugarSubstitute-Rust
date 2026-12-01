@@ -69,7 +69,7 @@ use sugarsubstitute_comfy::{
     readiness_transport::{ReadinessProbeInput, VerifiedReadiness},
 };
 use sugarsubstitute_contracts::{
-    configuration::LoopbackOrigin,
+    configuration::{LocaleId, LoopbackOrigin},
     execution::{
         CompletionBatch, ExecutionPort, JobClass, JobCompletion, JobOutcome, JobSpec, MemoryClaim,
         Moment, Operation, OwnedJob, Scope, ScopeSpec, TerminalKind,
@@ -164,7 +164,7 @@ struct Backend {
 /// The composing headless thread routes each immutable completion batch after the
 /// authority consumes its actual claims and registry jobs. This owner spawns nothing.
 pub(crate) struct CoordinatorBackend {
-    custody_options: Option<(std::path::PathBuf, std::path::PathBuf)>,
+    custody_options: Option<(std::path::PathBuf, std::path::PathBuf, LocaleId)>,
     custody: Option<Box<super::coordinator_custody::CoordinatorCustody>>,
     owner: CoordinatorKey,
     policy: ResourceCoordinator,
@@ -206,7 +206,7 @@ impl CoordinatorBackend {
         resources: &mut BackendResources<'_>,
     ) -> Result<Option<sugarsubstitute_supervision::BackendCustodyParent>> {
         if self.custody.is_none() {
-            let (executable, installation) =
+            let (executable, installation, locale) =
                 self.custody_options.as_ref().ok_or("Custody invocation unconfigured")?;
             super::coordinator_custody::CoordinatorCustody::validate_invocation_storage(
                 executable,
@@ -217,6 +217,7 @@ impl CoordinatorBackend {
                 self.owner,
                 executable.clone(),
                 installation.clone(),
+                *locale,
                 LaunchEnvironment::from_snapshot_utf16(environment.as_utf16(), &[])?,
                 until,
                 resources,
@@ -228,11 +229,13 @@ impl CoordinatorBackend {
         }
         Ok(custody.established_parent())
     }
-    /// Bind installed executable/namespace paths before the first managed request.
+    /// Bind installed executable/namespace paths and the session's presentation language, in
+    /// which the helper reports this coordinator's death, before the first managed request.
     pub(crate) fn configure_custody(
         &mut self,
         executable: std::path::PathBuf,
         installation: std::path::PathBuf,
+        locale: LocaleId,
     ) -> Result<()> {
         if self.custody_options.is_some()
             || self.custody.is_some()
@@ -246,7 +249,7 @@ impl CoordinatorBackend {
             None,
         )?;
         self.pack.configure(&installation);
-        self.custody_options = Some((executable, installation));
+        self.custody_options = Some((executable, installation, locale));
         Ok(())
     }
     /// Register facts authenticated by the existing native child owner.

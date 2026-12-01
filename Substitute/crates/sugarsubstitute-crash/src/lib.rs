@@ -26,6 +26,8 @@ pub use input::CaptureStartInput;
 #[cfg(windows)]
 pub use native::desktop_driver::{DesktopCaptureDriverAlreadyCreated, desktop_capture_driver};
 #[cfg(windows)]
+pub use native::local_time::previous_run_time;
+#[cfg(windows)]
 pub use native::windows_version::windows_version;
 
 pub mod incident;

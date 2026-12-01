@@ -9,6 +9,8 @@
 #[cfg(windows)]
 pub mod backend_listener;
 #[cfg(windows)]
+pub mod coordinator_report;
+#[cfg(windows)]
 pub mod installed_frontend;
 #[cfg(windows)]
 pub mod installed_release;

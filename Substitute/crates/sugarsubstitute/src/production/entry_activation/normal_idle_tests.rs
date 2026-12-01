@@ -222,6 +222,7 @@ fn normal_idle_partial_unlaunched_or_failed_record_never_becomes_a_normal_role()
         failed_family_adopted: false,
         pending_desktop_failure: None,
         restart: restart::RestartState::new(),
+        family_stop: None,
     };
     assert!(ProductionActivation::normal_role_budget(&record).is_none());
     assert!(

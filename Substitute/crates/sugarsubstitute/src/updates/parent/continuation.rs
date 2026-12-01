@@ -98,8 +98,8 @@ mod tests {
         let app = ShutdownBudget::new(seconds(50))?;
         let window = Window::plan(app, None, seconds(60))?.ok_or("Window absent")?;
         assert_eq!(window.finish_until, seconds(170));
-        assert_eq!(window.retirement.settle_until, seconds(185));
-        assert_eq!(app.settle_until, seconds(65));
+        assert_eq!(window.retirement.settle_until, seconds(200));
+        assert_eq!(app.settle_until, seconds(80));
         Ok(())
     }
 
@@ -108,7 +108,7 @@ mod tests {
         let app = ShutdownBudget::new(seconds(50))?;
         let window = Window::plan(app, Some(seconds(80)), seconds(60))?.ok_or("Window absent")?;
         assert_eq!(window.finish_until, seconds(80));
-        assert_eq!(window.retirement.settle_until, seconds(95));
+        assert_eq!(window.retirement.settle_until, seconds(110));
         assert!(Window::plan(app, Some(seconds(80)), seconds(80))?.is_none());
         assert!(Window::plan(app, None, seconds(170))?.is_none());
         Ok(())

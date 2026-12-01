@@ -56,6 +56,48 @@ fn data(
     )?;
     Ok((fixture, repository, historical, original_facts, candidate_facts))
 }
+/// A seed retirement an earlier process journalled is finished at the next start, whether
+/// it stopped before deleting the seed or after: the seed and the journal are both gone.
+#[test]
+fn an_interrupted_seed_retirement_is_finished_at_the_next_start() -> TestResult {
+    for present in [true, false] {
+        admitted(move |context| {
+            let (fixture, mut repository) = setup(&context)?;
+            let namespace = repository.operation().owner().namespace;
+            let previous = CoordinatorKey { namespace, epoch: CoordinatorEpoch::new([9; 16])? };
+            let incident = IncidentKey::new(IncidentSubject::Supervisor(previous));
+            let seed = IncidentSeed::new(
+                incident,
+                IncidentRevision::new(1)?,
+                BuildIdentity::new("release_1")?,
+                IncidentUtc::from_unix_seconds(100)?,
+                IncidentStage::SupervisorInitialization,
+            )?;
+            let victim = fixture.put(DiagnosticObject::Seed(incident), &encode_seed(&seed)?)?;
+            let historical = LogicalStoreOperationKey::new(previous, IncidentOperationId::new(1)?);
+            let journal = SeedRetirementJournal::new(
+                historical,
+                incident,
+                IncidentRevision::new(1)?,
+                file(victim)?,
+            );
+            fixture.put(
+                DiagnosticObject::Journal(historical),
+                &encode_store_state(&IncidentStoreState::SeedRetirement(Box::new(journal)))?,
+            )?;
+            if !present {
+                fixture.erase_existing(DiagnosticObject::Seed(incident))?;
+            }
+            assert!(repository.recover_one_seed_retirement(&context)?);
+            // The store no longer holds the seed, and no retirement journal is left.
+            assert!(!repository.retire_seed(incident, &context)?);
+            assert!(!repository.recover_one_seed_retirement(&context)?);
+            repository.retire(&context)?;
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
 fn reads(
     repository: &mut IncidentRepository,
     historical: LogicalStoreOperationKey,

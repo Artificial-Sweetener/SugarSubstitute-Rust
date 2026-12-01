@@ -27,6 +27,15 @@ pub(super) fn run(
     options: super::Window,
     lifetime: &mut impl Lifetime,
 ) -> Result<(), Box<dyn Error>> {
+    run_owned(options, None, lifetime)
+}
+
+/// [`run`], with the window opening centred over `owner` and staying above it.
+pub(super) fn run_owned(
+    options: super::Window,
+    owner: Option<FormOwner>,
+    lifetime: &mut impl Lifetime,
+) -> Result<(), Box<dyn Error>> {
     let mut apartment = crate::windows_ui_apartment::UiApartment::enter()?;
     let mut builder = EventLoopBuilder::<NativeAction>::with_user_event();
     #[cfg(any(test, feature = "boundary-fixtures"))]
@@ -49,7 +58,7 @@ pub(super) fn run(
         proxy,
         scope,
         picker,
-        None,
+        owner,
         options,
         accent.take_change().flatten(),
         lifetime,

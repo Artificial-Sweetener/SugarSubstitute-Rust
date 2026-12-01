@@ -101,7 +101,16 @@ impl SymbolReceiving {
         let Some(result) = service.take_result() else { return Ok(false) };
         self.delivered = true;
         match result {
-            SymbolReportResult::Verified(observation) => self.observation = Some(observation),
+            SymbolReportResult::Verified(mut observation) => {
+                self.stacks = observation.take_stacks();
+                if self.evidence_only {
+                    // The frame is already recorded; only the call stacks were wanted.
+                    drop(observation);
+                    self.ready = !closing;
+                } else {
+                    self.observation = Some(observation);
+                }
+            }
             SymbolReportResult::Failed(failure) => {
                 self.ready = !closing && failure.settled();
                 self.failure = Some(failure);

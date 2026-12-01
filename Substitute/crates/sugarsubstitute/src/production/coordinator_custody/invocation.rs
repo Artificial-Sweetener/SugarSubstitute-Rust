@@ -9,7 +9,7 @@ use std::os::windows::ffi::OsStrExt;
 use sugarsubstitute_contracts::lifecycle::LifecycleRejection;
 
 /// Compile-time link to the producer's fixed flag/identity fields array.
-pub(super) const FIELDS: usize = 14;
+pub(super) const FIELDS: usize = 16;
 
 impl CoordinatorCustody {
     /// Bound requested witness layouts from actual path capacities before cloning

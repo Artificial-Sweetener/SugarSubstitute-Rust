@@ -87,7 +87,7 @@ fn running_terminal_consumption_ack_and_uncertain_cleanup_keep_same_run_conflict
     rig.clock.wait_until_registered(budget.graceful_until)?;
     rig.clock.advance(10_000_000_000);
     rig.clock.wait_until_registered(budget.settle_until)?;
-    rig.clock.advance(5_000_000_000);
+    rig.clock.advance(20_000_000_000);
     assert!(matches!(
         take_retirement_report(&rig, &mut retirement)?,
         Err(CaptureAttachFailure::Uncertain)

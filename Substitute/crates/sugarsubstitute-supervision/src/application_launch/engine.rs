@@ -190,7 +190,16 @@ impl std::fmt::Display for StartupRefused {
         }
     }
 }
-impl std::error::Error for StartupRefused {}
+impl std::error::Error for StartupRefused {
+    /// A pointer failure is written as this failure's own text, so the chain continues with what
+    /// that pointer failure was caused by.
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Pointer(failure) => std::error::Error::source(failure),
+            Self::NoEngine(_) => None,
+        }
+    }
+}
 
 /// Start the pointer's primary engine, then its fallback, returning once one takes over.
 /// The primary runs with hop 0; the fallback runs with hop 1 so it never redirects. Each engine

@@ -195,7 +195,13 @@ impl Operation {
         let admission = self.receiving_admission.take().ok_or(ExportCause::State)?;
         let view =
             self.input.as_mut().and_then(|input| input.view.take()).ok_or(ExportCause::State)?;
-        match ReportExportOperation::new(admission, intent, view, self.rejected_dump.take()) {
+        match ReportExportOperation::new(
+            admission,
+            intent,
+            view,
+            self.rejected_dump.take(),
+            crate::diagnostics::scrubber().clone(),
+        ) {
             Ok(export) => self.export = Some(export),
             Err((cause, admission, _intent, view, dump)) => {
                 self.input.as_mut().ok_or(ExportCause::State)?.view = Some(view);

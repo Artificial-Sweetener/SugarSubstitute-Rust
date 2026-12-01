@@ -3,6 +3,7 @@
 /** A release build compiles its update distribution only for a version its changelog describes. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -33,7 +34,10 @@ test('the committed release distribution names its repository, feed, update poli
   assert.equal(distribution.trusted_root, await fs.readFile(repositoryRoot, 'utf8'))
   assert.equal(distribution.update_policy, 'beta_eager')
   assert.equal(distribution.feed.transport, 'https')
-  assert.equal(distribution.repository.length, 32)
+  const repository = 'github.com/Artificial-Sweetener/SugarSubstitute'
+  assert.equal(distribution.feed.base, `https://${repository}/releases/download/substitute-updates/`)
+  const identity = createHash('sha256').update(`sugarsubstitute-update-repository:${repository}/substitute-updates`).digest()
+  assert.deepEqual(distribution.repository, [...identity])
 })
 
 test('a released version gets the committed distribution, byte for byte', async t => {

@@ -43,13 +43,17 @@ impl<C: EntryActivation> EntryRunner<C> {
         Ok(())
     }
 
-    /// Advance the wait on another copy: dismiss its surface once the copy took this launch
-    /// or this launch won election, act on the user's choice, and probe a copy that has not
-    /// answered. Cancel ends this launch without starting it.
+    /// Advance the wait on another copy: dismiss its surface once the copy took this launch,
+    /// this launch won election or this launch is closing, act on the user's choice, and probe
+    /// a copy that has not answered. Cancel ends this launch without starting it.
     /// # Errors
     /// Preserves job submission and clock failures.
     pub(super) fn advance_forward_wait(&mut self) -> Result<(), Box<dyn Error>> {
         if self.closing {
+            // A closing launch takes no answer, so its probe and ending jobs are released.
+            if let Some(wait) = &mut self.forward_wait {
+                wait.resolve();
+            }
             return Ok(());
         }
         let snapshot =

@@ -65,6 +65,19 @@ impl Entry {
             Self::Profile(value) => value.cleaning(),
         }
     }
+    /// A profile family the coordinator handed over; the helper finishes it alone.
+    pub(super) fn relinquished(&self) -> bool {
+        self.relinquished_until().is_some()
+    }
+    /// The coordinator's cutoff for a family it handed over.
+    pub(super) fn relinquished_until(
+        &self,
+    ) -> Option<sugarsubstitute_contracts::execution::Moment> {
+        match self {
+            Self::Profile(value) => value.relinquished_until(),
+            Self::Backend(_) => None,
+        }
+    }
     pub(super) fn settled(&self) -> bool {
         match self {
             Self::Backend(value) => value.settled(),

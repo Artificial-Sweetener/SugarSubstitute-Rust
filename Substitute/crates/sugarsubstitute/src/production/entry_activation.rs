@@ -191,8 +191,11 @@ impl ProductionActivation {
     }
 }
 impl EntryActivation for ProductionActivation {
-    fn custody_witnessed(&self) -> bool {
-        self.backend.as_ref().is_some_and(|owner| owner.backend.profile_custody_parent().is_some())
+    fn custody_witness(
+        &self,
+    ) -> Option<(PathBuf, sugarsubstitute_contracts::lifecycle::CoordinatorKey)> {
+        let parent = self.backend.as_ref()?.backend.profile_custody_parent()?;
+        Some((self.working_directory.clone(), parent.key().owner()))
     }
     fn presentation_locale(&self) -> Option<sugarsubstitute_contracts::configuration::LocaleId> {
         self.records

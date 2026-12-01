@@ -42,6 +42,7 @@ fn custody_requires_original_registered_capture_before_transport_or_process_admi
                 key()?,
                 "unopened-owned-host".into(),
                 "unopened-owned-installation".into(),
+                sugarsubstitute_contracts::configuration::LocaleId::new("en")?,
                 environment,
                 original,
                 &mut resources,

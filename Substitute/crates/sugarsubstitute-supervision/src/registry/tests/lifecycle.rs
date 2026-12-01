@@ -124,7 +124,7 @@ fn grace_force_is_once_and_total_deadline_never_releases_uncertain_family() -> T
     h.clock.0.store(10_000_000_000, Ordering::Release);
     h.cleanup(key)?;
     assert_eq!(h.fake.forces.load(Ordering::Acquire), 1);
-    h.clock.0.store(15_000_000_000, Ordering::Release);
+    h.clock.0.store(30_000_000_000, Ordering::Release);
     h.cleanup(key)?;
     assert_eq!(h.fake.forces.load(Ordering::Acquire), 1);
     assert!(h.registry.snapshot(key)?.deadline_expired(h.clock.now()));

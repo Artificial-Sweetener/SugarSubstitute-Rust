@@ -17,4 +17,4 @@ pub use error::{ReportSurfaceError, ReportSurfaceFailure};
 #[cfg(target_os = "windows")]
 pub use preparation::{ReportSessionPreparation, run_prepared_report_surface};
 pub use surface::run_report_surface;
-pub use view::{NativeReportView, ReportSurfaceOptions};
+pub use view::{NativeReportView, ReportOwnerProcess, ReportSurfaceOptions};

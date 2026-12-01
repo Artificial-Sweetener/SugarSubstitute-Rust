@@ -4,8 +4,7 @@
 use super::*;
 use std::error::Error;
 #[test]
-fn root_loss_preserves_sixty_seconds_before_original_fifteen_second_containment()
--> Result<(), Box<dyn Error>> {
+fn root_loss_preserves_sixty_seconds_before_original_containment() -> Result<(), Box<dyn Error>> {
     let mut owner = Cleanup::new();
     owner.capture(Moment::from_nanos(100))?;
     let cutoff = Moment::from_nanos(60_000_000_100);
@@ -14,7 +13,7 @@ fn root_loss_preserves_sixty_seconds_before_original_fifteen_second_containment(
     assert!(owner.advance(Moment::from_nanos(60_000_000_099))?.is_none());
     let budget = owner.advance(Moment::from_nanos(90_000_000_100))?.ok_or("Containment absent")?;
     assert_eq!(budget.started, cutoff);
-    assert_eq!(budget.settle_until, Moment::from_nanos(75_000_000_100));
+    assert_eq!(budget.settle_until, Moment::from_nanos(90_000_000_100));
     owner.capture(Moment::from_nanos(100_000_000_100))?;
     assert_eq!(owner.advance(Moment::from_nanos(110_000_000_100))?, Some(budget));
     Ok(())

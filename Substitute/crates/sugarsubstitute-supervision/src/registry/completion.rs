@@ -194,6 +194,12 @@ fn cleanup(record: &mut Record, completion: JobCompletion<(), RegistryError>) {
         None => record.cleanup_progress = CleanupProgress::Unobserved,
     }
     retained_failure(record, failure, completion.outcome, "cleanup_terminal");
+    tracing::info!(operation = "registry_cleanup_step_observed", process = ?record.ticket.process,
+        retained = record.retained, closed = record.closed_native, forced = record.forced,
+        progress = ?record.cleanup_progress, next = ?record.next.map(|(_, next)| next.pid),
+        member_watch = ?record.watched.map(|watched| watched.pid),
+        root_watch = record.root_watch.is_some(),
+        failed = record.error.is_some(), "Registry cleanup step returned");
 }
 fn retained_failure(
     record: &mut Record,
@@ -233,7 +239,11 @@ pub(super) fn observe_watch(
 ) {
     // Any returned watch changes what the next inventory and exit recording observe.
     record.cleanup_progress = CleanupProgress::Unobserved;
-    if root && expected.is_some() && !record.rejected_launch {
+    let relinquished = record.relinquished();
+    tracing::info!(operation = "registry_watch_observed", process = ?record.ticket.process, root,
+        pid = ?expected.map(|identity| identity.pid),
+        exited = matches!(outcome, JobOutcome::Success(_)), "Registry process watch returned");
+    if root && expected.is_some() && !record.rejected_launch && !relinquished {
         let retirement = match &outcome {
             JobOutcome::Cancelled => Some(RootObservationOutcome::Cancelled),
             JobOutcome::TimedOut => Some(RootObservationOutcome::TimedOut),
@@ -273,7 +283,8 @@ pub(super) fn observe_watch(
         JobOutcome::Panicked(cause) => {
             record.fail(RegistryError::owner_panic("process_observation", cause))
         }
-        JobOutcome::Cancelled if expected.is_none() || record.rejected_launch => {}
+        // A relinquished family's watches are cancelled: the custody helper sees its exits.
+        JobOutcome::Cancelled if expected.is_none() || record.rejected_launch || relinquished => {}
         JobOutcome::Cancelled | JobOutcome::TimedOut | JobOutcome::Coalesced { .. } => {
             record.fail(RegistryError::invalid("process_observation_not_exit"))
         }

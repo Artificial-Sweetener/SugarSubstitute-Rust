@@ -27,7 +27,7 @@ use sugarsubstitute_contracts::{
     execution::{CompletionWake, MemoryClaim, MemoryLease},
     incident::{
         ExportSelection, ReportAction as SessionAction, ReportBinding,
-        ReportCommand as SessionCommand, ReportFailure,
+        ReportCommand as SessionCommand, ReportFailure, ReportOccasion,
     },
     localization::{Messages, incident::ReportMessages},
 };
@@ -51,9 +51,14 @@ pub fn run_report_surface<T: ReportSessionContent + 'static>(
     content: T,
 ) -> Result<ReportSurfaceReceipt, ReportSurfaceError> {
     validate_content_capacity::<T>()?;
-    let presentation = ReportPresentation::crash(options.copy, options.view.text().to_owned());
+    let details = options.view.text().to_owned();
+    let presentation = match options.view.occasion() {
+        ReportOccasion::Current => ReportPresentation::crash(options.copy, details),
+        ReportOccasion::PreviousRun => ReportPresentation::previous_run(options.copy, details),
+    };
+    let desktop = options.owner;
     let mut owner = CrashReport::new(options, content, Box::new(Instant::now));
-    let shown = super::show_report(presentation, &mut owner);
+    let shown = super::show_report_over(presentation, &mut owner, desktop);
     owner.receipt(shown)
 }
 
@@ -70,7 +75,7 @@ pub(in crate::report) fn validate_content_capacity<T>() -> Result<(), ReportSurf
 
 /// Report owner for one reporter session.
 pub(super) struct CrashReport<C> {
-    /// Taken by inish: finished and dropped once settled, otherwise kept for the process.
+    /// Taken by `finish`: finished and dropped once settled, otherwise kept for the process.
     content: Option<C>,
     state: State,
     view: NativeReportView,
@@ -99,7 +104,7 @@ impl<C: ReportSessionContent> CrashReport<C> {
         content: C,
         now: Box<dyn Fn() -> Instant>,
     ) -> Self {
-        let ReportSurfaceOptions { view, copy, lease, dispatch_storage } = options;
+        let ReportSurfaceOptions { view, copy, lease, dispatch_storage, .. } = options;
         Self {
             content: Some(content),
             state: State::new(view.binding(), view.restart()),
@@ -471,9 +476,18 @@ impl<C: ReportSessionContent> ReportOwner for CrashReport<C> {
         Ok(())
     }
     fn close(&mut self) -> Result<(), Box<dyn Error>> {
-        // The window closes on its own only after a native or rendering failure.
+        // A report of this run's failure closes on its own only after a native or rendering
+        // failure. An earlier run's report is owned by the main window and closes with it when
+        // the application closes; it stays pending and is shown at the next start.
         if !self.closing_chosen {
-            self.fail(ReportSurfaceError::rejected("report_window_closed"), None);
+            if self.view.occasion() == ReportOccasion::PreviousRun {
+                tracing::info!(
+                    operation = "previous_run_report_closed_with_window",
+                    "The earlier run's report closed with the application window"
+                );
+            } else {
+                self.fail(ReportSurfaceError::rejected("report_window_closed"), None);
+            }
         }
         self.begin_close();
         Ok(())

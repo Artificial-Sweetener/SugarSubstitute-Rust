@@ -14,6 +14,8 @@ pub mod loopback_websocket;
 mod owned_input;
 /// Bounded transport for the owned upstream provisioning worker.
 pub mod provisioning_transport;
+/// Name the call that held its thread too long.
+pub mod slow_call;
 mod system_random;
 pub use owned_input::{ChargedBlockingInput, OwnedInputError};
 mod entry_preparation;

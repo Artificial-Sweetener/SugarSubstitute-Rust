@@ -42,6 +42,9 @@ pub(super) struct ProfileRegistration {
     recovery_settle_until: Option<Moment>,
     publication_acknowledged: bool,
     cleaning: bool,
+    /// The coordinator handed this closing family over under this cutoff; this helper
+    /// finishes it alone.
+    relinquished: Option<Moment>,
     settled: bool,
     failed: bool,
     slot: WitnessSlot,
@@ -208,6 +211,7 @@ impl ProfileRegistration {
             recovery_settle_until: None,
             publication_acknowledged: false,
             cleaning: false,
+            relinquished: None,
             settled: false,
             failed: false,
             slot,
@@ -286,6 +290,15 @@ impl ProfileRegistration {
     }
     pub(super) fn root_signaled(&self) -> bool {
         self.family.root_signaled()
+    }
+    /// Take over the closing family: retire it under `until` after the coordinator has gone.
+    pub(super) fn relinquish(&mut self, until: Moment) -> Result<(), ClaimError> {
+        self.stop(until)?;
+        self.relinquished = Some(until);
+        Ok(())
+    }
+    pub(super) const fn relinquished_until(&self) -> Option<Moment> {
+        self.relinquished
     }
     /// Keep the first original cleanup proof for all subsequent native retirement.
     pub(super) fn stop(&mut self, until: Moment) -> Result<(), ClaimError> {

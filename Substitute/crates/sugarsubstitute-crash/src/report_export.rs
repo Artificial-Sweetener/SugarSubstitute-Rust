@@ -10,6 +10,7 @@ mod archive;
 mod error;
 mod intent;
 mod operation;
+mod redaction;
 #[allow(unsafe_code)]
 mod retention;
 mod stream;
