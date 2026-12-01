@@ -328,7 +328,9 @@
       "owners": [
         "sugarcubes/execution/comfy_execution_port.py"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-admission-priority"
+      ],
       "upstream": [
         "host member self._execution.SENSITIVE_EXTRA_DATA_KEYS",
         "host member self._prompt_server.number",
@@ -346,7 +348,9 @@
       "owners": [
         "sugarcubes/execution/comfy_execution_port.py"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-admission-validation"
+      ],
       "upstream": [
         "host member self._execution.validate_prompt",
         "host member self._prompt_server.node_replace_manager",
@@ -364,7 +368,9 @@
       "owners": [
         "sugarcubes/execution/comfy_execution_port.py"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-admission-replacement"
+      ],
       "upstream": [
         "host member self._execution.validate_prompt",
         "host member self._prompt_server.node_replace_manager",

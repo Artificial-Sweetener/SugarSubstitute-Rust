@@ -247,6 +247,26 @@ def install() -> None:
 
     startup_events = observe_startup(server)
 
+    async def register_legacy_image(request: web.Request) -> web.Response:
+        """Use Comfy's installed replacement registry with a dedicated retired CPU image type."""
+        from comfy_api.latest import io
+
+        server.node_replace_manager.register(
+            io.NodeReplace(
+                new_node_id="EmptyImage",
+                old_node_id="SugarCompatibilityRetiredImage",
+                input_mapping=[
+                    {"old_id": "legacy_width", "new_id": "width"},
+                    {"old_id": "height", "new_id": "height"},
+                    {"old_id": "batch_size", "new_id": "batch_size"},
+                    {"old_id": "color", "new_id": "color"},
+                ],
+            )
+        )
+        return web.json_response({"registered": "SugarCompatibilityRetiredImage"})
+
+    server.routes.post("/sugar-test-host/replacements/legacy-image")(register_legacy_image)
+
     async def read(request: web.Request) -> web.Response:
         """Resolve facts at request time, after the host has loaded all custom nodes."""
         facts = observe(server, getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS"))

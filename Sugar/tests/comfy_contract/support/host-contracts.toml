@@ -1146,3 +1146,24 @@ test = "the native selected Cube opens its installed version choices"
 owners = ["frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts"]
 assumption = "S90. The selected Cube exposes the version control in the native toolbox and opens the installed 1.0.0 and historical 0.9.0 choices."
 repair = "Inspect the real native color control and adjacent selected-node action, version button, current selection and opened menu against the disposable Git history."
+
+[[contract]]
+id = "queue-admission-priority"
+test = "direct Cube priority places"
+owners = ["sugarcubes/execution/comfy_execution_port.py"]
+assumption = "Front-of-queue Cube submission negates the next native number. An explicit number wins and leaves subsequent ordinary numbering intact."
+repair = "Compare the Cube receipt number with the actual pending tuple, relative execution order and the still-running native job."
+
+[[contract]]
+id = "queue-admission-validation"
+test = "a rejected Cube reports"
+owners = ["sugarcubes/execution/comfy_execution_port.py"]
+assumption = "Comfy rejects an invalid Cube image height before queueing, with a field-specific error on the expanded image node."
+repair = "Inspect the real validate_prompt return, Cube-prefixed node ID, input name, rejected value, dependent output and the preserved native queue identities."
+
+[[contract]]
+id = "queue-admission-replacement"
+test = "the registered native replacement rewrites"
+owners = ["sugarcubes/execution/comfy_execution_port.py"]
+assumption = "Comfy replaces a retired image node and renames its width before validating the compiled Cube. History retains the original source graph."
+repair = "Inspect the submitted node dictionary at node_replace_manager.apply_replacements, the native traceback, the returned execution prompt, image dimensions and source metadata."
