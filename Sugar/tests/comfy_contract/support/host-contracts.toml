@@ -2259,3 +2259,31 @@ test = "the native projected collapse gesture"
 owners = ["frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
 assumption = "The clicked nested card collapses. Its adjacent node remains expanded and its noncollapsible control is disabled or unavailable."
 repair = "Compare native collapsed flags, mounted toggle availability and recipients before and after the actual collapse gesture."
+
+[[contract]]
+id = "registered-native-title-icon"
+test = "a projected icon follows the registered"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeType.ts"]
+assumption = "The native image-node icon becomes the palette glyph for class VectorscopeCC, survives a remount, disappears for an explicit blank class and returns for an absent override."
+repair = "Compare the workflow type, registered class, actual header element and displayed SVG at each transition."
+
+[[contract]]
+id = "native-option-title-icon"
+test = "a projected header recognizes a native checkpoint"
+owners = ["frontend/comfyui/ui/surface/NodeCardIconPolicy.ts"]
+assumption = "The projected header shows the model glyph for a native checkpoint choice, including the options-based variant with no recognized class. An ordinary field beside it has no glyph."
+repair = "Inspect native widget name, option domain and the SVG bound inside the correct native title."
+
+[[contract]]
+id = "projected-replacement-widget-list"
+test = "a mounted native field keeps the replacement"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"]
+assumption = "A native width widget starts at 640 in its replacement list. Editing the projected field saves 704 in that same widget and release retains the current list and value."
+repair = "Compare the replaced and current widget objects, value before and after the edit, and array identity after unmount."
+
+[[contract]]
+id = "native-masonry-scrolled-content"
+test = "a projected masonry card retains visible"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"]
+assumption = "The actual projected native card scrolls outside the masonry viewport, keeps its content visible and returns to its original location with the exact saved string."
+repair = "Compare the initial card acquisition, content owner, before/away/after rectangles, string value and each effective native content-visibility."

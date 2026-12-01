@@ -3517,7 +3517,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-masonry-scrolled-content"
+      ],
       "upstream": [
         "Comfy NodeContent.vue .lg-node-content content-visibility"
       ],
@@ -3609,7 +3611,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "projected-replacement-widget-list"
+      ],
       "upstream": [
         "host node widget list widgets",
         "typed host member ComfyNode.widgets"
@@ -3623,7 +3627,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodeType.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "registered-native-title-icon"
+      ],
       "upstream": [
         "host node class class_type",
         "host node class type",
@@ -3667,7 +3673,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-option-title-icon"
+      ],
       "upstream": [
         "widget.type"
       ],
