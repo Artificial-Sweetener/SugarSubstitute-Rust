@@ -2854,7 +2854,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-contained-multiple-selection"
+      ],
       "upstream": [
         "canvas.selected_nodes"
       ],
@@ -2867,7 +2869,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-rebound-managed-drag"
+      ],
       "upstream": [
         "canvas.graph",
         "canvas.onAfterChange",
@@ -2902,7 +2906,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-proximity-current-container"
+      ],
       "upstream": [
         "DOM selector declaration #graph-canvas-container",
         "DOM selector declaration .graph-canvas-container",

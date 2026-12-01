@@ -2623,3 +2623,24 @@ test = "the mounted file accessory opens"
 owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts"]
 assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
 repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
+
+[[contract]]
+id = "native-contained-multiple-selection"
+test = "two selected native graph nodes settle"
+owners = ["frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"]
+assumption = "Both selected graph members return inside their managed group, including when only the historical selected_nodes map supplies the selection. The third member retains its position."
+repair = "Inspect the modern and historical selections, moved IDs, exact group and serialized positions after the native movement callback."
+
+[[contract]]
+id = "native-rebound-managed-drag"
+test = "releasing a managed native drag"
+owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
+assumption = "A native move and release keeps the same node in its managed group and saves its clamped position. A replacement graph canvas forwards the same native callbacks and enforces the same membership."
+repair = "Compare group membership, native callback receiver and return token, out-of-bounds position and saved node coordinates on each canvas."
+
+[[contract]]
+id = "native-proximity-current-container"
+test = "pointer proximity follows the socket"
+owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
+assumption = "Moving a Cube beside a compatible socket in the current graph container offers the matching connection. Moving away clears it. Pointer movement outside the current surface cannot schedule that graph."
+repair = "Compare the real graph container, native socket IDs, pointer recipient, scheduled graph and resulting proximity candidates before and after replacing the container."
