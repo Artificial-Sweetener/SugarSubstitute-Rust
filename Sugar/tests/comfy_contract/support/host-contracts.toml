@@ -1874,3 +1874,45 @@ test = "renaming a styled native card reports"
 owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]
 assumption = "The ordinary styled title identifies the resting native label, preserves its text in the active editor, and shows the committed rename without touching the neighbor."
 repair = "Compare node-title and its editable-text child in display and edit states with the native card adapter label elements."
+
+[[contract]]
+id = "native-painted-media-allocation"
+test = "still and animated native media retain"
+owners = ["frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"]
+assumption = "A decoded still and animated native preview reserve 340px and 390px body heights. The painted canvases add a 30px title."
+repair = "Compare the installed loader size, native still and animated image slots and measured versus painted legacy card height."
+
+[[contract]]
+id = "native-suppression-image-replacement"
+test = "a newer decoded native preview survives"
+owners = ["frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"]
+assumption = "A decoded incoming blue preview supersedes the red preview during suppression and the neighboring image stays intact."
+repair = "Inspect the imgs array identity before suppression, during the native draw callback and after the graph-owned preview is restored."
+
+[[contract]]
+id = "native-media-surface-isolation"
+test = "a native media replacement hides only"
+owners = ["frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"]
+assumption = "Only the red image is hidden during replacement. Releasing it restores both visible originals with their original files and pixel colors."
+repair = "Inspect the media wrapper on each installed Comfy card and compare computed visibility and the sampled native image pixels."
+
+[[contract]]
+id = "native-loader-two-projections"
+test = "two mounted projections share the native loader"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts", "frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+assumption = "Two real projections hide the exact native file and upload widgets until their final release. Each media lease ends independently and the saved native filename survives."
+repair = "Compare the two painted cards, both original widget identities and the saved LoadImage value at each release."
+
+[[contract]]
+id = "native-image-loader-removal-forward"
+test = "native loader removal forwards the existing"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"]
+assumption = "Removing the installed loader forwards the prior callback with the exact receiver and disposes its one live SugarCubes input binding."
+repair = "Inspect the callback captured while loading the node, graph.remove and binding disposal before subsequent workflow cleanup."
+
+[[contract]]
+id = "native-image-loader-later-owner"
+test = "a later native loader removal handler survives"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"]
+assumption = "When a later extension owns onRemoved, clearing input bindings leaves that callback installed. Removing the native node invokes the later handler exactly once."
+repair = "Compare the installed onRemoved slot before and after releasing input bindings against the independent later callback."

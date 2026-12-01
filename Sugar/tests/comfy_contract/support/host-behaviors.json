@@ -3197,7 +3197,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-painted-media-allocation"
+      ],
       "upstream": [
         "Comfy node imgs and animatedImages arrays"
       ],
@@ -4477,7 +4479,9 @@
       "owners": [
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-image-loader-removal-forward"
+      ],
       "upstream": [
         "LGraphNode.onRemoved"
       ],
@@ -4490,7 +4494,9 @@
       "owners": [
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-image-loader-later-owner"
+      ],
       "upstream": [
         "LGraphNode.onRemoved"
       ],
@@ -4516,7 +4522,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-media-surface-isolation"
+      ],
       "upstream": [
         "Comfy Vue .lg-node-content under the SugarCubes replacement marker"
       ],
@@ -4555,7 +4563,9 @@
       "owners": [
         "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-suppression-image-replacement"
+      ],
       "upstream": [
         "host private member animatedImages",
         "host private member imgs",
@@ -4597,7 +4607,9 @@
         "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts",
         "frontend/comfyui/ui/surface/NativeNodeFields.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-loader-two-projections"
+      ],
       "upstream": [
         "widget.type",
         "host widget flag disabled",
