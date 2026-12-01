@@ -940,3 +940,45 @@ test = "the portable workflow keeps native image settings and excludes transient
 owners = ["frontend/comfyui/ui/graph/WidgetValueSerialization.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
 assumption = "S66. A portable workflow retains the native image width, height, batch and color. PreviewAny text and display mode remain transient even when they hold values."
 repair = "Compare the real preview widget serialize field and options.serialize with the named values written into the portable node snapshot. Check the neighboring persistent fields by name and value."
+
+[[contract]]
+id = "frame-preference-native-reload"
+test = "stored frame preference restores the toolbar layout"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameMode.ts"]
+assumption = "S170. The native preference survives reload in each direction, producing only one 44px frame toolbar row when enabled and restoring native layout when disabled."
+repair = "Compare the persisted host setting after reload and the mounted frame and toolbar count in SubstituteFrameMode."
+
+[[contract]]
+id = "frame-native-panel-padding"
+test = "the Substitute toolbar clears native panel padding"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
+assumption = "S172. Frame chrome owns zero padding on all four sides of the native toolbar panel. Release restores each original inset."
+repair = "Compare the live PrimeVue content element and its computed insets with the selector in SubstituteToolbarStyles."
+
+[[contract]]
+id = "frame-native-batch-release"
+test = "the native batch selector yields to the frame control"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"]
+assumption = "S86. The installed batch selector is hidden while the frame owns input. A frame increment changes the host count and the original selector displays it upon release."
+repair = "Check the actual batch component and its parent, ownership attribute and queue settings count before, during and after frame mode."
+
+[[contract]]
+id = "frame-native-dock-remount"
+test = "remounting the docked native queue moves its hide action"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"]
+assumption = "S88. After the native queue sidebar remounts, the new native toolbar contains a single hide action that closes its own current panel."
+repair = "Inspect the installed dock toolbar start and actions group, the retired native panel, and the target of the remounted hide button."
+
+[[contract]]
+id = "frame-native-dock-selection"
+test = "pinned native queue selection follows sidebar switches"
+owners = ["frontend/comfyui/ui/core/ComfySidebarStore.ts", "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"]
+assumption = "P10. Native tab selection, the mounted job-history panel and dock ownership agree while changing tabs. Dismissing the shown frame queue closes the native job-history tab."
+repair = "Compare the active sidebar tab ID with the native panel mount and frame dock marker. Follow the active-tab check when the close animation ends."
+
+[[contract]]
+id = "frame-native-dock-motion"
+test = "the pinned native job panel enters and leaves from the right"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts", "frontend/comfyui/ui/surface/motion/PanelReveal.ts"]
+assumption = "S87. The revealed side panel moves from the right over 200ms, and leaves over 150ms before dismissal. Reduced motion performs both transitions directly."
+repair = "Compare the actual Web Animations effect and native panel selection with PanelReveal and GenerationQueueDock, including reduced-motion mode."
