@@ -20,6 +20,7 @@ from __future__ import annotations
 from importlib import import_module
 from types import SimpleNamespace
 from threading import Event, Lock
+from time import monotonic
 from uuid import uuid4
 from typing import Any
 
@@ -36,7 +37,7 @@ class NativeQueueHold:
 
     @classmethod
     def INPUT_TYPES(cls) -> dict[str, object]:
-        return {"required": {"token": ("STRING", {})}}
+        return {"required": {"token": ("STRING", {})}, "optional": {"behavior": (["hold", "interrupt", "error", "previews"],)}}
 
     @classmethod
     def open(cls) -> str:
@@ -52,14 +53,29 @@ class NativeQueueHold:
         if event:
             event.set()
 
-    def hold(self, token: str) -> tuple[()]:
+    def hold(self, token: str, behavior: str = "hold") -> tuple[()]:
         with self._lock:
             event = self._events.get(token)
         if event:
             try:
-                import_module(".no_progress", __package__).wait_for_event(
-                    event, "the browser to release its pending queue"
-                )
+                guard = import_module(".no_progress", __package__)
+                if behavior == "previews":
+                    from PIL import Image
+
+                    progress = import_module("comfy.utils").ProgressBar(10)
+                    for step, pixel in ((3, (17, 85, 204)), (7, (200, 30, 90))):
+                        progress.update_absolute(step, preview=("PNG", Image.new("RGB", (2, 1), pixel), None))
+                if behavior == "interrupt":
+                    check = import_module("comfy.model_management").throw_exception_if_processing_interrupted
+                    deadline = monotonic() + guard.HANG_GUARD_SECONDS
+                    while not event.wait(0.05):
+                        check()
+                        if monotonic() >= deadline:
+                            raise guard.HangGuardExpired("The native worker received neither an interrupt nor a release")
+                else:
+                    guard.wait_for_event(event, "the browser to release its pending queue")
+                if behavior == "error":
+                    raise ValueError("Compatibility image evaluation failed at the held native node")
             finally:
                 self.release(token)
         return ()

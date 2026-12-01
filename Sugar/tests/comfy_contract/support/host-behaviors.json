@@ -100,7 +100,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "strip-interrupt-native-worker"
+      ],
       "upstream": [
         "ComfyApp.api"
       ],
@@ -126,7 +128,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "strip-mounted-native-count"
+      ],
       "upstream": [
         "ComfyApp.api fetchApi and native queue events"
       ],
@@ -139,7 +143,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "strip-released-native-count"
+      ],
       "upstream": [
         "ComfyApp.api fetchApi and native queue events"
       ],
@@ -260,7 +266,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-observed-native-error"
+      ],
       "upstream": [
         "api event execution_error",
         "api event execution_interrupted",
@@ -278,7 +286,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-observed-native-interruption"
+      ],
       "upstream": [
         "api event execution_error",
         "api event execution_interrupted",
@@ -314,7 +324,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "queue-replaced-preview-release"
+      ],
       "upstream": [
         "host transport addEventListener b_preview_with_metadata",
         "host transport removeEventListener b_preview_with_metadata"

@@ -1244,3 +1244,45 @@ test = "gimp installed Menu paints"
 owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
 assumption = "The installed Menu uses the authored gimp surface, border, label, row radius and highlight for pointer and keyboard. Releasing the frame restores the host paint."
 repair = "Compare the attached on-screen native menu and its idle, hover and focused computed values. Inspect the actual PrimeVue or Reka root and row against ComfyMenuParts and the frame menu CSS."
+
+[[contract]]
+id = "strip-mounted-native-count"
+test = "mounted generation strip displays"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"]
+assumption = "One native running job enables Cancel, while the generation badge counts only waiting jobs and updates once."
+repair = "Compare native running and waiting identities with the mounted badge, Cancel availability and its mutation count."
+
+[[contract]]
+id = "strip-released-native-count"
+test = "released generation strip displays"
+owners = ["frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"]
+assumption = "Queue updates reach the replacement generation strip exactly once and leave the retired badge detached at its last count."
+repair = "Inspect both badge objects, their connection, counts and the observed native queue change."
+
+[[contract]]
+id = "strip-interrupt-native-worker"
+test = "skip of a running native job reaches"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"]
+assumption = "Skip generation sends a native interrupt for the current worker; only the running row becomes cancelled and the waiting image completes."
+repair = "Compare the native interrupt response, terminal event and per-job status transitions with the Substitute Skip control."
+
+[[contract]]
+id = "queue-observed-native-interruption"
+test = "interrupt of a running native job reaches"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "The named running job is cancelled once in the installed queue after the native interrupt."
+repair = "Inspect its native event, row state and the independent waiting prompt."
+
+[[contract]]
+id = "queue-observed-native-error"
+test = "error of a running native job reaches"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "A real node execution exception fails the correct row once and preserves its workflow name and native error detail."
+repair = "Compare the installed queue row, node exception detail, native terminal notification and unaffected neighboring prompt."
+
+[[contract]]
+id = "queue-replaced-preview-release"
+test = "replacing the native running preview"
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "The second native PNG replaces the first during execution. Each object URL is revoked exactly once when replaced or released."
+repair = "Compare the two decoded RGB pixels, current preview index and URL revocation indexes against the installed queue observer."

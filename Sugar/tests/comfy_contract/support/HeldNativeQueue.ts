@@ -22,9 +22,14 @@ async function submitNativePrompt(
   request: APIRequestContext,
   name: string,
   prompt: unknown,
+  clientId?: string,
 ): Promise<string> {
   const response = await request.post('/prompt', {
-    data: { prompt, extra_data: { sugarcubes_output_saving: { workflow_name: name } } },
+    data: {
+      prompt,
+      client_id: clientId,
+      extra_data: { sugarcubes_output_saving: { workflow_name: name } },
+    },
   });
   await expect(response).toBeOK();
   const receipt: unknown = await response.json();
@@ -47,7 +52,12 @@ export async function submitNativePreview(
 
 export async function withHeldNativeQueue<T>(
   request: APIRequestContext,
-  inspect: (runningId: string, submitPreview: (name: string) => Promise<string>) => Promise<T>,
+  inspect: (
+    runningId: string,
+    submitPreview: (name: string) => Promise<string>,
+    release: () => Promise<void>,
+  ) => Promise<T>,
+  options: { clientId?: string; behavior?: 'hold' | 'interrupt' | 'error' | 'previews' } = {},
 ): Promise<T> {
   const opened = await request.post('/sugar-test-host/queue-gates');
   await expect(opened).toBeOK();
@@ -55,10 +65,21 @@ export async function withHeldNativeQueue<T>(
   if (!isRecord(gate) || typeof gate.token !== 'string')
     throw new Error('Missing queue test token');
   const release = '/sugar-test-host/queue-gates/' + gate.token;
+  const releaseWorker = async () => {
+    await expect(await request.delete(release)).toBeOK();
+  };
   try {
-    const hold = await submitNativePrompt(request, 'Running', {
-      '1': { class_type: 'SugarCompatibilityQueueHold', inputs: { token: gate.token } },
-    });
+    const hold = await submitNativePrompt(
+      request,
+      'Running',
+      {
+        '1': {
+          class_type: 'SugarCompatibilityQueueHold',
+          inputs: { token: gate.token, behavior: options.behavior ?? 'hold' },
+        },
+      },
+      options.clientId,
+    );
     await expect
       .poll(async () => {
         const job = await request.get('/api/jobs/' + hold);
@@ -66,7 +87,7 @@ export async function withHeldNativeQueue<T>(
         return isRecord(body) && body.status;
       })
       .toBe('in_progress');
-    return await inspect(hold, (name) => submitNativePreview(request, name));
+    return await inspect(hold, (name) => submitNativePreview(request, name), releaseWorker);
   } finally {
     await expect(await request.delete(release)).toBeOK();
   }
