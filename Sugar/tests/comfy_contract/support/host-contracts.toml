@@ -2483,3 +2483,17 @@ test = "travelling wire paint stays below"
 owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"]
 assumption = "During graph-to-masonry travel the wire SVG sits above the graph canvas and below the mounted native card layer, ignores pointer input, and disappears on return."
 repair = "Inspect the ordered direct children of the graph container, the layer actually containing the native card, the rendered SVG and its removal."
+
+[[contract]]
+id = "native-unsaved-cube-identities"
+test = "saving two unidentified native Cube instances"
+owners = ["frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts"]
+assumption = "North and South receive different canonical personal Cube IDs. Each input/output pair and its own catalog entry retain that same identity after the workflow is reopened."
+repair = "Compare empty marker widgets with the save response, source catalog, and reopened input/output identities. The returned server message identifies rejected metadata."
+
+[[contract]]
+id = "native-save-active-source-canvas"
+test = "saving output preferences uses the newly active native canvas"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"]
+assumption = "Saving the active output label updates only its source path and delivers the complete history transaction to the current native canvas. The other selected output and its canvas remain independent."
+repair = "Compare selected native output IDs, source preferences after reopening, and before/after callbacks received by each canvas."

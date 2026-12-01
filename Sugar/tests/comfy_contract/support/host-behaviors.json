@@ -2457,7 +2457,9 @@
       "owners": [
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-save-active-source-canvas"
+      ],
       "upstream": [
         "ComfyApp.canvas supplied to NativeSourceSavingHost"
       ],
@@ -2470,7 +2472,9 @@
       "owners": [
         "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-unsaved-cube-identities"
+      ],
       "upstream": [
         "graph.nodes"
       ],
