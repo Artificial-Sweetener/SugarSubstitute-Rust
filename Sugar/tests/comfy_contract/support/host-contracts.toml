@@ -1734,3 +1734,31 @@ test = "framed Extensions menu opens the actual"
 owners = ["frontend/comfyui/ui/core/ComfyCommandIds.ts"]
 assumption = "With native Manager enabled, the frame opens the actual Nodes Manager dialog and All Extensions catalog. The disabled upstream command opens extension settings."
 repair = "Compare the real server Manager flag with the dialog heading and catalog, then trace the native ShowCustomNodesMenu command from the frame."
+
+[[contract]]
+id = "native-picker-matching-titles"
+test = "native picker model titles identify"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts"]
+assumption = "The Cube result presents Unspecified Invert. The ordinary Invert Mask retains its own title, and selecting either creates exactly the corresponding graph node after refresh."
+repair = "Compare the two visible titles and title owner attributes before and after native catalog refresh with the actual added node types."
+
+[[contract]]
+id = "native-picker-matching-categories"
+test = "refreshing the native picker preserves"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts"]
+assumption = "The Cube category reads Base-Cubes while Invert Mask retains the native image / mask category through catalog refresh."
+repair = "Compare the native category leaf and marked Cube type on both rows and verify the selected graph node."
+
+[[contract]]
+id = "native-picker-result-provenance"
+test = "choosing similarly named Cube and ordinary"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts"]
+assumption = "Only the real Invert Cube has the Base-Cubes category and Cube model title. Its similarly named native mask neighbor remains unmarked."
+repair = "Trace native row identity, visible provenance, selected Cube ID and ordinary node type across the refresh."
+
+[[contract]]
+id = "installed-picker-vue-order"
+test = "publishing native Vue definitions places"
+owners = ["frontend/comfyui/ui.ts"]
+assumption = "The populated native Vue registration hook places all projected Cube definitions before ordinary node definitions. The native factory still constructs the correct Cube and ordinary node."
+repair = "Compare the observed indices, native type registrations and factory results following real Comfy combo publication."

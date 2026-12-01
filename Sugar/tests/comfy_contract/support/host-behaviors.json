@@ -4215,7 +4215,9 @@
       "owners": [
         "frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-picker-matching-titles"
+      ],
       "upstream": [
         "Comfy node picker result title inside span or div"
       ],
@@ -4228,7 +4230,9 @@
       "owners": [
         "frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-picker-matching-categories"
+      ],
       "upstream": [
         "Comfy node picker result category span"
       ],
@@ -4286,7 +4290,9 @@
       "owners": [
         "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-picker-result-provenance"
+      ],
       "upstream": [
         "DOM selector declaration #results-list",
         "DOM selector declaration [data-testid=\"result-item\"]",
@@ -4303,7 +4309,9 @@
       "owners": [
         "frontend/comfyui/ui.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-picker-vue-order"
+      ],
       "upstream": [
         "register host extension SugarCubes.UI",
         "registered extension field SugarCubes.UI.name",
