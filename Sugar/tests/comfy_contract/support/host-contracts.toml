@@ -982,3 +982,38 @@ test = "the pinned native job panel enters and leaves from the right"
 owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts", "frontend/comfyui/ui/surface/motion/PanelReveal.ts"]
 assumption = "S87. The revealed side panel moves from the right over 200ms, and leaves over 150ms before dismissal. Reduced motion performs both transitions directly."
 repair = "Compare the actual Web Animations effect and native panel selection with PanelReveal and GenerationQueueDock, including reduced-motion mode."
+
+[[contract]]
+id = "guard-native-subgraph-convert"
+test = "native convert protects existing Cubes and preserves ordinary wired subgraph operations"
+owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
+assumption = "guard-native-convert. Converting a selection containing a Cube preserves its nodes, wires and definitions. Converting an ordinary source creates one native definition and reconnects its output to the original sink."
+repair = "Inspect the operands delivered to graph.convertToSubgraph and compare preserved node and definition identities and socket endpoints."
+
+[[contract]]
+id = "guard-native-subgraph-unpack"
+test = "native unpack protects existing Cubes and preserves ordinary wired subgraph operations"
+owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
+assumption = "guard-native-unpack. A Cube stays intact. Unpacking an ordinary wired subgraph restores the source and reconnects its original socket, leaving only the unaffected definitions."
+repair = "Inspect the operand supplied to unpackSubgraph and the native nodes and definitions remaining after the operation. Compare each external wire endpoint."
+
+[[contract]]
+id = "wrapped-native-definition-serialization"
+test = "portable nested definitions retain their exact contents and receiver"
+owners = ["frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts"]
+assumption = "S65. Both wrapped graph serializer signatures retain the receiver and save the same installed nested definition, with its name, nodes, settings and socket endpoints."
+repair = "Compare the full serialized definition to the native source and verify that the wrapper calls graph.asSerialisable or graph.serialize using the inner graph as its receiver."
+
+[[contract]]
+id = "projected-native-resize-handles"
+test = "projected native subgraph resize handles are suppressed"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "S132. All four native resize handles remain usable on the ordinary subgraph, disappear on its projection and stay intact after the projection unmounts."
+repair = "Compare native handle roles, parent, computed display, hidden state and dimensions on the ordinary node and its mounted projection."
+
+[[contract]]
+id = "projected-native-workflow-glyph"
+test = "projected native subgraph workflow glyph is suppressed"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "S134. The native workflow glyph paints on an ordinary subgraph and stays hidden on its projection. Unmounting leaves the native glyph alone."
+repair = "Inspect the actual icon in the native enter-subgraph button, its class, individual display and hidden state in the projected renderer."
