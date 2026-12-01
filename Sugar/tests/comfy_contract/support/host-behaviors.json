@@ -67,7 +67,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-workflow-exact-history"
+      ],
       "upstream": [
         "ComfyWorkflowExecutionRuntime injects the client into ComfyWorkflowHistoryAdapter. The history adapter calls the current fetchApi on that receiver with the encoded prompt ID and cancellation signal."
       ],
@@ -80,7 +82,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-workflow-owned-events"
+      ],
       "upstream": [
         "ComfyWorkflowExecutionRuntime supplies its Comfy API instance to ComfyWorkflowEventAdapter, which installs and releases its listeners on that original receiver. QueueJobSource is a different consumer of the same native event source."
       ],
@@ -93,7 +97,9 @@
       "owners": [
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "installed-workflow-event-owner-replacement"
+      ],
       "upstream": [
         "ComfyWorkflowExecutionRuntime supplies its Comfy API instance to ComfyWorkflowEventAdapter, which installs and releases its listeners on that original receiver. QueueJobSource is a different consumer of the same native event source."
       ],

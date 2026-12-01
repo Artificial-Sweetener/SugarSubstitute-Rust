@@ -1552,3 +1552,24 @@ test = "selected generation queue row applies"
 owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"]
 assumption = "The row menu applies the exact unsigned 64-bit seed 18446744073709551615 to its own Cube field and preserves those digits in the saved workflow."
 repair = "Trace the selected native job ID, raw history digits, seed extraction receipt, adopted live field and serialized exact value."
+
+[[contract]]
+id = "installed-workflow-exact-history"
+test = "workflow history adapter restores only"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts"]
+assumption = "The selected workflow restores the exact image from its own native history record. Duplicate requests coalesce, a second workflow cancels and an unassociated ID triggers no lookup."
+repair = "Compare the two real native image filenames, request IDs, cancellation and each workflow’s recovered outputs."
+
+[[contract]]
+id = "installed-workflow-owned-events"
+test = "native workflow progress and terminal events retain"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
+assumption = "The running job alone receives native progress 3/10 and 7/10. It and the following job each start and finish once with their own Comfy prompt IDs."
+repair = "Compare the workflow progress store transitions with the held and waiting native prompt receipts and server history."
+
+[[contract]]
+id = "installed-workflow-event-owner-replacement"
+test = "replacing a workflow runtime retires"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
+assumption = "After the first workflow runtime is disposed, its replacement receives the next native start and completion once. The disposed runtime receives neither."
+repair = "Compare the two runtime observers, their lifecycle calls, the native prompt IDs and the two completed jobs."

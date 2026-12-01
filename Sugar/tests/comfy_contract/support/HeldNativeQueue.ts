@@ -42,12 +42,13 @@ async function submitNativePrompt(
 export async function submitNativePreview(
   request: APIRequestContext,
   name: string,
+  clientId?: string,
 ): Promise<string> {
   const prompt = {
     '1': { class_type: 'EmptyImage', inputs: { width: 16, height: 16, batch_size: 1, color: 0 } },
     '2': { class_type: 'PreviewImage', inputs: { images: ['1', 0] } },
   };
-  return submitNativePrompt(request, name, prompt);
+  return submitNativePrompt(request, name, prompt, clientId);
 }
 
 export async function withHeldNativeQueue<T>(
