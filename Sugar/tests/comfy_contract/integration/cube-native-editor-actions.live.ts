@@ -119,7 +119,7 @@ async function nativeTrail(page: Page, draft = false) {
   ).toBeVisible();
   return {
     entry,
-    menu: page.locator('[data-pc-name="menu"][data-pc-section="root"]:visible'),
+    menu: page.getByRole('menu').filter({ visible: true }).last(),
     remount,
   };
 }
@@ -171,10 +171,11 @@ for (const trigger of ['metadata row', 'double click'] as const) {
         if (trigger === 'metadata row') {
           await entry.click();
           const edit = menu.getByText('Edit Cube metadata', { exact: true });
-          await expect(
-            edit,
-            'S4: the native breadcrumb offers metadata editing for the active Cube',
-          ).toBeVisible();
+          await expect(menu).toBeVisible();
+          expect(
+            await menu.innerText(),
+            'S4: the opened native breadcrumb offers metadata editing for the active Cube',
+          ).toContain('Edit Cube metadata');
           await edit.click();
         } else await entry.dblclick();
         const actual = await focus.evaluate((read) => read());
@@ -210,10 +211,11 @@ test('native breadcrumb trash clears only the displayed Cube implementation and 
     expect(before.root.map((row) => row[1])).toContain('Root witness');
     await entry.click();
     const trash = menu.getByText('Clear Cube implementation', { exact: true });
-    await expect(
-      trash,
-      'S4-clear: the native trash row is labeled for its displayed Cube',
-    ).toBeVisible();
+    await expect(menu).toBeVisible();
+    expect(
+      await menu.innerText(),
+      'S4-clear: the opened native trash row is labeled for its displayed Cube',
+    ).toContain('Clear Cube implementation');
     await trash.click();
     const dialog = page.getByRole('dialog').filter({ hasText: 'Clear Cube implementation?' });
     await expect(dialog).toBeVisible();
@@ -260,7 +262,9 @@ test('hovering the native borrowed Cube breadcrumb rewrites the visible PrimeVue
           owner: e.getAttribute('aria-label'),
           id,
           visible: !!tip?.getClientRects().length,
-          text: tip?.querySelector('[data-pc-section="text"],.p-tooltip-text')?.textContent,
+          text: (
+            tip?.querySelector('[data-pc-section="text"],.p-tooltip-text') ?? tip
+          )?.textContent?.trim(),
         };
       });
     await expect
@@ -298,7 +302,7 @@ for (const action of ['save', 'trash'] as const) {
       await scene(page);
       const id = action === 'save' ? 'S91' : 'S91-clear';
       const label = async () => {
-        await page.getByRole('button', { name: 'Workflow actions', exact: true }).click();
+        await page.getByRole('button', { name: /workflow actions$/i }).click();
         const menu = page.locator('[role="menu"][data-reka-menu-content][data-state="open"]');
         const row = menu
           .getByRole('menuitem')
@@ -309,7 +313,7 @@ for (const action of ['save', 'trash'] as const) {
           'The native Workflow actions menu supplies the ' + action + ' row',
         ).toBeVisible();
         const text = (await row.innerText()).trim();
-        await page.getByRole('button', { name: 'Workflow actions', exact: true }).click();
+        await page.getByRole('button', { name: /workflow actions$/i }).click();
         await expect(menu).toBeHidden();
         return text;
       };

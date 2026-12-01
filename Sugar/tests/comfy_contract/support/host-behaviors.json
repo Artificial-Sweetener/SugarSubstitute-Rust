@@ -734,7 +734,8 @@
         "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"
       ],
       "contracts": [
-        "native-cube-authoring-selection"
+        "native-cube-authoring-selection",
+        "native-subgraph-authoring-deselection"
       ],
       "upstream": [
         "LGraphCanvas.updateSelectedItems"
@@ -2165,7 +2166,8 @@
         "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"
       ],
       "contracts": [
-        "native-cube-authoring-definition"
+        "native-cube-authoring-definition",
+        "native-empty-cube-ownership"
       ],
       "upstream": [
         "ComfyApp.graph, LGraph.createSubgraph and subgraphs registry"

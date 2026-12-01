@@ -50,6 +50,7 @@ interface NativeHost {
   canvas: {
     graph: NativeGraph;
     selectedItems: Set<NativeNode>;
+    selectItems(nodes: NativeNode[]): void;
     _serializeItems(items: NativeNode[]): Clipboard;
     _deserializeItems(data: Clipboard, options: { position: number[] }): unknown;
   };
@@ -58,7 +59,8 @@ interface NativeHost {
     getCanvasMenuItems?(canvas: object): { content: string; callback(): unknown }[];
   }[];
 }
-async function authorSelected(page: Page) {
+type AuthorAction = 'selection' | 'empty' | 'subgraph';
+async function authorSelected(page: Page, mode: AuthorAction = 'selection') {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
   await loadWorkflow(page);
@@ -68,17 +70,26 @@ async function authorSelected(page: Page) {
     toolbar,
     'The native toolbox was mounted for the selected ordinary swatch',
   ).toBeVisible();
-  return page.evaluate(async () => {
+  return page.evaluate(async (mode) => {
     const { app } = await import('/scripts/app.js');
     const host = app as unknown as NativeHost;
     const root = host.graph,
       canvas = host.canvas,
-      source = root._nodes[0],
-      before = [...canvas.selectedItems].map((n) => n.title);
+      source = root._nodes[0];
+    if (mode === 'subgraph') {
+      const converted = root.convertToSubgraph(new Set([source]));
+      canvas.selectItems([converted.node]);
+    }
+    const before = [...canvas.selectedItems].map((n) => n.title);
     const menu = host.extensions.find((e) => e.name === 'SugarCubes.UI')?.getCanvasMenuItems;
     if (!menu) throw new Error('The native canvas menu did not register the Cube authoring hook');
     const actions = () => menu(canvas);
-    const action = actions().find((a) => a.content === 'Create SugarCube from Selection');
+    const command = {
+      selection: 'Create SugarCube from Selection',
+      empty: 'Create Empty SugarCube',
+      subgraph: 'Convert Selected Subgraph to SugarCube',
+    }[mode];
+    const action = actions().find((a) => a.content === command);
     if (!action)
       throw new Error('The installed selection did not enable its Cube authoring command');
     await action.callback();
@@ -99,7 +110,7 @@ async function authorSelected(page: Page) {
       children: definition?._nodes.map((n) => [n.type, n.title]),
       childrenOwned: definition?._nodes.every((n) => n.graph === definition),
     };
-  });
+  }, mode);
 }
 for (const subject of ['definition', 'selection'] as const) {
   test(
@@ -108,7 +119,16 @@ for (const subject of ['definition', 'selection'] as const) {
       const observed = await authorSelected(page);
       await info.attach('measured-host-state', {
         contentType: 'application/json',
-        body: JSON.stringify(observed),
+        body: JSON.stringify(
+          observed.draftCount
+            ? observed
+            : {
+                ...observed,
+                unreachedBehaviors: [subject === 'definition' ? 'S77' : 'S97'],
+                stage:
+                  'The registered Create SugarCube from Selection command returned without a draft for the selected native image',
+              },
+        ),
       });
       if (subject === 'definition') {
         expect(
@@ -143,6 +163,61 @@ for (const subject of ['definition', 'selection'] as const) {
     },
   );
 }
+
+test('empty Cube authoring registers its exact native definition and preserves the existing graph', async ({
+  loaded: page,
+}, info) => {
+  const actual = await authorSelected(page, 'empty');
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(actual),
+  });
+  expect(
+    actual,
+    'S77: the displayed root retains the original swatch and owns one empty draft whose type resolves to its exact native definition',
+  ).toMatchObject({
+    before: ['Compatibility swatch'],
+    draftCount: 1,
+    sourceAtRoot: true,
+    rootRetained: true,
+    cubeAtRoot: true,
+    registered: true,
+    sameType: true,
+    children: [],
+  });
+});
+
+test('converting a selected native subgraph withdraws its selection-dependent actions', async ({
+  loaded: page,
+}, info) => {
+  const actual = await authorSelected(page, 'subgraph');
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(
+      actual.draftCount
+        ? actual
+        : {
+            ...actual,
+            unreachedBehaviors: ['S97'],
+            stage: 'The native subgraph conversion command did not produce a draft',
+          },
+    ),
+  });
+  expect(
+    actual,
+    'S97: conversion clears the previous native selection and commands after registering its draft',
+  ).toMatchObject({
+    draftCount: 1,
+    rootRetained: true,
+    registered: true,
+    selected: [],
+    actions: ['Create Empty SugarCube'],
+  });
+  await expect(
+    page.getByTestId('selection-toolbox'),
+    'S97: the converted native subgraph no longer has a selection toolbar',
+  ).toBeHidden();
+});
 
 test('the native clone path rejects a Cube buried in an ordinary copied definition and permits the ordinary clone', async ({
   loaded: page,

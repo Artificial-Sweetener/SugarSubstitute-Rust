@@ -1167,3 +1167,17 @@ test = "the registered native replacement rewrites"
 owners = ["sugarcubes/execution/comfy_execution_port.py"]
 assumption = "Comfy replaces a retired image node and renames its width before validating the compiled Cube. History retains the original source graph."
 repair = "Inspect the submitted node dictionary at node_replace_manager.apply_replacements, the native traceback, the returned execution prompt, image dimensions and source metadata."
+
+[[contract]]
+id = "native-empty-cube-ownership"
+test = "empty Cube authoring registers"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"]
+assumption = "The installed root registers the exact definition of a freshly created empty draft, alongside the original selected image."
+repair = "Compare the wrapper graph, definition object, registry key, root node membership and child count after Create Empty SugarCube."
+
+[[contract]]
+id = "native-subgraph-authoring-deselection"
+test = "converting a selected native subgraph withdraws"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"]
+assumption = "Adopting an existing native subgraph as a draft clears its selection and removes the dependent authoring commands and toolbar."
+repair = "Check selectedItems and the actual selection toolbox after the installed authoring command has registered the native draft."

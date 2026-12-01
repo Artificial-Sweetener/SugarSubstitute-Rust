@@ -28,8 +28,8 @@
     },
     {
       "asset": "assets/settingStore-DN0jW9sH.js",
-      "before": "updateSelectedItems=()=>{t.value=Array.from(e.value?.selectedItems??[])",
-      "after": "updateSelectedItems=()=>{let canvas=e.value;if(canvas?.selectedItems?.size===0&&canvas.graph?._nodes?.some(n=>n.properties?.sugarcubes_kind===\"cube_draft\")&&t.value.length)canvas.selectedItems.add(t.value[0]);t.value=Array.from(e.value?.selectedItems??[])"
+      "before": "selected_nodes={};selectedItems=new Set;resizingGroup=",
+      "after": "selected_nodes={};selectedItems=Object.assign(new Set,{clear:()=>{Set.prototype.clear.call(this.selectedItems);let n=this.graph?._nodes?.find(n=>n.properties?.sugarcubes_kind===\"cube_draft\");if(n)this.selectedItems.add(n)}});resizingGroup="
     },
     {
       "asset": "assets/settingStore-DN0jW9sH.js",
