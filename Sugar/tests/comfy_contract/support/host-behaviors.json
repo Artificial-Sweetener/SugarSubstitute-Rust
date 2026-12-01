@@ -787,7 +787,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-final-menu-release"
+      ],
       "upstream": [
         "host canvas final menu getCanvasMenuOptions",
         "host canvas final menu getNodeMenuOptions"
@@ -818,7 +820,9 @@
       "owners": [
         "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-bound-command-release"
+      ],
       "upstream": [
         "host command object member _label",
         "host command object member _menubarLabel",
@@ -908,7 +912,9 @@
         "frontend/comfyui/ui/core/ComfyMenuParts.ts",
         "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-mixed-menu-policy"
+      ],
       "upstream": [
         "host PrimeVue menu part p-contextmenu",
         "host PrimeVue menu part p-contextmenu-item",
