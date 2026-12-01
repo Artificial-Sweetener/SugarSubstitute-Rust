@@ -140,6 +140,14 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
     try {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await expectSugarLoaded(page);
+      const fault = page.locator('meta[name="sugar-compatibility-fault"]');
+      if (await fault.count()) {
+        await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+        await expect(
+          fault,
+          'The controlled host change is active before the scenario starts',
+        ).toHaveAttribute('content', 'ready');
+      }
       const templates = page
         .getByRole('dialog')
         .filter({ has: page.getByRole('heading', { name: 'Templates', exact: true }) });
