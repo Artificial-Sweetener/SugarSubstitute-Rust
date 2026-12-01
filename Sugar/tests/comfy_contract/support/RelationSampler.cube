@@ -1,0 +1,69 @@
+{
+  "cube_id": "Artificial-Sweetener/Base-Cubes/RelationSampler.cube",
+  "version": "1.0.0",
+  "metadata": {
+    "default_alias": "RelationSampler"
+  },
+  "implementation": {
+    "nodes": {
+      "sampler": {
+        "class_type": "KSamplerSelect",
+        "inputs": {
+          "sampler_name": "euler"
+        }
+      }
+    },
+    "inputs": {},
+    "outputs": {
+      "output.sampler": [
+        "sampler",
+        0
+      ]
+    },
+    "layout": {},
+    "definitions": {
+      "KSamplerSelect": {
+        "input": {
+          "required": {
+            "sampler_name": [
+              [
+                "euler",
+                "heun",
+                "dpmpp_2m"
+              ]
+            ]
+          }
+        },
+        "output": [
+          "SAMPLER"
+        ],
+        "output_name": [
+          "SAMPLER"
+        ]
+      }
+    },
+    "subgraphs": []
+  },
+  "surface": {
+    "default_flavor_id": "default",
+    "controls": [
+      {
+        "control_id": "sampler.sampler_name",
+        "input_name": "sampler_name",
+        "symbol": "sampler",
+        "label": "Sampler",
+        "class_type": "KSamplerSelect",
+        "value_type": "string"
+      }
+    ]
+  },
+  "flavors": {
+    "authored": [
+      {
+        "id": "default",
+        "name": "Default",
+        "values": {}
+      }
+    ]
+  }
+}

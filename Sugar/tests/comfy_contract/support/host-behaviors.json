@@ -4329,7 +4329,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-relation-legacy-field-bounds"
+      ],
       "upstream": [
         "LiteGraph widget.y or last_y inside the SugarCubes-projected Nodes 1 canvas"
       ],
@@ -4582,7 +4584,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-relation-upstream-origin-slot"
+      ],
       "upstream": [
         "link.id"
       ],
@@ -4595,7 +4599,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-relation-root-title"
+      ],
       "upstream": [
         "node.title",
         "widget.value"

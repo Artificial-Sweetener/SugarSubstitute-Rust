@@ -2588,3 +2588,24 @@ test = "selecting nested native output thumbnails"
 owners = ["frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts"]
 assumption = "Selecting West and East resolves each nested output’s own finished thumbnail, even where their local IDs coincide. The downloaded West image is red, East is blue, and clearing selection removes Current image."
 repair = "Compare qualified execution paths, selected native node identity and batch index against the color and filename read through the installed image endpoint."
+
+[[contract]]
+id = "native-relation-upstream-origin-slot"
+test = "native whole-node sharing tracks"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"]
+assumption = "Only the earlier prompt Cube connected to the same authored resource output is offered. Rewiring changes the source, and an unresolved link withdraws sharing."
+repair = "Compare the native link ID, origin slot and authored symbol against each configuration identity and the eligible earlier Cube."
+
+[[contract]]
+id = "native-relation-root-title"
+test = "native relation fields preserve distinct root titles"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"]
+assumption = "A native root field uses its title and falls back to its registered type if the title is absent. An edit through its selected field identity updates that root alone."
+repair = "Compare named and untitled field labels, stable native owner IDs, and the value on each source after selecting its entry."
+
+[[contract]]
+id = "native-relation-legacy-field-bounds"
+test = "legacy relation controls follow the measured native row"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"]
+assumption = "The relation choice fits its projected native widget row at both zoom levels and after viewport movement, including the historical last_y arrangement."
+repair = "Inspect the actual legacy widget coordinates, projected card bounds and measured relation control before and after zoom and scroll."
