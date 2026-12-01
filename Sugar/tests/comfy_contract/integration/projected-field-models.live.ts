@@ -16,6 +16,7 @@
 /** Drive real mounted Comfy fields and independently read their graph widget values. */
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { loadWorkflow, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
 async function mountField(page: Page, type: string) {
@@ -75,24 +76,41 @@ async function enter(input: Locator, value: number) {
 
 test('mounted numeric edits and independent graph writes synchronize the same denoise field', async ({
   loaded: page,
-}) => {
+}, info) => {
   const { id, input, slider } = await sampler(page);
+  const read = async () => ({
+    graph: await widget(page, id, 'denoise'),
+    spinbutton: await input.inputValue(),
+    slider: await slider.evaluate((el) => Reflect.get(el, 'value')),
+  });
+  await page.evaluate(
+    (id) => window.dispatchEvent(new CustomEvent('compatibility-denoise-edit', { detail: id })),
+    id,
+  );
+  const initial = await read();
   await enter(input, 0.45);
-  await expect
-    .poll(() => widget(page, id, 'denoise'), {
-      message: 'S24: typing into the actual spinbutton updates graph denoise',
-    })
-    .toBe(0.45);
-  await expect(slider).toHaveJSProperty('value', '0.45');
+  const settle = async (value: number) => {
+    const expected = { graph: value, spinbutton: String(value), slider: String(value) };
+    await expect
+      .poll(read, { timeout: 3500 })
+      .toEqual(expected)
+      .catch(() => {});
+    return read();
+  };
+  const typed = await settle(0.45);
   await widget(page, id, 'denoise', 0.72);
-  await expect(
-    input,
-    'model-input-watcher: an external graph write refreshes the mounted native field',
-  ).toHaveValue('0.72');
-  await expect(
-    slider,
-    'model-input-watcher: the mounted projection follows the independently changed native model',
-  ).toHaveJSProperty('value', '0.72');
+  const external = await settle(0.72);
+  await observeInstalledBehavior(info, { id, initial, typed, external }, { typed, external });
+  expect
+    .soft(
+      typed,
+      'S24: typing into the native spinbutton updates graph denoise and its projected slider',
+    )
+    .toEqual({ graph: 0.45, spinbutton: '0.45', slider: '0.45' });
+  expect(
+    external,
+    'model-input-watcher: an independent graph write refreshes the same spinbutton and projected slider',
+  ).toEqual({ graph: 0.72, spinbutton: '0.72', slider: '0.72' });
 });
 
 test('both denoise step buttons delegate exactly one native step and respect each endpoint', async ({

@@ -21,6 +21,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from contract_cases import load_contracts
 from inventory_results import (
     host_behavior_inventory,
     validate_inventory,
@@ -31,7 +32,17 @@ from report import Check
 
 class HostBehaviorInventoryTests(unittest.TestCase):
     def test_shipped_inventory_resolves_against_all_owners_and_contracts(self):
-        self.assertTrue(host_behavior_inventory())
+        inventory = host_behavior_inventory()
+        rules = {rule["id"]: rule for rule in load_contracts()}
+        self.assertTrue(inventory)
+        for rows in inventory.values():
+            for row in rows:
+                with self.subTest(behavior=row["id"]):
+                    self.assertTrue(row["contracts"], "Bind an installed-host scenario")
+                    repair_owners = {
+                        owner for key in row["contracts"] for owner in rules[key]["owners"]
+                    }
+                    self.assertFalse(set(row["owners"]) - repair_owners, row["owners"])
 
     def test_invalid_owner_and_repeated_or_unknown_binding_fail(self):
         with tempfile.TemporaryDirectory() as directory:

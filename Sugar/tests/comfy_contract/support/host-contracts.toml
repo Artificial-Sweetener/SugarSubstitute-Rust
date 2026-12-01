@@ -776,14 +776,14 @@ repair = "Compare before, framed and restored computed styles and activation cou
 [[contract]]
 id = "native-classic-photopro-menu"
 test = "photopro classic menu rows paint the authored palette"
-owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
 assumption = "classic-menu-other-looks. The installed photopro classic LiteGraph menu paints the authored row, separator, title and disabled styles, preserves action behavior and restores its original look on release."
 repair = "Read before, framed and released measurements. Compare the first divergent computed row or root property with the photopro MenuTokens palette, ComfyMenuStyles selectors and the installed LiteGraph ContextMenu markup."
 
 [[contract]]
 id = "native-classic-gimp-menu"
 test = "gimp classic menu rows paint the authored palette"
-owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts", "frontend/comfyui/ui/core/ComfyStyleProperties.ts"]
 assumption = "classic-menu-other-looks. The installed gimp classic LiteGraph menu paints the authored row, separator, title and disabled styles, preserves action behavior and restores its original look on release."
 repair = "Read before, framed and released measurements. Compare the first divergent computed row or root property with the gimp MenuTokens palette, ComfyMenuStyles selectors and the installed LiteGraph ContextMenu markup."
 
@@ -818,7 +818,7 @@ repair = "Inspect the compiled output and spatial prepare/measure responses in t
 [[contract]]
 id = "native-projected-numeric-edits"
 test = "mounted numeric edits and independent graph writes synchronize the same denoise field"
-owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts"]
+owners = ["frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts", "frontend/comfyui/ui/surface/ComfyMountedComponent.ts"]
 assumption = "S24 and model-input-watcher. Typing 0.45 updates the mounted native widget. Assigning 0.72 through the graph updates both its spinbutton and its existing slider."
 repair = "Check the native spinbutton, numeric component model writer, mounted post watcher and graph widget callback. The first mismatched value identifies the direction that stopped synchronizing."
 
@@ -972,7 +972,7 @@ repair = "Inspect the installed dock toolbar start and actions group, the retire
 [[contract]]
 id = "frame-native-dock-selection"
 test = "pinned native queue selection follows sidebar switches"
-owners = ["frontend/comfyui/ui/core/ComfySidebarStore.ts", "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"]
+owners = ["frontend/comfyui/ui/core/ComfySidebarStore.ts", "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
 assumption = "P10. Native tab selection, the mounted job-history panel and dock ownership agree while changing tabs. Dismissing the shown frame queue closes the native job-history tab."
 repair = "Compare the active sidebar tab ID with the native panel mount and frame dock marker. Follow the active-tab check when the close animation ends."
 
