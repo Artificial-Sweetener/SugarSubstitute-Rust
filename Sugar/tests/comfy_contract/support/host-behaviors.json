@@ -2198,7 +2198,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "interrupted-native-cube-transaction"
+      ],
       "upstream": [
         "LGraph.getLink, getNodeById and LGraphNode.connect"
       ],
@@ -2239,7 +2241,9 @@
       "owners": [
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-boundary-inventory-reorder"
+      ],
       "upstream": [
         "LiteGraph graph.outputs"
       ],
@@ -2387,7 +2391,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-version-replacement-wires"
+      ],
       "upstream": [
         "LGraph.add and remove"
       ],

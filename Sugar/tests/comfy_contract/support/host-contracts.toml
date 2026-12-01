@@ -2287,3 +2287,24 @@ test = "a projected masonry card retains visible"
 owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"]
 assumption = "The actual projected native card scrolls outside the masonry viewport, keeps its content visible and returns to its original location with the exact saved string."
 repair = "Compare the initial card acquisition, content owner, before/away/after rectangles, string value and each effective native content-visibility."
+
+[[contract]]
+id = "interrupted-native-cube-transaction"
+test = "interrupted removal of adjacent installed Cubes"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts"]
+assumption = "Interrupting the second Cube removal restores both original Cube objects, their catalog identities and all three wires with the exact original endpoints and slot indices."
+repair = "Inspect graph.remove, the captured native connections, the catalog and the rollback reconnect for Source to Filter."
+
+[[contract]]
+id = "native-version-replacement-wires"
+test = "a real version switch and interrupted reverse switch"
+owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"]
+assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return."
+repair = "Compare the serialized native edge tuples and the original, replacement and compensated catalog entries."
+
+[[contract]]
+id = "native-boundary-inventory-reorder"
+test = "reordering two exposed native outputs"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts"]
+assumption = "Moving Alternate swatch ahead of image reverses both named Source outputs in the canvas inventory while keeping the same inner nodes."
+repair = "Compare the native subgraph output order, the two prompt-only slot identities, their output names, and the inventory refresh count."
