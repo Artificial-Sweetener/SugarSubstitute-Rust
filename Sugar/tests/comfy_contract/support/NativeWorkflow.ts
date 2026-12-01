@@ -17,11 +17,15 @@
 import type { Page } from '@playwright/test';
 
 /** Wait until Comfy has restored the initial workflow before replacing it in the editor. */
-export async function waitForWorkflowRestore(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const host = window as Window & { app?: { extensionManager?: { spinner?: boolean } } };
-    return host.app?.extensionManager?.spinner === false;
-  });
+export async function waitForWorkflowRestore(page: Page, timeout?: number): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const host = window as Window & { app?: { extensionManager?: { spinner?: boolean } } };
+      return host.app?.extensionManager?.spinner === false;
+    },
+    undefined,
+    { timeout },
+  );
 }
 
 /** Place an authored Cube in a clean graph through SugarCubes' public import entry point. */

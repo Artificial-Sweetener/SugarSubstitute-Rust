@@ -82,6 +82,14 @@ for (const cube of [false, true]) {
         expect(active, 'The native store committed the newly reopened document').toBe(title);
         const masonry = page.getByRole('region', { name: 'Workflow masonry' }),
           expected = (recorded ?? (cube ? 'masonry' : 'graph')) === 'masonry';
+        await waitForWorkflowRestore(page);
+        const toggle = page.getByRole('button', { name: 'Toggle workflow masonry', exact: true });
+        if (await toggle.count()) {
+          await expect(
+            toggle,
+            'S183: the committed workflow exposes the initial view on its native toolbar control',
+          ).toHaveAttribute('aria-pressed', String(expected));
+        }
         await info.attach('measured-host-state', {
           contentType: 'application/json',
           body: JSON.stringify({

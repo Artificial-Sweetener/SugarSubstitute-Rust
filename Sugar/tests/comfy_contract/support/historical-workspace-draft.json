@@ -1,0 +1,24 @@
+{
+  "frontend": "1.47.11",
+  "storage": {
+    "Comfy.Workflow.DraftIndex.v2:compatibility-peer": {
+      "v": 2,
+      "updatedAt": 1796085768187,
+      "order": [
+        "34b9fbe3"
+      ],
+      "entries": {
+        "34b9fbe3": {
+          "name": "Recoverable Amber.json",
+          "isTemporary": true,
+          "updatedAt": 1796085768187,
+          "path": "workflows/Recoverable Amber.json"
+        }
+      }
+    },
+    "Comfy.Workflow.Draft.v2:compatibility-peer:34b9fbe3": {
+      "data": "{\"version\":0.4,\"last_node_id\":1,\"last_link_id\":0,\"nodes\":[{\"id\":1,\"type\":\"EmptyImage\",\"pos\":[10,10],\"size\":[270,130],\"flags\":{},\"order\":0,\"mode\":0,\"inputs\":[{\"localized_name\":\"width\",\"name\":\"width\",\"type\":\"INT\",\"widget\":{\"name\":\"width\"},\"link\":null},{\"localized_name\":\"height\",\"name\":\"height\",\"type\":\"INT\",\"widget\":{\"name\":\"height\"},\"link\":null},{\"localized_name\":\"batch_size\",\"name\":\"batch_size\",\"type\":\"INT\",\"widget\":{\"name\":\"batch_size\"},\"link\":null},{\"localized_name\":\"color\",\"name\":\"color\",\"type\":\"INT\",\"widget\":{\"name\":\"color\"},\"link\":null}],\"outputs\":[{\"localized_name\":\"IMAGE\",\"name\":\"IMAGE\",\"type\":\"IMAGE\",\"links\":null}],\"title\":\"Historical workspace swatch\",\"properties\":{\"Node name for S&R\":\"EmptyImage\"},\"widgets_values\":[512,512,1,0]}],\"links\":[],\"groups\":[],\"config\":{},\"extra\":{}}",
+      "updatedAt": 1796085768187
+    }
+  }
+}

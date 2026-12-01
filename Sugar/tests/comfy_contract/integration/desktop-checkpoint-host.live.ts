@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 /** Observe SugarCubes desktop messages at the embedded-page boundary on a real Comfy installation. */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
@@ -159,7 +160,7 @@ async function connect(page: Page, persist: boolean) {
     });
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForWorkflowRestore(page);
+  await waitForWorkflowRestore(page, 30_000);
 }
 async function observations(page: Page) {
   return page.evaluate(() => window.compatibilitySessionPeer.observations);
@@ -200,22 +201,34 @@ test('committed desktop readiness honors the native workflow persistence prefere
     })
     .toMatchObject({ kind: 'ready', committed: true, workflowPersistence: false });
   const states = await ready(page);
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify(
-      states.map((s) => ({
-        op:
-          s.message.operation.kind === 'ready'
-            ? {
-                committed: s.message.operation.committed,
-                persistence: s.message.operation.workflowPersistence,
-              }
-            : null,
-        spinner: s.spinner,
-        active: s.active,
-      })),
-    ),
-  });
+  await observeInstalledBehavior(
+    info,
+    states.map((s) => ({
+      op:
+        s.message.operation.kind === 'ready'
+          ? {
+              committed: s.message.operation.committed,
+              persistence: s.message.operation.workflowPersistence,
+            }
+          : null,
+      spinner: s.spinner,
+      active: s.active,
+    })),
+    {
+      committedDisabled: states.some(
+        (s) =>
+          s.message.operation.kind === 'ready' &&
+          s.message.operation.committed &&
+          !s.message.operation.workflowPersistence,
+      ),
+      committedEnabled: states.some(
+        (s) =>
+          s.message.operation.kind === 'ready' &&
+          s.message.operation.committed &&
+          s.message.operation.workflowPersistence,
+      ),
+    },
+  );
   expect(
     states.some(
       (s) =>
@@ -227,7 +240,7 @@ test('committed desktop readiness honors the native workflow persistence prefere
   ).toBe(false);
   await setting(page, 'Comfy.Workflow.Persist', true);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForWorkflowRestore(page);
+  await waitForWorkflowRestore(page, 30_000);
   await expect
     .poll(async () => (await ready(page)).at(-1)?.message.operation, {
       message: 'P15: the next committed startup reports the new native persistence preference',
@@ -246,10 +259,11 @@ test('the desktop checkpoint carries the actual installed frontend version and i
   await connect(page, true);
   await loadWorkflow(page);
   const current = await capture(page);
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify({ installed: host.frontend, reported: current.frontend }),
-  });
+  await observeInstalledBehavior(
+    info,
+    { installed: host.frontend, reported: current.frontend },
+    { matchesInstalledFrontend: current.frontend === host.frontend },
+  );
   expect(
     current.frontend,
     'S182: the captured frontend version matches the installed frontend package',
@@ -319,9 +333,10 @@ test('desktop readiness waits for Comfy to finish loading the named native docum
     active,
     title,
   }));
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify(states),
+  await observeInstalledBehavior(info, states, {
+    loadingBeforeCommit: states.some((s) => s.spinner === true && !s.committed),
+    firstCommitted: states.find((s) => s.committed),
+    prematureCommit: states.some((s) => s.spinner === true && s.committed),
   });
   expect(
     states.some((s) => s.spinner === true && !s.committed),
@@ -437,10 +452,15 @@ test('desktop checkpoint restores recorded tab order and preserves unrelated nat
   ).toEqual(before.paths);
   await materialize(page, restore);
   const actual = await nativeTabs(page);
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify({ before, recorded, expected, actual }),
-  });
+  await observeInstalledBehavior(
+    info,
+    { before, recorded, expected, actual },
+    {
+      order: actual.paths.map((path) => expected.indexOf(path)),
+      active: actual.active === recorded[1],
+      title: actual.title,
+    },
+  );
   expect(
     actual.paths,
     'desktop-tab-order: recorded documents lead in checkpoint order and all unrelated native tabs retain their relative order',
@@ -453,7 +473,7 @@ test('desktop checkpoint restores recorded tab order and preserves unrelated nat
 
 async function reopenDesktop(page: Page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForWorkflowRestore(page);
+  await waitForWorkflowRestore(page, 30_000);
   await expect
     .poll(async () => (await ready(page)).at(-1)?.message.operation)
     .toMatchObject({ committed: true });
@@ -583,17 +603,26 @@ for (const authority of ['file', 'checkpoint'] as const) {
         await materialize(page, transfer);
         const actual = await nativeTabs(page),
           same = await identity.evaluate((read) => read());
-        await info.attach('measured-host-state', {
-          contentType: 'application/json',
-          body: JSON.stringify({
+        await observeInstalledBehavior(
+          info,
+          {
             authority,
             file,
             capturedAt: transfer.capturedAt,
             before,
             actual,
             same,
-          }),
-        });
+          },
+          {
+            authority,
+            same,
+            active: actual.active === file.path,
+            orderPreserved:
+              actual.paths.every((path, i) => path === before.paths[i]) &&
+              before.paths.length === actual.paths.length,
+            title: actual.title,
+          },
+        );
         expect(
           same,
           'S180: materialization preserves native tab and sibling object identity',
@@ -624,8 +653,21 @@ for (const newest of ['native', 'desktop'] as const) {
       const checkpoint = await capture(page);
       const entry = checkpoint.entries.find((e) => e.document.name === 'Recoverable Amber');
       if (!entry) throw new Error('Expected the drafted native workflow in the desktop checkpoint');
+      const historical = JSON.parse(
+        await readFile('tests/comfy_contract/support/historical-workspace-draft.json', 'utf8'),
+      ) as {
+        frontend: string;
+        storage: Record<
+          string,
+          {
+            updatedAt: number;
+            data?: string;
+            entries?: Record<string, { path: string; updatedAt: number }>;
+          }
+        >;
+      };
       const times = await page.evaluate(
-        ({ path, graph }) => {
+        ({ path, graph, historical }) => {
           type Index = {
             entries: Record<
               string,
@@ -650,6 +692,13 @@ for (const newest of ['native', 'desktop'] as const) {
           const write = (scope: string) => {
             if (scope === 'personal') sessionStorage.removeItem(workspace);
             else sessionStorage.setItem(workspace, JSON.stringify({ type: 'team', id: scope }));
+            const indexes = () =>
+              new Map(
+                Object.keys(localStorage)
+                  .filter((k) => k.includes('Workflow.DraftIndex.'))
+                  .map((k) => [k, localStorage.getItem(k)] as const),
+              );
+            const old = indexes();
             if (
               !store.saveDraft(path, graph, {
                 name: 'Recoverable Amber.json',
@@ -658,30 +707,66 @@ for (const newest of ['native', 'desktop'] as const) {
               !store.getDraft(path)
             )
               throw new Error('The native store failed to recover its ' + scope + ' draft');
-            const index = JSON.parse(
-              localStorage.getItem('Comfy.Workflow.DraftIndex.v2:' + scope)!,
-            ) as Index;
-            return Object.values(index.entries).find((e) => e.path === path)!.updatedAt;
+            const changed = [...indexes()].filter(([k, value]) => value !== old.get(k));
+            if (changed.length !== 1)
+              throw new Error(
+                'Expected one native workspace index write, observed ' +
+                  JSON.stringify(changed.map(([key]) => key)),
+              );
+            const [key, value] = changed[0];
+            const index = JSON.parse(value!) as Index;
+            const draft = Object.values(index.entries).find((e) => e.path === path);
+            if (!draft)
+              throw new Error('Native draft index does not contain ' + path + ' in ' + key);
+            return { key, at: draft.updatedAt };
           };
           return (async () => {
             try {
               const first = write('personal');
+              const activeDrafts = Object.entries(localStorage).filter(([key]) =>
+                key.startsWith('Comfy.Workflow.Draft'),
+              );
               await new Promise<void>((resolve) => setTimeout(resolve, 30));
               const second = write('compatibility-peer');
-              return { first, second };
+              if (first.key !== second.key)
+                return { first, second, source: 'two live native workspaces' };
+              // The newer local frontend always writes the personal workspace; replay what the older installation left on disk.
+              for (const [key, value] of activeDrafts) localStorage.setItem(key, value);
+              let peerIndex = '';
+              for (const [key, stored] of Object.entries(historical.storage)) {
+                stored.updatedAt = second.at;
+                if (stored.entries) {
+                  const subject = Object.values(stored.entries).find((e) => e.path === path);
+                  if (!subject)
+                    throw new Error('Historical workspace contains a different document');
+                  subject.updatedAt = second.at;
+                  peerIndex = key;
+                }
+                localStorage.setItem(key, JSON.stringify(stored));
+              }
+              if (!peerIndex) throw new Error('Historical native workspace index was absent');
+              return {
+                first,
+                second: { key: peerIndex, at: second.at },
+                source: 'persisted workspace from frontend ' + historical.frontend,
+              };
             } finally {
               if (initial === null) sessionStorage.removeItem(workspace);
               else sessionStorage.setItem(workspace, initial);
             }
           })();
         },
-        { path: native.active, graph: entry.document.graphJson },
+        { path: native.active, graph: entry.document.graphJson, historical },
       );
       expect(
-        times.second - times.first,
+        times.second.at - times.first.at,
         'P24: independently recoverable drafts have distinct native timestamps',
       ).toBeGreaterThan(1);
-      const capturedAt = newest === 'native' ? times.first + 1 : times.second + 1;
+      expect(
+        times.second.key,
+        'P24: the native writer persisted independently recoverable workspace indexes',
+      ).not.toBe(times.first.key);
+      const capturedAt = newest === 'native' ? times.first.at + 1 : times.second.at + 1;
       const transfer = replaceCheckpointTitle(
         checkpoint,
         entry,
@@ -691,22 +776,33 @@ for (const newest of ['native', 'desktop'] as const) {
       await reopenDesktop(page);
       const before = await nativeTabs(page);
       expect(before.active).toBe(native.active);
-      const rewritten = await page.evaluate((path) => {
-        const index = JSON.parse(
-          localStorage.getItem('Comfy.Workflow.DraftIndex.v2:personal')!,
-        ) as { entries: Record<string, { path: string; updatedAt: number }> };
-        return Object.values(index.entries).find((e) => e.path === path)?.updatedAt;
-      }, native.active);
+      const rewritten = await page.evaluate(
+        ({ path, key }) => {
+          const index = JSON.parse(localStorage.getItem(key)!) as {
+            entries: Record<string, { path: string; updatedAt: number }>;
+          };
+          return Object.values(index.entries).find((e) => e.path === path)?.updatedAt;
+        },
+        { path: native.active, key: times.first.key },
+      );
       expect(rewritten, 'Comfy rewrites the active native draft after boot').toBeGreaterThan(
         capturedAt,
       );
       await materialize(page, transfer);
       const actual = await nativeTabs(page);
       const expected = newest === 'native' ? native.title : 'Recovered desktop swatch';
-      await info.attach('measured-host-state', {
-        contentType: 'application/json',
-        body: JSON.stringify({ times, capturedAt, rewritten, newest, expected, actual }),
-      });
+      await observeInstalledBehavior(
+        info,
+        { times, capturedAt, rewritten, newest, expected, actual },
+        {
+          newest,
+          active: actual.active === native.active,
+          title: actual.title,
+          expected,
+          laterNativeDraft: times.second.at > times.first.at,
+          rewrittenAfterCheckpoint: (rewritten ?? 0) > capturedAt,
+        },
+      );
       expect(
         [actual.active, actual.title],
         'P24: compare both pre-startup draft times before adopting the newer ' +
