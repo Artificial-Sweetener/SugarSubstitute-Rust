@@ -200,3 +200,97 @@ test('group metadata round-trips through native configuration and reopening reco
     )
     .toEqual(['Notes']);
 });
+
+test('native group bounds preserve metadata precedence, sibling properties and coordinate buffers', async ({
+  loaded: page,
+}) => {
+  await waitForWorkflowRestore(page);
+  const observed = await page.evaluate(
+    async (workflow) => {
+      const { app } = await import('/scripts/app.js');
+      const queryUrl = '/extensions/SugarCubes/comfyui/ui/graph/GraphQuery.js';
+      const boundsUrl = '/extensions/SugarCubes/comfyui/ui/graph/CubeBounds.js';
+      const { getGraphGroups }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+        await import(queryUrl);
+      const {
+        writeCanonicalBounds,
+      }: typeof import('../../../frontend/comfyui/ui/graph/CubeBounds.js') = await import(
+        boundsUrl
+      );
+      const host = app as unknown as {
+        graph: ComfyGraph;
+        loadGraphData(workflow: unknown): Promise<void>;
+      };
+      await host.loadGraphData(workflow);
+      const group = getGraphGroups(host.graph).find((entry) => entry.title === 'Bounds probe');
+      if (!group) throw new Error('Comfy did not configure the bounds probe group');
+      const first = { x: 62, y: 74, w: 410, h: 215 };
+      const next = { x: 92, y: 104, w: 510, h: 315 };
+      Reflect.deleteProperty(group, 'properties');
+      writeCanonicalBounds({ group, bounds: first });
+      const missing = {
+        allocated: !!group.properties,
+        attached: Object.hasOwn(group.properties ?? {}, 'sugarcubes'),
+      };
+      const bag = Object.assign([], { sibling: 'preserve', sugarcubes: 'malformed' as unknown });
+      Reflect.set(group, 'properties', bag);
+      const rejected = writeCanonicalBounds({ group, bounds: next });
+      const nativeBounds = () => Array.from(group._bounding as ArrayLike<number>);
+      const afterRejection = nativeBounds();
+      const buffers = [group.pos, group.size, group._bounding];
+      const writes: unknown[] = [];
+      const metadata = {
+        managed: false,
+        get bounds() {
+          return writes.at(-1);
+        },
+        set bounds(value: unknown) {
+          writes.push(value);
+        },
+      };
+      const explicit = writeCanonicalBounds({ group, metadata, bounds: next });
+      const fallback = writeCanonicalBounds({ group, bounds: first });
+      const saved = (group as ComfyGroup & { serialize(): Record<string, unknown> }).serialize();
+      return {
+        missing,
+        rejected,
+        afterRejection,
+        explicitWrites: writes.filter((value) => value === explicit).length,
+        fallbackWrites: writes.filter((value) => value === fallback).length,
+        retainedBag: Object.is(group.properties, bag),
+        sibling: bag.sibling,
+        retainedMetadata: Object.is(bag.sugarcubes, metadata),
+        retainedBuffers: buffers.map((value, index) =>
+          Object.is(value, [group.pos, group.size, group._bounding][index]),
+        ),
+        finalBounds: nativeBounds(),
+        savedBounds: saved.bounding,
+        savedMetadata: saved.sugarcubes,
+      };
+    },
+    {
+      ...LINKED_IMAGES_WORKFLOW,
+      groups: [{ id: 7, title: 'Bounds probe', bounding: [50, 50, 640, 300], flags: {} }],
+    },
+  );
+  await test
+    .info()
+    .attach('measured-host-state', {
+      body: JSON.stringify(observed),
+      contentType: 'application/json',
+    });
+  expect(observed).toMatchObject({
+    missing: { allocated: true, attached: false },
+    rejected: null,
+    afterRejection: [62, 74, 410, 215],
+    explicitWrites: 2,
+    fallbackWrites: 2,
+    retainedBag: true,
+    sibling: 'preserve',
+    retainedMetadata: true,
+    retainedBuffers: [true, true, true],
+    finalBounds: [62, 74, 410, 215],
+    savedBounds: [62, 74, 410, 215],
+    savedMetadata: { managed: false, bounds: { x: 62, y: 74, w: 410, h: 215 } },
+  });
+});

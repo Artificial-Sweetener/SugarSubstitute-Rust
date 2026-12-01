@@ -155,3 +155,55 @@ def test_per_user_routes_observe_each_native_registry_in_registration_order() ->
         [entry.method for entry in table if isinstance(entry, web.RouteDef)]
         for table in tables
     ] == [["GET"], ["POST"], ["POST"]]
+
+
+@pytest.mark.parametrize("failure", ["missing", "noncallable", "getter error", "none"])
+def test_spatial_registration_reads_native_queue_methods_in_order(
+    monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    """Reject incomplete queues before registering routes and leave a completed install alone."""
+    methods = (
+        "get_current_queue",
+        "get_history",
+        "delete_history_item",
+        "delete_queue_item",
+    )
+    monkeypatch.setitem(sys.modules, "execution", ModuleType("execution"))
+    reads: list[str] = []
+    broken: str | None = None
+    getter_error = LookupError("native descriptor failed")
+
+    class Queue:
+        def __getattr__(self, name: str) -> object:
+            reads.append(name)
+            if name == broken:
+                if failure == "missing":
+                    raise AttributeError(name)
+                if failure == "getter error":
+                    raise getter_error
+                return False
+            return lambda: pytest.fail("Registration invoked a queue method")
+
+    for index, method in enumerate(methods):
+        broken = method if failure != "none" else None
+        host = SimpleNamespace(
+            app=web.Application(), routes=web.RouteTableDef(), prompt_queue=Queue()
+        )
+        reads.clear()
+        if broken is None:
+            install_spatial_probe_routes(host)
+            install_spatial_probe_routes(host)
+            assert reads == list(methods)
+            assert len(host.routes) == 3
+            break
+        if failure == "getter error":
+            with pytest.raises(LookupError) as raised:
+                install_spatial_probe_routes(host)
+            assert raised.value is getter_error
+        else:
+            with pytest.raises(
+                RuntimeError, match=r"^The Comfy spatial probe queue is unavailable\.$"
+            ):
+                install_spatial_probe_routes(host)
+        assert reads == list(methods[: index + 1])
+        assert len(host.routes) == 0

@@ -22,13 +22,17 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from tools.compatibility.browser_plan import collect
 
 
 def test_declarations(
     root: Path, paths: set[str]
 ) -> dict[str, list[dict[str, object]]]:
     """Read actual test declarations and line numbers for compatibility fixture references."""
-    typescript = sorted(path for path in paths if path.endswith(".ts"))
+    live = {path for path in paths if path.endswith(".live.ts")}
+    typescript = sorted(path for path in paths - live if path.endswith(".ts"))
     tests: dict[str, list[dict[str, object]]] = (
         json.loads(
             subprocess.check_output(
@@ -46,6 +50,17 @@ def test_declarations(
         if typescript
         else {}
     )
+    if live:
+        with TemporaryDirectory() as output:
+            scenarios = collect(root, Path(output), "chromium", [])
+        for title, origin in scenarios.items():
+            path = "tests/comfy_contract/integration/" + origin["file"].replace(
+                "\\", "/"
+            )
+            if path in live:
+                tests.setdefault(path, []).append(
+                    {"title": title, "line": origin["line"]}
+                )
     for path in sorted(paths):
         if path.endswith(".rs"):
             source = (root / path).read_text(encoding="utf-8-sig")

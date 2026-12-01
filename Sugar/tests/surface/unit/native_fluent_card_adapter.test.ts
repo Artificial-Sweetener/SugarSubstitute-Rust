@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove capability boundaries and reversible native field grouping. */
 import {
+  checkedComfyWidgetOptions,
+  updateComfyPresentationOptions,
+} from '../../../frontend/comfyui/ui/graph/ComfyWidgetOptions.js';
+import { comfyProjectedWidget } from '../../../frontend/comfyui/ui/surface/ComfyProjectedWidget.js';
+import {
   NATIVE_FIELD_COMPONENTS,
   classifyNativeField,
 } from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.js';
@@ -372,4 +377,42 @@ test('recognizes the original field layouts in order and leaves nested, custom a
   ]) {
     expect(classifyNativeField({ name: 'field', component })).toBeNull();
   }
+});
+
+test('projected fields preserve native prop and option identity across getter replacements', () => {
+  const replacement = Object.assign([], { label: 'replacement' });
+  let propReads = 0;
+  const props = Object.create({
+    get widget() {
+      return ++propReads === 1 ? {} : replacement;
+    },
+  }) as { widget?: unknown };
+  expect(comfyProjectedWidget(props)).toBe(replacement);
+  expect(propReads).toBe(2);
+  expect(comfyProjectedWidget({ widget: false })).not.toBe(comfyProjectedWidget({}));
+  const discarded = {};
+  const retained = { serialize: true, title: 'before' };
+  let optionReads = 0;
+  const widget = {
+    get options() {
+      return ++optionReads === 1 ? discarded : retained;
+    },
+  };
+  updateComfyPresentationOptions(widget, { title: 'after' });
+  expect(optionReads).toBe(2);
+  expect(discarded).toEqual({});
+  expect(retained).toEqual({ serialize: false, title: 'after' });
+  expect(() => updateComfyPresentationOptions({ options: false }, {})).toThrow(
+    'Comfy native field options are unavailable.',
+  );
+  expect(checkedComfyWidgetOptions({ options: 0 })).not.toBe(checkedComfyWidgetOptions({}));
+  let changingReads = 0;
+  expect(
+    checkedComfyWidgetOptions({
+      get options() {
+        return ++changingReads === 1 ? [] : null;
+      },
+    }),
+  ).toBeNull();
+  expect(changingReads).toBe(2);
 });

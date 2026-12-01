@@ -148,3 +148,163 @@ test('Substitute application menu opens and frame cleanup restores native contro
   await expect(frame).toHaveCount(0);
   await expect(page.locator('[data-sc-substitute-toolbar-line]')).toHaveCount(0);
 });
+
+test('the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label', async ({
+  loaded: page,
+}, info) => {
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+  const toggle = page.getByTestId('queue-overlay-toggle');
+  await expect(toggle).toBeVisible();
+  const capture = await toggle.evaluateHandle((button) => {
+    const parent = button.parentElement;
+    return () => ({
+      sameButton: document.querySelector('[data-testid="queue-overlay-toggle"]') === button,
+      sameParent: button.parentElement === parent,
+      label: button.getAttribute('aria-label'),
+      pressed: button.getAttribute('aria-pressed'),
+      ownedGlyphs: button.querySelectorAll('.sc-generation-queue-glyph').length,
+      ownedBadges: button.querySelectorAll('.sc-generation-queue-badge').length,
+    });
+  });
+  const read = () => capture.evaluate((inspect) => inspect());
+  const before = await read();
+  expect(before.pressed, 'Comfy exposes whether its native queue is open').toMatch(
+    /^(false|true)$/,
+  );
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+  await expect(toggle, 'The queue segment decorates the mounted native button').toHaveAttribute(
+    'aria-label',
+    'Generation queue',
+  );
+  const mounted = await read();
+  expect
+    .soft(mounted)
+    .toEqual({ ...before, label: 'Generation queue', ownedGlyphs: 1, ownedBadges: 1 });
+  await toggle.click();
+  await expect(
+    toggle,
+    'The retained native button opens the Substitute queue flyout',
+  ).toHaveAttribute('aria-expanded', 'true');
+  const flyoutOpen = await toggle.getAttribute('aria-expanded');
+  const clicked = await read();
+  expect(clicked.pressed, 'Opening the Substitute flyout preserves the native dock toggle').toBe(
+    before.pressed,
+  );
+  await toggle.click();
+  await expect(toggle, 'Clicking again closes the same queue flyout').toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  const flyoutClosed = await toggle.getAttribute('aria-expanded');
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+  await expect(toggle).not.toHaveAttribute('data-sc-generation-queue', '');
+  const released = await read();
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({
+      before,
+      mounted,
+      clicked,
+      released,
+      flyoutExpanded: [flyoutOpen, flyoutClosed],
+    }),
+    contentType: 'application/json',
+  });
+  expect(released, 'Disabling the frame restores the native button in its original parent').toEqual(
+    before,
+  );
+});
+
+test('the application menu opens the native node library by its shown name and closes its panel', async ({
+  loaded: page,
+}, info) => {
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+  const nativeButton = page.locator('.node-library-tab-button');
+  await expect(nativeButton, 'Comfy mounts the registered node library strip button').toHaveCount(
+    1,
+  );
+  const shownName = await nativeButton.evaluate((element) =>
+    (
+      element.querySelector('.side-bar-button-label')?.textContent ??
+      element.getAttribute('aria-label') ??
+      ''
+    )
+      .replace(/\u00ad/g, '')
+      .replace(/\s*\([^)]*\)\s*$/, '')
+      .trim(),
+  );
+  expect(shownName, 'The native strip supplies a translated tab name').toBeTruthy();
+  const active = () =>
+    page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const manager = Reflect.get(app, 'extensionManager') as {
+        sidebarTab: { activeSidebarTabId?: string };
+      };
+      return manager.sidebarTab.activeSidebarTabId ?? null;
+    });
+  if ((await active()) === 'node-library') await nativeButton.click();
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+  await page
+    .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
+    .click();
+  const entry = page.getByRole('menuitem', { name: shownName, exact: true });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({
+      shownName,
+      menuEntries: await page.getByRole('menuitem').allTextContents(),
+    }),
+    contentType: 'application/json',
+  });
+  await entry.click();
+  await expect
+    .poll(active, { message: 'Choosing the translated entry activates Comfy’s own node library' })
+    .toBe('node-library');
+  const close = page
+    .locator('.side-bar-panel')
+    .getByRole('button', { name: 'Close panel', exact: true });
+  await expect(close, 'The open ordinary sidebar carries one frame close button').toHaveCount(1);
+  await expect(close).toHaveCSS('width', '28px');
+  await expect(close).toHaveCSS('height', '28px');
+  await close.click();
+  await expect
+    .poll(active, { message: 'Closing the frame panel releases the active native tab' })
+    .not.toBe('node-library');
+  await expect(close).toHaveCount(0);
+});
+
+test('the page-load observer reports successful, missing and restored extension registration to Comfy', async ({
+  page,
+}, info) => {
+  const endpoint = '/sugarcubes/self-update/page-load';
+  const entry = (url: URL) => url.pathname === '/extensions/SugarCubes/comfyui/ui.js';
+  const posts: unknown[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith(endpoint))
+      posts.push(request.postDataJSON());
+  });
+  const visit = async (phase: string, expected: boolean) => {
+    const acknowledgement = page.waitForResponse(
+      (reply) =>
+        reply.request().method() === 'POST' && new URL(reply.url()).pathname.endsWith(endpoint),
+    );
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const response = await acknowledgement;
+    expect(response.ok(), phase + ' reaches the installed page-load route').toBe(true);
+    expect(response.request().postDataJSON(), phase).toEqual({ loaded: expected });
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ phase, loaded: expected, status: response.status() }),
+      contentType: 'application/json',
+    });
+  };
+  await visit('Main extension registered and finished setup', true);
+  await page.route(entry, (route) =>
+    route.fulfill({ contentType: 'application/javascript', body: 'export {};' }),
+  );
+  await visit('Independent observer detects a missing main extension', false);
+  await page.unroute(entry);
+  await visit('Restoring the entry module restores successful reporting', true);
+  expect(posts, 'One setup acknowledgement per document').toEqual([
+    { loaded: true },
+    { loaded: false },
+    { loaded: true },
+  ]);
+});

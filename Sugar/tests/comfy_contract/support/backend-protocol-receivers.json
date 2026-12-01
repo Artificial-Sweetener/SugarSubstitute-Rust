@@ -75,6 +75,7 @@
     }
   },
   "value_fixtures": {
+    "RunRetirement": "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_single_cancel_preserves_native_result_and_releases_exact_policy",
     "_DecodedPreviewTensor": "tests/input_canvas/unit/test_effective_file_image.py::test_file_images_use_native_codec_and_retain_source_frame_and_alpha",
     "_ModelFile": "tests/runtime/unit/test_model_output_preview.py::test_encoded_model_needs_only_the_selected_directory",
     "_ModelTensor": "tests/runtime/unit/test_model_output_preview.py::test_mesh_batches_delegate_geometry_and_material_export_to_comfy"

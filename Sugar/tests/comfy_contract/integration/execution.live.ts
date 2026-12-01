@@ -221,8 +221,16 @@ async function expectSwatch(
   const png = UPNG.decode(Uint8Array.from(bytes).buffer);
   expect([png.width, png.height]).toEqual([32, 16]);
   const pixels = new Uint8Array(UPNG.toRGBA8(png)[0]!);
-  const expected = Uint8Array.from({ length: 32 * 16 * 4 }, (_, channel) => rgba[channel % 4]!);
-  expect(pixels).toEqual(expected);
+  const mismatch = pixels.findIndex((value, channel) => value !== rgba[channel % 4]);
+  if (mismatch >= 0) {
+    const index = Math.floor(mismatch / 4);
+    const location = '(' + (index % png.width) + ', ' + Math.floor(index / png.width) + ')';
+    expect(
+      Array.from(pixels.subarray(index * 4, index * 4 + 4)),
+      'First divergent RGBA pixel at ' + location,
+    ).toEqual(rgba);
+  }
+  expect(pixels.length).toBe(png.width * png.height * 4);
 }
 
 test('direct Cube queue produces the authored 32 by 16 red image in Comfy history', async ({
@@ -432,4 +440,96 @@ test('spatial scale discovery measures native image sizes and removes only its o
   expect(
     (await request.post(capture + '/measure', { data: { output: '2/images' } })).status(),
   ).toBe(422);
+});
+
+test('saved composition carries export metadata and applies color overrides only for schema one', async ({
+  loaded: page,
+  request,
+}, info) => {
+  const { workflow, source } = await page.evaluate(async () => {
+    interface Saved {
+      extra: {
+        sugarcubes_composition: {
+          schema_version: number;
+          script_state?: unknown;
+          field_annotations: unknown[];
+          value_relations?: unknown[];
+        };
+      };
+      nodes: { properties: { sugarcubes_cube: { instance_id: string } } }[];
+    }
+    const annotation = '# global_override_selection {"key":"width","selected":true}';
+    const compile = await fetch('/sugarcubes/v2/sugarscript/compile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source: [
+          'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+          annotation,
+          'set Swatch.color.Width = 32',
+        ].join('\n'),
+      }),
+    });
+    if (!compile.ok) throw new Error(await compile.text());
+    const { workflow }: { workflow: Saved } = await compile.json();
+    const render = await fetch('/sugarcubes/v2/sugarscript/render', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workflow }),
+    });
+    if (!render.ok) throw new Error(await render.text());
+    const { source }: { source: string } = await render.json();
+    return { workflow, source };
+  });
+  const composition = workflow.extra.sugarcubes_composition;
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ composition, source }),
+    contentType: 'application/json',
+  });
+  expect(composition).toMatchObject({
+    schema_version: 1,
+    field_annotations: [],
+    script_state: {
+      override_selections: [{ key: 'width', selected: true }],
+    },
+  });
+  expect(source).toContain('# global_override_selection {"key":"width","selected":true}');
+  const instance = workflow.nodes[0]!.properties.sugarcubes_cube.instance_id;
+  const historical = structuredClone(workflow);
+  const historicalComposition = historical.extra.sugarcubes_composition;
+  Reflect.deleteProperty(historicalComposition, 'schema_version');
+  const digest = 'ab'.repeat(32);
+  historicalComposition.field_annotations = [
+    {
+      namespace: 'substitute.model_asset',
+      endpoint: { instance_id: instance, node_symbol: 'color', input_name: 'width' },
+      payload: { sha256: digest },
+    },
+  ];
+  const rendered = await request.post('/sugarcubes/v2/sugarscript/render', {
+    data: { workflow: historical },
+  });
+  await expect(rendered).toBeOK();
+  const legacy: { source: string } = await rendered.json();
+  await info.attach('unversioned-script', { body: legacy.source, contentType: 'text/plain' });
+  expect(legacy.source).toContain('# global_override_selection {"key":"width","selected":true}');
+  expect(legacy.source).toContain('set Swatch.color.Width = 32\n# sha256 ' + digest.toUpperCase());
+  composition.value_relations = [
+    {
+      kind: 'global_override',
+      key: 'color',
+      value: 65280,
+      targets: [{ instance_id: instance, node_symbol: 'color', input_name: 'color' }],
+    },
+  ];
+  for (const [schema, rgba] of [
+    [1, [0, 255, 0, 255]],
+    [2, [255, 0, 0, 255]],
+  ] as const) {
+    await test.step('queue saved composition schema ' + schema, async () => {
+      composition.schema_version = schema;
+      const outputs = await executedOutputs(request, workflow);
+      await expectSwatch(request, outputs['__sugarcubes_cube_output__:1:0'], rgba);
+    });
+  }
 });

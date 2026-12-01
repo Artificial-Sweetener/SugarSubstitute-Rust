@@ -27,7 +27,7 @@ import { MasonryInputHost } from '../../../frontend/comfyui/ui/input_canvas/infr
 import { registerNativeNodeCard } from '../../../frontend/comfyui/ui/surface/NativeNodeCardBoundary.js';
 import { isNativeWidgetPresented } from '../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js';
 import { nativePresentationWidgets } from '../../../frontend/comfyui/ui/surface/NativePresentationWidgets.js';
-import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
+import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
 
 beforeAll(() =>
   Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: randomUUID }),
@@ -82,6 +82,31 @@ function commitWidget(node: ComfyNode, name: string): unknown {
 async function settled(): Promise<void> {
   for (let n = 0; n < 50; n++) await Promise.resolve();
 }
+
+test('loader file selection preserves scalar and ordered values and rejects mixed native storage', () => {
+  const f = sourceMaskFixture();
+  const widget: ComfyWidget = { name: 'image', value: null, last_value: 'stale.png' };
+  const node = { widgets: [widget, { name: 'image', value: 'other.png' }] };
+  const binding = createComfyInputBinding(node, loader, f.ports);
+  try {
+    expect(binding.state.files).toEqual([]);
+    widget.value = 'one.png';
+    expect(binding.state.files).toEqual(['one.png']);
+    widget.value = ['two.png', '', 'one.png', 'two.png'];
+    expect(binding.state.files).toEqual(['two.png', 'one.png', 'two.png']);
+    widget.value = ['valid.png', 42];
+    expect(() => binding.state).toThrow(
+      'A source loader must choose a file or an ordered file list.',
+    );
+    widget.value = {};
+    expect(() => createComfyInputBinding(node, loader, f.ports)).toThrow(
+      'A source loader must choose a file or an ordered file list.',
+    );
+  } finally {
+    binding.dispose();
+    f.previews.dispose();
+  }
+});
 
 test('defaults to live canvas selection, retains explicit sources during reorder and honors native metadata undo', async () => {
   const f = await fixture();

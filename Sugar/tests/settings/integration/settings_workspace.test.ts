@@ -281,3 +281,41 @@ test('a command’s bound key reads as Python wrote shortcuts', () => {
   expect(describeBinding(null, 'SugarCubes.ToggleMasonry')).toBe('Not assigned');
   expect(isRecord(bindings[0])).toBe(true);
 });
+
+test('preview and shortcut rows follow live Comfy settings and retain the last enabled preview method', async () => {
+  const { app, values } = comfyApp();
+  const workspace = host(app, false);
+  workspace.setup();
+  try {
+    const catalog = settingsCatalogFor(app);
+    const preview = catalog.row('generation.preview.configuration')?.expander;
+    const toggle = preview?.switch;
+    const choice = preview?.rows[0]?.controls?.[0];
+    const shortcut = catalog.row('controls.keyboard.masonry')?.controls?.[0];
+    if (!toggle || choice?.kind !== 'choice' || shortcut?.kind !== 'status')
+      throw new Error('The native preview choice, switch and shortcut status must be available');
+    const method = 'Comfy.Execution.PreviewMethod';
+    expect(choice.value.read()).toBe('default');
+    await app.extensionManager.setting.set(method, 'taesd');
+    expect(toggle.read()).toBe(true);
+    await toggle.write(false);
+    expect(values[method]).toBe('none');
+    await toggle.write(true);
+    expect(values[method]).toBe('taesd');
+    const observed: string[] = [];
+    const stop = shortcut.text.subscribe(() => observed.push(shortcut.text.read()));
+    const key = 'Comfy.Keybinding.NewBindings';
+    await app.extensionManager.setting.set(key, [
+      { commandId: 'SugarCubes.ToggleMasonry', combo: { key: 'm', ctrl: true } },
+    ]);
+    expect(shortcut.text.read()).toBe('Ctrl+M');
+    expect(observed).toContain('Ctrl+M');
+    stop();
+    const count = observed.length;
+    await app.extensionManager.setting.set(key, []);
+    expect(shortcut.text.read()).toBe('Not assigned');
+    expect(observed).toHaveLength(count);
+  } finally {
+    workspace.dispose();
+  }
+});

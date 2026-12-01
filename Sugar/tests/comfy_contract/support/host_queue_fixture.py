@@ -18,11 +18,12 @@
 from __future__ import annotations
 
 from importlib import import_module
-from types import SimpleNamespace
 from threading import Event, Lock
 from time import monotonic
 from uuid import uuid4
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 
 class NativeQueueHold:
@@ -120,6 +121,9 @@ def queue_observations(server: Any, package: str) -> dict[str, Any]:
         item, index = queue.get(timeout=0)
         observed["running"] = item[1]
         observed["beforeCancel"] = sorted(lifecycle.live_ids())
+        step = "read live identities through the legacy snapshot alone"
+        with patch.object(queue, "get_current_queue_volatile", None, create=True):
+            observed["legacySnapshot"] = sorted(lifecycle.live_ids())
         step = "cancel one pending item"
         observed["cancelResult"] = queue.delete_queue_item(
             lambda pending: pending[1] == "cancel"

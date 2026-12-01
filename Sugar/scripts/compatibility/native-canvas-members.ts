@@ -15,9 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Trace private selection, clipboard and menu operations to the installed graph canvas. */
 import ts from 'typescript';
-import { fromComfyField } from './native-members.js';
+import { fromComfyField } from './native-app-receivers.js';
 
 const ownerByKey = new Map([
+  ['zoom_speed', 'frontend/comfyui/ui/core/ComfyCanvasTransform.ts'],
+  ['changeScale', 'frontend/comfyui/ui/core/ComfyCanvasTransform.ts'],
   ['canvas', 'frontend/comfyui/ui/graph/ComfyDrawingSurface.ts'],
   ['_deserializeItems', 'frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts'],
   ['selectedItems', 'frontend/comfyui/ui/graph/ComfyCanvasSelection.ts'],
@@ -40,8 +42,62 @@ export function nativeCanvasInteraction(
       .fileName.replaceAll('\\', '/')
       .endsWith('/' + owner),
   );
+  if (key === 'changeScale') {
+    return declared || isNativeViewportTransform(checker, receiver) ? 'host viewport zoom' : null;
+  }
   if (!declared && !fromComfyField(checker, receiver, 'canvas')) return null;
+  if (key === 'zoom_speed') return 'host viewport zoom';
   if (key === 'canvas') return 'host graph drawing element';
   if (key === '_deserializeItems') return 'host clipboard deserializer';
   return key === 'selectedItems' ? 'host canvas selection' : 'host canvas final menu';
+}
+
+/** Trace an erased drag-scale type through an immutable alias of the native transform. */
+function isNativeViewportTransform(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  seen = new Set<ts.Node>(),
+): boolean {
+  if (seen.has(receiver)) return false;
+  seen.add(receiver);
+  if (
+    ts.isObjectBindingPattern(receiver) &&
+    ts.isVariableDeclaration(receiver.parent) &&
+    receiver.parent.initializer
+  )
+    return isNativeViewportTransform(checker, receiver.parent.initializer, seen);
+  if (ts.isIdentifier(receiver)) {
+    const declaration = checker.getSymbolAtLocation(receiver)?.valueDeclaration;
+    return (
+      !!declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      ts.isVariableDeclarationList(declaration.parent) &&
+      !!(declaration.parent.flags & ts.NodeFlags.Const) &&
+      !!declaration.initializer &&
+      isNativeViewportTransform(checker, declaration.initializer, seen)
+    );
+  }
+  if (ts.isCallExpression(receiver)) {
+    const target = checker.getResolvedSignature(receiver)?.declaration;
+    return (
+      !!target &&
+      ts.isFunctionDeclaration(target) &&
+      (target.name?.text === 'attachedCanvasTransform' ||
+        target.name?.text === 'comfyCanvasTransform') &&
+      target
+        .getSourceFile()
+        .fileName.replaceAll('\\', '/')
+        .endsWith('/frontend/comfyui/ui/core/ComfyCanvasTransform.ts')
+    );
+  }
+  if (ts.isPropertyAccessExpression(receiver) || ts.isElementAccessExpression(receiver)) {
+    const key = ts.isPropertyAccessExpression(receiver)
+      ? receiver.name.text
+      : checker.getTypeAtLocation(receiver.argumentExpression);
+    return (
+      (typeof key === 'string' ? key === 'ds' : key.isStringLiteral() && key.value === 'ds') &&
+      fromComfyField(checker, receiver.expression, 'canvas')
+    );
+  }
+  return false;
 }

@@ -16,11 +16,11 @@
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { measuredBrowserSources } from './BrowserSourceCoverage.js';
+import { expectSugarLoaded, watchBrowserStartup } from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { observePresentation, presentationQueries } from './PresentationProbes.js';
 import path from 'node:path';
-import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 
 /** Compare the mounted UI against its reviewed browser-specific image while retaining subsequent interaction evidence. */
 export async function expectAppearance(
@@ -66,15 +66,6 @@ export async function recordAppearance(
       }),
     );
   }
-}
-
-/** Wait for Comfy to finish the installed extension's actual setup under the shared browser guard. */
-export async function expectSugarLoaded(page: Page): Promise<void> {
-  await expect(page.locator('html'), 'SugarCubes.UI must finish setup on the host').toHaveAttribute(
-    'data-sugarcubes-setup',
-    'loaded',
-    { timeout: OPERATION_HANG_GUARD_MS },
-  );
 }
 
 /** Measure the literal selectors and CSS variables consumed by the installed pack in each scene. */
@@ -124,7 +115,7 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
     },
     { auto: true },
   ],
-  loaded: async ({ page, request }, use, info) => {
+  loaded: async ({ page, request, baseURL }, use, info) => {
     const measure = Boolean(process.env.SUGAR_COMPAT_MEASURE) && info.project.name === 'chromium';
     if (measure) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     const settings = await request.post('/settings', {
@@ -138,15 +129,26 @@ export const test = base.extend<{ loaded: Page; backendMeasurement: void }>({
     await expect(settings).toBeOK();
     const attachDiagnostics = captureBrowserDiagnostics(page);
     try {
-      await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await expectSugarLoaded(page);
-      const fault = page.locator('meta[name="sugar-compatibility-fault"]');
-      if (await fault.count()) {
-        await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
-        await expect(
-          fault,
-          'The controlled host change is active before the scenario starts',
-        ).toHaveAttribute('content', 'ready');
+      const startup = watchBrowserStartup(page, baseURL!);
+      try {
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expectSugarLoaded(page);
+        const fault = page.locator('meta[name="sugar-compatibility-fault"]');
+        if (await fault.count()) {
+          await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+          await expect(
+            fault,
+            'The controlled host change is active before the scenario starts',
+          ).toHaveAttribute('content', 'ready');
+        }
+      } catch (error) {
+        await info.attach('measured-host-state', {
+          body: JSON.stringify({ startup: startup.state(error) }),
+          contentType: 'application/json',
+        });
+        throw error;
+      } finally {
+        startup.stop();
       }
       const templates = page
         .getByRole('dialog')

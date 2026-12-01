@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
-import { recordThemeDivergence } from '../support/ThemeRoleEvidence.js';
+import { observeThemeDeclarations, recordThemeDivergence } from '../support/ThemeRoleEvidence.js';
 import { themeRoleNames } from '../support/PresentationProbes.js';
 import { test, expect, expectAppearance, recordAppearance } from '../support/LiveComfy.js';
 import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
@@ -185,3 +185,140 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
     expect(values).toMatchObject({ width: 32, height: 16, batch_size: 1, color: 16711680 });
   });
 }
+
+test('mounted card colors follow native palette changes and PhotoPro retains its chosen palette', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const card = page.locator('.lg-node[data-node-id="1"]');
+  const root = page.locator('html');
+  const states: Record<string, unknown> = {};
+  const roles = ['--sc-text', '--sc-surface'];
+  const measure = async (name: string, text: string, surface: string): Promise<void> => {
+    await expect.soft
+      .poll(() => computedRoles(card, roles), { message: name })
+      .toEqual({
+        '--sc-text': text,
+        '--sc-surface': surface,
+      });
+    states[name] = await computedRoles(card, roles);
+  };
+  for (const [style, darkText, darkSurface, lightText, lightSurface] of [
+    ['fluent', '#ffffff', '#292929', '#242424', '#ffffff'],
+    ['spectrum', '#e1e1e1', '#323232', '#2a2a2a', '#f0f0f0'],
+    ['gimp', '#dcdcdc', '#3c3c3c', '#000000', '#ebebeb'],
+  ] as const) {
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', style);
+    await expect(root).toHaveAttribute('data-sc-visual-style', style);
+    for (const [phase, palette, text, surface] of [
+      ['dark', 'dark', darkText, darkSurface],
+      ['light', 'light', lightText, lightSurface],
+      ['restored', 'dark', darkText, darkSurface],
+    ] as const) {
+      await setting(page, 'Comfy.ColorPalette', palette);
+      await measure(style + '/' + phase, text, surface);
+    }
+  }
+  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'photopro');
+  await setting(page, 'SugarCubes.Appearance.PhotoProPalette', 'medium-gray');
+  await setting(page, 'Comfy.ColorPalette', 'light');
+  await measure('photopro/medium-gray on light Comfy', '#eaeaea', '#535353');
+  await setting(page, 'SugarCubes.Appearance.PhotoProPalette', 'light-gray');
+  await measure('photopro/light-gray', '#222222', '#d6d6d6');
+  await setting(page, 'Comfy.ColorPalette', 'dark');
+  await measure('photopro/light-gray on dark Comfy', '#222222', '#d6d6d6');
+  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+  await expect(card).not.toHaveAttribute('data-sc-style-node', '');
+  await expect(card).toContainText('Compatibility swatch');
+  states.comfy = { styled: await card.getAttribute('data-sc-style-node') };
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(states),
+    contentType: 'application/json',
+  });
+});
+
+test('Spectrum maps the embedding palette onto a mounted native card and restores its standalone colors', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'spectrum');
+  await loadWorkflow(page);
+  const card = page.locator('.lg-node[data-node-id="1"]');
+  await expect(card).toHaveAttribute('data-sc-style-node', '');
+  const palette = [
+    ['--uxp-host-background-color', '--sc-photoshop-panel', '#385121', '#323232', '#f0f0f0'],
+    ['--uxp-host-border-color', '--sc-photoshop-canvas', '#395222', '#292929', '#d1d1d1'],
+    ['--uxp-host-toggle-border-color', '--sc-photoshop-stroke', '#3a5323', '#474747', '#cccccc'],
+    [
+      '--uxp-host-widget-hover-background-color',
+      '--sc-photoshop-hover',
+      '#3b5424',
+      '#3d3d3d',
+      '#cecece',
+    ],
+    [
+      '--uxp-host-toggle-selected-background-color',
+      '--sc-photoshop-pressed',
+      '#3c5525',
+      '#474747',
+      '#bfbfbf',
+    ],
+    ['--uxp-host-text-color-secondary', '--spectrum-gray-600', '#3d5626', '#9b9b9b', '#606060'],
+    ['--uxp-host-text-button-text-color', '--spectrum-gray-800', '#3e5727', '#c8c8c8', '#505050'],
+    ['--uxp-host-toggle-text-color', '--spectrum-gray-900', '#3f5828', '#e1e1e1', '#2a2a2a'],
+    ['--uxp-host-text-color', '--spectrum-gray-1000', '#405929', '#ffffff', '#292929'],
+  ] as const;
+  const roles = palette.map(([, role]) => role);
+  const before = await computedRoles(card, roles);
+  const dark =
+    (await computedRoles(card, ['--sc-photoshop-field']))['--sc-photoshop-field'] === '#2a2a2a';
+  const fallback = Object.fromEntries(
+    palette.map(([, role, , darkValue, lightValue]) => [role, dark ? darkValue : lightValue]),
+  );
+  const embedded = Object.fromEntries(palette.map(([, role, color]) => [role, color]));
+  const applied = await card.evaluate((element, palette) => {
+    const root = element.ownerDocument.documentElement.style;
+    const previous = palette.map(
+      ([name]) => [root.getPropertyValue(name), root.getPropertyPriority(name)] as const,
+    );
+    try {
+      for (const [name, , color] of palette) root.setProperty(name, color);
+      const style = getComputedStyle(element);
+      return Object.fromEntries(
+        palette.map(([, role]) => [role, style.getPropertyValue(role).trim()]),
+      );
+    } finally {
+      palette.forEach(([name], i) => {
+        const prior = previous[i]!;
+        if (prior[0]) root.setProperty(name, prior[0], prior[1]);
+        else root.removeProperty(name);
+      });
+    }
+  }, palette);
+  const restored = await computedRoles(card, roles);
+  const trace = await card.evaluate(observeThemeDeclarations, ['--sc-text']);
+  await info.attach('spectrum-text-declarations', {
+    body: JSON.stringify(trace),
+    contentType: 'application/json',
+  });
+  expect
+    .soft(trace.inputs['--sc-text'], 'The native card text resolves through its Spectrum neutral')
+    .toContain('--spectrum-gray-900');
+  expect
+    .soft(
+      trace.inputs['--spectrum-gray-900'],
+      'Its neutral follows the embedding foreground when present',
+    )
+    .toContain('--uxp-host-toggle-text-color');
+  expect
+    .soft(trace.computed['--sc-text'], 'The text role inherits the restored standalone color')
+    .toBe(restored['--spectrum-gray-900']);
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ before, applied, restored }),
+    contentType: 'application/json',
+  });
+  expect.soft(before, 'Standalone native card colors').toEqual(fallback);
+  expect.soft(applied, 'Each embedding input changes its own mounted color role').toEqual(embedded);
+  expect(restored, 'Removing the embedding inputs restores the standalone palette').toEqual(before);
+});

@@ -96,6 +96,54 @@ def test_single_cancel_preserves_native_result_and_releases_exact_policy() -> No
     observer.close()
 
 
+def test_snapshot_reads_preserve_volatile_precedence_and_changing_identity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Saving checks and re-reads the ID while spatial cleanup reads its own snapshot only once."""
+    from sugarcubes.comfy.queue_entries import queued_prompt_id
+
+    from collections.abc import Sequence
+    from unittest.mock import MagicMock, call
+
+    entry = MagicMock(spec=Sequence)
+    entry.__len__.return_value = 2
+    entry.__getitem__.side_effect = [
+        "checked",
+        "observed",
+        "checked",
+        "observed",
+        "checked",
+    ]
+    queue = Queue()
+    observer = SavingQueueLifecycle(queue, Retirement())
+    calls: list[str] = []
+
+    def legacy() -> object:
+        calls.append("legacy")
+        return ([entry], [])
+
+    def volatile() -> object:
+        calls.append("volatile")
+        return ([entry, "unrelated", [0, False], []], [])
+
+    monkeypatch.setattr(queue, "get_current_queue", legacy, raising=False)
+    monkeypatch.setattr(queue, "get_current_queue_volatile", volatile)
+    try:
+        assert observer.live_ids() == {"observed"}
+        assert entry.__getitem__.call_args_list == [call(1), call(1)]
+        assert calls == ["volatile"]
+        monkeypatch.setattr(queue, "get_current_queue_volatile", None)
+        entry.__getitem__.reset_mock()
+        assert observer.live_ids() == {"observed"}
+        assert entry.__getitem__.call_args_list == [call(1), call(1)]
+        assert calls == ["volatile", "legacy"]
+        entry.__getitem__.reset_mock()
+        assert queued_prompt_id(entry) == "checked"
+        entry.__getitem__.assert_called_once_with(1)
+    finally:
+        observer.close()
+
+
 def test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

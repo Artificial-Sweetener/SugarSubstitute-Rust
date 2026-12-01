@@ -34,6 +34,9 @@ export const hostPrivateMembers = new Set([
   '__vueParentComponent',
   '__vue_app__',
   '$pinia',
+  '$_ptooltipId',
+  '$_ptooltipValue',
+  '$_ptooltipHideDelay',
   '_s',
   '__name',
   'subTree',
@@ -52,8 +55,21 @@ export const hostLiteral =
 
 /** Identify native dialog, graph layout and node landmarks in frontend string literals. */
 export function* nativeDomLandmarks(value: string): Iterable<readonly [string, string]> {
+  for (const marker of value.matchAll(/(?<![\w-])(?:dark-theme|light-theme)(?![\w-])/g))
+    yield ['host palette class', marker[0]];
+  if (value.includes('[data-v-app]')) yield ['host Vue mount landmark', '[data-v-app]'];
+  if (value === 'queue-overlay-toggle' || value === 'value-control')
+    yield ['host control landmark', value];
+  for (const match of value.matchAll(
+    /\[\s*data-testid\s*=\s*["']?(queue-overlay-toggle|value-control)["']?\s*\]/g,
+  ))
+    if (match[1]) yield ['host control landmark', match[1]];
+  if (value === 'p-splitterpanel' || /\.p-splitterpanel(?![\w-])/.test(value))
+    yield ['host graph container landmark', 'p-splitterpanel'];
   for (const [kind, pattern] of controlClasses)
     for (const part of value.matchAll(pattern)) yield [kind, part[0]];
+  if (value === 'graph-canvas' || /#graph-canvas(?![\w-])/.test(value))
+    yield ['host graph container landmark', 'graph-canvas'];
   for (const landmark of value.matchAll(/(?<![\w-])graph-canvas-(?:container|panel)(?![\w-])/g))
     yield ['host graph container landmark', landmark[0]];
   for (const match of value.matchAll(
@@ -71,10 +87,23 @@ export function* nativeDomLandmarks(value: string): Iterable<readonly [string, s
     yield ['host node landmark', 'node-title'];
 }
 
-/** A single SugarCubes landmark is product-owned. Compound selectors can require native descendants or siblings. */
+/** Relate one complete native selector to its consumed role without absorbing other selectors. */
+export function exactNativeLandmark(selector: string): string | undefined {
+  if (!/^(?:[.#][\w-]+|\[data-[\w-]+(?:\^?="[^"]+")?\])$/.test(selector)) return;
+  const roles = new Set(
+    [...nativeDomLandmarks(selector)].map(([kind, token]) => kind + ' ' + token),
+  );
+  return roles.size === 1 ? [...roles][0] : undefined;
+}
+
+/** A list is product-owned only when every independent selector is a single local landmark. */
 export function productDomLookup(value: string, byId: boolean): boolean {
   if (byId) return /^(?:sc-|sugarcubes-)/.test(value);
-  return /^(?:[.#](?:sc-|sugarcubes-)[\w-]+|\[data-sc-[\w-]+(?:=(?:"[^"]*"|'[^']*'|[\w-]+))?\])$/.test(
-    value,
-  );
+  return value
+    .split(',')
+    .every((part) =>
+      /^(?:[.#](?:sc-|sugarcubes-)[\w-]+|\[data-sc-[\w-]+(?:=(?:"[^"]*"|'[^']*'|[\w-]+))?\])$/.test(
+        part.trim(),
+      ),
+    );
 }

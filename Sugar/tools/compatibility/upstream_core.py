@@ -29,7 +29,7 @@ from .upstream_routes import native_request_definitions
 
 
 def prompt_server_bindings(
-    tree: ast.Module, requested: set[str]
+    tree: ast.Module,
 ) -> dict[str, tuple[int, str]]:
     """Identify the exported class and the live singleton writes independently of other methods."""
     server = next(
@@ -68,14 +68,11 @@ def prompt_server_bindings(
             writes[0][0],
             "\n".join(shape for _, shape in writes),
         )
-    for method in server.body:
-        if isinstance(method, ast.FunctionDef) and method.name == "__init__":
-            bindings.update(server_resource_bindings(method, requested))
     return bindings
 
 
-def server_resource_bindings(
-    constructor: ast.FunctionDef, requested: set[str]
+def constructor_resource_bindings(
+    owner: str, constructor: ast.FunctionDef, requested: set[str]
 ) -> dict[str, tuple[int, str]]:
     """Keep each startup field's assignment, selecting branch, and local registry construction."""
     parameters = [*constructor.args.posonlyargs, *constructor.args.args]
@@ -106,7 +103,7 @@ def server_resource_bindings(
                         and target.value.id == receiver
                     ):
                         continue
-                    key = f"PromptServer.{target.attr}"
+                    key = f"{owner}.{target.attr}"
                     if key in requested:
                         origins = (
                             locals_by_name[node.value.id]
@@ -189,6 +186,19 @@ def python_definitions(
         ):
             requested["server"].add(readiness)
             consumers[readiness].add(path)
+        if any(
+            value.startswith(
+                ("host queue response collection ", "native queue entry slot ")
+            )
+            for value in values
+        ):
+            for member in (
+                "PromptQueue.put",
+                "PromptQueue.get_current_queue",
+                "PromptQueue.get_current_queue_volatile",
+            ):
+                requested["execution"].add(member)
+                consumers[f"execution.{member}"].add(path)
         if "host job route /jobs" in values:
             requested["server"].update(job_handlers)
             for handler_key in job_handlers:
@@ -201,7 +211,11 @@ def python_definitions(
         if media_routes:
             requested["server"].add("GET /view")
             consumers["GET /view"].add(path)
-        if "/api/view" in media_routes:
+        if (
+            "/api/view" in media_routes
+            or "host mask upload interception /api/upload/mask" in values
+            or "host input image upload route /api/upload/image" in values
+        ):
             requested["server"].add("PromptServer.add_routes")
             consumers["server.PromptServer.add_routes"].add(path)
         if not path.endswith(".py"):
@@ -209,7 +223,29 @@ def python_definitions(
         imports: set[str] = set()
         attributes: set[str] = set()
         for value in values:
-            if value.startswith(
+            if value.startswith("host optional queue snapshot "):
+                member = "PromptQueue." + value.removeprefix(
+                    "host optional queue snapshot "
+                )
+                requested["execution"].add(member)
+                consumers[f"execution.{member}"].add(path)
+            elif value.startswith("host waiting queue member "):
+                field = value.removeprefix("host waiting queue member ")
+                if field == "server.queue_updated":
+                    requested["server"].add("PromptServer.queue_updated")
+                    consumers["server.PromptServer.queue_updated"].add(path)
+                else:
+                    # The same heap must be written by put and consumed by get in priority order.
+                    members = (
+                        {"queue", "put", "get"}
+                        if field == "queue"
+                        else {field.split(".")[0]}
+                    )
+                    for member in members:
+                        qualified = f"PromptQueue.{member}"
+                        requested["execution"].add(qualified)
+                        consumers[f"execution.{qualified}"].add(path)
+            elif value.startswith(
                 ("host directory getter ", "host model-root registry ")
             ):
                 name = value.rsplit(" ", 1)[-1]
@@ -371,9 +407,22 @@ def python_definitions(
                             definitions[route]["sugarSources"] = sorted(
                                 consumers[route]
                             )
-            for name, (line, shape) in prompt_server_bindings(tree, attributes).items():
+        if module in {"server", "execution"}:
+            owner = "PromptServer" if module == "server" else "PromptQueue"
+            bindings = prompt_server_bindings(tree) if module == "server" else {}
+            for declaration in tree.body:
+                if isinstance(declaration, ast.ClassDef) and declaration.name == owner:
+                    for method in declaration.body:
+                        if (
+                            isinstance(method, ast.FunctionDef)
+                            and method.name == "__init__"
+                        ):
+                            bindings.update(
+                                constructor_resource_bindings(owner, method, attributes)
+                            )
+            for name, (line, shape) in bindings.items():
                 if name in attributes:
-                    qualified = f"server.{name}"
+                    qualified = f"{module}.{name}"
                     signatures[qualified] = shape
                     definitions[qualified] = {
                         "file": source.relative_to(core).as_posix(),

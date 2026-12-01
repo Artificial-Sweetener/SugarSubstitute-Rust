@@ -369,6 +369,11 @@ test('applying a Flavor updates the native widget, redraws both graph layers and
     const width = () =>
       host.graph.getNodeById(1).widgets?.find((widget) => widget.name === 'width')?.value;
     const before = width();
+    const canvas = host.canvas;
+    const originalCanvasRedraw = canvas.setDirty;
+    if (!originalCanvasRedraw) throw new Error('The installed canvas has no setDirty hook');
+    const ownCanvasRedraw = Object.getOwnPropertyDescriptor(canvas, 'setDirty');
+    const canvasRedraws: unknown[][] = [];
     const previous = graph.setDirtyCanvas;
     if (!previous) throw new Error('The installed graph has no setDirtyCanvas hook');
     const descriptor = Object.getOwnPropertyDescriptor(graph, 'setDirtyCanvas');
@@ -378,6 +383,10 @@ test('applying a Flavor updates the native widget, redraws both graph layers and
       return previous.call(this, foreground, background);
     };
     try {
+      canvas.setDirty = function (foreground, background) {
+        canvasRedraws.push([this === canvas, foreground, background, width()]);
+        return originalCanvasRedraw.call(this, foreground, background);
+      };
       new FlavorGraphProjection({ getApp: () => host }).applyValues(
         graph,
         {
@@ -403,12 +412,14 @@ test('applying a Flavor updates the native widget, redraws both graph layers and
         },
       );
     } finally {
+      if (ownCanvasRedraw) Object.defineProperty(canvas, 'setDirty', ownCanvasRedraw);
+      else delete canvas.setDirty;
       if (descriptor) Object.defineProperty(graph, 'setDirtyCanvas', descriptor);
       else delete graph.setDirtyCanvas;
     }
     const after = width();
     await host.loadGraphData(graph.serialize());
-    return { before, after, reopened: width(), redraws };
+    return { before, after, reopened: width(), redraws, canvasRedraws };
   });
   await test.info().attach('measured-host-state', {
     body: JSON.stringify(measured),
@@ -416,6 +427,7 @@ test('applying a Flavor updates the native widget, redraws both graph layers and
   });
   expect(measured).toMatchObject({ before: 32, after: 80, reopened: 80 });
   expect(measured.redraws).toContainEqual([true, true, true, 80]);
+  expect(measured.canvasRedraws).toContainEqual([true, true, true, 80]);
 });
 
 test('Flavor edits persist a native property without a widget across workflow reload', async ({

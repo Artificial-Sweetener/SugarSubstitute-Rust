@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Edit a genuine Cube prompt through the native widget and SugarPrompt's browser editor. */
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { expectSugarLoaded } from '../support/BrowserStartup.js';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import { command, importIntoBlank, setting } from '../support/NativeWorkflow.js';
@@ -128,6 +129,241 @@ test('the projected prompt keeps a blank line editable between two text lines af
   await expect(content).toBeHidden();
   await command(page, 'SugarCubes.ToggleMasonry');
   await expect.poll(() => editableRows(lines)).toEqual(['top', 'x', 'bottom']);
+});
+
+test('a focused projected prompt scrolls on wheel while the native graph keeps its zoom', async ({
+  loaded: page,
+}) => {
+  const editor = await openPrompt(page);
+  const scroller = page.locator('.sugarcubes-workflow-masonry .cm-scroller');
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  const lines = Array.from({ length: 96 }, (_, i) => 'wheel line ' + String(i));
+  await pasteText(editor, '\n' + lines.join('\n'));
+  const geometry = () =>
+    scroller.evaluate((el) => ({
+      height: el.clientHeight,
+      contentHeight: el.scrollHeight,
+      top: el.scrollTop,
+    }));
+  await expect
+    .poll(
+      async () => {
+        const { height, contentHeight } = await geometry();
+        return contentHeight > height;
+      },
+      { message: 'The pasted multiline prompt must overflow before testing the wheel' },
+    )
+    .toBe(true);
+  await page.keyboard.press('Control+Home');
+  await scroller.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(async () => (await geometry()).top).toBe(0);
+  const zoom = () =>
+    page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      return (app as unknown as { canvas: { ds: { scale: number } } }).canvas.ds.scale;
+    });
+  const before = await zoom();
+  expect(before).toBeGreaterThan(0);
+  const marker = await editor.evaluate((el) =>
+    el.closest('[data-capture-wheel]')?.getAttribute('data-capture-wheel'),
+  );
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({
+      phase: 'before wheel',
+      capture: marker,
+      zoom: before,
+      geometry: await geometry(),
+    }),
+    contentType: 'application/json',
+  });
+  await scroller.hover();
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const promptScrolled = await scroller.evaluate((el) => el.scrollTop > 0);
+  await page.keyboard.press('Control+End');
+  await expect(editor).toContainText('wheel line 95');
+  const observed = {
+    capture: marker,
+    zoomBefore: before,
+    zoomAfter: await zoom(),
+    promptScrolled,
+    retainedText: (await editor.textContent())?.includes('wheel line 95') ?? false,
+  };
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed).toEqual({
+    capture: 'true',
+    zoomBefore: before,
+    zoomAfter: before,
+    promptScrolled: true,
+    retainedText: true,
+  });
+});
+
+test('the projected prompt commits an exact emphasis weight to the saved workflow and restores it on remount', async ({
+  loaded: page,
+}, info) => {
+  const source = 'a cat, (bright eyes:1.2), tail';
+  const edited = 'a cat, (bright eyes:1.45), tail';
+  const measurements: Record<string, unknown> = {};
+  try {
+    measurements.phase = 'mount projected prompt';
+    const content = await openPrompt(page);
+    measurements.phase = 'render emphasis widget';
+    await content.locator('.cm-line').first().click();
+    await content.press('ControlOrMeta+a');
+    await pasteText(content, source);
+    const weight = content.locator('.sp-emphasis-weight .sp-weight-value');
+    await expect(weight).toBeVisible();
+    measurements.originalLabel = await weight.textContent();
+    const spacers = await weight.evaluate((label) => {
+      const line = label.closest('.cm-line');
+      return Array.from(line?.querySelectorAll('img.cm-widgetBuffer') ?? [], (image) => {
+        const box = image.getBoundingClientRect();
+        const style = getComputedStyle(image);
+        return {
+          source: image.getAttribute('src'),
+          sourceSet: image.getAttribute('srcset'),
+          width: box.width,
+          height: box.height,
+          fontSize: Number.parseFloat(style.fontSize),
+          display: style.display,
+          hiddenFromReader: image.getAttribute('aria-hidden'),
+        };
+      });
+    });
+    measurements.spacers = spacers;
+    expect(
+      spacers.length,
+      'CodeMirror places caret spacers beside the projected emphasis widgets',
+    ).toBeGreaterThan(0);
+    for (const spacer of spacers) {
+      expect.soft(spacer).toMatchObject({
+        source: null,
+        sourceSet: null,
+        width: 0,
+        display: 'inline',
+        hiddenFromReader: 'true',
+      });
+      expect.soft(spacer.height).toBeGreaterThan(0);
+      expect.soft(Math.abs(spacer.height - spacer.fontSize)).toBeLessThan(1);
+    }
+    measurements.phase = 'focus exact weight input';
+    await weight.dblclick();
+    const draft = content.locator('input.sp-exact-weight-input');
+    await expect(draft).toBeFocused();
+    measurements.draft = await draft.inputValue();
+    await draft.press('ControlOrMeta+a');
+    await draft.pressSequentially('1.45');
+    await draft.press('Enter');
+    measurements.phase = 'commit and return prompt focus';
+    await expect(content).toBeFocused();
+    await expect(weight).toHaveText('1.45');
+    measurements.phase = 'save native workflow';
+    measurements.saved = await page.evaluate(async (expected) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as { graph: { serialize(): unknown } };
+      const workflow: unknown = host.graph.serialize();
+      function containsSource(value: unknown): boolean {
+        if (value === expected) return true;
+        if (!value || typeof value !== 'object') return false;
+        return Object.values(value).some(containsSource);
+      }
+      return containsSource(workflow);
+    }, edited);
+    expect(measurements.saved, 'The serialized workflow contains the exact edited prompt').toBe(
+      true,
+    );
+    measurements.phase = 'remount projected prompt';
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(content).toBeHidden();
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(weight).toHaveText('1.45');
+    measurements.restoredLabel = await weight.textContent();
+    measurements.phase = 'complete';
+  } finally {
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(measurements),
+      contentType: 'application/json',
+    });
+  }
+});
+
+test('the mounted prompt spellchecker retains added words and applies the saved feature switch', async ({
+  loaded: page,
+  request,
+}, info) => {
+  const prefs = 'SugarCubes.PromptEditor.Preferences';
+  const words = 'SugarCubes.PromptEditor.SpellingWords';
+  const settings = async () => {
+    const response = await request.get('/settings');
+    await expect(response).toBeOK();
+    return (await response.json()) as Record<string, unknown>;
+  };
+  const before = await settings();
+  const seed = async (data: Record<string, unknown>) =>
+    expect(await request.post('/settings', { data })).toBeOK();
+  const edit = async () => {
+    const content = await openPrompt(page);
+    await content.locator('.cm-line').first().click();
+    await content.press('ControlOrMeta+a');
+    await pasteText(content, 'zorblax beautful garden');
+    return content;
+  };
+  const diagnostic = (word: string) =>
+    page.locator('.sp-spelling-diagnostic:visible').filter({ hasText: word }).first();
+  try {
+    await seed({ [prefs]: null, [words]: [] });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectSugarLoaded(page);
+    await edit();
+    await expect(diagnostic('beautful')).toBeVisible();
+    await diagnostic('zorblax').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add to dictionary', exact: true }).click();
+    await expect.poll(async () => (await settings())[words]).toEqual(['zorblax']);
+    await expect(diagnostic('zorblax')).toBeHidden();
+    await expect(diagnostic('beautful')).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectSugarLoaded(page);
+    await edit();
+    await expect(diagnostic('beautful')).toBeVisible();
+    await expect(
+      diagnostic('zorblax'),
+      'A new editor session recognizes the personal word',
+    ).toBeHidden();
+    await command(page, 'Comfy.ShowSettingsDialog');
+    const dialog = page.getByTestId('settings-dialog');
+    const workspace = dialog.locator('.sc-sw[data-mode="page"]');
+    if (!(await workspace.isVisible()))
+      await dialog
+        .locator('[data-nav-id]')
+        .filter({ hasText: /^SugarCubes$/i })
+        .click();
+    await workspace.getByRole('tab', { name: 'Prompt Editing' }).click();
+    const toggle = workspace
+      .locator('[data-row="prompt_editing.features.spellcheck"]')
+      .getByRole('switch');
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect
+      .poll(async () => (await settings())[prefs])
+      .toMatchObject({ allowed: { spellcheck: false } });
+    await dialog.getByRole('button', { name: 'Close dialog' }).click();
+    await expect(
+      diagnostic('beautful'),
+      'Turning off spelling clears the existing underline',
+    ).toBeHidden();
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ personalWords: (await settings())[words], spellcheck: false }),
+      contentType: 'application/json',
+    });
+  } finally {
+    await seed({ [prefs]: before[prefs] ?? null, [words]: before[words] ?? [] });
+  }
 });
 
 test('queueing one authored scene from the projected prompt submits exactly its own text and saved workflow', async ({

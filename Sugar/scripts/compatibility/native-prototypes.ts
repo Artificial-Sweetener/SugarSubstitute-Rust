@@ -33,6 +33,8 @@ export class NativePrototypes {
 
   /** Separate the mutable LiteGraph registry from injected Sugar node-building services. */
   registryMember(receiver: ts.Node, key: string): string | undefined {
+    if (key === 'active_canvas' && this.#origins(receiver).includes('LGraphCanvas'))
+      return 'host active viewport singleton';
     const definition = key === 'unregisterNodeType';
     if (!definition && key !== 'createNode') return undefined;
     const type = this.checker.getNonNullableType(this.checker.getTypeAtLocation(receiver));
@@ -81,6 +83,8 @@ export class NativePrototypes {
     if (ts.isConditionalExpression(node))
       return [...new Set([...this.#origins(node.whenTrue), ...this.#origins(node.whenFalse)])];
     if (ts.isIdentifier(node)) {
+      if (this.#global(node, 'globalThis') || this.#global(node, 'window'))
+        return ['browser global'];
       const binding = this.checker.getSymbolAtLocation(node)?.valueDeclaration;
       if (
         binding &&
@@ -129,6 +133,17 @@ export class NativePrototypes {
       (this.#global(node.expression, 'globalThis') || this.#global(node.expression, 'window'))
     )
       return ['LiteGraph'];
+    if (key === 'LGraphCanvas') {
+      const symbol = this.checker
+        .getNonNullableType(this.checker.getTypeAtLocation(node.expression))
+        .getSymbol();
+      if (
+        this.#origins(node.expression).includes('browser global') ||
+        (symbol?.name === 'Window' &&
+          symbol.declarations?.some((decl) => decl.getSourceFile().hasNoDefaultLib))
+      )
+        return [key];
+    }
     if (key !== 'prototype' && !classes.has(key)) return [];
     const owners = this.#origins(node.expression);
     if (key === 'prototype')

@@ -334,3 +334,72 @@ def test_native_mask_method_keeps_batch_depth_async_results_and_expansion_policy
     assert deliveries == (
         [] if container == "missing-method" else [([["input.png"]], [2])]
     )
+
+
+def test_legacy_export_retains_portable_metadata_and_descriptor_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Keep output identity, optional fields and eager fallback evaluation in legacy exports."""
+    reads: list[str] = []
+
+    class Legacy:
+        RETURN_TYPES = ("IMAGE", "MASK")
+        OUTPUT_IS_LIST = (True, False)
+        RETURN_NAMES = ["color", "alpha"]
+        DESCRIPTION = "native help"
+        RELATIVE_PYTHON_MODULE = "custom_nodes.fixture"
+        CATEGORY = "test/legacy"
+        DEPRECATED = 1
+        EXPERIMENTAL = True
+        API_NODE = False
+
+        def __getattribute__(self, name: str) -> object:
+            reads.append(name)
+            return object.__getattribute__(self, name)
+
+    node = Legacy()
+    host = SimpleNamespace(
+        NODE_CLASS_MAPPINGS={"Custom": node},
+        NODE_DISPLAY_NAME_MAPPINGS={"Custom": "Custom node"},
+    )
+    monkeypatch.setattr(
+        definition_snapshot, "_load_comfy_runtime", lambda: (host, None)
+    )
+    exported = definition_snapshot.resolve_definition_via_nodes("Custom")
+    assert exported == {
+        "input": {},
+        "input_order": {},
+        "output": ["IMAGE", "MASK"],
+        "output_is_list": [True, False],
+        "output_name": ["color", "alpha"],
+        "name": "Custom",
+        "display_name": "Custom node",
+        "description": "native help",
+        "python_module": "custom_nodes.fixture",
+        "category": "test/legacy",
+        "output_node": False,
+        "deprecated": True,
+        "experimental": True,
+        "api_node": False,
+    }
+    assert exported is not None
+    assert reads.index("__module__") < reads.index("RELATIVE_PYTHON_MODULE")
+    saved = definition_snapshot.normalize_definition_snapshot("Custom", exported)
+    assert saved == {
+        key: value for key, value in exported.items() if key != "description"
+    }
+
+    monkeypatch.delattr(Legacy, "RELATIVE_PYTHON_MODULE")
+    monkeypatch.setattr(Legacy, "RETURN_NAMES", "invalid")
+    monkeypatch.setattr(Legacy, "OUTPUT_IS_LIST", object())
+    monkeypatch.setattr(Legacy, "DESCRIPTION", None)
+    monkeypatch.setattr(Legacy, "DEPRECATED", 0)
+    monkeypatch.setattr(Legacy, "EXPERIMENTAL", False)
+    monkeypatch.setattr(Legacy, "API_NODE", None)
+    fallback = definition_snapshot.resolve_definition_via_nodes("Custom")
+    assert fallback is not None
+    assert fallback["output_name"] is fallback["output"]
+    assert fallback["output_is_list"] == [False, False]
+    assert fallback["description"] == ""
+    assert fallback["python_module"] == Legacy.__module__
+    assert {"api_node", "experimental", "deprecated"}.isdisjoint(fallback)

@@ -15,6 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Characterize native component discovery from Comfy's mounted Vue tree. */
 
+import {
+  mountedVueComponent,
+  mountedVueProps,
+  mountedVueModelWriter,
+  mountedVueProxy,
+  mountedVuePostWatcher,
+} from '../../../frontend/comfyui/ui/surface/ComfyMountedComponent.js';
+import { mountedCardNodeData } from '../../../frontend/comfyui/ui/surface/ComfyNodeCardProps.js';
 import { describe, expect, test } from '@jest/globals';
 import { queryVueMount, vueMountById } from '../../../frontend/comfyui/ui/core/ComfyVueMount.js';
 import { mountedComfyStore } from '../../../frontend/comfyui/ui/core/ComfyPiniaStores.js';
@@ -178,4 +186,80 @@ test('tree selection preserves getter order when the compiled name changes betwe
   };
   expect(findVueComponent(vnode, 'WidgetInputText')).toBe(vnode);
   expect(reads).toEqual(['compiled', 'compiled', 'public', 'public']);
+});
+
+test('mounted Vue field bindings retain native receivers, getter order and watcher cleanup', () => {
+  const events: unknown[] = [];
+  const first = {};
+  const native = {
+    emit(this: unknown, name: string, value: unknown) {
+      events.push([this === native, name, value]);
+      return value;
+    },
+  };
+  let reads = 0;
+  const vnode = {
+    get component() {
+      return ++reads === 1 ? first : native;
+    },
+  };
+  const instance = mountedVueComponent(vnode);
+  expect(instance).toBe(native);
+  expect(reads).toBe(2);
+  expect(mountedVueComponent({}, null)).toBeNull();
+  expect(mountedVueComponent({ component: false })).not.toBe(mountedVueComponent({}));
+  const props = { nodeData: Object.assign([], { type: 'Native' }) };
+  let propsReads = 0;
+  expect(
+    mountedVueProps({
+      get props() {
+        return ++propsReads === 1 ? [] : props;
+      },
+    }),
+  ).toBe(props);
+  expect(mountedCardNodeData(props)).toBe(props.nodeData);
+  let dataReads = 0;
+  expect(
+    mountedCardNodeData({
+      get nodeData() {
+        return ++dataReads === 1 ? props.nodeData : null;
+      },
+    }),
+  ).toBeNull();
+  expect(mountedCardNodeData({ nodeData: 0 })).not.toBe(mountedCardNodeData({}));
+  const write = mountedVueModelWriter(instance);
+  Object.defineProperty(native, 'emit', { value: null });
+  expect(mountedVueModelWriter(instance)).toBeNull();
+  expect(write?.('')).toBe('');
+  const read = () => 9;
+  const changed = () => undefined;
+  const proxy = {
+    $watch(this: unknown, source: unknown, listener: unknown, options: unknown) {
+      events.push([this === proxy, source === read, listener === changed, options]);
+      return function (this: unknown) {
+        events.push(this);
+      };
+    },
+  };
+  let proxyReads = 0;
+  const source = {
+    get proxy() {
+      return ++proxyReads === 1 ? [] : proxy;
+    },
+  };
+  const captured = mountedVueProxy(source);
+  expect(captured).toBe(proxy);
+  const subscribe = mountedVuePostWatcher(captured);
+  Object.defineProperty(proxy, '$watch', { value: null });
+  expect(mountedVuePostWatcher(captured)).toBeNull();
+  const stop = subscribe?.(read, changed, 'invalid');
+  stop?.();
+  expect(events).toEqual([
+    [true, 'update:modelValue', ''],
+    [true, true, true, { flush: 'post' }],
+    undefined,
+  ]);
+  expect(() =>
+    mountedVuePostWatcher({ $watch: () => 0 })?.(read, changed, 'invalid numeric disposer'),
+  ).toThrow(new TypeError('invalid numeric disposer'));
 });

@@ -23,11 +23,24 @@ from typing import Any
 from sugarcubes.cube_model.widget_values import canonicalize_subgraph_widget_values
 from sugarcubes.cube_model.widget_values import decode_versioned_widget_snapshot
 from sugarcubes.cube_model.widget_values import decode_workflow_widget_snapshot
+from sugarcubes.cube_model.widget_values import has_workflow_widget_snapshot
+from sugarcubes.cube_model.widget_values import ordered_widget_values
 from sugarcubes.cube_model.native_subgraph_defaults import (
     native_boundary_widget_names,
     native_subgraph_defaults,
     native_widget_defaults,
 )
+
+
+def test_positional_sequence_identity_and_snapshot_presence_are_independent() -> None:
+    """Empty, absent and malformed slots affect decoding and backfill differently."""
+    for values in ([], (), (None, "fixed", 3)):
+        assert ordered_widget_values({"widgets_values": values}) is values
+    assert not has_workflow_widget_snapshot({})
+    for key in ("widgets_values", "sugarcubes_widget_values"):
+        for malformed in (None, "single", b"binary", {"width": 12}):
+            assert has_workflow_widget_snapshot({key: malformed})
+            assert ordered_widget_values({key: malformed}) is None
 
 
 def test_boundary_linked_widget_without_snapshot_value_remains_loadable() -> None:

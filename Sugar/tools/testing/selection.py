@@ -20,6 +20,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path, PurePosixPath
 
+from tools.compatibility.consumers import reachable_modules
 from tools.architecture.registry import load_policy
 from tools.architecture.scanner import source_paths, visible_repository_paths
 
@@ -170,6 +171,17 @@ def _groups_for_path(
             for group in policy.groups
         )
 
+    if reader := policy.fixture_reader(path):
+        if removed or policy.host_dependencies is None:
+            return tuple(
+                (group, "removed or unindexed historical fixture")
+                for group in policy.groups
+            )
+        return tuple(
+            (group, f"historical data read by {reader}: {reason}")
+            for group, reason in _groups_for_path(policy, reader, removed=False)
+        )
+
     test_prefix = f"{policy.test_root}/"
     if path.startswith(test_prefix):
         parts = PurePosixPath(path).parts
@@ -187,9 +199,29 @@ def _groups_for_path(
             return ((candidate, "changed test module"),)
         if len(parts) >= 3 and parts[2] == "support":
             area = policy.area(parts[1])
-            return tuple(
+            groups = [
                 (group, "changed area-owned test support") for group in area.groups
-            )
+            ]
+            if removed:
+                return tuple(
+                    (group, "removed test helper has unknown consumers")
+                    for group in policy.groups
+                )
+            if policy.host_dependencies and PurePosixPath(path).suffix in {
+                ".ts",
+                ".tsx",
+                ".py",
+                ".rs",
+            }:
+                callers = reachable_modules(path, policy.host_dependencies.test_callers)
+                for caller in sorted(callers):
+                    parts = PurePosixPath(caller).parts
+                    if len(parts) < 4 or not _is_test_name(parts[-1]):
+                        continue
+                    group = TestGroup(parts[1], parts[2])
+                    if group in policy.groups and group.area != area.name:
+                        groups.append((group, f"test imports changed helper: {caller}"))
+            return tuple(groups)
         if len(parts) == 3 and parts[-1] == "__init__.py":
             area = policy.area(parts[1])
             return tuple(

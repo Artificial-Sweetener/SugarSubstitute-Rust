@@ -25,7 +25,11 @@ from pathlib import Path
 import re
 import tomllib
 
-from tools.architecture.scanner import python_imports, typescript_imports
+from tools.architecture.scanner import (
+    python_imports,
+    typescript_imports,
+    visible_repository_paths,
+)
 
 
 def module_key(path: str) -> str:
@@ -70,7 +74,7 @@ def rust_module_imports(path: str, source: str, crate: str) -> set[str]:
 
 
 def direct_consumers(root: Path, paths: Iterable[str]) -> dict[str, set[str]]:
-    """Return the production files importing a module, including relative Python package imports."""
+    """Return imports between the supplied modules, including relative Python package imports."""
     sources = {
         p
         for p in paths
@@ -143,6 +147,21 @@ class HostDependencies:
     scope: frozenset[str]
     owners: frozenset[str]
     file_loads: tuple[tuple[str, str], ...] = ()
+    test_root: str = "tests"
+
+    @cached_property
+    def test_callers(self) -> dict[str, set[str]]:
+        """Follow imports of area-owned support through other helpers into the actual proof modules."""
+        files = visible_repository_paths(self.root)
+        if files is None:
+            files = frozenset(
+                path.relative_to(self.root).as_posix()
+                for path in (self.root / self.test_root).rglob("*")
+                if path.is_file()
+            )
+        return direct_consumers(
+            self.root, (path for path in files if path.startswith(self.test_root + "/"))
+        )
 
     @cached_property
     def callers(self) -> dict[str, set[str]]:

@@ -21,7 +21,23 @@ const output = process.env.SUGAR_COMPAT_OUTPUT;
 const baseURL = process.env.SUGAR_COMFY_URL;
 if (!output || !baseURL) throw new Error('Launch through python -m tools.compatibility.host');
 
+/** Match the literal scenario fragments selected by pull request impact analysis. */
+function selectedCases(selection: string | undefined): RegExp[] | undefined {
+  if (!selection) return undefined;
+  const parsed: unknown = JSON.parse(selection);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+    throw new Error('Invalid pull request contract selection');
+  const titles: unknown[] = Object.values(parsed);
+  if (!titles.length) throw new Error('Empty pull request contract selection');
+  return titles.map((title) => {
+    if (typeof title !== 'string' || !title.trim())
+      throw new Error('Missing selected contract title');
+    return new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  });
+}
+
 export default defineConfig({
+  grep: selectedCases(process.env.SUGAR_COMPAT_PR_CONTRACTS),
   testDir: '../../tests/comfy_contract/integration',
   testMatch: '**/*.live.ts',
   outputDir: path.join(output, 'artifacts'),

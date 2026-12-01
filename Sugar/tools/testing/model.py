@@ -107,6 +107,18 @@ class TestPolicy:
     full_suite_sources: tuple[str, ...] = ()
     host_fixtures: tuple[HostFixture, ...] = ()
     host_dependencies: HostDependencies | None = None
+    fixture_readers: tuple[tuple[str, str], ...] = ()
+
+    def fixture_reader(self, path: str) -> str | None:
+        """Resolve the test helper that loads a data fixture for its consumers."""
+        readers = {
+            reader
+            for pattern, reader in self.fixture_readers
+            if matches_path(path, pattern)
+        }
+        if len(readers) > 1:
+            raise ValueError(f"Ambiguous fixture readers for {path}: {sorted(readers)}")
+        return next(iter(readers), None)
 
     @property
     def groups(self) -> tuple[TestGroup, ...]:

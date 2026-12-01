@@ -143,3 +143,29 @@ export const LINKED_IMAGES_WORKFLOW = {
   config: {},
   extra: {},
 };
+
+/** Change the real native selection and report the identities Comfy retained. */
+export async function selectOnlyWorkflowNode(page: Page, selected: boolean) {
+  return page.evaluate(async (selected) => {
+    const { app } = await import('/scripts/app.js');
+    interface GraphNode {
+      id: number | string;
+    }
+    const host = app as unknown as {
+      graph: { _nodes: GraphNode[] };
+      canvas: {
+        selectItems(items: GraphNode[]): void;
+        deselectAll(): void;
+        selectedItems: Set<GraphNode>;
+      };
+    };
+    const nodes = host.graph._nodes;
+    if (nodes.length !== 1)
+      throw new Error('Expected only the imported Cube in the root graph, found ' + nodes.length);
+    if (selected) host.canvas.selectItems(nodes);
+    else host.canvas.deselectAll();
+    const expected = selected ? [String(nodes[0]!.id)] : [];
+    const observed = [...host.canvas.selectedItems].map((node) => String(node.id));
+    return { expected, observed };
+  }, selected);
+}

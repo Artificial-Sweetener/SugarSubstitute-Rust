@@ -16,6 +16,7 @@
 /** Attribute executed Chromium functions to the authored modules included in each installed browser asset. */
 import { URL } from 'node:url';
 import ts from 'typescript';
+import { moduleMarkers } from '../../../scripts/compatibility/bundle-module-markers.js';
 import sourceScope from './source-scope.json' with { type: 'json' };
 
 interface MeasuredScript {
@@ -34,9 +35,6 @@ interface SourceSection {
 
 const authored = new Set(sourceScope);
 const assets = new Map<string, { text: string; sections: SourceSection[] }>();
-const moduleComment =
-  /^\/\/ ((?:frontend|integrations|node_modules|\.\.?\/)[^\r\n]*\.[a-z\d]+)\s*$/i;
-
 /** Read esbuild's module boundaries from actual statement trivia, including repeated source sections. */
 function installedSections(asset: string, text: string): SourceSection[] {
   const previous = assets.get(asset);
@@ -51,11 +49,8 @@ function installedSections(asset: string, text: string): SourceSection[] {
       ts.ScriptKind.JS,
     );
     for (const statement of script.statements) {
-      ts.forEachLeadingCommentRange(text, statement.pos, (start, end, kind) => {
-        if (kind !== ts.SyntaxKind.SingleLineCommentTrivia) return;
-        const name = moduleComment.exec(text.slice(start, end))?.[1];
-        if (name) sections.push({ offset: start, owner: authored.has(name) ? name : null });
-      });
+      for (const { name, offset } of moduleMarkers(text, statement))
+        sections.push({ offset, owner: authored.has(name) ? name : null });
     }
   }
   assets.set(asset, { text, sections });

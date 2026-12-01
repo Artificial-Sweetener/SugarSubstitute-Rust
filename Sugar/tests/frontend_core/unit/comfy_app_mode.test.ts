@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove host app-mode validation, precise notifications, and subscription teardown. */
 import { expect, jest, test } from '@jest/globals';
+import { captureComfyStoreSubscription } from '../../../frontend/comfyui/ui/core/ComfyStoreSubscription.js';
 import { createComfyAppModeSource } from '../../../frontend/comfyui/ui/core/ComfyAppMode.js';
 
 test.each([null, {}, { extensionManager: null }, { extensionManager: { workflow: 42 } }])(
@@ -136,5 +137,29 @@ test('preserves the native failure when a validated manager or store disappears 
     },
   });
   expect(() => mode.active).toThrow(TypeError);
+  expect(() => mode.subscribe(() => undefined)).toThrow(TypeError);
   expect(storeReads).toBe(2);
+});
+
+test('captured subscriptions keep the store receiver, flush phase and raw teardown', () => {
+  const listener = jest.fn();
+  const stop = { host: 'retired' };
+  const attach = jest.fn((_listener: () => void, _options: object) => stop);
+  let reads = 0;
+  const store = {
+    get $subscribe() {
+      return ++reads === 1 ? attach : undefined;
+    },
+  };
+  const subscribe = captureComfyStoreSubscription(store);
+  expect(subscribe?.(listener, 'sync')).toBe(stop);
+  expect(subscribe?.(listener, 'post')).toBe(stop);
+  expect(attach.mock.contexts).toEqual([store, store]);
+  expect(attach.mock.calls).toEqual([
+    [listener, { detached: true, flush: 'sync' }],
+    [listener, { detached: true, flush: 'post' }],
+  ]);
+  expect(attach.mock.calls[0]?.[1]).not.toBe(attach.mock.calls[1]?.[1]);
+  expect(captureComfyStoreSubscription(store)).toBeNull();
+  expect(reads).toBe(2);
 });

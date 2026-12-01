@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Attribute executed functions on either side of actual bundle boundaries. */
 import { readFileSync } from 'node:fs';
+import { bundledThemeProperties } from '../../../scripts/compatibility/bundled-theme-properties.js';
 import { measuredBrowserSources } from '../support/BrowserSourceCoverage.js';
 
 const entry = 'frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts';
@@ -97,4 +98,39 @@ test('the shipped SugarPrompt bundle maps a live recipe function to its authored
       },
     ]),
   ).toEqual({ [recipe]: [name] });
+});
+
+test('bundled CSS sites keep the deployed column, package version and literal declaration or reference', () => {
+  const module = 'node_modules/@vendor/outer/node_modules/tokens/dark.js';
+  const source = [
+    '// ' + module,
+    "const sdk = css`:host{--color:var(--fallback);content:'var(--quoted)';/* var(--comment) */}`;",
+    '// frontend/comfyui/ui/Owned.ts',
+    "const authored = 'var(--local)';",
+    'const imitation = `',
+    '// node_modules/unrelated/style.js',
+    'var(--unrelated)`;',
+  ].join('\n');
+  const index = bundledThemeProperties(
+    'web/runtime.js',
+    source,
+    new Set(['--color', '--fallback', '--quoted', '--comment', '--local', '--unrelated']),
+    { 'node_modules/@vendor/outer/node_modules/tokens': { version: '1.2.3' } },
+  );
+  expect(Object.keys(index).sort()).toEqual(['--color', '--fallback']);
+  for (const [name, use] of [
+    ['--color', 'declaration'],
+    ['--fallback', 'reference'],
+  ] as const) {
+    expect(index[name]).toEqual([
+      {
+        asset: 'web/runtime.js',
+        line: 2,
+        column: source.split('\n')[1]!.indexOf(name) + 1,
+        module,
+        version: '1.2.3',
+        use,
+      },
+    ]);
+  }
 });

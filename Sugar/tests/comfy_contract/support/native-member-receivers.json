@@ -16,15 +16,25 @@
     "classifications": [
       "canvas final menu",
       "canvas graph transition",
+      "canvas redraw",
       "canvas selection",
+      "canvas transform",
       "clipboard deserializer",
       "editor canvas",
       "graph drawing element"
     ]
   },
+  "command": {
+    "aliases": [],
+    "classifications": ["command executor"]
+  },
+  "queuesettings": {
+    "aliases": [],
+    "classifications": ["store subscription"]
+  },
   "extensionmanager": {
     "aliases": ["extensionmanager"],
-    "classifications": ["workflow registry"]
+    "classifications": ["command service", "store subscription", "workflow registry"]
   },
   "graph": {
     "aliases": ["comfygraph", "graph"],
@@ -39,11 +49,16 @@
   },
   "group": {
     "aliases": ["comfygroup", "group"],
-    "classifications": []
+    "classifications": ["group title field"]
   },
   "input": {
     "aliases": ["comfyinput", "input"],
-    "classifications": ["socket link field", "socket widget binding"]
+    "classifications": [
+      "socket display label",
+      "socket data type",
+      "socket link field",
+      "socket widget binding"
+    ]
   },
   "link": {
     "aliases": ["comfylink", "link"],
@@ -57,6 +72,8 @@
     "aliases": ["comfynode", "node"],
     "classifications": [
       "collapsed layout width",
+      "node advanced state",
+      "node visibility predicate",
       "node attachment",
       "node class",
       "node identity",
@@ -65,6 +82,8 @@
       "node property write",
       "node root graph",
       "node size",
+      "node property record",
+      "node socket collection",
       "node widget list",
       "slot position",
       "subgraph predicate",
@@ -73,7 +92,7 @@
   },
   "output": {
     "aliases": ["comfyoutput", "output"],
-    "classifications": ["socket link field"]
+    "classifications": ["socket display label", "socket data type", "socket link field"]
   },
   "settings": {
     "aliases": ["settings"],
@@ -85,10 +104,22 @@
   },
   "widget": {
     "aliases": ["comfywidget", "widget"],
-    "classifications": ["previous widget value", "widget flag", "widget identity"]
+    "classifications": [
+      "widget visibility predicate",
+      "widget current text",
+      "widget option record",
+      "previous widget value",
+      "widget flag",
+      "widget identity"
+    ]
   },
   "workflow": {
     "aliases": ["workflow", "workflowstore"],
-    "classifications": ["selected workflow"]
+    "classifications": [
+      "open workflows",
+      "selected workflow",
+      "store subscription",
+      "workflow reorder"
+    ]
   }
 }

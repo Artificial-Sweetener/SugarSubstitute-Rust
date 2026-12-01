@@ -27,6 +27,7 @@ import type {
   ComfyApplication,
   ComfyGraph,
   ComfyNode,
+  ComfyWidget,
 } from '../../../frontend/comfyui/ui/types/graph.js';
 
 import { nativeMemberRequests } from '../support/NativeMemberRequests.js';
@@ -63,6 +64,9 @@ test('live host members consumed by SugarCubes remain reachable on the represent
         litegraph: window.LiteGraph,
         api: Reflect.get(app, 'api'),
         extensionmanager: manager,
+        command: manager && typeof manager === 'object' ? Reflect.get(manager, 'command') : null,
+        queuesettings:
+          manager && typeof manager === 'object' ? Reflect.get(manager, 'queueSettings') : null,
         workflow: manager && typeof manager === 'object' ? Reflect.get(manager, 'workflow') : null,
         node,
         link,
@@ -245,6 +249,105 @@ test('advanced disclosure and native field visibility survive a full widget life
     restored: [9, false, false],
     released: ['', true, true],
     removed: true,
+  });
+});
+
+test('native choice fields preserve blocked values, retained labels and final release', async ({
+  loaded: page,
+}) => {
+  const actual = await page.evaluate(async () => {
+    const base = '/extensions/SugarCubes/comfyui/ui/';
+    const {
+      NativeNodeFields,
+    }: typeof import('../../../frontend/comfyui/ui/surface/NativeNodeFields.js') = await import(
+      base + 'surface/NativeNodeFields.js'
+    );
+    const {
+      nativePresentationWidgets,
+    }: typeof import('../../../frontend/comfyui/ui/surface/NativePresentationWidgets.js') =
+      await import(base + 'surface/NativePresentationWidgets.js');
+    const {
+      NativeRelationWidgetRenderer,
+    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
+      await import(base + 'relations/infrastructure/NativeRelationWidgetRenderer.js');
+    const {
+      readNativeWidgetMount,
+    }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetMountBoundary.js') =
+      await import(base + 'surface/NativeWidgetMountBoundary.js');
+    const { isRecord }: typeof import('../../../frontend/comfyui/ui/types/common.js') =
+      await import(base + 'types/common.js');
+    const node = window.LiteGraph?.createNode('EmptyImage');
+    if (!node) throw new Error('EmptyImage is unavailable.');
+    const root = document.createElement('div');
+    document.body.append(root);
+    const errors: unknown[] = [];
+    const fields = new NativeNodeFields(node, 'choices', document);
+    const field = fields.mountChoice(root, 'Layer', () => {});
+    const relation = new NativeRelationWidgetRenderer(document, (err) =>
+      errors.push(err),
+    ).mountChoice(root, 'Linked layer', () => {});
+    try {
+      const choices = [
+        { value: 'b', label: 'Blocked', blockers: ['peer'] },
+        { value: 'a', label: 'Original label', blockers: [] },
+        { value: 'a', label: 'Duplicate', blockers: [] },
+      ];
+      field.update('a', choices);
+      relation.update('a', choices);
+      const deadline = performance.now() + 15000;
+      while (!readNativeWidgetMount(root) && !errors.length && performance.now() < deadline)
+        await new Promise<void>((resolve) => setTimeout(resolve, 25));
+      if (errors.length) throw errors[0];
+      const props = readNativeWidgetMount(root)?.vnode.props;
+      const widget = isRecord(props) ? props.widget : undefined;
+      const linked = isRecord(widget) ? widget.options : undefined;
+      const projected = nativePresentationWidgets(node).find((item) => item.label === 'Layer');
+      const options = projected?.options;
+      if (
+        !isRecord(linked) ||
+        typeof linked.getOptionLabel !== 'function' ||
+        !options ||
+        typeof options.getOptionLabel !== 'function'
+      )
+        throw new Error('The projected or linked native combo did not publish its label provider.');
+      const fieldLabel = options.getOptionLabel;
+      const linkLabel = linked.getOptionLabel;
+      const before = [options, linked].map((item) => [item.values, item.allowedValues]);
+      const labels = [fieldLabel('a'), linkLabel('a'), fieldLabel('custom'), linkLabel('custom')];
+      const next = [{ value: 'a', label: 'Renamed', blockers: [] }];
+      field.update('a', next);
+      relation.update('a', next);
+      const retainedLabels = [fieldLabel('a'), linkLabel('a')];
+      const sameOptions = options === projected?.options;
+      field.dispose();
+      return {
+        before,
+        labels,
+        retainedLabels,
+        sameOptions,
+        released: [options.values, options.allowedValues, 'getOptionLabel' in options],
+      };
+    } finally {
+      field.dispose();
+      relation.dispose();
+      root.remove();
+    }
+  });
+  expect(actual).toEqual({
+    before: [
+      [
+        ['b', 'a', 'a'],
+        ['a', 'a'],
+      ],
+      [
+        ['b', 'a', 'a'],
+        ['a', 'a'],
+      ],
+    ],
+    labels: ['Original label', 'Original label', 'custom', 'custom'],
+    retainedLabels: ['Original label', 'Renamed'],
+    sameOptions: true,
+    released: [[], [], false],
   });
 });
 
@@ -533,6 +636,186 @@ test('native graph observers deliver insertion and removal once and release the 
   ).toEqual([['add', 'remove']]);
 });
 
+test('modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone', async ({
+  loaded: page,
+}, info) => {
+  const state = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
+    const {
+      CreateModalGraphNavigator,
+    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+      await import(url);
+    const navigator = new CreateModalGraphNavigator({
+      adapter: { getApp: () => app as unknown as ComfyApplication },
+    });
+    const canvas = navigator.resolveCanvas();
+    const ds = canvas?.ds;
+    if (!canvas || !ds || typeof ds.scale !== 'number' || !ds.offset)
+      throw new Error('Expected the installed canvas to have a numeric scale and offsets');
+    const before = ds.scale;
+    const [x, y] = ds.offset;
+    if (x === undefined || y === undefined)
+      throw new Error('Expected both native viewport offsets');
+    if (!(canvas.canvas instanceof HTMLCanvasElement))
+      throw new Error('Missing native drawing canvas');
+    const rect = canvas.canvas.getBoundingClientRect();
+    const clientX = Math.round(rect.left) + 137,
+      clientY = Math.round(rect.top) + 83;
+    const graphX = (clientX - rect.left) / before - x,
+      graphY = (clientY - rect.top) / before - y;
+    const cursorDrift = () => ({
+      x: (graphX + Number(ds.offset?.[0])) * Number(ds.scale) + rect.left - clientX,
+      y: (graphY + Number(ds.offset?.[1])) * Number(ds.scale) + rect.top - clientY,
+    });
+    const mount = document.body.appendChild(document.createElement('div'));
+    const dialog = mount.appendChild(document.createElement('section'));
+    const wheel = (target: Element, deltaY: number) =>
+      !target.dispatchEvent(
+        new WheelEvent('wheel', {
+          clientX,
+          clientY,
+          deltaY,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    try {
+      navigator.attach(mount, dialog);
+      const insideConsumed = wheel(dialog, -1);
+      const insideScale = ds.scale;
+      const upConsumed = wheel(mount, -1);
+      const upScale = ds.scale;
+      const upDrift = cursorDrift();
+      const downConsumed = wheel(mount, 1);
+      const downScale = ds.scale;
+      navigator.detach();
+      const afterDetach = wheel(mount, -1);
+      return {
+        before,
+        speed: Number(canvas.zoom_speed) || 1.1,
+        insideConsumed,
+        insideScale,
+        upConsumed,
+        upScale,
+        downConsumed,
+        downScale,
+        afterDetach,
+        finalScale: ds.scale,
+        upDrift,
+        finalDrift: cursorDrift(),
+      };
+    } finally {
+      navigator.detach();
+      mount.remove();
+      ds.scale = before;
+      ds.offset[0] = x;
+      ds.offset[1] = y;
+      canvas.setDirty?.(true, true);
+    }
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(state),
+    contentType: 'application/json',
+  });
+  expect(state).toMatchObject({
+    insideConsumed: false,
+    insideScale: state.before,
+    upConsumed: true,
+    downConsumed: true,
+    afterDetach: false,
+  });
+  expect(state.upScale).toBeCloseTo(state.before * state.speed, 6);
+  expect(state.downScale).toBeCloseTo(state.before, 6);
+  expect(state.finalScale).toBe(state.downScale);
+  for (const drift of [state.upDrift, state.finalDrift]) {
+    expect(
+      drift.x,
+      'Horizontal movement of the graph point under the wheel cursor (pixels)',
+    ).toBeCloseTo(0, 3);
+    expect(
+      drift.y,
+      'Vertical movement of the graph point under the wheel cursor (pixels)',
+    ).toBeCloseTo(0, 3);
+  }
+});
+
+test('modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw', async ({
+  loaded: page,
+}, info) => {
+  const state = await page.evaluate(async () => {
+    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
+    const {
+      CreateModalGraphNavigator,
+    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+      await import(url);
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const mount = document.body.appendChild(document.createElement('div'));
+    const globalHolder = Object.getOwnPropertyDescriptor(window, 'LGraphCanvas');
+    const operations: unknown[] = [];
+    const canvas = {
+      ds: {
+        scale: 2,
+        offset: [0, 0],
+        changeScale(scale: number, center: [number, number], roundToScaleOne: boolean) {
+          operations.push(['zoom', this === canvas.ds, scale, center, roundToScaleOne]);
+        },
+      },
+      setDirty(foreground: boolean, background: boolean) {
+        operations.push(['redraw', this === canvas, foreground, background]);
+      },
+    };
+    const fallback = { id: 'global' };
+    const navigator = new CreateModalGraphNavigator({
+      adapter: { getWindow: () => frame.contentWindow },
+    });
+    try {
+      const host = frame.contentWindow;
+      if (!host) throw new Error('Missing isolated window for legacy canvas holders');
+      Object.defineProperty(window, 'LGraphCanvas', {
+        configurable: true,
+        value: { active_canvas: fallback },
+      });
+      host.LGraphCanvas = { active_canvas: canvas };
+      const windowWins = navigator.resolveCanvas() === canvas;
+      navigator.attach(mount, null);
+      mount.dispatchEvent(
+        new WheelEvent('wheel', {
+          clientX: 23,
+          clientY: 41,
+          deltaY: -1,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      host.LGraphCanvas = Object.assign(function Constructor() {}, { active_canvas: canvas });
+      const skipsFunction = navigator.resolveCanvas() === fallback;
+      host.LGraphCanvas = { active_canvas: 0 };
+      const globalWins = navigator.resolveCanvas() === fallback;
+      return { windowWins, skipsFunction, globalWins, operations };
+    } finally {
+      if (globalHolder) Object.defineProperty(window, 'LGraphCanvas', globalHolder);
+      else Reflect.deleteProperty(window, 'LGraphCanvas');
+      navigator.detach();
+      mount.remove();
+      frame.remove();
+    }
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(state),
+    contentType: 'application/json',
+  });
+  expect(state).toEqual({
+    windowWins: true,
+    skipsFunction: true,
+    globalWins: true,
+    operations: [
+      ['zoom', true, 2.2, [23, 41], false],
+      ['redraw', true, true, true],
+    ],
+  });
+});
+
 test('modal backdrop panning moves the native viewport by the drag distance at its current zoom', async ({
   loaded: page,
 }) => {
@@ -790,6 +1073,62 @@ test('Cube placement uses the mounted drawing element for the viewport center be
   }
 });
 
+test('prompt fields route through either socket alias and keep the first matching port', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const routing = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.js';
+    const {
+      NativeSubgraphBoundaryResolver,
+    }: typeof import('../../../frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.js') =
+      await import(url);
+    const host = app as unknown as {
+      graph: {
+        getNodeById(id: number): ComfyNode & {
+          addInput(name: string, type: string, options: Record<string, unknown>): void;
+          removeInput(index: number): void;
+        };
+      };
+    };
+    const node = host.graph.getNodeById(1);
+    const start = node.inputs?.length ?? 0;
+    const resolver = new NativeSubgraphBoundaryResolver(console);
+    function lookup(name: string) {
+      return resolver.resolveWidgetTargets(node, name).map(({ inputSlot, inputName }) => ({
+        port: inputSlot - start,
+        inputName,
+      }));
+    }
+    try {
+      node.addInput('sc-wire', 'INT', { widget: { name: 'sc-field' }, label: 'sc-caption' });
+      node.addInput('sc-field', 'INT', { widget: { name: 'sc-other' } });
+      return {
+        widget: lookup('sc-field'),
+        socket: lookup('sc-wire'),
+        second: lookup('sc-other'),
+        label: lookup('sc-caption'),
+        wrongCase: lookup('SC-FIELD'),
+      };
+    } finally {
+      while ((node.inputs?.length ?? 0) > start) node.removeInput(node.inputs!.length - 1);
+    }
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(routing),
+    contentType: 'application/json',
+  });
+  const first = [{ port: 0, inputName: 'sc-wire' }];
+  expect(routing).toEqual({
+    widget: first,
+    socket: first,
+    second: [{ port: 1, inputName: 'sc-field' }],
+    label: [],
+    wrongCase: [],
+  });
+});
+
 test('a linked width socket removes only its bound Cube control and disconnecting restores it', async ({
   loaded: page,
 }) => {
@@ -944,4 +1283,304 @@ test('Cube root lookup returns the loaded node and invokes the current native me
     calls: [{ receiver: true, id: '02' }],
   });
   expect(['null', 'undefined']).toContain(observed.absent);
+});
+
+test('disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners', async ({
+  loaded: page,
+}, info) => {
+  const measured = await page.evaluate(async (workflow) => {
+    const { app } = await import('/scripts/app.js');
+    const url =
+      '/extensions/SugarCubes/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.js';
+    const {
+      ComfyInputAssociationObserver,
+    }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.js') =
+      await import(url);
+    interface NativeNode extends ComfyNode {
+      onConnectionsChange?: (...args: unknown[]) => unknown;
+      disconnectInput(index: number): void;
+    }
+    const host = app as unknown as {
+      loadGraphData(data: unknown): Promise<void>;
+      graph: ComfyGraph & { getNodeById(id: number): NativeNode };
+    };
+    await host.loadGraphData(workflow);
+    const source = host.graph.getNodeById(1);
+    const target = host.graph.getNodeById(2);
+    const original = target.onConnectionsChange;
+    const sourceCallback = source.onConnectionsChange;
+    const calls: string[] = [];
+    target.onConnectionsChange = function (...args) {
+      calls.push(this === target ? 'native target' : 'wrong receiver');
+      return original?.apply(this, args);
+    };
+    const observer = new ComfyInputAssociationObserver(host.graph, (membership) => {
+      calls.push(membership ? 'membership' : 'connections');
+    });
+    try {
+      const installed = target.onConnectionsChange;
+      observer.reconcile();
+      const stable = target.onConnectionsChange === installed;
+      const linked = target.inputs?.[0]?.link != null;
+      target.disconnectInput(0);
+      const replaced = () => true;
+      target.onConnectionsChange = replaced;
+      observer.dispose();
+      return {
+        linked,
+        disconnected: target.inputs?.[0]?.link == null,
+        stable,
+        calls,
+        replacementKept: target.onConnectionsChange === replaced,
+        sourceRestored: source.onConnectionsChange === sourceCallback,
+      };
+    } finally {
+      observer.dispose();
+      target.onConnectionsChange = original;
+    }
+  }, LINKED_IMAGES_WORKFLOW);
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect(measured).toMatchObject({
+    linked: true,
+    disconnected: true,
+    stable: true,
+    replacementKept: true,
+    sourceRestored: true,
+  });
+  const native = measured.calls.indexOf('native target');
+  expect(native).toBeGreaterThanOrEqual(0);
+  expect(measured.calls[native + 1]).toBe('connections');
+  expect(measured.calls).not.toContain('wrong receiver');
+});
+
+test('an embedded native widget receives graph coordinates and saves its edited value', async ({
+  loaded: page,
+}, info) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', false);
+  await loadWorkflow(page);
+  const measured = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js';
+    type Interaction =
+      typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js');
+    type Options = ConstructorParameters<Interaction['ComfyLiteGraphWidgetInteraction']>[0];
+    type Node = Parameters<Options['processWidgetClick']>[1];
+    const { ComfyLiteGraphWidgetInteraction }: Interaction = await import(url);
+    const host = app as unknown as {
+      canvas: {
+        graph_mouse: Options['graphMouse'];
+        processWidgetClick: Options['processWidgetClick'];
+        draw(front: boolean, back: boolean): void;
+      };
+      graph: {
+        getNodeById(id: number): Node;
+        serialize(): { nodes: { id: number; widgets_values: unknown[] }[] };
+      };
+      loadGraphData(workflow: unknown): Promise<void>;
+    };
+    host.canvas.draw(true, true);
+    const node = host.graph.getNodeById(1);
+    const width = node.widgets?.find((widget) => widget.name === 'width');
+    if (!width) throw new Error('EmptyImage has no width widget');
+    const x = node.pos[0] + node.size[0] - 18;
+    let y = node.pos[1];
+    while (y < node.pos[1] + node.size[1] && node.getWidgetOnPos(x, y) !== width) y++;
+    const before = width.value;
+    const down = new PointerEvent('pointerdown', { cancelable: true, clientX: 20, clientY: 20 });
+    const move = new PointerEvent('pointermove', { clientX: 20, clientY: 20 });
+    const up = new PointerEvent('pointerup', { clientX: 20, clientY: 20 });
+    let forwarded = false;
+    const interaction = new ComfyLiteGraphWidgetInteraction({
+      graphMouse: host.canvas.graph_mouse,
+      processWidgetClick(event, target, widget, pointer) {
+        forwarded = event === down && target === node && widget === width;
+        host.canvas.processWidgetClick(event, target, widget, pointer);
+      },
+    });
+    const coordinates = (event: PointerEvent) =>
+      Reflect.get(event, 'canvasX') === x &&
+      Reflect.get(event, 'canvasY') === y &&
+      host.canvas.graph_mouse[0] === x &&
+      host.canvas.graph_mouse[1] === y;
+    const session = interaction.begin(node, down, x, y);
+    const pressed = coordinates(down);
+    session?.move(move, x, y);
+    const moved = coordinates(move);
+    session?.finish(up, x, y, false);
+    const released = coordinates(up);
+    const after = width.value;
+    const workflow = host.graph.serialize();
+    const saved = workflow.nodes.find(({ id }) => id === 1)?.widgets_values[0];
+    await host.loadGraphData(workflow);
+    const restored = host.graph
+      .getNodeById(1)
+      .widgets?.find((widget) => widget.name === 'width')?.value;
+    return { before, forwarded, pressed, moved, released, after, saved, restored };
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
+  expect(measured).toMatchObject({
+    before: 32,
+    forwarded: true,
+    pressed: true,
+    moved: true,
+    released: true,
+  });
+  expect(measured.after).toBeGreaterThan(32);
+  expect(measured.saved).toBe(measured.after);
+  expect(measured.restored).toBe(measured.after);
+});
+
+test('native prompt text and dimension settings preserve live values and historical storage', async ({
+  loaded: page,
+}, info) => {
+  const measured = await page.evaluate(async () => {
+    const root = '/extensions/SugarCubes/comfyui/ui/';
+    const {
+      promptField,
+    }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.js') =
+      await import(root + 'input_canvas/infrastructure/ComfyRegionalPrompts.js');
+    const {
+      readCurrentWidgetValue,
+    }: typeof import('../../../frontend/comfyui/ui/graph/WidgetValueSerialization.js') =
+      await import(root + 'graph/WidgetValueSerialization.js');
+    const {
+      nativeDimensionLimits,
+    }: typeof import('../../../frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.js') =
+      await import(root + 'editor_actions/infrastructure/NativeDimensionFieldMetadata.js');
+    const prompt = window.LiteGraph?.createNode('CLIPTextEncode') as ComfyNode | undefined;
+    const image = window.LiteGraph?.createNode('EmptyImage') as ComfyNode | undefined;
+    const text = prompt?.widgets?.find((w) => w.name === 'text');
+    const width = image?.widgets?.find((w) => w.name === 'width');
+    if (!prompt || !text || !width)
+      throw new Error('Expected native CLIPTextEncode.text and EmptyImage.width widgets.');
+    text.value = ' live, λ ';
+    const current = promptField(prompt);
+    const liveWidth = nativeDimensionLimits(width);
+    const input = (getter: () => unknown): ComfyWidget =>
+      Object.create(text, {
+        name: { value: 'value' },
+        value: { get: getter },
+        last_value: { value: 'previous', configurable: true },
+      }) as ComfyWidget;
+    let acceptedReads = 0;
+    const changing = input(() => (++acceptedReads === 1 ? 'guard' : 'second read'));
+    const accepted = promptField({ widgets: [changing, text] });
+    let rejectedReads = 0;
+    const absent = input(() => {
+      rejectedReads++;
+      return null;
+    });
+    const fallback = promptField({ widgets: [absent, text] });
+    const promptReads = rejectedReads;
+    const previous = readCurrentWidgetValue(absent);
+    const stored = ['default', 0];
+    Object.defineProperties(absent, {
+      last_value: { value: null },
+      options: { value: { value: stored } },
+    });
+    const cloned = readCurrentWidgetValue(absent);
+    const empty = input(() => '');
+    const grid = (options: () => unknown) =>
+      nativeDimensionLimits(
+        Object.create(width, {
+          options: { get: options },
+          spec: { value: ['INT', { min: 3, max: 63, step: 2 }] },
+        }) as Record<string, unknown>,
+      );
+    let optionReads = 0;
+    const acceptedGrid = grid(() =>
+      ++optionReads === 1 ? {} : Object.assign([], { min: 7, max: 41, step2: 4, step: 90 }),
+    );
+    let primitiveReads = 0;
+    const specGrid = grid(() => {
+      primitiveReads++;
+      return false;
+    });
+    return {
+      current: [current?.value, current?.widget === text],
+      serialized: readCurrentWidgetValue(text),
+      empty: promptField({ widgets: [empty, text] })?.value,
+      emptyStored: readCurrentWidgetValue(empty),
+      accepted: [accepted?.widget === changing, accepted?.value, acceptedReads],
+      fallback: [fallback?.widget === text, fallback?.value, promptReads],
+      previous,
+      cloned,
+      separateClone: cloned !== stored,
+      acceptedGrid,
+      optionReads,
+      specGrid,
+      primitiveReads,
+      liveWidthInRange:
+        typeof width.value === 'number' &&
+        width.value >= liveWidth.minimum &&
+        width.value <= liveWidth.maximum &&
+        liveWidth.multiple >= 1,
+    };
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(measured, null, 2),
+    contentType: 'application/json',
+  });
+  expect(measured).toEqual({
+    current: [' live, λ ', true],
+    serialized: ' live, λ ',
+    empty: '',
+    emptyStored: '',
+    accepted: [true, 'second read', 2],
+    fallback: [true, ' live, λ ', 1],
+    previous: 'previous',
+    cloned: ['default', 0],
+    separateClone: true,
+    acceptedGrid: { minimum: 7, maximum: 41, multiple: 4 },
+    optionReads: 2,
+    specGrid: { minimum: 3, maximum: 63, multiple: 2 },
+    primitiveReads: 1,
+    liveWidthInRange: true,
+  });
+});
+
+test('discovering advanced Cube fields reveals the native widget and restores the disclosure state', async ({
+  loaded: page,
+}, info) => {
+  const observed = await page.evaluate(async () => {
+    const url = '/extensions/SugarCubes/comfyui/ui/surface/CubeFaceWidgetPolicy.js';
+    const {
+      cubeFaceVisibleWidgets,
+      cubeFaceRevealableWidgets,
+    }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.js') = await import(
+      url
+    );
+    const node = window.LiteGraph?.createNode('EmptyImage') as ComfyNode | undefined;
+    const width = node?.widgets?.find((widget) => widget.name === 'width');
+    if (!node || !width) throw new Error('Expected the width widget on a native EmptyImage.');
+    width.advanced = true;
+    node.showAdvanced = false;
+    const ownedBefore = Object.hasOwn(node, 'showAdvanced');
+    const hiddenBefore = !cubeFaceVisibleWidgets(node).includes(width);
+    const discovered = cubeFaceRevealableWidgets(node).includes(width);
+    return {
+      hiddenBefore,
+      discovered,
+      closedAfter: node.showAdvanced === false,
+      hiddenAfter: !cubeFaceVisibleWidgets(node).includes(width),
+      retainedOwnership: Object.hasOwn(node, 'showAdvanced') === ownedBefore,
+    };
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(observed, null, 2),
+    contentType: 'application/json',
+  });
+  expect(observed).toEqual({
+    hiddenBefore: true,
+    discovered: true,
+    closedAfter: true,
+    hiddenAfter: true,
+    retainedOwnership: true,
+  });
 });

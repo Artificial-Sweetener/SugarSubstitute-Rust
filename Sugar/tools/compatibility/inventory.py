@@ -23,7 +23,6 @@ import json
 import os
 import re
 import subprocess
-import tomllib
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
@@ -42,6 +41,7 @@ from tools.compatibility.ownership import (
 from tools.compatibility.protocol_forms import protocol_forms
 from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
+from tools.compatibility.contract_manifest import load_contracts
 from tools.compatibility.python_inventory import python_observations
 from tools.testing.policy import load_test_policy
 
@@ -120,20 +120,21 @@ def native_edges(path: str) -> list[Touch]:
                         contents.count("\n", 0, part.start()) + 1,
                         kind,
                         part[0],
-                        "PrimeVue control structure consumed by SugarCubes.",
+                        "Native UI structure consumed by SugarCubes.",
                         column=part.start() - contents.rfind("\n", 0, part.start()),
                     )
                 )
         for landmark in re.finditer(
-            r"(?<![\w-])graph-canvas-(?:container|panel)(?![\w-])", contents
+            r"""(?<![\w-])(graph-canvas-(?:container|panel))(?![\w-])|#(graph-canvas)(?![\w-])|(?<![\w-])id\s*=\s*["'](graph-canvas)["']""",
+            contents,
         ):
             entries.append(
                 Touch(
                     path,
                     contents.count("\n", 0, landmark.start()) + 1,
                     "host graph container landmark",
-                    landmark[0],
-                    "Native graph container in authored markup or stylesheet.",
+                    landmark[landmark.lastindex or 0],
+                    "Native graph canvas or container in authored markup or stylesheet.",
                 )
             )
         for card in re.finditer(
@@ -171,6 +172,10 @@ def native_edges(path: str) -> list[Touch]:
                 if property_name.startswith(PRODUCT_CSS_PREFIXES)
                 else "CSS custom property"
             )
+            if path.startswith(
+                "integrations/photoshop/static/"
+            ) and property_name.startswith("--uxp-host-"):
+                kind = "Photoshop panel CSS property"
             entries.append(
                 Touch(
                     path,
@@ -394,22 +399,40 @@ def main() -> None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         policy = load_test_policy(ROOT / "TEST_POLICY.toml")
         owners = {p: [a.name for a in policy.areas if a.owns(p)] for p in assumptions}
-        with (SUPPORT / "host-contracts.toml").open("rb") as source:
-            contracts = tomllib.load(source)["contract"]
+        contracts = load_contracts(SUPPORT)
         local_tests = assertion_sources(set(assumptions))
         from tools.compatibility.characterization import write_characterizations
 
         write_characterizations(
             ROOT, args.output.with_name("local-characterizations.json"), local_tests
         )
+        css_names = sorted(
+            {e.assumption for e in entries if e.kind == "CSS custom property"}
+        )
+        bundled = subprocess.check_output(
+            [
+                "node",
+                "--import",
+                "tsx",
+                "scripts/compatibility/bundled-theme-properties.ts",
+            ],
+            input=json.dumps(css_names),
+            cwd=ROOT,
+            encoding="utf-8",
+        )
         write_scope_review(
-            args.output.with_name("ownership-review.json"), scope, entries, interactions
+            args.output.with_name("ownership-review.json"),
+            scope,
+            entries,
+            interactions,
+            bundled_theme_properties=json.loads(bundled),
         )
         write_interface_report(
             args.output.with_name("host-interfaces.json"),
             policy,
             interactions,
             contracts,
+            entries,
         )
         args.output.write_text(
             json.dumps(
@@ -440,7 +463,7 @@ def main() -> None:
         raise SystemExit(
             "Changed host dependencies require review:\n" + "\n".join(drift)
         )
-    print(f"{len(entries)} host touch points indexed across {len(index)} source files")
+    print(f"{len(entries)} source observations indexed across {len(index)} source files")
 
 
 if __name__ == "__main__":

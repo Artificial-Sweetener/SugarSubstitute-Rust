@@ -17,8 +17,8 @@
 import {
   decodeSourceSavingPreferences,
   encodeSourceSavingPreferences,
-  readWorkflowSourceSavingPreferences,
 } from '../../../frontend/comfyui/ui/output_saving/domain/SourceSavingPreferences.js';
+import { readWorkflowSourceSavingPreferences } from '../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
 import { decodeComfyWorkflowSources } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.js';
 
 test('keeps two instances of a shared saver independent and preserves literal captions', () => {

@@ -431,6 +431,7 @@ test('native dialog elements preserve confirmation appearance, text, focus and c
 test('the open form keeps its input and buttons across all five appearance styles', async ({
   loaded: page,
 }) => {
+  await setting(page, 'SugarCubes.Appearance.PhotoProPalette', 'medium-gray');
   const pending = await page.evaluateHandle(async () => {
     const url = '/extensions/SugarCubes/comfyui/ui/dialogs/FormModal.js';
     const { FormModal }: typeof import('../../../frontend/comfyui/ui/dialogs/FormModal.js') =

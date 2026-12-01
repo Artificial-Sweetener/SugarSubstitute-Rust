@@ -64,7 +64,9 @@ def literal_attribute(node: ast.AST) -> tuple[ast.AST, str] | None:
     return None
 
 
-def source_column(lines: list[str], node: ast.expr | ast.stmt | ast.alias) -> int:
+def source_column(
+    lines: list[str], node: ast.expr | ast.stmt | ast.alias | ast.keyword
+) -> int:
     """Translate the AST's UTF-8 byte offset into a one-based source character column."""
     return (
         len(lines[node.lineno - 1].encode("utf-8")[: node.col_offset].decode("utf-8"))

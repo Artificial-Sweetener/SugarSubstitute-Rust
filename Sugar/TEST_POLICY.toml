@@ -11,6 +11,9 @@ full_suite_sources = [
   "scripts/standards-audit.ts", "tools/add_license_headers.py",
 ]
 
+[fixture_readers]
+"integrations/shared/conformance/profiles/*/*.json" = "tests/editor_integrations/support/RecordedProfiles.ts"
+
 [[area]]
 name = "output_saving"
 sources = ["sugarcubes/output_saving/**", "frontend/comfyui/ui/output_saving/**", "web/comfyui/ui/output_saving/**"]
@@ -105,6 +108,7 @@ name = "workflow"
 sources = [
   "sugarcubes/workflow/**",
   "sugarcubes/serialized_cube_proximity.py",
+  "sugarcubes/serialized_workflow_definitions.py",
   "sugarcubes/workflow_analysis.py",
   "sugarcubes/workflow_cube_replacement.py",
   "sugarcubes/workflow_mutation.py",

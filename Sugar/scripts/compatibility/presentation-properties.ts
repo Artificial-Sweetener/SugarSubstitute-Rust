@@ -21,6 +21,7 @@ interface StyleProperty {
   kind: 'product CSS custom property' | 'CSS custom property' | 'product CSS property pattern';
   name: string;
   position?: number;
+  expandedPrefix?: string;
 }
 
 /** Recover the complete property name when an editor inserts numeric indices into a CSS string. */
@@ -93,6 +94,33 @@ function indexedProperty(
   return pattern.includes('{number') ? pattern : undefined;
 }
 
+/** Expand a custom-property declaration or reference when the interpolated key is a finite string union. */
+function finiteProperties(
+  node: ts.StringLiteralLike | ts.TemplateLiteralToken,
+  checker: ts.TypeChecker,
+) {
+  if (!ts.isTemplateHead(node) && !ts.isTemplateMiddle(node)) return;
+  const template = ts.isTemplateHead(node) ? node.parent : node.parent.parent;
+  if (!ts.isTemplateExpression(template)) return;
+  const index = ts.isTemplateHead(node)
+    ? 0
+    : template.templateSpans.findIndex((span) => span.literal === node) + 1;
+  const span = template.templateSpans[index];
+  const prefix = /(--[a-z][\w-]*)$/.exec(node.text)?.[1];
+  if (!span || !prefix) return;
+  const suffix = /^([\w-]*)\s*(?=[:,)])/.exec(span.literal.text)?.[1];
+  if (suffix === undefined) return;
+  const type = checker.getTypeAtLocation(span.expression);
+  const alternatives = type.isUnion() ? type.types : [type];
+  if (
+    !alternatives.every(
+      (part): part is ts.StringLiteralType => part.isStringLiteral() && /^[\w-]+$/.test(part.value),
+    )
+  )
+    return;
+  return { prefix, names: alternatives.map((part) => prefix + part.value + suffix) };
+}
+
 /** Read CSS declarations, var references and whole-name literals at their original source positions. */
 export function* literalStyleProperties(
   node: ts.StringLiteralLike | ts.TemplateLiteralToken,
@@ -106,6 +134,17 @@ export function* literalStyleProperties(
     ).filter((name): name is string => name !== undefined),
   );
   if (/^--[a-z][\w-]*$/i.test(node.text)) properties.add(node.text);
+  const kind = (name: string) =>
+    productCssPrefixes.some((prefix) => name.startsWith(prefix))
+      ? ('product CSS custom property' as const)
+      : ('CSS custom property' as const);
+  const finite = finiteProperties(node, checker);
+  if (finite) {
+    properties.delete(finite.prefix);
+    const position = node.getStart(source) + node.getText(source).lastIndexOf(finite.prefix);
+    for (const name of finite.names)
+      yield { kind: kind(name), name, position, expandedPrefix: finite.prefix };
+  }
   const pattern = indexedProperty(node, checker);
   if (pattern) {
     const prefix = pattern.split('{')[0] ?? '';
@@ -117,10 +156,6 @@ export function* literalStyleProperties(
     };
   }
   if (!properties.size) return;
-  const kind = (name: string) =>
-    productCssPrefixes.some((prefix) => name.startsWith(prefix))
-      ? ('product CSS custom property' as const)
-      : ('CSS custom property' as const);
   const located = new Set<string>();
   for (const match of node.getText(source).matchAll(/--[a-z][\w-]*/gi)) {
     const name = match[0];

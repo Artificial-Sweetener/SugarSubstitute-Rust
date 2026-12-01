@@ -1,4 +1,27 @@
 {
   "host dialog class": "(?<![\\w-])p-dialog(?:-(?:header|title|content|footer))?(?![\\w-])",
-  "host control class": "(?<![\\w-])p-(?:button(?:-[\\w-]+)?|component|inputtext(?:area)?)(?![\\w-])"
+  "host control class": "(?<![\\w-])p-(?:button(?:-[\\w-]+)?|component|disabled|inputtext(?:area)?)(?![\\w-])",
+  "host tooltip class": "(?<![\\w-])p-tooltip(?:-[\\w-]+)?(?![\\w-])",
+  "host native select trigger": "(?<![\\w-])widget-select-default-trigger(?![\\w-])",
+  "host wheel capture attribute": "(?<![\\w-])data-capture-wheel(?![\\w-])",
+  "host Vue socket element": "(?<![\\w-])(?:lg-slot(?:--[\\w-]+)?|slot-connection-dot|data-slot-index)(?![\\w-])",
+  "host node widget wrapper": "(?<![\\w-])lg-node-widget(?![\\w-])",
+  "host PrimeVue menu part": "(?<![\\w-])p-(?:contextmenu|tieredmenu|menu)(?:-[\\w-]+)?(?![\\w-])",
+  "host selection toolbox": "(?<![\\w-])selection-toolbox(?![\\w-])",
+  "host sidebar panel landmark": "(?<![\\w-])(?:side-bar-panel|job-history-sidebar)(?![\\w-])",
+  "host sidebar button label": "(?<![\\w-])side-bar-button-label(?![\\w-])",
+  "host native picker landmark": "(?<![\\w-])(?:results-list|result-item)(?![\\w-])",
+  "host native job list landmark": "(?<![\\w-])job-assets-list(?![\\w-])",
+  "host extensions icon landmark": "(?<![\\w-])comfy--extensions-blocks(?![\\w-])",
+  "host tooltip owner attribute": "(?<![\\w-])data-pd-tooltip(?![\\w-])",
+  "host breadcrumb landmark": "(?<![\\w-])(?:subgraph-breadcrumb-item-subgraph-|subgraph-breadcrumb-menu-subgraph-|subgraph-breadcrumb-item-|subgraph-breadcrumb-back|subgraph-breadcrumb|subgraph-editor-toggle|p-breadcrumb-item-label)(?![\\w-])",
+  "host splitter landmark": "(?<![\\w-])(?:p-splitter-gutter|p-splitter|splitter-overlay-bottom|splitter-overlay)(?![\\w-])",
+  "host queue flyout landmark": "(?<![\\w-])(?:queue-progress-overlay)(?![\\w-])",
+  "host node outline landmark": "(?<![\\w-])(?:node-state-outline-overlay)(?![\\w-])",
+  "host select popup landmark": "(?<![\\w-])(?:p-select-overlay|p-autocomplete-overlay)(?![\\w-])",
+  "host toggle switch part": "(?<![\\w-])(?:p-toggleswitch-checked|p-toggleswitch-handle|p-toggleswitch-slider|p-toggleswitch-input|p-toggleswitch|toggleswitch)(?![\\w-])",
+  "host LiteGraph menu part": "(?<![\\w-])(?:litecontextmenu|litemenu-(?:title|entry))(?![\\w-])",
+  "host properties control landmark": "(?<![\\w-])(?:lucide--panel-(?:right|left)|properties-panel)(?![\\w-])",
+  "bundled editor row landmark": "(?<![\\w-])(?:cm-line|cm-widgetBuffer)(?![\\w-])",
+  "host Cube affordance marker": "(?<![\\w-])data-sugarcubes-hidden-affordance(?![\\w-])"
 }

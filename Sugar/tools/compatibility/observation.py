@@ -32,3 +32,10 @@ class Touch:
     plain_read: str = ""
     column: int = 0
     public_call: str = ""
+    end_line: int = 0
+    end_column: int = 0
+    typed_member: str = ""
+    member_declaration: str = ""
+    editor_schema_field: str = ""
+    scoped_dependency: str = ""
+    scope_source: str = ""

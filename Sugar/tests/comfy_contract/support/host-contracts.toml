@@ -8,7 +8,7 @@ repair = "If editsBeforeReactivation drops from one to zero, inspect loadedGraph
 [[contract]]
 id = "authoring-replay"
 test = "two authored Cubes retain distinct aliases"
-owners = ["frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]
+owners = ["sugarcubes/serialized_workflow_definitions.py", "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]
 assumption = "Two instances of the same catalog Cube receive distinct aliases and edited widths. Native graph serialization preserves the embedded documents and authoring recovers both assignments."
 repair = "Compare the imported graph's definitions and instance properties with the compile plan. Check the host subgraph registration and graphToPrompt serialization before modifying the writer."
 
@@ -22,7 +22,7 @@ repair = "Compare the compile response, refusal handling and graph prompt before
 [[contract]]
 id = "native-project-storage"
 test = "project files preserve Unicode"
-owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "sugarcubes/backend/project_folder_routes.py"]
+owners = ["frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "sugarcubes/backend/project_folder_routes.py"]
 assumption = "The per-user file API accepts encoded nested paths and preserves script text, arbitrary mask bytes and the original destination on a move conflict."
 repair = "Inspect userdata listing detail fields, move status codes and encoded destination handling in ComfyUI's user manager."
 
@@ -44,7 +44,7 @@ repair = "Compare the missing registration in extension-registration.json with t
 id = "stylesheet-bindings"
 test = "owned styles still match the native graph"
 appearance_states = ["application-menu"]
-owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
+owners = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts"]
 assumption = "The SugarCubes stylesheets apply the reviewed selectors to the visible Fluent node, Substitute frame, and open menu."
 repair = "Use the stylesheet ID and selector from native-style-selectors.json to find the exact CSS owner. Inspect the matching native element and its ancestors in the trace."
 
@@ -61,7 +61,7 @@ repair = "Trace the host menu hook, active canvas and selection object and check
 id = "native-dimension-actions"
 test = "projected dimension menu swaps both native field values"
 activation_edge = ["frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui.ts"]
-owners = ["frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyMountedComponent.ts", "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts", "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts"]
 assumption = "A right click on an actual projected scalar field opens the dimension actions. Swapping width and height writes both native widget values and updates the mounted controls."
 repair = "Inspect field metadata, the native card target and pointer route before checking the two field write callbacks and refreshed values."
 
@@ -90,7 +90,7 @@ repair = "Check native Vue component discovery, projected widget binding and the
 [[contract]]
 id = "wildcard-storage"
 test = "wildcard files preserve line breaks"
-owners = ["frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts", "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts"]
+owners = ["frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts", "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts"]
 assumption = "The configured host user can create, read, rename and delete wildcard files. Conflicting creates and moves retain both files and their original UTF-8 lines."
 repair = "Check native userdata URL decoding, conflict statuses and the user-folder adapter's decoding of reads and writes."
 
@@ -107,6 +107,28 @@ test = "saved model root redirects the native loader catalog"
 owners = ["prestartup_script.py", "load_model_roots.py", "sugarcubes_model_roots/host_registry.py", "sugarcubes_model_roots/startup.py", "sugarcubes/model_library/infrastructure/comfy_roots.py"]
 assumption = "The installation's persisted model directory replaces native category defaults before Comfy builds its loader menus. The status and active loader both point at the selected directory."
 repair = "Inspect the prestartup log, folder_paths.base_path, models_dir and folder_names_and_paths. Compare the reported active path with the CheckpointLoaderSimple file list."
+
+[[contract]]
+id = "native-editor-route"
+test = "native editor identity survives an erased route"
+owners = ["frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts", "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts", "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts"]
+assumption = "After Comfy removes the panel parameters, a native bridge with its own matching identity still negotiates the session and reserves 18 pixels. A partial route, duplicate transport choice or conflicting session leaves Plugin Mode off and sends no panel messages."
+repair = "Compare the route case, ready and applied session, Plugin Mode and resize clearance. Inspect panelNavigation's fallback condition, panelTransportPreference and the native bridge identity comparison."
+
+[[contract]]
+id = "uxp-bridge-replacement"
+test = "replacing the UXP bridge accepts only the current editor source and origin"
+owners = ["frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts", "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts", "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts"]
+assumption = "Replacing the UXP bridge preserves 18 pixels of resize clearance for a stale source and an unrelated origin. The next message from the current editor changes clearance to 23 pixels and receives exactly one applied message on the replacement bridge."
+repair = "Compare stale, wrongOrigin and replacement in measured-host-state. Check when UxpPanelTransport reads window.uxpHost, the event source and origin, the postMessage receiver and the applied panel configuration."
+
+[[contract]]
+id = "recorded-editor-presentation"
+test = "recorded editor presentation survives Comfy startup"
+recorded_profile_directory = "integrations/shared/conformance/profiles"
+owners = ["frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts", "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts", "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts", "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts", "integrations/shared/PanelSession.ts", "integrations/shared/HostDescription.ts"]
+assumption = "The installed Comfy page negotiates the ready and applied envelopes captured from each editor release. Photoshop and GIMP own the style and Plugin Mode through their declaration. Substitute and standalone Comfy retain the saved user preference. The native resize clearance and PhotoPro palette match the released configuration."
+repair = "Use the host and release in the scenario title to open its transcript under integrations/shared/conformance/profiles. Compare the recorded ready and applied envelopes, host style capability and configure payload against the measured session, visible style, Plugin Mode, palette and resize clearance. Inspect EmbeddedPanelHost and the transport for that editor."
 
 [[contract]]
 id = "editor-presentation"
@@ -177,6 +199,7 @@ repair = "Compare /upload/image with the decoded preview. Inspect the object-inf
 
 [[contract]]
 id = "output-canvas-allocation"
+registered_commands = ["SugarCubes.ToggleOutputCanvas"]
 test = "output canvas stays flush with the graph panel"
 appearance_states = ["output-pane"]
 owners = ["frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts"]
@@ -185,6 +208,7 @@ repair = "Compare the panel and pane bounding boxes and trace the native splitte
 
 [[contract]]
 id = "masonry"
+registered_commands = ["SugarCubes.ToggleMasonry"]
 test = "masonry opens under Nodes 2.0"
 owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
 assumption = "Comfy registers the view command, tracks renderer activation, and supplies the live graph container for a reversible masonry mount."
@@ -192,6 +216,7 @@ repair = "Inspect command dispatch, the render mode setting, graph container dis
 
 [[contract]]
 id = "console"
+registered_commands = ["SugarCubes.ToggleConsole"]
 test = "Substitute console opens within the frame"
 appearance_states = ["console-header"]
 owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ConsolePanel.ts", "frontend/comfyui/ui/console/ConsoleStyles.ts", "frontend/comfyui/ui/core/FluentIcons.ts", "frontend/comfyui/ui/SugarCubesCommands.ts"]
@@ -203,7 +228,7 @@ id = "native-components"
 test = "projected cards can acquire the real native component"
 owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
-repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the installed entry and observed module fetches. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
+repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the entry, the production traversal in visit order, the chunks containing each marker and whether the native component export can be built from them. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
 [[contract]]
 id = "desktop-presentation"
@@ -214,6 +239,7 @@ repair = "Follow the receipt, the frame host ancestor markers and their resolved
 
 [[contract]]
 id = "cube-picker"
+registered_commands = ["SugarCubes.CubeStackCart"]
 test = "Cube picker opens the real catalog"
 appearance_states = ["cube-stack-picker"]
 owners = ["frontend/comfyui/ui/picker/CubeStackCartHost.ts", "frontend/comfyui/ui/picker/CubePickerHostIntegration.ts"]
@@ -240,6 +266,14 @@ test = "all contributed routes, node schemas and consumed backend members surviv
 owners = ["__init__.py", "sugarcubes/nodes.py", "sugarcubes/backend/routes.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "Every recorded SugarCubes route and node schema is present after Comfy loads all node packs. The host provides the consumed queue, replacement, execution and storage members."
 repair = "Inspect the exact missing registration or native member in the snapshot diff. Find the matching consumer in host-dependencies.json and the registration exception in comfy.log."
+[[contract]]
+id = "public-route-resolution"
+test = "both public route prefixes resolve to each registered SugarCubes handler with intact path parameters"
+includes_registered_handlers = true
+owners = ["frontend/comfyui/ui/core/CubeLibraryApi.ts", "sugarcubes/backend/routes.py", "sugarcubes/comfy/server_http.py"]
+assumption = "Every method and URL keeps its recorded SugarCubes handler. Both the direct and /api paths must route to that callable. Captured path parameters survive decoding. Restricted parameter paths retain their accepted and rejected forms, including the static update-check neighbor."
+repair = "Compare expected and observed registrationChanges, then find the method and concrete URL in differences. Read registeredHandler and resolvedHandler and compare expectedParameters to observedParameters. Inspect PromptServer.add_routes in the installed server.py for prefix mounting and route order, then the reported SugarCubes handler and its registration."
+
 [[contract]]
 id = "finder-native-fields"
 test = "masonry finder reads native prompt values"
@@ -273,7 +307,7 @@ repair = "Inspect live node positions, widget arrays and LiteGraph link storage.
 [[contract]]
 id = "native-socket-links"
 test = "native sockets recover the saved wire and project every upstream connection in order"
-owners = ["frontend/comfyui/ui/graph/ComfySocketLinks.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/graph/ComfySocketLinks.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
 assumption = "EmptyImage output 0 and ImageInvert input 0 reconstruct numeric IMAGE link 1 with string endpoint IDs from the live ports alone. Card projection resolves the upstream node and preserves repeated IDs when a saved input carries both plural and singular connections."
 repair = "Inspect the installed source output and destination input on nodes 1 and 2. Compare their link and links fields with the socket owner and distinguish graph reconstruction's array precedence from card projection's ordered concatenation."
 
@@ -294,7 +328,7 @@ repair = "Compare the reported nativeOrigin with the measured origin for the nam
 [[contract]]
 id = "native-widget-presentation-lifecycle"
 test = "advanced disclosure and native field visibility survive"
-owners = ["frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts", "frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyWidgetOptions.ts", "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts", "frontend/comfyui/ui/surface/NativeNodeFields.ts"]
 assumption = "An ordinary EmptyImage has no advanced disclosure. Marking its width advanced enables one. Opening and closing it refreshes exactly twice. A registered numeric field retains its value when hidden and can be shown again; disposal clears and disables it."
 repair = "Compare the actual advanced state, refresh count, and value, hidden and disabled flags through each update. Check the native widget array and the host descriptors for advanced and hidden."
 
@@ -342,6 +376,13 @@ assumption = "The installed frontend's ES modules evaluate successfully and prov
 repair = "Compare the reported module path and export with the pinned browser reference. Follow its host module export entry to every production import or re-export. Inspect the corresponding scripts file in the installed frontend."
 
 [[contract]]
+id = "native-private-credential-directory"
+test = "model credentials use the native private system directory outside the ordinary user file listing"
+owners = ["sugarcubes/model_library/infrastructure/comfy_credentials.py"]
+assumption = "The credential destination is the credentials child of Comfy's SugarCubes system-user directory. A normal recursive user file listing includes an ordinary user file and excludes a harmless marker beside the credential store."
+repair = "Compare the store's parent directory with folder_paths.get_system_user_directory('sugarcubes'). Inspect the publicVisible and privateVisible measurements and Comfy's normal userdata listing. Keep the platform credential store bound to the private host namespace."
+
+[[contract]]
 id = "frame-native-graph-navigation"
 test = "the framed graph toolbar and minimap retain their native controls and shared geometry"
 owners = ["frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"]
@@ -387,8 +428,8 @@ repair = "Inspect dispatchCustomEvent in the reported installed API, the sender 
 id = "native-flavor-graph-redraw"
 test = "applying a Flavor updates the native widget"
 owners = ["frontend/comfyui/ui/flavors/FlavorGraphProjection.ts", "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts"]
-assumption = "Applying the Wide Flavor to a native EmptyImage changes width from 32 to 80. The live graph receives a foreground and background invalidation after the widget changes, and reopening the serialized workflow restores width 80."
-repair = "Compare before, after and reopened values. Each redraw records whether the graph was its receiver, the foreground and background flags and the width at notification. Inspect the Flavor value projection if the edit diverges, and the graph redraw owner if the receiver, timing or flags diverge."
+assumption = "Applying the Wide Flavor to a native EmptyImage changes width from 32 to 80. The live graph and its canvas each receive a foreground and background invalidation after the widget changes, and reopening the serialized workflow restores width 80."
+repair = "Compare before, after and reopened values. Each redraw records whether the appropriate graph or canvas was its receiver, the foreground and background flags and the width at notification. Inspect the Flavor value projection if the edit diverges, and the graph redraw owner if the receiver, timing or flags diverge."
 
 [[contract]]
 id = "native-prototypes"
@@ -396,6 +437,13 @@ test = "upstream LiteGraph prototypes retain their native descriptors before Sug
 owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
 assumption = "Before any SugarCubes browser script runs, native group serialization, configuration and title rendering, node collapse and canvas foreground rendering expose the recorded descriptors. The hooks retain the receiver and capture the current implementation."
 repair = "Compare native-prototypes.json against the candidate descriptor. Follow the reported LiteGraph class and property to its SugarCubes owner. Preserve fallback behavior where the pinned host lacks an optional method, and replay the corresponding drawing, collapse or persistence fixture."
+
+[[contract]]
+id = "native-group-bounds-metadata"
+test = "native group bounds preserve metadata precedence, sibling properties and coordinate buffers"
+owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/graph/Bounds.ts"]
+assumption = "Bounds edits allocate absent native properties, reject malformed stored metadata before moving the group, and honor explicit metadata. Editing preserves sibling properties, vector identity and the saved group rectangle."
+repair = "Compare afterRejection, retainedBuffers, finalBounds and savedMetadata in measured-host-state. Trace native LGraphGroup coordinate views and properties, then inspect the bounds writer and group serializer at the listed owners."
 
 [[contract]]
 id = "managed-group-roundtrip"
@@ -414,7 +462,7 @@ repair = "Compare the live card's native presence with the nodes and extra field
 [[contract]]
 id = "native-editor-roundtrip"
 test = "opening a masonry Cube suspends root presentation and Back restores the same native workflow"
-owners = ["frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts", "frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts", "frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts", "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts", "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
 assumption = "The Open action on the Swatch card enters its native Cube graph, keeps the original root graph alive, hides masonry, names Compatibility as the current breadcrumb and exposes Back to parent graph. Back restores that same root object and its Swatch card."
 repair = "Trace the named card action to the native openSubgraph call, compare app.canvas.graph with the retained app.graph, and follow the parent button to Comfy's breadcrumb. Check the saved root masonry choice after the return."
 
@@ -428,9 +476,9 @@ repair = "Check the discovered Vue chunk, the retained h and render function nam
 [[contract]]
 id = "native-node-definition-readers"
 test = "export and spatial analysis agree on legacy and current native image node schemas"
-owners = ["sugarcubes/comfy/node_schema.py", "sugarcubes/exporter/definition_snapshot.py", "sugarcubes/execution/spatial_probe_registry.py"]
+owners = ["sugarcubes/comfy/node_schema.py", "sugarcubes/comfy/legacy_definition.py", "sugarcubes/exporter/definition_snapshot.py", "sugarcubes/execution/spatial_probe_registry.py"]
 assumption = "Export preserves the installed ImageScale and ImageCrop IMAGE sockets and width definition with default 512 and maximum 16384. ImageScale permits zero, ImageCrop starts at one. Spatial analysis admits widths of at least one and treats only the native ImageScale as a fixed output frame."
-repair = "Compare the measured export and spatial records with the width definition in Comfy's /object_info for each class. For a changed modern definition inspect the bound GET_NODE_INFO_V1 implementation and Comfy's internal class marker. For legacy inputs inspect INPUT_TYPES, RETURN_TYPES and the typed spatial limits. The registered-reader fixtures preserve the distinct missing and malformed outcomes."
+repair = "Compare the measured export and spatial records with the width definition in Comfy's /object_info for each class. For a changed modern definition inspect the bound GET_NODE_INFO_V1 implementation and Comfy's internal class marker. For legacy inputs inspect INPUT_TYPES, RETURN_TYPES and the typed spatial limits. For lost metadata compare object_info, the exported full definition and the portable snapshot field by field, including labels, list flags, provenance and help. The registered-reader fixtures exercise missing and malformed declarations."
 
 [[contract]]
 id = "native-cube-recognition"
@@ -507,7 +555,7 @@ repair = "Inspect the executed prompt history and each attached GLB. Compare dec
 [[contract]]
 id = "native-node-property-fallback"
 test = "Flavor edits persist a native property without a widget"
-owners = ["frontend/comfyui/ui/graph/ComfyNodeProperty.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts", "frontend/comfyui/ui/import/ImportNodeWriter.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeProperties.ts", "frontend/comfyui/ui/graph/ComfyNodeProperty.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts", "frontend/comfyui/ui/import/ImportNodeWriter.ts"]
 assumption = "On a native EmptyImage without a matching widget, applying a Flavor creates an own property whose false value can be collected and survives saving and reopening the workflow."
 repair = "Compare the measured own-property presence before the edit, after it and after reload. If collection loses false, inspect the property reader. For a failed write inspect the native setter and callback. Preserve the stricter missing-property policy for imported inputs and replay the import and Flavor fixtures."
 
@@ -516,7 +564,7 @@ id = "spatial-queue-history"
 test = "spatial scale discovery measures native image sizes"
 owners = ["sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/execution/spatial_probe_http.py", "sugarcubes/execution/spatial_probe_graph.py", "sugarcubes/execution/spatial_probe_measurement.py", "sugarcubes/execution/spatial_probe_service.py"]
 assumption = "An EmptyImage feeding a SaveImage exposes the selected image input. The bounded native run measures 128 by 64 and 192 by 128 at scale one. An unrelated completed prompt remains in history, and both measurement jobs disappear. Releasing the capture invalidates its token."
-repair = "Compare the selected path and captured input and output sizes. A valid measurement with extra or missing history IDs points to queue cleanup. Inspect the installed queue and history tuple shapes and keep removal scoped to the probe's own prompt ID."
+repair = "If prepare is unavailable, compare the installed queue provider methods with SpatialNativeQueue and inspect the startup error before changing route registration. Compare the selected path and captured input and output sizes. A valid measurement with extra or missing history IDs points to queue cleanup. Inspect the installed queue and history tuple shapes and keep removal scoped to the probe's own prompt ID."
 
 [[contract]]
 id = "model-library-native-architecture"
@@ -528,16 +576,16 @@ repair = "Compare the literal filenames and returned architecture objects. Verif
 [[contract]]
 id = "prompt-empty-line-navigation"
 test = "the projected prompt keeps a blank line editable"
-owners = ["frontend/sugarprompt/editor/src/editor-theme.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts"]
+owners = ["frontend/sugarprompt/editor/src/code-mirror-row-dom.ts", "frontend/sugarprompt/editor/src/editor-theme.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts"]
 assumption = "The real PromptStudio Cube shows three equally spaced rows for top, a blank line and bottom. One Up keystroke from the beginning of the last line puts typed text on the blank line. The saved document retains all three lines after the masonry editor remounts."
 repair = "Compare the measured row heights and positions. If the blank row collapses, inspect the installed host rules applied to CodeMirror's widget buffer and content line heights. For a correctly sized row that skips text, check focus and keyboard handling. If the edit disappears only after remount, inspect the native prompt widget binding."
 
 [[contract]]
 id = "modal-viewport-pan"
 test = "modal backdrop panning moves the native viewport"
-owners = ["frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts", "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyCanvasTransform.ts", "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts", "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts"]
 assumption = "The modal and the core adapter resolve the same live canvas. A drag of 24 pixels right and 12 pixels up changes its offsets by those distances divided by the current zoom."
-repair = "Inspect the selected canvas, scale, offset storage type and before/after coordinates in measured-host-state. If the selected canvas is correct but the offsets stay fixed, compare the installed drag-scale vector with the guard in CreateModalGraphNavigator.panBy. Preserve the application and root graph lookup forms."
+repair = "Inspect the selected canvas, scale, offset storage type and before/after coordinates in measured-host-state. If the selected canvas is correct but the offsets stay fixed, compare the installed drag-scale vector with the guard in panComfyViewport. Preserve the application and root graph lookup forms."
 
 [[contract]]
 id = "projected-layout-lifetime"
@@ -563,7 +611,7 @@ repair = "Inspect the installed LGraphCanvas._deserializeItems receiver, parsed 
 [[contract]]
 id = "native-collapsed-layout"
 test = "collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers"
-owners = ["frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/layout/CubeContainmentService.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeFlags.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/layout/CubeContainmentService.ts"]
 assumption = "For native array vectors the expanded frame follows stored position and size. Native coordinate objects fall back to the measured bounding box including the title. Collapsing keeps the native x position and places the top a title height above the stored y. The pinned EmptyImage frame extends from (100,70) to (370,246) before collapse, immediately after toggling the flag and after expansion in each renderer."
 repair = "Compare measured visible bounds with the recorded native bounding box, position, size and title height for the failing renderer. Restore the historical priority of measured dimensions, cached collapsed width, stored width and LiteGraph defaults in the shared rectangle reader."
 
@@ -572,9 +620,9 @@ id = "projected-cube-port-layout"
 appearance_states = ["initial", "remounted"]
 appearance_reference = "invert-cube-graph-ports"
 test = "the imported Cube positions its input and output sockets on opposite edges after a renderer remount"
-owners = ["frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts", "frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
 assumption = "The imported Invert Cube exposes its image input at the left edge and its image output at the right edge. After the animation settles, input 0 is 12 CSS pixels from the row top and output 0 is 20 pixels from it. Each accepts pointer events and regains its coordinates after switching renderers."
-repair = "Compare each slot direction, native index, computed top, resolved --sugarcube-boundary-position and measured edge offset before and after remount. Check the native slot row and attachment points before adjusting the Cube boundary host or its CSS."
+repair = "If the Cube element never appears, inspect the browser mount error and replay the projected-card renderer discovery contract. Check the installed GraphView component export and the node-data capability that supplies extractVueNodeData. After the Cube mounts, compare each slot direction, native index, computed top, resolved --sugarcube-boundary-position and measured edge offset before and after remount. Check the native slot row and attachment points before adjusting the Cube boundary host or its CSS."
 
 [[contract]]
 id = "native-viewport-drop-origin"
@@ -626,11 +674,18 @@ assumption = "A PrimitiveInt connected to EmptyImage width owns the value of tha
 repair = "Compare widthSlot, binding, linked and the two control flags before saving, after reopening and after disconnect. Inspect the input's widget name and its link in Comfy's serialized and live graph, then the consumed-widget rule in CubeFaceWidgetPolicy."
 
 [[contract]]
+id = "native-prompt-socket-alias-routing"
+test = "prompt fields route through either socket alias and keep the first matching port"
+owners = ["frontend/comfyui/ui/graph/ComfyInputWidget.ts", "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts"]
+assumption = "Each native input exposes its widget binding and socket name as case-sensitive field aliases. The first matching input in host order supplies the leaf prompt socket name. A display caption alone never binds a field."
+repair = "Compare the widget, socket and second results with the live node inputs in order. Check the label and wrongCase results for unintended matches. Follow the selected inputSlot into the leaf prompt path before changing the native relation executor."
+
+[[contract]]
 id = "native-queue-observers"
 test = "installed queue observers retain running saves"
-owners = ["sugarcubes/comfy/queue_methods.py", "sugarcubes/model_library/infrastructure/comfy_model_usage.py", "sugarcubes/output_saving/infrastructure/queue_lifecycle.py"]
+owners = ["sugarcubes/comfy/queue_entries.py", "sugarcubes/comfy/queue_methods.py", "sugarcubes/model_library/infrastructure/comfy_model_usage.py", "sugarcubes/output_saving/infrastructure/queue_lifecycle.py"]
 assumption = "A successful native insertion records only compiled input values. Canceling and clearing pending jobs each retires the corresponding saving policy, while the running job remains active until completion. Closing both observers preserves a later extension's insertion wrapper and stops subsequent delivery."
-repair = "Use the first differing accepted value, live ID set or retirement event to locate the change. Inspect PromptQueue.put, get, delete_queue_item, wipe_queue, task_done and its snapshot in the reported Comfy checkout. Preserve call receivers, native return values and restoration of only the methods SugarCubes still owns."
+repair = "Use the first differing accepted value, live ID set or retirement event to locate the change. Inspect PromptQueue.put, get, delete_queue_item, wipe_queue, task_done and the volatile and legacy snapshot methods in the reported Comfy checkout. Compare legacySnapshot with beforeCancel and check the prompt ID at tuple index 1. Preserve call receivers, native return values and restoration of only the methods SugarCubes still owns."
 
 [[contract]]
 id = "native-graph-node-lookup"
@@ -653,6 +708,400 @@ test = "native job detail and both cancel actions preserve a completed workflow"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
 assumption = "After an owned prompt completes, detail returns its complete submitted workflow. Both cancellation routes accept an already finished job and preserve its completed row and workflow. The two successful requests each notify once and an empty batch stays idle."
 repair = "Compare native GET /api/jobs and GET /api/jobs/{job_id} with the returned history entry and its workflow.extra_data.extra_pnginfo.workflow. Inspect POST /api/jobs/{job_id}/cancel and POST /api/jobs/cancel for status and idempotence before changing the corresponding action."
+
+[[contract]]
+id = "saved-workflow-definition-removal"
+test = "removing a Cube from a saved workflow preserves unrelated definitions"
+owners = ["sugarcubes/serialized_workflow_definitions.py", "sugarcubes/workflow/reader.py", "sugarcubes/workflow_mutation.py", "sugarcubes/backend/workflow_mutation_routes.py"]
+assumption = "Removing the last reference to an installed Cube deletes that definition and instance, preserving unrelated subgraphs and sibling envelope metadata. Passing an array in place of the envelope returns HTTP 422 and identifies $.definitions."
+repair = "Compare the saved graphToPrompt envelope with the mutation route's returned definitions and error path. Inspect the installed LGraph serializer, the Python envelope owner and the strict canonical workflow reader before changing which definitions the workflow mutation removes."
+
+[[contract]]
+id = "saved-run-prompt-text"
+test = "reopening a run workflow shows the resolved prompt"
+owners = ["frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts", "frontend/comfyui/ui/execution/application/WorkflowPromptTexts.ts"]
+assumption = "After SugarCubes substitutes the text for a run, reopening the saved run restores that text to CLIPTextEncode with the default settings and with named restoration enabled on hosts that expose it. The source workflow still holds the editable prompt."
+repair = "Compare source.positional, run.positional, run.named, reopened and namedRestore.reopened. Trace Comfy.Workflow.NamedValuesRestore and the named or positional restoration branch in the installed LGraphNode source. Check which saved copies WorkflowPromptTexts replaces while keeping the source workflow intact."
+
+[[contract]]
+id = "serialized-workflow-subgraph-definitions"
+test = "saving merges live Cube definitions over stale entries"
+owners = ["frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts", "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
+assumption = "Saving a native Cube keeps declared-only definitions at their original position and replaces a stale entry with the live definition of the same ID. Sibling metadata is detached and the input workflow stays unchanged."
+repair = "Compare definition identity, order, name and sibling metadata from graphToPrompt with the enriched payload. Inspect the installed LGraph.asSerialisable write to definitions.subgraphs and the LGraph.configure read before changing the envelope owner or live merge."
+
+[[contract]]
+id = "native-waiting-queue-order"
+test = "reordering waiting jobs exchanges only their places"
+owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
+assumption = "A partial order exchanges the named waiting jobs' existing priorities. Missing, duplicate and running IDs have no effect. The original prompt tuples retain their identities and payloads, the middle job keeps its place, and the native worker completes the three jobs in the requested order."
+repair = "Compare the ordered labels, running entry, retained fields and completion history from the scenario. Inspect execution.PromptQueue.put, get and the mutex-protected queue heap in the installed ComfyUI. Follow the queue/order POST into native_waiting_queue.py and check that it releases the lock before calling queue.server.queue_updated."
+
+[[contract]]
+id = "pending-job-cancellation"
+test = "single and batch cancellation remove only the selected pending jobs"
+owners = ["frontend/comfyui/ui/core/ComfyQueuedPrompts.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+assumption = "The active list recovers each waiting workflow name from native queue tuples. Cancelling one waiting job removes only that row. Bulk cancellation removes exactly the two supplied rows, preserves the running job and leaves the remaining queued job able to finish normally."
+repair = "Compare the three ordered snapshots and the native-queue-entry-locations attachment. It identifies the response collection and the positions of each submitted job ID and workflow name even when a field moves. Trace GET /queue tuple index 3, GET /api/jobs and the two POST cancellation handlers. Follow their pending-job removal functions in the installed core and the reported SugarCubes queue source or action."
+
+[[contract]]
+id = "cube-header-and-native-tooltip"
+appearance_states = ["fit-view-pointer-tooltip"]
+test = "the expanded Cube keeps its own header"
+owners = ["frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts", "frontend/comfyui/ui/core/ComfyTooltipParts.ts", "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts", "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts"]
+assumption = "The expanded Cube displays its own header and keeps the native title hidden. Hovering Fit View opens a PrimeVue tooltip that retains the shortcut text, stays in the viewport, hides the arrow and closes on pointer leave."
+repair = "Locate the tooltip portalled to the body when Fit View receives pointer hover, then inspect its text and arrow classes. Compare measured size, fill, text color, font and padding with the pinned host. Check Cube description restoration, pointer placement and tooltip retirement separately."
+
+[[contract]]
+id = "projected-prompt-wheel"
+test = "a focused projected prompt scrolls on wheel"
+owners = ["frontend/comfyui/ui/core/ComfyWheelCapture.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
+assumption = "A focused, overflowing projected prompt receives the wheel inside masonry. Its first visible line moves while the Comfy graph retains its zoom and the editor retains its last authored line."
+repair = "Inspect the nearest wheel capture attribute at the editor, compare the recorded zoom before and after, then trace the native canvas capture listener and the Sugar prompt scroll owner."
+
+[[contract]]
+id = "separate-native-workflow-trackers"
+test = "opening a second workflow keeps the first tab graph"
+owners = ["frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts", "frontend/comfyui/ui/core/ComfyTrackedDocument.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"]
+assumption = "Opening a blank workflow creates a distinct native tracker. Saving the graph view on that tab retains the first tab's masonry view, authored node, undo and redo depths and saved baseline. The second tab remains empty, keeps its baseline and gains no presentation-only history step."
+repair = "Compare the two measured tab states and undo depths. Inspect the active workflow selected by the Comfy workflow registry, the tracker object and activeState versus initialState, then follow the saved-view writer in SugarCubes."
+
+[[contract]]
+id = "native-workflow-tab-reorder"
+test = "dragging the selected frame tab reorders the native workflows"
+owners = ["frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.ts"]
+assumption = "Dragging the selected tab across its neighbor moves that document in Comfy's open workflow list. All other tabs retain their relative order and the same document and graph stay active."
+repair = "Compare original positions with the measured order and active document index. Follow pointer release through the frame adapter to the workflow store's reorderWorkflows receiver and its source and destination indices."
+
+[[contract]]
+id = "native-input-image-upload"
+test = "staged image bytes remain immutable when a project mask is overwritten"
+owners = ["frontend/comfyui/ui/core/ComfyInputImageUpload.ts", "frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"]
+assumption = "Uploading two different PNGs with the same source filename keeps two independently readable inputs and their original bytes. Replacing a project mask at a fixed path returns the new bytes and leaves both staged sources intact."
+repair = "Compare the four SHA-256 values and the two returned source identities. Inspect Comfy's POST /upload/image handler and multipart fields image, subfolder, type and overwrite. Check the native view response separately if the receipt succeeds but the bytes differ."
+
+[[contract]]
+id = "native-mask-upload-delegation"
+test = "native mask routes preserve original colors"
+owners = ["sugarcubes/output_saving/infrastructure/http_routes.py", "sugarcubes/output_saving/infrastructure/native_mask_bridge.py"]
+assumption = "Both native mask URLs reject an unregistered managed original and delegate an ordinary input reference. The resulting two-pixel PNG retains the original RGB samples and takes its two distinct alpha values from the uploaded mask."
+repair = "Compare the HTTP statuses for each route and the eight RGBA samples. Check middleware route selection and its original_ref form handling, then check Comfy's native POST handler, image saver and API alias."
+
+[[contract]]
+id = "native-command-bindings"
+test = "the native command registry retains the actions used by the Substitute frame and Cube editor"
+owners = ["frontend/comfyui/ui/core/ComfyCommandIds.ts", "frontend/comfyui/ui/core/ComfyCommandService.ts", "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts"]
+assumption = "The installed command store exposes the pinned set of callable bindings for each native action SugarCubes invokes or intercepts. The saved record identifies each action by its full command ID and preserves absent optional bindings."
+repair = "Compare the failing command ID in the installed frontend source map and command registry. Check the dispatcher for frame actions and the original native command object for Cube overrides. Replay the corresponding tab, menu, settings or queue operation."
+
+[[contract]]
+id = "native-palette-transitions"
+test = "mounted card colors follow native palette changes and PhotoPro retains its chosen palette"
+owners = ["frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts", "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts", "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts", "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts", "frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeTokens.ts", "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts", "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts", "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts"]
+assumption = "Changing the native Comfy palette from dark to light and back updates the text and surface of a mounted Fluent, Spectrum or GIMP card. PhotoPro instead keeps its selected gray palette across native changes. Selecting Comfy releases the styled card and retains the workflow."
+repair = "Read the expected and observed color for the named style and transition. Check the Comfy palette setting and change event, the native menu background used by OwnedColorScheme, and the selected provider’s text and surface declarations."
+
+[[contract]]
+id = "spectrum-embedding-palette"
+test = "Spectrum maps the embedding palette onto a mounted native card and restores its standalone colors"
+owners = ["frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts", "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts"]
+assumption = "The mounted Spectrum card uses the Photoshop standalone palette. Supplying nine embedding color variables updates nine distinct color roles on that card. Removing the variables restores the original colors."
+repair = "Locate the differing CSS role in the measured card state and trace its embedding input through PhotoshopThemeColors and the active Spectrum stylesheet. Check whether the graph card inherits the root variable after the host update."
+
+[[contract]]
+id = "native-cube-command-labels"
+test = "selecting a Cube changes the public labels of the same native command objects"
+owners = ["frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts", "frontend/comfyui/ui/affordance/CubeAffordancePolicy.ts", "frontend/comfyui/ui/core/ComfyCommandIds.ts"]
+assumption = "Selecting a Cube updates both native command labels for publish, convert and unpack. Clearing the selection restores their ordinary labels. Both transitions operate on the command objects Comfy had already registered."
+repair = "Check the mutable action and label fields and the public label getters in ComfyCommandImpl. Verify that the Pinia store returns the same objects as the registered command list and that Cube policy receives the current selection."
+
+[[contract]]
+id = "native-queue-trigger"
+test = "the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/surface/frame/GenerationStripView.ts", "frontend/comfyui/ui/surface/frame/GenerationStripStyles.ts", "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts", "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts", "frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
+assumption = "Turning on the frame decorates the existing native queue button in place with one glyph, one count badge and the Generation queue label. Two clicks open and close the Substitute flyout through aria-expanded while retaining the native pressed state. Turning off the frame removes those children and restores the captured accessible name on the same button."
+repair = "Compare the button and parent identity, label, aria-pressed, glyph count and badge count before and after mounting. For an intercepted click, inspect the named element in the trace. GenerationStripView creates the queue slot. Compare its bounds and stacking in GenerationStripStyles and GenerationQueueSkinStyles with the native button positioned by ComfyGenerationQueueSurface. Follow aria-expanded through GenerationQueueFlyout. Inspect the native button template in ComfyActionbar.vue if its identity changed."
+
+[[contract]]
+id = "native-restricted-choice-options"
+test = "native choice fields preserve blocked values"
+owners = ["frontend/comfyui/ui/surface/ComfyChoiceOptions.ts", "frontend/comfyui/ui/surface/NativeNodeFields.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts", "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts"]
+assumption = "Both fields retain display order, duplicates and fallback labels. Blocked entries stay visible but cannot be selected by the model picker. Retained node callbacks use their original choices and relation callbacks read their updated choices. Final release clears the same node options object."
+repair = "Compare the observed lists, retained labels and released options. Inspect the native widget options on the registered field and the relation select VNode before changing the shared option adapter."
+
+[[contract]]
+id = "native-loader-file-selection"
+test = "native loader selection follows current scalar and ordered files"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
+assumption = "A detached LoadImage widget's current file seeds the binding. An empty value ignores stale storage. A scalar becomes one file and an ordered list preserves duplicates and drops empty entries. Invalid list entries produce the loader's validation error."
+repair = "Compare the empty, scalar, ordered and malformed observations. Check the live widget name and current value getter, including which field Comfy creates for an upload. Preserve the distinction between current native selection and previously captured execution files."
+
+[[contract]]
+id = "model-picker-native-checkpoint"
+test = "the model picker commits a catalog checkpoint"
+owners = ["frontend/comfyui/ui/model_library/ModelPickerHost.ts", "frontend/comfyui/ui/surface/ComfyMountedComponent.ts", "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts", "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts", "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts", "frontend/comfyui/ui/graph/ComfyWidgetValue.ts", "frontend/comfyui/ui/surface/ComfyChoiceOptions.ts", "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts", "frontend/comfyui/ui/model_library/ModelFieldRecognition.ts"]
+assumption = "One native ckpt_name field on the mounted checkpoint card exposes both seeded catalog filenames. Selecting the other file changes the live widget and its serialized workflow. The post-render watcher observes the committed selection and stops receiving updates after disposal. A write for a filename outside the current native options preserves that selection. Disabling and re-enabling enhancement preserves the saved name and returns exactly one picker."
+repair = "Compare field count, available names, labels, live value and serialized widget values. Inspect the installed WidgetSelectDefault component, its modelValue update event, current options and the owning checkpoint widget. For subscription failures, compare notifiedSelection, editedAfterDisposal and quietAfterDisposal against the Vue proxy $watch and returned stop function. For mount-count failures, inspect ModelPickerHost registration, renderer detection and field reacquisition."
+
+[[contract]]
+id = "native-sidebar-menu"
+test = "the application menu opens the native node library"
+owners = ["frontend/comfyui/ui/core/ComfySidebarStore.ts", "frontend/comfyui/ui/core/ComfySidebarPanels.ts", "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts", "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"]
+assumption = "The application menu shows the translated native strip label. Choosing it opens the registered node library and the panel carries one 28 by 28 pixel close button. Closing it releases the active Comfy tab."
+repair = "Compare the strip label and menu entries in measured-host-state, inspect extensionManager.sidebarTab for its list, active id and toggle receiver, then inspect the mounted sidebar parent for the frame close button."
+
+[[contract]]
+id = "mounted-tooltip-relabel"
+test = "the mounted native toolbar tooltip follows its owner"
+owners = ["frontend/comfyui/ui/core/ComfyTooltipParts.ts", "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts", "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts"]
+assumption = "Hovering Fit View gives its directive ownership of a mounted tooltip. A Cube action presentation updates that same overlay, restores the captured native button values and releases the overlay on pointer leave."
+repair = "Compare the captured id match, directive value type, accessible label and visible text before, during and after relabeling. Inspect PrimeVue’s current directive on the button and the text section of the identified overlay."
+
+[[contract]]
+id = "native-menu-properties"
+test = "the native graph menu receives every frame menu property"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+assumption = "The mounted native graph menu inherits all 48 PrimeVue context, tiered and plain menu properties from their frame roles. Each role resolves on that menu, and closing the frame restores the native values."
+repair = "Find the property in the framed and restored measurements. Compare its declaration in primeMenuTokens with the named SugarCubes menu role and inspect which selector matches the mounted native menu root."
+
+[[contract]]
+id = "workflow-composition-round-trip"
+test = "workflow composition preserves exact seed digits"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts", "frontend/comfyui/ui/workflow/ImportedScriptState.ts", "frontend/comfyui/ui/workflow/ImportedNodeLinks.ts", "frontend/comfyui/ui/workflow/ExactIntegerRelations.ts"]
+assumption = "A native save and reopen preserves the full decimal seed, source and follower identities, copied annotations, foreign fields and schema version. Missing metadata and an explicitly empty composition have distinct link semantics."
+repair = "Find the first phase that lost digits or links. A change from live to serialized points to Comfy graph serialization. A change from serialized to loaded points to loadGraphData. A change on resave points to the reopened serializer. Compare the unrelated sibling and the browser adapter's identity flags."
+
+[[contract]]
+id = "backend-workflow-composition"
+test = "saved composition carries export metadata"
+owners = ["sugarcubes/workflow/composition_metadata.py", "sugarcubes/authoring/native_workflow_projection.py", "sugarcubes/authoring/workflow_script_state.py", "sugarcubes/authoring/workflow_sugarscript_projection.py", "sugarcubes/workflow/composed_values.py"]
+assumption = "A compiled Cube carries its override selection through SugarScript export. Schema-one metadata changes the saved 32 by 16 red output to solid green. An unknown schema leaves the original red pixels in Comfy history."
+repair = "Compare the compiled composition and rendered source in measured-host-state. For an image divergence, inspect the failing schema step, the color endpoint in the embedded document and prompt, and the native history output for that queue receipt."
+
+[[contract]]
+id = "activation-switch-parts"
+test = "Cube activation retains its native switch geometry, focus and checked presentation"
+owners = ["frontend/comfyui/ui/core/ComfyToggleSwitch.ts", "frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.ts", "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts"]
+assumption = "The installed document renders a 40 by 20 track and 12 by 12 thumb. Toggling activation moves the thumb by 20 pixels, keeps the focused input, changes its accessible action and synchronizes its checked class."
+repair = "Compare off and on measurements, then inspect the PrimeVue classes, track and thumb CSS, synchronization and current native stylesheet."
+
+[[contract]]
+id = "native-select-popup-dismissal"
+test = "native select and autocomplete popups stay above the modal and own Escape until hidden"
+owners = ["frontend/comfyui/ui/core/ComfyWidgetSelect.ts", "frontend/comfyui/ui/dialogs/ModalDismissal.ts", "frontend/comfyui/ui/dialogs/DialogStyles.ts"]
+assumption = "The installed select and autocomplete popup styles stack above the modal. While visible, either popup receives the first Escape. Hiding the popup lets the modal consume Escape and cancel exactly once."
+repair = "Use the per-popup stacking and cancellation measurements to distinguish a selector or z-index change from a dismissal failure. Inspect the native popup classes and hidden state in the browser trace."
+
+[[contract]]
+id = "shared-graph-extras"
+test = "input selection, relation edits and SugarScript share graph extras across save, reopen and rollback"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphExtra.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowInputState.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts", "frontend/comfyui/ui/sugarscript/SugarScriptWorkflowCompanion.ts"]
+assumption = "Native serialization and reopening retain unrelated extra fields, input routing and the synchronized script. Relation edits reuse the installed record and reconciliation clears a mode for a missing node. Script rollback restores the original record or its inherited value. Replacement getters retain their read order."
+repair = "Compare beforeRollback and afterRollback for the exact remaining script or lost metadata. Check snapshotOwned, exactRollback, rollbackOwnerMatches and nativeSlot. A prototype accessor can store a value even when the instance has no own field. Compare the LGraphExtra declarations in upstream-review.json, then trace capture and restoration in ComfyGraphExtra.ts. Preserve inherited plain values, sibling fields and earlier record identity when repairing the failing host."
+
+[[contract]]
+id = "native-node-execution-mode"
+test = "a Cube preserves active, muted and bypassed execution modes through prompt projection and workflow reopening"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts", "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts", "frontend/comfyui/ui/surface/CubeFaceCardStateController.ts", "frontend/comfyui/ui/surface/CubeFaceRevealPolicy.ts"]
+assumption = "The active Cube produces one prompt-only output sink. A muted or bypassed Cube produces none and returns the original prompt. Saving and reopening preserve bypass. Re-enabling restores mute, and selecting always restores output projection."
+repair = "Compare live and saved mode, nativeImageNodes from Comfy’s prompt compiler, sinkCount and unchangedPrompt at each transition in measured-host-state. Inspect the LGraphEventMode declarations in the installed frontend, then trace mode assignment, card activeMode and the prompt adapter’s skip check."
+
+[[contract]]
+id = "backend-node-execution-mode"
+test = "SugarScript reopens an active or bypassed native Cube and locates invalid execution modes"
+owners = ["sugarcubes/comfy/node_execution_mode.py", "sugarcubes/workflow/reader.py", "sugarcubes/authoring/workflow_sugarscript_projection.py", "sugarcubes/authoring/native_workflow_projection.py", "sugarcubes/language/compiler.py"]
+assumption = "Rendering and recompiling an active or bypassed native Cube retains its mode and plan activation. Boolean and out-of-range Cube modes receive HTTP 422 with the exact workflow node field path."
+repair = "Read the measured-host-state response for each submitted mode. Compare the returned script, plan bypass flag, saved node mode and error path. Trace canonical workflow reading, script activation projection and native workflow materialization against the LiteGraph event mode enum."
+
+[[contract]]
+id = "native-node-owning-graph"
+test = "reopening a Cube transfers its catalog identity to the replacement node and preserves its nested graph scope"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeGraph.ts", "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts"]
+assumption = "A live node blocks a second Cube with the same instance identity. Reopening releases the old node and registers the replacement exactly once. The Cube belongs to the root, and its internal nodes point at its subgraph."
+repair = "Compare duplicateError, notifications, the catalog identity and the root and nested ownership flags. Inspect LGraph.add/remove and LGraphNode.graph in the installed frontend, then trace CubeNodeCatalog's null and backing-list membership checks. Preserve the difference between a missing owner and explicit detachment."
+
+[[contract]]
+id = "classic-litegraph-frame-menu"
+test = "the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration"
+owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
+assumption = "The framed Fluent classic menu retains its root and row colors, padding, radius and separator. A disabled native entry leaves the menu open, an enabled action runs once and dismisses it, and closing the frame restores the prior native appearance."
+repair = "Compare before, framed and restored computed styles and activation counts. Locate the classic menu root and row classes in LiteGraph ContextMenu.ts from the installed frontend source map. Update their shared selector declarations or the scoped menu theme rules and keep the native callback and dismissal behavior."
+
+[[contract]]
+id = "native-socket-name-and-label"
+test = "leaf and proximity endpoints retain their socket name, display label and ordinal fallbacks"
+owners = ["frontend/comfyui/ui/graph/ComfySocketName.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts", "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts"]
+assumption = "An unlinked Cube output and its nested leaf input use the trimmed native name, then the trimmed display label. When both are blank, they report output.0 and input.0 respectively. Proximity uses the final dot-separated component as its lowercase connection alias."
+repair = "Compare each captured leaf inputName, proximity slotName and alias as the native fields change. Inspect the imported Invert Cube's output and its ImageInvert leaf input in LiteGraph, then compare the lookup order in the SugarCubes socket name owner."
+
+[[contract]]
+id = "native-document-graph-scope"
+test = "Flavor and host lookups keep the workflow root while the native canvas edits a nested Cube"
+owners = ["frontend/comfyui/ui/core/ComfyApplicationGraph.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts"]
+assumption = "Entering a native Cube switches the displayed canvas to the subgraph. Flavor projection and the host adapter continue to return the same workflow root object. Reading either service after leaving the Cube returns that root again."
+repair = "Compare the canvas, Flavor and adapter identity observations before entry, inside the Cube and after returning. Inspect the installed canvas openSubgraph and setGraph methods alongside app.graph. Keep workflow-wide reads bound to the document when the displayed canvas is nested."
+
+[[contract]]
+id = "native-cube-card-drop"
+test = "LiteGraph forwards drops to the hit Cube card and releases only its own callbacks"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts", "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts"]
+assumption = "A drop inside a visible Cube card reaches that internal node with the original event, receiver and promise. An outside drop reaches the Cube's handler. Reconciliation preserves callback identity and disposal preserves a later owner's replacement."
+repair = "Compare the ordered card and root calls, the promise identity, the outside results and the two cleanup flags. Compare native dragover and drop recipients and the coordinates flags. Inspect the installed canvas and document drag handlers, LiteGraph's adjusted canvasX and canvasY, and the live root and card callbacks. Reproduce with the imported Invert Cube."
+
+[[contract]]
+id = "native-input-association-connection-observer"
+test = "disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners"
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"]
+assumption = "Disconnecting the installed EmptyImage to ImageInvert wire invokes the target's native connection callback on that node before SugarCubes refreshes associations. Reconciliation keeps one callback per node. Disposal restores owned callbacks and preserves replacements."
+repair = "Compare the native target and connections entries in calls, the link state and the restoration flags. Inspect the callback arguments and receiver during LiteGraph disconnectInput, then the observer's per-node reconciliation and disposal."
+
+[[contract]]
+id = "native-card-widget-pointer-coordinates"
+test = "an embedded native widget receives graph coordinates and saves its edited value"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts", "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts"]
+assumption = "Pressing the right arrow of the embedded EmptyImage width widget routes the original event to that widget. Press, move and release carry graph coordinates matching the native graph mouse. The increment survives workflow serialization and reload."
+repair = "Compare forwarded and each phase against the measured coordinates. Inspect getWidgetOnPos for hit testing, adjustMouseEvent for event units, processWidgetClick for pointer callbacks and the number widget for the increment. Compare after, saved and restored to locate a lost edit."
+
+[[contract]]
+id = "native-properties-button"
+test = "masonry leases the native Properties button and restores the open panel"
+owners = ["frontend/comfyui/ui/core/ComfyPropertiesControls.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts", "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts", "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
+assumption = "Opening native Properties relocates its toggle into the panel. Masonry closes the panel and disables the toggle in the action bar. Leaving masonry restores the open panel with a usable toggle. The frame styles select either native icon only when it is a direct child of the button."
+repair = "Compare the open, masonry and restored snapshots. Look at the icon class, the containing panel or toolbar and both disabled attributes. Compare the style matches for direct, nested and unrelated icons. Inspect TopMenuSection.vue, RightSidePanel.vue and the native right-side panel open setting."
+
+[[contract]]
+id = "native-properties-control-state"
+test = "the Properties control restores native disabled and ARIA states in both locations"
+owners = ["frontend/comfyui/ui/core/ComfyPropertiesControls.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts"]
+assumption = "The installed Properties button can be disabled in the toolbar and the open panel. Deactivation and disposal must restore its exact pre-existing disabled and aria-disabled values. A matching icon outside both surfaces stays usable."
+repair = "Inspect the captured surface, before, blocked, unrelated and restored states. Verify TopMenuSection.vue and RightSidePanel.vue still place the icon within the button. Compare the masonry adapter's saved states and restoration paths."
+
+[[contract]]
+id = "modal-backdrop-wheel"
+test = "modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone"
+owners = ["frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts", "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts", "frontend/comfyui/ui/core/ComfyCanvasTransform.ts"]
+assumption = "A backdrop wheel event applies the canvas zoom speed once and keeps the graph point under the cursor stationary. The opposite direction reverses the scale. The dialog retains its own wheel input and detaching the backdrop releases the listener."
+repair = "Compare event consumption, before, upScale and downScale. The upDrift and finalDrift fields measure movement of the point under the cursor in pixels. Inspect the installed canvas zoom_speed and DragAndScale.changeScale. Check that dialog containment and detach still delimit the listener."
+
+[[contract]]
+id = "modal-legacy-active-canvas"
+test = "modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw"
+owners = ["frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts", "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts", "frontend/comfyui/ui/core/ComfyCanvasTransform.ts"]
+assumption = "An object-valued window LGraphCanvas.active_canvas precedes its global counterpart. A function-valued holder and a primitive candidate fall through. Wheel handling passes absolute client coordinates and false to the native transform before a two-layer redraw."
+repair = "Compare windowWins, skipsFunction and globalWins to isolate the candidate lookup. The operations capture verifies receiver identity, effective speed, cursor position and redraw order."
+
+[[contract]]
+id = "native-group-title"
+test = "a managed group rename survives native drawing, a failed draw and workflow serialization"
+owners = ["frontend/comfyui/ui/graph/ComfyGroupTitle.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts", "frontend/comfyui/ui/graph/InstanceAliasSync.ts", "frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"]
+assumption = "The editable LiteGraph group title drives the managed alias once per rename. Mask it during native drawing, restore the exact descriptor even on failure, paint the current alias once and serialize its unmasked value. Reconciliation and display trim whitespace while dirty snapshots retain it."
+repair = "Start with setup.vectors and bounds. Compare fromNativeBounds with fromSavedBounds to determine whether the presenter recognized the native rectangle. Inspect LGraphGroup.pos, size and _bounding and Bounds.readGroupBounds for a changed coordinate representation. Compare edited and events for watcher changes, during and labels for duplicate or lost titles, and the getter, setter and inherited results for a lost descriptor. Compare saved with alias, display with snapshot, and the recorded getter reads. Inspect LGraphGroup title access in draw, configure and serialize before changing the shared title owner."
+
+[[contract]]
+id = "projected-prompt-exact-weight"
+test = "the projected prompt commits an exact emphasis weight to the saved workflow and restores it on remount"
+owners = ["frontend/sugarprompt/editor/src/code-mirror-row-dom.ts", "frontend/sugarprompt/editor/src/editor-theme.ts", "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/sugarprompt/editor/src/exact-weight.ts", "frontend/sugarprompt/editor/src/exact-weight-input.ts", "frontend/sugarprompt/editor/src/projection-widgets.ts", "frontend/sugarprompt/editor/src/weight-target.ts"]
+assumption = "The rendered emphasis row carries unsourced, zero-width caret spacers one em high. Double-clicking an emphasis weight in the installed prompt Cube focuses the numeric input. Enter commits the exact new weight, returns focus to the prompt, persists the complete edited text in the native workflow and restores the decimal label when the card reopens."
+repair = "Read the last measured phase. If the original editor is missing, inspect the native prompt widget binding and masonry mount. For changed spacer geometry compare width, height, font size and display against the bundled CodeMirror widget and the prompt theme. If the numeric input is missing, inspect the rendered emphasis label and SugarPrompt's double-click target. Compare the draft, focus after Enter, saved source and restored label to locate a lost edit."
+
+[[contract]]
+id = "native-socket-type-projection"
+test = "Cube wiring preserves native socket types through boundary, proximity and link projection"
+owners = ["frontend/comfyui/ui/graph/ComfySocketType.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts", "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts"]
+assumption = "The imported Invert Cube exposes IMAGE on its internal input and unconnected proximity output. Preserve raw choice values on proximity endpoints and reconstructed links. Ambiguous and nontext input types use a wildcard. Resource labels normalize text on the second getter read. An untyped output inherits the connected input type."
+repair = "Compare boundary, originalEndpoint and restoredEndpoint against the installed ImageInvert input and Cube output. Inspect the LiteGraph slot type carried by the native node and the subgraph definition at import. If only keptChoices or retainedOutput fails, inspect copying or coercion in projection. For a missing wire compare linkReads and targetFallback in GraphQuery. For a missing transform compare signals and resourceReads in the Cube face."
+
+[[contract]]
+id = "renamed-native-output"
+test = "a renamed Cube output keeps its exact wire lookup, gutter label and saved boundary name"
+owners = ["frontend/comfyui/ui/graph/ComfySubgraphPorts.ts", "frontend/comfyui/ui/graph/ComfySocketName.ts", "frontend/comfyui/ui/graph/ComfySocketType.ts", "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts", "frontend/comfyui/ui/import/ImportNodeWriter.ts", "frontend/comfyui/ui/surface/CubePortGutterLayout.ts"]
+assumption = "A native boundary named output.17 becomes 17 on the Cube socket and in the gutter. Repeated synchronization is idempotent. Import resolves text 17 to the named socket at index zero. A number passes through and unmatched numeric text parses as a slot number. Save and reopen preserve the renamed boundary and its IMAGE type."
+repair = "Compare before.definition with before.socket to identify which native object missed the rename. Compare before.gutter and retained to check presentation and slot identity. Compare namedIndex with numericIndex and unresolvedNumber for import precedence. Compare saved and reopenedDefinition and reopenedSocket to distinguish a serialization failure from registration or reconciliation during reload. Inspect LiteGraph SubgraphSlotBase and NodeSlot."
+
+[[contract]]
+id = "widget-current-text-and-dimension-options"
+test = "native prompt text and dimension settings preserve"
+owners = ["frontend/comfyui/ui/graph/ComfyWidgetValue.ts", "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts"]
+assumption = "Regional prompts retain exact current text and select the next text widget when the preferred current value is absent. Workflow capture clones the first available current, previous or option value. Dimension fields honor native min, max and step2, with integer spec constraints as fallback."
+repair = "Compare prompt identity, whitespace, fallback, getter counts and serialized value in measured-host-state. Inspect the installed CLIPTextEncode.text and EmptyImage.width widgets, including the current value getter, last_value, options.value and the numeric input spec. Preserve the different editing and storage precedence."
+
+[[contract]]
+id = "native-disclosure-inspection"
+test = "discovering advanced Cube fields reveals the native widget"
+owners = ["frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts", "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts"]
+assumption = "With disclosure closed, a native advanced width field stays hidden. Cube field discovery temporarily reveals it, then restores the original visibility, disclosure value and property ownership."
+repair = "Compare hiddenBefore, discovered, closedAfter, hiddenAfter and retainedOwnership. Inspect LGraphNode.showAdvanced and its backing state, especially when a prototype setter handles the temporary assignment. Check isWidgetVisible for the same EmptyImage width widget before, during and after inspection."
+
+[[contract]]
+id = "installed-client-output-policy-and-methods"
+test = "the Comfy client previews output naming without changing the saved policy"
+owners = ["frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/output_saving/OutputSavingClient.ts", "sugarcubes/output_saving/infrastructure/http_routes.py"]
+assumption = "The saved output settings load through Comfy fetchApi. Previewing a new pattern POSTs a draft, returns a rendered path using that pattern and leaves saved preferences intact. The identity policy helper accepts a caller-supplied GET override on its default PATCH request."
+repair = "Compare the five captured browser methods, paths and response statuses. Check the installed router, Comfy fetchApi prefix and CubeLibraryApi options spread order. If only the preview result differs, compare the preview endpoint's rendered example and the preferences returned by the next GET."
+
+[[contract]]
+id = "native-cube-toolbox-visibility"
+test = "the selected Cube hides native toolbox commands and restores the same controls on release"
+owners = ["frontend/comfyui/ui/affordance/ComfyControlVisibility.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts", "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts"]
+assumption = "Selecting one Cube hides the mounted native unpack and configure buttons and the original publish icon. Its button reads Save Cube and carries one composite icon. Deselecting restores the same retained elements and Publish Subgraph label."
+repair = "Inspect SelectionToolbox.vue, ConvertToSubgraphButton.vue, ConfigureSubgraph.vue and SaveToSubgraphLibrary.vue in the installed frontend. Compare selected and cleared hidden flags, inline display, priority, marker, label and composite count. Restore on the original controls when Vue detaches the toolbox."
+
+[[contract]]
+id = "historical-cube-menu-visibility"
+test = "the installed Cube selection observer hides legacy menu actions and releases detached rows"
+owners = ["frontend/comfyui/ui/affordance/ComfyControlVisibility.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts", "frontend/comfyui/ui/core/ComfyMenuParts.ts"]
+assumption = "The running selection observer sees a newly mounted historical PrimeVue menu. The six icon forms suppress only their own rows, leaving the Cube configure icon, other commands and identical icons outside the menu available. Clearing restores a detached menu including a pre-hidden row and an inline-flex important row."
+repair = "Compare the captured rows in order with the fixture icons. Check context-menu ancestry, the configure exclusion, Lucide and PrimeIcons forms, observer delivery and the lifetime of saved native visibility."
+
+[[contract]]
+id = "frame-native-save-as"
+test = "Save as in the Substitute frame preserves the original file"
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts", "frontend/comfyui/ui/core/ComfyCommandIds.ts"]
+assumption = "The frame opens Comfy's native filename prompt. Saving an existing two-node workflow under a new name writes a second document, preserves the original bytes, and reopens both nodes with their directed image link."
+repair = "If no prompt opens, inspect the frame menu dispatch and Comfy.SaveWorkflowAs. If the new file is missing or changed, inspect the native workflow service and user data response. If the stored graph is intact, compare the reopened graph and inspect Comfy's file loading and graph configuration."
+
+[[contract]]
+id = "project-file-commands"
+test = "the frame opens a Sugar script, saves both project files"
+registered_commands = ["SugarCubes.OpenSugarScript", "SugarCubes.SaveSugarScript", "SugarCubes.SaveSugarScriptAs", "SugarCubes.ExportComfyWorkflow"]
+owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts", "frontend/comfyui/ui/projects/application/ProjectScripts.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/projects/ProjectComposition.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts"]
+assumption = "Opening a chosen Sugar script selects the named workflow tab. Save and Save As preserve the Cube alias and authored width in two user files. Export to Comfy Workflow downloads a native graph from which the same Cube and value can be recovered."
+repair = "Check which frame action stopped. Inspect command registration and the active workflow name if no project opens, the user file path and script text if a save changes, or the exported JSON and graphToPrompt if the recovered alias or value changes."
+
+[[contract]]
+id = "masonry-stack-preferences"
+test = "masonry preferences preserve the stack width"
+owners = ["frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts", "frontend/comfyui/ui/surface/stack/CubeStackHost.ts", "frontend/comfyui/ui/surface/stack/CubeStackMetrics.ts", "frontend/comfyui/ui/surface/masonry/MasonryPacking.ts", "frontend/comfyui/ui/surface/masonry/CompactMasonryPreference.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts", "frontend/comfyui/ui/surface/masonry/MasonryStackInsetMotion.ts"]
+assumption = "With a Cube in standalone masonry, the expanded and icon rails reserve 230 and 82 pixels. Packing removes the top and right card insets and changes the rails to 224 and 46 pixels. A hidden rail releases its entire reservation across closing and reopening."
+repair = "Replay the first named layout phase. Compare the measured rail reservation, top/right card insets and rail visibility. Trace the changed native setting through CubeStackPreferences or CompactMasonryPreference into CubeStackHost, MasonryStackInsetMotion and the mounted masonry styles."
+
+[[contract]]
+id = "plain-settings-accent"
+test = "plain Comfy settings persist the selected accent"
+owners = ["frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts", "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts", "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts", "frontend/comfyui/ui/core/ComfyUiSettings.ts"]
+assumption = "Comfy's settings navigation renders the SugarCubes custom row and its searchable workspace. Selecting #176db3 saves that value in the active Comfy profile. After reload the swatch paints rgb(23, 109, 179) and shows the same hex value."
+repair = "Inspect the failing step: native settings navigation and the custom renderer in SettingsWorkspaceHost, input handling in AccentColorSetting, or persistence and setup-time readback in AccentThemeHost. Compare the saved Comfy setting with the rendered swatch."
+
+[[contract]]
+id = "release-notes-seen"
+test = "release notes remember the current version"
+owners = ["frontend/comfyui/ui/settings/WhatsNewSeenSetting.ts", "frontend/comfyui/ui/core/release_notes/WhatsNewPresenter.ts", "frontend/comfyui/ui/core/release_notes/OwnReleaseNotesSource.ts", "frontend/comfyui/ui/dialogs/WhatsNewModal.ts", "sugarcubes/backend/release_notes_routes.py"]
+assumption = "A fresh user records the installed SugarCubes version silently. An older saved version opens notes once and names both versions. The stored version advances without overwriting another product, and the next page load stays quiet."
+repair = "Inspect the installed release identity, active user settings and the first failed startup phase. Compare WhatsNewSeenSetting.read and record with the Comfy settings service. Notes content comes from a fixed reply so external publication cannot affect the version decision."
+
+[[contract]]
+id = "prompt-spelling-preferences"
+test = "the mounted prompt spellchecker retains added words"
+owners = ["frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts", "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
+assumption = "The projected prompt underlines misspellings. Adding a word through its menu removes only that underline, writes the personal dictionary and recognizes it after reload. Switching off spellcheck in the Comfy settings page persists the switch and removes the remaining diagnostic."
+repair = "Follow the first failed phase through the projected editor, deployed worker and dictionary, native context menu or active user settings. Compare the stored word list and preferences with the marks shown before and after remount."
+
+[[contract]]
+id = "page-load-observer"
+test = "the page-load observer reports successful, missing and restored extension registration"
+owners = ["frontend/comfyui/page_load_report.ts", "frontend/comfyui/ui.ts", "frontend/comfyui/ui/core/updates/PageLoadReport.ts", "sugarcubes/backend/self_update_routes.py"]
+assumption = "The independent observer sends exactly one page-load POST accepted by the running server per document: true after setup, false when a disposable page omits the main registration and true again after restoring it."
+repair = "Compare the page-load payload, HTTP status and first failing navigation. Inspect Comfy's extension list and setup order, the SugarCubes setup-settled event, and the separate reporter module. The missing-registration stimulus only replaces the main entry module in the second browser document."
 
 [[contract]]
 id = "native-latent-measurement"
@@ -683,27 +1132,6 @@ assumption = "history-clearing. Clearing finished history removes its entries. T
 repair = "Compare the native collection ID diff with the two writer actions in ComfyQueueActions. Inspect clearFinished and core POST /history with clear set to true."
 
 [[contract]]
-id = "native-encoded-model-output"
-test = "native encoded 3D files retain the original bytes"
-owners = ["sugarcubes/runtime/model_output_preview.py", "sugarcubes/comfy/media_directories.py"]
-assumption = "S2. A real Load3D OBJ output saved by CubeOutput to temporary or permanent storage preserves the OBJ extension, original bytes and selected destination."
-repair = "Check Load3D.model_3d, Types.File3D.format and save_to. Compare the history file reference with the bytes returned by the native /view route and inspect model_output_preview.py."
-
-[[contract]]
-id = "native-batched-preview-files"
-test = "repeated batched Cube previews allocate distinct files"
-owners = ["sugarcubes/runtime/cube_output_images.py", "sugarcubes/comfy/media_directories.py"]
-assumption = "P3 and P22. Two successive two-frame runs in each destination produce distinct PNGs in batch order. Counters advance by one within each pair and the native media root returns the correct RGB bytes and dimensions."
-repair = "Inspect cube_output_images._save_preview_images, folder_paths.get_save_image_path and ComfyMediaDirectories.artifact_root. Compare the filename counter, returned type, root lookup and decoded pixels."
-
-[[contract]]
-id = "native-annotated-image-roots"
-test = "annotated native image filenames select their own input"
-owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
-assumption = "P29 and P22. An identical relative filename resolves to distinct input, output and temporary image bytes according to its native annotation. The SugarCubes image source decodes the selected RGBA sample."
-repair = "Read each file and pixel result. Check folder_paths.annotated_filepath and the LoadImage decoder, then inspect ComfyMediaDirectories.annotated_reference and validate_input_file. Keep the input default for unannotated files."
-
-[[contract]]
 id = "native-pointer-cube-placement"
 test = "a SugarScript import places its Cube at the last native canvas pointer"
 owners = ["frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts", "frontend/comfyui/ui/core/ComfyCanvasTransform.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
@@ -723,6 +1151,27 @@ test = "the managed group paints its icon then its title"
 owners = ["frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/CubeChromeLayout.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
 assumption = "The managed title paints its asset before its text at both installed group title sizes. The icon begins at native title padding. The text follows it by seven pixels, uses the authored group baseline and installed font family, and uses foreground, background or #9ab4c7 in that order."
 repair = "Compare ordinary and managed draw commands by size and color in measured-host-state. Inspect the active native LGraphGroup.draw hook for missing or duplicate image/text, CubeChromeLayout for native GROUP_FONT, padding or ink, and CubeChromePainter for title placement."
+
+[[contract]]
+id = "native-encoded-model-output"
+test = "native encoded 3D files retain the original bytes"
+owners = ["sugarcubes/runtime/model_output_preview.py", "sugarcubes/comfy/media_directories.py"]
+assumption = "S2. A real Load3D OBJ output saved by CubeOutput to temporary or permanent storage preserves the OBJ extension, original bytes and selected destination."
+repair = "Check Load3D.model_3d, Types.File3D.format and save_to. Compare the history file reference with the bytes returned by the native /view route and inspect model_output_preview.py."
+
+[[contract]]
+id = "native-batched-preview-files"
+test = "repeated batched Cube previews allocate distinct files"
+owners = ["sugarcubes/runtime/cube_output_images.py", "sugarcubes/comfy/media_directories.py"]
+assumption = "P3 and P22. Two successive two-frame runs in each destination produce distinct PNGs in batch order. Counters advance by one within each pair and the native media root returns the correct RGB bytes and dimensions."
+repair = "Inspect cube_output_images._save_preview_images, folder_paths.get_save_image_path and ComfyMediaDirectories.artifact_root. Compare the filename counter, returned type, root lookup and decoded pixels."
+
+[[contract]]
+id = "native-annotated-image-roots"
+test = "annotated native image filenames select their own input"
+owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
+assumption = "P29 and P22. An identical relative filename resolves to distinct input, output and temporary image bytes according to its native annotation. The SugarCubes image source decodes the selected RGBA sample."
+repair = "Read each file and pixel result. Check folder_paths.annotated_filepath and the LoadImage decoder, then inspect ComfyMediaDirectories.annotated_reference and validate_input_file. Keep the input default for unannotated files."
 
 [[contract]]
 id = "native-about-core-version"
@@ -765,13 +1214,6 @@ test = "the open Workspace Console displays retained and live native log lines"
 owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts"]
 assumption = "S11. The open frame console replays both retained host log lines and receives subsequent native messages exactly once in order through the client attached to the running app."
 repair = "If replay fails, check app.api, getRawLogs and native entries[].m; if only live delivery fails, inspect subscribeLogs, WebSocket client identity and WorkspaceConsole panel attachment."
-
-[[contract]]
-id = "classic-litegraph-frame-menu"
-test = "the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration"
-owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts", "frontend/comfyui/ui/menus/MenuTokens.ts"]
-assumption = "The framed Fluent classic menu retains its root and row colors, padding, radius and separator. A disabled native entry leaves the menu open, an enabled action runs once and dismisses it, and closing the frame restores the prior native appearance."
-repair = "Compare before, framed and restored computed styles and activation counts. Locate the classic menu root and row classes in LiteGraph ContextMenu.ts from the installed frontend source map. Update their shared selector declarations or the scoped menu theme rules and keep the native callback and dismissal behavior."
 
 [[contract]]
 id = "native-classic-photopro-menu"
@@ -914,6 +1356,13 @@ assumption = "S163. Reopen Closed Workflow loads the modified title and width fr
 repair = "Inspect the inactive document tracker, captured graph JSON and title passed to Comfy loadGraphData. Compare the graph title and width before closure and after replay."
 
 [[contract]]
+id = "frame-native-tab-captions"
+test = "each frame workflow caption matches the mounted native tab"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts"]
+assumption = "S162-labels. Every caption matches its named native workflow tab in native order."
+repair = "Inspect the mounted workflow label and the filename projected through the session adapter for the same native path."
+
+[[contract]]
 id = "managed-native-png-privacy"
 test = "managed native PNGs obey the installed image metadata privacy flag"
 owners = ["sugarcubes/comfy/image_metadata.py", "sugarcubes/output_saving/infrastructure/queue_policy.py"]
@@ -928,18 +1377,46 @@ assumption = "native-saving-policy-hook. An ordinary /prompt with native SaveIma
 repair = "Inspect registration and invocation of the native on-prompt handler. Compare the class in native history, the saved file reference and the pixels against the original SaveImage request."
 
 [[contract]]
-id = "frame-native-tab-captions"
-test = "each frame workflow caption matches the mounted native tab"
-owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts"]
-assumption = "S162-labels. Every caption matches its named native workflow tab in native order."
-repair = "Inspect the mounted workflow label and the filename projected through the session adapter for the same native path."
-
-[[contract]]
 id = "portable-transient-widget-values"
 test = "the portable workflow keeps native image settings and excludes transient preview text and mode"
 owners = ["frontend/comfyui/ui/graph/WidgetValueSerialization.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
 assumption = "S66. A portable workflow retains the native image width, height, batch and color. PreviewAny text and display mode remain transient even when they hold values."
 repair = "Compare the real preview widget serialize field and options.serialize with the named values written into the portable node snapshot. Check the neighboring persistent fields by name and value."
+
+[[contract]]
+id = "guard-native-subgraph-convert"
+test = "native convert protects existing Cubes and preserves ordinary wired subgraph operations"
+owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
+assumption = "guard-native-convert. Converting a selection containing a Cube preserves its nodes, wires and definitions. Converting an ordinary source creates one native definition and reconnects its output to the original sink."
+repair = "Inspect the operands delivered to graph.convertToSubgraph and compare preserved node and definition identities and socket endpoints."
+
+[[contract]]
+id = "guard-native-subgraph-unpack"
+test = "native unpack protects existing Cubes and preserves ordinary wired subgraph operations"
+owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
+assumption = "guard-native-unpack. A Cube stays intact. Unpacking an ordinary wired subgraph restores the source and reconnects its original socket, leaving only the unaffected definitions."
+repair = "Inspect the operand supplied to unpackSubgraph and the native nodes and definitions remaining after the operation. Compare each external wire endpoint."
+
+[[contract]]
+id = "wrapped-native-definition-serialization"
+test = "portable nested definitions retain their exact contents and receiver"
+owners = ["frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts"]
+assumption = "S65. Both wrapped graph serializer signatures retain the receiver and save the same installed nested definition, with its name, nodes, settings and socket endpoints."
+repair = "Compare the full serialized definition to the native source and verify that the wrapper calls graph.asSerialisable or graph.serialize using the inner graph as its receiver."
+
+[[contract]]
+id = "projected-native-resize-handles"
+test = "projected native subgraph resize handles are suppressed"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "S132. All four native resize handles remain usable on the ordinary subgraph, disappear on its projection and stay intact after the projection unmounts."
+repair = "Compare native handle roles, parent, computed display, hidden state and dimensions on the ordinary node and its mounted projection."
+
+[[contract]]
+id = "projected-native-workflow-glyph"
+test = "projected native subgraph workflow glyph is suppressed"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "S134. The native workflow glyph paints on an ordinary subgraph and stays hidden on its projection. Unmounting leaves the native glyph alone."
+repair = "Inspect the actual icon in the native enter-subgraph button, its class, individual display and hidden state in the projected renderer."
 
 [[contract]]
 id = "frame-preference-native-reload"
@@ -982,41 +1459,6 @@ test = "the pinned native job panel enters and leaves from the right"
 owners = ["frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts", "frontend/comfyui/ui/surface/motion/PanelReveal.ts"]
 assumption = "S87. The revealed side panel moves from the right over 200ms, and leaves over 150ms before dismissal. Reduced motion performs both transitions directly."
 repair = "Compare the actual Web Animations effect and native panel selection with PanelReveal and GenerationQueueDock, including reduced-motion mode."
-
-[[contract]]
-id = "guard-native-subgraph-convert"
-test = "native convert protects existing Cubes and preserves ordinary wired subgraph operations"
-owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
-assumption = "guard-native-convert. Converting a selection containing a Cube preserves its nodes, wires and definitions. Converting an ordinary source creates one native definition and reconnects its output to the original sink."
-repair = "Inspect the operands delivered to graph.convertToSubgraph and compare preserved node and definition identities and socket endpoints."
-
-[[contract]]
-id = "guard-native-subgraph-unpack"
-test = "native unpack protects existing Cubes and preserves ordinary wired subgraph operations"
-owners = ["frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts"]
-assumption = "guard-native-unpack. A Cube stays intact. Unpacking an ordinary wired subgraph restores the source and reconnects its original socket, leaving only the unaffected definitions."
-repair = "Inspect the operand supplied to unpackSubgraph and the native nodes and definitions remaining after the operation. Compare each external wire endpoint."
-
-[[contract]]
-id = "wrapped-native-definition-serialization"
-test = "portable nested definitions retain their exact contents and receiver"
-owners = ["frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts"]
-assumption = "S65. Both wrapped graph serializer signatures retain the receiver and save the same installed nested definition, with its name, nodes, settings and socket endpoints."
-repair = "Compare the full serialized definition to the native source and verify that the wrapper calls graph.asSerialisable or graph.serialize using the inner graph as its receiver."
-
-[[contract]]
-id = "projected-native-resize-handles"
-test = "projected native subgraph resize handles are suppressed"
-owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
-assumption = "S132. All four native resize handles remain usable on the ordinary subgraph, disappear on its projection and stay intact after the projection unmounts."
-repair = "Compare native handle roles, parent, computed display, hidden state and dimensions on the ordinary node and its mounted projection."
-
-[[contract]]
-id = "projected-native-workflow-glyph"
-test = "projected native subgraph workflow glyph is suppressed"
-owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
-assumption = "S134. The native workflow glyph paints on an ordinary subgraph and stays hidden on its projection. Unmounting leaves the native glyph alone."
-repair = "Inspect the actual icon in the native enter-subgraph button, its class, individual display and hidden state in the projected renderer."
 
 [[contract]]
 id = "desktop-committed-persistence"
@@ -1288,41 +1730,6 @@ assumption = "The second native PNG replaces the first during execution. Each ob
 repair = "Compare the two decoded RGB pixels, current preview index and URL revocation indexes against the installed queue observer."
 
 [[contract]]
-id = "browser-tagged-direct-handoff"
-test = "tagged direct browser submission passes"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"]
-assumption = "While a displayed Cube is queued, its tagged prompt is intercepted once, an ordinary native prompt reaches Comfy independently and a later installed transport survives release."
-repair = "Compare both actual HTTP routes and prompt IDs, the retained transport identity and whether the original serialized workflow acquired the private request tag."
-
-[[contract]]
-id = "browser-direct-service-metadata"
-test = "displayed Cube passes the real browser client"
-owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
-assumption = "The outgoing direct submission carries the installed client ID, both service fields and the displayed Cube stack."
-repair = "Compare receipt acceptance and transmitted client, service and stack metadata at the queue request. Test service values are unique public fixtures."
-
-[[contract]]
-id = "browser-queue-observer-chain"
-test = "installed queuePrompt observer chain sees"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"]
-assumption = "The installed queue delivers one prepared and one accepted or rejected callback for each corresponding native response, and leaves a later wrapper active after disposal."
-repair = "Compare native callback order, the exact accepted prompt ID, rejected validation, and the independently submitted post-disposal job."
-
-[[contract]]
-id = "native-cube-output-event-identity"
-test = "real Cube output event identifies"
-owners = ["sugarcubes/nodes.py"]
-assumption = "The observer receives the queued prompt ID, native output node ID, list index and exact saved image. Executing the marker outside Comfy has no execution identifiers."
-repair = "Compare the emitted Cube output event against the job receipt, native history and decoded PNG alongside the standalone marker invocation."
-
-[[contract]]
-id = "native-projected-queue-one-scene"
-test = "queueing one authored scene from the projected prompt"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"]
-assumption = "Queue this scene on Night submits the universal and Night text once. The executed prompt and serialized widgets retain that text and exclude the Morning text."
-repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."
-
-[[contract]]
 id = "legacy-mounted-vue-toast"
 test = "historical Vue toast fallback"
 owners = ["frontend/comfyui/ui/core/ComfyAdapter.ts"]
@@ -1370,6 +1777,41 @@ test = "installed queue store lookup"
 owners = ["frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
 assumption = "The next native queue store lookup follows the current Pinia registration and reads its active jobs count."
 repair = "Compare the exact original and replacement objects and record which store receives the active job count read."
+
+[[contract]]
+id = "browser-tagged-direct-handoff"
+test = "tagged direct browser submission passes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"]
+assumption = "While a displayed Cube is queued, its tagged prompt is intercepted once, an ordinary native prompt reaches Comfy independently and a later installed transport survives release."
+repair = "Compare both actual HTTP routes and prompt IDs, the retained transport identity and whether the original serialized workflow acquired the private request tag."
+
+[[contract]]
+id = "browser-direct-service-metadata"
+test = "displayed Cube passes the real browser client"
+owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+assumption = "The outgoing direct submission carries the installed client ID, both service fields and the displayed Cube stack."
+repair = "Compare receipt acceptance and transmitted client, service and stack metadata at the queue request. Test service values are unique public fixtures."
+
+[[contract]]
+id = "browser-queue-observer-chain"
+test = "installed queuePrompt observer chain sees"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"]
+assumption = "The installed queue delivers one prepared and one accepted or rejected callback for each corresponding native response, and leaves a later wrapper active after disposal."
+repair = "Compare native callback order, the exact accepted prompt ID, rejected validation, and the independently submitted post-disposal job."
+
+[[contract]]
+id = "native-cube-output-event-identity"
+test = "real Cube output event identifies"
+owners = ["sugarcubes/nodes.py"]
+assumption = "The observer receives the queued prompt ID, native output node ID, list index and exact saved image. Executing the marker outside Comfy has no execution identifiers."
+repair = "Compare the emitted Cube output event against the job receipt, native history and decoded PNG alongside the standalone marker invocation."
+
+[[contract]]
+id = "native-projected-queue-one-scene"
+test = "queueing one authored scene from the projected prompt"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"]
+assumption = "Queue this scene on Night submits the universal and Night text once. The executed prompt and serialized widgets retain that text and exclude the Morning text."
+repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."
 
 [[contract]]
 id = "installed-socket-ownership-refresh"
@@ -1533,6 +1975,34 @@ assumption = "Returning to the parent graph selects the original Cube and restor
 repair = "Compare the root and displayed graph, original and restored selected identities and the resulting native selection toolbar."
 
 [[contract]]
+id = "photopro-native-long-select"
+test = "PhotoPro sampler viewport scrolls"
+owners = ["frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"]
+assumption = "An overflowing real PhotoPro sampler list scrolls to its last option with no row gaps or top, bottom or left padding. The native scrollbar retains its gutter."
+repair = "Check computed viewport styles, viewport and content height, last visible row and the actual popup screenshot."
+
+[[contract]]
+id = "gimp-native-field-toggle"
+test = "GIMP field caption opens"
+owners = ["frontend/comfyui/ui/surface/appearance/ComboToggleController.ts"]
+assumption = "Clicking the GIMP Sampler caption opens the list owned by that field. Its native arrow closes it and the disabled field stays closed."
+repair = "Compare the mounted label, trigger, arrow, aria-controls, active element and unrelated Scheduler."
+
+[[contract]]
+id = "native-select-prepared-replay"
+test = "asynchronous choice preparation replays"
+owners = ["frontend/comfyui/ui/surface/NativeChoicePreparation.ts"]
+assumption = "The pending sampler stays closed until preparation succeeds. Escape cancels that gesture, a second enabled gesture opens its real choices once, and disabled activation starts no request."
+repair = "Compare the mounted trigger busy state, read count, cancellation and options in the reopened native sampler."
+
+[[contract]]
+id = "native-select-locked-option"
+test = "restricted real sampler options reject"
+owners = ["frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"]
+assumption = "Only the linked sampler choice is blocked for pointer and keyboard, with the blocking participant named. Other choices commit, a separate portal stays untouched and release restores the option."
+repair = "Compare the selected label after each input, visible restriction attributes, second portal and selection after disposal."
+
+[[contract]]
 id = "installed-native-reserved-job-id"
 test = "historical native job key with reserved characters"
 owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts"]
@@ -1573,34 +2043,6 @@ test = "replacing a workflow runtime retires"
 owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
 assumption = "After the first workflow runtime is disposed, its replacement receives the next native start and completion once. The disposed runtime receives neither."
 repair = "Compare the two runtime observers, their lifecycle calls, the native prompt IDs and the two completed jobs."
-
-[[contract]]
-id = "photopro-native-long-select"
-test = "PhotoPro sampler viewport scrolls"
-owners = ["frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"]
-assumption = "An overflowing real PhotoPro sampler list scrolls to its last option with no row gaps or top, bottom or left padding. The native scrollbar retains its gutter."
-repair = "Check computed viewport styles, viewport and content height, last visible row and the actual popup screenshot."
-
-[[contract]]
-id = "gimp-native-field-toggle"
-test = "GIMP field caption opens"
-owners = ["frontend/comfyui/ui/surface/appearance/ComboToggleController.ts"]
-assumption = "Clicking the GIMP Sampler caption opens the list owned by that field. Its native arrow closes it and the disabled field stays closed."
-repair = "Compare the mounted label, trigger, arrow, aria-controls, active element and unrelated Scheduler."
-
-[[contract]]
-id = "native-select-prepared-replay"
-test = "asynchronous choice preparation replays"
-owners = ["frontend/comfyui/ui/surface/NativeChoicePreparation.ts"]
-assumption = "The pending sampler stays closed until preparation succeeds. Escape cancels that gesture, a second enabled gesture opens its real choices once, and disabled activation starts no request."
-repair = "Compare the mounted trigger busy state, read count, cancellation and options in the reopened native sampler."
-
-[[contract]]
-id = "native-select-locked-option"
-test = "restricted real sampler options reject"
-owners = ["frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"]
-assumption = "Only the linked sampler choice is blocked for pointer and keyboard, with the blocking participant named. Other choices commit, a separate portal stays untouched and release restores the option."
-repair = "Compare the selected label after each input, visible restriction attributes, second portal and selection after disposal."
 
 [[contract]]
 id = "installed-framed-inline-progress"
@@ -1736,34 +2178,6 @@ assumption = "With native Manager enabled, the frame opens the actual Nodes Mana
 repair = "Compare the real server Manager flag with the dialog heading and catalog, then trace the native ShowCustomNodesMenu command from the frame."
 
 [[contract]]
-id = "native-picker-matching-titles"
-test = "native picker model titles identify"
-owners = ["frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts"]
-assumption = "The Cube result presents Unspecified Invert. The ordinary Invert Mask retains its own title, and selecting either creates exactly the corresponding graph node after refresh."
-repair = "Compare the two visible titles and title owner attributes before and after native catalog refresh with the actual added node types."
-
-[[contract]]
-id = "native-picker-matching-categories"
-test = "refreshing the native picker preserves"
-owners = ["frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts"]
-assumption = "The Cube category reads Base-Cubes while Invert Mask retains the native image / mask category through catalog refresh."
-repair = "Compare the native category leaf and marked Cube type on both rows and verify the selected graph node."
-
-[[contract]]
-id = "native-picker-result-provenance"
-test = "choosing similarly named Cube and ordinary"
-owners = ["frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts"]
-assumption = "Only the real Invert Cube has the Base-Cubes category and Cube model title. Its similarly named native mask neighbor remains unmarked."
-repair = "Trace native row identity, visible provenance, selected Cube ID and ordinary node type across the refresh."
-
-[[contract]]
-id = "installed-picker-vue-order"
-test = "publishing native Vue definitions places"
-owners = ["frontend/comfyui/ui.ts"]
-assumption = "The populated native Vue registration hook places all projected Cube definitions before ordinary node definitions. The native factory still constructs the correct Cube and ordinary node."
-repair = "Compare the observed indices, native type registrations and factory results following real Comfy combo publication."
-
-[[contract]]
 id = "projected-native-flags-restore"
 test = "collapsed native flags recover"
 owners = ["frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
@@ -1818,6 +2232,34 @@ test = "installed native class slot origin"
 owners = ["frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts"]
 assumption = "The projected card uses a 436px body for class slot origin 410 and a 506px body for class minimum 500."
 repair = "Compare both native constructor bounds with the allocated card heights and inspect the selected slot, widget and class minimum."
+
+[[contract]]
+id = "native-picker-matching-titles"
+test = "native picker model titles identify"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts"]
+assumption = "The Cube result presents Unspecified Invert. The ordinary Invert Mask retains its own title, and selecting either creates exactly the corresponding graph node after refresh."
+repair = "Compare the two visible titles and title owner attributes before and after native catalog refresh with the actual added node types."
+
+[[contract]]
+id = "native-picker-matching-categories"
+test = "refreshing the native picker preserves"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts"]
+assumption = "The Cube category reads Base-Cubes while Invert Mask retains the native image / mask category through catalog refresh."
+repair = "Compare the native category leaf and marked Cube type on both rows and verify the selected graph node."
+
+[[contract]]
+id = "native-picker-result-provenance"
+test = "choosing similarly named Cube and ordinary"
+owners = ["frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts"]
+assumption = "Only the real Invert Cube has the Base-Cubes category and Cube model title. Its similarly named native mask neighbor remains unmarked."
+repair = "Trace native row identity, visible provenance, selected Cube ID and ordinary node type across the refresh."
+
+[[contract]]
+id = "installed-picker-vue-order"
+test = "publishing native Vue definitions places"
+owners = ["frontend/comfyui/ui.ts"]
+assumption = "The populated native Vue registration hook places all projected Cube definitions before ordinary node definitions. The native factory still constructs the correct Cube and ordinary node."
+repair = "Compare the observed indices, native type registrations and factory results following real Comfy combo publication."
 
 [[contract]]
 id = "nested-model-selection-owner"
@@ -2107,55 +2549,6 @@ assumption = "Custom, System and Custom select their exact declared colors on th
 repair = "Compare the declared panel capability and system color with the chosen source, computed accent and native saved preference after each switch."
 
 [[contract]]
-id = "native-gallery-reveal-identity"
-test = "the second installed gallery image retains"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"]
-assumption = "The button and context menu on the second native image both reveal that exact saved file at batch index 1. Selecting the first image reveals its distinct file at index 0."
-repair = "Compare source button, native menu target, batch index, item ID and filename with the two executed outputs."
-
-[[contract]]
-id = "native-gallery-toolbar-position"
-test = "the native reveal button remains beside"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"]
-assumption = "The 32-pixel reveal button stays eight graph pixels from the original image toolbar and image top before and after resizing the native node."
-repair = "Compare native toolbar and reveal bounds, scale, node widths and original action ownership."
-
-[[contract]]
-id = "native-preview-format-cache"
-test = "the Cube preview requests the installed format"
-owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
-assumption = "The stable Cube preview identifies the saved file, preserves the native WebP quality setting and removes the native random query only after constructing the URL. Fetching it returns WebP bytes."
-repair = "Compare installed format and random suffixes, raw and stable URLs, file identity and response encoding."
-
-[[contract]]
-id = "legacy-preview-hover-position"
-test = "the installed legacy preview hover places"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts"]
-assumption = "At 1.3 zoom the second preview has its reveal button eight screen pixels inside its real native image rectangle. Leaving the image removes the button."
-repair = "Compare the native image rectangle, pointer coordinates, selected filename and measured floating button bounds."
-
-[[contract]]
-id = "desktop-native-grid-palette"
-test = "desktop configuration presents the authored grid"
-owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"]
-assumption = "A custom native tile shows transparent field pixels and white grid ink at alpha 31 in dark desktop mode. Releasing the backdrop restores its authored color and exact tile and invalidates the cached pattern."
-repair = "Compare the native clear color, cache identity, decoded field and line RGBA values and palette restored on detach."
-
-[[contract]]
-id = "desktop-native-grid-occlusion"
-test = "the front canvas removes only the grid pixels"
-owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
-assumption = "The native foreground pass preserves grid ink outside the node, halves the alpha beneath it at opacity 0.5 and clears the ink at opacity 1 after panning."
-repair = "Inspect both canvas pixel samples before and after native foreground erasure, transform, node bounds and opacity."
-
-[[contract]]
-id = "desktop-native-card-overlap"
-test = "overlapping native cards mask only"
-owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
-assumption = "At opacity zero neither card is masked. At 0.5 and 1 only the rear card fades beneath the front card at the selected strength and exposed native port dots remain visible."
-repair = "Compare native bounds, front and rear computed masks, mask clipping, port visibility and the authored opacity."
-
-[[contract]]
 id = "legacy-native-canvas-admission"
 test = "the installed legacy renderer admits"
 owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts"]
@@ -2226,6 +2619,55 @@ assumption = "Increasing the margin from 3 to 17 graph pixels shifts the prompt 
 repair = "Inspect the native widget margin, actual textarea allocation and CSS-pixel measurements divided by graph zoom."
 
 [[contract]]
+id = "native-gallery-reveal-identity"
+test = "the second installed gallery image retains"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"]
+assumption = "The button and context menu on the second native image both reveal that exact saved file at batch index 1. Selecting the first image reveals its distinct file at index 0."
+repair = "Compare source button, native menu target, batch index, item ID and filename with the two executed outputs."
+
+[[contract]]
+id = "native-gallery-toolbar-position"
+test = "the native reveal button remains beside"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"]
+assumption = "The 32-pixel reveal button stays eight graph pixels from the original image toolbar and image top before and after resizing the native node."
+repair = "Compare native toolbar and reveal bounds, scale, node widths and original action ownership."
+
+[[contract]]
+id = "native-preview-format-cache"
+test = "the Cube preview requests the installed format"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "The stable Cube preview identifies the saved file, preserves the native WebP quality setting and removes the native random query only after constructing the URL. Fetching it returns WebP bytes."
+repair = "Compare installed format and random suffixes, raw and stable URLs, file identity and response encoding."
+
+[[contract]]
+id = "legacy-preview-hover-position"
+test = "the installed legacy preview hover places"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts"]
+assumption = "At 1.3 zoom the second preview has its reveal button eight screen pixels inside its real native image rectangle. Leaving the image removes the button."
+repair = "Compare the native image rectangle, pointer coordinates, selected filename and measured floating button bounds."
+
+[[contract]]
+id = "desktop-native-grid-palette"
+test = "desktop configuration presents the authored grid"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"]
+assumption = "A custom native tile shows transparent field pixels and white grid ink at alpha 31 in dark desktop mode. Releasing the backdrop restores its authored color and exact tile and invalidates the cached pattern."
+repair = "Compare the native clear color, cache identity, decoded field and line RGBA values and palette restored on detach."
+
+[[contract]]
+id = "desktop-native-grid-occlusion"
+test = "the front canvas removes only the grid pixels"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
+assumption = "The native foreground pass preserves grid ink outside the node, halves the alpha beneath it at opacity 0.5 and clears the ink at opacity 1 after panning."
+repair = "Inspect both canvas pixel samples before and after native foreground erasure, transform, node bounds and opacity."
+
+[[contract]]
+id = "desktop-native-card-overlap"
+test = "overlapping native cards mask only"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"]
+assumption = "At opacity zero neither card is masked. At 0.5 and 1 only the rear card fades beneath the front card at the selected strength and exposed native port dots remain visible."
+repair = "Compare native bounds, front and rear computed masks, mask clipping, port visibility and the authored opacity."
+
+[[contract]]
 id = "native-draft-footer-routing"
 test = "the owning native Cube footer opens"
 owners = ["frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"]
@@ -2289,27 +2731,6 @@ assumption = "The actual projected native card scrolls outside the masonry viewp
 repair = "Compare the initial card acquisition, content owner, before/away/after rectangles, string value and each effective native content-visibility."
 
 [[contract]]
-id = "interrupted-native-cube-transaction"
-test = "interrupted removal of adjacent installed Cubes"
-owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts"]
-assumption = "Interrupting the second Cube removal restores both original Cube objects, their catalog identities and all three wires with the exact original endpoints and slot indices."
-repair = "Inspect graph.remove, the captured native connections, the catalog and the rollback reconnect for Source to Filter."
-
-[[contract]]
-id = "native-version-replacement-wires"
-test = "a real version switch and interrupted reverse switch"
-owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"]
-assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return."
-repair = "Compare the serialized native edge tuples and the original, replacement and compensated catalog entries."
-
-[[contract]]
-id = "native-boundary-inventory-reorder"
-test = "reordering two exposed native outputs"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts"]
-assumption = "Moving Alternate swatch ahead of image reverses both named Source outputs in the canvas inventory while keeping the same inner nodes."
-repair = "Compare the native subgraph output order, the two prompt-only slot identities, their output names, and the inventory refresh count."
-
-[[contract]]
 id = "native-seed-menu-admission"
 test = "the installed seed menu preserves"
 owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"]
@@ -2343,6 +2764,27 @@ test = "undoing the shared seed mode focuses"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
 assumption = "Undo restores fixed mode and the replacement native seed spinbutton receives the keyboard focus held by its predecessor."
 repair = "Compare the old and new native spinbuttons, actual focus, history depth and saved generation mode before and after undo."
+
+[[contract]]
+id = "interrupted-native-cube-transaction"
+test = "interrupted removal of adjacent installed Cubes"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts"]
+assumption = "Interrupting the second Cube removal restores both original Cube objects, their catalog identities and all three wires with the exact original endpoints and slot indices."
+repair = "Inspect graph.remove, the captured native connections, the catalog and the rollback reconnect for Source to Filter."
+
+[[contract]]
+id = "native-version-replacement-wires"
+test = "a real version switch and interrupted reverse switch"
+owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"]
+assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return."
+repair = "Compare the serialized native edge tuples and the original, replacement and compensated catalog entries."
+
+[[contract]]
+id = "native-boundary-inventory-reorder"
+test = "reordering two exposed native outputs"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts"]
+assumption = "Moving Alternate swatch ahead of image reverses both named Source outputs in the canvas inventory while keeping the same inner nodes."
+repair = "Compare the native subgraph output order, the two prompt-only slot identities, their output names, and the inventory refresh count."
 
 [[contract]]
 id = "native-relation-selected-label"
@@ -2457,13 +2899,6 @@ assumption = "When the red loader is connected to the blue file source, both nat
 repair = "Compare the native link ID, upstream widget, compiled filename and actual prepared filename before and after loading the saved graph."
 
 [[contract]]
-id = "native-credential-header-ownership"
-test = "credentials on a native model card"
-owners = ["frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"]
-assumption = "Opening credential entry disables focus in the originating discovery header and footer. The second native card header stays interactive, and cancel restores focusability without changing a model or saving a key."
-repair = "Inspect the active dialog title’s real header class, inert ancestry, keyboard focus, adjacent header and restored footer after Cancel."
-
-[[contract]]
 id = "native-wire-path-and-release"
 test = "graph to masonry captures both native wire types"
 owners = ["frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"]
@@ -2483,6 +2918,13 @@ test = "travelling wire paint stays below"
 owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"]
 assumption = "During graph-to-masonry travel the wire SVG sits above the graph canvas and below the mounted native card layer, ignores pointer input, and disappears on return."
 repair = "Inspect the ordered direct children of the graph container, the layer actually containing the native card, the rendered SVG and its removal."
+
+[[contract]]
+id = "native-credential-header-ownership"
+test = "credentials on a native model card"
+owners = ["frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"]
+assumption = "Opening credential entry disables focus in the originating discovery header and footer. The second native card header stays interactive, and cancel restores focusability without changing a model or saving a key."
+repair = "Inspect the active dialog title’s real header class, inert ancestry, keyboard focus, adjacent header and restored footer after Cancel."
 
 [[contract]]
 id = "native-unsaved-cube-identities"
@@ -2527,20 +2969,6 @@ assumption = "A loose card and two Cube-face cards that share a local node ID re
 repair = "Compare each namespaced masonry ID, resolved native element and nearest owning graph card for the shared ID."
 
 [[contract]]
-id = "native-face-legacy-slot-container"
-test = "a closed projected native card hides"
-owners = ["frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
-assumption = "A native node in a closed Cube face hides its native sockets, including the historical .lg-node-slots wrapper when supplied. A neighboring graph node retains visible sockets, and release restores the original card."
-repair = "Inspect the detected host slot structure, before/during/after rectangles and computed display on both cards. Replay frontend 1.31.1 to reach the historical container."
-
-[[contract]]
-id = "native-face-explicit-node-palette"
-test = "the native Cube color overrides reach"
-owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts", "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts"]
-assumption = "The Cube title paints #ab4972 and the enclosed native card body paints #406080. The surrounding backdrop uses 70% of the body brightness. Removing overrides restores the live palette in each native renderer."
-repair = "Compare the installed Vue card color tokens with actual LiteGraph fill colors during the Cube draw and with both renderers after clearing the node colors."
-
-[[contract]]
 id = "native-prompt-editor-accessible-title"
 test = "mounted prompt editors announce"
 owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
@@ -2560,6 +2988,41 @@ test = "optional native face cards retain"
 owners = ["frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
 assumption = "Optional cards use their own authored titles in the face and reveal chooser. Clearing a title shows the native type, and a missing type shows the numbered fallback. Selecting the choice reveals only that same native card."
 repair = "Compare stable native node IDs with the face labels, menu choices, checked state and changed visibility in each title state."
+
+[[contract]]
+id = "native-face-legacy-slot-container"
+test = "a closed projected native card hides"
+owners = ["frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
+assumption = "A native node in a closed Cube face hides its native sockets, including the historical .lg-node-slots wrapper when supplied. A neighboring graph node retains visible sockets, and release restores the original card."
+repair = "Inspect the detected host slot structure, before/during/after rectangles and computed display on both cards. Replay frontend 1.31.1 to reach the historical container."
+
+[[contract]]
+id = "native-face-explicit-node-palette"
+test = "the native Cube color overrides reach"
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts", "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts"]
+assumption = "The Cube title paints #ab4972 and the enclosed native card body paints #406080. The surrounding backdrop uses 70% of the body brightness. Removing overrides restores the live palette in each native renderer."
+repair = "Compare the installed Vue card color tokens with actual LiteGraph fill colors during the Cube draw and with both renderers after clearing the node colors."
+
+[[contract]]
+id = "native-selected-nested-output-thumbnail"
+test = "selecting nested native output thumbnails"
+owners = ["frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts"]
+assumption = "Selecting West and East resolves each nested output’s own finished thumbnail, even where their local IDs coincide. The downloaded West image is red, East is blue, and clearing selection removes Current image."
+repair = "Compare qualified execution paths, selected native node identity and batch index against the color and filename read through the installed image endpoint."
+
+[[contract]]
+id = "native-cube-forwarded-dimensions"
+test = "editing the two promoted native dimension fields"
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "Width and height remain independent editable controls on the projected EmptyImage. Values 112 and 80 reach the correct outer inputs and compiled inner fields and survive remounting the native card."
+repair = "Compare promoted source/target names, individual displayed values, native Cube widgets and compiled execution inputs before and after reopening."
+
+[[contract]]
+id = "native-input-browse-presentation-field"
+test = "the mounted file accessory opens"
+owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
+repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
 
 [[contract]]
 id = "native-selected-card-outline"
@@ -2583,13 +3046,6 @@ assumption = "The Overrides menu pin stays vertically centered on its native tit
 repair = "Compare pin and header rectangles, then the independent canvas transform and real node position, at two zoom and pan settings."
 
 [[contract]]
-id = "native-selected-nested-output-thumbnail"
-test = "selecting nested native output thumbnails"
-owners = ["frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts"]
-assumption = "Selecting West and East resolves each nested output’s own finished thumbnail, even where their local IDs coincide. The downloaded West image is red, East is blue, and clearing selection removes Current image."
-repair = "Compare qualified execution paths, selected native node identity and batch index against the color and filename read through the installed image endpoint."
-
-[[contract]]
 id = "native-relation-upstream-origin-slot"
 test = "native whole-node sharing tracks"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"]
@@ -2609,20 +3065,6 @@ test = "legacy relation controls follow the measured native row"
 owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"]
 assumption = "The relation choice fits its projected native widget row at both zoom levels and after viewport movement, including the historical last_y arrangement."
 repair = "Inspect the actual legacy widget coordinates, projected card bounds and measured relation control before and after zoom and scroll."
-
-[[contract]]
-id = "native-cube-forwarded-dimensions"
-test = "editing the two promoted native dimension fields"
-owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
-assumption = "Width and height remain independent editable controls on the projected EmptyImage. Values 112 and 80 reach the correct outer inputs and compiled inner fields and survive remounting the native card."
-repair = "Compare promoted source/target names, individual displayed values, native Cube widgets and compiled execution inputs before and after reopening."
-
-[[contract]]
-id = "native-input-browse-presentation-field"
-test = "the mounted file accessory opens"
-owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts"]
-assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
-repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
 
 [[contract]]
 id = "native-contained-multiple-selection"

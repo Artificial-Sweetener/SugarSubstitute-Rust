@@ -105,6 +105,23 @@ def documented_call(entry: Touch) -> str | None:
 
 def api_status(entry: Touch) -> str:
     """Distinguish documented callback names from internal data read inside those callbacks."""
+    if entry.editor_schema_field:
+        return f"SugarCubes editor wire field defined by {entry.editor_schema_field}. The released schema and generated TypeScript declaration identify its owner."
+    if entry.kind == "editor page navigation parameter":
+        return "SugarCubes editor navigation parameter carried on the Comfy page URL. Native editors can retain the session when Comfy removes the parameters."
+    if entry.kind in {"editor page bridge member", "dynamic member"}:
+        if entry.assumption == "uxpHost":
+            return "Photoshop UXP WebView bridge injected into the Comfy page by the editor."
+        if entry.assumption == "sugarcubesPanelHost":
+            return "SugarCubes native editor bridge injected into the Comfy page for this navigation."
+    if entry.kind == "bundled editor row landmark":
+        return "SugarPrompt uses the DOM emitted by its bundled @codemirror/view package. Inspect the version pinned in Sugar/package-lock.json and the measured rows inside the installed Comfy surface."
+    if entry.kind == "prompt editor widget element":
+        return "SugarPrompt assigns this selector's class or data attribute to a browser element it creates here."
+    if entry.kind == "prompt editor widget lookup":
+        return f"SugarPrompt queries a widget it creates in {entry.declaration_owner}. The widget element entries identify the emitting lines."
+    if entry.kind == "browser canvas operation":
+        return "Browser-declared member on a canvas allocated by the extension. Host placement and renderer callbacks are tracked at their own source sites."
     if entry.kind == "editor application member":
         return "The application receiver originates in the Photoshop module. Exercise this field through the editor integration."
     if entry.kind == "host server message sender" and entry.assumption == "send_sync":
@@ -130,9 +147,22 @@ def api_status(entry: Touch) -> str:
         return "Legacy frontend module. The pinned frontend marks scripts/ui.js as deprecated."
     if entry.kind == "register host extension":
         return "Documented registration: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
-    if entry.kind == "registered extension hook" and entry.assumption.rsplit(".", 1)[
-        -1
-    ] in {
+    field = entry.assumption.rsplit(".", 1)[-1]
+    if entry.kind == "registered extension field":
+        guide = {
+            "commands": "javascript_commands_keybindings",
+            "menuCommands": "javascript_topbar_menu",
+            "name": "javascript_overview",
+        }.get(field)
+        if guide:
+            return f"Documented extension declaration. https://docs.comfy.org/custom-nodes/js/{guide}"
+    if entry.kind == "registered extension hook" and field in {
+        "getCanvasMenuItems",
+        "getNodeMenuItems",
+    }:
+        return "Documented context-menu callback. https://docs.comfy.org/custom-nodes/js/context-menu-migration"
+    if entry.kind == "registered extension hook" and field in {
+        "addCustomNodeDefs",
         "beforeRegisterNodeDef",
         "nodeCreated",
         "loadedGraphNode",

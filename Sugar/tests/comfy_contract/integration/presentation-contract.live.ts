@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replay host-facing registration and stylesheet matches on a deterministic native scene. */
+import { readFile } from 'node:fs/promises';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import { loadWorkflow, setting } from '../support/NativeWorkflow.js';
 import type { Page } from '@playwright/test';
@@ -87,6 +88,41 @@ test('Comfy registers the full SugarCubes command, menu, lifecycle and settings 
   expect(facts.commands.map((c) => c.id)).toContain('SugarCubes.SaveSugarScript');
   expect(facts.settings).toHaveProperty(['SugarCubes.Appearance.VisualStyle']);
   expect(JSON.stringify(facts, null, 2)).toMatchSnapshot('extension-registration.json');
+});
+
+test('the native command registry retains the actions used by the Substitute frame and Cube editor', async ({
+  loaded: page,
+}) => {
+  const inventory = JSON.parse(
+    await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
+  ) as Record<string, string[]>;
+  const entries = inventory['frontend/comfyui/ui/core/ComfyCommandIds.ts'] ?? [];
+  const prefix = 'module, endpoint or setting ';
+  const ids = entries
+    .filter((entry) => entry.startsWith(prefix + 'Comfy.'))
+    .map((entry) => entry.slice(prefix.length))
+    .sort();
+  expect(ids, 'The contract includes the native blank-workflow and save commands').toEqual(
+    expect.arrayContaining(['Comfy.NewBlankWorkflow', 'Comfy.SaveWorkflow']),
+  );
+  const bindings = await page.evaluate(async (ids) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      extensionManager: { command: { commands: { id: string; function?: unknown }[] } };
+    };
+    const commands = host.extensionManager.command.commands;
+    return Object.fromEntries(
+      ids.map((id) => [
+        id,
+        commands.filter((entry) => entry.id === id).map((entry) => typeof entry.function),
+      ]),
+    );
+  }, ids);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(bindings),
+    contentType: 'application/json',
+  });
+  expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-command-bindings.json');
 });
 
 test('owned styles still match the native graph, Substitute frame and application menu', async ({

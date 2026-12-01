@@ -17,7 +17,10 @@
  * @jest-environment jsdom
  */
 import { expect, test } from '@jest/globals';
-import { resolveComfyRendererMode } from '../../../frontend/comfyui/ui/core/ComfyRendererMode.js';
+import {
+  createComfyRendererModeChangeSource,
+  resolveComfyRendererMode,
+} from '../../../frontend/comfyui/ui/core/ComfyRendererMode.js';
 
 test('native card identity distinguishes the Vue renderer during legacy and mounted transitions', () => {
   const host = document.implementation.createHTMLDocument();
@@ -56,4 +59,25 @@ test('renderer settings validate the host records and call the current registry 
   };
   expect(resolveComfyRendererMode(app, { vueNodesMode: true }, null)).toBe('litegraph');
   expect(calls).toEqual(['ui', 'ui', 'settings', 'settings', 'Comfy.VueNodes.Enabled']);
+});
+
+test('renderer changes observe the committed setting once and disposal cancels pending delivery', async () => {
+  const settings = new EventTarget();
+  const source = createComfyRendererModeChangeSource({ ui: { settings } });
+  let value = false;
+  const observed: boolean[] = [];
+  const unsubscribe = source.subscribe(() => observed.push(value));
+  const notify = () => settings.dispatchEvent(new Event('Comfy.VueNodes.Enabled.change'));
+  notify();
+  notify();
+  expect(observed).toEqual([]);
+  value = true;
+  await Promise.resolve();
+  expect(observed).toEqual([true]);
+  notify();
+  unsubscribe();
+  value = false;
+  notify();
+  await Promise.resolve();
+  expect(observed).toEqual([true]);
 });

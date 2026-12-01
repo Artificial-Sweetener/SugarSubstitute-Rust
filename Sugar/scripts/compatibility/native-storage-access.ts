@@ -92,15 +92,43 @@ type MemberAccess = ts.PropertyAccessExpression | ts.ElementAccessExpression;
 export function canvasAttachment(
   checker: ts.TypeChecker,
   access: MemberAccess,
-): { graph: MemberAccess; owner: 'node' | 'application' } | undefined {
+): { graph: ts.Expression; owner: 'node' | 'application' } | undefined {
   function key(member: MemberAccess): string | undefined {
     if (ts.isPropertyAccessExpression(member)) return member.name.text;
     const type = checker.getTypeAtLocation(member.argumentExpression);
     return type.isStringLiteral() ? type.value : undefined;
   }
-  const graph = access.expression;
+  if (key(access) !== 'canvas') return undefined;
+  let graph = access.expression;
+  const seen = new Set<ts.Expression>();
+  while (ts.isIdentifier(graph) && !seen.has(graph)) {
+    seen.add(graph);
+    const binding = checker.getSymbolAtLocation(graph)?.valueDeclaration;
+    if (
+      !binding ||
+      !ts.isVariableDeclaration(binding) ||
+      !binding.initializer ||
+      !ts.isVariableDeclarationList(binding.parent) ||
+      !(binding.parent.flags & ts.NodeFlags.Const)
+    )
+      return undefined;
+    graph = binding.initializer;
+  }
+  if (ts.isCallExpression(graph)) {
+    const declaration = checker.getResolvedSignature(graph)?.getDeclaration();
+    if (
+      declaration &&
+      ts.isFunctionDeclaration(declaration) &&
+      declaration.name?.text === 'comfyNodeGraph' &&
+      declaration
+        .getSourceFile()
+        .fileName.replaceAll('\\', '/')
+        .endsWith('/frontend/comfyui/ui/graph/ComfyNodeGraph.ts')
+    )
+      return { graph, owner: 'node' };
+    return undefined;
+  }
   if (
-    key(access) !== 'canvas' ||
     !(ts.isPropertyAccessExpression(graph) || ts.isElementAccessExpression(graph)) ||
     key(graph) !== 'graph'
   )
@@ -131,12 +159,28 @@ export function nativeWidgetStorageReads(
     !ts.isPropertyAccessExpression(first.right) ||
     first.right.name.text !== 'last_value' ||
     !ts.isPropertyAccessExpression(fallback) ||
-    fallback.name.text !== 'value' ||
-    !ts.isPropertyAccessExpression(fallback.expression) ||
-    fallback.expression.name.text !== 'options'
+    fallback.name.text !== 'value'
   )
     return [];
-  const members = [first.left, first.right, fallback.expression];
+  const members = [first.left, first.right];
+  const options = fallback.expression;
+  let optionsOwner: ts.Expression | undefined;
+  if (ts.isPropertyAccessExpression(options) && options.name.text === 'options') {
+    optionsOwner = options.expression;
+    members.push(options);
+  } else if (ts.isCallExpression(options)) {
+    const declaration = checker.getResolvedSignature(options)?.declaration;
+    if (
+      declaration &&
+      ts.isFunctionDeclaration(declaration) &&
+      declaration.name?.text === 'optionalComfyWidgetOptions' &&
+      declaration
+        .getSourceFile()
+        .fileName.replaceAll('\\', '/')
+        .endsWith('/frontend/comfyui/ui/graph/ComfyWidgetOptions.ts')
+    )
+      optionsOwner = options.arguments[0];
+  }
   const receiver = first.right.expression;
   if (
     !ts.isIdentifier(receiver) ||
@@ -146,6 +190,9 @@ export function nativeWidgetStorageReads(
   const widget = checker.getSymbolAtLocation(receiver);
   if (
     !widget ||
+    !optionsOwner ||
+    !ts.isIdentifier(optionsOwner) ||
+    checker.getSymbolAtLocation(optionsOwner) !== widget ||
     !members.every(
       (member) =>
         ts.isIdentifier(member.expression) &&

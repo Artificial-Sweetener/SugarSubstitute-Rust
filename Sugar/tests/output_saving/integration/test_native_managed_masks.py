@@ -32,9 +32,10 @@ from sugarcubes.output_saving.infrastructure.http_routes import managed_image_mi
 from sugarcubes.output_saving.infrastructure.runtime import OutputSavingRuntime
 
 
+@pytest.mark.parametrize("route", ["/upload/mask", "/api/upload/mask"])
 @pytest.mark.parametrize("native_failure", [False, True])
 def test_managed_mask_original_is_staged_for_native_controls_and_always_removed(
-    tmp_path: Path, native_failure: bool
+    tmp_path: Path, native_failure: bool, route: str
 ) -> None:
     """Preserve original pixels and recipe metadata while allowing the native mask handler to own its write."""
 
@@ -87,7 +88,7 @@ def test_managed_mask_original_is_staged_for_native_controls_and_always_removed(
             )
 
         application = web.Application(middlewares=[managed_image_middleware(runtime)])
-        application.router.add_post("/upload/mask", native_mask)
+        application.router.add_post(route, native_mask)
         async with TestClient(TestServer(application)) as client:
             form = FormData()
             form.add_field("original_ref", json.dumps(ref.comfy_image()))
@@ -98,7 +99,7 @@ def test_managed_mask_original_is_staged_for_native_controls_and_always_removed(
                 filename="mask.png",
                 content_type="image/png",
             )
-            response = await client.post("/upload/mask", data=form)
+            response = await client.post(route, data=form)
             assert response.status == (400 if native_failure else 200)
             assert len(observed) == 1
             assert not observed[0].exists()

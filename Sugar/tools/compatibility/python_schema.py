@@ -25,8 +25,18 @@ from .python_ast import LEXICAL_SCOPES, scope_children, source_column
 
 _PUBLIC = {"INPUT_TYPES", "RETURN_TYPES", "OUTPUT_NODE", "FUNCTION", "INPUT_IS_LIST"}
 _PRIVATE = {"GET_NODE_INFO_V1", "_ComfyNodeInternal"}
-SCHEMA_MEMBERS = _PUBLIC | _PRIVATE
-_OPERATIONS = {"getattr", "hasattr", "setattr", "delattr"}
+LEGACY_EXPORT_MEMBERS = {
+    "OUTPUT_IS_LIST",
+    "RETURN_NAMES",
+    "DESCRIPTION",
+    "RELATIVE_PYTHON_MODULE",
+    "CATEGORY",
+    "DEPRECATED",
+    "EXPERIMENTAL",
+    "API_NODE",
+}
+SCHEMA_MEMBERS = _PUBLIC | _PRIVATE | LEGACY_EXPORT_MEMBERS
+_OPERATIONS = {"getattr", "hasattr", "setattr", "delattr", "callable"}
 
 
 def direct_schema_observations(
@@ -34,7 +44,15 @@ def direct_schema_observations(
 ) -> Iterator[Touch]:
     """Record schema member accesses and native imports separately from class-level node declarations."""
     for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and node.attr in (_PRIVATE | _PUBLIC):
+        if isinstance(node, ast.Attribute) and node.attr in LEGACY_EXPORT_MEMBERS:
+            yield Touch(
+                path,
+                node.lineno,
+                "legacy export schema member",
+                node.attr,
+                column=source_column(lines, node),
+            )
+        elif isinstance(node, ast.Attribute) and node.attr in (_PRIVATE | _PUBLIC):
             kind = "host node schema" if node.attr in _PRIVATE else "node schema member"
             yield Touch(
                 path, node.lineno, kind, node.attr, column=source_column(lines, node)
@@ -45,10 +63,10 @@ def direct_schema_observations(
                     yield Touch(path, node.lineno, "host node schema", alias.name)
 
 
-def reflected_attributes(
+def builtin_inspections(
     tree: ast.Module,
 ) -> Iterator[tuple[ast.Call, set[str], set[str]]]:
-    """Find reflected reads, writes and removals even when a host resource arrives through injection."""
+    """Resolve builtin attribute and capability inspections through lexical aliases."""
 
     def inspect(
         scope: ast.AST, inherited: dict[str, set[str]]
@@ -58,6 +76,8 @@ def reflected_attributes(
         for node in nodes:
             if isinstance(node, ast.arg):
                 names.pop(node.arg, None)
+            elif isinstance(node, ast.alias):
+                names.pop(node.asname or node.name.partition(".")[0], None)
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
                 names.pop(node.id, None)
             elif isinstance(
@@ -105,9 +125,31 @@ def reflected_attributes(
                 )
             elif (
                 isinstance(node, ast.Call)
-                and len(node.args) >= 2
                 and (operations := values(node.func) & _OPERATIONS)
             ):
-                yield node, operations, values(node.args[1])
+                if len(node.args) >= 2 and (attributes := operations - {"callable"}):
+                    yield node, attributes, values(node.args[1])
+                elif len(node.args) == 1 and operations == {"callable"}:
+                    yield node, operations, set()
 
     yield from inspect(tree, {op: {op} for op in _OPERATIONS})
+
+
+def legacy_module_fallbacks(
+    reflections: list[tuple[ast.Call, set[str], set[str]]],
+) -> set[ast.Call]:
+    """Identify the eagerly evaluated Python module fallback for this same registered node."""
+    lookups = {
+        call: fields
+        for call, operations, fields in reflections
+        if operations == {"getattr"}
+    }
+    return {
+        fallback
+        for call, fields in lookups.items()
+        if fields == {"RELATIVE_PYTHON_MODULE"}
+        and len(call.args) == 3
+        and isinstance(fallback := call.args[2], ast.Call)
+        and lookups.get(fallback) == {"__module__"}
+        and ast.dump(fallback.args[0]) == ast.dump(call.args[0])
+    }

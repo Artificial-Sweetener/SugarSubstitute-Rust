@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the queue reads ComfyUI's jobs, their workflow names and the running job's progress. */
 import { expect, jest, test } from '@jest/globals';
+import { comfyQueuedPrompts } from '../../../frontend/comfyui/ui/core/ComfyQueuedPrompts.js';
 import {
   ComfyQueueJobSource,
   type ComfyQueueApi,
@@ -58,6 +59,28 @@ const HISTORY = '/jobs?status=completed,failed,cancelled&limit=64&offset=0';
 const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 60; turn += 1) await Promise.resolve();
 };
+
+test('queue traversal preserves group order and reads extra data only for a requesting consumer', () => {
+  let extraReads = 0;
+  const running: unknown[] = [8, 'same'];
+  Object.defineProperty(running, 3, { get: () => ++extraReads });
+  const queue = {
+    queue_running: [null, running, ['short'], [0, 4]],
+    queue_pending: [
+      [0, 'same'],
+      [0, ''],
+    ],
+  };
+  expect([...comfyQueuedPrompts(queue)].map((job) => job.id)).toEqual(['same', 'same', '']);
+  expect(extraReads).toBe(0);
+  const jobs = [...comfyQueuedPrompts(queue)];
+  expect(jobs.map((job) => job.extraData)).toEqual([1, undefined, undefined]);
+  expect(extraReads).toBe(1);
+  expect(
+    [...comfyQueuedPrompts({ queue_running: {}, queue_pending: [running] })].map((job) => job.id),
+  ).toEqual(['same']);
+  expect([...comfyQueuedPrompts(null)]).toEqual([]);
+});
 
 test('jobs carry the workflow name their page recorded, read once per job', async () => {
   const host = comfy({

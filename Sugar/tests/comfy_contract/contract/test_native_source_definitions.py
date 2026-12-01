@@ -34,6 +34,199 @@ from tools.compatibility.upstream import (
 from tools.compatibility.upstream_core import python_definitions
 
 
+def test_queue_shape_links_readers_to_the_native_snapshot_and_public_projection(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "server.py").write_text(
+        "def project(entry): return entry[:4]\n"
+        "@routes.get('/queue')\n"
+        "def queue(): return project(current())\n"
+    )
+    (tmp_path / "execution.py").write_text(
+        "class PromptQueue:\n"
+        "    def put(self, item): pass\n"
+        "    def get_current_queue(self): return [], []\n"
+        "    def get_current_queue_volatile(self): return [], []\n"
+    )
+    readers = {
+        "browser.ts": ["host queue response collection queue_running"],
+        "slots.py": ["native queue entry slot PROMPT_ID_SLOT"],
+        "saving.py": ["host optional queue snapshot get_current_queue_volatile"],
+        "transport.ts": ["native request path GET /queue"],
+    }
+    _, found = python_definitions(tmp_path, readers)
+    for symbol in ("GET /queue", "GET /queue -> server.py::project"):
+        assert found[symbol]["sugarSources"] == ["browser.ts", "slots.py", "transport.ts"]
+    assert found["GET /queue"]["line"] == 2
+    assert found["execution.PromptQueue.put"]["sugarSources"] == ["browser.ts", "slots.py"]
+    assert found["execution.PromptQueue.get_current_queue_volatile"]["sugarSources"] == [
+        "browser.ts", "saving.py", "slots.py"
+    ]
+
+
+def test_waiting_heap_fingerprints_the_native_fields_worker_and_notification(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "execution.py"
+    source.write_text(
+        "class PromptQueue:\n"
+        "    def __init__(this, server):\n"
+        "        this.server = server\n"
+        "        this.queue = []\n"
+        "        this.mutex = Lock()\n"
+        "    def put(this, item): push(this.queue, item)\n"
+        "    def get(this): return pop(this.queue)\n"
+    )
+    (tmp_path / "server.py").write_text(
+        "class PromptServer:\n    def queue_updated(self): notify()\n"
+    )
+    entries = {
+        "adapter.py": [
+            f"host waiting queue member {field}"
+            for field in ("server", "queue", "mutex", "server.queue_updated")
+        ]
+    }
+    _, before = python_definitions(tmp_path, entries)
+    assert {name: (row["file"], row["line"]) for name, row in before.items()} == {
+        "execution.PromptQueue.server": ("execution.py", 3),
+        "execution.PromptQueue.queue": ("execution.py", 4),
+        "execution.PromptQueue.mutex": ("execution.py", 5),
+        "execution.PromptQueue.put": ("execution.py", 6),
+        "execution.PromptQueue.get": ("execution.py", 7),
+        "server.PromptServer.queue_updated": ("server.py", 2),
+    }
+    assert all(row["sugarSources"] == ["adapter.py"] for row in before.values())
+    source.write_text(source.read_text().replace("pop(this.queue)", "this.queue.pop()"))
+    _, after = python_definitions(tmp_path, entries)
+    assert [name for name in before if before[name] != after[name]] == [
+        "execution.PromptQueue.get"
+    ]
+
+
+def test_saved_definition_sources_link_python_and_browser_owners_to_the_two_native_operations(
+    tmp_path: Path,
+) -> None:
+    entries = {
+        "reader.py": ["backend serialized workflow collection definitions.subgraphs"],
+        "frontend.ts": ["host serialized workflow collection subgraphs"],
+    }
+    consumers, anchors = frontend_consumers(entries)
+    name = "../../src/lib/litegraph/src/LGraph.ts"
+    (tmp_path / "core.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [name],
+                "sourcesContent": [
+                    "data.definitions = { subgraphs: usedSubgraphs }\nconst list = data.definitions?.subgraphs"
+                ],
+            }
+        )
+    )
+    _, definitions = source_symbols(tmp_path, set(consumers), anchors)
+    assert definitions[name]["lines"] == {
+        "LGraph.asSerialisable definitions.subgraphs": [1],
+        "LGraph.configure definitions.subgraphs": [2],
+    }
+    assert all(paths == {"reader.py", "frontend.ts"} for paths in consumers.values())
+
+
+def test_widget_serialization_links_both_owners_to_positional_and_named_host_forms(
+    tmp_path: Path,
+) -> None:
+    consumers, anchors = frontend_consumers(
+        {
+            "browser.ts": ["host serialized widget values widgets_values"],
+            "model.py": ["backend serialized widget values widgets_values"],
+        }
+    )
+    filename = "../../src/lib/litegraph/src/LGraphNode.ts"
+    source = "\n".join(
+        (
+            "o.widgets_values[i] = widget.value",
+            "widget.value = info.widgets_values[i++]",
+            "return { widgets_values: positional, widgets_values_named: named }",
+            "const positional = Array.from(info.widgets_values ?? [])",
+            "    info.widgets_values_named ??",
+        )
+    )
+    (tmp_path / "core.js.map").write_text(
+        json.dumps({"sources": [filename], "sourcesContent": [source]})
+    )
+    _, definitions = source_symbols(tmp_path, set(consumers), anchors)
+    assert definitions[filename]["lines"] == {
+        "LGraphNode serialize widgets_values": [1, 3],
+        "LGraphNode restore widgets_values": [2, 4, 5],
+    }
+    assert all(paths == {"browser.ts", "model.py"} for paths in consumers.values())
+
+
+def test_graph_extra_source_retains_the_field_and_replacement_accessor_lines(
+    tmp_path: Path,
+) -> None:
+    consumers, anchors = frontend_consumers(
+        {"graph.ts": ["host graph extra field extra"]}
+    )
+    assert consumers == {"LGraphExtra": {"graph.ts"}}
+    assert anchors == {"LGraphExtra"}
+    name = "../../src/lib/litegraph/src/LGraph.ts"
+    for source, expected in [
+        ("class LGraph {\n  extra: LGraphExtra = {}\n}", [2]),
+        (
+            "class LGraph {\n get extra(): LGraphExtra { return store.extra }\n set extra(v: LGraphExtra) { store.extra = v }\n}",
+            [2, 3],
+        ),
+    ]:
+        (tmp_path / "graph.js.map").write_text(
+            json.dumps({"sources": [name], "sourcesContent": [source]}),
+            encoding="utf-8",
+        )
+        _, definitions = source_symbols(tmp_path, set(consumers), anchors)
+        assert definitions[name]["lines"]["LGraphExtra"] == expected
+
+
+def test_shared_landmarks_retain_native_class_and_dynamic_prefix_source_lines(
+    tmp_path: Path,
+) -> None:
+    entries = {
+        "core/toggle.ts": ["host toggle switch part p-toggleswitch-slider"],
+        "core/navigation.ts": [
+            "host breadcrumb landmark subgraph-breadcrumb-item-subgraph-"
+        ],
+    }
+    consumers, anchors = frontend_consumers(entries)
+    assert consumers == {
+        "p-toggleswitch-slider": {"core/toggle.ts"},
+        "subgraph-breadcrumb-item-subgraph-": {"core/navigation.ts"},
+        "subgraph-breadcrumb-item-": {"core/navigation.ts"},
+        "subgraph-": {"core/navigation.ts"},
+    }
+    assert anchors == set(consumers)
+    (tmp_path / "controls.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [
+                    "../../node_modules/primevue/toggleswitch/style.mjs",
+                    "../../src/Breadcrumb.vue",
+                ],
+                "sourcesContent": [
+                    "export const classes = {\n slider: 'p-toggleswitch-slider'\n}",
+                    "const key = `subgraph-${graphId}`\nconst id = `subgraph-breadcrumb-item-${key}`",
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    locations, definitions = source_symbols(tmp_path, set(consumers), anchors)
+    assert "subgraph-breadcrumb-item-subgraph-" not in locations
+    for symbol, line in [
+        ("p-toggleswitch-slider", 2),
+        ("subgraph-", 1),
+        ("subgraph-breadcrumb-item-", 2),
+    ]:
+        [source] = locations[symbol]
+        assert definitions[source]["lines"][symbol] == [line]
+
+
 def test_native_source_trace_includes_embedded_scripts_styles_and_markup() -> None:
     marker = "host selector or token --comfy-menu-bg"
     consumers, anchors = frontend_consumers(
@@ -454,6 +647,48 @@ def test_native_vue_and_pinia_fields_trace_back_to_the_shipped_frontend_package(
     assert definitions["../../src/main.ts"]["anchors"] == "data-v-app"
 
 
+def test_native_command_ids_resolve_to_exact_installed_frontend_lines(
+    tmp_path: Path,
+) -> None:
+    """A longer command and unrelated property expressions cannot stand in for the invoked ID."""
+    owner = "frontend/comfyui/ui/core/ComfyCommandIds.ts"
+    command = "Comfy.SaveWorkflow"
+    setting = "Comfy.VueNodes.Enabled"
+    entries = {
+        owner: ["module, endpoint or setting " + command],
+        "renderer.ts": ["module, endpoint or setting " + setting],
+    }
+    consumers, anchors = frontend_consumers(entries)
+    assert consumers == {command: {owner}, setting: {"renderer.ts"}}
+    assert anchors == {command, setting}
+    contents = "\n".join(
+        [
+            "const longer = 'Comfy.SaveWorkflowAs'",
+            "const command = { id: 'Comfy.SaveWorkflow', function: save }",
+            'const setting = { id: "Comfy.VueNodes.Enabled" }',
+            "const local = Comfy.SaveWorkflow",
+        ]
+    )
+    path = tmp_path / "commands.js.map"
+
+    def inspect_map(
+        content: str,
+    ) -> tuple[dict[str, list[str]], dict[str, FrontendDefinition]]:
+        path.write_text(
+            json.dumps({"sources": ["src/commands.ts"], "sourcesContent": [content]})
+        )
+        return source_symbols(tmp_path, set(consumers), anchors)
+
+    symbols, definitions = inspect_map(contents)
+    assert symbols == {command: ["src/commands.ts"], setting: ["src/commands.ts"]}
+    assert definitions["src/commands.ts"]["lines"] == {command: [2], setting: [3]}
+    renamed, changes = inspect_map(
+        contents.replace("'Comfy.SaveWorkflow'", "'Comfy.SaveWorkflowAs'")
+    )
+    assert command not in renamed
+    assert changes["src/commands.ts"]["lines"] == {setting: [3]}
+
+
 def test_templated_native_header_ids_report_exact_upstream_source_lines(
     tmp_path: Path,
 ) -> None:
@@ -608,6 +843,45 @@ def test_readiness_diagnosis_traces_the_registered_get_route_and_each_consumer(
     assert trace()["GET /system_stats"]["sha256"] != first["sha256"]
     source.write_text(original.replace("@routes.get", "@routes.post"))
     assert "GET /system_stats" not in trace()
+
+
+def test_image_upload_diagnosis_tracks_method_and_consumer(tmp_path: Path) -> None:
+    """Keep upload breakage tied to the input uploader and its current native POST handler."""
+    server = tmp_path / "server.py"
+    original = (
+        "class PromptServer:\n"
+        "    def __init__(self):\n"
+        '        @routes.post("/upload/image")\n'
+        "        async def upload(request): return image_upload(await request.post())\n"
+        "        def image_upload(fields): return fields['image']\n"
+        '        @routes.post("/upload/mask")\n'
+        "        async def mask(request): return image_upload(await request.post())\n"
+        "    def add_routes(self): return self.routes\n"
+    )
+    server.write_text(original)
+    entries = {
+        "uploader.ts": ["host input image upload route /upload/image"],
+        "managed.py": ["host mask upload interception /api/upload/mask"],
+    }
+    route = "POST /upload/image"
+    before = python_definitions(tmp_path, entries)[1][route]
+    assert (before["file"], before["line"], before["sugarSources"]) == (
+        "server.py",
+        3,
+        ["uploader.ts"],
+    )
+    helper = "POST /upload/image -> server.py::PromptServer.__init__.image_upload"
+    baseline = python_definitions(tmp_path, entries)[1]
+    assert baseline["POST /upload/mask"]["sugarSources"] == ["managed.py"]
+    assert baseline["server.PromptServer.add_routes"]["sugarSources"] == ["managed.py"]
+    server.write_text(original.replace("fields['image']", "fields['file']"))
+    changed = python_definitions(tmp_path, entries)[1]
+    assert changed[route] == before
+    assert changed[helper]["sha256"] != baseline[helper]["sha256"]
+    server.write_text(original.replace("await request.post()", "request.headers"))
+    assert python_definitions(tmp_path, entries)[1][route]["sha256"] != before["sha256"]
+    server.write_text(original.replace("routes.post", "routes.get"))
+    assert route not in python_definitions(tmp_path, entries)[1]
 
 
 def test_media_diagnosis_distinguishes_the_file_handler_from_its_api_alias(
@@ -835,3 +1109,434 @@ def test_route_fingerprints_locate_changes_in_a_delegated_response_codec(
     assert after[changed[0]]["line"] == 1
     assert after[changed[0]]["sugarSources"] == ["consumer.ts"]
     assert "GET /api/fresh/{id} -> server.py::mount.send" in before
+
+
+def test_failed_renderer_replay_distinguishes_unvisited_shipped_code_and_removed_names(
+    tmp_path: Path,
+) -> None:
+    """Original source maps cannot supply a marker that the browser does not receive."""
+    from tools.compatibility.renderer_discovery import record_renderer_sources
+
+    frontend = tmp_path / "frontend"
+    assets = frontend / "assets"
+    assets.mkdir(parents=True)
+    (assets / "visited.js").write_text("const node='LGraphNode'")
+    (assets / "lazy.js").write_text("function extractVueNodeData() {}")
+    (assets / "main.js.map").write_text("requestSlotLayoutSyncForAllNodes")
+    output = tmp_path / "report"
+    receipt = (
+        output
+        / "artifacts"
+        / "test"
+        / "attachments"
+        / "native-module-discovery-copy.json"
+    )
+    receipt.parent.mkdir(parents=True)
+    seen = {
+        "LGraphNode": ["/assets/visited.js?v=1"],
+        "extractVueNodeData": [],
+        "requestSlotLayoutSyncForAllNodes": [],
+    }
+    receipt.write_text(
+        json.dumps(
+            {
+                "replay": {
+                    "outcome": "budget reached",
+                    "componentExports": {},
+                    "modules": ["/assets/visited.js?v=1"],
+                    "locations": seen,
+                }
+            }
+        )
+    )
+    record_renderer_sources(output, Path("unneeded-python"), frontend)
+    observed = json.loads(receipt.read_bytes())
+    assert observed["replay"]["locations"] == seen
+    report = json.loads((output / "renderer-module-review.json").read_bytes())
+    assert report[receipt.relative_to(output).as_posix()] == {
+        "outcome": "budget reached",
+        "componentExports": {},
+        "visitedCount": 1,
+        "javascriptFiles": 2,
+        "markers": {
+            "LGraphNode": {"shipped": ["/assets/visited.js"], "outsideTraversal": []},
+            "extractVueNodeData": {
+                "shipped": ["/assets/lazy.js"],
+                "outsideTraversal": ["/assets/lazy.js"],
+            },
+            "requestSlotLayoutSyncForAllNodes": {"shipped": [], "outsideTraversal": []},
+        },
+    }
+
+
+def test_mounted_graph_controls_report_the_native_template_and_line(
+    tmp_path: Path,
+) -> None:
+    from tools.compatibility.upstream import frontend_names, source_symbols
+
+    terms = set().union(
+        *(
+            frontend_names(name)
+            for name in (
+                "host control landmark queue-overlay-toggle",
+                "host control landmark value-control",
+                "host graph container landmark p-splitterpanel",
+            )
+        )
+    )
+    assert terms == {"queue-overlay-toggle", "value-control", "p-splitterpanel"}
+    markup = '<main class="p-splitterpanel">\n<button data-testid="queue-overlay-toggle"/>\n<input data-testid="value-control"/>\n<button data-testid="queue-overlay-toggle-new"/>'
+    (tmp_path / "graph.js.map").write_text(
+        json.dumps({"sources": ["ComfyActionbar.vue"], "sourcesContent": [markup]})
+    )
+    _, sites = source_symbols(tmp_path, terms, terms)
+    assert sites["ComfyActionbar.vue"]["lines"] == {
+        "p-splitterpanel": [1],
+        "queue-overlay-toggle": [2],
+        "value-control": [3],
+    }
+
+
+def test_node_attachment_tracks_the_node_slot_and_graph_writes_only(
+    tmp_path: Path,
+) -> None:
+    """Distinguish attachment ownership from arbitrary reads of node.graph in UI sources."""
+    owner = "LGraphNode.graph"
+    (tmp_path / "bundle.js.map").write_text(
+        json.dumps(
+            {
+                "sources": ["LGraphNode.ts", "LGraph.ts", "Toolbar.ts"],
+                "sourcesContent": [
+                    "class LGraphNode {\n  graph: LGraph | null = null\n  set graph(next) {}\n}",
+                    "if (node.graph === this) return\nnode.graph = this\nnode.graph = null",
+                    "const displayed = node.graph",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, {owner}, {owner})
+    assert paths[owner] == ["LGraph.ts", "LGraphNode.ts"]
+    assert definitions["LGraphNode.ts"]["lines"][owner] == [2, 3]
+    assert definitions["LGraph.ts"]["lines"][owner] == [2, 3]
+
+
+def test_node_callback_and_document_scope_owners_locate_the_installed_dispatch_sources() -> (
+    None
+):
+    """Include native event adjustment and dispatch alongside the graph and callback locations."""
+    drop = "host node drop callback onDragDrop"
+    connection = "host node connection observer onConnectionsChange"
+    scope = "host application graph fallback graph"
+    canvas = "host application canvas record canvas"
+    consumers, anchors = frontend_consumers(
+        {
+            "frontend/example.ts": [
+                drop,
+                connection,
+                scope,
+                canvas,
+                "host checked application graph graph",
+                "host palette class light-theme",
+                "host palette class dark-theme",
+                "host canvas event coordinate canvasX",
+            ]
+        }
+    )
+    assert {
+        "onDragDrop",
+        "addDropHandler",
+        "adjustMouseEvent",
+        "processWidgetClick",
+        "canvasX",
+        "canvasY",
+        "disconnectInput",
+        "onConnectionsChange",
+        "rootGraph",
+        "openSubgraph",
+        "setGraph",
+        "canvasEl",
+        "light-theme",
+        "dark-theme",
+    } <= anchors
+    assert all(consumers[name] == {"frontend/example.ts"} for name in anchors)
+
+
+def test_export_metadata_diagnosis_locates_the_changed_native_field(
+    tmp_path: Path,
+) -> None:
+    """Link each export field to its own legacy object_info statement and actual reader."""
+    source = tmp_path / "server.py"
+    body = """def install(routes):
+    def node_info(name):
+        cls = nodes.NODE_CLASS_MAPPINGS[name]
+        info = {'other': unrelated.CATEGORY}
+        info['category'] = 'sd'
+        if hasattr(cls, 'CATEGORY'):
+            info['category'] = cls.CATEGORY
+        info['api_node'] = cls.API_NODE if hasattr(cls, 'API_NODE') else False
+        return info
+    @routes.get('/object_info/{node_class}')
+    def info(request):
+        return node_info(request)
+"""
+    source.write_text(body)
+    entries = {
+        "export.py": ["legacy export schema member CATEGORY"],
+        "api.py": ["legacy export schema member API_NODE"],
+    }
+    _, before = python_definitions(tmp_path, entries)
+    prefix = "GET /object_info/{node_class} -> server.py::install.node_info."
+    assert before[prefix + "CATEGORY"]["lines"] == [5, 6]
+    assert before[prefix + "CATEGORY"]["sugarSources"] == ["export.py"]
+    assert before[prefix + "API_NODE"]["sugarSources"] == ["api.py"]
+    source.write_text(body.replace("'sd'", "'other'"))
+    _, after = python_definitions(tmp_path, entries)
+    assert before[prefix + "CATEGORY"]["sha256"] != after[prefix + "CATEGORY"]["sha256"]
+    assert before[prefix + "API_NODE"] == after[prefix + "API_NODE"]
+
+
+def test_modal_viewport_repair_symbols_point_to_their_owning_adapters() -> None:
+    owners, anchors = frontend_consumers(
+        {
+            "canvas.ts": ["host active viewport singleton active_canvas"],
+            "transform.ts": [
+                "host viewport zoom zoom_speed",
+                "host viewport zoom changeScale",
+            ],
+        }
+    )
+    assert owners == {
+        "active_canvas": {"canvas.ts"},
+        "zoom_speed": {"transform.ts"},
+        "changeScale": {"transform.ts"},
+    }
+    assert anchors == set(owners)
+
+
+def test_group_fields_locate_native_group_implementations_in_each_source_map(
+    tmp_path: Path,
+) -> None:
+    """Ignore namesakes on nodes and identify historical vector storage and mutation views."""
+    owner = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
+    bounds = "frontend/comfyui/ui/graph/Bounds.ts"
+    fields = ["pos", "size", "_bounding"]
+    terms, anchors = frontend_consumers(
+        {
+            owner: ["host group title field title"],
+            bounds: [f"typed host member ComfyGroup.{field}" for field in fields],
+        }
+    )
+    symbol = "LGraphGroup.title"
+    assert terms[symbol] == {owner}
+    assert anchors == {symbol, *(f"LGraphGroup.{field}" for field in fields)}
+    (tmp_path / "groups.js.map").write_text(
+        json.dumps(
+            {
+                "sources": ["LGraphGroup.ts", "LGraphNode.ts", "Dialog.vue"],
+                "sourcesContent": [
+                    "class LGraphGroup {\n get title() { return this._title }\n serialize() { return { title: this.title } }\n"
+                    " _pos: Point = this._bounding.pos\n readonly _size: Size = createMutationView(bounds.size)\n"
+                    " readonly _bounding = createMutationView(bounds)\n get pos() {}\n set size(value) {}\n}",
+                    "this.title = name",
+                    "this.title = label",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+    assert all(paths[key] == ["LGraphGroup.ts"] for key in anchors)
+    assert definitions["LGraphGroup.ts"]["lines"] == {
+        symbol: [2, 3],
+        "LGraphGroup.pos": [4, 7],
+        "LGraphGroup.size": [5, 8],
+        "LGraphGroup._bounding": [6],
+    }
+
+
+def test_socket_type_reports_native_rendering_and_serialization_lines(
+    tmp_path: Path,
+) -> None:
+    owner = "frontend/comfyui/ui/graph/ComfySocketType.ts"
+    symbol = "NodeSlot.type"
+    terms, anchors = frontend_consumers({owner: ["host socket data type type"]})
+    assert terms == {symbol: {owner}}
+    assert anchors == {symbol}
+    slot = "../../src/lib/litegraph/src/node/NodeSlot.ts"
+    (tmp_path / "socket.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [slot, "../../src/other/node/NodeSlot.ts"],
+                "sourcesContent": [
+                    "const lookup = this.type\nconst label = this.typeLabel\nreturn { type: this.type }",
+                    "const lookup = this.type",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+    assert paths == {symbol: [slot]}
+    assert definitions[slot]["lines"] == {symbol: [1, 3]}
+
+
+def test_renamed_output_routes_definition_and_socket_fields_to_separate_native_sources(
+    tmp_path: Path,
+) -> None:
+    terms, anchors = frontend_consumers(
+        {
+            "definition.ts": [
+                "host subgraph port field name",
+                "host subgraph port field type",
+            ],
+            "socket.ts": [
+                "host socket display label name",
+                "host socket display label label",
+            ],
+        }
+    )
+    node = "../../src/lib/litegraph/src/node/NodeSlot.ts"
+    subgraph = "../../src/lib/litegraph/src/subgraph/SubgraphSlotBase.ts"
+    (tmp_path / "port.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [node, subgraph, "unrelated.ts"],
+                "sourcesContent": [
+                    "this.label || this.name",
+                    "super(slot.name, slot.type)\nthis.type = slot.type",
+                    "this.name",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+    assert paths == {
+        "NodeSlot.name": [node],
+        "NodeSlot.label": [node],
+        "SubgraphSlot.name": [subgraph],
+        "SubgraphSlot.type": [subgraph],
+    }
+    assert definitions[subgraph]["lines"] == {
+        "SubgraphSlot.name": [1],
+        "SubgraphSlot.type": [1, 2],
+    }
+
+
+def test_widget_repair_sources_identify_only_the_installed_field_implementations(
+    tmp_path: Path,
+) -> None:
+    terms, anchors = frontend_consumers(
+        {
+            "widget.ts": [
+                "host Vue field widget prop widget",
+                "host widget option record options",
+                "host widget current text value",
+            ]
+        }
+    )
+    base = "../../src/lib/litegraph/src/widgets/BaseWidget.ts"
+    component = "../../src/renderer/extensions/vueNodes/widgets/components/"
+    number = component + "WidgetInputNumber.vue"
+    choice = component + "WidgetSelectDefault.vue"
+    (tmp_path / "widget.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [base, number, choice, "unrelated.ts"],
+                "sourcesContent": [
+                    "this.options = widget.options\\nconst oldValue = this.value\\n * widget.options = widget.options || {}",
+                    "switch (props.widget.type) {",
+                    "() => widget.options as SelectWidgetOptions",
+                    "this.options = widget.options; props.widget; this.value",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+    assert paths == {
+        "BaseWidget.value": [base],
+        "BaseWidget.options": [base],
+        "WidgetSelectDefault.options": [choice],
+        "WidgetInputNumber.widget": [number],
+    }
+    assert definitions[base]["lines"] == {
+        "BaseWidget.options": [1],
+        "BaseWidget.value": [2],
+    }
+
+
+def test_mounted_vue_fields_link_to_the_installed_runtime_and_native_card_prop(
+    tmp_path: Path,
+) -> None:
+    runtime = "node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js"
+    card = "../../src/renderer/extensions/vueNodes/components/LGraphNode.vue"
+    fields = [
+        "host Vue mounted VNode component",
+        "host Vue mounted props props",
+        "host Vue field observer proxy",
+        "host Vue field observer $watch",
+        "host Vue field emitter emit",
+        "host Vue card data nodeData",
+    ]
+    terms, anchors = frontend_consumers({"binding.ts": fields})
+    source = "initialVNode.component = instance\\ninstance.props = props\\ninstance.proxy = new Proxy(ctx, handlers)\\n$watch: (i) => instanceWatch.bind(i)\\ninstance.emit = emit.bind(null, instance)"
+    (tmp_path / "vue.js.map").write_text(
+        json.dumps(
+            {
+                "sources": [runtime, card, "unrelated.vue"],
+                "sourcesContent": [
+                    source,
+                    "  nodeData: VueNodeData",
+                    source + "\\n  nodeData: string\\n VueRuntime.proxy",
+                ],
+            }
+        )
+    )
+    paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+    expected = {
+        f"VueRuntime.{field}": [idx]
+        for idx, field in enumerate(
+            ("component", "props", "proxy", "$watch", "emit"), 1
+        )
+    }
+    assert definitions[runtime]["lines"] == expected
+    assert paths == {
+        **dict.fromkeys(expected, [runtime]),
+        "LGraphNodeVue.nodeData": [card],
+    }
+
+
+def test_disclosure_sources_cover_an_own_field_and_prototype_getter(
+    tmp_path: Path,
+) -> None:
+    terms, anchors = frontend_consumers(
+        {
+            "visibility.ts": [
+                "host node advanced state showAdvanced",
+                "host node visibility predicate isWidgetVisible",
+                "host widget visibility predicate isVisible",
+            ]
+        }
+    )
+    node = "../../src/lib/litegraph/src/LGraphNode.ts"
+    widget = "../../src/scripts/domWidget.ts"
+    for shape in ["showAdvanced?: boolean", "get showAdvanced(): boolean {"]:
+        (tmp_path / "visibility.js.map").write_text(
+            json.dumps(
+                {
+                    "sources": [node, widget, "elsewhere/domWidget.ts"],
+                    "sourcesContent": [
+                        shape + "\\n  isWidgetVisible(widget) {",
+                        "isVisible(): boolean {",
+                        "isVisible(): boolean {",
+                    ],
+                }
+            )
+        )
+        paths, definitions = source_symbols(tmp_path, set(terms), anchors)
+        assert paths == {
+            "LGraphNode.showAdvanced": [node],
+            "LGraphNode.isWidgetVisible": [node],
+            "DOMWidget.isVisible": [widget],
+        }
+        assert definitions[node]["lines"] == {
+            "LGraphNode.showAdvanced": [1],
+            "LGraphNode.isWidgetVisible": [2],
+        }

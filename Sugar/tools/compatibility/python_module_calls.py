@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import ast
 from collections import defaultdict
+from importlib.util import resolve_name
+from pathlib import PurePosixPath
 
 from .python_ast import source_column
 from .observation import Touch
@@ -97,19 +99,35 @@ def scope_expressions(scope: ast.AST) -> tuple[list[ast.AST], list[ast.AST]]:
     return list(ast.iter_child_nodes(scope)), []
 
 
-def module_calls(
+def imported_host_contacts(
     path: str, tree: ast.Module, lines: list[str], host_modules: set[str]
 ) -> list[Touch]:
     """Resolve stable imports and aliases in their lexical scope, leaving ambiguous rebinding unclaimed."""
+    roots = host_modules
+    composition_keys: set[str] = set()
+    if any("COMPOSITION_METADATA_KEY" in line for line in lines):
+        roots = host_modules | {"sugarcubes"}
+        composition_keys = {
+            "sugarcubes.workflow" + suffix + ".COMPOSITION_METADATA_KEY"
+            for suffix in ("", ".composition_metadata", ".composed_values")
+        }
+
+    def module_name(node: ast.ImportFrom) -> str:
+        """Resolve relative pack imports to the same binding as their public absolute name."""
+        if not node.level:
+            return node.module or ""
+        if not composition_keys:
+            return ""
+        package = ".".join(PurePosixPath(path).parent.parts)
+        if len(package.split(".")) < node.level or not package:
+            return ""
+        return resolve_name("." * node.level + (node.module or ""), package)
+
     if not any(
-        isinstance(n, (ast.Import, ast.ImportFrom))
-        and (
-            isinstance(n, ast.Import)
-            and any(a.name.split(".")[0] in host_modules for a in n.names)
-            or isinstance(n, ast.ImportFrom)
-            and not n.level
-            and (n.module or "").split(".")[0] in host_modules
-        )
+        isinstance(n, ast.Import)
+        and any(a.name.split(".")[0] in roots for a in n.names)
+        or isinstance(n, ast.ImportFrom)
+        and module_name(n).split(".")[0] in roots
         for n in ast.walk(tree)
     ):
         return []
@@ -145,14 +163,14 @@ def module_calls(
                 for alias in n.names:
                     name = alias.name if alias.asname else alias.name.split(".")[0]
                     bindings[alias.asname or name].append(
-                        name if name.split(".")[0] in host_modules else None
+                        name if name.split(".")[0] in roots else None
                     )
             elif isinstance(n, ast.ImportFrom):
                 for alias in n.names:
-                    module = n.module or ""
+                    module = module_name(n)
                     bindings[alias.asname or alias.name].append(
                         module + "." + alias.name
-                        if not n.level and module.split(".")[0] in host_modules
+                        if module.split(".")[0] in roots
                         else None
                     )
             elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
@@ -193,10 +211,29 @@ def module_calls(
             return value
 
         for n in body:
+            if (
+                composition_keys
+                and isinstance(n, (ast.Name, ast.Attribute))
+                and isinstance(n.ctx, ast.Load)
+            ):
+                if target_name(n) in composition_keys:
+                    result.append(
+                        Touch(
+                            path,
+                            n.lineno,
+                            "backend workflow composition property",
+                            "sugarcubes_composition",
+                            column=source_column(lines, n),
+                        )
+                    )
             if not isinstance(n, ast.Call):
                 continue
             target = target_name(n.func)
-            if not target or "." not in target:
+            if (
+                not target
+                or "." not in target
+                or target.split(".")[0] not in host_modules
+            ):
                 continue
             kind, arguments = call_arguments(n)
             result.append(

@@ -126,14 +126,92 @@ class HandlerSources:
         return found
 
 
+def legacy_metadata_statements(
+    helper: Handler, requested: set[str]
+) -> dict[str, list[ast.stmt]]:
+    """Find the statements that turn a registered legacy class attribute into object_info metadata."""
+    registered = {
+        target.id
+        for statement in helper.body
+        if isinstance(statement, ast.Assign)
+        and isinstance(statement.value, ast.Subscript)
+        and isinstance(statement.value.value, ast.Attribute)
+        and statement.value.value.attr == "NODE_CLASS_MAPPINGS"
+        for target in statement.targets
+        if isinstance(target, ast.Name)
+    }
+    returned = {
+        statement.value.id
+        for statement in helper.body
+        if isinstance(statement, ast.Return) and isinstance(statement.value, ast.Name)
+    }
+    fields: dict[str, list[ast.stmt]] = defaultdict(list)
+    output_keys: dict[str, set[str]] = defaultdict(set)
+    writes: dict[str, list[ast.stmt]] = defaultdict(list)
+    for statement in helper.body:
+        reads: set[str] = set()
+        for node in ast.walk(statement):
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in registered
+            ):
+                reads.add(node.attr)
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in {"hasattr", "getattr"}
+                and len(node.args) >= 2
+                and isinstance(node.args[0], ast.Name)
+                and node.args[0].id in registered
+                and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str)
+            ):
+                reads.add(node.args[1].value)
+        keys = {
+            target.slice.value
+            for target in ast.walk(statement)
+            if isinstance(target, ast.Subscript)
+            and isinstance(target.ctx, ast.Store)
+            and isinstance(target.value, ast.Name)
+            and target.value.id in returned
+            and isinstance(target.slice, ast.Constant)
+            and isinstance(target.slice.value, str)
+        }
+        for key in keys:
+            writes[key].append(statement)
+        for name in reads & requested:
+            fields[name].append(statement)
+            output_keys[name].update(keys)
+    for name, keys in output_keys.items():
+        statements = set(fields[name]).union(*(writes[key] for key in keys))
+        fields[name] = sorted(statements, key=lambda node: node.lineno)
+    return fields
+
+
 def native_request_definitions(
     core: Path, entries: dict[str, list[str]]
 ) -> tuple[dict[str, str], dict[str, dict[str, object]]]:
     """Connect fetchApi path producers to the installed backend's HTTP method and route."""
     requests: dict[tuple[str, str], set[str]] = defaultdict(set)
+    metadata_readers: dict[str, set[str]] = defaultdict(set)
     for consumer, sites in entries.items():
         for site in sites:
-            if site.startswith("native request path "):
+            if site.startswith(
+                ("host input image upload route ", "host mask upload interception ")
+            ):
+                address = site.rsplit(" ", 1)[1]
+                if address.startswith("/api/"):
+                    address = address.removeprefix("/api")
+                requests["POST", address].add(consumer)
+            elif site.startswith(
+                ("host queue response collection ", "native queue entry slot ")
+            ):
+                requests["GET", "/queue"].add(consumer)
+            elif site.startswith("legacy export schema member "):
+                requests["GET", "/object_info/{}"].add(consumer)
+                metadata_readers[site.rsplit(" ", 1)[-1]].add(consumer)
+            elif site.startswith("native request path "):
                 method, _, address = site.removeprefix(
                     "native request path "
                 ).partition(" ")
@@ -214,4 +292,25 @@ def native_request_definitions(
                         "sha256": hashlib.sha256(ast.dump(target).encode()).hexdigest(),
                         "sugarSources": sorted(callers),
                     }
+                    if (
+                        verb == "GET"
+                        and "/object_info/{}" in addresses
+                        and metadata_readers
+                    ):
+                        for field, statements in legacy_metadata_statements(
+                            target, set(metadata_readers)
+                        ).items():
+                            symbol = f"{helper}.{field}"
+                            signatures[symbol] = "legacy object_info field"
+                            definitions[symbol] = {
+                                "file": relative,
+                                "line": statements[0].lineno,
+                                "lines": [statement.lineno for statement in statements],
+                                "sha256": hashlib.sha256(
+                                    "\n".join(
+                                        ast.dump(statement) for statement in statements
+                                    ).encode()
+                                ).hexdigest(),
+                                "sugarSources": sorted(metadata_readers[field]),
+                            }
     return signatures, definitions

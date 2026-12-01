@@ -18,15 +18,22 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import subprocess
 import tomllib
 import pytest
+from dataclasses import replace
 from pathlib import Path
-from typing import Any, Iterator
 
 from tools.compatibility import inventory
+from tools.compatibility.contract_manifest import (
+    load_contracts,
+    registered_route_handlers,
+)
+from tools.compatibility.browser_plan import BROWSERS, collect
+from tools.compatibility.characterization import (
+    test_declarations as read_test_declarations,
+)
 from tools.compatibility.api_reference import api_status, documented_read
 from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.observation import Touch
@@ -46,41 +53,13 @@ from tools.compatibility.ownership import (
 _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
 
 
-def _tests(suites: list[dict[str, Any]]) -> Iterator[str]:
-    """Read the actual collected titles including parameterized state combinations."""
-    for suite in suites:
-        yield from (spec["title"] for spec in suite.get("specs", []))
-        yield from _tests(suite.get("suites", []))
-
-
 def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
     """Fail when a real-host scenario or a recorded contract loses its counterpart."""
-    output = subprocess.check_output(
-        [
-            "node",
-            "node_modules/@playwright/test/cli.js",
-            "test",
-            "--config",
-            "scripts/compatibility/playwright.config.ts",
-            "--list",
-            "--reporter=json",
-        ],
-        cwd=ROOT,
-        text=True,
-        encoding="utf-8",
-        env={
-            **os.environ,
-            "SUGAR_COMFY_URL": "http://127.0.0.1:1",
-            "SUGAR_COMPAT_OUTPUT": str(tmp_path),
-        },
-    )
-    report = json.loads(output)
-    assert not report["errors"]
-    titles = set(_tests(report["suites"]))
+    cases = [collect(ROOT, tmp_path, browser, []) for browser in BROWSERS]
+    assert cases[0] == cases[1]
+    titles = set(cases[0])
     assert titles
-    contracts = tomllib.loads(
-        (SUPPORT / "host-contracts.toml").read_text(encoding="utf-8")
-    )["contract"]
+    contracts = load_contracts()
     expected_images = set()
     for title in titles:
         matches = [c for c in contracts if c["test"] in title]
@@ -111,6 +90,83 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
         assert any(contract["test"] in title for title in titles), contract["id"]
         assert all((ROOT / owner).is_file() for owner in contract["owners"])
         assert contract["assumption"] and contract["repair"]
+
+
+def test_every_shipped_command_has_a_behavior_scenario() -> None:
+    """Catch newly registered commands whose user outcome is absent from the canary."""
+    contracts = load_contracts()
+    covered = {
+        command for rule in contracts for command in rule.get("registered_commands", [])
+    }
+    for browser in BROWSERS:
+        registry = json.loads(
+            (
+                SUPPORT / "reference-images" / browser / "extension-registration.json"
+            ).read_bytes()
+        )
+        shipped = {entry["id"] for entry in registry["commands"]}
+        assert covered == shipped, (browser, shipped - covered, covered - shipped)
+
+
+def test_registered_settings_have_a_behavior_owner_and_evidence_target() -> None:
+    """Keep baseline and conditional registrations tied to a checked scenario or named fixture."""
+    settings = json.loads((SUPPORT / "setting-behaviors.json").read_bytes())
+    contracts = {rule["id"] for rule in load_contracts()}
+    standalone = {key for key, entry in settings.items() if "condition" not in entry}
+    for browser in BROWSERS:
+        snapshot = (
+            SUPPORT / "reference-images" / browser / "extension-registration.json"
+        )
+        assert set(json.loads(snapshot.read_bytes())["settings"]) == standalone
+    for key, entry in settings.items():
+        assert key in (ROOT / entry["owner"]).read_text(encoding="utf-8"), key
+        assert entry["behavior"].strip(), key
+        if "contract" in entry:
+            assert entry["contract"] in contracts, key
+        else:
+            assert (ROOT / entry["fixture"]).is_file(), key
+
+
+def test_each_registered_hook_has_an_outcome_or_named_gap() -> None:
+    """Prevent a newly shipped host callback from disappearing from the behavior inventory."""
+    hooks = json.loads((SUPPORT / "extension-hooks.json").read_bytes())
+    contracts = {rule["id"] for rule in load_contracts()}
+    for browser in BROWSERS:
+        snapshot = (
+            SUPPORT / "reference-images" / browser / "extension-registration.json"
+        )
+        extensions = json.loads(snapshot.read_bytes())["extensions"]
+        assert set(hooks) == {
+            ext["name"] + "." + hook for ext in extensions for hook in ext["hooks"]
+        }
+    for key, entry in hooks.items():
+        assert key.rsplit(".", 1)[1] in (ROOT / entry["owner"]).read_text(
+            encoding="utf-8"
+        ), key
+        assert entry["behavior"], key
+        if "contract" in entry:
+            assert entry["contract"] in contracts, key
+        if "fixture" in entry:
+            assert (ROOT / entry["fixture"]).is_file(), key
+
+
+def test_renderer_fixture_ownership_names_each_collected_style() -> None:
+    """Relate every parametrized renderer case to its executable title and test source."""
+    path = "tests/comfy_contract/integration/renderers.live.ts"
+    declarations = read_test_declarations(ROOT, {path})
+    files = {row["title"]: row["line"] for row in declarations[path]}
+    settings = tomllib.loads(
+        (SUPPORT / "host-ownership.toml").read_text(encoding="utf-8")
+    )
+    owner = next(
+        row
+        for row in settings["interaction"]
+        if "module, endpoint or setting Comfy.VueNodes.Enabled" in row["dependencies"]
+    )
+    for style in ("fluent", "spectrum", "photopro", "gimp"):
+        title = f"{style} native node survives Nodes 2.0 to 1.0 and back with authored values"
+        assert title in files
+        assert f"{path}::{title}" in owner["fixtures"]
 
 
 def test_every_reviewed_native_member_stays_in_the_installed_probe_plan() -> None:
@@ -151,7 +207,8 @@ def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receive
                        'typed host member ComfyOutput.links', 'typed host member ComfyGroup.title',
                        'typed host member ComfyHostApi.fetchApi', 'host widget change hook onWidgetChanged',
                        'host socket link field link', 'host socket link field links',
-                       'host member nodeData.widgets']
+                       'host open workflows openWorkflows', 'host node socket collection inputs',
+                       'host canvas transform ds', 'host canvas redraw setDirty', 'host member nodeData.widgets']
         })));
         try { nativeMemberRequests({'feature.ts': ['typed host member NewComfyType.value']}); }
         catch (error) { console.log(error.message); }
@@ -169,6 +226,10 @@ def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receive
         ("group", "title"),
         ("api", "fetchApi"),
         ("node", "onWidgetChanged"),
+        ("node", "inputs"),
+        ("workflow", "openWorkflows"),
+        ("canvas", "ds"),
+        ("canvas", "setDirty"),
     }
     assert (
         output[1]
@@ -289,7 +350,7 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
     types = frontend / "comfyui/ui/types"
     types.mkdir(parents=True)
     (types / "graph.ts").write_text(
-        "export interface ComfyGraph { _nodes?: unknown[]; _links?: object }",
+        "export interface ComfyGraph { _nodes?: unknown[]; _links?: object }; export interface ComfyCanvas {setDirty?():void}",
         encoding="utf-8",
     )
     (tmp_path / "tsconfig.json").write_text(
@@ -394,7 +455,13 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         "field.value ?? field.last_value ?? field.options?.value;\n"
         "declare const different: ComfyWidget; field.value ?? different.last_value ?? field.options?.value;\n"
         "redrawGraph.onConfigure; read(redrawGraph,'onSerialize');\n"
-        "const localDocument = {onSerialize() {}}; localDocument.onSerialize();\n",
+        "const localDocument = {onSerialize() {}}; localDocument.onSerialize();\n"
+        "declare const paint: import('./comfyui/ui/types/graph').ComfyCanvas; const {setDirty, ds} = paint; read(paint,'setDirty'); Reflect.get(paint,'ds');\n"
+        "const feature = {setDirty(){}, ds: 4}; feature.setDirty(); feature.ds;\n"
+        "interface ComfyTrackedWorkflow {changeTracker?:unknown}; declare const aliased: ComfyTrackedWorkflow; const {changeTracker} = aliased; Reflect.get(aliased,'changeTracker');\n"
+        "const featureState = {changeTracker: 1}; featureState.changeTracker;\n"
+        "interface TrackedDocument {activeState?:unknown;initialState?:unknown;ds?:unknown}; declare const documentState: TrackedDocument; const {activeState,initialState,ds:storedView} = documentState;\n"
+        "const owned = {ds: 1, activeState: 2, initialState:3}; owned.ds; owned.activeState; owned.initialState;\n",
         encoding="utf-8",
     )
     result = subprocess.check_output(
@@ -424,6 +491,26 @@ def test_native_private_keys_resolve_through_reflection_and_key_aliases(
         for row in json.loads(result)
         if row["kind"] == "host graph redraw"
     } == {(93, "setDirtyCanvas")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host canvas redraw"
+    } == {(99, "setDirty")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host canvas transform"
+    } == {(99, "ds")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host workflow tracker"
+    } == {(101, "changeTracker")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host tracked document"
+    } == {(103, "activeState"), (103, "initialState"), (103, "ds")}
     assert {
         (row["line"], row["assumption"])
         for row in json.loads(result)
@@ -783,7 +870,9 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
     tmp_path: Path,
 ) -> None:
     """Report the actual route origin even when a public client is hidden behind local helpers."""
-    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
     host = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
     (tmp_path / host).parent.mkdir(parents=True)
     (tmp_path / host).write_text(
@@ -807,6 +896,29 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         "new Local(() => {});\n"
         "function dispatch(p:string, init?:any){client.fetchApi(p,init)}\n"
         "dispatch('/left',{method:'PUT'}); dispatch('/right');\n"
+        "const captured=client['fetchApi']; const alias=captured; alias.call(client,'/captured',{method:'DELETE'});\n"
+        "Reflect.apply(alias, client, ['/reflected', {method:'post'}]); client.fetchApi.call(client,'/direct-call');\n"
+        "fake.fetchApi.call(fake,'/local-method'); Reflect.apply(fake.fetchApi,fake,['/local-reflect']);\n"
+        "function shadow(Reflect:any) { Reflect.apply(alias, client, ['/shadowed']); }\n"
+        "const uncertain=flag?client.fetchApi:fake.fetchApi; uncertain.call(client,'/unconfirmed');\n"
+        "interface Port { read(p:string):unknown }; function make():Port { return {read(p){return captured.call(client,p)}} }\n"
+        "const project:Port=make(); project.read('/configured'); const local={read(p:string){}}; local.read('/unused-local');\n"
+        "const capturedCallback=(s:string)=>alias.call(client,s); new Area(capturedCallback);\n"
+        "function request(path:string,options:any={}){client.fetchApi(path,{...options,signal:null})}\n"
+        "request('/default'); request('/changed',{method:'PATCH'});\n"
+        "function upload(){ return ['/upload/image',{method:'POST'}] as const; } const tuple=upload();\n"
+        "client.fetchApi(...tuple); const unknownTuple=externalTuple(); client.fetchApi(...unknownTuple);\n"
+        "function send(verb:string,path:string){const init={method:verb};client.fetchApi(path,init)}\n"
+        "send('GET','/model'); send('PUT','/model/root');\n"
+        "class Settings {run(){this.#save();this.#save({method:'PATCH'})} #save(options?:RequestInit){client.fetchApi('/preferences',{...options,signal:null})}}\n"
+        "function open(options:RequestInit={}){client.fetchApi('/overridable',{method:'DELETE',...options})} open({method:'POST'});\n"
+        "function spatial(path:string,body:unknown){client.fetchApi('/spatial'+path,{method:body===null?'DELETE':'POST'})}; spatial('/one',null); spatial('/two',{});\n"
+        "const bag={method:'GET'}; Object.assign(bag,{method:externalVerb()}); client.fetchApi('/mutable',bag);\n"
+        "client.fetchApi('/conditional', flag ? {headers:{}} : undefined);\n"
+        "function relayTuple(p:string,opts:RequestInit){client.fetchApi(p,opts)}; relayTuple(...upload());\n"
+        "function pair(p:string,m:string){return [p,{method:m}] as const}; pair('/ignored','DELETE'); client.fetchApi(...pair('/paired','PUT'));\n"
+        "class OnlyPatch{run(){this.#send({method:'PATCH'})} #send(options?:RequestInit){client.fetchApi('/only-patch',options)}}\n"
+        "client.fetchApi('/custom',{method:'pAtCh'}); client.fetchApi('/conditional-method',{method:flag?'POST':'DELETE'});\n"
     )
     rows = [
         Touch(**row)
@@ -834,12 +946,130 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         (12, "GET /injected"),
         (17, "PUT /left"),
         (17, "GET /right"),
+        (18, "DELETE /captured"),
+        (19, "POST /reflected"),
+        (19, "GET /direct-call"),
+        (24, "GET /configured"),
+        (27, "GET /default"),
+        (27, "PATCH /changed"),
+        (28, "POST /upload/image"),
+        (31, "GET /model"),
+        (31, "PUT /model/root"),
+        (32, "GET /preferences"),
+        (32, "PATCH /preferences"),
+        (33, "DELETE /overridable"),
+        (33, "POST /overridable"),
+        (33, "* /overridable"),
+        (34, "DELETE /spatial/one"),
+        (34, "POST /spatial/two"),
+        (35, "* /mutable"),
+        (36, "GET /conditional"),
+        (38, "PUT /paired"),
+        (39, "PATCH /only-patch"),
+        (40, "pAtCh /custom"),
+        (40, "* /conditional-method"),
     }
     assert [
         (r.line, r.assumption)
         for r in rows
         if r.kind == "unresolved native request path"
-    ] == [(5, "GET externalAddress()")]
+    ] == [(5, "GET externalAddress()"), (29, "* ...unknownTuple")]
+
+
+def test_backend_composition_reads_follow_exported_keys_and_lexical_shadowing() -> None:
+    """Identify raw accesses through the public key while leaving local key parameters alone."""
+    rows = python_observations(
+        "sugarcubes/authoring/demo.py",
+        "from ..workflow import COMPOSITION_METADATA_KEY as key\n"
+        "from ..workflow import composed_values as values\n"
+        "import third_party as other\n"
+        "def native(extra):\n"
+        "    return extra.get(key), extra.get(values.COMPOSITION_METADATA_KEY)\n"
+        "def local(extra, key):\n"
+        "    return extra.get(key), extra.get(other.COMPOSITION_METADATA_KEY)\n"
+        "def raw(extra):\n"
+        "    return extra.get('sugarcubes_composition')\n"
+        "def written():\n"
+        "    return dict(sugarcubes_composition={})\n",
+    )
+    assert sorted(
+        row.line for row in rows if row.kind == "backend workflow composition property"
+    ) == [5, 5, 9, 11]
+
+
+def test_widget_and_workflow_keys_cover_computed_writes_and_exclude_display_text(
+    tmp_path: Path,
+) -> None:
+    file = "frontend/comfyui/ui/surface/Select.ts"
+    source = tmp_path / file
+    source.parent.mkdir(parents=True)
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    source.write_text(
+        "const label='getOptionLabel' as const; const legal='allowedValues' as const;\n"
+        "const options={ [label]:(value:string)=>value, [legal]:['a'] };\n"
+        "options[legal]; Reflect.get(options,label);\n"
+        "const {allowedValues: current}=options; Object.prototype.hasOwnProperty.call(options,legal);\n"
+        "const unrelated='getOptionLabel'; console.log(unrelated);\n"
+        "const composition='sugarcubes_composition' as const; const bag={[composition]:{}};\n"
+        "Reflect.get(bag,composition);\n"
+        "const saved='widgets_values' as const; const node={[saved]:['prompt']};\n"
+        "const {widgets_values: positional}=node; Reflect.get(node,saved);\n"
+        "for(const [key,entry] of Object.entries(node)) if(key==='widgets_values') inspect(entry);\n"
+        "const product={sugarcubes_widget_values:{text:'original'}};\n"
+        "const portKey='uxpHost' as const; const injected = Reflect.get(window,portKey);\n"
+        "const {sugarcubesPanelHost: nativeBridge}=window as any;\n"
+        "const query=new URLSearchParams(location.search); query.get('sc-panel-session');\n"
+        "console.log('uxpHost');\n"
+        "const link=`/?sc-panel-host=${nativeBridge}&sc-panel-transport=native`;\n"
+    )
+    observations = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps([file]),
+            text=True,
+        )
+    )
+    sites = [
+        (row["line"], row["assumption"])
+        for row in observations
+        if row["kind"] == "host restricted choice option"
+    ]
+    assert [
+        row["line"]
+        for row in observations
+        if row["kind"] == "workflow composition property"
+    ] == [6, 7]
+    assert {
+        row["line"]
+        for row in observations
+        if row["kind"] == "host serialized widget values"
+    } == {8, 9, 10}
+    assert sorted(sites) == [
+        (2, "allowedValues"),
+        (2, "getOptionLabel"),
+        (3, "allowedValues"),
+        (3, "getOptionLabel"),
+        (4, "allowedValues"),
+        (4, "allowedValues"),
+    ]
+    assert {
+        (row["kind"], row["line"], row["assumption"])
+        for row in observations
+        if row["kind"].startswith("editor page ")
+    } == {
+        ("editor page bridge member", 12, "uxpHost"),
+        ("editor page bridge member", 13, "sugarcubesPanelHost"),
+        ("editor page navigation parameter", 14, "sc-panel-session"),
+        ("editor page navigation parameter", 16, "sc-panel-host"),
+        ("editor page navigation parameter", 16, "sc-panel-transport"),
+    }
 
 
 def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
@@ -850,11 +1080,38 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
 
     graph = tmp_path / "frontend/comfyui/ui/types/graph.ts"
     graph.parent.mkdir(parents=True)
-    graph.write_text(
-        "export interface ComfyWidget { value:unknown; options:object; callback():void; last_value:unknown }\n"
-        "export interface ComfyCanvas { selected_nodes:object; node_over:unknown; selectedItems:Set<unknown> }\n"
+    (graph.parent / "common.ts").write_text(
+        "export declare function isRecord(value:unknown):value is Record<string,unknown>;"
     )
-    (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
+    graph.write_text(
+        "export interface ComfyWidget { value:unknown; options:object; callback():void; last_value:unknown; isVisible?:unknown }\n"
+        "export interface ComfyCanvas { selected_nodes:object; node_over:unknown; selectedItems:Set<unknown> }\n"
+        "export interface ComfyGroup {properties?:Record<string,unknown>}\n"
+        "export interface ComfyGraph {extra?:Record<string,unknown>}\n"
+        "export interface ComfyNode {inputs:object[];outputs:object[];properties:Record<string,unknown>;mode?:unknown;showAdvanced?:unknown;isWidgetVisible?:unknown}\n"
+    )
+    adapter = tmp_path / "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
+    adapter.parent.mkdir(parents=True)
+    adapter.write_text(
+        "export declare function nativeNodeSubgraph():Record<string,unknown>;\n"
+    )
+    widget_lookup = tmp_path / "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
+    widget_lookup.write_text(
+        "import type {ComfyWidget} from '../types/graph.js'; export declare function findComfyNodeWidget(node:object, field:string):ComfyWidget;"
+    )
+    loader = tmp_path / "frontend/comfyui/ui/input_canvas/domain/InputLoader.ts"
+    loader.parent.mkdir(parents=True)
+    loader.write_text("export interface InputLoader {field:string}")
+    mounted = tmp_path / "frontend/comfyui/ui/surface/ComfyMountedComponent.ts"
+    mounted.parent.mkdir(parents=True)
+    mounted.write_text(
+        "interface MountedVuePropsSource {props?:unknown}; export interface ComfyMountedVNode extends MountedVuePropsSource {component?:unknown};"
+        "export interface ComfyMountedInstance extends MountedVuePropsSource {emit?:unknown;proxy?:unknown};"
+        "export interface ComfyMountedProps {nodeData?:unknown;widget?:unknown}; export interface ComfyMountedProxy {$watch?:unknown}"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
     (tmp_path / "fixture.ts").write_text(
         "import type {ComfyWidget} from './frontend/comfyui/ui/types/graph.js';\n"
         "declare const widget:ComfyWidget;\n"
@@ -868,6 +1125,78 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
         "declare const canvas:import('./frontend/comfyui/ui/types/graph.js').ComfyCanvas;\n"
         "const legacy=canvas.selected_nodes; const hovered=canvas.node_over; const mutable=canvas.selectedItems;\n"
         "const read=() => widget.value; const compare=() => widget.value===42;\n"
+        "declare const node:import('./frontend/comfyui/ui/types/graph.js').ComfyNode;\n"
+        "const direct=node.inputs; const bracket=()=>node['inputs'];\n"
+        "node.inputs[0]; const {outputs: outgoing} = node; Reflect.get(node,'inputs');\n"
+        "const own={inputs:[], outputs:[]}; own.inputs[0]; own.outputs;\n"
+        "type NodeShape=import('./frontend/comfyui/ui/types/graph.js').ComfyNode;\n"
+        "function isNode(value:any, other:Record<string,unknown>):value is NodeShape {const alias=value; return Array.isArray(alias.inputs) && !!other.outputs}\n"
+        "interface DataRecord {inputs:unknown[];outputs:unknown[]}; function isSaved(value:any):value is DataRecord {return !!value.inputs}\n"
+        "const list=node.inputs; const copy=list; copy.splice(0,1);\n"
+        "const raw=node.inputs; const forward=raw; function readList(){return forward}\n"
+        "const rows=node.inputs; Array.isArray(rows);\n"
+        "interface NativeCubeSubgraph {inputs:object[]; outputs:object[]}; declare const subgraph:NativeCubeSubgraph; subgraph.inputs[0]; Reflect.get(subgraph,'outputs');\n"
+        "function isGraph(value:any):value is NativeCubeSubgraph {const alias=value;return Array.isArray(alias.outputs)}\n"
+        "import {nativeNodeSubgraph as openGraph} from './frontend/comfyui/ui/graph/ComfyNodeSubgraph.js';\n"
+        "const hostGraph=openGraph(); const live=hostGraph; live.outputs; openGraph().inputs;\n"
+        "function nativeNodeSubgraph():Record<string,unknown>{return {inputs:[]}}; nativeNodeSubgraph().inputs;\n"
+        "interface SavedSubgraph {inputs:unknown[]}; declare const savedGraph:SavedSubgraph; savedGraph.inputs;\n"
+        "const forwardProps = node.properties; function readProps(){return forwardProps}\n"
+        "const data = node.properties; const next = data; delete next.symbol;\n"
+        "const {properties} = node; Reflect.get(node,'properties');\n"
+        "const savedNode={properties:{symbol:'draft'}}; savedNode.properties.symbol;\n"
+        "const widgetOptions=widget.options; const aliasOptions=widgetOptions; Reflect.get(aliasOptions,'values');\n"
+        "const selected=canvas.selected_nodes; const second=selected; Object.keys(second);\n"
+        "const optionValue=widget.options; const passthrough=optionValue; function shared(){return passthrough}\n"
+        "declare function useOptions(value:object):void; const delegated=widget.options; if(delegated) useOptions(delegated);\n"
+        "const captured=widget.options; const opaque=(captured as Record<string,unknown>); Object.assign({},opaque);\n"
+        "const local=widget.options; const nested=local as Record<string,unknown>; nested['values']=[];\n"
+        "import {findComfyNodeWidget as lookup} from './frontend/comfyui/ui/graph/ComfyNodeWidgets.js';\n"
+        "declare const loader:import('./frontend/comfyui/ui/input_canvas/domain/InputLoader.js').InputLoader;\n"
+        "const fileField=loader['field']; const selectedWidget=lookup(node,fileField); selectedWidget['value'];\n"
+        "const unrelated={field:'mode'}; lookup(node,unrelated.field).value;\n"
+        "declare const group:import('./frontend/comfyui/ui/types/graph.js').ComfyGroup;\n"
+        "const selectedGroup=group; selectedGroup.properties?.sugarcubes;\n"
+        "Reflect.get(group,'properties'); const {properties:bag}=group;\n"
+        "const savedGroup={properties:{sugarcubes:{}}}; savedGroup.properties.sugarcubes;\n"
+        "declare const workflowGraph:import('./frontend/comfyui/ui/types/graph.js').ComfyGraph;\n"
+        "const liveGraph=workflowGraph; liveGraph.extra={}; Reflect.get(liveGraph,'extra');\n"
+        "const {extra:bagOfExtras}=workflowGraph; delete workflowGraph['extra'];\n"
+        "const layout={extra:{style:{}}}; layout.extra.style;\n"
+        "node.mode=4; Reflect.get(node,'mode');\n"
+        "const alternate={mode:2}; alternate.mode\n"
+        "const {mode:liveMode}=node; node['mode'];\n"
+        "const camera={mode:'fit'}; camera.mode;\n"
+        "const member=node; member.graph; Reflect.get(member,'graph');\n"
+        "const scene={graph:1}; scene.graph;\n"
+        "interface ComfyInput {name?:string; label?:string}; declare const socket:ComfyInput;\n"
+        "socket.name; socket.name ?? socket.label;\n"
+        "const captioned={name:'title',label:'caption'}; captioned.name ?? captioned.label;\n"
+        "socket['name'] ?? socket['label'];\n"
+        "namespace applicationScope { interface ComfyApplication { graph?:object; canvas?:object }; declare const app:ComfyApplication; declare function isRecord(value:unknown):boolean;\n"
+        "app.graph; app.canvas; app.graph ?? null; app['graph'] || null; isRecord(app.canvas);\n"
+        "const unrelated={graph:1,canvas:2}; unrelated.graph || null; isRecord(unrelated.canvas); }\n"
+        "namespace nativeCallbacks { interface ComfyNode { onDragOver?(): boolean; onDragDrop?():boolean; onConnectionsChange?():void }; declare const owner:ComfyNode;\n"
+        "owner.onDragOver; owner['onDragDrop']; const {onConnectionsChange:previous}=owner; owner.onConnectionsChange=previous;\n"
+        "owner.onConnectionsChange?.(); const ordinary={onDragOver:1,onConnectionsChange:2}; ordinary.onDragOver; ordinary.onConnectionsChange; }\n"
+        "declare const adjusted: DragEvent & { canvasX?:number; canvasY?:number }; adjusted.canvasX; adjusted['canvasY']; adjusted.clientX;\n"
+        "Reflect.get(adjusted, 'canvasX'); Object.defineProperties(adjusted, { canvasX:{value:1}, ['canvasY']:{value:2} });\n"
+        "const ownGrid={canvasX:1,canvasY:2}; Object.assign(adjusted,{canvasY:3}); Object.assign(ownGrid,{canvasX:4}); ownGrid.canvasX;\n"
+        "typeof widget.value === 'string'; typeof widget['value'] !== 'string';\n"
+        "const dto={value:'draft',options:{values:[]}}; typeof dto.value === 'string'; dto.options.values;\n"
+        "type Bag=Record<string,any>; declare const vnode:Bag; const component=vnode.component as Bag; const props=component['props'] as Bag; const projected=props.widget; projected.options.values;\n"
+        "const plain={component:{props:{widget:dto}}}; plain.component.props.widget.options;\n"
+        "import type {ComfyMountedVNode,ComfyMountedInstance,ComfyMountedProps,ComfyMountedProxy} from './frontend/comfyui/ui/surface/ComfyMountedComponent.js'; declare const mounted:ComfyMountedVNode; mounted['component']; Reflect.get(mounted,'props');\n"
+        "declare const inst:ComfyMountedInstance; inst.emit; inst['proxy']; const {props:normalized}=inst;\n"
+        "declare const projectedProps:ComfyMountedProps; projectedProps.nodeData; projectedProps.widget;\n"
+        "declare const publicProxy:ComfyMountedProxy; publicProxy.$watch;\n"
+        "const ordinary={props:{nodeData:0},component:{proxy:{},emit:0},$watch:0}; ordinary.component.emit; ordinary.component.proxy; ordinary.$watch; ordinary.props.nodeData;\n"
+        "node.showAdvanced=true; delete node['showAdvanced']; Object.prototype.hasOwnProperty.call(node,'showAdvanced');\n"
+        "Reflect.get(node,'isWidgetVisible'); const {isVisible:visible}=widget;\n"
+        "const options={showAdvanced:1,isWidgetVisible:0,isVisible:()=>false}; options.showAdvanced; options.isWidgetVisible; options.isVisible();\n"
+        "import {isRecord as record} from './frontend/comfyui/ui/types/common.js';\n"
+        "namespace rawGraph { declare const app:unknown; declare const other:{graph:unknown};\n"
+        "record(app) ? app['graph'] : null; record(app) ? other.graph : null; record(other) ? other.graph : null; }\n"
     )
     contacts = [
         Touch(**row)
@@ -891,14 +1220,145 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
         (11, "ComfyCanvas.selected_nodes"),
         (11, "ComfyCanvas.node_over"),
         (12, "ComfyWidget.value"),
+        (14, "ComfyNode.inputs"),
+        (21, "ComfyNode.inputs"),
+        (29, "ComfyNode.properties"),
+        (35, "ComfyWidget.options"),
+        (36, "ComfyWidget.options"),
     }
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host node socket collection"
+    } == {
+        (15, "inputs"),
+        (15, "outputs"),
+        (18, "inputs"),
+        (20, "inputs"),
+        (22, "inputs"),
+    }
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host subgraph port collection"
+    } == {
+        (23, "inputs"),
+        (23, "outputs"),
+        (24, "outputs"),
+        (26, "inputs"),
+        (26, "outputs"),
+    }
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host node property record"
+    } == {(30, "properties"), (31, "properties")}
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host group property record"
+    } == {(44, "properties"), (45, "properties")}
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host graph extra field"
+    } == {(48, "extra"), (49, "extra")}
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host node execution mode"
+    } == {(51, "mode"), (53, "mode")}
+    assert [
+        row.assumption
+        for row in contacts
+        if row.kind == "host checked application graph"
+    ] == ["graph"]
+    assert {row.line for row in contacts if row.kind == "host node owning graph"} == {
+        55
+    }
+    assert sorted(
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host socket display label"
+    ) == [(58, "label"), (58, "name"), (58, "name"), (60, "label"), (60, "name")]
+    assert sorted(
+        (row.line, row.kind)
+        for row in contacts
+        if row.kind
+        in {"host application graph fallback", "host application canvas record"}
+    ) == [
+        (62, "host application canvas record"),
+        (62, "host application graph fallback"),
+        (62, "host application graph fallback"),
+    ]
+    assert sorted(
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host canvas event coordinate"
+    ) == [
+        (67, "canvasX"),
+        (67, "canvasY"),
+        (68, "canvasX"),
+        (68, "canvasX"),
+        (68, "canvasY"),
+        (69, "canvasY"),
+    ]
+    assert sorted(
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind in {"host node connection observer", "host node drop callback"}
+    ) == [
+        (65, "onConnectionsChange"),
+        (65, "onConnectionsChange"),
+        (65, "onDragDrop"),
+        (65, "onDragOver"),
+    ]
+    assert {
+        (row.line, row.assumption)
+        for row in contacts
+        if row.kind == "host loader file selection"
+    } == {(41, "value")}
+    assert {
+        row.line for row in contacts if row.kind == "host widget option record"
+    } == {33, 37, 38, 72}
+    assert {row.line for row in contacts if row.kind == "host widget current text"} == {
+        70
+    }
+    assert {
+        row.line for row in contacts if row.kind == "host Vue field widget prop"
+    } == {72, 76}
+    assert {row.line for row in contacts if row.kind == "host Vue mounted VNode"} == {
+        74
+    }
+    assert {row.line for row in contacts if row.kind == "host Vue mounted props"} == {
+        72,
+        74,
+        75,
+    }
+    assert {row.line for row in contacts if row.kind == "host Vue field emitter"} == {
+        75
+    }
+    assert {row.line for row in contacts if row.kind == "host Vue field observer"} == {
+        75,
+        77,
+    }
+    assert {row.line for row in contacts if row.kind == "host Vue card data"} == {76}
+    assert {row.line for row in contacts if row.kind == "host node advanced state"} == {
+        79
+    }
+    assert {
+        row.line for row in contacts if row.kind == "host node visibility predicate"
+    } == {80}
+    assert {
+        row.line for row in contacts if row.kind == "host widget visibility predicate"
+    } == {80}
     assert all(not documented_read(e) for e in typed if e.line in {5, 6, 7, 8, 9})
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
     index = {"fixture.ts": [e.kind + " " + e.assumption for e in contacts]}
     missing = unverified_contact_lines(
         new_unowned_contacts(policy, {}, index), contacts, {}
     )
-    assert ("fixture.ts", "typed host member ComfyWidget.options") not in missing
+    assert missing[("fixture.ts", "typed host member ComfyWidget.options")] == 33
     assert missing[("fixture.ts", "typed host member ComfyWidget.value")] == 5
     assert ("fixture.ts", "typed host member ComfyWidget.last_value") in missing
     assert not documented_read(
@@ -943,7 +1403,8 @@ def test_styles_in_multiline_templates_identify_each_authored_declaration_line(
         "const chip = '--sp-reorder-native-' + String(key) + '-' + slot + '-outline:red';\n"
         "const target = `var(--sp-reorder-native-${key}-visibility,none)`;\n"
         "const dynamic = '--sp-unqualified-' + arbitrary + '-x'; }\n"
-        "function gap(id: number | null) { return '--sp-cursor-' + String(id) + '-fill'; }"
+        "function gap(id: number | null) { return '--sp-cursor-' + String(id) + '-fill'; }\n"
+        "function menu(kind: 'contextmenu' | 'tieredmenu') { return `.x { --p-${kind}-color:red; color:var(--p-${kind}-color); }`; }"
     )
     (tmp_path / "tsconfig.json").write_text(
         '{"files":["theme.ts"],"compilerOptions":{"strictNullChecks":true}}'
@@ -974,6 +1435,8 @@ def test_styles_in_multiline_templates_identify_each_authored_declaration_line(
         (10, "product CSS custom property", "--sp-region-color"),
         (10, "product CSS custom property", "--sugarprompt-error-foreground"),
         (14, "product CSS custom property", "--sp-unqualified-"),
+        (16, "CSS custom property", "--p-contextmenu-color"),
+        (16, "CSS custom property", "--p-tieredmenu-color"),
     }
 
     assert {
@@ -1045,6 +1508,13 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         "document.querySelector('[data-sc-row], [aria-label=Toolbar]');\n"
         "document.querySelector('.sc-panel'); document.querySelector('[data-sc-row]');\n"
         "declare const target: '.sc-alone' | '.outside'; document.querySelector(target);\n"
+        "document.querySelector('.sc-layer, [data-sc-dock], .sugarcubes-modal-overlay');\n"
+        "document.querySelector('.sc-layer, [data-sc-dock] > button');\n"
+        "const bar = Object.freeze({scope: '.p-splitter'}); document.querySelector(bar.scope);\n"
+        "const other = Object.freeze({scope: '.p-splitter-gutter, .third-party'}); document.querySelector(other.scope);\n"
+        "document.querySelector('.p-splitter'); document.getElementById('.p-splitter');\n"
+        "const local = {querySelector(s: string) {return s}}; local.querySelector('.p-splitter');\n"
+        "interface ComfyGroup {pos: number[]} declare const group: ComfyGroup; const position = group.pos;\n"
     )
     data = json.loads(
         subprocess.check_output(
@@ -1072,7 +1542,75 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         (9, ".sc-panel > .plugin-slot"),
         (10, "[data-sc-row], [aria-label=Toolbar]"),
         (12, ".outside"),
+        (14, ".sc-layer, [data-sc-dock] > button"),
+        (15, ".p-splitter"),
+        (16, ".p-splitter-gutter, .third-party"),
+        (17, ".p-splitter"),
+        (17, "ID=.p-splitter"),
+        (18, ".p-splitter"),
     }
+    splitter = OwnedInteraction("splitter", "caller.ts", "scope the toolbar", ("case",))
+    claims = {"host splitter landmark p-splitter": splitter}
+    probes = [
+        entry
+        for entry in entries
+        if entry.line in (17, 18) and entry.kind == "DOM probe"
+    ]
+    assert [
+        (entry.line, entry.assumption)
+        for entry in probes
+        if interaction_for_touch(entry, claims)
+    ] == [(17, ".p-splitter")]
+    typed = next(
+        entry for entry in entries if entry.line == 19 and entry.kind == "host member"
+    )
+    group_claim = {
+        "typed host member ComfyGroup.pos": OwnedInteraction(
+            "group position", "caller.ts", "Read group coordinates", ("case",)
+        )
+    }
+    assert (
+        interaction_for_touch(typed, group_claim)
+        == group_claim["typed host member ComfyGroup.pos"]
+    )
+    assert interaction_for_touch(replace(typed, path="copy.ts"), group_claim) is None
+    assert (
+        interaction_for_touch(
+            replace(typed, native_dependency="host slot unrelated"), group_claim
+        )
+        is None
+    )
+    delegated = [
+        row
+        for row in entries
+        if row.line == 15
+        and row.kind in {"DOM lookup", "DOM probe", "native selector consumer"}
+    ]
+    assert {row.kind for row in delegated} == {
+        "DOM lookup",
+        "DOM probe",
+        "native selector consumer",
+    }
+    assert all(
+        row.declaration_owner == "caller.ts"
+        and interaction_for_touch(row, claims) == splitter
+        for row in delegated
+    )
+    copy = OwnedInteraction("copy", "unrelated.ts", "other site", ("case",))
+    assert all(
+        interaction_for_touch(row, {"host splitter landmark p-splitter": copy}) is None
+        for row in delegated
+    )
+    assert all(
+        interaction_for_touch(replace(row, declaration_owner="unrelated.ts"), claims)
+        is None
+        for row in delegated
+    )
+    assert not any(
+        row.native_dependency
+        for row in entries
+        if row.line == 16 and row.kind in {"DOM lookup", "DOM probe"}
+    )
     lookups = [
         entry for entry in entries if entry.kind == "DOM lookup" and entry.line <= 5
     ]
@@ -1096,6 +1634,69 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
     ) == (1, 1, 2)
 
 
+def test_scoped_dom_queries_follow_native_roots_and_const_collection_elements(
+    tmp_path: Path,
+) -> None:
+    """An icon under a known Comfy surface has a different contract than the same icon elsewhere."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "roots.ts").write_text("export const context = '.p-contextmenu';")
+    (tmp_path / "feature.ts").write_text("""import {context} from './roots';
+const parts = Object.freeze({context});
+const menus = document.querySelectorAll(parts.context);
+for (const menu of menus) { const alias = menu; alias.querySelector('i'); }
+const native = document.querySelector(parts.context);
+native?.closest('li');
+let uncertain = native; uncertain?.querySelector('i');
+const own = document.createElement('div'); own.querySelector('i');
+const fake = {querySelector(s: string) {return own}}; fake.querySelector(parts.context).querySelector('i');
+native?.querySelector('.sc-local');
+declare const changing: string; native?.querySelector(changing);
+""")
+    rows = [
+        Touch(**entry)
+        for entry in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps(["feature.ts", "roots.ts"]),
+                text=True,
+            )
+        )
+    ]
+    assert {
+        (row.line, row.assumption)
+        for row in rows
+        if row.kind == "scoped native DOM probe"
+    } == {
+        (4, '.p-contextmenu querySelector("i")'),
+        (6, '.p-contextmenu closest("li")'),
+        (10, '.p-contextmenu querySelector(".sc-local")'),
+    }
+    assert [
+        (row.assumption, row.scope_source)
+        for row in rows
+        if row.kind == "unresolved scoped native DOM probe"
+    ] == [(".p-contextmenu querySelector(changing)", "feature.ts:5:16")]
+    assert not any(row.line == 10 and row.kind == "DOM lookup" for row in rows)
+    assert all(
+        row.declaration_owner == "roots.ts"
+        for row in rows
+        if row.kind == "DOM lookup" and row.line in {3, 5}
+    )
+    assert all(
+        row.scoped_dependency
+        == 'scoped native DOM probe .p-contextmenu querySelector("i")'
+        for row in rows
+        if row.line == 4 and row.kind in {"DOM probe", "DOM lookup"}
+    )
+
+
 def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data_fields(
     tmp_path: Path,
 ) -> None:
@@ -1113,6 +1714,20 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
         "const copy = saved.workflow.activeWorkflow;\n"
         "class Adapter { #current; constructor() { this.#current = registry } read() { return this.#current.activeWorkflow } }\n"
         "class Draft { #current = saved.workflow; read() { return this.#current.activeWorkflow } }\n"
+        "const {openWorkflows: tabs} = registry; Reflect.get(otherRegistry, 'openWorkflows');\n"
+        "const own = {openWorkflows: []}; own.openWorkflows;\n"
+        "const {reorderWorkflows: move} = registry; Reflect.get(otherRegistry, 'reorderWorkflows');\n"
+        "const independent = {reorderWorkflows(){}}; independent.reorderWorkflows();\n"
+        "const { $subscribe: listen } = registry; Reflect.get(services, '$subscribe');\n"
+        "const local = {$subscribe(){}}; local.$subscribe();\n"
+        "const {command: svc} = services; Reflect.get(svc, 'execute');\n"
+        "const localCommands={command:{execute(){}}}; localCommands.command.execute();\n"
+        "const {sidebarTab: sidebar} = services; const {toggleSidebarTab: toggle} = sidebar;\n"
+        "Reflect.get(sidebar, 'activeSidebarTabId'); sidebar.sidebarTabs;\n"
+        "const localTabs = {sidebarTab:{activeSidebarTabId:'draft'}}; localTabs.sidebarTab.activeSidebarTabId;\n"
+        "class Helper { lookup(key:string) { return services ? services[key] : null } }\n"
+        "const indirect = new Helper().lookup('sidebarTab'); indirect.toggleSidebarTab('assets');\n"
+        "class Other { lookup(key:string) { return localTabs[key] } } new Other().lookup('sidebarTab').sidebarTabs;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1134,6 +1749,13 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
             "host extension registry",
             "host workflow registry",
             "host selected workflow",
+            "host open workflows",
+            "host workflow reorder",
+            "host command executor",
+            "host command service",
+            "host sidebar registry",
+            "host sidebar state",
+            "host store subscription",
         }
     }
     assert contacts == {
@@ -1144,6 +1766,17 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
         (5, "host workflow registry", "workflow"),
         (6, "host selected workflow", "activeWorkflow"),
         (9, "host selected workflow", "activeWorkflow"),
+        (11, "host open workflows", "openWorkflows"),
+        (13, "host workflow reorder", "reorderWorkflows"),
+        (15, "host store subscription", "$subscribe"),
+        (17, "host command service", "command"),
+        (17, "host command executor", "execute"),
+        (19, "host sidebar registry", "sidebarTab"),
+        (19, "host sidebar state", "toggleSidebarTab"),
+        (20, "host sidebar state", "activeSidebarTabId"),
+        (20, "host sidebar state", "sidebarTabs"),
+        (23, "host sidebar registry", "sidebarTab"),
+        (23, "host sidebar state", "toggleSidebarTab"),
     }
 
 
@@ -1390,6 +2023,42 @@ def test_native_card_landmarks_in_markup_and_styles_preserve_exact_and_prefixed_
     }
 
 
+def test_shared_control_landmarks_detect_markup_and_css_bypasses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    (tmp_path / "frame.html").write_text(
+        '<nav class="subgraph-breadcrumb"><button data-testid="subgraph-breadcrumb-back"></button></nav>\n'
+        '<div data-testid="queue-progress-overlay"><i data-testid="node-state-outline-overlay"></i></div>'
+    )
+    (tmp_path / "control.css").write_text(
+        ".p-splitter-gutter + .p-select-overlay .p-toggleswitch-slider {}\n"
+        ".sc-subgraph-breadcrumb,.p-select-overlay-extra { color:var(--p-toggleswitch-slider); }"
+    )
+    kinds = {
+        "host breadcrumb landmark",
+        "host queue flyout landmark",
+        "host node outline landmark",
+        "host splitter landmark",
+        "host select popup landmark",
+        "host toggle switch part",
+    }
+    assert {
+        (touch.path, touch.line, touch.kind, touch.assumption)
+        for path in ("frame.html", "control.css")
+        for touch in inventory.native_edges(path)
+        if touch.kind in kinds
+    } == {
+        ("frame.html", 1, "host breadcrumb landmark", "subgraph-breadcrumb"),
+        ("frame.html", 1, "host breadcrumb landmark", "subgraph-breadcrumb-back"),
+        ("frame.html", 2, "host queue flyout landmark", "queue-progress-overlay"),
+        ("frame.html", 2, "host node outline landmark", "node-state-outline-overlay"),
+        ("control.css", 1, "host splitter landmark", "p-splitter-gutter"),
+        ("control.css", 1, "host select popup landmark", "p-select-overlay"),
+        ("control.css", 1, "host toggle switch part", "p-toggleswitch-slider"),
+    }
+
+
 def test_dialog_structure_is_discovered_in_markup_and_css_without_matching_prefixed_classes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1431,13 +2100,39 @@ def test_dialog_structure_is_discovered_in_markup_and_css_without_matching_prefi
     ]
 
 
+def test_tooltip_and_widget_controls_identify_exact_native_tokens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    (tmp_path / "widget.css").write_text(
+        '.p-tooltip.p-tooltip-left [data-testid="widget-select-default-trigger"] {}\n'
+        '.sc-p-tooltip,[data-testid="widget-select-default-trigger-extra"] {color:var(--p-tooltip-text)}\n'
+        "[data-capture-wheel] {}"
+    )
+    assert {
+        (r.line, r.kind, r.assumption)
+        for r in inventory.native_edges("widget.css")
+        if r.kind
+        in {
+            "host tooltip class",
+            "host native select trigger",
+            "host wheel capture attribute",
+        }
+    } == {
+        (1, "host tooltip class", "p-tooltip"),
+        (1, "host tooltip class", "p-tooltip-left"),
+        (1, "host native select trigger", "widget-select-default-trigger"),
+        (3, "host wheel capture attribute", "data-capture-wheel"),
+    }
+
+
 def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(inventory, "ROOT", tmp_path)
     for name, source in {
-        "panel.html": '<main id="graph-canvas-container"></main>',
-        "panel.css": ".graph-canvas-container-extra {}\n#graph-canvas-container > canvas {}",
+        "panel.html": '<main id="graph-canvas-container">\n<canvas id="graph-canvas"></canvas><span data-id="graph-canvas"></span></main>',
+        "panel.css": ".graph-canvas-container-extra {}\n#graph-canvas-container > canvas {}\n#graph-canvas {}\n.graph-canvas {}",
     }.items():
         (tmp_path / name).write_text(source)
     contacts = [
@@ -1448,7 +2143,9 @@ def test_native_graph_container_cannot_be_inlined_in_markup_or_styles(
     ]
     assert [(item.path, item.line) for item in contacts] == [
         ("panel.css", 2),
+        ("panel.css", 3),
         ("panel.html", 1),
+        ("panel.html", 2),
     ]
     policy = tmp_path / "owners.toml"
     policy.write_text(
@@ -1469,14 +2166,16 @@ def test_media_routes_and_card_landmarks_identify_exact_literals_and_declared_re
     """Cover ordinary fields, URL suffixes, merged selectors and app aliases."""
     (tmp_path / "tsconfig.json").write_text('{"compilerOptions":{"strict":true}}')
     (tmp_path / "fixture.ts").write_text(
-        "declare const element: HTMLElement; const data = element.dataset; data['nodeId'];\n"
-        "const local = {nodeId: 2}; local.nodeId;\n"
+        "declare const element: HTMLElement; const data = element.dataset; data['nodeId']; data['captureWheel'];\n"
+        "const local = {nodeId: 2, captureWheel: true}; local.nodeId; local.captureWheel;\n"
         "declare const app: Record<string, unknown>; const alias = app; alias['rootGraph'];\n"
         "const state = {rootGraph: 2}; state.rootGraph;\n"
         "fetch('/view?' + search); fetch(`/api/view?${search}`); fetch('/viewer');\n"
         "element.closest('.graph-canvas-panel'); element.closest('.graph-canvas-panel-preview');\n"
         "element.closest('.lg-node-header[data-node-id]');\n"
         "namespace Product { export interface DOMStringMap {nodeId: string}; declare const d: DOMStringMap; d.nodeId; }\n"
+        "element.closest(':scope > #graph-canvas'); element.closest('.graph-canvas'); element.closest('#graph-canvas-overlay');\n"
+        "fetch('/upload/image?overwrite=false'); fetch('/api/upload/image'); fetch('/upload/images');\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1493,6 +2192,8 @@ def test_media_routes_and_card_landmarks_identify_exact_literals_and_declared_re
     kinds = {
         "host application root graph",
         "host card dataset",
+        "host wheel capture dataset",
+        "host input image upload route",
         "host file view route",
         "host graph container landmark",
         "host node landmark",
@@ -1503,18 +2204,33 @@ def test_media_routes_and_card_landmarks_identify_exact_literals_and_declared_re
         if row["kind"] in kinds
     } == {
         (1, "host card dataset", "nodeId"),
+        (1, "host wheel capture dataset", "captureWheel"),
         (3, "host application root graph", "rootGraph"),
         (5, "host file view route", "/view"),
         (5, "host file view route", "/api/view"),
         (6, "host graph container landmark", "graph-canvas-panel"),
         (7, "host node landmark", "data-node-id"),
         (7, "host node landmark", "lg-node-header"),
+        (9, "host graph container landmark", "graph-canvas"),
+        (10, "host input image upload route", "/upload/image"),
+        (10, "host input image upload route", "/api/upload/image"),
     }
     assert {
         row["assumption"]
         for row in rows
         if row["line"] == 6 and row["kind"] == "host selector or token"
     } == {".graph-canvas-panel"}
+
+
+def test_native_mask_middleware_marks_both_exact_route_forms() -> None:
+    """Keep ordinary path fragments and other upload endpoints outside this interceptor."""
+    rows = python_observations(
+        "middleware.py",
+        "urls = ['/upload/mask', '/api/upload/mask', '/upload/masks', '/upload/image']",
+    )
+    assert sorted(
+        row.assumption for row in rows if row.kind == "host mask upload interception"
+    ) == ["/api/upload/mask", "/upload/mask"]
 
 
 def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claiming_local_classes(
@@ -1533,7 +2249,10 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
         "function factory(root: LiteGraphHost) { const alias = root; const {createNode} = alias; alias['createNode']; alias.unregisterNodeType(); }\n"
         "const installed = Reflect.get(globalThis, 'LiteGraph'); Reflect.set(installed, 'createNode', next);\n"
         "function injected(service: {createNode(): void}) { service.createNode(); }\n"
-        "function shadow(Reflect: any) { Reflect.get(globalThis, 'LiteGraph').createNode(); }"
+        "function shadow(Reflect: any) { Reflect.get(globalThis, 'LiteGraph').createNode(); }\n"
+        "const singleton=window.LGraphCanvas; Reflect.get(singleton, 'active_canvas');\n"
+        "function unrelated(window: any) {return window.LGraphCanvas.active_canvas}\n"
+        "function actual(view:Window){const {active_canvas}=view.LGraphCanvas; return active_canvas}\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1548,6 +2267,9 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
         )
     )
     assert [row["line"] for row in rows if row["kind"] == "host type removal"] == [7]
+    assert sorted(
+        row["line"] for row in rows if row["kind"] == "host active viewport singleton"
+    ) == [11, 13]
     assert sorted(
         row["line"] for row in rows if row["kind"] == "host node factory"
     ) == [7, 7, 8]
@@ -1778,6 +2500,71 @@ def delayed(node):
         (11, "host node schema", "RETURN_TYPES"),
         (18, "host node schema", "GET_NODE_INFO_V1"),
     }
+
+
+def test_saved_subgraph_collection_tracks_envelopes_and_excludes_live_maps(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "declare const workflow:{definitions:{subgraphs:unknown[]}}, live:{subgraphs:Map<string,unknown>};\n"
+        "const data = workflow.definitions; data.subgraphs;\n"
+        "const {definitions: renamed}=workflow; renamed['subgraphs'];\n"
+        "const {definitions:{subgraphs: nested}}=workflow;\n"
+        "const copied={...data}; const {subgraphs: list}=copied;\n"
+        "Reflect.get(Reflect.get(workflow,'definitions'),'subgraphs');\n"
+        "const authored={definitions:{subgraphs:[]}};\n"
+        "live.subgraphs; const unrelated={subgraphs:[]}; unrelated.subgraphs;\n"
+        "interface OwnedCanvas { width: number }; declare const canvas: OwnedCanvas; canvas.width;\n"
+        "function loose(canvas: any) { return canvas.width; }\n"
+        "function native(canvas: HTMLCanvasElement) { return canvas.width; }\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        r["line"] for r in rows if r["kind"] == "host serialized workflow collection"
+    } == {2, 3, 4, 5, 6, 7}
+    widths = {
+        r["line"]: r
+        for r in rows
+        if r["kind"] == "host member" and r["assumption"] == "canvas.width"
+    }
+    assert widths[9]["member_declaration"].startswith("fixture.ts:9:")
+    assert "member_declaration" not in widths[10]
+    assert widths[11]["member_declaration"].startswith("lib.dom.d.ts:")
+
+
+def test_saved_python_definition_fields_distinguish_flat_cube_payloads_and_retained_aliases() -> (
+    None
+):
+    rows = python_observations(
+        "reader.py",
+        """def extract(raw, workflow):
+    captured = raw.get('definitions', {})
+    retained = captured
+    captured = {}
+    retained.get('subgraphs')
+    captured.get('subgraphs')
+    raw['definitions']['subgraphs']
+    workflow.setdefault('definitions', {})
+    return {'definitions': {'subgraphs': []}}
+""",
+    )
+    assert {
+        row.line for row in rows if row.kind == "backend serialized workflow collection"
+    } == {5, 7, 8, 9}
 
 
 def test_serialized_link_tuple_access_requires_one_owner(tmp_path: Path) -> None:
@@ -2340,7 +3127,11 @@ def test_live_node_registry_bypasses_are_distinct_from_pack_class_exports(
             str(consumer), consumer.read_text(encoding="utf-8")
         )
         if item.kind == "host node registry"
-    } == {(3, "NODE_CLASS_MAPPINGS"), (5, "NODE_DISPLAY_NAME_MAPPINGS")}
+    } == {
+        (3, "NODE_CLASS_MAPPINGS"),
+        (4, "NODE_CLASS_MAPPINGS"),
+        (5, "NODE_DISPLAY_NAME_MAPPINGS"),
+    }
 
 
 def test_host_module_prerequisite_is_scoped_to_the_owner_and_its_operation(
@@ -2592,6 +3383,73 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
         write_scope_review(output, scope[1:], entries, {})
 
 
+def test_review_groups_exact_syntax_and_keeps_every_unresolved_assumption(
+    tmp_path: Path,
+) -> None:
+    """Nested member reads can start in the same column while ending at different members."""
+    path = "feature.ts"
+    owner = OwnedInteraction("Known graph", path, "Return the host graph", ())
+    entries = [
+        Touch(path, 3, "host member", "app.graph", column=5, end_line=3, end_column=14),
+        Touch(
+            path,
+            3,
+            "typed host member",
+            "ComfyApplication.graph",
+            column=5,
+            end_line=3,
+            end_column=14,
+        ),
+        Touch(
+            path,
+            3,
+            "host member",
+            "app.graph.links",
+            column=5,
+            end_line=3,
+            end_column=20,
+        ),
+        Touch(path, 3, "host selector or token", "unlocated"),
+    ]
+    output = tmp_path / "review.json"
+    write_scope_review(
+        output, [path], entries, {"typed host member ComfyApplication.graph": owner}
+    )
+    report = json.loads(output.read_bytes())
+    assert report["remaining_observations_for_review"] == 3
+    assert report["pending_compiler_spans"] == 2
+    assert report["pending_observations_with_compiler_span"] == 2
+    assert report["pending_observations_without_compiler_span"] == 1
+    [site] = report["overlapping_source_sites"]
+    assert (site["column"], site["end_column"]) == (5, 14)
+    assert [
+        (row["assumption"], row["requires_review"], row["reviewed_interaction"])
+        for row in site["observations"]
+    ] == [("app.graph", True, None), ("ComfyApplication.graph", False, "Known graph")]
+
+
+def test_reflected_node_registry_records_the_call_site_and_respects_shadowing() -> None:
+    """A module constant and its alias resolve to the guarded registry even across a function boundary."""
+    source = (
+        "from builtins import getattr as read\n"
+        "CLASSES = 'NODE_CLASS_MAPPINGS'\n"
+        "def lookup(module):\n"
+        "    key = CLASSES\n"
+        "    return read(module, key, None)\n"
+        "def unrelated(module, CLASSES):\n"
+        "    return read(module, CLASSES, None)\n"
+    )
+    calls = [
+        row
+        for row in python_observations("reader.py", source)
+        if row.kind == "computed Python attribute"
+    ]
+    assert sorted((row.line, row.native_dependency) for row in calls) == [
+        (5, "host node registry NODE_CLASS_MAPPINGS"),
+        (7, ""),
+    ]
+
+
 def test_native_server_startup_hook_tracks_the_running_instance_and_its_aliases() -> (
     None
 ):
@@ -2792,6 +3650,24 @@ fn separate(left: Value, right: Value) { left["system"].is_object(); right["devi
     ]
 
 
+def test_python_positional_widget_keys_cover_reads_presence_and_keyword_construction() -> (
+    None
+):
+    from tools.compatibility.python_inventory import python_observations
+
+    rows = python_observations(
+        "sugarcubes/caller.py",
+        "def read(node):\n"
+        "    key = 'widgets_values'\n"
+        "    if 'widgets_values' in node: return node.get(key)\n"
+        "    return dict(widgets_values=[])\n"
+        "named = dict(sugarcubes_widget_values={})\n",
+    )
+    assert {
+        row.line for row in rows if row.kind == "backend serialized widget values"
+    } == {2, 3, 4}
+
+
 def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_access(
     tmp_path: Path,
 ) -> None:
@@ -2804,6 +3680,9 @@ def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_a
         "function graph(canvas: {width:number}) {return canvas.width;}\n"
         "function mounted(canvas: HTMLCanvasElement) {return canvas.width;}\n"
         "function replacement(factory: {createElement(type: string): HTMLCanvasElement}) {const canvas=factory.createElement('canvas'); return canvas.width;}\n"
+        "class Owned { readonly canvas: HTMLCanvasElement; constructor(doc:Document){this.canvas=doc.createElement('canvas')} draw(){const canvas=this.canvas;return canvas.width} }\n"
+        "class Borrowed { readonly canvas:HTMLCanvasElement; constructor(doc:Document, host:HTMLCanvasElement){this.canvas=doc.createElement('canvas');if (host) this.canvas=host} draw(){return this.canvas.width} }\n"
+        "function foreign(other: Owned){return other.canvas.width}\n"
     )
     indexed = json.loads(
         subprocess.check_output(
@@ -2817,11 +3696,22 @@ def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_a
             text=True,
         )
     )
+    assert {
+        entry["line"]
+        for entry in indexed
+        if entry["kind"] == "browser canvas operation"
+    } == {1, 2, 6}
     assert [
         (entry["line"], entry["assumption"])
         for entry in indexed
         if entry["kind"] == "host member"
-    ] == [(3, "canvas.width"), (4, "canvas.width"), (5, "canvas.width")]
+    ] == [
+        (3, "canvas.width"),
+        (4, "canvas.width"),
+        (5, "canvas.width"),
+        (7, "this.canvas.width"),
+        (8, "other.canvas.width"),
+    ]
 
 
 def test_pr_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> None:
@@ -2992,6 +3882,57 @@ def test_native_queue_interception_tracks_factories_aliases_and_dynamic_method_n
     )
 
 
+def test_queue_capability_checks_follow_the_native_receiver_and_inspected_collection() -> (
+    None
+):
+    """Show the precise method source when a consumer repeats a queue capability check."""
+    rows = python_observations(
+        "adapter.py",
+        """from builtins import callable as accepts
+from sugarcubes.comfy.server_queue import optional_prompt_queue as acquire
+def install(server, local):
+    native = acquire(server)
+    return (all(accepts(getattr(native, field, None)) for field in ('get_history', 'get_current_queue')),
+            accepts(getattr(native, 'put', None)), accepts(getattr(local, 'put', None)))
+def different(queue: object, accepts):
+    return accepts(getattr(queue, 'put', None))
+""",
+    )
+    assert [
+        (r.line, r.assumption) for r in rows if r.kind == "host queue callable probe"
+    ] == [(5, "members of ('get_history', 'get_current_queue')"), (6, "put")]
+    assert {
+        r.native_dependency for r in rows if r.kind == "computed Python attribute"
+    } == {"host queue callable probe members of ('get_history', 'get_current_queue')"}
+
+
+def test_waiting_heap_contacts_follow_the_queue_and_its_lock_or_server() -> None:
+    rows = python_observations(
+        "feature.py",
+        """def reorder(queue: object, unrelated):
+    native = queue
+    items = getattr(native, 'queue', None)
+    lock = native.mutex
+    alias = lock
+    enter = alias.__enter__
+    host = getattr(native, 'server', None)
+    getattr(host, 'queue_updated')()
+    host = unrelated
+    host.queue_updated()
+    unrelated.mutex
+""",
+    )
+    assert [
+        (r.line, r.assumption) for r in rows if r.kind == "host waiting queue member"
+    ] == [
+        (3, "queue"),
+        (4, "mutex"),
+        (6, "mutex.__enter__"),
+        (7, "server"),
+        (8, "server.queue_updated"),
+    ]
+
+
 def test_stored_native_queue_is_known_before_the_constructor_declaration() -> None:
     """A cleanup method may precede its initializer, while a similarly named unrelated class remains separate."""
     rows = python_observations(
@@ -3042,6 +3983,63 @@ def test_node_execution_declarations_and_native_adapter_introspection_are_distin
     ) == [(5, "FUNCTION"), (5, "INPUT_IS_LIST")]
 
 
+def test_wire_member_attribution_requires_a_released_schema_field_and_its_generated_type(
+    tmp_path: Path,
+) -> None:
+    """Keep locally redefined canvas types and changed schemas in the Comfy review queue."""
+    contracts = "integrations/contracts"
+    target = tmp_path / contracts
+    target.mkdir(parents=True)
+    binding = f"{contracts}/CanvasProtocol.generated.ts"
+    schema = target / "canvas.schema.json"
+    for filename in ("canvas.schema.json", "released.json"):
+        (target / filename).write_bytes((ROOT / contracts / filename).read_bytes())
+    (tmp_path / binding).write_text(
+        "/** Generated from canvas.schema.json by scripts/integrations/generate-canvas-contract.ts. */\n"
+        "export type CanvasDocument = { readonly width:number; readonly alien:number };\n"
+    )
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "guest.ts").write_text(
+        "import type {CanvasDocument} from './integrations/contracts/CanvasProtocol.generated.js';\n"
+        "function known(canvas:CanvasDocument){return canvas.width}\n"
+        "function absent(canvas:CanvasDocument){return canvas.alien}\n"
+        "function local(canvas:{width:number}){return canvas.width}\n"
+        "function casted(raw:unknown){const canvas=raw as CanvasDocument;return canvas.width}\n"
+    )
+
+    def indexed_fields() -> dict[int, str | None]:
+        rows = json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps([binding, "guest.ts"]),
+                text=True,
+            )
+        )
+        return {
+            row["line"]: row.get("editor_schema_field")
+            for row in rows
+            if row["kind"] == "host member"
+        }
+
+    assert indexed_fields() == {
+        2: f"{contracts}/canvas.schema.json#/$defs/CanvasDocument/properties/width",
+        3: None,
+        4: None,
+        5: None,
+    }
+    document = json.loads(schema.read_bytes())
+    document["$defs"]["CanvasDocument"]["properties"]["width"] = {"type": "string"}
+    schema.write_text(json.dumps(document))
+    assert indexed_fields() == {2: None, 3: None, 4: None, 5: None}
+
+
 def test_only_proven_product_endpoints_are_accounted_as_extension_routes(
     tmp_path: Path,
 ) -> None:
@@ -3052,6 +4050,7 @@ def test_only_proven_product_endpoints_are_accounted_as_extension_routes(
         "POST /sugarcubes/status",
         "GET /sugarcubes/new",
         "* /sugarcubes/status",
+        "HEAD /sugarcubes/status",
     ]
     entries = [
         Touch("client.ts", n, "extension request path", value, "read")
@@ -3059,5 +4058,455 @@ def test_only_proven_product_endpoints_are_accounted_as_extension_routes(
     ]
     write_scope_review(destination, ["client.ts"], entries, {})
     report = json.loads(destination.read_bytes())
-    assert report["installed_product_route_observations"] == 1
-    assert {v["expression"] for v in report["review"]} == set(paths[1:])
+    assert report["installed_product_route_observations"] == 2
+    assert {v["expression"] for v in report["review"]} == set(paths[1:4])
+    binding = report["installed_product_routes"]["GET /sugarcubes/status"]
+    assert binding == {
+        "handler": "sugarcubes/backend/catalog_routes.py#build_catalog_route_handlers.<locals>.get_status",
+        "exact": [
+            "client.ts:1:0 GET /sugarcubes/status?refresh=1",
+            "client.ts:5:0 HEAD /sugarcubes/status",
+        ],
+        "possible": ["client.ts:4:0 * /sugarcubes/status"],
+    }
+
+
+def test_route_selection_follows_every_installed_handler_source() -> None:
+    contract = next(
+        rule for rule in load_contracts() if rule["id"] == "public-route-resolution"
+    )
+    owners = {
+        handler.partition("#")[0] for handler in registered_route_handlers().values()
+    }
+    assert owners <= set(contract["owners"])
+    assert {
+        "sugarcubes/backend/queue_order_routes.py",
+        "sugarcubes/backend/job_seed_routes.py",
+    } <= owners
+    assert all((ROOT / owner).is_file() for owner in owners)
+
+
+def test_execution_coverage_includes_handlers_without_a_raw_comfy_access(
+    tmp_path: Path,
+) -> None:
+    from tools.compatibility.coverage import record_coverage
+
+    reached = "sugarcubes/backend/job_seed_routes.py"
+    absent = "sugarcubes/backend/queue_order_routes.py"
+    samples = tmp_path / "source-coverage"
+    samples.mkdir()
+    (samples / "request.json").write_text(
+        json.dumps(
+            {
+                "browser": "chromium",
+                "scenario": "request seed",
+                "runtime": "python",
+                "observed": {reached: [42], absent: []},
+            }
+        )
+    )
+    record_coverage(tmp_path)
+    index = json.loads((tmp_path / "coverage-index.json").read_bytes())
+    assert set(index) == set(json.loads((SUPPORT / "source-scope.json").read_bytes()))
+    assert index[reached]["reached"] == ["chromium: request seed"]
+    assert index[absent]["reached"] == []
+    for path in (reached, absent):
+        assert index[path]["assumptions"] == 0
+        assert "public-route-resolution" in index[path]["assertions"]
+
+
+def test_photoshop_shell_uses_its_own_uxp_palette_outside_the_comfy_document(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The packaged shell and the embedded Comfy card use these inputs in separate documents."""
+    assets = inventory.ROOT / "integrations/photoshop"
+    manifest = json.loads((assets / "manifest.json").read_bytes())
+    static = assets / json.loads((assets / "build.json").read_bytes())["static"]
+    markup = (static / manifest["main"]).read_text(encoding="utf-8")
+    assert '<webview id="comfyui"' in markup
+    assert '<link rel="stylesheet" href="panel.css"' in markup
+    sheet = (static / "panel.css").read_text(encoding="utf-8")
+    assert sheet.count("background: var(--uxp-host-background-color, #323232)") == 2
+    assert "color: var(--uxp-host-text-color, #ddd)" in sheet
+
+    monkeypatch.setattr(inventory, "ROOT", tmp_path)
+    asset = "integrations/photoshop/static/panel.css"
+    (tmp_path / asset).parent.mkdir(parents=True)
+    for path in (asset, "graph.css"):
+        (tmp_path / path).write_text(sheet, encoding="utf-8")
+    assert [
+        t.kind
+        for t in inventory.native_edges(asset)
+        if t.assumption.startswith("--uxp-")
+    ] == ["Photoshop panel CSS property"] * 3
+    assert [
+        t.kind
+        for t in inventory.native_edges("graph.css")
+        if t.assumption.startswith("--uxp-")
+    ] == ["CSS custom property"] * 3
+
+
+def test_native_command_object_replacements_follow_the_resolved_persistent_store(
+    tmp_path: Path,
+) -> None:
+    """Identify direct, aliased and reflected command slots while excluding other stores."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    service = tmp_path / "frontend/comfyui/ui/core/ComfyPiniaStores.ts"
+    service.parent.mkdir(parents=True)
+    service.write_text(
+        "export declare function mountedComfyStore(root: unknown, key: string): any;"
+    )
+    (tmp_path / "use.ts").write_text(
+        "import {mountedComfyStore as lookup} from './frontend/comfyui/ui/core/ComfyPiniaStores';\n"
+        "const store = lookup(null, 'command'); const alias = store;\n"
+        "const bound = alias['getCommand']('Comfy.SaveWorkflow');\n"
+        "bound.function = () => {}; const key = '_label' as const; Reflect.get(bound, key);\n"
+        "const {_menubarLabel} = bound;\n"
+        "const other=lookup(null,'queue'); const ignored=other.getCommand('copy'); ignored._label;\n"
+        "const local={getCommand(){return {function: 1,_menubarLabel:'x'}}}; local.getCommand()._menubarLabel;\n"
+    )
+    result = subprocess.check_output(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        cwd=tmp_path,
+        input=json.dumps(["use.ts"]),
+        text=True,
+    )
+    assert {
+        (row["line"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] in {"host command object member", "host command store lookup"}
+    } == {
+        (3, "getCommand"),
+        (4, "function"),
+        (4, "_label"),
+        (5, "_menubarLabel"),
+    }
+
+
+def test_registered_extension_api_references_distinguish_declarations_from_private_command_slots() -> (
+    None
+):
+    from tools.compatibility.api_reference import api_status
+
+    def describe(kind: str, field: str) -> str:
+        return api_status(
+            Touch("frontend/comfyui/ui.ts", 1, kind, "SugarCubes.UI." + field)
+        )
+
+    assert describe("registered extension field", "name").endswith(
+        "/javascript_overview"
+    )
+    assert describe("registered extension field", "commands").endswith(
+        "/javascript_commands_keybindings"
+    )
+    assert describe("registered extension field", "menuCommands").endswith(
+        "/javascript_topbar_menu"
+    )
+    assert describe("registered extension hook", "getNodeMenuItems").endswith(
+        "/context-menu-migration"
+    )
+    assert describe("registered extension hook", "addCustomNodeDefs").endswith(
+        "/javascript_hooks"
+    )
+    assert "Documented" not in describe("host command object member", "_menubarLabel")
+    assert "Documented" not in describe(
+        "registered extension hook", "unpublishedCallback"
+    )
+
+
+def test_native_bundle_conventions_reject_renamed_and_inlined_second_implementations(
+    tmp_path: Path,
+) -> None:
+    graph = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
+    loader = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+    (tmp_path / graph).parent.mkdir(parents=True)
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / graph).write_text("const ENTRY_PATTERN = /installed-entry/i;")
+    (tmp_path / loader).write_text(
+        "const NODE_DATA_FUNCTION_EXPORT = 'testProjectedData';"
+    )
+    (tmp_path / "consumer.ts").write_text(
+        "const renamed=/installed-entry/i; renamed.test(url);\n"
+        'const data=module["testProjectedData"];\n'
+        "const ENTRY_PATTERN=/unrelated/; const wrongCase=/installed-entry/;\n"
+        "const NODE_DATA_FUNCTION_EXPORT='different';\n"
+    )
+    result = subprocess.check_output(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        cwd=tmp_path,
+        input=json.dumps([graph, loader, "consumer.ts"]),
+        text=True,
+    )
+    kind = "host bundle source convention"
+    uses = [
+        Touch(row["path"], row["line"], kind, row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == kind
+    ]
+    assert {(use.path, use.line, use.assumption) for use in uses} == {
+        (graph, 1, "active frontend entry URL"),
+        (loader, 1, "retained node data export name"),
+        ("consumer.ts", 1, "active frontend entry URL"),
+        ("consumer.ts", 2, "retained node data export name"),
+    }
+    for owner, assumption in (
+        (graph, "active frontend entry URL"),
+        (loader, "retained node data export name"),
+    ):
+        policy = tmp_path / "owners.toml"
+        policy.write_text(
+            f'[[interaction]]\nname="discover"\nowner="{owner}"\ndependencies=["{kind} {assumption}"]\n'
+            + _FIXTURE
+        )
+        with pytest.raises(ValueError, match=r"consumer\.ts:") as failure:
+            verify_ownership(
+                policy, [use for use in uses if use.assumption == assumption]
+            )
+        assert f"use {owner}" in str(failure.value)
+
+
+def test_backend_execution_mode_slots_exclude_widget_settings() -> None:
+    """Raw serialized node reads, writes and native shapes belong to the Python owner."""
+    rows = python_observations(
+        "sugarcubes/execution/sample.py",
+        "def read(node, workflow_node, inputs):\n"
+        "    mode = node.data.get('mode')\n"
+        "    workflow_node['mode'] = mode\n"
+        "    node.pop('mode', None)\n"
+        "    native = {'type': 'EmptyImage', 'id': 2, 'mode': 4}\n"
+        "    return inputs.get('mode'), native\n",
+    )
+    assert sorted(
+        row.line for row in rows if row.kind == "backend native node execution mode"
+    ) == [2, 3, 4, 5]
+
+
+def test_reflected_export_metadata_owns_only_the_same_class_module_fallback() -> None:
+    """Keep documented declarations separate from direct, aliased and nested consuming reads."""
+    rows = python_observations(
+        "reader.py",
+        """from builtins import getattr as read
+class Node:
+    CATEGORY = 'declared'
+value = node.CATEGORY
+name = 'RELATIVE_PYTHON_MODULE'
+read(node, name, read(node, '__module__', 'nodes'))
+read(node, name, read(other, '__module__', 'nodes'))
+read(node, '__module__', 'unrelated')
+""",
+    )
+    assert sorted(
+        (row.line, row.assumption)
+        for row in rows
+        if row.kind == "legacy export schema member"
+    ) == [(4, "CATEGORY"), (6, "RELATIVE_PYTHON_MODULE"), (7, "RELATIVE_PYTHON_MODULE")]
+    fallback = [
+        (row.line, row.native_dependency)
+        for row in rows
+        if row.kind == "dynamic attribute"
+        and row.assumption.startswith("read(")
+        and row.assumption.split(", ")[1] == "'__module__'"
+    ]
+    assert sorted(fallback) == [
+        (6, "legacy export schema member RELATIVE_PYTHON_MODULE"),
+        (7, ""),
+        (8, ""),
+    ]
+
+
+def test_group_title_drift_identifies_native_reads_writes_and_descriptor_access(
+    tmp_path: Path,
+) -> None:
+    """A feature cannot replace a managed group's title accessor through a derived type or alias."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "interface ComfyGroup {title?:string}; interface ManagedGroup extends ComfyGroup {};\n"
+        "interface DocumentTitle {title?:string}; declare const native: ManagedGroup, doc:DocumentTitle;\n"
+        "const alias=native; alias.title='raw';\n"
+        "const key='title'; Reflect.get(alias,key);\n"
+        "const {title:label}=native;\n"
+        "Object.defineProperty(alias,key,{value:''});\n"
+        "Object.getOwnPropertyDescriptor(native,key);\n"
+        "delete alias[key];\n"
+        "doc.title; Reflect.get(doc,key); Object.defineProperty(doc,key,{});\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    assert {
+        r["line"]
+        for r in rows
+        if r["kind"] == "host group title field" and r["assumption"] == "title"
+    } == {3, 4, 5, 6, 7, 8}
+
+
+def test_prompt_widget_queries_require_a_browser_element_with_every_selector_part(
+    tmp_path: Path,
+) -> None:
+    """Keep host ancestry, missing widgets and CodeMirror lines visible to the host reviewer."""
+    root = Path("frontend/sugarprompt/editor/src")
+    (tmp_path / root).mkdir(parents=True)
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    emitter = root / "widget.ts"
+    lookup = root / "interaction.ts"
+    (tmp_path / emitter).write_text(
+        "declare const rich:boolean;\n"
+        "const chip=document.createElement('span');\n"
+        "chip.className='sp-chip'+(rich?' sp-rich':'');\n"
+        "chip.dataset.numeric=String(rich);chip.dataset.single=String(false);\n"
+        "const label=document.createElement('span');label.className='sp-label';\n"
+        "document.body.className='sp-borrowed';\n"
+        "const line=document.createElement('span');line.className='cm-line';\n"
+    )
+    (tmp_path / lookup).write_text(
+        "document.querySelector('.sp-chip, .sp-label');\n"
+        "document.querySelector(\".sp-chip[data-numeric='true']\");\n"
+        "document.querySelector('.sp-missing');\n"
+        "document.querySelector('.cm-line');\n"
+        "document.querySelector('.cm-line .sp-chip');\n"
+        "document.querySelector('.sp-chip, .host-only');\n"
+        "document.querySelector(\".sp-label[data-numeric='true']\");\n"
+        "document.querySelector('.sp-borrowed');\n"
+        "document.getElementById('.sp-chip');\n"
+        "const foreign={closest(key:string){return key}};foreign.closest('.sp-chip');\n"
+        "document.querySelector(\".sp-chip[data-single='true']\");\n"
+    )
+    files = [emitter.as_posix(), lookup.as_posix()]
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(files),
+            text=True,
+        )
+    )
+    positives = [row for row in rows if row["kind"] == "prompt editor widget lookup"]
+    assert {
+        (row["line"], row["assumption"], row["declaration_owner"]) for row in positives
+    } == {
+        (1, ".sp-chip", files[0]),
+        (1, ".sp-label", files[0]),
+        (2, ".sp-chip[data-numeric='true']", files[0]),
+    }
+    assert {
+        row["line"]
+        for row in rows
+        if row["path"] == files[1] and row["kind"] == "DOM lookup"
+    } == set(range(3, 12))
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["path"] == files[1] and row["kind"] == "bundled editor row landmark"
+    } == {(4, "cm-line"), (5, "cm-line")}
+
+
+def test_port_owners_distinguish_node_slots_subgraph_definitions_and_projected_records(
+    tmp_path: Path,
+) -> None:
+    """Retain native slot provenance through narrowing and distinguish derived output records."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    owner = Path("frontend/comfyui/ui/graph/ComfyNodeSockets.ts")
+    (tmp_path / owner.parent).mkdir(parents=True)
+    (tmp_path / owner).write_text(
+        "export declare function comfyNodeInputs(node:object):Record<string,unknown>[];"
+    )
+    definitions = owner.with_name("ComfySubgraphPorts.ts")
+    (tmp_path / definitions).write_text(
+        "export declare function comfySubgraphOutputs(graph:object):Record<string,unknown>[];"
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "import {comfyNodeInputs} from './frontend/comfyui/ui/graph/ComfyNodeSockets';\n"
+        "interface ComfyOutput {type?:unknown}; declare const port:ComfyOutput;\n"
+        "const alias=port; alias.type;\n"
+        "const key='type'; Reflect.get(alias,key);\n"
+        "const {type:outputType}=alias;\n"
+        "const rows=comfyNodeInputs({}).filter(row=>!!row);\n"
+        "rows.forEach(row=>row.type);\n"
+        "const {type:inputType}=rows[0];\n"
+        "rows.map(row=>({type:'projected'})).map(row=>row.type);\n"
+        "const unrelated=document.createElement('input'); unrelated.type;\n"
+        "const dto={type:'saved'}; dto.type;\n"
+        "import {comfySubgraphOutputs} from './frontend/comfyui/ui/graph/ComfySubgraphPorts';\n"
+        "const ports=comfySubgraphOutputs({}).filter(p=>!!p);\n"
+        "for (const port of ports) { port.name; port.type; }\n"
+        "ports.findIndex(p=>p.name==='17');\n"
+        "ports.map(p=>({name:'ui',type:'ui'})).forEach(row=>{row.name;row.type});\n"
+        "rows.findIndex(p=>p.name==='17');\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps([owner.as_posix(), definitions.as_posix(), "fixture.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        row["line"]
+        for row in rows
+        if row["path"] == "fixture.ts" and row["kind"] == "host socket data type"
+    } == {3, 4, 5, 7, 8}
+
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["path"] == "fixture.ts" and row["kind"] == "host subgraph port field"
+    } == {(14, "name"), (14, "type"), (15, "name")}
+    assert {
+        (row["line"], row["assumption"])
+        for row in rows
+        if row["path"] == "fixture.ts" and row["kind"] == "host socket display label"
+    } == {(17, "name")}
+
+
+def test_native_wire_queue_positions_require_their_declared_owner() -> None:
+    """A native reply exposes positional fields. Unrelated rows and rebound variables stay separate."""
+    source = """def inspect(reply, rows):
+    for entry in reply.get('queue_running', []):
+        print(entry[1], entry[3])
+    for entry in rows:
+        print(entry[1])
+    for entry in reply['queue_pending']:
+        entry = [1, 2]
+        print(entry[1])
+"""
+    contacts = python_observations("alternate.py", source)
+    assert {
+        (entry.line, entry.assumption)
+        for entry in contacts
+        if entry.kind == "native queue entry slot"
+    } == {(3, "PROMPT_ID_SLOT = 1"), (3, "EXTRA_DATA_SLOT = 3")}

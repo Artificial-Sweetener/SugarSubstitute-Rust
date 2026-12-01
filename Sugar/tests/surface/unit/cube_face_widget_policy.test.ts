@@ -15,6 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify effective Cube-face widget ownership independently from native rendering. */
 
+import {
+  comfyDomWidgetVisible,
+  comfyNodeWidgetVisibility,
+} from '../../../frontend/comfyui/ui/surface/ComfyWidgetDisclosure.js';
 import { describe, expect, jest, test } from '@jest/globals';
 
 import {
@@ -269,4 +273,37 @@ test('a converted socket hides its bound widget while preserving a distinct sock
   expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
   node.inputs = [{ name: 'port', link: 0 }];
   expect(cubeFaceUnconsumedWidgets(node)).toEqual([bound, label]);
+});
+
+test('native visibility predicates preserve veto order, receiver identity and capture lifetime', () => {
+  const events: unknown[] = [];
+  const widget: ComfyWidget = {
+    name: 'image',
+    isVisible() {
+      events.push(this === widget);
+      return 0;
+    },
+  };
+  const node: ComfyNode = {
+    get isWidgetVisible() {
+      events.push('node getter');
+      return function (this: unknown, field: unknown) {
+        events.push([this === node, field === widget]);
+        return null;
+      };
+    },
+  };
+  const original = comfyNodeWidgetVisibility(node);
+  expect(comfyDomWidgetVisible(node, widget)).toBe(true);
+  Object.defineProperty(node, 'isWidgetVisible', {
+    get() {
+      throw new Error('unavailable');
+    },
+  });
+  widget.isVisible = () => false;
+  expect(comfyDomWidgetVisible(node, widget)).toBe(false);
+  expect(original(widget)).toBe(true);
+  expect(events).toEqual(['node getter', true, 'node getter', [true, true], [true, true]]);
+  widget.isVisible = 0;
+  expect(() => comfyDomWidgetVisible(node, widget)).toThrow('unavailable');
 });

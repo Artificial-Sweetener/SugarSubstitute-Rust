@@ -19,11 +19,12 @@ from __future__ import annotations
 
 import heapq
 import threading
+from types import SimpleNamespace
 
 import pytest
 
 from sugarcubes.authoring.queue_order import reordered_places
-from sugarcubes.backend.queue_order_routes import reorder_waiting_jobs
+from sugarcubes.backend.native_waiting_queue import reorder_waiting_jobs
 from sugarcubes.backend.responses import BackendError
 
 
@@ -78,8 +79,13 @@ def test_the_queue_is_reordered_in_place_and_keeps_every_job_whole() -> None:
         ]
     )
 
+    original_heap = queue.queue
+    original = {item[1]: item for item in original_heap}
     assert reorder_waiting_jobs(queue, ["c", "a", "b"]) == ["c", "a", "b"]
     assert queue.run_order() == ["c", "a", "b"]
+    assert queue.queue is original_heap
+    for item in queue.queue:
+        assert all(a is b for a, b in zip(item[1:], original[item[1]][1:], strict=True))
     moved = next(item for item in queue.queue if item[1] == "a")
     assert moved == (2, "a", {"prompt": 1}, {"extra": "a"}, ["9"], {"secret": "kept"})
     # The heap is still a heap, so ComfyUI takes the jobs in the new order.
@@ -103,3 +109,31 @@ def test_an_unchanged_order_tells_nobody_and_an_unknown_shape_is_refused() -> No
     with pytest.raises(BackendError) as missing:
         reorder_waiting_jobs(object(), ["a"])
     assert missing.value.status == 503
+
+
+def test_native_notification_observes_committed_priorities_after_unlock() -> None:
+    lock = threading.Lock()
+    payload = {"private": "same object"}
+    jobs = [(0.5, "first", payload), (1.5, "untouched"), (2.5, "last")]
+    middle = jobs[1]
+    notifications: list[list[tuple[object, ...]]] = []
+
+    def notify() -> None:
+        assert not lock.locked()
+        notifications.append(sorted(jobs))
+
+    queue = SimpleNamespace(
+        queue=jobs, mutex=lock, server=SimpleNamespace(queue_updated=notify)
+    )
+    order = ["gone", "last", "last", "first"]
+    assert reorder_waiting_jobs(queue, order) == ["last", "untouched", "first"]
+    assert reorder_waiting_jobs(queue, order) == ["last", "untouched", "first"]
+    assert notifications == [[(0.5, "last"), middle, (2.5, "first", payload)]]
+    assert notifications[0][1] is middle
+    assert notifications[0][2][2] is payload
+
+    unavailable = SimpleNamespace(mutex=lock, queue=())
+    with pytest.raises(BackendError) as missing:
+        reorder_waiting_jobs(unavailable, order)
+    assert missing.value.status == 503
+    assert not lock.locked()

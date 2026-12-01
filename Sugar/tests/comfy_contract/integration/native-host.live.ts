@@ -15,9 +15,15 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native component acquisition and the desktop's web-facing presentation contract. */
 import { createHash } from 'node:crypto';
-import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import {
+  command,
+  loadWorkflow,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
+import { traceRendererDiscovery } from '../support/RendererDiscovery.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
 
 test('installed Vue functions mount, update and remove a working control', async ({
@@ -115,7 +121,13 @@ test('projected cards can acquire the real native component and its matching Vue
     Object.values(capabilities.runtime).some((kind) => kind !== 'function')
   ) {
     const evidence = test.info().outputPath('native-module-discovery.json');
-    await writeFile(evidence, JSON.stringify(capabilities.diagnostics, null, 2));
+    const replay = await traceRendererDiscovery(page).catch((error: unknown) => ({
+      outcome: 'Diagnostic replay unavailable: ' + String(error),
+      modules: [],
+      locations: {},
+      componentExports: {},
+    }));
+    await writeFile(evidence, JSON.stringify({ ...capabilities.diagnostics, replay }, null, 2));
     await test
       .info()
       .attach('native-module-discovery', { path: evidence, contentType: 'application/json' });
@@ -124,7 +136,9 @@ test('projected cards can acquire the real native component and its matching Vue
         component: capabilities.component,
         runtime: capabilities.runtime,
         entry: capabilities.diagnostics.entry,
-        observedModuleFetches: capabilities.diagnostics.fetchedModules.length,
+        discoveryOutcome: replay.outcome,
+        inspectedModules: replay.modules.length,
+        nativeSourceLocations: replay.locations,
       }),
       contentType: 'application/json',
     });
@@ -198,6 +212,138 @@ test('desktop frame reserves caption geometry and follows light and dark materia
   }
 });
 
+test('the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename', async ({
+  loaded: page,
+}) => {
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  await loadWorkflow(page);
+  const id = await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const node = window.LiteGraph?.createNode('CheckpointLoaderSimple');
+    const graph = app.graph as
+      | import('../../../frontend/comfyui/ui/types/graph.js').ComfyGraph
+      | undefined;
+    if (!node || !graph?.add)
+      throw new Error('The native checkpoint loader or current graph is unavailable.');
+    node.pos = [100, 100];
+    graph.add(node);
+    return String(node.id);
+  });
+  const card = page.locator('.lg-node[data-node-id="' + id + '"]');
+  await expect(card).toBeVisible();
+  const observed = await card.evaluate(async (element, id) => {
+    if (!(element instanceof HTMLElement)) throw new Error('The native card has no HTML element.');
+    const root = '/extensions/SugarCubes/comfyui/ui/model_library/';
+    const {
+      readComfyModelFields,
+    }: typeof import('../../../frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.js') =
+      await import(root + 'ComfyModelFieldAdapter.js');
+    const {
+      decodeModelCatalog,
+    }: typeof import('../../../frontend/comfyui/ui/model_library/ModelCatalog.js') = await import(
+      root + 'ModelCatalog.js'
+    );
+    const response = await fetch('/sugarcubes/v1/models?kind=checkpoints');
+    if (!response.ok) throw new Error('The checkpoint catalog returned ' + response.status);
+    const catalog = decodeModelCatalog(await response.json());
+    const bindings = readComfyModelFields(element, catalog).filter(
+      (field) => field.inputName === 'ckpt_name',
+    );
+    if (bindings.length !== 1 || !bindings[0])
+      throw new Error('Expected one native ckpt_name binding, received ' + bindings.length);
+    const field = bindings[0];
+    const { app } = await import('/scripts/app.js');
+    const graph = app.graph as {
+      getNodeById(id: number): { widgets?: { name: string; value: unknown }[] };
+      serialize(): { nodes: { id: number; widgets_values?: unknown[] }[] };
+    };
+    const read = () =>
+      graph.getNodeById(Number(id)).widgets?.find((widget) => widget.name === 'ckpt_name')?.value;
+    const names = [
+      'compatibility-catalog-only.safetensors',
+      'compatibility-sd3.safetensors',
+    ] as const;
+    const initial = read();
+    const [unknownModel, sd3] = names;
+    const target = initial === sd3 ? unknownModel : sd3;
+    const labels = names.map((name) => field.optionLabel?.(name));
+    const listed = names.map((name) => field.options.includes(name));
+    const afterRender = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const notifications: string[] = [];
+    const stop = field.subscribe(() => notifications.push(field.readValue()));
+    try {
+      field.writeValue(target);
+      await afterRender();
+    } finally {
+      stop();
+    }
+    const committed = read() === target;
+    const notifiedSelection = notifications.includes(target);
+    const countAtDisposal = notifications.length;
+    const other = target === sd3 ? unknownModel : sd3;
+    field.writeValue(other);
+    await afterRender();
+    const editedAfterDisposal = read() === other;
+    field.writeValue(target);
+    await afterRender();
+    field.writeValue('not-in-the-checkpoint-catalog.safetensors');
+    await afterRender();
+    return {
+      listed,
+      labels,
+      committed,
+      notifiedSelection,
+      editedAfterDisposal,
+      quietAfterDisposal: notifications.length === countAtDisposal,
+      retained: read() === target,
+      saved: graph
+        .serialize()
+        .nodes.find((node) => String(node.id) === id)
+        ?.widgets_values?.includes(target),
+    };
+  }, id);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
+  expect(observed).toEqual({
+    listed: [true, true],
+    labels: ['compatibility-catalog-only.safetensors', 'compatibility-sd3.safetensors'],
+    committed: true,
+    notifiedSelection: true,
+    editedAfterDisposal: true,
+    quietAfterDisposal: true,
+    retained: true,
+    saved: true,
+  });
+  const modelPicker = card.locator('.sc-model-mount');
+  const preference = 'SugarCubes.Models.EnhancedPicker';
+  const savedName = () =>
+    card.evaluate(async (_element, id) => {
+      const { app } = await import('/scripts/app.js');
+      const graph = app.graph as {
+        serialize(): { nodes: { id: number; widgets_values?: unknown[] }[] };
+      };
+      return graph.serialize().nodes.find((node) => String(node.id) === id)?.widgets_values?.[0];
+    }, id);
+  const selected = await savedName();
+  await expect(modelPicker, 'The enabled picker enhances the checkpoint field once').toHaveCount(1);
+  try {
+    await setting(page, preference, false);
+    await expect(modelPicker, 'Disabling the picker releases its native field').toHaveCount(0);
+    expect(await savedName(), 'Releasing the picker preserves the saved checkpoint').toEqual(
+      selected,
+    );
+  } finally {
+    await setting(page, preference, true);
+  }
+  await expect(modelPicker, 'Re-enabling the picker reacquires the same field once').toHaveCount(1);
+  expect(await savedName(), 'Reacquiring the picker preserves the saved checkpoint').toEqual(
+    selected,
+  );
+});
+
 test('Cube picker opens the real catalog and cancels without editing the graph', async ({
   loaded: page,
 }) => {
@@ -240,6 +386,14 @@ test('Cube picker opens the real catalog and cancels without editing the graph',
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   expect(await graph()).toEqual(previous);
+  const opened = command(page, 'SugarCubes.CubeStackCart');
+  await expect(dialog, 'The registered Cube stack command opens the same catalog').toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await opened;
+  await expect(dialog).toBeHidden();
+  expect(await graph(), 'Closing the command-opened cart leaves the graph intact').toEqual(
+    previous,
+  );
 });
 
 test('the native picker creates a detached Invert Cube and still delegates ordinary node creation', async ({

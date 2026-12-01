@@ -67,7 +67,12 @@
     "visible_area": "buffer view",
     "zoom_speed": "number"
   },
+  "command": {
+    "execute": "callable"
+  },
   "extensionmanager": {
+    "$subscribe": "callable",
+    "command": "object",
     "workflow": "object"
   },
   "graph": {
@@ -167,9 +172,13 @@
     "widgets": "array"
   },
   "output": {
+    "label": "undefined",
     "links": "null",
     "name": "string",
     "type": "string"
+  },
+  "queuesettings": {
+    "$subscribe": "callable"
   },
   "settings": {
     "addSetting": "callable",

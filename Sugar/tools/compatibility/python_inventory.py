@@ -24,14 +24,17 @@ from pathlib import Path
 
 from .observation import Touch
 from .python_schema import (
+    LEGACY_EXPORT_MEMBERS,
     SCHEMA_MEMBERS,
     direct_schema_observations,
-    reflected_attributes,
+    legacy_module_fallbacks,
+    builtin_inspections,
 )
-from .python_module_calls import module_calls
+from .python_module_calls import imported_host_contacts
 from .python_ast import literal_attribute, source_column
 from .python_preview_tensor import preview_tensor_contacts
-from .python_queue import queue_replacements
+from .python_queue import native_queue_contacts, queue_entry_contacts
+from .python_workflow_definitions import workflow_definition_contacts
 from .python_server import (
     is_server_binding,
     prompt_server_names,
@@ -67,10 +70,45 @@ HOST_NAMES = {
 }
 
 
+def native_execution_mode_slot(node: ast.AST) -> bool:
+    """Recognize the serialized LiteGraph slot without matching seed or image modes."""
+    if isinstance(node, ast.Assign):
+        return (
+            isinstance(node.value, ast.Constant)
+            and node.value.value == "mode"
+            and any(
+                isinstance(t, ast.Name) and t.id == "_MODE_FIELD" for t in node.targets
+            )
+        )
+    if isinstance(node, ast.Dict):
+        keys = {key.value for key in node.keys if isinstance(key, ast.Constant)}
+        return {"id", "type", "mode"} <= keys
+    if isinstance(node, ast.Subscript):
+        receiver, key = node.value, node.slice
+    elif (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"get", "pop", "setdefault", "__getitem__", "__setitem__"}
+        and node.args
+    ):
+        receiver, key = node.func.value, node.args[0]
+    else:
+        return False
+    if not isinstance(key, ast.Constant) or key.value != "mode":
+        return False
+    return (
+        ast.unparse(receiver).rsplit(".", 1)[-1]
+        in {"node", "raw_node", "workflow_node", "node_payload"}
+        or ast.unparse(receiver) == "node.data"
+    )
+
+
 def named_host_setting(path: str, node: ast.AST, exports: set[ast.AST]) -> Touch | None:
     """Recognize directory and metadata capabilities through imports, member reads and literals."""
     if isinstance(node, ast.Attribute):
         name = node.attr
+    elif isinstance(node, ast.keyword) and node.arg == "widgets_values":
+        return Touch(path, node.lineno, "backend serialized widget values", node.arg)
     elif isinstance(node, ast.alias):
         name = node.name
     elif isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -101,6 +139,10 @@ def named_host_setting(path: str, node: ast.AST, exports: set[ast.AST]) -> Touch
         and node not in exports
     ):
         return Touch(path, node.lineno, "host node registry", name)
+    if name == "sugarcubes_composition":
+        return Touch(path, node.lineno, "backend workflow composition property", name)
+    if name == "widgets_values":
+        return Touch(path, node.lineno, "backend serialized widget values", name)
     if name == "disable_metadata":
         return Touch(path, node.lineno, "host CLI setting", name)
     return None
@@ -166,10 +208,11 @@ def python_observations(path: str, source: str) -> list[Touch]:
     tree = ast.parse(source)
     lines = source.splitlines()
     startup_registry_arguments: set[ast.expr] = set()
-    result = module_calls(path, tree, lines, HOST_MODULES)
+    result = imported_host_contacts(path, tree, lines, HOST_MODULES)
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)
+    result.extend(workflow_definition_contacts(path, tree, lines))
     result.extend(preview_tensor_contacts(path, tree, loaders, lines))
     server_names = prompt_server_names(tree)
     result.extend(server_resource_contacts(path, tree, server_names, lines))
@@ -185,10 +228,11 @@ def python_observations(path: str, source: str) -> list[Touch]:
         for element in assignment.value.elts
     }
     result.extend(direct_schema_observations(path, tree, lines))
-    reflections = list(reflected_attributes(tree))
-    queue_writes = {
-        (row.line, row.column): row
-        for row in queue_replacements(
+    inspections = list(builtin_inspections(tree))
+    reflections = [entry for entry in inspections if entry[1] != {"callable"}]
+    module_fallbacks = legacy_module_fallbacks(reflections)
+    queue_contacts = list(
+        native_queue_contacts(
             path,
             tree,
             lines,
@@ -200,27 +244,76 @@ def python_observations(path: str, source: str) -> list[Touch]:
                 and r.column is not None
             },
             {call: (operations, keys) for call, operations, keys in reflections},
+            {call for call, operations, _ in inspections if operations == {"callable"}},
         )
+    )
+    result.extend(queue_contacts)
+    result.extend(queue_entry_contacts(path, tree, lines))
+    queue_roles = {
+        (row.line, row.column): f"{row.kind} {row.assumption}" for row in queue_contacts
     }
-    result.extend(queue_writes.values())
     for call, _, keys in reflections:
+        if not isinstance(call.args[1], ast.Constant):
+            for field in keys & {"NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"}:
+                result.append(
+                    Touch(
+                        path,
+                        call.lineno,
+                        "host node registry",
+                        field,
+                        column=source_column(lines, call),
+                    )
+                )
         for key in keys & SCHEMA_MEMBERS:
             result.append(
                 Touch(
                     path,
                     call.lineno,
-                    "host node schema",
+                    (
+                        "legacy export schema member"
+                        if key in LEGACY_EXPORT_MEMBERS
+                        else "host node schema"
+                    ),
                     key,
                     column=source_column(lines, call),
                 )
             )
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and node.value in ("/view", "/api/view"):
+        if native_execution_mode_slot(node):
             result.append(
                 Touch(
                     path,
                     node.lineno,
-                    "host media handler route",
+                    "backend native node execution mode",
+                    "mode",
+                    column=source_column(lines, node),
+                )
+            )
+        if isinstance(node, ast.keyword) and node.arg == "sugarcubes_composition":
+            result.append(
+                Touch(
+                    path,
+                    node.lineno,
+                    "backend workflow composition property",
+                    node.arg,
+                    column=source_column(lines, node),
+                )
+            )
+        if isinstance(node, ast.Constant) and node.value in (
+            "/view",
+            "/api/view",
+            "/upload/mask",
+            "/api/upload/mask",
+        ):
+            result.append(
+                Touch(
+                    path,
+                    node.lineno,
+                    (
+                        "host mask upload interception"
+                        if node.value.endswith("/upload/mask")
+                        else "host media handler route"
+                    ),
                     node.value,
                     lines[node.lineno - 1].strip(),
                 )
@@ -250,9 +343,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         column=source_column(lines, node),
                     )
                 )
-        if isinstance(node, (ast.Attribute, ast.alias, ast.Constant)) and (
-            reference := named_host_setting(path, node, exports)
-        ):
+        if reference := named_host_setting(path, node, exports):
             result.append(replace(reference, column=source_column(lines, node)))
         if (
             isinstance(node, ast.ImportFrom)
@@ -371,6 +462,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
             "host model-root registry",
             "host node registry",
             "host node schema",
+            "legacy export schema member",
             "host server binding",
             "host server resource",
             "host server startup hook",
@@ -445,7 +537,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
         )
         field = next(iter(keys)) if len(keys) == 1 else ""
         column = source_column(lines, call)
-        swap = queue_writes.get((call.lineno, column))
+        queue_role = queue_roles.get((call.lineno, column))
         result.append(
             Touch(
                 path,
@@ -454,12 +546,17 @@ def python_observations(path: str, source: str) -> list[Touch]:
                 ast.unparse(call),
                 column=column,
                 native_dependency=(
-                    f"{swap.kind} {swap.assumption}"
-                    if swap
+                    queue_role
+                    if queue_role
                     else (
                         (
                             attribute_role(call, field)
                             or attribute_role(call.args[1], field)
+                            or (
+                                "legacy export schema member RELATIVE_PYTHON_MODULE"
+                                if call in module_fallbacks
+                                else ""
+                            )
                         )
                         if field
                         else ""

@@ -19,6 +19,16 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 
+const handlerSources = JSON.parse(
+  readFileSync(new URL('../support/registered-route-handlers.json', import.meta.url), 'utf8'),
+) as Record<string, Record<string, string>>;
+const expectedHandlers = new Map<string, string>();
+for (const [source, routes] of Object.entries(handlerSources))
+  for (const [route, handler] of Object.entries(routes)) {
+    if (expectedHandlers.has(route)) throw new Error('Multiple historical handlers for ' + route);
+    expectedHandlers.set(route, source + '#' + handler);
+  }
+
 test('all contributed routes, node schemas and consumed backend members survive host startup', async ({
   request,
 }) => {
@@ -84,15 +94,13 @@ test('all contributed routes, node schemas and consumed backend members survive 
     ].sort(),
     userFiles: membersOf('host user file operation'),
     queue: [
-      'delete_history_item',
-      'delete_queue_item',
-      'get_current_queue',
-      'get_history',
-      'mutex',
-      'put',
-      'queue',
-      'server',
-    ],
+      ...new Set([
+        ...callForms.filter((form) => form.receiver === 'queue').map((form) => form.member),
+        'mutex',
+        'queue',
+        'server',
+      ]),
+    ].sort(),
     replacements: ['apply_replacements'],
     folder_paths: [
       'annotated_filepath',
@@ -121,24 +129,147 @@ test('all contributed routes, node schemas and consumed backend members survive 
     members[target] = kinds;
   }
   const snapshot = {
-    routes: facts.routes,
     nodes: Object.fromEntries(Object.entries(facts.nodeDefinitions).sort()),
     wireSchemas,
     members,
   };
+  expect.soft(facts.routes).toEqual([...expectedHandlers.keys()].sort());
   expect(JSON.stringify(snapshot, null, 2)).toMatchSnapshot('backend-contract.json');
 });
 
-test('export and spatial analysis agree on legacy and current native image node schemas', async ({
+test('both public route prefixes resolve to each registered SugarCubes handler with intact path parameters', async ({
   request,
-}) => {
-  const response = await request.get('/sugar-test-host/image-schema-consumers');
+  loaded: page,
+}, info) => {
+  const response = await request.get('/sugar-test-host/route-resolution');
   await expect(response).toBeOK();
   const observed: unknown = await response.json();
-  await test.info().attach('measured-host-state', {
-    body: JSON.stringify(observed, null, 2),
+  if (!isRecord(observed) || !isRecord(observed.registrations) || !isRecord(observed.differences))
+    throw new Error('The installed router probe did not return its resolution evidence');
+  const routes = Object.keys(observed.registrations).sort();
+  const registrationChanges: Record<string, { expected: string | null; observed: string | null }> =
+    {};
+  for (const route of new Set([...expectedHandlers.keys(), ...routes])) {
+    const location = observed.registrations[route];
+    if (location !== undefined && typeof location !== 'string')
+      throw new Error('Invalid installed handler for ' + route);
+    const expected = expectedHandlers.get(route) ?? null;
+    const current = location?.replace(/:(\d+) \((.+)\)$/, '#$2') ?? null;
+    if (current !== expected) registrationChanges[route] = { expected, observed: current };
+  }
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ ...observed, registrationChanges }),
     contentType: 'application/json',
   });
+  await info.attach('measured-host-outcome', {
+    body: JSON.stringify({
+      routes,
+      registrationChanges,
+      examined: observed.examined,
+      differences: observed.differences,
+    }),
+    contentType: 'application/json',
+  });
+  const status = await page.evaluate(async () => {
+    const url = '/extensions/SugarCubes/comfyui/ui/core/CubeLibraryApi.js';
+    const { CubeLibraryApi }: typeof import('../../../frontend/comfyui/ui/core/CubeLibraryApi.js') =
+      await import(url);
+    const { api } = await import('/scripts/api.js');
+    const library = new CubeLibraryApi({
+      getApi: () => ({ fetchApi: (path, options) => api.fetchApi(path, options) }),
+    });
+    const full = await library.getStatus();
+    const headers = await library.getStatus({ method: 'HEAD' });
+    return {
+      get: {
+        status: full.response.status,
+        source: full.data.source,
+        schema: full.data.schemaVersion,
+      },
+      head: { status: headers.response.status, data: headers.data },
+    };
+  });
+  for (const attachment of ['measured-host-state', 'measured-host-outcome']) {
+    await info.attach(attachment, {
+      body: JSON.stringify(status),
+      contentType: 'application/json',
+    });
+  }
+  expect.soft(status).toEqual({
+    get: { status: 200, source: 'SugarCubes', schema: 1 },
+    head: { status: 200, data: {} },
+  });
+  expect
+    .soft(registrationChanges, 'Each route retains its historical SugarCubes handler')
+    .toEqual({});
+  expect(
+    observed.differences,
+    'Each method and public URL must resolve to its registered handler and preserve decoded parameters',
+  ).toEqual({});
+});
+
+test('export and spatial analysis agree on legacy and current native image node schemas', async ({
+  loaded: page,
+}) => {
+  const [observed, objectInfo] = await page.evaluate(async () => {
+    const read = async (path: string): Promise<unknown> => {
+      const response = await fetch(path);
+      if (!response.ok)
+        return { path, status: response.status, body: (await response.text()).slice(0, 1500) };
+      return response.json();
+    };
+    return Promise.all([
+      read('/sugar-test-host/image-schema-consumers'),
+      read('/object_info/ImageScale'),
+    ]);
+  });
+  const native = isRecord(objectInfo) ? objectInfo.ImageScale : undefined;
+  const keys = [
+    'output_is_list',
+    'output_name',
+    'name',
+    'display_name',
+    'category',
+    'python_module',
+    'description',
+    'output_node',
+    'experimental',
+    'deprecated',
+    'api_node',
+  ];
+  const hostMetadata = isRecord(native)
+    ? Object.fromEntries(
+        keys.filter((key) => Object.hasOwn(native, key)).map((key) => [key, native[key]]),
+      )
+    : objectInfo;
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({ observed, hostMetadata }, null, 2),
+    contentType: 'application/json',
+  });
+  if (
+    !isRecord(observed) ||
+    !isRecord(observed.ImageScale) ||
+    !isRecord(observed.ImageScale.metadata)
+  ) {
+    throw new Error(
+      'ImageScale export metadata is missing or malformed. See measured-host-state for the two installed responses.',
+    );
+  }
+  const { metadata, savedMetadata } = observed.ImageScale;
+  expect.soft(metadata).toEqual({
+    name: 'ImageScale',
+    display_name: 'Upscale Image',
+    category: 'image/upscaling',
+    python_module: 'nodes',
+    output_is_list: [false],
+    output_name: ['IMAGE'],
+    output_node: false,
+    description: '',
+  });
+  expect.soft(metadata).toEqual(hostMetadata);
+  expect
+    .soft(savedMetadata)
+    .toEqual(Object.fromEntries(Object.entries(metadata).filter(([key]) => key !== 'description')));
   for (const [name, minimum] of [
     ['ImageScale', 0],
     ['ImageCrop', 1],
@@ -244,7 +375,7 @@ test('updater notifications cross the native websocket from a worker and release
 
 const callForms = JSON.parse(
   readFileSync(new URL('../support/backend-call-forms.json', import.meta.url), 'utf8'),
-) as { case: string; declarations: string[] }[];
+) as { case: string; receiver: string; member: string; declarations: string[] }[];
 
 for (const form of callForms) {
   test(`${form.case} installed Python providers accept the argument forms declared by SugarCubes`, async ({
@@ -376,6 +507,7 @@ test('installed queue observers retain running saves, retire exact prompt IDs an
     retired: ['cancel', 'clear', 'running'],
     running: 'running',
     beforeCancel: ['cancel', 'clear', 'running'],
+    legacySnapshot: ['cancel', 'clear', 'running'],
     cancelResult: true,
     afterCancel: ['clear', 'running'],
     afterClear: ['running'],
@@ -384,5 +516,77 @@ test('installed queue observers retain running saves, retire exact prompt IDs an
     laterExtensionRetained: true,
     completionRestored: true,
     afterRelease: ['after-release'],
+  });
+});
+
+test('the Comfy client previews output naming without changing the saved policy and honors library method overrides', async ({
+  loaded: page,
+}, info) => {
+  const requests: { method: string; path: string; status: number }[] = [];
+  page.on('response', (response) => {
+    const request = response.request();
+    if (request.headers()['x-sugarcubes-contract'] !== 'output-policy') return;
+    const path = new URL(response.url()).pathname;
+    requests.push({ method: request.method(), path, status: response.status() });
+  });
+  const outcome = await page.evaluate(async () => {
+    const { api } = await import('/scripts/api.js');
+    const root = '/extensions/SugarCubes/comfyui/ui/';
+    const { CubeLibraryApi }: typeof import('../../../frontend/comfyui/ui/core/CubeLibraryApi.js') =
+      await import(root + 'core/CubeLibraryApi.js');
+    const {
+      OutputSavingClient,
+    }: typeof import('../../../frontend/comfyui/ui/output_saving/OutputSavingClient.js') =
+      await import(root + 'output_saving/OutputSavingClient.js');
+    const library = new CubeLibraryApi({
+      getApi: () => ({
+        fetchApi: (path, options) => {
+          const headers = new Headers(options?.headers);
+          headers.set('X-SugarCubes-Contract', 'output-policy');
+          return api.fetchApi(path, { ...options, headers });
+        },
+      }),
+    });
+    const saving = new OutputSavingClient(library);
+    const initial = await saving.load();
+    const pattern = 'compatibility-preview/{workflow}/{source}';
+    const proposed = {
+      ...initial.preferences,
+      organization: { ...initial.preferences.organization, path_pattern: pattern },
+    };
+    const preview = await saving.preview(proposed, new AbortController().signal);
+    const saved = await saving.load();
+    const current = await library.getIdentityPolicy();
+    const override = await library.updateIdentityPolicy(null, { method: 'GET' });
+    return {
+      rendered: preview.examplePath.replaceAll('\\', '/').includes('compatibility-preview/'),
+      retained: JSON.stringify(initial.preferences) === JSON.stringify(saved.preferences),
+      overrideRead:
+        current.response.status === 200 &&
+        typeof current.data.has_claimed_github_owner === 'boolean' &&
+        override.response.status === 200 &&
+        JSON.stringify(current.data) === JSON.stringify(override.data),
+    };
+  });
+  const measured = { requests, ...outcome };
+  await info.attach('measured-host-state', {
+    body: JSON.stringify(measured, null, 2),
+    contentType: 'application/json',
+  });
+  const addressed = requests.map((request) => ({
+    ...request,
+    path: request.path.replace(/^\/api(?=\/sugarcubes\/)/, ''),
+  }));
+  expect({ ...outcome, requests: addressed }).toEqual({
+    requests: [
+      { method: 'GET', path: '/sugarcubes/output-saving/settings', status: 200 },
+      { method: 'POST', path: '/sugarcubes/output-saving/preview', status: 200 },
+      { method: 'GET', path: '/sugarcubes/output-saving/settings', status: 200 },
+      { method: 'GET', path: '/sugarcubes/identity_policy', status: 200 },
+      { method: 'GET', path: '/sugarcubes/identity_policy', status: 200 },
+    ],
+    rendered: true,
+    retained: true,
+    overrideRead: true,
   });
 });

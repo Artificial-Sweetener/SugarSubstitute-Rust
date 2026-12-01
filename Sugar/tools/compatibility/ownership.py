@@ -46,14 +46,29 @@ def interaction_for_touch(
     entry: Touch, interactions: dict[str, OwnedInteraction]
 ) -> OwnedInteraction | None:
     """Trace native declarations and their typed consumers to the same owner."""
+    selector_consumer = entry.kind in {
+        "DOM lookup",
+        "DOM probe",
+        "native selector consumer",
+    }
     if entry.native_dependency:
         target = interactions.get(entry.native_dependency)
+        source = (
+            entry.declaration_owner
+            if selector_consumer and entry.declaration_owner
+            else entry.path
+        )
+        if target and target.owner == source:
+            return target
+    elif entry.typed_member:
+        target = interactions.get(f"typed host member {entry.typed_member}")
         if target and target.owner == entry.path:
             return target
-    if (
-        entry.kind in {"DOM lookup", "DOM probe", "native selector consumer"}
-        and entry.declaration_owner
-    ):
+    if entry.scoped_dependency:
+        target = interactions.get(entry.scoped_dependency)
+        if target and target.owner == entry.path:
+            return target
+    if selector_consumer and entry.declaration_owner:
         literal = (
             json.loads(entry.assumption)
             if entry.kind == "DOM lookup"

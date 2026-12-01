@@ -18,38 +18,40 @@
 from __future__ import annotations
 
 import json
-import tomllib
 from collections import defaultdict
 from pathlib import Path
 
 from tools.compatibility.inventory import ROOT, SUPPORT
+from tools.compatibility.contract_manifest import load_contracts
 from tools.testing.policy import load_test_policy
 
 
 def record_coverage(output: Path) -> None:
-    """Expose every indexed file, including sources that received no observed execution."""
+    """Report all reviewed production sources, including paths with no raw host accesses."""
     paths: dict[str, list[str]] = json.loads(
         (SUPPORT / "host-dependencies.json").read_text(encoding="utf-8")
     )
-    contracts = tomllib.loads(
-        (SUPPORT / "host-contracts.toml").read_text(encoding="utf-8")
-    )["contract"]
-    areas = load_test_policy(ROOT / "TEST_POLICY.toml").areas
+    contracts = load_contracts(SUPPORT)
+    policy = load_test_policy(ROOT / "TEST_POLICY.toml")
+    dependencies = policy.host_dependencies
+    if dependencies is None:
+        raise ValueError("Source coverage requires the reviewed production source scope")
     observed: dict[str, list[str]] = defaultdict(list)
     for file in sorted((output / "source-coverage").glob("*.json")):
         sample = json.loads(file.read_text(encoding="utf-8"))
-        for path in sample["observed"]:
-            observed[path].append(f"{sample['browser']}: {sample['scenario']}")
+        for path, hits in sample["observed"].items():
+            if hits:
+                observed[path].append(f"{sample['browser']}: {sample['scenario']}")
     facts = {
         path: {
-            "area": [area.name for area in areas if area.owns(path)],
-            "assumptions": len(entries),
+            "area": [area.name for area in policy.areas if area.owns(path)],
+            "assumptions": len(paths.get(path, ())),
             "assertions": [
                 contract["id"] for contract in contracts if path in contract["owners"]
             ],
             "reached": sorted(set(observed.get(path, []))),
         }
-        for path, entries in paths.items()
+        for path in sorted(dependencies.scope)
     }
     (output / "coverage-index.json").write_text(
         json.dumps(facts, indent=2), encoding="utf-8"

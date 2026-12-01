@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify project storage and the Comfy readiness response consumed by the editor companion. */
-import { loadWorkflow } from '../support/NativeWorkflow.js';
+import { LINKED_IMAGES_WORKFLOW, command, loadWorkflow } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -245,6 +245,96 @@ test('opening a SugarCubes project selects its native tab and discarding it remo
   expect(selected).toMatchSnapshot('native-selection-after-project-discard.txt');
 });
 
+test('Save as in the Substitute frame preserves the original file and reopens the linked graph from its copy', async ({
+  loaded: page,
+  request,
+}, info) => {
+  const original = 'Sugar canary original ' + randomUUID();
+  const copy = 'Sugar canary copy ' + randomUUID();
+  const fileUrl = (name: string) =>
+    '/api/userdata/' + encodeURIComponent('workflows/' + name + '.json');
+  const frameMenu = page.locator('header.sc-substitute-frame [aria-label="Application menu"]');
+  const saveUnder = async (name: string) => {
+    await frameMenu.click();
+    await page.getByRole('menuitem', { name: 'Save as', exact: true }).click();
+    const filename = page.getByRole('dialog').getByRole('textbox');
+    await expect(
+      filename,
+      'Comfy opens its filename prompt after the frame dispatches Save as',
+    ).toBeVisible();
+    await filename.fill(name);
+    await filename.press('Enter');
+    await expect
+      .poll(async () => (await request.get(fileUrl(name))).status(), {
+        message: 'Comfy persists the workflow under the entered name',
+      })
+      .toBe(200);
+    return (await request.get(fileUrl(name))).text();
+  };
+  const expected = {
+    nodes: [
+      [1, 'EmptyImage'],
+      [2, 'ImageInvert'],
+    ],
+    links: [[1, 1, 0, 2, 0, 'IMAGE']],
+  };
+  const graphShape = (graph: { nodes: { id: number; type: string }[]; links: unknown[] }) => ({
+    nodes: graph.nodes.map(({ id, type }) => [id, type]),
+    links: graph.links,
+  });
+  await page.evaluate(async (graph) => {
+    const { app } = await import('/scripts/app.js');
+    await (app as unknown as { loadGraphData(value: unknown): Promise<void> }).loadGraphData(graph);
+    window.SugarCubes.setSubstituteFrame(true);
+  }, LINKED_IMAGES_WORKFLOW);
+  try {
+    const before = await saveUnder(original);
+    expect(graphShape(JSON.parse(before)), 'The original file contains both linked nodes').toEqual(
+      expected,
+    );
+    const stored = await saveUnder(copy);
+    const saved = graphShape(JSON.parse(stored));
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ saved }),
+      contentType: 'application/json',
+    });
+    expect(
+      saved,
+      'The new file preserves the native node types and the directed image link',
+    ).toEqual(expected);
+    const remaining = await request.get(fileUrl(original));
+    await expect(remaining, 'The original file remains available after Save as').toBeOK();
+    expect(await remaining.text(), 'Save as leaves the original file contents intact').toBe(before);
+    await command(page, 'Comfy.NewBlankWorkflow');
+    const reopened = await page.evaluate(
+      async ({ name, source }) => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as {
+          handleFile(file: File): Promise<void>;
+          graph: { serialize(): { nodes: { id: number; type: string }[]; links: unknown[] } };
+        };
+        if (host.graph.serialize().nodes.length)
+          throw new Error('The blank workflow must start empty before reopening the copy');
+        await host.handleFile(new File([source], name + '.json', { type: 'application/json' }));
+        return host.graph.serialize();
+      },
+      { name: copy, source: stored },
+    );
+    const restored = graphShape(reopened);
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ restored }),
+      contentType: 'application/json',
+    });
+    expect(
+      restored,
+      'Comfy restores both nodes and the same link when it opens the saved file',
+    ).toEqual(expected);
+  } finally {
+    await request.delete(fileUrl(copy));
+    await request.delete(fileUrl(original));
+  }
+});
+
 test('switching the saved workflow view updates its root document and keeps native undo depth', async ({
   loaded: page,
 }) => {
@@ -303,4 +393,149 @@ test('switching the saved workflow view updates its root document and keeps nati
       depths: measured.before,
     })),
   );
+});
+
+test('opening a second workflow keeps the first tab graph, saved view and undo history independent', async ({
+  loaded: page,
+}) => {
+  await loadWorkflow(page);
+  const first = await page.evaluateHandle(async () => {
+    const { app } = await import('/scripts/app.js');
+    const path =
+      '/extensions/SugarCubes/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.js';
+    const {
+      ComfyWorkflowChangeTracker,
+    }: typeof import('../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.js') =
+      await import(path);
+    interface Tracker {
+      activeState: { nodes: { title?: string }[]; extra?: { sugarcubes_view?: string } };
+      initialState: unknown;
+      undoQueue: unknown[];
+      redoQueue: unknown[];
+    }
+    const store = (
+      app as unknown as {
+        extensionManager: { workflow: { activeWorkflow: { changeTracker: Tracker } } };
+      }
+    ).extensionManager.workflow;
+    const tracker = store.activeWorkflow.changeTracker;
+    const errors: string[] = [];
+    const writer = new ComfyWorkflowChangeTracker(app, window, (error) =>
+      errors.push(String(error)),
+    );
+    if (!writer.recordView('masonry')) throw new Error('First workflow rejected its saved view');
+    const snapshot = (source: Tracker) => ({
+      view: source.activeState.extra?.sugarcubes_view,
+      titles: source.activeState.nodes.map((node) => node.title),
+      depth: [source.undoQueue.length, source.redoQueue.length],
+    });
+    return { store, writer, tracker, errors, snapshot };
+  });
+  try {
+    await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
+    await expect
+      .poll(() =>
+        first.evaluate(
+          ({ store, tracker }) =>
+            !!store.activeWorkflow?.changeTracker?.activeState &&
+            store.activeWorkflow.changeTracker !== tracker,
+        ),
+      )
+      .toBe(true);
+    const result = await first.evaluate(({ store, tracker, writer, errors, snapshot }) => {
+      const next = store.activeWorkflow.changeTracker;
+      const previous = snapshot(tracker);
+      const baseline = tracker.initialState;
+      const nextBaseline = next.initialState;
+      const nextDepth = [next.undoQueue.length, next.redoQueue.length];
+      const accepted = writer.recordView('graph');
+      return {
+        accepted,
+        previous,
+        retained: snapshot(tracker),
+        second: snapshot(next),
+        nextDepth,
+        distinctTracker: next !== tracker,
+        keptBaselines: tracker.initialState === baseline && next.initialState === nextBaseline,
+        errors,
+      };
+    });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(result),
+      contentType: 'application/json',
+    });
+    expect(result.accepted).toBe(true);
+    expect(result.distinctTracker).toBe(true);
+    expect(result.keptBaselines).toBe(true);
+    expect(result.previous).toMatchObject({ view: 'masonry', titles: ['Compatibility swatch'] });
+    expect(result.retained).toEqual(result.previous);
+    expect(result.second).toEqual({ view: 'graph', titles: [], depth: result.nextDepth });
+    expect(result.errors).toEqual([]);
+  } finally {
+    await first.dispose();
+  }
+});
+
+test('dragging the selected frame tab reorders the native workflows and keeps its graph active', async ({
+  loaded: page,
+}, info) => {
+  await loadWorkflow(page);
+  await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
+  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+  const tabs = page.locator('[aria-label="Workflows"] > [id^="sc-workflow-"]');
+  await expect(
+    tabs.last(),
+    'the selected blank workflow is visible beside the previous tab',
+  ).toBeVisible();
+  await expect.poll(() => tabs.count()).toBeGreaterThanOrEqual(2);
+  const previous = await page.evaluateHandle(async () => {
+    const { app } = await import('/scripts/app.js');
+    const store = (
+      app as unknown as {
+        extensionManager: { workflow: { openWorkflows: object[]; activeWorkflow: object } };
+      }
+    ).extensionManager.workflow;
+    const order = [...store.openWorkflows];
+    const active = store.activeWorkflow;
+    const graph = app.graph;
+    return () => ({
+      order: store.openWorkflows.map((document) => order.indexOf(document)),
+      activeBefore: order.indexOf(active),
+      activeAfter: order.indexOf(store.activeWorkflow),
+      sameGraph: app.graph === graph,
+    });
+  });
+  try {
+    const initial = await previous.evaluate((read) => read());
+    const from = initial.activeBefore;
+    expect(from, 'the newly opened workflow has a preceding tab').toBeGreaterThan(0);
+    const target = from - 1;
+    const sourceBox = await tabs.nth(from).boundingBox();
+    const targetBox = await tabs.nth(target).boundingBox();
+    if (!sourceBox || !targetBox)
+      throw new Error('The two frame tabs need visible pointer targets.');
+    const y = sourceBox.y + sourceBox.height / 2;
+    await page.mouse.move(sourceBox.x + sourceBox.width / 2, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(targetBox.x + targetBox.width / 4, y, { steps: 12 });
+    } finally {
+      await page.mouse.up();
+    }
+    const order = [...initial.order];
+    order.splice(from, 1);
+    order.splice(target, 0, from);
+    await expect
+      .poll(() => previous.evaluate((read) => read()), {
+        message:
+          'one native move exchanges the adjacent tabs while retaining the active document and canvas graph',
+      })
+      .toEqual({ ...initial, order, sameGraph: true });
+  } finally {
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(await previous.evaluate((read) => read())),
+      contentType: 'application/json',
+    });
+    await previous.dispose();
+  }
 });

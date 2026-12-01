@@ -19,8 +19,8 @@ import {
   hostMember,
   hostTypes,
   cssAtom,
-  hostLiteral,
   nativeDomLandmarks,
+  exactNativeLandmark,
   productDomLookup,
 } from './frontend-host-signatures.js';
 import {
@@ -30,7 +30,10 @@ import {
 } from './native-storage-access.js';
 import { literalStyleProperties, themeRoleProperties } from './presentation-properties.js';
 import ts from 'typescript';
+import { indirectNativeRequest } from './indirect-native-request.js';
+import { nativeBundleConventions } from './native-bundle-conventions.js';
 import { nativeCanvasInteraction } from './native-canvas-members.js';
+import { savedDefinitionEnvelope } from './workflow-definitions.js';
 import { serializedLinkTupleUse } from './serialized-link-tuples.js';
 import {
   editorGraphComparison,
@@ -39,12 +42,16 @@ import {
 } from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
+import { nativeDomScope } from './native-dom-scope.js';
+import { promptEditorRoot, promptWidgetSelectors } from './prompt-widget-dom.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
+import { releasedEditorField } from './editor-schema-members.js';
 import {
   recordTransport,
   hostModuleBindings,
   nativeLogOperation,
-  staticHostModule,
+  recordHostReference,
+  recordRequestAddress,
 } from './host-module-bindings.js';
 import {
   nativeGraphTopologyChecks,
@@ -52,7 +59,9 @@ import {
   nativeGraphMethodKind,
 } from './graph-topology-check.js';
 import { registeredFields } from './extension-registration.js';
+import { indexedWorkspaceRegistry } from './native-app-receivers.js';
 import { nativeMemberKind } from './native-members.js';
+import { plainHostDataRead, loaderFileWidget } from './documented-host-data.js';
 import { NativePrototypes } from './native-prototypes.js';
 import {
   NativeLabels,
@@ -68,13 +77,20 @@ interface Touch {
   path: string;
   line: number;
   column: number;
+  end_line?: number;
+  end_column?: number;
   kind: string;
   assumption: string;
   intent: string;
   declaration_owner?: string;
-  native_dependency?: string;
+  native_dependency?: string | undefined;
   plain_read?: string;
   public_call?: string;
+  typed_member?: string;
+  member_declaration?: string;
+  editor_schema_field?: string | undefined;
+  scoped_dependency?: string | undefined;
+  scope_source?: string;
 }
 
 const options = ts.readConfigFile('tsconfig.json', (file) => readFileSync(file, 'utf8'));
@@ -88,14 +104,19 @@ const program = ts.createProgram([...new Set([...config.fileNames, ...requested]
   noEmit: true,
 });
 const checker = program.getTypeChecker();
-const requestRoutes = new HostRequestRoutes(
-  checker,
-  program
-    .getSourceFiles()
-    .filter((file) => authored.has(relative(process.cwd(), file.fileName).replaceAll('\\', '/'))),
+const authoredSources = program
+  .getSourceFiles()
+  .filter((file) => authored.has(relative(process.cwd(), file.fileName).replaceAll('\\', '/')));
+const requestRoutes = new HostRequestRoutes(checker, authoredSources);
+const widgetSelectors = promptWidgetSelectors(
+  program,
+  authoredSources.filter((file) =>
+    relative(process.cwd(), file.fileName).replaceAll('\\', '/').startsWith(promptEditorRoot),
+  ),
 );
 const prototypes = new NativePrototypes(checker);
-const labels = new NativeLabels(program);
+const labels = new NativeLabels(program, authored);
+const bundleConvention = nativeBundleConventions(program);
 for (const source of program.getSourceFiles()) {
   if (!source.fileName.replaceAll('\\', '/').endsWith('frontend/comfyui/ui/types/graph.ts'))
     continue;
@@ -128,7 +149,15 @@ for (const source of program.getSourceFiles()) {
     assumption: string,
     originDetails?: Pick<
       Touch,
-      'declaration_owner' | 'native_dependency' | 'plain_read' | 'public_call'
+      | 'declaration_owner'
+      | 'native_dependency'
+      | 'plain_read'
+      | 'public_call'
+      | 'typed_member'
+      | 'member_declaration'
+      | 'editor_schema_field'
+      | 'scoped_dependency'
+      | 'scope_source'
     >,
     position?: number,
   ): void => {
@@ -136,29 +165,47 @@ for (const source of program.getSourceFiles()) {
     const file = relative(process.cwd(), origin.fileName).replaceAll('\\', '/');
     if (!authored.has(file)) return;
     const location = origin.getLineAndCharacterOfPosition(position ?? node.getStart(origin));
+    const end = position === undefined ? origin.getLineAndCharacterOfPosition(node.end) : undefined;
     results.push({
       path: file,
       line: location.line + 1,
       column: location.character + 1,
+      ...(end && { end_line: end.line + 1, end_column: end.character + 1 }),
       kind,
       assumption,
       intent: intent(node),
       ...originDetails,
     });
   };
+  function persistedOrWidgetMember(key: string): string | undefined {
+    if (key === 'widgets_values') return 'host serialized widget values';
+    if (key === 'sugarcubes_composition') return 'workflow composition property';
+    if (path.startsWith('frontend/') && (key === 'sugarcubesPanelHost' || key === 'uxpHost'))
+      return 'editor page bridge member';
+    if (
+      path.startsWith('frontend/comfyui/') &&
+      (key === 'allowedValues' || key === 'getOptionLabel')
+    )
+      return 'host restricted choice option';
+    return undefined;
+  }
   const recordMember = (node: ts.Node, key: string, receiver?: ts.Node): string | undefined => {
     if (receiver && !key.startsWith('__sugarcubes_'))
       for (const owner of prototypes.owners(receiver))
         record(node, 'host prototype member', owner + '.' + key);
     if (hostPrivateMembers.has(key)) record(node, 'host private member', key);
     const kind =
-      receiver &&
-      (prototypes.registryMember(receiver, key) ??
-        nativeLogOperation(checker, receiver, key) ??
-        nativeCanvasInteraction(checker, receiver, key) ??
-        nativeGraphMethodKind(checker, receiver, key) ??
-        nativeStorageOperation(checker, receiver, key, node) ??
-        nativeMemberKind(checker, receiver, key));
+      (key === 'subgraphs' && receiver && savedDefinitionEnvelope(checker, receiver)
+        ? 'host serialized workflow collection'
+        : undefined) ??
+      persistedOrWidgetMember(key) ??
+      (receiver &&
+        (prototypes.registryMember(receiver, key) ??
+          nativeLogOperation(checker, receiver, key) ??
+          nativeCanvasInteraction(checker, receiver, key) ??
+          nativeGraphMethodKind(checker, receiver, key) ??
+          nativeStorageOperation(checker, receiver, key, node) ??
+          nativeMemberKind(checker, receiver, key, node)));
     if (kind) record(node, kind, key);
     const label = receiver && labels.member(checker, receiver, key);
     if (label?.kind === 'native selector consumer') {
@@ -166,8 +213,9 @@ for (const source of program.getSourceFiles()) {
         '\\',
         '/',
       );
-      record(label.declaration, 'DOM selector declaration', label.value);
-      record(node, label.kind, label.value, { declaration_owner: owner });
+      const native_dependency = exactNativeLandmark(label.value);
+      record(label.declaration, 'DOM selector declaration', label.value, { native_dependency });
+      record(node, label.kind, label.value, { declaration_owner: owner, native_dependency });
     } else if (label) record(node, label.kind, label.value);
     if (kind) return kind + ' ' + key;
     if (hostPrivateMembers.has(key)) return 'host private member ' + key;
@@ -201,9 +249,32 @@ for (const source of program.getSourceFiles()) {
   const storageReads = new Set<ts.Node>();
   const editorGraphReads = new Set<ts.Node>();
   const visit = (node: ts.Node): void => {
+    if (
+      path.startsWith('frontend/') &&
+      (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node))
+    )
+      for (const match of node.text.matchAll(
+        /(?:^|(?<=[?&]))sc-panel-(?:host|session|transport)(?==|$)/g,
+      ))
+        record(node, 'editor page navigation parameter', match[0]);
     if (serializedLinkTupleUse(checker, node))
       record(node, 'host serialized link', 'positional tuple');
     if (ts.isObjectLiteralExpression(node)) {
+      for (const property of node.properties) {
+        const name = property.name;
+        if (!name) continue;
+        const key =
+          ts.isIdentifier(name) || ts.isStringLiteralLike(name)
+            ? name.text
+            : ts.isComputedPropertyName(name)
+              ? checker.getTypeAtLocation(name.expression)
+              : undefined;
+        const text = typeof key === 'string' ? key : key?.isStringLiteral() ? key.value : undefined;
+        if (text === 'subgraphs' && savedDefinitionEnvelope(checker, node))
+          record(name, 'host serialized workflow collection', text);
+        const direct = text && persistedOrWidgetMember(text);
+        if (direct && text) record(name, direct, text);
+      }
       for (const property of themeRoleProperties(checker, node))
         record(property, 'product theme role', '--sc-' + property.text);
     }
@@ -242,13 +313,6 @@ for (const source of program.getSourceFiles()) {
       const dependency = ts.isElementAccessExpression(node)
         ? recordPrivateKey(node.argumentExpression, receiver)
         : recordMember(node, node.name.text, receiver);
-      const operation =
-        dependency ??
-        nativeAccesses.get(node) ??
-        (storageReads.has(node) ? 'host previous widget value last_value' : undefined) ??
-        (editorGraphReads.has(node)
-          ? 'host editor graph identity displayed graph against root'
-          : undefined);
       const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
       const symbol = type.getSymbol()?.name ?? '';
       const key = ts.isPropertyAccessExpression(node)
@@ -256,22 +320,19 @@ for (const source of program.getSourceFiles()) {
         : ts.isStringLiteralLike(node.argumentExpression)
           ? node.argumentExpression.text
           : '';
+      const loaderFiles =
+        symbol === 'ComfyWidget' && key === 'value' && loaderFileWidget(checker, receiver);
+      if (loaderFiles) record(node, 'host loader file selection', 'value');
+      const operation =
+        (storageReads.has(node) ? 'host previous widget value last_value' : undefined) ??
+        dependency ??
+        (loaderFiles ? 'host loader file selection value' : undefined) ??
+        nativeAccesses.get(node) ??
+        (editorGraphReads.has(node)
+          ? 'host editor graph identity displayed graph against root'
+          : undefined);
       const plain =
-        !operation &&
-        key &&
-        hostTypes.test(symbol) &&
-        (ts.isReturnStatement(node.parent) ||
-          (ts.isArrowFunction(node.parent) && node.parent.body === node) ||
-          (ts.isVariableDeclaration(node.parent) &&
-            node.parent.initializer === node &&
-            ts.isIdentifier(node.parent.name))) &&
-        type
-          .getSymbol()
-          ?.declarations?.some(
-            (decl) =>
-              relative(process.cwd(), decl.getSourceFile().fileName).replaceAll('\\', '/') ===
-              'frontend/comfyui/ui/types/graph.ts',
-          );
+        !operation && key && hostTypes.test(symbol) && plainHostDataRead(checker, node, type);
       const nativeDependency = operation ?? registrations.get(node);
       const publicCall = recordTransport(checker, node, key, requestRoutes, record);
       const origin = nativeDependency
@@ -292,25 +353,58 @@ for (const source of program.getSourceFiles()) {
           access,
         );
       const target = receiver.getText(source);
+      const typedMember = key && hostTypes.test(symbol) ? symbol + '.' + key : undefined;
+      const memberOrigin = typedMember ? { ...origin, typed_member: typedMember } : origin;
       if (
         /^this\.#(?:workflow|api|app|canvas|graph)$/.test(target) &&
         path.includes('Comfy') &&
         ts.isPropertyAccessExpression(node)
       ) {
-        record(node, 'host adapter member', target.slice(6) + '.' + node.name.text, origin);
+        record(node, 'host adapter member', target.slice(6) + '.' + node.name.text, memberOrigin);
       }
-      if (key && hostTypes.test(symbol))
-        record(node, 'typed host member', symbol + '.' + key, origin);
-      const namedHostReceiver =
-        hostMember.test(receiverName) &&
-        !(receiverName === 'canvas' && isLocalBrowserCanvasMember(program, checker, receiver, key));
+      if (typedMember) record(node, 'typed host member', typedMember, origin);
+      const browserCanvas =
+        receiverName === 'canvas' && isLocalBrowserCanvasMember(program, checker, receiver, key);
+      if (browserCanvas) record(node, 'browser canvas operation', access);
+      const namedHostReceiver = hostMember.test(receiverName) && !browserCanvas;
       if (
         hostTypes.test(symbol) ||
         ((namedHostReceiver || namedHostChain) && !isLocalVueAppMember(checker, node))
       ) {
         const editor = photoshopAppPath(checker, node);
         if (editor) record(node, 'editor application member', editor);
-        else record(node, 'host member', node.getText(source), origin);
+        else {
+          const declarations = key ? type.getProperty(key)?.declarations : undefined;
+          const declaration = declarations?.length === 1 ? declarations[0] : undefined;
+          let location: string | undefined;
+          let editorSchemaField: string | undefined;
+          if (declaration) {
+            const file = declaration.getSourceFile();
+            const fileName = relative(process.cwd(), file.fileName).replaceAll('\\', '/');
+            if (authored.has(fileName) || program.isSourceFileDefaultLibrary(file)) {
+              if (!memberOrigin && authored.has(fileName))
+                editorSchemaField = releasedEditorField(fileName, declaration, checker, receiver);
+              const name = program.isSourceFileDefaultLibrary(file)
+                ? fileName.split('/').at(-1)
+                : fileName;
+              const position = file.getLineAndCharacterOfPosition(declaration.getStart(file));
+              location =
+                name + ':' + String(position.line + 1) + ':' + String(position.character + 1);
+            }
+          }
+          record(
+            node,
+            'host member',
+            access,
+            location
+              ? {
+                  ...memberOrigin,
+                  member_declaration: location,
+                  editor_schema_field: editorSchemaField,
+                }
+              : memberOrigin,
+          );
+        }
       }
     }
     if (
@@ -319,6 +413,10 @@ for (const source of program.getSourceFiles()) {
       ts.isTemplateMiddle(node) ||
       ts.isTemplateTail(node)
     ) {
+      if (node.text === 'queue_running' || node.text === 'queue_pending')
+        record(node, 'host queue response collection', node.text);
+      if (node.text === 'widgets_values' && ts.isStringLiteralLike(node))
+        record(node, 'host serialized widget values', node.text);
       for (const name of labels.componentLiterals(node.text))
         record(node, 'native component', name);
       if (
@@ -327,45 +425,30 @@ for (const source of program.getSourceFiles()) {
         node.parent.initializer === node
       )
         record(node, 'native component', node.text);
-      if (/^\/jobs(?:[/?#]|$)/.test(node.text)) record(node, 'host job route', '/jobs');
-      const viewPath = /^(\/(?:api\/)?view)(?:[?#]|$)/.exec(node.text)?.[1];
-      if (viewPath) record(node, 'host file view route', viewPath);
-      if (hostLiteral.test(node.text)) {
-        const declaration = staticHostModule(node);
-        if (declaration?.typeOnly) {
-          record(node, 'frontend type import', node.text);
-        } else {
-          const bindings = declaration?.bindings;
-          const binding = bindings?.length === 1 ? bindings[0] : undefined;
-          const origin = binding
-            ? { native_dependency: 'host module export ' + binding }
-            : viewPath
-              ? { native_dependency: 'host file view route ' + viewPath }
-              : undefined;
-          record(node, 'module, endpoint or setting', node.text, origin);
-          if (bindings?.length === 0) record(node, 'host module activation', node.text);
-        }
-      }
+      recordHostReference(node, record);
       for (const [kind, landmark] of nativeDomLandmarks(node.text)) record(node, kind, landmark);
       if (node.text === 'vue-app' || node.text.includes('#vue-app'))
         record(node, 'host Vue mount landmark', 'vue-app');
-      if (node.text.includes('[data-v-app]'))
-        record(node, 'host Vue mount landmark', '[data-v-app]');
       for (const match of node.text.matchAll(/\[aria-label\s*=\s*["']([^"']+)["']\s*\]/g))
         if (match[1]) record(node, 'ARIA landmark', match[1]);
-      for (const property of literalStyleProperties(node, source, checker))
+      const expanded = new Map<number, string>();
+      for (const property of literalStyleProperties(node, source, checker)) {
         record(node, property.kind, property.name, undefined, property.position);
+        if (property.expandedPrefix && property.position !== undefined)
+          expanded.set(property.position, property.expandedPrefix);
+      }
       const literal = node.getText(source);
       let offset = 0;
       for (const [atom] of node.text.matchAll(cssAtom)) {
         const index = literal.indexOf(atom, offset);
         if (index >= 0) offset = index + atom.length;
+        if (expanded.get(node.getStart(source) + index) === atom) continue;
         if (!/^\[data-testid\s*(?:[~|^$*]?=)\s*["']?(?:sugarcubes-|sc-)/.test(atom))
           record(
             node,
             'host selector or token',
             atom,
-            undefined,
+            { native_dependency: exactNativeLandmark(atom) },
             node.getStart(source) + Math.max(index, 0),
           );
       }
@@ -405,11 +488,40 @@ for (const source of program.getSourceFiles()) {
       ) {
         recordPrivateKey(node.arguments[1], node.arguments[0]);
       }
+      if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'call' &&
+        ts.isPropertyAccessExpression(node.expression.expression) &&
+        node.expression.expression.name.text === 'hasOwnProperty' &&
+        checker
+          .getSymbolAtLocation(node.expression.expression.name)
+          ?.declarations?.some((member) =>
+            program.isSourceFileDefaultLibrary(member.getSourceFile()),
+          )
+      )
+        recordPrivateKey(node.arguments[1], node.arguments[0]);
       if (declaration && program.isSourceFileDefaultLibrary(declaration.getSourceFile())) {
         const owner = ts.isModuleBlock(declaration.parent)
           ? declaration.parent.parent
           : declaration.parent;
         const name = 'name' in declaration ? declaration.name?.getText() : undefined;
+        if (
+          ts.isInterfaceDeclaration(owner) &&
+          owner.name.text === 'ObjectConstructor' &&
+          (name === 'assign' || name === 'defineProperties')
+        ) {
+          const target = node.arguments[0];
+          for (const fields of node.arguments.slice(1)) {
+            if (!ts.isObjectLiteralExpression(fields)) continue;
+            for (const field of fields.properties) {
+              if (ts.isSpreadAssignment(field)) continue;
+              const key = field.name;
+              if (ts.isComputedPropertyName(key)) recordPrivateKey(key.expression, target);
+              else if (ts.isIdentifier(key) || ts.isStringLiteralLike(key))
+                recordMember(key, key.text, target);
+            }
+          }
+        }
         if (
           name &&
           ((ts.isModuleDeclaration(owner) &&
@@ -447,7 +559,58 @@ for (const source of program.getSourceFiles()) {
           (ts.isIdentifier(argument) || declaration) && type.isStringLiteral()
             ? JSON.stringify(type.value)
             : argument.getText(source);
-        if (
+        const methodDeclaration = checker.getResolvedSignature(node)?.declaration;
+        const browserSelector =
+          method !== 'getElementById' &&
+          methodDeclaration &&
+          program.isSourceFileDefaultLibrary(methodDeclaration.getSourceFile());
+        const root = browserSelector && nativeDomScope(program, node.expression.expression);
+        const scopedDependencies = new Map<string, string>();
+        if (root) {
+          const origin = root.lookup.getSourceFile();
+          const location = origin.getLineAndCharacterOfPosition(root.lookup.getStart(origin));
+          const scope_source =
+            relative(process.cwd(), origin.fileName).replaceAll('\\', '/') +
+            ':' +
+            (location.line + 1) +
+            ':' +
+            (location.character + 1);
+          for (const value of possibilities) {
+            const literal = value.isStringLiteral();
+            const kind = literal ? 'scoped native DOM probe' : 'unresolved scoped native DOM probe';
+            const key =
+              root.selector +
+              ' ' +
+              method +
+              '(' +
+              (literal ? JSON.stringify(value.value) : argument.getText(source)) +
+              ')';
+            record(argument, kind, key, { scope_source });
+            if (literal) scopedDependencies.set(value.value, kind + ' ' + key);
+          }
+        }
+        const widgetSources =
+          path.startsWith(promptEditorRoot) && browserSelector
+            ? possibilities.map((value) =>
+                value.isStringLiteral() ? widgetSelectors(value.value) : [],
+              )
+            : [];
+        if (widgetSources.length && widgetSources.every((origins) => origins.length)) {
+          for (const { selector: widgetSelector, declaration: emission } of widgetSources.flat()) {
+            const producer = relative(process.cwd(), emission.getSourceFile().fileName).replaceAll(
+              '\\',
+              '/',
+            );
+            record(emission, 'prompt editor widget element', widgetSelector);
+            record(argument, 'prompt editor widget lookup', widgetSelector, {
+              declaration_owner: producer,
+            });
+            if (declaration)
+              record(declaration, 'prompt editor widget lookup', widgetSelector, {
+                declaration_owner: producer,
+              });
+          }
+        } else if (
           !possibilities.every(
             (value) =>
               value.isStringLiteral() && productDomLookup(value.value, method === 'getElementById'),
@@ -460,18 +623,45 @@ for (const source of program.getSourceFiles()) {
             if (
               value.isStringLiteral() &&
               !productDomLookup(value.value, method === 'getElementById')
-            )
+            ) {
               record(
                 argument,
                 'DOM probe',
                 method === 'getElementById' ? 'ID=' + value.value : value.value,
-                owner && authored.has(owner) ? { declaration_owner: owner } : undefined,
+                {
+                  scoped_dependency: scopedDependencies.get(value.value),
+                  ...(owner && authored.has(owner)
+                    ? {
+                        declaration_owner: owner,
+                        native_dependency: exactNativeLandmark(value.value),
+                      }
+                    : browserSelector
+                      ? { native_dependency: exactNativeLandmark(value.value) }
+                      : undefined),
+                },
               );
+            }
           }
           if (declaration && owner && authored.has(owner) && type.isStringLiteral()) {
-            record(declaration, 'DOM selector declaration', type.value);
-            record(argument, 'DOM lookup', selector, { declaration_owner: owner });
-          } else record(argument, 'DOM lookup', selector);
+            const native_dependency = exactNativeLandmark(type.value);
+            record(declaration, 'DOM selector declaration', type.value, { native_dependency });
+            record(argument, 'DOM lookup', selector, {
+              scoped_dependency: scopedDependencies.get(type.value),
+              declaration_owner: owner,
+              native_dependency,
+            });
+          } else {
+            const native_dependency =
+              browserSelector && type.isStringLiteral()
+                ? exactNativeLandmark(type.value)
+                : undefined;
+            record(argument, 'DOM lookup', selector, {
+              scoped_dependency: type.isStringLiteral()
+                ? scopedDependencies.get(type.value)
+                : undefined,
+              native_dependency,
+            });
+          }
         }
       }
       if (
@@ -482,13 +672,23 @@ for (const source of program.getSourceFiles()) {
         record(node, 'dynamic member', node.arguments[1].text);
       }
     }
+    const convention = bundleConvention(node);
+    if (convention) record(node, 'host bundle source convention', convention);
     if (
       source.fileName.endsWith('ComfyRuntimeModuleLoader.ts') &&
       ts.isVariableDeclaration(node) &&
       node.initializer &&
       (ts.isRegularExpressionLiteral(node.initializer) || ts.isStringLiteral(node.initializer))
     ) {
-      record(node, 'bundle discovery', node.initializer.getText(source));
+      const convention = bundleConvention(node.initializer);
+      record(
+        node,
+        'bundle discovery',
+        node.initializer.getText(source),
+        convention
+          ? { native_dependency: 'host bundle source convention ' + convention }
+          : undefined,
+      );
     }
     for (const symbol of projectedLayoutSymbols(node))
       record(node, 'host layout source symbol', symbol);
@@ -502,6 +702,11 @@ for (const source of program.getSourceFiles()) {
           record(node, 'host vendor chunk prefix', prefix);
     }
     if (ts.isCallExpression(node)) {
+      const registry = indexedWorkspaceRegistry(checker, node);
+      if (registry) recordMember(registry.argument, registry.key, registry.receiver);
+      const indirectRequest = indirectNativeRequest(checker, program, node);
+      if (indirectRequest?.[0])
+        recordRequestAddress(requestRoutes, indirectRequest[0], indirectRequest[1], record);
       const id = registeredFields(checker, node, record);
       if (id) registrations.set(node.expression, 'register host extension ' + id);
     }

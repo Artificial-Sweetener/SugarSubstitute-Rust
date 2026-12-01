@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Trace native literals and typed references back to their declaring compatibility interface. */
 import ts from 'typescript';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
+import { exactNativeLandmark } from './frontend-host-signatures.js';
 
 const labels = [
   { path: '/frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts', kind: 'native selector consumer' },
@@ -31,16 +32,48 @@ const labels = [
 export class NativeLabels {
   readonly #keys = new Set<string>();
   readonly #components = new Set<string>();
+  readonly #selectors = new Set<ts.PropertyAssignment>();
+  readonly #shorthandSelectors = new Map<ts.ShorthandPropertyAssignment, ts.VariableDeclaration>();
 
   /** Index declarations once so ordinary member reads need no extra type lookup. */
-  constructor(program: ts.Program) {
+  constructor(program: ts.Program, authored: ReadonlySet<string>) {
+    const checker = program.getTypeChecker();
     for (const source of program.getSourceFiles()) {
       const owner = labels.find((label) =>
         resolve(source.fileName).replaceAll('\\', '/').endsWith(label.path),
       );
-      if (!owner) continue;
+      if (!owner && !authored.has(relative(process.cwd(), source.fileName).replaceAll('\\', '/')))
+        continue;
       const visit = (node: ts.Node): void => {
+        if (ts.isShorthandPropertyAssignment(node)) {
+          let binding = checker.getShorthandAssignmentValueSymbol(node);
+          if (binding && binding.flags & ts.SymbolFlags.Alias)
+            binding = checker.getAliasedSymbol(binding);
+          const declaration = binding?.valueDeclaration;
+          if (
+            declaration &&
+            ts.isVariableDeclaration(declaration) &&
+            ts.isVariableDeclarationList(declaration.parent) &&
+            declaration.parent.flags & ts.NodeFlags.Const &&
+            declaration.initializer &&
+            ts.isStringLiteralLike(declaration.initializer) &&
+            exactNativeLandmark(declaration.initializer.text)
+          ) {
+            this.#shorthandSelectors.set(node, declaration);
+            this.#keys.add(node.name.text);
+          }
+        }
         if (
+          ts.isPropertyAssignment(node) &&
+          ts.isIdentifier(node.name) &&
+          ts.isStringLiteralLike(node.initializer) &&
+          exactNativeLandmark(node.initializer.text)
+        ) {
+          this.#selectors.add(node);
+          this.#keys.add(node.name.text);
+        }
+        if (
+          owner &&
           ts.isPropertyAssignment(node) &&
           ts.isIdentifier(node.name) &&
           (owner.kind === 'native selector consumer' || ts.isStringLiteral(node.initializer))
@@ -61,13 +94,20 @@ export class NativeLabels {
     const symbol = checker.getTypeAtLocation(receiver).getProperty(key);
     if (!symbol) return;
     const property = symbol.valueDeclaration ?? symbol.declarations?.[0];
+    if (property && ts.isShorthandPropertyAssignment(property)) {
+      const declaration = this.#shorthandSelectors.get(property);
+      const type = checker.getTypeOfSymbolAtLocation(symbol, receiver);
+      if (declaration && type.isStringLiteral())
+        return { kind: 'native selector consumer' as const, value: type.value, declaration };
+    }
     if (!property || !ts.isPropertyAssignment(property)) return;
     const file = resolve(property.getSourceFile().fileName).replaceAll('\\', '/');
     const owner = labels.find((label) => file.endsWith(label.path));
-    if (!owner) return;
+    const kind =
+      owner?.kind ?? (this.#selectors.has(property) ? 'native selector consumer' : undefined);
+    if (!kind) return;
     const type = checker.getTypeOfSymbolAtLocation(symbol, receiver);
-    if (type.isStringLiteral())
-      return { kind: owner.kind, value: type.value, declaration: property };
+    if (type.isStringLiteral()) return { kind, value: type.value, declaration: property };
   }
 
   /** Match widget literals, including field selectors, and the established native tree labels. */

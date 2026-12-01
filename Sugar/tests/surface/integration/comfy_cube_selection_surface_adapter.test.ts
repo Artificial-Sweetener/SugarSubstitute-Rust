@@ -41,8 +41,10 @@ test('hides structural actions and relabels native Cube actions without parsing 
   toolbox.append(unpack, publish, configure);
   const menu = element('div', { class: 'p-contextmenu' });
   const libraryItem = element('li');
+  libraryItem.style.setProperty('display', 'inline-flex', 'important');
   libraryItem.append(element('i', { class: 'icon-[lucide--folder-plus]' }));
   const infoItem = element('li');
+  infoItem.hidden = true;
   infoItem.append(element('i', { class: 'pi pi-info-circle' }));
   menu.append(libraryItem, infoItem);
   document.body.append(toolbox, menu);
@@ -139,10 +141,15 @@ test('hides structural actions and relabels native Cube actions without parsing 
   expect(toolbox.querySelectorAll('[data-sugarcubes-card-visibility-button]')).toHaveLength(1);
   expect(configure.hidden).toBe(true);
   canvas.selectedItems = new Set();
+  menu.remove();
   adapter.refresh();
   expect(unpack.hidden).toBe(false);
   expect(libraryItem.hidden).toBe(false);
-  expect(libraryItem.style.display).toBe('');
+  expect(libraryItem.style.display).toBe('inline-flex');
+  expect(libraryItem.style.getPropertyPriority('display')).toBe('important');
+  expect(libraryItem.hasAttribute('data-sugarcubes-hidden-affordance')).toBe(false);
+  expect(infoItem.hidden).toBe(true);
+  expect(infoItem.style.display).toBe('');
   expect(publish.getAttribute('aria-label')).toBe('Publish Subgraph');
   expect(Reflect.get(publish, '$_ptooltipValue')).toBe('Publish Subgraph');
   expect(publish.hasAttribute('title')).toBe(false);

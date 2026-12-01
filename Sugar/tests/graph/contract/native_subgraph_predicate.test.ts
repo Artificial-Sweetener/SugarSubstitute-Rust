@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Characterize the different ways existing SugarCubes features ask Comfy to identify a subgraph. */
+import {
+  comfySubgraphInputs,
+  comfySubgraphOutputs,
+  hasComfySubgraphPorts,
+} from '../../../frontend/comfyui/ui/graph/ComfySubgraphPorts.js';
+import { readCubeNodeAuthoringCandidate } from '../../../frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.js';
 import { expect, jest, test } from '@jest/globals';
 import {
   isCubeNode,
@@ -79,4 +85,62 @@ test('promoted widget identity requires the literal true result and preserves an
   Object.defineProperty(node, 'isSubgraphNode', { value: () => true });
   initializePromotedWidgetIdentity(node);
   expect(configure).toHaveBeenCalledWith({});
+});
+
+test('subgraph port checks and subsequent reads follow the current definition independently of wrapper sockets', () => {
+  const reads: string[] = [];
+  const original = [{ name: 'first' }];
+  const next = [{ name: 'latest' }];
+  const source = {
+    get inputs() {
+      reads.push('inputs');
+      return original;
+    },
+    get outputs() {
+      reads.push('outputs');
+      return reads.length === 2 ? original : next;
+    },
+  };
+  expect(hasComfySubgraphPorts(source)).toBe(true);
+  expect(comfySubgraphOutputs(source)).toBe(next);
+  expect(comfySubgraphInputs(source)).toBe(original);
+  expect(reads).toEqual(['inputs', 'outputs', 'outputs', 'inputs']);
+  expect(
+    hasComfySubgraphPorts({
+      inputs: null,
+      get outputs() {
+        throw Error('must short circuit');
+      },
+    }),
+  ).toBe(false);
+  const output = { name: 'mask' };
+  const definitions = [
+    {},
+    { inputs: original },
+    { inputs: next },
+    { outputs: [] },
+    { outputs: [output] },
+  ];
+  let inspected = 0;
+  const wrapper = {
+    get subgraph() {
+      return definitions[inspected++];
+    },
+    get inputs() {
+      throw Error('wrapper connections are independent');
+    },
+    get outputs() {
+      throw Error('wrapper connections are independent');
+    },
+  };
+  const candidate = readCubeNodeAuthoringCandidate(
+    wrapper as unknown as Parameters<typeof readCubeNodeAuthoringCandidate>[0],
+  );
+  expect(candidate).toEqual({
+    nodeIds: [],
+    markerIds: [next[0], output],
+    inputCount: 1,
+    outputCount: 1,
+  });
+  expect(inspected).toBe(5);
 });

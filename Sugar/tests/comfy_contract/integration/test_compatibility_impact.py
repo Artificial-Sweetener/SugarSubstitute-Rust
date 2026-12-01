@@ -18,9 +18,71 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
+import pytest
 
-from tools.compatibility.impact import assess
+from tools.compatibility.impact import assess, changed_inputs, pr_contracts
+
+
+def test_recorded_editor_changes_select_the_profile_readers_and_real_comfy_startup() -> (
+    None
+):
+    path = "Sugar/integrations/shared/conformance/profiles/substitute/0.1.0.json"
+    impact = assess((path,))
+    assert impact.representative
+    assert impact.contracts == ("recorded-editor-presentation",)
+    assert {
+        "comfy_contract/integration",
+        "editor_integrations/contract",
+        "settings/integration",
+    } <= set(impact.groups)
+    assert "execution/unit" not in impact.groups
+    assert not assess((path, "Sugar/unknown-runtime.ts")).representative
+
+
+def test_old_editor_releases_keep_their_transcripts_across_pr_changes(
+    tmp_path: Path,
+) -> None:
+    def git(*args: str) -> str:
+        return subprocess.check_output(
+            [
+                "git",
+                "-c",
+                "user.email=fixture@example.test",
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "commit.gpgSign=false",
+                *args,
+            ],
+            cwd=tmp_path,
+            text=True,
+        ).strip()
+
+    def commit() -> str:
+        git("add", "--all", ".")
+        git("commit", "-qm", "record")
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    folder = tmp_path / "Sugar/integrations/shared/conformance/profiles/editor"
+    folder.mkdir(parents=True)
+    old = folder / "1.json"
+    old.write_text('{"schema":1,"transcript":[true]}')
+    first = commit()
+    old.write_text('{ "transcript": [true], "schema": 1 }')
+    (folder / "2.json").write_text('{"schema":1,"transcript":[false]}')
+    next_release = commit()
+    assert set(changed_inputs(first, next_release, tmp_path)) == {
+        p.relative_to(tmp_path).as_posix() for p in folder.glob("*.json")
+    }
+    old.write_text('{"schema":1,"transcript":[1]}')
+    with pytest.raises(ValueError, match="Historical editor release profile changed"):
+        changed_inputs(first, commit(), tmp_path)
+    old.unlink()
+    with pytest.raises(ValueError, match="Historical editor release profile changed"):
+        changed_inputs(first, commit(), tmp_path)
 
 
 def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_hosts() -> (
@@ -32,6 +94,23 @@ def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_
     assert impact.representative
     assert "native-dimension-actions" in impact.contracts
     assert "editor_actions/integration" in impact.groups
+
+
+def test_pr_browser_selection_includes_historical_cases_outside_the_changed_area() -> (
+    None
+):
+    """Dimension policy also inherits the installed contribution registration contract."""
+    path = "Sugar/frontend/comfyui/ui/editor_actions/domain/DimensionPolicy.ts"
+    selected = pr_contracts(assess((path,)))
+    assert set(selected) == {"native-dimension-actions", "contributions"}
+    assert (
+        selected["native-dimension-actions"]
+        == "projected dimension menu swaps both native field values"
+    )
+    assert (
+        pr_contracts(assess(("Sugar/frontend/comfyui/ui/graph/GraphQuery.ts",))) == {}
+    )
+    assert pr_contracts(assess(("Sugar/frontend/unmapped.ts",))) == {}
 
 
 def test_shared_native_styles_select_the_renderer_matrix_and_fallback_fixtures() -> (
@@ -131,15 +210,13 @@ def test_matrix_summary_names_the_historical_cases_and_full_qualification_obliga
     None
 ):
     """Expose the local repair cases on a consumer and the release scenarios required for unknown changes."""
-    import tomllib
-    from tools.compatibility.impact import ROOT
+    from tools.compatibility.contract_manifest import load_contracts
 
     impact = assess(("Sugar/frontend/comfyui/ui/surface/NodeCardIconHost.ts",))
     assert any(
         "adopts a header accessory" in case for case in impact.historical_fixtures
     )
-    manifest = ROOT / "tests/comfy_contract/support/host-contracts.toml"
-    contracts = tomllib.loads(manifest.read_text(encoding="utf-8"))["contract"]
+    contracts = load_contracts()
     unknown = assess((".github/compatibility/report.py",))
     assert not unknown.representative
     assert set(unknown.contracts) == {contract["id"] for contract in contracts}
@@ -296,19 +373,14 @@ def test_interface_report_connects_settings_to_the_native_dialog_through_its_con
     tmp_path: Path,
 ) -> None:
     """A workspace incident can reach its registry owner across intermediate feature modules."""
-    import tomllib
-
+    from tools.compatibility.contract_manifest import load_contracts
     from tools.compatibility.impact import ROOT
     from tools.compatibility.ownership import OwnedInteraction
     from tools.compatibility.ownership_report import write_interface_report
     from tools.testing.policy import load_test_policy
 
     policy = load_test_policy(ROOT / "TEST_POLICY.toml")
-    contracts = tomllib.loads(
-        (ROOT / "tests/comfy_contract/support/host-contracts.toml").read_text(
-            encoding="utf8"
-        )
-    )["contract"]
+    contracts = load_contracts()
     owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
     workspace = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
     report = tmp_path / "host-interfaces.json"
@@ -321,6 +393,7 @@ def test_interface_report_connects_settings_to_the_native_dialog_through_its_con
             )
         },
         contracts,
+        [],
     )
     [interface] = json.loads(report.read_bytes())
     assert workspace not in interface["direct_module_consumers"]
@@ -363,3 +436,11 @@ def test_shared_bundle_name_assumptions_select_historical_frontend_layouts_and_i
     assert any(
         "prioritizes vendor hints" in case for case in impact.historical_fixtures
     )
+
+
+def test_shared_menu_reference_selects_local_and_installed_consumers() -> None:
+    """A change to shared historical expectations reaches each importing proof area."""
+    impact = assess(("Sugar/tests/comfy_contract/support/NativeMenuRoles.ts",))
+    assert {"frontend_core/unit", "comfy_contract/integration"} <= set(impact.groups)
+    assert "native-menu-properties" in impact.contracts
+    assert not impact.representative

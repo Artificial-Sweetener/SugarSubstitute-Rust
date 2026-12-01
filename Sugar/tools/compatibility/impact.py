@@ -20,13 +20,13 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import tomllib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from tools.compatibility.consumers import (
     reachable_modules,
 )
+from tools.compatibility.contract_manifest import load_contracts
 from tools.testing.policy import load_test_policy
 from tools.testing.selection import TestSelectionError, authored_path, select_paths
 
@@ -47,13 +47,10 @@ class HostImpact:
 def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
     """Use the full release matrix when a changed dependency has shared or unknown impact."""
     policy = load_test_policy(root / "TEST_POLICY.toml")
-    contracts = tomllib.loads(
-        (root / "tests/comfy_contract/support/host-contracts.toml").read_text(
-            encoding="utf-8"
-        )
-    )["contract"]
+    contracts = load_contracts(root / "tests/comfy_contract/support")
     groups: set[str] = set()
     fixtures: set[str] = set()
+    profile_contracts: set[str] = set()
     contracts_by_area: dict[str, set[str]] = {}
     for contract in contracts:
         for area in policy.areas:
@@ -91,6 +88,23 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             broad.append(f"Unknown impact: {path}")
             continue
         groups.update(group.name for group in selection.groups)
+        if (
+            policy.fixture_reader(relative)
+            and (root / relative).is_file()
+            and len(selection.groups) < len(policy.groups)
+        ):
+            profiles = [
+                rule["id"]
+                for rule in contracts
+                if rule.get("recorded_profile_directory")
+                == Path(relative).parent.parent.as_posix()
+            ]
+            if len(profiles) == 1 and "comfy_contract/integration" in {
+                g.name for g in selection.groups
+            }:
+                profile_contracts.update(profiles)
+                fixtures.add(relative)
+                continue
         fixtures.update(
             reason.fixture.reference for reason in selection.reasons if reason.fixture
         )
@@ -129,19 +143,40 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             or len(selection.groups) == len(policy.groups)
         ):
             broad.append(f"Shared, removed or unclassified input: {path}")
-    covered = tuple(sorted({c for a in areas for c in contracts_by_area.get(a, set())}))
+    area_contracts = {c for a in areas for c in contracts_by_area.get(a, set())}
+    covered = area_contracts | profile_contracts
+    for fixture in sorted(fixtures):
+        path, _, title = fixture.partition("::")
+        if path.startswith("tests/comfy_contract/integration/") and path.endswith(
+            ".live.ts"
+        ):
+            matches = [c["id"] for c in contracts if c["test"] in title]
+            if len(matches) == 1:
+                covered.update(matches)
+            else:
+                broad.append(
+                    f"No unique installed-host contract for historical fixture: {fixture}"
+                )
     if broad:
         reason = broad[0]
+    elif profile_contracts and not areas:
+        return HostImpact(
+            True,
+            "Recorded release data reaches its reader and installed editor presentations",
+            tuple(sorted(groups)),
+            tuple(sorted(covered)),
+            tuple(sorted(fixtures)),
+        )
     elif len(areas) != 1:
         reason = "Change crosses proof areas: " + ", ".join(sorted(areas))
-    elif not covered:
+    elif not area_contracts:
         reason = "No reviewed installed-host contract for " + next(iter(areas))
     else:
         return HostImpact(
             True,
             "Area-local change in " + next(iter(areas)),
             tuple(sorted(groups)),
-            covered,
+            tuple(sorted(covered)),
             tuple(sorted(fixtures)),
         )
     return HostImpact(
@@ -153,6 +188,15 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
     )
 
 
+def pr_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, str]:
+    """Bind area and inherited fixture obligations to the registered Playwright title fragments."""
+    if not impact.representative:
+        return {}
+    rules = load_contracts(root / "tests/comfy_contract/support")
+    by_id = {rule["id"]: rule["test"] for rule in rules}
+    return {key: by_id[key] for key in impact.contracts}
+
+
 def main() -> None:
     """Resolve PR changes against the merge commit and disclose the proof choice in Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -160,13 +204,13 @@ def main() -> None:
     parser.add_argument("--github-output", type=Path, required=True)
     parser.add_argument("--summary", type=Path, required=True)
     args = parser.parse_args()
-    delta = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-only", "-z", args.base, "HEAD", "--"],
-        cwd=ROOT.parent,
-    )
-    impact = assess(tuple(p.decode("utf-8") for p in delta.split(b"\0") if p))
+    impact = assess(changed_inputs(args.base, "HEAD", ROOT.parent))
     with args.github_output.open("a", encoding="utf-8") as output:
-        print("representative=" + str(impact.representative).lower(), file=output)
+        if selected := pr_contracts(impact):
+            print(
+                "pr_contracts=" + json.dumps(selected, separators=(",", ":")),
+                file=output,
+            )
     with args.summary.open("a", encoding="utf-8") as output:
         print("### Pull request compatibility coverage", file=output)
         print(
@@ -178,9 +222,52 @@ def main() -> None:
             ),
             file=output,
         )
-        print("Both browsers run every installed-host scenario.\n", file=output)
+        print(
+            (
+                f"Both browsers run every case of the {len(impact.contracts)} selected installed-host contracts.\n"
+                if impact.representative
+                else "Both browsers run every installed-host scenario.\n"
+            ),
+            file=output,
+        )
         details = json.dumps(asdict(impact), ensure_ascii=True, indent=2)
         print("```json", details.replace("`", "\\u0060"), "```", sep="\n", file=output)
+
+
+def changed_inputs(base: str, candidate: str, repository: Path) -> tuple[str, ...]:
+    """Preserve recorded release transcripts when selecting proof for a pull request."""
+    delta = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-status", "-z", base, candidate, "--"],
+        cwd=repository,
+    )
+    fields = iter(delta.decode("utf-8").split("\0")[:-1])
+    paths = []
+    for status, path in zip(fields, fields, strict=True):
+        paths.append(path)
+        if not Path(path).match(
+            "Sugar/integrations/shared/conformance/profiles/*/*.json"
+        ):
+            continue
+        if status == "A":
+            continue
+        if status == "M":
+            recordings = [
+                json.loads(
+                    subprocess.check_output(
+                        ["git", "show", f"{revision}:{path}"], cwd=repository
+                    )
+                )
+                for revision in (base, candidate)
+            ]
+            if json.dumps(recordings[0], sort_keys=True) == json.dumps(
+                recordings[1], sort_keys=True
+            ):
+                continue
+        raise ValueError(
+            f"Historical editor release profile changed: {path}. Keep the recorded transcript "
+            "and add the new host release alongside it so CI can replay both."
+        )
+    return tuple(paths)
 
 
 if __name__ == "__main__":

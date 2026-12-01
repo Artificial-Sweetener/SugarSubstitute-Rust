@@ -1,9 +1,15 @@
-protected_kinds = ["host canvas transform", "host job route", "host control class", "host graph node lookup", "host queue method replacement", "host active graph selection", "host dialog class", "host socket widget binding", "host card dataset", "host application root graph", "host media handler route", "host file view route", "host type removal", "host node factory", "host terminal feed method", "host graph drawing element", "host collapsed layout width", "host clipboard deserializer", "host canvas selection", "host canvas final menu", "host layout source symbol", "host application canvas", "host widget value descriptor", "host widget value write", "host node canvas", "host widget callback", "host module dynamic call", "host module call", "host node property write", "host node property method", "host graph observation slot", "host graph topology method", "host model-root configuration module", "host input preview tensor", "host graph topology probe", "host socket link field", "host server startup hook", "host graph history", "host serialized link", "host subgraph predicate", "host node schema", "host node root graph", "host runtime function", "host canvas graph transition", "host editor graph identity", "host workflow persistence hook", "unresolved host prototype member", "host prototype member", "host graph container landmark", "host graph redraw", "host API event dispatcher", "host vendor chunk prefix", "host slot position", "host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
+protected_kinds = ["native queue entry slot", "host queue response collection", "host optional queue snapshot", "host checked application graph", "host palette class", "host Cube affordance marker", "host node advanced state", "host node visibility predicate", "host widget visibility predicate", "host Vue mounted VNode", "host Vue mounted props", "host Vue field emitter", "host Vue field observer", "host Vue card data", "host widget option record", "host Vue field widget prop", "host widget current text", "host subgraph port field", "host socket data type", "bundled editor row landmark", "host group title field", "host properties control landmark", "legacy export schema member", "host canvas event coordinate", "host node drop callback", "host node connection observer", "host application graph fallback", "host application canvas record", "host socket display label", "host node owning graph", "host LiteGraph menu part", "backend native node execution mode", "host node execution mode", "host graph extra field", "host breadcrumb landmark", "host splitter landmark", "host queue flyout landmark", "host node outline landmark", "host select popup landmark", "host toggle switch part", "backend workflow composition property", "workflow composition property", "host server message sender", "host tooltip owner attribute", "host extensions icon landmark", "host native job list landmark", "host native picker landmark", "host sidebar registry", "host sidebar state", "host sidebar panel landmark", "host sidebar button label", "host loader file selection", "host restricted choice option", "host bundle source convention", "host command store lookup", "host command object member", "Photoshop panel CSS property", "host node flags", "host node property record", "host group property record", "host command service", "host command executor", "host mask upload interception", "host input image upload route", "host store subscription", "host workflow reorder", "host subgraph port collection", "host node socket collection", "host open workflows", "host tracked document", "host workflow tracker", "host canvas transform", "host PrimeVue menu part", "host selection toolbox", "host Vue socket element", "host node widget wrapper", "host native select trigger", "host wheel capture attribute", "host wheel capture dataset", "host tooltip class", "host canvas redraw", "host control landmark", "host user file route", "host prompt queue route", "host job route", "host control class", "host graph node lookup", "host queue method replacement", "host active graph selection", "host dialog class", "host socket widget binding", "host card dataset", "host application root graph", "host media handler route", "host file view route", "host type removal", "host node factory", "host terminal feed method", "host graph drawing element", "host collapsed layout width", "host clipboard deserializer", "host canvas selection", "host canvas final menu", "host layout source symbol", "host application canvas", "host widget value descriptor", "host widget value write", "host node canvas", "host widget callback", "host module dynamic call", "host module call", "host node property write", "host node property method", "host graph observation slot", "host graph topology method", "host model-root configuration module", "host input preview tensor", "host graph topology probe", "host socket link field", "host server startup hook", "host graph history", "host serialized link", "host subgraph predicate", "host node schema", "host node root graph", "host runtime function", "host canvas graph transition", "host editor graph identity", "host workflow persistence hook", "unresolved host prototype member", "host prototype member", "host graph container landmark", "host graph redraw", "host API event dispatcher", "host vendor chunk prefix", "host slot position", "host widget change hook", "host previous widget value", "readiness member", "native component", "host private member", "host import target", "native wire route", "host directory getter", "host CLI setting", "host node registry", "host Vue mount landmark", "host server binding", "host graph hook", "host node attachment", "host editor canvas", "host node identity", "host node landmark", "host link endpoint", "host runtime module", "host model-root registry", "host startup handoff", "host UI registry", "host settings operation", "host node widget list", "host widget identity", "host node class", "host widget flag", "host node position", "host node size", "host server resource", "host user file operation", "register host extension", "registered extension hook", "registered extension field", "unresolved extension registration", "unresolved extension identity", "host extension registry", "host workflow registry", "host selected workflow"]
 # The PR base records how many outstanding raw accesses each file has. New and repeated
 # contacts matching these signatures require ownership evidence. A documented public import is
 # verified from its exact static binding. Use of the imported object is checked independently.
 review_new_prefixes = [
-  "native request path ", "unresolved native request path ", "host queue attribute write ", "host protocol ", "host transport ", "dynamic host import ",
+  "editor page navigation parameter ", "editor page bridge member ",
+  "host serialized widget values ", "backend serialized widget values ",
+  "backend serialized workflow collection ", "host serialized workflow collection ",
+  "host waiting queue member ",
+  "scoped native DOM probe ", "unresolved scoped native DOM probe ",
+  "CSS custom property --p-",
+  "host queue callable probe ", "native request path ", "unresolved native request path ", "host queue attribute write ", "host protocol ", "host transport ", "dynamic host import ",
   "host module activation ", "host module export ", "typed host member ", "host adapter member ", "native component ", "bundle discovery ", "readiness member ",
   "host selector or token --comfy", "host selector or token --p-", "host selector or token --litegraph",
   "host selector or token [data-testid", "host selector or token [data-node-id", "host selector or token [data-pc-name", "host selector or token [data-p-", "host selector or token .p-", "host selector or token .litegraph", "host selector or token .litecontextmenu",
@@ -22,11 +28,46 @@ review_new_prefixes = [
 "load_model_roots.py" = ["sugarcubes_model_roots/__init__.py"]
 
 [[interaction]]
+name = "Identify the embedded editor after Comfy navigation"
+owner = "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts"
+dependencies = ["editor page navigation parameter sc-panel-host", "editor page navigation parameter sc-panel-session", "editor page navigation parameter sc-panel-transport"]
+behavior = "Require a single valid host and session. With no transport choice, try native first and then UXP. An explicit native choice requires the matching bridge. Reject unknown and repeated transport choices. Read identity from an injected native bridge only after every panel parameter disappears, preserving unrelated workflow parameters."
+fixtures = ["tests/frontend_core/unit/native_panel_transport.test.ts::rejects partial native navigation identities even with an injected bridge", "tests/comfy_contract/integration/editor-panel.live.ts::native editor identity survives an erased route and rejects partial or ambiguous navigation"]
+
+[[interaction]]
+name = "Bind the page to its injected native editor"
+owner = "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts"
+dependencies = ["editor page bridge member sugarcubesPanelHost", "dynamic member sugarcubesPanelHost"]
+behavior = "Match the injected host and session, bind sends to that bridge, and share one native subscription across page consumers. Keep the selected bridge for the transport lifetime. Retry capacity failures while preserving request and cancellation order."
+fixtures = ["tests/frontend_core/unit/native_panel_transport.test.ts::every listener in the page shares one subscription on a host that admits only a few", "tests/frontend_core/unit/native_panel_transport.test.ts::a cancellation never overtakes the held request it cancels, and control messages are not delayed", "tests/comfy_contract/integration/editor-panel.live.ts::native editor identity survives an erased route and rejects partial or ambiguous navigation"]
+
+[[interaction]]
+name = "Identify the current Photoshop UXP port on each delivery"
+owner = "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts"
+dependencies = ["editor page bridge member uxpHost", "dynamic member uxpHost"]
+behavior = "Discover the current UXP bridge on every send and received event so a late injection or replacement takes effect. Send with the bridge as receiver. Deliver only messages from that exact current bridge and the identified editor origin, and detach the listener on disposal."
+fixtures = ["tests/frontend_core/unit/embedded_panel_host.test.ts::negotiates after a delayed or replaced UXP bridge while preserving source validation", "tests/frontend_core/unit/embedded_panel_host.test.ts::filters plugin origin and source before delivering unknown payloads", "tests/comfy_contract/integration/editor-panel.live.ts::replacing the UXP bridge accepts only the current editor source and origin"]
+
+[[interaction]]
+name = "Read scalar and ordered filenames from a live loader widget"
+owner = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts"
+dependencies = ["host loader file selection value"]
+behavior = "Read the first native widget with the loader field name. A missing, null or empty current value selects no files, even when the widget retains a previous value. A scalar filename becomes one entry. A native list retains order and duplicates and drops empty strings. A non-string or mixed list stops binding with the loader file error. Both initial state and later native edits read this owner."
+fixtures = ["tests/comfy_contract/integration/input-media.live.ts::native loader selection follows current scalar and ordered files and reports malformed storage", "tests/input_canvas/integration/masonry_mask_bindings.test.ts::loader file selection preserves scalar and ordered values and rejects mixed native storage", "tests/input_canvas/integration/masonry_mask_bindings.test.ts::keeps graph file editing authoritative after views retire and preserves SimpleSyrup append intent"]
+
+[[interaction]]
+name = "Publish and read restricted native choice options"
+owner = "frontend/comfyui/ui/surface/ComfyChoiceOptions.ts"
+dependencies = ["host restricted choice option allowedValues", "host restricted choice option getOptionLabel"]
+behavior = "Preserve source order and duplicate values. Blocked values remain visible and only unblocked choices enter the allowed list. The first matching label wins and unknown values label themselves. Retained field callbacks see the choices from their update. Retained relation callbacks see the latest choices. Releasing the last field clears its lists and removes the label provider on the same options object. The model picker accepts unrestricted native string lists when allowedValues is absent, rejects malformed restrictions and invokes native label providers on their receiver."
+fixtures = ["tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename", "tests/comfy_contract/integration/host-members.live.ts::native choice fields preserve blocked values, retained labels and final release", "tests/model_library/unit/model_field_adapter.test.ts::reads fresh legal choices after verified acquisition instead of retaining the initial widget options", "tests/model_library/unit/model_field_adapter.test.ts::enhances registered relation choices through their own callback without duplicating native fields"]
+
+[[interaction]]
 name = "Read native server applications and route registries"
 owner = "sugarcubes/comfy/server_http.py"
 dependencies = ["host protocol NativeRouteDecorators.delete(self, path: str, /)", "host protocol NativeRouteDecorators.get(self, path: str, /)", "host protocol NativeRouteDecorators.patch(self, path: str, /)", "host protocol NativeRouteDecorators.post(self, path: str, /)", "host server resource app", "host server resource routes"]
 behavior = "Feature installers read the active server at their historical point and require aiohttp application and route-table instances. The main and per-user routes also accept structural registries. Preserve each installer's lookup order, early return, original error, and per-registration reads of the current decorators."
-fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_server_forms.py::test_per_user_routes_observe_each_native_registry_in_registration_order"]
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_server_forms.py::test_per_user_routes_observe_each_native_registry_in_registration_order", "tests/comfy_contract/integration/backend-shapes.live.ts::both public route prefixes resolve to each registered SugarCubes handler with intact path parameters"]
 
 [[interaction]]
 name = "Resolve the server queue for observers and execution"
@@ -96,7 +137,7 @@ name = "Locate Comfy's UI settings registry"
 owner = "frontend/comfyui/ui/core/ComfyUiSettings.ts"
 dependencies = ["host UI registry settings"]
 behavior = "Appearance, renderer selection, desktop startup, model pickers, workflow preferences and settings registration read the native UI registry at the caller's lifecycle point. Feature lookups retain their empty or null fallback. Record validation reads the live property again before invoking the returned host's methods. Single-read registration and event paths preserve the original target identity."
-fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer settings validate the host records and call the current registry with its receiver", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/workflow/contract/desktop_session_readiness.test.ts::extension setup returns while startup is loading, then commitment and explicit opt-out are observable", "tests/settings/integration/settings_workspace.test.ts::a ComfyUI release that changes the settings surface is named"]
+fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer settings validate the host records and call the current registry with its receiver", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer changes observe the committed setting once and disposal cancels pending delivery", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/workflow/contract/desktop_session_readiness.test.ts::extension setup returns while startup is loading, then commitment and explicit opt-out are observable", "tests/settings/integration/settings_workspace.test.ts::a ComfyUI release that changes the settings surface is named"]
 
 [[interaction]]
 name = "Read, register and persist settings in Comfy's native dialog"
@@ -624,9 +665,9 @@ fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the s
 [[interaction]]
 name = "Read a widget value from current and historical Comfy storage"
 owner = "frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
-dependencies = ["host previous widget value last_value", "host widget value write value"]
-behavior = "A write invokes the current native value setter exactly once. Each editing feature selects its callback, history and redraw. For a read, return the first non-nullish current value, previous value or options value. Preserve falsy values, read only as far as necessary and return the original object. Marker lookups preserve the distinction between a missing widget and a widget without a value. Serializable snapshots clone values and omit missing entries."
-fixtures = ["tests/comfy_contract/integration/host-members.live.ts::editing native dimensions notifies the owning widget and survives saving and reopening the workflow", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::marker and workflow reads preserve live, previous and option value precedence", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::captures serializable live widgets by stable name"]
+dependencies = ["host widget current text value", "host previous widget value last_value", "host widget value write value"]
+behavior = "Current-text consumers test the live value and re-read it on success, preserving empty text. Regional prompts try value before text and skip fields with nontext current values. A write invokes the current native value setter exactly once. Each editing feature selects its callback, history and redraw. For a read, return the first non-nullish current value, previous value or options value. Preserve falsy values, read only as far as necessary and return the original object. Marker lookups preserve the distinction between a missing widget and a widget without a value. Serializable snapshots clone values and omit missing entries."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::native prompt text and dimension settings preserve live values and historical storage", "tests/comfy_contract/integration/host-members.live.ts::editing native dimensions notifies the owning widget and survives saving and reopening the workflow", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::marker and workflow reads preserve live, previous and option value precedence", "tests/authoring/integration/workflow_widget_snapshot_capture.test.ts::captures serializable live widgets by stable name"]
 
 [[interaction]]
 name = "Notify and observe Comfy node widget changes"
@@ -676,6 +717,13 @@ owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
 dependencies = ["host graph container landmark graph-canvas-container", "host selector or token .graph-canvas-container", "DOM selector declaration graph-canvas-container", "DOM selector declaration #graph-canvas-container", "DOM selector declaration .graph-canvas-container"]
 behavior = "The native ID identifies the document container for layout, clipping, chrome and theme lookup. Scoped searches use the nearest matching ID, including the supplied element. The proximity pointer listener uses the class in its own ancestry, then the immediate parent, then the canvas itself. Keep each style's full selector, cascade order, DOM root and fallback."
 fixtures = ["tests/graph/unit/comfy_graph_container.test.ts::resolves chrome only under the native container ID and attaches pointer events to the class or immediate parent", "tests/surface/unit/cube_editor_hud_positioner.test.ts::uses actual graph bounds when the breadcrumb is hidden and follows graph replacement", "tests/surface/unit/workflow_masonry_graph_visibility.test.ts::releases suppression on every retained allocation after host replacement", "tests/comfy_contract/integration/workspace.live.ts::output canvas stays flush with the graph panel through a resize and releases the viewport"]
+
+[[interaction]]
+name = "Read and update the native group property record"
+owner = "frontend/comfyui/ui/graph/GroupMetadata.ts"
+dependencies = ["host group property record properties"]
+behavior = "Live geometry and overlays read metadata after checking the native bag. A bounds edit rejects malformed stored metadata, prioritizes explicit metadata, preserves sibling properties and native coordinate buffers, and updates the installed bag. Native save and configure transfer the live metadata to and from the flat workflow field."
+fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::native group bounds preserve metadata precedence, sibling properties and coordinate buffers", "tests/comfy_contract/integration/prototypes.live.ts::group metadata round-trips through native configuration and reopening reconciles orphaned managed groups"]
 
 [[interaction]]
 name = "Preserve native group workflow serialization"
@@ -855,8 +903,8 @@ fixtures = ["tests/runtime/unit/test_model_output_preview.py::test_encoded_model
 [[interaction]]
 name = "Apply values through native node properties"
 owner = "frontend/comfyui/ui/graph/ComfyNodeProperty.ts"
-dependencies = ["host node property write properties", "host node property method setProperty", "host node property method onPropertyChanged", "typed host member ComfyNode.setProperty", "typed host member ComfyNode.onPropertyChanged"]
-behavior = "Input and Flavor edits prefer the matching widget. A native setter that returns normally owns the edit even when it returns false. When the setter throws or is absent, imported inputs require an own property. Serialized properties and Flavors may create one. A direct write precedes its notification and survives a throwing observer. Surface reads distinguish absent, inherited and explicitly stored falsy values. Replacing the entire property record invokes the native setter even when the previous record is supplied. Marker writes target the record installed by that setter."
+dependencies = ["host node property method setProperty", "host node property method onPropertyChanged", "typed host member ComfyNode.setProperty", "typed host member ComfyNode.onPropertyChanged"]
+behavior = "Input and Flavor edits prefer the matching widget. A native setter that returns normally owns the edit even when it returns false. When the setter throws or is absent, imported inputs require an own property. Serialized properties and Flavors may create one. A direct write precedes its notification and survives a throwing observer. Surface reads distinguish absent, inherited and explicitly stored falsy values."
 fixtures = ["tests/graph/unit/cube_marker_property_updates.test.ts::both marker lookups retain native property replacement and write into the record installed by its setter", "tests/authoring/unit/flavor_service.test.ts::a Flavor creates missing properties after setter refusal and keeps values when notification throws", "tests/graph/unit/comfy_cube_graph_builder.test.ts::an imported node preserves widget precedence, native setter results and own-property fallback", "tests/comfy_contract/integration/authoring.live.ts::Flavor edits persist a native property without a widget across workflow reload"]
 
 [[interaction]]
@@ -876,9 +924,9 @@ fixtures = ["tests/execution/integration/test_direct_comfy_execution.py::test_qu
 [[interaction]]
 name = "Observe and clean up a bounded spatial measurement on the native queue"
 owner = "sugarcubes/execution/comfy_spatial_probe.py"
-dependencies = ["host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)", "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])", "host protocol SpatialNativeQueue.get_current_queue(self)", "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"]
-behavior = "Require an idle native queue before measurement. Poll history by prompt ID, including a second lookup when a measurement disappears from the queue. Read only the selected output. Cancel or remove only the owned queued item or history entry. A running job completes its cleanup even if the caller disconnects."
-fixtures = ["tests/execution/unit/test_spatial_probe_queue.py::test_completion_between_history_and_queue_observation_is_not_a_failure", "tests/execution/unit/test_spatial_probe_queue.py::test_busy_or_rejected_native_queue_does_not_modify_unrelated_jobs", "tests/execution/unit/test_spatial_probe_queue.py::test_cancelled_observation_finishes_owned_cleanup_without_interrupting_comfy", "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"]
+dependencies = ["host queue callable probe members of vars(SpatialNativeQueue)", "host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)", "host protocol SpatialNativeQueue.delete_queue_item(self, match: Callable[[object], bool])", "host protocol SpatialNativeQueue.get_current_queue(self)", "host protocol SpatialNativeQueue.get_history(self, prompt_id: str)"]
+behavior = "Register once per application after checking callable current-queue, history, history removal and pending-job removal methods in that order. Stop at the first unavailable method before registering routes and propagate native getter errors. Require an idle native queue before measurement. Poll history by prompt ID, including a second lookup when a measurement disappears from the queue. Read only the selected output. Cancel or remove only the owned queued item or history entry. A running job completes its cleanup even if the caller disconnects."
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_spatial_registration_reads_native_queue_methods_in_order", "tests/execution/unit/test_spatial_probe_queue.py::test_completion_between_history_and_queue_observation_is_not_a_failure", "tests/execution/unit/test_spatial_probe_queue.py::test_busy_or_rejected_native_queue_does_not_modify_unrelated_jobs", "tests/execution/unit/test_spatial_probe_queue.py::test_cancelled_observation_finishes_owned_cleanup_without_interrupting_comfy", "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"]
 
 [[interaction]]
 name = "Decode uploaded source images with the installed LoadImage node"
@@ -897,14 +945,14 @@ fixtures = ["tests/surface/unit/prompt_widget_binding.test.ts::preserves inherit
 [[interaction]]
 name = "Resolve the current Comfy canvas and its root graph fallback"
 owner = "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts"
-dependencies = ["host application canvas attached canvas"]
-behavior = "Core services and overlay hooks use the current application canvas and consult the root graph only when that canvas is absent. The overlay watchdog resolves the canvas again after hook installation. Modal viewport selection reads every candidate in order and keeps the first usable object, including the older root graph canvas."
-fixtures = ["tests/comfy_contract/integration/host-members.live.ts::modal backdrop panning moves the native viewport by the drag distance at its current zoom", "tests/frontend_core/unit/core_services.test.ts::the primary canvas skips the root graph getter until the application canvas is absent", "tests/settings/integration/modal_graph_navigation.test.ts::modal navigation reads all canvas candidates and gives the first valid viewport precedence", "tests/settings/integration/modal_graph_navigation.test.ts::backdrop drag and wheel change only the viewport and preserve the modal"]
+dependencies = ["host application canvas attached canvas", "host application canvas record canvas", "host active viewport singleton active_canvas"]
+behavior = "Core services and overlay hooks use the current application canvas and consult the root graph only when that canvas is absent. The overlay watchdog resolves the canvas again after hook installation. Modal viewport selection reads the adapter, application, root graph, window and global active canvas in order and keeps the first object. A window constructor is eligible only when its holder is a record. Queue placement, prompt key filtering, thumbnail selection, backdrop and accent rendering validate the application canvas and reread it on success. Desktop capture reads the checked canvas again. Adoption captures once after loading the active document."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone", "tests/comfy_contract/integration/host-members.live.ts::modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw", "tests/frontend_core/unit/core_services.test.ts::record canvas consumers re-read only a validated canvas and preserve its replacement", "tests/comfy_contract/integration/execution.live.ts::adding a queue output places a native image loader and saves its output filename", "tests/comfy_contract/integration/host-members.live.ts::modal backdrop panning moves the native viewport by the drag distance at its current zoom", "tests/frontend_core/unit/core_services.test.ts::the primary canvas skips the root graph getter until the application canvas is absent", "tests/settings/integration/modal_graph_navigation.test.ts::modal navigation reads all canvas candidates and gives the first valid viewport precedence", "tests/settings/integration/modal_graph_navigation.test.ts::backdrop drag and wheel change only the viewport and preserve the modal"]
 
 [[interaction]]
 name = "Forward worker-thread updater state to Comfy websocket subscribers"
 owner = "sugarcubes/backend/self_update_routes.py"
-dependencies = ["host websocket publication sugarcubes.self_update"]
+dependencies = ["host websocket publication sugarcubes.self_update", "host server message sender send_sync"]
 behavior = "Subscribe only when the installed server supplies a callable thread-safe sender. Capture the bound sender at installation. Each worker change sends the SugarCubes event name and wire snapshot, including its state and revision. A released frontend listener receives no further updates."
 fixtures = ["tests/backend_api/integration/test_self_update_routes.py::test_updater_subscription_captures_the_available_sender_and_skips_unavailable_senders", "tests/comfy_contract/integration/backend-shapes.live.ts::updater notifications cross the native websocket from a worker and released listeners stay silent"]
 
@@ -988,7 +1036,7 @@ fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::progress is the 
 [[interaction]]
 name = "Address native media files"
 owner = "frontend/comfyui/ui/core/ComfyFileView.ts"
-dependencies = ["host file view route /view", "host file view route /api/view"]
+dependencies = ["host file view route /view", "host file view route /api/view", "native request path GET /view?{}", "native request path GET /api/view?{}"]
 behavior = "Use the root view route for uploads read back by the canvas, saved project masks, transfers and model thumbnails. Queue jobs address the API-prefixed route. Thumbnail matching and preview stabilization accept both exact pathnames. Keep original query order, optional fields, revision, preview and random parameters, and each consumer's origin, credential, protocol and media-type restrictions."
 fixtures = ["tests/comfy_contract/integration/input-media.live.ts::an output with reserved URL characters opens at full resolution and keeps its original file bytes", "tests/model_library/unit/model_output_image_download.test.ts::preserves original image bytes and limits the request to the local Comfy endpoint", "tests/output_canvas/contract/canvas_media.test.ts::encodes literal paths, retains stable revisions, and requests original media without lossy preview flags", "tests/output_saving/contract/output_transfer.test.ts::prepares the preferred exact file and full-fidelity URL for synchronous outbound dragging"]
 
@@ -1002,9 +1050,9 @@ fixtures = ["tests/output_saving/integration/test_saving_http_surfaces.py::test_
 [[interaction]]
 name = "Acquire the application root workflow graph"
 owner = "frontend/comfyui/ui/core/ComfyApplicationGraph.ts"
-dependencies = ["host application root graph rootGraph"]
-behavior = "Read the application's current root for document capture, topology observation, view changes and output discovery. Desktop persistence and recording a view require the root. The frame re-reads an object-valued root before serializing and falls back to graph for another shape. Thumbnail traversal falls back only when the root is null or undefined. Preserve getter order and keep each workflow's active state distinct from its opened copy."
-fixtures = ["tests/surface/unit/substitute_frame_controls.test.ts::closing the active tab serializes the current root after checking it and falls back for a primitive", "tests/model_library/unit/model_output_thumbnails.test.ts::thumbnail discovery follows the application root and falls back only while it is absent", "tests/workflow/unit/workflow_view_document.test.ts::a missing workflow root leaves the displayed graph and its history untouched", "tests/workflow/unit/workflow_view_document.test.ts::a workflow with no edits shows unsaved after a switch, its opened copy keeping its view", "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth"]
+dependencies = ["host application root graph rootGraph", "host application graph fallback graph", "host checked application graph graph"]
+behavior = "Read the application's current root for document capture, topology observation, view changes and output discovery. Desktop persistence and recording a view require the root. The frame re-reads an object-valued root before serializing and falls back to graph for another shape. Thumbnail traversal falls back only when the root is null or undefined. When using app.graph directly, layout, Flavor projection, overlay movement and debug lookups normalize all falsy values to null. The host adapter, import and masonry normalize only missing values to null. The editor-card, output-source and queue integrations check the application, read it again and accept its raw graph, including a missing field. Preserve getter order and keep each workflow's active state distinct from its opened copy."
+fixtures = ["tests/frontend_core/unit/core_services.test.ts::raw integration graph access checks the application before reading its current graph", "tests/comfy_contract/integration/execution.live.ts::adding a queue output places a native image loader and saves its output filename", "tests/comfy_contract/integration/node-attachment.live.ts::Flavor and host lookups keep the workflow root while the native canvas edits a nested Cube", "tests/frontend_core/unit/core_services.test.ts::workflow graph defaults retain their original missing and falsy forms", "tests/surface/unit/substitute_frame_controls.test.ts::closing the active tab serializes the current root after checking it and falls back for a primitive", "tests/model_library/unit/model_output_thumbnails.test.ts::thumbnail discovery follows the application root and falls back only while it is absent", "tests/workflow/unit/workflow_view_document.test.ts::a missing workflow root leaves the displayed graph and its history untouched", "tests/workflow/unit/workflow_view_document.test.ts::a workflow with no edits shows unsaved after a switch, its opened copy keeping its view", "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth"]
 
 [[interaction]]
 name = "Locate the native graph canvas panel"
@@ -1018,7 +1066,7 @@ name = "Resolve the widget binding stored on a native input socket"
 owner = "frontend/comfyui/ui/graph/ComfyInputWidget.ts"
 dependencies = ["host socket widget binding widget"]
 behavior = "Cube projection follows the converted input's bound widget identity. A socket label alone does not consume a visible widget. Dimension and loader settings fall back to the input name when the binding name is absent, preserving an explicitly empty name. Saved subgraph restoration uses its established string checks, duplicate rejection and widget order. Each caller retains its original comparison, trimming and timing of reads."
-fixtures = ["tests/comfy_contract/integration/host-members.live.ts::a linked width socket removes only its bound Cube control and disconnecting restores it", "tests/surface/unit/cube_face_widget_policy.test.ts::a converted socket hides its bound widget while preserving a distinct socket label", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::rebinds reordered widgets and leaves added widgets at current defaults"]
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::prompt fields route through either socket alias and keep the first matching port", "tests/comfy_contract/integration/host-members.live.ts::a linked width socket removes only its bound Cube control and disconnecting restores it", "tests/surface/unit/cube_face_widget_policy.test.ts::a converted socket hides its bound widget while preserving a distinct socket label", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::rebinds reordered widgets and leaves added widgets at current defaults"]
 
 [[interaction]]
 name = "Build and locate the PrimeVue dialog shell and its four parts"
@@ -1035,6 +1083,41 @@ behavior = "Target the graph displayed by the current canvas. Read the fallback 
 fixtures = ["tests/surface/integration/ui_overlay.test.ts::proximity reads a replacement application only when the displayed graph is missing", "tests/graph/unit/comfy_active_graph.test.ts::native graph selection preserves missing fields, fallback timing and validated rereads", "tests/comfy_contract/integration/editor-navigation.live.ts::opening a masonry Cube suspends root presentation and Back restores the same native workflow"]
 
 [[interaction]]
+name = "Read and write Comfy's positional widget array in saved nodes"
+owner = "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts"
+dependencies = ["host serialized widget values widgets_values"]
+behavior = "Rebinding uses same-snapshot or versioned widget names before installing a complete positional array. Missing nodes and malformed arrays are skipped. Nested Cube restore checks the current list again when capturing each field. A run rewrites matching whole prompt values in a detached workflow and retains the editable text in its source."
+fixtures = ["tests/graph/unit/subgraph_widget_value_rebinder.test.ts::rebinding reads the current positional values after node creation and replaces them once", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::rebinds reordered widgets and leaves added widgets at current defaults", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::ignores removed and renamed values instead of assigning them by position", "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::can preserve unavailable node values during non-blocking workflow loading", "tests/comfy_contract/integration/workflow-persistence.live.ts::reopening a run workflow shows the resolved prompt and keeps the editable source text"]
+
+[[interaction]]
+name = "Identify and decode persisted Comfy widget values for Python consumers"
+owner = "sugarcubes/cube_model/widget_values.py"
+dependencies = ["backend serialized widget values widgets_values"]
+behavior = "A named SugarCubes snapshot takes precedence. Decode positional values by saved identities. Keep linked-field handling, companion slots and the exact-version fallback. Preserve an empty sequence and its identity, distinguish missing keys from malformed values during export, and reject ambiguous values with the original diagnostics."
+fixtures = ["tests/cube_model/contract/test_widget_snapshot_compatibility.py::test_positional_sequence_identity_and_snapshot_presence_are_independent", "tests/export/contract/test_widget_save_validation.py::test_same_snapshot_names_decode_positional_values_without_live_order", "tests/export/contract/test_widget_save_validation.py::test_ambiguous_positional_values_fail_closed", "tests/execution/contract/test_native_cube_lowering.py::test_loose_node_named_widget_snapshot_ignores_positional_companions"]
+
+[[interaction]]
+name = "Read and mutate Comfy workflow definition envelopes in Python"
+owner = "sugarcubes/serialized_workflow_definitions.py"
+dependencies = ["backend serialized workflow collection definitions.subgraphs"]
+behavior = "Preserve the original collection from mapping envelopes for read-only inspection. Export indexes copy each named entry shallowly, retaining the last duplicate at its original position. Placement creates missing dictionary and list fields. Replacement requires the stored mutable list and preserves sibling metadata. Strict workflow parsing keeps the original error location when the envelope is malformed."
+fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::removing a Cube from a saved workflow preserves unrelated definitions and locates a malformed envelope", "tests/workflow/contract/test_saved_definition_collection.py::test_export_preserves_last_definition_order_and_shallow_payload_identity", "tests/workflow/contract/test_saved_definition_collection.py::test_mutation_distinguishes_missing_immutable_and_malformed_envelopes", "tests/workflow/contract/test_cube_graph_mutation.py::test_replace_cube_updates_document_without_replacing_native_instance", "tests/workflow/contract/test_canonical_workflow_reader.py::test_rejects_workflows_above_the_definition_limit", "tests/comfy_contract/integration/authoring.live.ts::two authored Cubes retain distinct aliases and widths through live graph serialization and script replay"]
+
+[[interaction]]
+name = "Read and replace embedded definitions in a serialized workflow"
+owner = "frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts"
+dependencies = ["host serialized workflow collection subgraphs"]
+behavior = "Read definitions.subgraphs from the saved workflow. Preserve array identity and each reader's established treatment of missing, malformed and array-shaped envelopes. Before saving, copy sibling metadata, collect declared and live definitions, then install the replacement on the detached workflow. A failed collection leaves the previous envelope installed."
+fixtures = ["tests/graph/contract/serialized_workflow_definitions.test.ts::workflow definition readers preserve envelope and array getter timing", "tests/graph/contract/serialized_workflow_definitions.test.ts::empty, malformed and array-shaped definition envelopes keep their historical outcomes", "tests/comfy_contract/integration/workflow-persistence.live.ts::saving merges live Cube definitions over stale entries and preserves declared siblings", "tests/comfy_contract/integration/workflow-persistence.live.ts::reopening an exported Cube restores its input and output connections from saved boundary links"]
+
+[[interaction]]
+name = "Reorder Comfy's waiting heap under its own lock"
+owner = "sugarcubes/backend/native_waiting_queue.py"
+dependencies = ["host waiting queue member mutex", "host waiting queue member mutex.__enter__", "host waiting queue member mutex.__exit__", "host waiting queue member queue", "host waiting queue member server", "host waiting queue member server.queue_updated"]
+behavior = "Acquire the host's mutex and validate the entire waiting heap before mutation. Priorities may be integers or floats. Preserve their original type and retain each job's ID and every subsequent payload object, including credentials. Exchange only named jobs' priorities and heapify the existing list. Notify once for an actual move, after releasing the lock. Return 503 for an unavailable queue and 409 for an unfamiliar entry without changing any job."
+fixtures = ["tests/authoring/unit/test_queue_order.py::test_native_notification_observes_committed_priorities_after_unlock", "tests/authoring/unit/test_queue_order.py::test_the_queue_is_reordered_in_place_and_keeps_every_job_whole", "tests/authoring/unit/test_queue_order.py::test_an_unchanged_order_tells_nobody_and_an_unknown_shape_is_refused", "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job"]
+
+[[interaction]]
 name = "Install and release observers on a native Comfy prompt queue"
 owner = "sugarcubes/comfy/queue_methods.py"
 dependencies = ["host queue method replacement native method slot"]
@@ -1046,7 +1129,7 @@ name = "Invoke the installed mask node according to its declared execution metho
 owner = "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py"
 dependencies = ["host node schema FUNCTION", "host node schema INPUT_IS_LIST"]
 behavior = "Instantiate the selected registered class, read its live FUNCTION name and bind that exact method on the instance. A truthy INPUT_IS_LIST wraps every keyword value, including an existing upload batch. Await asynchronous results on the preview worker. Extract the unique MASK slot from a tuple, list, mapping result or object result. Reject a missing callable, graph-expanding result or absent output slot."
-fixtures = ["tests/comfy_contract/contract/test_node_registry_forms.py::test_native_mask_method_keeps_batch_depth_async_results_and_expansion_policy", "tests/input_canvas/unit/test_effective_file_mask.py::test_custom_loader_preview_uses_native_settings_and_mask_output_slot", "tests/comfy_contract/integration/input-media.live.ts::`native ${kind} preview preserves the selected channel and dimensions after upload`"]
+fixtures = ["tests/comfy_contract/contract/test_node_registry_forms.py::test_native_mask_method_keeps_batch_depth_async_results_and_expansion_policy", "tests/input_canvas/unit/test_effective_file_mask.py::test_custom_loader_preview_uses_native_settings_and_mask_output_slot", "tests/comfy_contract/integration/input-media.live.ts::native image preview preserves the selected channel and dimensions after upload", "tests/comfy_contract/integration/input-media.live.ts::native mask preview preserves the selected channel and dimensions after upload"]
 
 [[interaction]]
 name = "Resolve a native graph node without changing its ID or method lifetime"
@@ -1058,7 +1141,7 @@ fixtures = ["tests/graph/unit/comfy_graph_node_lookup.test.ts::node lookup prese
 [[interaction]]
 name = "Apply Comfy's PrimeVue button and text-input classes consistently"
 owner = "frontend/comfyui/ui/core/ComfyControlClasses.ts"
-dependencies = ["host control class p-component", "host control class p-button", "host control class p-button-primary", "host control class p-button-secondary", "host control class p-button-danger", "host control class p-button-text", "host control class p-inputtext", "host control class p-inputtextarea"]
+dependencies = ["host control class p-component", "host control class p-disabled", "host control class p-button", "host control class p-button-primary", "host control class p-button-secondary", "host control class p-button-danger", "host control class p-button-text", "host control class p-inputtext", "host control class p-inputtextarea"]
 behavior = "The native element factory uses dot-separated classes. HTML and Vue consume space-separated classes in the authored order. Keep primary, secondary, destructive and text buttons distinct. Apply the base component class only where the feature used it. A textarea keeps its separate textarea and text-input classes. The same controls retain their identity, validation and text as the active appearance changes."
 fixtures = ["tests/settings/integration/modal_appearance.test.ts::Spectrum form styling preserves focused text, validation, literal labels and submission across style changes", "tests/comfy_contract/integration/workspace.live.ts::the open form keeps its input and buttons across all five appearance styles"]
 
@@ -1067,28 +1150,42 @@ name = "Address active, finished and cancelable native jobs"
 owner = "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts"
 dependencies = ["host job route /jobs", "native request path GET /jobs/{}", "native request path GET /jobs?status=completed,failed,cancelled&limit=64&offset=0", "native request path GET /jobs?status=in_progress,pending&limit=200&offset=0", "native request path POST /jobs/cancel", "native request path POST /jobs/{}/cancel"]
 behavior = "Read active jobs from offset zero with the in_progress and pending filters and a limit of 200. Read completed, failed and cancelled history with a limit of 64. Keep a job ID in a single encoded path segment for detail and cancellation. The list and the workflow action address the same job. Single cancellation posts without a body and bulk cancellation posts the supplied job_ids."
-fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/surface/unit/comfy_job_routes.test.ts::job detail and cancellation preserve every reserved character in one native job ID", "tests/comfy_contract/integration/execution.live.ts::native job detail and both cancel actions preserve a completed workflow"]
+fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/surface/unit/comfy_job_routes.test.ts::job detail and cancellation preserve every reserved character in one native job ID", "tests/comfy_contract/integration/execution.live.ts::native job detail and both cancel actions preserve a completed workflow", "tests/comfy_contract/integration/job-cancellation.live.ts::single and batch cancellation remove only the selected pending jobs and retain workflow names"]
 
 [[interaction]]
-name = "Clear pending jobs or remove finished history"
-owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
-dependencies = ["native request path POST /history", "native request path POST /queue"]
-behavior = "Post clear:true to queue for pending jobs and to history for finished jobs. Removing one finished job sends that ID in the delete array. Notify once after a successful response. Preserve the status in errors and suppress notifications after rejection."
-fixtures = ["tests/surface/unit/comfy_job_routes.test.ts::queue clearing and history removal notify once per successful native mutation"]
+name = "Read the running and pending native prompt entries in the browser"
+owner = "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
+dependencies = ["host queue response collection queue_running", "host queue response collection queue_pending"]
+behavior = "Visit running before pending, skip malformed groups and entries, and preserve duplicate rows in order. Accept a string at index 1, including an empty string. Execution reconciliation reads only the ID. The generation queue reads index 3 for the workflow name and a later row for the same ID wins."
+fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::queue traversal preserves group order and reads extra data only for a requesting consumer", "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/execution/integration/workflow_event_lifetime.test.ts::a waiting job deleted from the queue ends, while one still held or already run is left alone", "tests/comfy_contract/integration/job-cancellation.live.ts::single and batch cancellation remove only the selected pending jobs and retain workflow names"]
+
+[[interaction]]
+name = "Read native prompt positions across saving, measurement, model usage, seeds and waiting order"
+owner = "sugarcubes/comfy/queue_entries.py"
+dependencies = ["native queue entry slot PRIORITY_SLOT = 0", "native queue entry slot PROMPT_ID_SLOT = 1", "native queue entry slot PROMPT_SLOT = 2", "native queue entry slot EXTRA_DATA_SLOT = 3"]
+behavior = "Read priority, ID, compiled prompt and extra data at their historical positions and preserve the tail of every heap tuple. Each operation admits the shapes it can use. Saving checks and re-reads an ID. Spatial cleanup captures the ID once. Seed recovery requires four fields. Model usage accepts a tuple with a dictionary prompt and traverses only that field."
+fixtures = ["tests/output_saving/unit/test_queue_saving_lifecycle.py::test_snapshot_reads_preserve_volatile_precedence_and_changing_identity", "tests/execution/unit/test_spatial_probe_queue.py::test_native_probe_is_measurement_only_and_removes_its_history", "tests/authoring/unit/test_job_seeds.py::test_a_waiting_or_running_job_gives_its_seeds_from_the_queue", "tests/comfy_contract/integration/backend-shapes.live.ts::installed queue observers retain running saves, retire exact prompt IDs and release native methods", "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"]
+
+[[interaction]]
+name = "Choose the available native queue snapshot for saving-state retirement"
+owner = "sugarcubes/output_saving/infrastructure/queue_lifecycle.py"
+dependencies = ["host optional queue snapshot get_current_queue_volatile", "host optional queue snapshot get_current_queue"]
+behavior = "Prefer a callable volatile reader, falling back to the legacy reader only when the volatile member is absent or noncallable. A failing selected reader or malformed snapshot leaves retirement unavailable. The native operation still runs. Startup requires authoritative live IDs."
+fixtures = ["tests/output_saving/unit/test_queue_saving_lifecycle.py::test_snapshot_reads_preserve_volatile_precedence_and_changing_identity", "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure", "tests/comfy_contract/integration/backend-shapes.live.ts::installed queue observers retain running saves, retire exact prompt IDs and release native methods"]
+
+[[interaction]]
+name = "Address the native prompt queue and its completed history"
+owner = "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"
+dependencies = ["host prompt queue route /queue", "host prompt queue route /history", "native request path GET /history/{}", "native request path POST /history", "native request path POST /queue", "native request path GET /queue"]
+behavior = "Read running and pending entries from the queue. Recover a completed prompt by its exact encoded ID under history. Seed recovery reads the text without parsing large integer tokens and falls back to the queue for an empty history record. Clearing sends clear:true to the selected collection. Removing a finished job sends its raw ID in the delete array."
+fixtures = ["tests/surface/unit/comfy_job_routes.test.ts::queue clearing and history removal notify once per successful native mutation", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue", "tests/execution/integration/workflow_history_recovery.test.ts::queries only exact known jobs and deduplicates concurrent requests", "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name"]
 
 [[interaction]]
 name = "Read the stored native run progress bar choice"
 owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
-dependencies = ["native request path GET /settings/{}"]
+dependencies = ["native request path GET /settings/{}", "module, endpoint or setting /settings/", "module, endpoint or setting Comfy.Queue.ShowRunProgressBar"]
 behavior = "Read the encoded progress-bar setting from the current user's settings. Only an explicit null causes a write to withhold the unrequested bar. Keep stored true and false choices."
 fixtures = ["tests/surface/unit/comfy_queue_progress_bar.test.ts::a profile that never chose gets no run progress bar", "tests/surface/unit/comfy_queue_progress_bar.test.ts::a stored choice is the person’s and is left alone, either way"]
-
-[[interaction]]
-name = "Recover workflow names for pending native jobs"
-owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
-dependencies = ["native request path GET /queue"]
-behavior = "Read the running and pending native queue tuples for active jobs with an unknown workflow name. Associate the saved page name with its prompt ID and retain it through refreshes. Finished jobs use their detail record."
-fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name"]
 
 [[interaction]]
 name = "Display the installed ComfyUI version in About"
@@ -1098,8 +1195,666 @@ behavior = "Read system.comfyui_version through the browser API with a five-seco
 fixtures = ["tests/settings/unit/about_information.test.ts::read installed versions and load the license without routing static assets through /api", "tests/settings/unit/about_information.test.ts::retain available component versions when another source fails and reject missing licenses"]
 
 [[interaction]]
+name = "Invalidate foreground and background on the live canvas"
+owner = "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts"
+dependencies = ["host canvas redraw setDirty"]
+behavior = "Request foreground and background together on the current canvas after an edit. An unattached optional canvas skips the call. Typed optional methods skip null or undefined and reject a non-callable replacement. Theme and occlusion check the getter before rereading it. The backdrop clears its grid pattern first and invokes the single captured getter value. Captured history forwards each supplied flag to the current hook on its original receiver."
+fixtures = ["tests/graph/unit/comfy_canvas_redraw.test.ts::native canvas invalidation preserves optional calls and checked method rereads", "tests/cube/integration/comfy_cube_history_adapter.test.ts::retains its selected redraw capability and rereads the hook on the original receiver", "tests/comfy_contract/integration/authoring.live.ts::applying a Flavor updates the native widget, redraws both graph layers and survives reopening"]
+
+[[interaction]]
+name = "Find and style PrimeVue tooltip parts"
+owner = "frontend/comfyui/ui/core/ComfyTooltipParts.ts"
+dependencies = ["host tooltip class p-tooltip", "host tooltip class p-tooltip-arrow", "host tooltip class p-tooltip-text", "host tooltip class p-tooltip-top", "host tooltip class p-tooltip-bottom"]
+behavior = "Keep the tooltip root, text, arrow and direction classes used by the native stylesheet. Cube header text follows the title's aria-describedby relationship to its exact tooltip. The presentation adapter accepts either the native text section or the text class. Pointer placement hides the arrow only on a pointer-placed tooltip. Orphan cleanup considers only identified tooltips and preserves another owner's tooltip."
+fixtures = ["tests/cube/integration/cube_node_tooltip_adapter.test.ts::uses literal Cube metadata and restores the host tooltip on disposal", "tests/surface/integration/prime_vue_tooltip_presentation_adapter.test.ts::presents and restores lazy and already-mounted PrimeVue tooltip state", "tests/surface/unit/orphaned_tooltip_retirement.test.ts::a tooltip shown for a row that was rebuilt meanwhile is removed at once", "tests/comfy_contract/integration/menus.live.ts::the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave"]
+
+[[interaction]]
+name = "Find the native Vue select trigger and its field frame"
+owner = "frontend/comfyui/ui/core/ComfyWidgetSelect.ts"
+dependencies = ["host native select trigger widget-select-default-trigger"]
+behavior = "Look up the first native trigger inside the caller's field or row. Model selection checks containment, focus and disabled state against that exact trigger and frame. Relation rows prefer the enhanced field, then the styled frame, then the native select frame, then their last child. Only a native select receives projected inline search."
+fixtures = ["tests/surface/unit/native_inline_combo_search.test.ts::leaves custom comboboxes unchanged and releases detached native inputs", "tests/model_library/integration/model_picker_recovery.test.ts::waits for an open native dropdown to close and release focus before enhancing after recovery", "tests/relations/unit/native_override_widgets.test.ts::renders node and field link choices with the installed select and commits stable relation identities"]
+
+[[interaction]]
+name = "Participate in the native canvas wheel capture contract"
+owner = "frontend/comfyui/ui/core/ComfyWheelCapture.ts"
+dependencies = ["host wheel capture attribute data-capture-wheel", "host wheel capture dataset captureWheel"]
+behavior = "Scrollable Sugar surfaces publish the literal true value on the native wheel attribute so their input receives the gesture. Field discovery matches the nearest ancestor carrying the attribute regardless of its value. CSS and Vue attributes and imperative capture agree on the native attribute name."
+fixtures = ["tests/graph/unit/comfy_widget_select.test.ts::preserves the native trigger, nearest marked ancestor and dataset identity", "tests/comfy_contract/integration/prompt.live.ts::a focused projected prompt scrolls on wheel while the native graph keeps its zoom"]
+
+[[interaction]]
+name = "Preserve Nodes 2.0 socket elements, ancestry and order"
+owner = "frontend/comfyui/ui/core/ComfyVueSlotElements.ts"
+dependencies = ["host Vue socket element lg-slot", "host Vue socket element lg-slot--input", "host Vue socket element lg-slot--output", "host Vue socket element slot-connection-dot", "host Vue socket element data-slot-index", "DOM selector declaration .lg-slot", "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]", "DOM selector declaration [data-testid=\"slot-connection-dot\"]", "host selector or token .lg-slot", "host selector or token .lg-slot--input", "host selector or token .lg-slot--output", "host selector or token [data-testid=\"slot-connection-dot\"]"]
+behavior = "Use the first direct HTML child containing a descendant socket and enumerate each direction in DOM order. A replaced row is read again for both reconciliation and animation. Native wrappers, connection dots and indexed elements survive Cube shell projection even when the element itself is the hit target. Measure the dot inside the slot and retain existing fallback geometry if the dot is absent."
+fixtures = ["tests/surface/unit/comfy_vue_slot_elements.test.ts::preserves native slot hit targets and reads the first matching row again after replacement", "tests/surface/integration/comfy_vue_cube_boundary_host.test.ts::restores host presentation and reconciles slots replaced by Vue", "tests/surface/integration/comfy_vue_cube_boundary_host.test.ts::does not remeasure when Vue replaces slots with identical semantic geometry", "tests/comfy_contract/integration/editor-navigation.live.ts::the imported Cube positions its input and output sockets on opposite edges after a renderer remount"]
+
+[[interaction]]
+name = "Style the native Vue widget wrapper"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host node widget wrapper lg-node-widget", "host selector or token .lg-node-widget"]
+behavior = "Scope prompt labels and socket-row visibility to the native widget wrapper. Keep socket elements and their containing elements available for pointer interaction."
+fixtures = ["tests/surface/integration/comfy_vue_cube_boundary_host.test.ts::restores host presentation and reconciles slots replaced by Vue", "tests/comfy_contract/integration/editor-navigation.live.ts::the imported Cube positions its input and output sockets on opposite edges after a renderer remount"]
+
+[[interaction]]
+name = "Find PrimeVue menu roots, rows and labels"
+owner = "frontend/comfyui/ui/core/ComfyMenuParts.ts"
+dependencies = ["host PrimeVue menu part p-contextmenu", "host PrimeVue menu part p-tieredmenu", "host PrimeVue menu part p-menu", "host PrimeVue menu part p-contextmenu-item", "host PrimeVue menu part p-tieredmenu-item", "host PrimeVue menu part p-menu-item", "host PrimeVue menu part p-contextmenu-item-content", "host PrimeVue menu part p-tieredmenu-item-content", "host PrimeVue menu part p-menu-item-content", "host PrimeVue menu part p-menu-submenu-label", "host PrimeVue menu part p-menu-item-label", "host selector or token .p-contextmenu", "host selector or token .p-contextmenu-item", "host selector or token .p-contextmenu-item-content", "host selector or token .p-menu", "host selector or token .p-menu-item", "host selector or token .p-menu-item-content", "host selector or token .p-menu-item-label", "host selector or token .p-menu-submenu-label", "host selector or token .p-tieredmenu", "host selector or token .p-tieredmenu-item", "host selector or token .p-tieredmenu-item-content"]
+behavior = "The Cube selection observer tracks native context menus. Cube editor relabeling scopes item and submenu labels to the active menu. Inside the Substitute frame only, context, tiered and plain menu roots and row parts share the active menu appearance. Legacy menus retain their own rules."
+fixtures = ["tests/frontend_core/unit/menu_looks.test.ts::ComfyUI’s graph and PrimeVue menus read the tokens, and only in the frame", "tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/presentation-contract.live.ts::owned styles still match the native graph, Substitute frame and application menu", "tests/comfy_contract/integration/menus.live.ts::the installed Cube selection observer hides legacy menu actions and releases detached rows"]
+
+[[interaction]]
+name = "Locate the native selection toolbox"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["host selection toolbox selection-toolbox", "DOM selector declaration [data-testid=\"selection-toolbox\"]", "host selector or token [data-testid=\"selection-toolbox\"]"]
+behavior = "Find and observe the mounted selection toolbox by its native identity. Masonry hides and restores it alongside graph navigation. Output canvas styles scope the toolbox rule to the graph container."
+fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/menus.live.ts::selecting and clearing a native card changes the registered Cube authoring actions"]
+
+[[interaction]]
 name = "Convert native canvas points to graph offsets"
 owner = "frontend/comfyui/ui/core/ComfyCanvasTransform.ts"
 dependencies = ["host canvas transform convertCanvasToOffset"]
 behavior = "Cube drop placement and overlay interaction check the native method before calling its current implementation on the canvas. Embedded card input uses one optional call. All three accept a finite ordinary array; a malformed pair declines an embedded hit while drop and overlay paths retain their transform fallbacks."
 fixtures = ["tests/graph/unit/comfy_canvas_transform.test.ts::canvas point conversion preserves the live receiver, getter timing and historical fallback shapes", "tests/comfy_contract/integration/host-members.live.ts::Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"]
+
+[[interaction]]
+name = "Read and mutate the active LiteGraph canvas transform"
+owner = "frontend/comfyui/ui/core/ComfyCanvasTransform.ts"
+dependencies = ["host canvas transform ds", "host viewport zoom zoom_speed", "host viewport zoom changeScale"]
+behavior = "Resolve the current canvas transform on each operation. Dynamic view capture and focus validate and reread the getter. Desktop adoption mutates the live transform's scale and offset in place. Offset arrays used by drop fallback must be ordinary arrays, while view capture accepts typed arrays. During card rendering the current scale is normalized to one on request and restored after drawing, including when drawing throws; an absent original scale skips restoration. Backdrop dragging mutates ordinary offset arrays only. Backdrop wheel zoom multiplies or divides the current scale by the native zoom speed (default 1.1), passes client coordinates and false to changeScale, and redraws only after an accepted operation. Zoom coercion used by pointer hit testing preserves nonzero negative values and uses one for falsy or nonnumeric values."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone", "tests/comfy_contract/integration/host-members.live.ts::modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw", "tests/graph/unit/comfy_canvas_transform.test.ts::preserves getter reads, offset shapes and scale restoration on the current transform", "tests/surface/integration/comfy_canvas_view_state_adapter.test.ts::supports the typed-array offset exposed by LiteGraph", "tests/comfy_contract/integration/host-members.live.ts::modal backdrop panning moves the native viewport by the drag distance at its current zoom", "tests/comfy_contract/integration/host-members.live.ts::Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"]
+
+[[interaction]]
+name = "Resolve the host workflow change tracker and preserve its raw identity"
+owner = "frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts"
+dependencies = ["host workflow tracker changeTracker"]
+behavior = "Read the native workflow's tracker for identity, history, active document, stored outputs and desktop recovery. Raw identity checks read once. Capability checks accept a record and reread it when the caller needs the current value. Missing optional workflows return null. Checkpoint adoption and history transactions retain their distinct errors when a required tracker is absent."
+fixtures = ["tests/workflow/unit/comfy_tracked_workflow.test.ts::keeps raw identity and rereads checked workflow tracker getters", "tests/workflow/integration/desktop_document_adoption.test.ts::a tab Comfy reopened with an older document takes the document its checkpoint saved", "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth", "tests/comfy_contract/integration/host-storage.live.ts::opening a second workflow keeps the first tab graph, saved view and undo history independent"]
+
+[[interaction]]
+name = "Read and restore native tracked graph, baseline and inactive viewport"
+owner = "frontend/comfyui/ui/core/ComfyTrackedDocument.ts"
+dependencies = ["host tracked document activeState", "host tracked document initialState", "host tracked document ds"]
+behavior = "Keep the active graph, saved baseline and inactive tab viewport as separate references. Adopting an inactive tab writes its active graph before its viewport. Restoring a baseline runs after the active document is established. View-only edits replace the active graph and history copies without modifying the original baseline. Reads for activation and restore compare exact graph identity."
+fixtures = ["tests/workflow/unit/comfy_tracked_workflow.test.ts::updates inactive documents in order without sharing a replacement baseline", "tests/workflow/integration/desktop_document_adoption.test.ts::a tab Comfy reopened with an older document takes the document its checkpoint saved", "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth", "tests/comfy_contract/integration/host-storage.live.ts::opening a second workflow keeps the first tab graph, saved view and undo history independent"]
+
+[[interaction]]
+name = "Read the native workflow tabs in host order"
+owner = "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
+dependencies = ["host open workflows openWorkflows"]
+behavior = "Read the live tab list once per operation. Desktop adoption, session refresh and frame commands require an array of native records and preserve its identity, order and duplicate entries. Each retains its own malformed-store error. Project filenames and background session lookups skip malformed entries and return an empty list for an absent collection."
+fixtures = ["tests/workflow/unit/comfy_tracked_workflow.test.ts::reads the current native tab array once and preserves row identity, order and malformed values", "tests/comfy_contract/integration/host-storage.live.ts::opening a second workflow keeps the first tab graph, saved view and undo history independent", "tests/comfy_contract/integration/host-storage.live.ts::opening a SugarCubes project selects its native tab and discarding it removes only that tab"]
+
+[[interaction]]
+name = "Locate the mounted native graph canvas in its original DOM scope"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["host graph container landmark graph-canvas", "host selector or token #graph-canvas"]
+behavior = "Output allocation and Cube HUD positioning select the drawing surface directly beneath the native graph container. The HUD observes replacements of the container and canvas. Masonry selects the direct graph layers for transition and interaction suppression. Desktop frame and masonry styles target the mounted canvas under their mode-specific roots."
+fixtures = ["tests/output_canvas/unit/canvas_background_wash.test.ts::inside the desktop frame the canvas takes the masonry backdrop’s own body wash", "tests/surface/unit/workflow_masonry_graph_visibility.test.ts::hides everything in the graph container that is not SugarCubes’ own, whenever it mounts", "tests/comfy_contract/integration/workspace.live.ts::output canvas stays flush with the graph panel through a resize and releases the viewport"]
+
+[[interaction]]
+name = "Consume ordered native node input and output socket collections"
+owner = "frontend/comfyui/ui/graph/ComfyNodeSockets.ts"
+dependencies = ["host node socket collection inputs", "host node socket collection outputs"]
+behavior = "Resolve the live list for each operation. Indexed slots keep their native order, holes, link identity and direction. Graph reconstruction validates the list, then rereads length and slot at each iteration. A malformed input collection yields no projected fields on checked paths. Optional node lookups tolerate an absent endpoint. Required reads and indexing still surface native errors on malformed nodes. A new virtual override node receives separate input and output arrays in order."
+fixtures = ["tests/graph/unit/native_socket_link_reconstruction.test.ts::graph reconstruction prefers any native output array and consults the singular fallback only when needed", "tests/graph/unit/comfy_node_socket_collections.test.ts::native socket collections retain order, holes, replacement timing and ordered virtual-node writes", "tests/comfy_contract/integration/authoring.live.ts::native sockets recover the saved wire and project every upstream connection in order", "tests/comfy_contract/integration/editor-navigation.live.ts::the imported Cube positions its input and output sockets on opposite edges after a renderer remount"]
+
+[[interaction]]
+name = "Read the native subgraph boundary definitions independently of its wrapper sockets"
+owner = "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts"
+dependencies = ["host subgraph port collection inputs", "host subgraph port collection outputs"]
+behavior = "Resolve the current graph's ordered input and output definitions for materialization, output naming, previews, construction and chain binding. Graph validators check input then output on the same graph. A caller validating its attached graph retains each distinct read of the wrapper's current subgraph. When synchronizing output names, prefer the definition's name and type and fall back to the corresponding node output. Restore legacy links by the first definition whose name matches."
+fixtures = ["tests/graph/contract/native_subgraph_predicate.test.ts::subgraph port checks and subsequent reads follow the current definition independently of wrapper sockets", "tests/surface/unit/cube_output_surface_synchronizer.test.ts::synchronizes outputs introduced after a Cube is registered", "tests/comfy_contract/integration/editor-navigation.live.ts::an imported Cube qualifies for placement and editing while an ordinary image node stays outside both"]
+
+[[interaction]]
+name = "Capture the native workflow tab reorder action"
+owner = "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
+dependencies = ["host workflow reorder reorderWorkflows"]
+behavior = "A frame drag captures the current method for one move. Desktop checkpoint restoration captures it once before inspecting the entries, reads the live tab order before each move and preserves the order of extra tabs. Both invoke the native workflow store as the receiver. The frame and desktop retain their own errors if the capability is unavailable."
+fixtures = ["tests/workflow/unit/comfy_tracked_workflow.test.ts::captures the current native reorder method once per operation", "tests/workflow/unit/comfy_desktop_reopen.test.ts::the checkpoint decides the tab order, whichever tabs Comfy restored itself", "tests/comfy_contract/integration/host-storage.live.ts::dragging the selected frame tab reorders the native workflows and keeps its graph active"]
+
+[[interaction]]
+name = "Subscribe to Comfy store changes with the caller's flush phase"
+owner = "frontend/comfyui/ui/core/ComfyStoreSubscription.ts"
+dependencies = ["host store subscription $subscribe"]
+behavior = "Capture the current method before installing a listener. The host receives the original store, listener and a fresh detached subscription option object. App mode, desktop readiness and session tracking observe synchronous commits. Frame tabs and batch settings request post-render notifications. Each caller retains its existing response to a missing capability or invalid teardown."
+fixtures = ["tests/frontend_core/unit/comfy_app_mode.test.ts::captured subscriptions keep the store receiver, flush phase and raw teardown", "tests/frontend_core/unit/comfy_app_mode.test.ts::reads initial and active modes and ignores unrelated workflow mutations", "tests/comfy_contract/integration/host-storage.live.ts::dragging the selected frame tab reorders the native workflows and keeps its graph active"]
+
+[[interaction]]
+name = "Upload immutable source images and replace named project masks"
+owner = "frontend/comfyui/ui/core/ComfyInputImageUpload.ts"
+dependencies = ["host input image upload route /upload/image", "native request path POST /upload/image"]
+behavior = "Send a multipart POST with the original image bytes and filename. Sources request an immutable file in sugarcubes/sources with a 30-second timeout and retain the server-chosen filename. Project masks overwrite their named input in its existing subfolder without adding a signal. Each branch preserves native form field order and its existing error and response policy."
+fixtures = ["tests/input_canvas/integration/immutable_source_staging.test.ts::keeps the native source and project mask multipart policies distinct", "tests/comfy_contract/integration/input-media.live.ts::staged image bytes remain immutable when a project mask is overwritten"]
+
+[[interaction]]
+name = "Stage the managed mask original for the native Comfy upload"
+owner = "sugarcubes/output_saving/infrastructure/http_routes.py"
+dependencies = ["host mask upload interception /upload/mask", "host mask upload interception /api/upload/mask"]
+behavior = "On both native POST routes the middleware forwards ordinary original references intact. A registered managed original is copied byte-for-byte into a temporary input for the host's own mask handler. The original stays intact and the temporary file is removed after native success or failure. Unregistered managed identities return 404."
+fixtures = ["tests/output_saving/integration/test_native_managed_masks.py::test_managed_mask_original_is_staged_for_native_controls_and_always_removed", "tests/output_saving/integration/test_native_managed_masks.py::test_unregistered_mask_original_fails_before_native_upload", "tests/comfy_contract/integration/input-media.live.ts::native mask routes preserve original colors and apply only the supplied alpha"]
+
+[[interaction]]
+name = "Read the live Comfy command service and its dispatcher"
+owner = "frontend/comfyui/ui/core/ComfyCommandService.ts"
+dependencies = ["host command service command", "host command executor execute"]
+behavior = "Console, import and settings resolve the live command service after checking its shape, while project and frame operations inspect a single store lookup. Console and import capture the dispatcher once. Frame, generation, settings and project dispatch retain their own validation and subsequent live read. Each caller keeps its native receiver, error policy and invocation timing."
+fixtures = ["tests/surface/unit/substitute_frame_controls.test.ts::command delegation preserves asynchronous failures for the frame error boundary", "tests/frontend_core/unit/comfy_command_service.test.ts::preserves live service and dispatcher lookup order and receiver", "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"]
+
+[[interaction]]
+name = "Access the live node property record for Cube metadata and graph restoration"
+owner = "frontend/comfyui/ui/graph/ComfyNodeProperties.ts"
+dependencies = ["host node property record properties", "host node property write properties"]
+behavior = "Read the current record on each access. Optional node lookups return undefined for an absent node. Required reads retain native getter failures. Graph restore, geometry, marker fields, relations and mask bindings read the record again after validating where the host may have replaced it. Whole-record assignment passes the caller's object to the native setter. Updates use the record installed by that setter."
+fixtures = ["tests/graph/unit/cube_marker_property_updates.test.ts::both marker lookups retain native property replacement and write into the record installed by its setter", "tests/graph/unit/cube_marker_property_updates.test.ts::marker text reads use the replacement record and preserve a malformed replacement failure", "tests/comfy_contract/integration/authoring.live.ts::Flavor edits persist a native property without a widget across workflow reload"]
+
+[[interaction]]
+name = "Identify native commands invoked or intercepted by SugarCubes"
+owner = "frontend/comfyui/ui/core/ComfyCommandIds.ts"
+dependencies = ["module, endpoint or setting Comfy.Graph.ConvertToSubgraph", "module, endpoint or setting Comfy.Graph.UnpackSubgraph", "module, endpoint or setting Comfy.PublishSubgraph", "module, endpoint or setting Comfy.Graph.EditSubgraphWidgets", "module, endpoint or setting Comfy.SaveWorkflow", "module, endpoint or setting Comfy.Graph.ExitSubgraph", "module, endpoint or setting Comfy.Subgraph.SetDescription", "module, endpoint or setting Comfy.Subgraph.SetSearchAliases", "module, endpoint or setting Comfy.ClearWorkflow", "module, endpoint or setting Comfy.NewBlankWorkflow", "module, endpoint or setting Comfy.ExportWorkflow", "module, endpoint or setting Comfy.ShowSettingsDialog", "module, endpoint or setting Comfy.QueuePrompt", "module, endpoint or setting Comfy.OpenWorkflow", "module, endpoint or setting Comfy.SaveWorkflowAs", "module, endpoint or setting Comfy.Manager.CustomNodesManager.ShowCustomNodesMenu"]
+behavior = "Project opening, Cube import and the frame create a blank native workflow with the same command. The frame, settings and Cube affordances retain the same native IDs for save, open, settings, queue, manager and subgraph actions. Cube policy wraps the existing command objects and restores them on disposal."
+fixtures = ["tests/comfy_contract/integration/presentation-contract.live.ts::the native command registry retains the actions used by the Substitute frame and Cube editor", "tests/authoring/unit/project_scripts.test.ts::a project opens into Comfy’s own new tab, renamed to the project", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"]
+
+[[interaction]]
+name = "Map embedding color variables onto native Spectrum surfaces"
+owner = "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts"
+dependencies = ["CSS custom property --uxp-host-background-color", "CSS custom property --uxp-host-border-color", "CSS custom property --uxp-host-toggle-border-color", "CSS custom property --uxp-host-widget-hover-background-color", "CSS custom property --uxp-host-toggle-selected-background-color", "CSS custom property --uxp-host-text-color-secondary", "CSS custom property --uxp-host-text-button-text-color", "CSS custom property --uxp-host-toggle-text-color", "CSS custom property --uxp-host-text-color"]
+behavior = "Each supplied embedding color takes precedence over its standalone dark or light fallback. Mounted owned controls and native cards inherit the shared panel, canvas, stroke, interaction and text colors from the active Spectrum scope."
+fixtures = ["tests/comfy_contract/integration/renderers.live.ts::Spectrum maps the embedding palette onto a mounted native card and restores its standalone colors"]
+
+[[interaction]]
+name = "Inherit Photoshop colors on the outer UXP panel and connection screen"
+owner = "integrations/photoshop/static/panel.css"
+dependencies = ["Photoshop panel CSS property --uxp-host-background-color", "Photoshop panel CSS property --uxp-host-text-color"]
+behavior = "The outer Photoshop document and its connection screen inherit the embedding background with #323232 as the fallback. The shell inherits the embedding text color with #ddd as its fallback. The panel hosts Comfy in a separate webview."
+fixtures = ["tests/comfy_contract/integration/test_live_inventory.py::test_photoshop_shell_uses_its_own_uxp_palette_outside_the_comfy_document"]
+
+[[interaction]]
+name = "Intercept native command objects while preserving keybinding identity"
+owner = "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts"
+dependencies = ["host command store lookup getCommand", "host command object member function", "host command object member _label", "host command object member _menubarLabel"]
+behavior = "Wrap the existing command object so an already bound key or menu sees the action selected by Cube policy. Both displayed labels are live. For an ordinary Subgraph the original function receives its original metadata. Disposal restores the captured function and both original labels on the same objects."
+fixtures = ["tests/comfy_contract/integration/menus.live.ts::selecting a Cube changes the public labels of the same native command objects", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs"]
+
+[[interaction]]
+name = "Recognize the native frontend entry script and traverse its quoted JavaScript references"
+owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
+dependencies = ["host bundle source convention active frontend entry URL", "host bundle source convention quoted relative JavaScript chunk"]
+behavior = "Use the first matching installed entry URL. Follow same-origin quoted relative JavaScript references, visiting a URL once in stable priority and depth order. Traverse at most four edges and inspect at most 128 modules. A required missing capability keeps traversal active while an optional missing capability permits completion."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves the legacy direct-entry Nodes 2 runtime layout", "tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes semantic modules when the entry advertises more chunks than the fetch bound", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+
+[[interaction]]
+name = "Rebase installed renderer module imports and expose its retained private exports"
+owner = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL", "host bundle source convention projected component export name", "host bundle source convention retained node data export name"]
+behavior = "The projected native component and private node-data module preserve static imports, dynamic imports and module-relative asset URLs against the original chunk address. Each transformed module publishes the captured implementation under its expected SugarCubes export name."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+
+[[interaction]]
+name = "Find the native queue toggle in the active toolbar"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["host control landmark queue-overlay-toggle", "host selector or token [data-testid=\"queue-overlay-toggle\"]", "DOM selector declaration [data-testid=\"queue-overlay-toggle\"]"]
+behavior = "Masonry and Output Canvas use the first native toggle in their action bar. The frame observes the mounted toggle but decorates only a button. It retains its parent, popover and click behavior, updates the pending count, and restores the native accessible name on disposal."
+fixtures = ["tests/comfy_contract/integration/host.live.ts::the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label", "tests/surface/integration/substitute_toolbar_layout.test.ts::queue keeps its original parent, listeners and popover anchor while counts and geometry update", "tests/surface/unit/workflow_masonry_toolbar_button.test.ts::places one icon-only switch between queue and Properties and changes its destination", "tests/output_canvas/integration/canvas_toolbar_mode.test.ts::restores toolbar availability even when the saved canvas visibility remains closed"]
+
+[[interaction]]
+name = "Address the native seed mode control within the current widget"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host control landmark value-control", "host selector or token [data-testid=\"value-control\"]", "DOM selector declaration [data-testid=\"value-control\"]"]
+behavior = "The seed popup accepts only a button outside the owned split box. Open-menu reconciliation finds the control in the original widget, and the relation UI can trigger it. The Fluent split box hides its native control only inside the marked seed box."
+fixtures = ["tests/surface/unit/native_seed_menu_host.test.ts::keeps the original popup and mode radios while adding one disabled action before any accepted seed", "tests/surface/unit/native_seed_menu_host.test.ts::dismisses the added action with Escape and restores native trigger focus"]
+
+[[interaction]]
+name = "Locate the native splitter panel for docking and toolbar layout"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["host graph container landmark p-splitterpanel", "host selector or token .p-splitterpanel", "DOM selector declaration .p-splitterpanel"]
+behavior = "Docking searches from the active action bar. Floating placement searches from its own root and falls back to its parent. The frame reserves a 44px row only in the splitter panel with the Substitute toolbar."
+fixtures = ["tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome", "tests/comfy_contract/integration/host.live.ts::Substitute frame retains a 44px toolbar row on the live graph"]
+
+[[interaction]]
+name = "Address native user files and preserve each storage consumer’s wire behavior"
+owner = "frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
+dependencies = ["host user file route /userdata", "native request path GET /userdata?{}", "native request path GET /userdata/{}", "native request path DELETE /userdata/{}", "native request path POST /userdata/{}", "native request path POST /userdata/{}?overwrite={}", "native request path POST /userdata/{}/move/{}?overwrite=false"]
+behavior = "List recursively with full metadata. Encode the folder and filename together as one path segment. Encode move destinations separately and refuse to overwrite. Return 409 and 404 for the feature to interpret. Wildcard create and update specify their different overwrite flags. Project masks retain their bytes and MIME type. Presets use a JSON body and no overwrite query. An in-flight project or wildcard request expires after 30 seconds, a preset request after 10. Each completed request clears its timer."
+fixtures = ["tests/frontend_core/unit/comfy_user_file_transport.test.ts::every user-file consumer retains its own callback receiver and abort deadline", "tests/authoring/unit/project_scripts.test.ts::project files travel through Comfy’s per-user file routes", "tests/editor_actions/contract/preset_repository.test.ts::writes the common schema under the current Comfy user without browser-local storage", "tests/comfy_contract/integration/host-storage.live.ts::wildcard files preserve line breaks and distinguish create, rename conflict and deletion"]
+
+[[interaction]]
+name = "Preserve native collapse, expanded widget eligibility and authored node flags"
+owner = "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"
+dependencies = ["host node flags flags"]
+behavior = "Only literal true collapses a node. Geometry validates and rereads the native record. The visibility probe temporarily expands a collapsed node, restores an owned flag record by identity and releases a temporary own field on an inherited node. The projected face restores through the native setter. Authored geometry prefers its top-level flags over extra.flags and copies them into a new native record."
+fixtures = ["tests/graph/unit/comfy_node_flags.test.ts::checked geometry rereads native flags while the typed widget predicate reads once", "tests/graph/unit/comfy_node_flags.test.ts::authored flags prefer the top-level record, use the historical extra field and copy without sharing", "tests/graph/unit/comfy_node_flags.test.ts::the temporary face restores inherited setters while the widget probe only removes its inherited override", "tests/surface/unit/cube_face_widget_policy.test.ts::retains collapsed card eligibility while respecting hidden widgets and restoring flags on failure", "tests/graph/unit/cube_containment.test.ts::clamps collapsed nodes using visual bounds instead of expanded size", "tests/comfy_contract/integration/host-members.live.ts::collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers"]
+
+[[interaction]]
+name = "Recognize Comfy’s native light and dark palette markers"
+owner = "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts"
+dependencies = ["host palette class dark-theme", "host palette class light-theme"]
+behavior = "Host following reads the dark class on the document root. The pinned metadata card takes its dark elevation from any dark ancestor. Owned controls consult a light marker anywhere in the document only after the opaque menu surface and explicit color scheme have been exhausted."
+fixtures = ["tests/surface/unit/host_color_palette.test.ts::a light host switches a dark Comfy palette to the shipped light palette in memory only", "tests/surface/unit/cube_surface_styles.test.ts::uses Comfy elevation tokens for the pinned Cube metadata card", "tests/surface/unit/comfy_color_scheme.test.ts::finds a nested native light marker only after the opaque surface and explicit scheme fallbacks", "tests/comfy_contract/integration/renderers.live.ts::mounted card colors follow native palette changes and PhotoPro retains its chosen palette"]
+
+[[interaction]]
+name = "Follow Comfy’s active palette and its document-local changes"
+owner = "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts"
+dependencies = ["module, endpoint or setting Comfy.ColorPalette", "module, endpoint or setting Comfy.ColorPalette.change"]
+behavior = "Keep a matching native palette. When the desktop host changes brightness, temporarily choose the shipped light or dark palette in memory. Remember later user choices and restore the latest one on release. Appearance refreshes after the native palette event so mounted controls reflect the new colors."
+fixtures = ["tests/surface/unit/host_color_palette.test.ts::a light host switches a dark Comfy palette to the shipped light palette in memory only", "tests/surface/unit/host_color_palette.test.ts::release restores the palette the user chose while the host overrode it", "tests/surface/integration/fluent_appearance_host.test.ts::keeps controls and explicit custom styling intact while restoring the current host palette"]
+
+[[interaction]]
+name = "Resolve and observe the native node renderer preference"
+owner = "frontend/comfyui/ui/core/ComfyRendererMode.ts"
+dependencies = ["module, endpoint or setting Comfy.VueNodes.Enabled"]
+behavior = "A boolean registry value takes precedence over mounted Vue card evidence and the legacy LiteGraph flag. Coalesce synchronous change events into one microtask after Comfy commits its setting. Removing the subscription cancels a queued notification."
+fixtures = ["tests/frontend_core/unit/renderer_mode_card_identity.test.ts::native card identity distinguishes the Vue renderer during legacy and mounted transitions", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer settings validate the host records and call the current registry with its receiver", "tests/frontend_core/unit/renderer_mode_card_identity.test.ts::renderer changes observe the committed setting once and disposal cancels pending delivery", "tests/comfy_contract/integration/renderers.live.ts::fluent native node survives Nodes 2.0 to 1.0 and back with authored values", "tests/comfy_contract/integration/renderers.live.ts::spectrum native node survives Nodes 2.0 to 1.0 and back with authored values", "tests/comfy_contract/integration/renderers.live.ts::photopro native node survives Nodes 2.0 to 1.0 and back with authored values", "tests/comfy_contract/integration/renderers.live.ts::gimp native node survives Nodes 2.0 to 1.0 and back with authored values"]
+
+[[interaction]]
+name = "Observe the desktop workflow persistence preference at committed startup"
+owner = "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"
+dependencies = ["module, endpoint or setting Comfy.Workflow.Persist", "module, endpoint or setting Comfy.Workflow.Persist.change"]
+behavior = "Read the boolean persistence setting with a default of true. Observe changes to that preference independently of whether the workspace spinner has stopped, loading has finished and the active session exists. Notify only on a changed readiness or preference value and release the native subscription on disposal."
+fixtures = ["tests/workflow/contract/desktop_session_readiness.test.ts::extension setup returns while startup is loading, then commitment and explicit opt-out are observable"]
+
+[[interaction]]
+name = "Read the most recent recoverable Comfy draft across workspaces"
+owner = "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts"
+dependencies = ["module, endpoint or setting Comfy.Workflow.DraftIndex."]
+behavior = "Read every workspace’s v2 draft index before tab restoration. Keep the greatest finite timestamp for each workflow path. An absent workflow has no recorded time. An unknown index version, invalid entry or storage read failure makes the entire result unreadable."
+fixtures = ["tests/workflow/unit/comfy_workflow_draft_times.test.ts::each workflow answers with the latest time any Comfy workspace kept it", "tests/workflow/unit/comfy_workflow_draft_times.test.ts::storage with no draft index holds no copy of any workflow", "tests/workflow/unit/comfy_workflow_draft_times.test.ts::storage that refuses to be read makes every answer unreadable"]
+
+[[interaction]]
+name = "Keep the pinned native queue and its tab in sync"
+owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
+dependencies = ["module, endpoint or setting Comfy.Queue.QPOV2"]
+behavior = "Only literal true means docked. Unpin after the queue has finished leaving. When pinning, commit the setting before opening a newly registered sidebar tab on the next microtask. A user can close the panel while keeping its pinned preference."
+fixtures = ["tests/surface/unit/generation_queue_leave.test.ts::putting the pinned queue away slides it out, then closes its panel", "tests/surface/unit/generation_queue_leave.test.ts::unpinning the queue slides it out before the setting removes its panel"]
+
+[[interaction]]
+name = "Guard and restore the native Properties panel while masonry owns the view"
+owner = "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts"
+dependencies = ["module, endpoint or setting Comfy.RightSidePanel.IsOpen"]
+behavior = "Capture the original boolean and setting normalizer. Close an open Properties panel before masonry starts, keep opening requests closed while blocked, and reinstate the original hook and saved state when leaving. Report invalid definitions and write failures."
+fixtures = ["tests/surface/unit/comfy_properties_panel_adapter.test.ts::closes immediately and never commits or persists an opening request while blocked", "tests/surface/unit/comfy_properties_panel_adapter.test.ts::preserves host normalization and restores its exact hook on disposal", "tests/surface/unit/comfy_properties_panel_adapter.test.ts::reports missing modern definitions and accepts hosts without the Properties setting surface"]
+
+[[interaction]]
+name = "Apply Comfy node opacity to the grid and overlapping desktop cards"
+owner = "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
+dependencies = ["module, endpoint or setting Comfy.Node.Opacity"]
+behavior = "Use a finite opacity clamped to zero through one and full opacity when unset. Erase the grid within visible node bounds, mask overlapping card surfaces at that same strength and leave protruding ports visible. Redraw on a native setting change and remove the listener and painter on detach."
+fixtures = ["tests/surface/unit/frame_feedback_2026_11_24.test.ts::the grid is erased under each node card in view, by the node opacity setting", "tests/surface/unit/frame_feedback_2026_11_24.test.ts::the occlusion paints through the overlay hook’s registry and follows the setting live", "tests/surface/unit/desktop_node_stacking.test.ts::the mask takes the covered parts out at the node opacity setting, and leaves ports beyond the box"]
+
+[[interaction]]
+name = "Read the current native binding for a SugarCubes shortcut"
+owner = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+dependencies = ["module, endpoint or setting Comfy.Keybinding.NewBindings"]
+behavior = "Display the last matching command binding. Format its modifiers in Ctrl, Alt, Shift, Meta order and uppercase a single-character key. Missing and malformed bindings display Not assigned. Follow the native binding setting while the controls row is mounted."
+fixtures = ["tests/settings/integration/settings_workspace.test.ts::a command’s bound key reads as Python wrote shortcuts", "tests/settings/integration/settings_workspace.test.ts::preview and shortcut rows follow live Comfy settings and retain the last enabled preview method"]
+
+[[interaction]]
+name = "Round-trip the preview-method preference from the generation settings"
+owner = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+dependencies = ["module, endpoint or setting Comfy.Execution.PreviewMethod"]
+behavior = "A non-string method reads as default. Disabling previews writes none and remembers the previous method. Re-enabling restores the last enabled method, initially auto. The row and method picker subscribe to the same setting."
+fixtures = ["tests/settings/integration/settings_workspace.test.ts::preview and shortcut rows follow live Comfy settings and retain the last enabled preview method"]
+
+[[interaction]]
+name = "Preserve direct execution client and service metadata"
+owner = "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
+dependencies = ["typed host member ComfyHostApi.clientId", "typed host member ComfyHostApi.authToken", "typed host member ComfyHostApi.apiKey"]
+behavior = "Prefer a non-empty trimmed host client identifier over the payload identifier. Preserve the caller’s extra data and overlay non-empty host service values under the native execution keys. Keep the workflow and selected preview method in the direct request."
+fixtures = ["tests/execution/unit/cube_direct_execution_service.test.ts::serializes embedded workflow state and sends the stack the page shows", "tests/execution/unit/cube_direct_execution_service.test.ts::direct queue falls back to payload identity and preserves caller metadata when host values are empty"]
+
+[[interaction]]
+name = "Use the live sidebar registry from the application menu and pinned queue"
+owner = "frontend/comfyui/ui/core/ComfySidebarStore.ts"
+dependencies = ["host sidebar registry sidebarTab", "host sidebar state sidebarTabs", "host sidebar state activeSidebarTabId", "host sidebar state toggleSidebarTab"]
+behavior = "The application menu needs both the tab list and a callable toggle. Queue actions accept partially mounted stores. Pinning commits the native preference before opening the captured store on the next microtask. Closing reads the current tab after the slide so a replacement panel stays open. Invoke native methods on the original store and report dock-button failures through the frame."
+fixtures = ["tests/surface/unit/frame_feedback_2026_11_23.test.ts::ComfyUI’s registered sidebar tabs are offered by their shown name and icon, and toggle", "tests/surface/unit/generation_queue_leave.test.ts::putting the pinned queue away slides it out, then closes its panel", "tests/surface/unit/generation_queue_dock.test.ts::a failing Comfy store is reported and never thrown at the person", "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"]
+
+[[interaction]]
+name = "Place frame controls and pinned queue styles on the native sidebar panels"
+owner = "frontend/comfyui/ui/core/ComfySidebarPanels.ts"
+dependencies = ["DOM selector declaration .side-bar-panel", 'DOM selector declaration [data-testid="job-history-sidebar"]', "host sidebar panel landmark side-bar-panel", "host sidebar panel landmark job-history-sidebar", 'host selector or token [data-testid="job-history-sidebar"]']
+behavior = "Give the ordinary sidebar one close button while the frame is active. When job history mounts, leave that panel to the pinned queue, style the native wrapper, and animate the inner panel if the wrapper is absent. Release owned controls and the docked marker when the panel disappears."
+fixtures = ["tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy’s own panel, and loses it with the panel", "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"]
+
+[[interaction]]
+name = "Present a registered tab using its translated native strip label"
+owner = "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts"
+dependencies = ["host sidebar button label side-bar-button-label"]
+behavior = "Use the native strip label, then its accessible name if the label is absent. Remove soft hyphens and a trailing shortcut. Fall back to the registered title or id and retain registration order and class-based icons."
+fixtures = ["tests/surface/unit/frame_feedback_2026_11_23.test.ts::ComfyUI’s registered sidebar tabs are offered by their shown name and icon, and toggle", "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"]
+
+[[interaction]]
+name = "Identify native picker rows for Cube labels and model titles"
+owner = "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts"
+dependencies = ["DOM selector declaration #results-list", "DOM selector declaration [data-testid=\"result-item\"]", "host selector or token [data-testid=\"result-item\"]", "host native picker landmark results-list", "host native picker landmark result-item"]
+behavior = "Use the previously claimed type when present. Otherwise match the displayed name prefix and any declared description. Exactly one matching definition permits a presentation change. Observe the mounted result list and release its observer on replacement or disposal."
+fixtures = ["tests/browser/unit/comfy_cube_picker_result_presenter.test.ts::shows pack provenance instead of the structural Cube category detail", "tests/browser/unit/comfy_cube_picker_result_presenter.test.ts::leaves ordinary and ambiguous native results untouched", "tests/browser/unit/comfy_cube_picker_result_presenter.test.ts::does not mutate an already-correct picker detail during reconciliation"]
+
+[[interaction]]
+name = "Resolve a native job row for adopting its exact seeds"
+owner = "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
+dependencies = ["DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div", "host selector or token [data-testid=\"job-assets-list\"]", "host native job list landmark job-assets-list"]
+behavior = "Open the seed menu only on native job rows. Prefer a marked job id, then a single distinct queue job whose preview filename matches the row title. Leave the action disabled for an ambiguous or unknown row. Preserve seed digits from the raw reply."
+fixtures = ["tests/surface/unit/generation_queue_row_menu.test.ts::a finished row takes its job’s seeds with every digit, read from the reply text", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue", "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take"]
+
+[[interaction]]
+name = "Locate the adjacent native Extensions button during frame layout"
+owner = "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"
+dependencies = ["DOM selector declaration [class~=\"icon-[comfy--extensions-blocks]\"]", "host extensions icon landmark comfy--extensions-blocks"]
+behavior = "Locate the icon in the native action bar parent and mark the adjacent button container only when the button is outside the bar. Follow late mounts and release the marker on frame disposal."
+fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::Extensions stays off the override row through late mounts and restores on mode exit"]
+
+[[interaction]]
+name = "Retire native tooltip overlays when the originating row disappears"
+owner = "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts"
+dependencies = ["host private member $_ptooltipHideDelay", "DOM selector declaration [data-pd-tooltip]", "host tooltip owner attribute data-pd-tooltip"]
+behavior = "Associate the native tooltip with its marked owning element. Retire stale overlays when the hovered row is rebuilt. Preserve the tooltip while the pointer is on the row or tooltip, or the row retains keyboard focus."
+fixtures = ["tests/surface/unit/orphaned_tooltip_retirement.test.ts::a tooltip shown for a row that was rebuilt meanwhile is removed at once", "tests/surface/unit/orphaned_tooltip_retirement.test.ts::a tooltip shown after the pointer left its row is removed once PrimeVue had its chance", "tests/surface/unit/orphaned_tooltip_retirement.test.ts::a tooltip stays while the pointer is in its row or on the tooltip, and with keyboard focus"]
+
+[[interaction]]
+name = "Resolve the shown PrimeVue tooltip through its current owner"
+owner = "frontend/comfyui/ui/core/ComfyTooltipParts.ts"
+dependencies = ["host private member $_ptooltipId"]
+behavior = "Read the owner's current directive id on each lookup. Relabel only the identified mounted overlay, and skip absent or empty ids. Retirement compares the id of the inserted overlay with the current directive value on each marked owner, preserving a matching overlay through hover and focus."
+fixtures = ["tests/surface/integration/prime_vue_tooltip_presentation_adapter.test.ts::presents and restores lazy and already-mounted PrimeVue tooltip state", "tests/surface/unit/orphaned_tooltip_retirement.test.ts::a tooltip shown for a row that was rebuilt meanwhile is removed at once", "tests/comfy_contract/integration/menus.live.ts::the mounted native toolbar tooltip follows its owner through relabeling and restoration"]
+
+[[interaction]]
+name = "Capture and restore the native tooltip directive value on a relabeled action"
+owner = "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts"
+dependencies = ["host private member $_ptooltipValue"]
+behavior = "Keep the original property presence and value together with the accessible label and title. Relabel an available directive and synchronize its mounted text. Warn once per control if the directive is absent. Restore the captured value by identity and remove a property that was originally absent."
+fixtures = ["tests/surface/integration/prime_vue_tooltip_presentation_adapter.test.ts::presents and restores lazy and already-mounted PrimeVue tooltip state", "tests/surface/integration/prime_vue_tooltip_presentation_adapter.test.ts::removes a Cube-native title and reports a missing PrimeVue contract once", "tests/comfy_contract/integration/menus.live.ts::the mounted native toolbar tooltip follows its owner through relabeling and restoration"]
+
+[[interaction]]
+name = "Map PrimeVue menu properties to the active frame menu appearance"
+owner = "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts"
+dependencies = [
+  "CSS custom property --p-contextmenu-background",
+  "CSS custom property --p-contextmenu-border-color",
+  "CSS custom property --p-contextmenu-border-radius",
+  "CSS custom property --p-contextmenu-shadow",
+  "CSS custom property --p-contextmenu-color",
+  "CSS custom property --p-contextmenu-list-padding",
+  "CSS custom property --p-contextmenu-item-padding",
+  "CSS custom property --p-contextmenu-item-border-radius",
+  "CSS custom property --p-contextmenu-item-color",
+  "CSS custom property --p-contextmenu-item-focus-color",
+  "CSS custom property --p-contextmenu-item-active-color",
+  "CSS custom property --p-contextmenu-item-focus-background",
+  "CSS custom property --p-contextmenu-item-active-background",
+  "CSS custom property --p-contextmenu-item-icon-color",
+  "CSS custom property --p-contextmenu-item-icon-focus-color",
+  "CSS custom property --p-contextmenu-separator-border-color",
+  "CSS custom property --p-tieredmenu-background",
+  "CSS custom property --p-tieredmenu-border-color",
+  "CSS custom property --p-tieredmenu-border-radius",
+  "CSS custom property --p-tieredmenu-shadow",
+  "CSS custom property --p-tieredmenu-color",
+  "CSS custom property --p-tieredmenu-list-padding",
+  "CSS custom property --p-tieredmenu-item-padding",
+  "CSS custom property --p-tieredmenu-item-border-radius",
+  "CSS custom property --p-tieredmenu-item-color",
+  "CSS custom property --p-tieredmenu-item-focus-color",
+  "CSS custom property --p-tieredmenu-item-active-color",
+  "CSS custom property --p-tieredmenu-item-focus-background",
+  "CSS custom property --p-tieredmenu-item-active-background",
+  "CSS custom property --p-tieredmenu-item-icon-color",
+  "CSS custom property --p-tieredmenu-item-icon-focus-color",
+  "CSS custom property --p-tieredmenu-separator-border-color",
+  "CSS custom property --p-menu-background",
+  "CSS custom property --p-menu-border-color",
+  "CSS custom property --p-menu-border-radius",
+  "CSS custom property --p-menu-shadow",
+  "CSS custom property --p-menu-color",
+  "CSS custom property --p-menu-list-padding",
+  "CSS custom property --p-menu-item-padding",
+  "CSS custom property --p-menu-item-border-radius",
+  "CSS custom property --p-menu-item-color",
+  "CSS custom property --p-menu-item-focus-color",
+  "CSS custom property --p-menu-item-active-color",
+  "CSS custom property --p-menu-item-focus-background",
+  "CSS custom property --p-menu-item-active-background",
+  "CSS custom property --p-menu-item-icon-color",
+  "CSS custom property --p-menu-item-icon-focus-color",
+  "CSS custom property --p-menu-separator-border-color",
+]
+behavior = "While the Substitute frame and an authored menu look are active, each native context, tiered and plain menu inherits its own surface, stroke, radius, shadow, text, list and item spacing, focus, active, icon and separator colors. Disabling the frame restores the native scope."
+fixtures = ["tests/comfy_contract/integration/menus.live.ts::the native graph menu receives every frame menu property and releases them when the frame closes", "tests/frontend_core/unit/menu_looks.test.ts::ComfyUI’s menus carry their own token scope, and every token resolves in it", "tests/frontend_core/unit/menu_looks.test.ts::ComfyUI’s graph and PrimeVue menus read the tokens, and only in the frame"]
+
+[[interaction]]
+name = "Read and replace the workflow composition on browser graphs and import documents"
+owner = "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts"
+dependencies = ["workflow composition property sugarcubes_composition"]
+behavior = "An absent or malformed composition permits inherited link defaults. A present empty composition means independent nodes. Updating a live graph replaces its extra and composition records, preserving sibling data, imported relations, cloned script annotations and exact seed digits across save and reopen."
+fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::workflow composition preserves exact seed digits and imported links after a native save and reopen"]
+
+[[interaction]]
+name = "Read and write the backend workflow composition entry"
+owner = "sugarcubes/workflow/composition_metadata.py"
+dependencies = ["backend workflow composition property sugarcubes_composition"]
+behavior = "The compiler emits schema one. SugarScript render reads carried state and model annotations from the composition, including historical unversioned mappings. Execution applies only schema-one relations. An unknown schema leaves embedded Cube values intact."
+fixtures = ["tests/comfy_contract/integration/execution.live.ts::saved composition carries export metadata and applies color overrides only for schema one", "tests/authoring/integration/test_native_workflow_projection.py::test_projection_persists_opaque_field_annotations_without_graph_edges", "tests/authoring/integration/test_composed_workflow_authoring.py::test_whole_numbers_a_browser_cannot_hold_are_reported_with_their_digits"]
+
+[[interaction]]
+name = "Identify the mounted Comfy subgraph breadcrumb and editor controls"
+owner = "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts"
+dependencies = ["host breadcrumb landmark subgraph-breadcrumb-item-subgraph-", "host breadcrumb landmark subgraph-breadcrumb-menu-subgraph-", "host breadcrumb landmark subgraph-breadcrumb-item-", "host breadcrumb landmark subgraph-breadcrumb-back", "host breadcrumb landmark subgraph-breadcrumb", "host breadcrumb landmark subgraph-editor-toggle", "host breadcrumb landmark p-breadcrumb-item-label"]
+behavior = "Comfy editor chrome and the workflow navigation row scope lookups to their existing document, breadcrumb or event target. Active menu and item identities escape the exact graph ID. Frame styling reserves space only for the mounted native trail."
+fixtures = ["tests/comfy_contract/integration/editor-navigation.live.ts::opening a masonry Cube suspends root presentation and Back restores the same native workflow", "tests/surface/integration/workflow_editor_navigation.test.ts::reports missing native navigation and rejects stale ancestry commands"]
+
+[[interaction]]
+name = "Scope mounted frame styles to the native splitter and its gutters"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["host splitter landmark p-splitter-gutter", "host splitter landmark p-splitter", "host splitter landmark splitter-overlay-bottom", "host splitter landmark splitter-overlay"]
+behavior = "The frame and PhotoPro address the toolbar splitter. A docked queue hides its adjacent gutter. Bottom overlays retain their graph-panel-specific margin rules."
+fixtures = ["tests/comfy_contract/integration/host.live.ts::Substitute frame retains a 44px toolbar row on the live graph", "tests/surface/unit/generation_queue_dock.test.ts::inside the frame ComfyUI’s own queue panels give way to the generation queue’s view"]
+
+[[interaction]]
+name = "Identify the native queue progress flyout"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["host queue flyout landmark queue-progress-overlay"]
+behavior = "The Substitute frame suppresses the native queue surface and applies queue styling inside its original frame scope. The native toolbar button retains its identity and state when the Substitute flyout opens and closes."
+fixtures = ["tests/comfy_contract/integration/host.live.ts::the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label", "tests/surface/unit/generation_queue_dock.test.ts::inside the frame ComfyUI’s own queue panels give way to the generation queue’s view"]
+
+[[interaction]]
+name = "Locate the native node state outline"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host node outline landmark node-state-outline-overlay"]
+behavior = "Graph and projected card styles target the direct child outline. Masonry suppresses its native selection stroke while preserving execution and editing feedback."
+fixtures = ["tests/surface/unit/masonry_selection_presentation.test.ts::hides the native selection stroke only in masonry and preserves editing and execution feedback", "tests/surface/unit/masonry_selection_presentation.test.ts::retains Comfy selection color for normal graph cards"]
+
+[[interaction]]
+name = "Locate native select and autocomplete popups over modal forms"
+owner = "frontend/comfyui/ui/core/ComfyWidgetSelect.ts"
+dependencies = ["host select popup landmark p-select-overlay", "host select popup landmark p-autocomplete-overlay"]
+behavior = "Visible native popups take Escape before their enclosing modal. Hidden popups release Escape. The installed modal stylesheet stacks sibling select and autocomplete surfaces above its backdrop."
+fixtures = ["tests/comfy_contract/integration/native-controls.live.ts::native select and autocomplete popups stay above the modal and own Escape until hidden", "tests/authoring/unit/personal_cube_creation.test.ts::stacks installed Settings overlays above the modal backdrop"]
+
+[[interaction]]
+name = "Identify the native switch component and its presentation parts"
+owner = "frontend/comfyui/ui/core/ComfyToggleSwitch.ts"
+dependencies = ["host toggle switch part p-toggleswitch-checked", "host toggle switch part p-toggleswitch-handle", "host toggle switch part p-toggleswitch-slider", "host toggle switch part p-toggleswitch-input", "host toggle switch part p-toggleswitch", "host toggle switch part toggleswitch"]
+behavior = "Native activation emits the PrimeVue switch root, input, slider, handle and checked marker. Its pressed, disabled and focused styles keep the same structure. Native row lookup locates the nearest component root and falls back to the input."
+fixtures = ["tests/comfy_contract/integration/native-controls.live.ts::Cube activation retains its native switch geometry, focus and checked presentation", "tests/surface/unit/cube_activation_switch.test.ts::resets native thumb margins when Comfy has loaded its switch stylesheet"]
+
+[[interaction]]
+name = "Access the native graph extra metadata slot"
+owner = "frontend/comfyui/ui/graph/ComfyGraphExtra.ts"
+dependencies = ["host graph extra field extra"]
+behavior = "Input selection and Cube definitions copy the current metadata before replacing it. Relation saves reuse the installed record and leave unchanged state alone. Composition retains reflective reads and writes. Output saving and SugarScript rollback preserve prior identity, including inherited metadata. Guarded readers validate the first record and consume the current record on the second read."
+fixtures = ["tests/comfy_contract/integration/graph-extras.live.ts::input selection, relation edits and SugarScript share graph extras across save, reopen and rollback", "tests/comfy_contract/integration/workflow-persistence.live.ts::workflow composition preserves exact seed digits and imported links after a native save and reopen", "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth", "tests/comfy_contract/integration/authoring.live.ts::two authored Cubes retain distinct aliases and widths through live graph serialization and script replay", "tests/output_saving/integration/source_saving_document.test.ts::changes independent nested instances in one native history transaction without modifying their shared node"]
+
+[[interaction]]
+name = "Read and change the native node execution mode"
+owner = "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts"
+dependencies = ["host node execution mode mode"]
+behavior = "Active nodes project Cube output sinks. Never and bypass suppress them. Stack bypass remembers muted state, face activation restores its prior active mode, and native serialization retains the stored numeric mode. Import applies positive integers only. Transfer and relation reads retain their distinct numeric checks and getter timing. Rollback restores the captured slot value."
+fixtures = ["tests/comfy_contract/integration/node-execution-mode.live.ts::a Cube preserves active, muted and bypassed execution modes through prompt projection and workflow reopening", "tests/cube/integration/cube_instance_actions.test.ts::toggles bypass independently of internal node modes and restores muted state", "tests/graph/unit/comfy_cube_graph_builder.test.ts::restores authored values, execution mode, identity, and editor presentation", "tests/graph/unit/cube_dirty.test.ts::node execution mode changes mark implementation dirty", "tests/graph/unit/comfy_node_execution_mode.test.ts::retains numeric getter reads, positive authored modes and opaque rollback values"]
+
+[[interaction]]
+name = "Interpret and persist native node execution modes in Python"
+owner = "sugarcubes/comfy/node_execution_mode.py"
+dependencies = ["backend native node execution mode mode"]
+behavior = "Cube import and export preserve positive authored modes. Canonical instances accept integers zero through four and reject booleans. Lowering preserves integer modes, suppresses never-mode outputs and resolves typed connections through bypassed nodes. Script activation removes only bypass on enable. Reconstructed instances explicitly serialize their active or bypassed mode."
+fixtures = ["tests/comfy_contract/integration/node-execution-mode.live.ts::SugarScript reopens an active or bypassed native Cube and locates invalid execution modes", "tests/workflow/contract/test_canonical_workflow_reader.py::test_rejects_invalid_native_cube_execution_mode", "tests/import/unit/test_importer_loader.py::test_load_cube_ignores_invalid_node_execution_mode", "tests/export/unit/test_serializer.py::test_serializer_persists_non_default_node_execution_mode", "tests/execution/contract/test_native_cube_lowering.py::test_bypass_rewires_compatible_resources_and_disabled_nodes_disappear", "tests/execution/contract/test_native_cube_lowering.py::test_outer_cube_bypass_rejects_ambiguous_compatible_sources", "tests/execution/contract/test_cube_inheritance.py::test_outer_bypass_preserves_inheritance_but_disable_is_a_barrier"]
+
+[[interaction]]
+name = "Resolve the graph to which a native node is currently attached"
+owner = "frontend/comfyui/ui/graph/ComfyNodeGraph.ts"
+dependencies = ["host node owning graph graph"]
+behavior = "Read the containing graph at each point of use. Nested prompt traversal and links stay within their node's graph. Catalog replacement accepts an explicitly detached node or one absent from its owner's backing list, and rejects a duplicate still in that list. Widget callbacks take the attached graph's canvas only when requested. History prefers a valid native root. A missing proximity endpoint may have no graph."
+fixtures = ["tests/comfy_contract/integration/node-attachment.live.ts::reopening a Cube transfers its catalog identity to the replacement node and preserves its nested graph scope", "tests/cube/unit/cube_node_catalog.test.ts::a Cube takes the place of one with its identity that the graph has dropped", "tests/cube/unit/cube_node_catalog.test.ts::a Cube with an identity the graph still holds is refused", "tests/cube/unit/cube_node_catalog.test.ts::explicit detachment releases an identity while a missing owner or backing list preserves it", "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors use the attached graph only when the native root is not an object", "tests/prompt_editor/unit/prompt_control_support.test.ts::text that passes through other nodes on its way to the encoder still counts"]
+
+[[interaction]]
+name = "Style the classic LiteGraph context menu inside the frame"
+owner = "frontend/comfyui/ui/core/ComfyMenuParts.ts"
+dependencies = ["host LiteGraph menu part litecontextmenu", "host LiteGraph menu part litemenu-title", "host LiteGraph menu part litemenu-entry", "host selector or token .litecontextmenu"]
+behavior = "The frame scopes SugarCubes menu colors, padding, title, enabled, disabled and separator row styling to the native classic menu. LiteGraph handles item activation and menu dismissal. Closing the frame restores the native menu appearance."
+fixtures = ["tests/comfy_contract/integration/classic-menu.live.ts::the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration", "tests/frontend_core/unit/menu_looks.test.ts::ComfyUI’s graph and PrimeVue menus read the tokens, and only in the frame"]
+
+[[interaction]]
+name = "Resolve native socket names and display labels"
+owner = "frontend/comfyui/ui/graph/ComfySocketName.ts"
+dependencies = ["host socket display label label", "host socket display label name"]
+behavior = "Leaf prompt routing snapshots the raw name and label, then trims the first nonblank string or generates input.<slot>. Proximity endpoints use the same spelling and read the label only when the name is unusable. Their ordinal preserves input or output direction. Wiring and versioning match exact raw names. Numeric text first matches a live output name before the importer attempts an ordinal. Changes synchronize the public output socket with the definition and preserve its native identity through gutter layout and workflow round trips. Downstream prompt role inference uses nullish fallback, so an explicitly blank name masks a semantic display label."
+fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::a renamed Cube output keeps its exact wire lookup, gutter label and saved boundary name", "tests/comfy_contract/integration/node-attachment.live.ts::leaf and proximity endpoints retain their socket name, display label and ordinal fallbacks", "tests/graph/unit/comfy_socket_name.test.ts::socket names preserve eager leaf reads, lazy proximity labels and nullish prompt role fallback", "tests/surface/unit/masonry_node_icon_policy.test.ts::shares semantic prompt roles, including conditioning flow and ambiguous-role fallback"]
+
+[[interaction]]
+name = "Delegate native Cube drop callbacks to the hit internal card"
+owner = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts"
+dependencies = ["host node drop callback onDragOver", "host node drop callback onDragDrop"]
+behavior = "Use the first card containing Comfy's adjusted finite canvas coordinates. Inside the card, invoke its callback with the same event and the card as receiver. Outside, invoke the root callback on the Cube. Missing results default to false. Preserve the original drop promise and the original own-property state. Keep another extension's replacement when releasing the Cube."
+fixtures = ["tests/comfy_contract/integration/node-attachment.live.ts::LiteGraph forwards drops to the hit Cube card and releases only its own callbacks", "tests/surface/unit/comfy_litegraph_cube_drop_target_bridge.test.ts::delegates through the internal node callbacks and restores the Cube callbacks", "tests/surface/unit/comfy_litegraph_cube_drop_target_bridge.test.ts::preserves the Cube callback outside internal card bounds"]
+
+[[interaction]]
+name = "Observe changes to native connections for input asset associations"
+owner = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependencies = ["host node connection observer onConnectionsChange"]
+behavior = "Each admitted native node keeps one observer across membership reconciliation. Its original connection callback runs first with the node as receiver and the native arguments. Preserve its return and exception behavior. Refresh connections after a successful callback while the observer is active. Removal and disposal restore callbacks still owned by the observer and retain later replacements."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::updates programmatic connections and ambiguity without rebuilding native membership", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::reconciles undo configuration and restores native callbacks when disposed"]
+
+[[interaction]]
+name = "Read and supply LiteGraph graph coordinates on native browser events"
+owner = "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts"
+dependencies = ["host canvas event coordinate canvasX", "host canvas event coordinate canvasY"]
+behavior = "A Cube drop reads and coerces x then y, accepts a finite pair including zero and falls back to the root for a missing or nonfinite point. Embedded widget presses, moves and releases install both coordinates on the original event before invoking Comfy. Newly defined properties are configurable, nonenumerable and nonwritable. Redefining existing properties preserves descriptor flags that the write does not specify."
+fixtures = ["tests/surface/unit/comfy_litegraph_widget_interaction.test.ts::preserves coordinate coercion, read order and native event descriptors", "tests/comfy_contract/integration/node-attachment.live.ts::LiteGraph forwards drops to the hit Cube card and releases only its own callbacks", "tests/comfy_contract/integration/host-members.live.ts::an embedded native widget receives graph coordinates and saves its edited value", "tests/surface/unit/comfy_litegraph_widget_interaction.test.ts::maps card coordinates and delegates clicks to Comfy processWidgetClick", "tests/surface/unit/comfy_litegraph_cube_drop_target_bridge.test.ts::preserves the Cube callback outside internal card bounds"]
+
+[[interaction]]
+name = "Read the legacy node metadata persisted in exported Cubes"
+owner = "sugarcubes/comfy/legacy_definition.py"
+dependencies = ["legacy export schema member OUTPUT_IS_LIST", "legacy export schema member RETURN_NAMES", "legacy export schema member DESCRIPTION", "legacy export schema member RELATIVE_PYTHON_MODULE", "legacy export schema member CATEGORY", "legacy export schema member DEPRECATED", "legacy export schema member EXPERIMENTAL", "legacy export schema member API_NODE"]
+behavior = "Export copies list and tuple declarations, retains output identity when labels are missing or invalid, and fills absent list flags with false for each output. The live definition retains string help text. Saved metadata strips it. Read __module__ before the relative-module override. Preserve category and non-null API markers verbatim and include true status flags only for truthy native values."
+fixtures = ["tests/comfy_contract/contract/test_node_registry_forms.py::test_legacy_export_retains_portable_metadata_and_descriptor_order", "tests/comfy_contract/integration/backend-shapes.live.ts::export and spatial analysis agree on legacy and current native image node schemas"]
+
+[[interaction]]
+name = "Recognize the native Properties controls before and after panel relocation"
+owner = "frontend/comfyui/ui/core/ComfyPropertiesControls.ts"
+dependencies = ["host properties control landmark lucide--panel-right", "host properties control landmark lucide--panel-left", "host properties control landmark properties-panel", "host selector or token [data-testid=\"properties-panel\"]", "DOM selector declaration .actionbar-container, [data-testid=\"properties-panel\"]", "DOM selector declaration i[class~=\"icon-[lucide--panel-right]\"], i[class~=\"icon-[lucide--panel-left]\"]"]
+behavior = "Masonry matches either icon anywhere inside a button only in the native action bar or Properties panel. It restores each button's original disabled and ARIA states. Toolbar styles require the icon directly beneath the button and use escaped class selectors for Chromium invalidation. Plugin Mode orders its containing toolbar child while Substitute styles the button itself."
+fixtures = ["tests/surface/unit/workflow_masonry_properties_button.test.ts::handles native relocation and remounts and restores pre-existing host state", "tests/surface/unit/workflow_masonry_properties_button.test.ts::does not disable unrelated controls that happen to use the same icon", "tests/governance/unit/css_has_invalidation.test.ts::matches the properties toggle by class selectors in every toolbar stylesheet", "tests/comfy_contract/integration/native-controls.live.ts::masonry leases the native Properties button and restores the open panel", "tests/comfy_contract/integration/native-controls.live.ts::the Properties control restores native disabled and ARIA states in both locations"]
+
+[[interaction]]
+name = "Read, watch and mask the native group title"
+owner = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
+dependencies = ["host group title field title", "typed host member ComfyGroup.title"]
+behavior = "Editing a watched title trims whitespace and announces each changed alias once. Synchronizing from metadata suppresses the rename callback. Display and reconciliation trim live text while dirty snapshots retain its original spelling. The native draw sees an empty title. Its own descriptor or inherited lookup is restored on return or exception before the SugarCubes painter draws the label."
+fixtures = ["tests/comfy_contract/integration/group-title.live.ts::a managed group rename survives native drawing, a failed draw and workflow serialization", "tests/comfy_contract/integration/prototypes.live.ts::group metadata round-trips through native configuration and reopening reconciles orphaned managed groups", "tests/surface/integration/ui_overlay.test.ts::managed group draw places cube icon before current title without mutating title", "tests/graph/unit/group_title_sync.test.ts::syncs marker alias rename across group and markers"]
+
+[[interaction]]
+name = "Locate rendered prompt rows and identify CodeMirror caret spacers"
+owner = "frontend/sugarprompt/editor/src/code-mirror-row-dom.ts"
+dependencies = ["bundled editor row landmark cm-line", "bundled editor row landmark cm-widgetBuffer", "DOM selector declaration .cm-line"]
+behavior = "Find the nearest native text line at the current pointer or enumerate the mounted document's rows in order. Preserve theme padding and selection styling. A CodeMirror buffer that is a complete unsourced image with zero image width and zero intrinsic dimensions participates in line layout and contributes no media paint. A sourced image, another tag or additional classes retain their original paint treatment."
+fixtures = ["tests/comfy_contract/integration/prompt.live.ts::the projected prompt keeps a blank line editable between two text lines after remount", "tests/comfy_contract/integration/prompt.live.ts::the projected prompt commits an exact emphasis weight to the saved workflow and restores it on remount", "tests/prompt_editor/integration/prompt_weight_wrap.test.ts::%s stepping emphasis arrows on a segment at a soft wrap keeps its row and its arrows", "tests/prompt_editor/unit/adopted_engine.test.ts::preserves adopted %s behavior"]
+
+[[interaction]]
+name = "Read the data type of a live LiteGraph input or output slot"
+owner = "frontend/comfyui/ui/graph/ComfySocketType.ts"
+dependencies = ["host socket data type type"]
+behavior = "Proximity endpoints and reconstructed wires keep the original type value including choice-array identity. A missing optional slot yields undefined. An empty output type can inherit the target type. Cube inputs require unanimous trimmed case-sensitive strings or expose a wildcard. Resource transforms guard and reread the live type and normalize text locally. Association matching uppercases without trimming. Prompt, picker and boundary label consumers keep their own display and matching rules."
+fixtures = ["tests/comfy_contract/integration/node-attachment.live.ts::Cube wiring preserves native socket types through boundary, proximity and link projection", "tests/cube/unit/cube_boundary_type_resolver.test.ts::uses wildcard when target types disagree or are absent", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::multiple decoded mask sockets remain preview-only instead of exposing editing with guessed output attribution"]
+
+[[interaction]]
+name = "Read and synchronize subgraph boundary definitions"
+owner = "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts"
+dependencies = ["host subgraph port field name", "host subgraph port field type"]
+behavior = "Resolve named bindings and preview identities from the ordered native boundary definitions. Output synchronization prefers a present definition name and type over the node socket, removes the canonical output prefix and writes each changed name to the definition before the node. Current saved entries read their own definitions. Legacy workflow-style entries reconstruct bindings from connected node sockets and honor expected input names. Import and rendering preserve each consumer's exact matching, trimming and missing-value rules."
+fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::a renamed Cube output keeps its exact wire lookup, gutter label and saved boundary name", "tests/comfy_contract/integration/workflow-persistence.live.ts::reopening an exported Cube restores its input and output connections from saved boundary links", "tests/surface/unit/cube_output_surface_synchronizer.test.ts::uses concise type names for generic native Cube outputs", "tests/surface/unit/cube_output_surface_synchronizer.test.ts::removes the canonical output prefix only from the Cube surface"]
+
+[[interaction]]
+name = "Read and update the native widget options object"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts"
+dependencies = ["host widget option record options"]
+behavior = "Raw and optional access preserve the current options identity. Numeric fields validate the first options read and consume the second, including arrays and inherited options. A rejected bag yields fresh defaults. Search admits a string option label on the first read and consumes the next. Presentation changes require truthy native options and mutate the second bag in place with serialization disabled by default."
+fixtures = ["tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements", "tests/comfy_contract/integration/host-members.live.ts::native prompt text and dimension settings preserve live values and historical storage", "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"]
+
+[[interaction]]
+name = "Resolve the field widget projected by a native Vue component"
+owner = "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts"
+dependencies = ["host Vue field widget prop widget"]
+behavior = "Rendered fields validate component.props.widget as an object, accept arrays and inherited objects, and read the accepted prop again. Rejected props yield an independent empty record. Consumers retain their own component selection, value precedence and update events."
+fixtures = ["tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename"]
+
+[[interaction]]
+name = "Read the mounted Vue component and its current props"
+owner = "frontend/comfyui/ui/surface/ComfyMountedComponent.ts"
+dependencies = ["host Vue mounted VNode component", "host Vue mounted props props"]
+behavior = "Resolve the instance from the selected VNode. Validate the first getter result, then keep the second result and its identity. An absent record supplies an independent empty object, or null for tree traversal. Node cards read normalized instance props. Workflow tab menus read the lazy action list directly from VNode props while its portal is open."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::mounted Vue field bindings retain native receivers, getter order and watcher cleanup", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename", "tests/comfy_contract/integration/menus.live.ts::projected dimension menu swaps both native field values as one user action", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/surface/integration/substitute_frame_lifecycle.test.ts::tab menus retain the inactive target and use shared rendering and outside dismissal"]
+
+[[interaction]]
+name = "Write the mounted field model through its native Vue instance"
+owner = "frontend/comfyui/ui/surface/ComfyMountedComponent.ts"
+dependencies = ["host Vue field emitter emit"]
+behavior = "Capture the emitter during field discovery. Each accepted model, numeric or editor action sends update:modelValue to that original instance. Preserve the supplied value, native result and thrown errors. Each consumer retains its own validation and field selection."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::mounted Vue field bindings retain native receivers, getter order and watcher cleanup", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename", "tests/comfy_contract/integration/menus.live.ts::projected dimension menu swaps both native field values as one user action"]
+
+[[interaction]]
+name = "Subscribe to mounted field changes through the Vue public proxy"
+owner = "frontend/comfyui/ui/surface/ComfyMountedComponent.ts"
+dependencies = ["host Vue field observer proxy", "host Vue field observer $watch"]
+behavior = "Capture the accepted proxy on the second read and its watcher once. Each registration runs the native watcher with the original proxy receiver, consumer source, listener and post-render flush. Disposal invokes the returned stop function. A non-callable return raises the existing consumer-specific TypeError."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::mounted Vue field bindings retain native receivers, getter order and watcher cleanup", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename", "tests/surface/unit/native_numeric_controls.test.ts::adapts the live numeric component model and watcher while rejecting unknown component markup"]
+
+[[interaction]]
+name = "Read model and field metadata from a mounted native node card"
+owner = "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts"
+dependencies = ["host Vue card data nodeData"]
+behavior = "Use the nodeData record on the selected LGraphNode instance props for card appearance, model recognition and editor field discovery. Accept inherited objects and arrays. A missing or primitive value yields a fresh empty object. Accepted accessors are read again."
+fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::mounted Vue field bindings retain native receivers, getter order and watcher cleanup", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename", "tests/comfy_contract/integration/menus.live.ts::projected dimension menu swaps both native field values as one user action", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone"]
+
+[[interaction]]
+name = "Read and override native advanced widget disclosure"
+owner = "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts"
+dependencies = ["host node advanced state showAdvanced"]
+behavior = "Only literal true opens the disclosure and changes the Vue card remount key. Explicit edits keep their graph history and refresh callbacks. A synchronous eligibility query records own-property presence, captures the prior value, sets true and restores an owned value or deletes the temporary field in finally. The installed check exposes hosts where an inherited setter changes the underlying state after deletion."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::discovering advanced Cube fields reveals the native widget and restores the disclosure state", "tests/surface/unit/cube_face_widget_policy.test.ts::disclosure eligibility includes advanced controls but excludes hidden and consumed content", "tests/comfy_contract/integration/host-members.live.ts::advanced field changes bracket each real edit on the attached graph and skip repeated choices"]
+
+[[interaction]]
+name = "Apply the native node and DOM widget visibility predicates"
+owner = "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts"
+dependencies = ["host node visibility predicate isWidgetVisible", "host widget visibility predicate isVisible"]
+behavior = "A projected field captures the node predicate before temporarily expanding its flags. Passing each widget uses the node as receiver. A DOM widget first consults its own predicate with itself as receiver and fetches the node predicate only after its own check passes. Non-callable predicates permit visibility. Only literal false vetoes a field. Exceptions propagate from discovery and the DOM host logs and hides a failing widget."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::discovering advanced Cube fields reveals the native widget and restores the disclosure state", "tests/surface/unit/cube_face_widget_policy.test.ts::native visibility predicates preserve veto order, receiver identity and capture lifetime", "tests/surface/integration/comfy_litegraph_cube_dom_widget_host.test.ts::ignores hidden, disabled, and non-DOM widgets without disturbing native elements"]
+
+[[interaction]]
+name = "Restore native Cube controls after temporary suppression"
+owner = "frontend/comfyui/ui/affordance/ComfyControlVisibility.ts"
+dependencies = ["host Cube affordance marker data-sugarcubes-hidden-affordance"]
+behavior = "Capture each element’s hidden flag and inline display value and priority before the first override. Reapply hidden and display none with important priority during refresh. Selection rows carry a temporary marker and regain their original presentation even after detachment. Editor refresh releases detached records. The Save icon is restored on its original button."
+fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/menus.live.ts::the selected Cube hides native toolbox commands and restores the same controls on release", "tests/comfy_contract/integration/menus.live.ts::the installed Cube selection observer hides legacy menu actions and releases detached rows"]
+
+[[interaction]]
+name = "Adapt the native quick actions for a single Cube"
+owner = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
+dependencies = ["scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"convert-to-subgraph-button\\\"]\")", "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"info-button\\\"]\")", "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--book-open\\\"]\")", "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--settings-2\\\"]\")"]
+behavior = "Within the native selection toolbox, suppress convert and info actions only for a single Cube, hide the configure button, and present Save Cube on the original publish button. Clearing the selection restores each captured button, icon and tooltip and removes Cube controls."
+fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/menus.live.ts::the selected Cube hides native toolbox commands and restores the same controls on release"]
+
+[[interaction]]
+name = "Suppress incompatible native menu rows for selections containing a Cube"
+owner = "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts"
+dependencies = ["scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--shrink\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--expand\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--folder-plus\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--settings-2\\\"]:not(.sugarcubes-configure-cube-command)\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--info\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i.pi-info-circle\")"]
+behavior = "Inspect every mounted native context menu. Suppress only the enclosing list items of the historical shrink, expand, library, native configure and info icons. Keep the Cube configure command and unrelated rows available, independently of their translated labels. Release the recorded rows when the selection no longer contains a Cube."
+fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/menus.live.ts::the installed Cube selection observer hides legacy menu actions and releases detached rows"]

@@ -31,6 +31,7 @@ from uuid import uuid4
 from aiohttp import web
 
 from .host_protocol_binding import installed_module_identity
+from .host_route_resolution import observe_route_resolution
 from .host_queue_fixture import NativeQueueHold
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
@@ -59,8 +60,8 @@ class NativeProgressSample:
 
 NODE_CLASS_MAPPINGS: dict[str, type[object]] = {
     "SugarCompatibilityMeshSample": NativeMeshSample,
-    "SugarCompatibilityQueueHold": NativeQueueHold,
     "SugarCompatibilityProgressSample": NativeProgressSample,
+    "SugarCompatibilityQueueHold": NativeQueueHold,
 }
 
 
@@ -270,6 +271,7 @@ def install() -> None:
 
     startup_events = observe_startup(server)
 
+
     class OutputCapture:
         def __init__(self) -> None:
             self.events = []
@@ -377,7 +379,38 @@ def install() -> None:
         facts = observe(server, getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS"))
         return web.json_response({**facts, "startupEvents": startup_events})
 
+    async def route_resolution(request: web.Request) -> web.Response:
+        return await observe_route_resolution(request, server.routes)
+
+    server.routes.get("/sugar-test-host/route-resolution")(route_resolution)
     server.routes.get("/sugar-test-host/facts")(read)
+
+    async def private_store_sample(request: web.Request) -> web.Response:
+        """Place a harmless witness beside the installed store in this disposable host."""
+        registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
+        package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
+        factory = import_module(
+            ".model_library.infrastructure.comfy_credentials", package
+        ).host_civitai_credential_store
+        folders = import_module("folder_paths")
+        user_root = Path(folders.get_user_directory()).resolve()
+        expected = (Path(folders.get_system_user_directory("sugarcubes")) / "credentials").resolve()
+        directory = factory()._path.parent.resolve()
+        relative = (
+            directory.relative_to(user_root).as_posix()
+            if directory.is_relative_to(user_root)
+            else None
+        )
+        marker = None
+        if relative and directory == expected:
+            directory.mkdir(parents=True, exist_ok=True)
+            marker = "compatibility-witness-" + uuid4().hex + ".txt"
+            (directory / marker).write_text("private scope witness", encoding="utf-8")
+        return web.json_response(
+            {"directory": relative, "matchesPrivateDirectory": directory == expected, "marker": marker}
+        )
+
+    server.routes.post("/sugar-test-host/private-store-sample")(private_store_sample)
 
     server_file = sys.modules["server"].__file__
     core_root = Path(server_file).resolve().parent if server_file else None
@@ -550,7 +583,25 @@ def install() -> None:
             contract = spatial.contract(name)
             fields = exported["input"]["required"]
             kind, options = fields["width"]
+            keys = (
+                "output_is_list",
+                "output_name",
+                "name",
+                "display_name",
+                "category",
+                "python_module",
+                "description",
+                "output_node",
+                "experimental",
+                "deprecated",
+                "api_node",
+            )
+            portable = exporter.normalize_definition_snapshot(name, exported)
             results[name] = {
+                "metadata": {key: exported[key] for key in keys if key in exported},
+                "savedMetadata": {
+                    key: portable[key] for key in keys if key in portable
+                },
                 "export": {
                     "name": exported["name"],
                     "outputs": exported["output"],
@@ -592,6 +643,7 @@ def install() -> None:
         return web.json_response(result)
 
     server.routes.get("/sugar-test-host/export-registered-labels")(export_registered_labels)
+
     async def repeat_output_saving_install(request: web.Request) -> web.Response:
         """Repeat the pack's real installation on the same PromptServer and count its handlers."""
         def saving_hooks() -> list[object]:

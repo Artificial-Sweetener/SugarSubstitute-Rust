@@ -14,8 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify native property identity through both marker selection paths. */
+import { readGeometryNodeSymbol } from '../../../frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.js';
 import { expect, test } from '@jest/globals';
 import {
+  readCubeMarkerVersion,
   updateMarkersForCubeId,
   updateMarkersForIds,
 } from '../../../frontend/comfyui/ui/graph/CubeMarkers.js';
@@ -64,4 +66,31 @@ test('both marker lookups retain native property replacement and write into the 
       sugarcubes_cube_revision_ref: '',
     });
   }
+});
+
+test('marker text reads use the replacement record and preserve a malformed replacement failure', () => {
+  const values: unknown[] = ['checked', '  replacement  ', 'checked', 13];
+  let reads = 0;
+  const marker = {
+    get properties() {
+      reads++;
+      return { sugarcubes_cube_version: values.shift() };
+    },
+  };
+  expect(readCubeMarkerVersion(marker)).toBe('replacement');
+  expect(() => readCubeMarkerVersion(marker)).toThrow(TypeError);
+  expect(reads).toBe(4);
+  expect(readCubeMarkerVersion(null)).toBe('');
+});
+
+test('geometry indices read the current node symbol after checking the record and its field', () => {
+  const snapshots = [{}, { sugarcubes_symbol: 'checked' }, { sugarcubes_symbol: ' actual ' }];
+  const node = {
+    get properties() {
+      return snapshots.shift();
+    },
+  };
+  expect(readGeometryNodeSymbol(node)).toBe('actual');
+  expect(snapshots).toEqual([]);
+  expect(readGeometryNodeSymbol({})).toBe('');
 });

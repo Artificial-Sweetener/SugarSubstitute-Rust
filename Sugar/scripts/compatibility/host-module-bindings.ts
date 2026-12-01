@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Record the runtime exports SugarCubes imports or re-exports from the installed frontend. */
 import ts from 'typescript';
+import { hostLiteral } from './frontend-host-signatures.js';
 import type { HostRequestRoutes } from './host-request-routes.js';
 
 /** Use the upstream export name even when a consumer aliases it locally. */
@@ -66,7 +67,7 @@ export function staticHostModule(
 }
 
 /** Resolve named API imports and immutable local aliases without trusting a receiver's spelling. */
-function isInstalledApi(
+export function isInstalledApi(
   checker: ts.TypeChecker,
   receiver: ts.Node,
   seen = new Set<ts.Node>(),
@@ -116,7 +117,7 @@ function transportOperation(
       .getProperty(key)
       ?.declarations?.some((decl) => {
         if (!ts.isInterfaceDeclaration(decl.parent)) return false;
-        const path = '/' + decl.getSourceFile().fileName.replaceAll('\\\\', '/');
+        const path = '/' + decl.getSourceFile().fileName.replaceAll('\\', '/');
         return (
           (decl.parent.name.text === 'ComfyQueueApi' &&
             path.endsWith('/frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts')) ||
@@ -164,6 +165,30 @@ export function nativeLogOperation(
   return declared || isInstalledApi(checker, receiver) ? 'host terminal feed method' : undefined;
 }
 
+/** Attribute each resolved address to its literal producer, irrespective of the invocation form. */
+export function recordRequestAddress(
+  requestRoutes: HostRequestRoutes,
+  argument: ts.Expression,
+  options: ts.Expression | undefined,
+  record: (node: ts.Node, kind: string, assumption: string) => void,
+): void {
+  for (const source of requestRoutes.requests(argument, options)) {
+    if (!/^\/(?!\/)/.test(source.path)) {
+      record(
+        source.node,
+        'unresolved native request path',
+        source.method + ' ' + source.node.getText(),
+      );
+      continue;
+    }
+    record(
+      source.node,
+      source.path.startsWith('/sugarcubes/') ? 'extension request path' : 'native request path',
+      source.method + ' ' + source.path,
+    );
+  }
+}
+
 /** Attribute a documented client operation and each independently consumed private route or event. */
 export function recordTransport(
   checker: ts.TypeChecker,
@@ -182,23 +207,7 @@ export function recordTransport(
   if (publicCall) record(node, 'documented frontend call', publicCall, { public_call: publicCall });
   if (transport && key === 'fetchApi' && ts.isCallExpression(node.parent)) {
     const [argument, options] = node.parent.arguments;
-    if (argument) {
-      for (const source of requestRoutes.requests(argument, options)) {
-        if (!/^\/(?!\/)/.test(source.path)) {
-          record(
-            source.node,
-            'unresolved native request path',
-            source.method + ' ' + source.node.getText(),
-          );
-          continue;
-        }
-        record(
-          source.node,
-          source.path.startsWith('/sugarcubes/') ? 'extension request path' : 'native request path',
-          source.method + ' ' + source.path,
-        );
-      }
-    }
+    if (argument) recordRequestAddress(requestRoutes, argument, options, record);
   }
   for (const target of transport?.targets ?? []) {
     const productRequest = publicCall === 'api.fetchApi' && target.startsWith('/sugarcubes/');
@@ -210,4 +219,47 @@ export function recordTransport(
     );
   }
   return publicCall;
+}
+
+const routeLandmarks: readonly [RegExp, string][] = [
+  [/^(\/userdata)(?:[/?#]|$)/, 'host user file route'],
+  [/^(\/jobs)(?:[/?#]|$)/, 'host job route'],
+  [/^(\/(?:queue|history))(?:[/?#]|$)/, 'host prompt queue route'],
+  [/^(\/(?:api\/)?view)(?:[?#]|$)/, 'host file view route'],
+  [/^(\/(?:api\/)?upload\/image)(?:[?#]|$)/, 'host input image upload route'],
+];
+
+/** Associate a module string or native route literal with the owner supplying it. */
+export function recordHostReference(
+  node: ts.StringLiteralLike | ts.TemplateLiteralToken,
+  record: (
+    node: ts.Node,
+    kind: string,
+    assumption: string,
+    origin?: { native_dependency: string },
+  ) => void,
+): void {
+  let dependency: string | undefined;
+  for (const [pattern, kind] of routeLandmarks) {
+    const route = pattern.exec(node.text)?.[1];
+    if (!route) continue;
+    record(node, kind, route);
+    dependency = kind + ' ' + route;
+    break;
+  }
+  if (!hostLiteral.test(node.text)) return;
+  const declaration = staticHostModule(node);
+  if (declaration?.typeOnly) {
+    record(node, 'frontend type import', node.text);
+    return;
+  }
+  const bindings = declaration?.bindings;
+  if (bindings?.length === 1) dependency = 'host module export ' + bindings[0];
+  record(
+    node,
+    'module, endpoint or setting',
+    node.text,
+    dependency ? { native_dependency: dependency } : undefined,
+  );
+  if (bindings?.length === 0) record(node, 'host module activation', node.text);
 }

@@ -103,11 +103,12 @@ def load_test_policy(path: Path) -> TestPolicy:
         root,
         context=str(path),
         required=frozenset({"schema", "test_root", "area", "boundary", "subscription"}),
-        optional=frozenset({"full_suite_sources", "host_ownership"}),
+        optional=frozenset({"full_suite_sources", "host_ownership", "fixture_readers"}),
     )
     schema = root["schema"]
     if not isinstance(schema, int) or isinstance(schema, bool) or schema != 1:
         raise TestPolicyError("unsupported test policy schema")
+    test_root = _string(root["test_root"], "test_root")
     areas: list[TestArea] = []
     for index, table in enumerate(_tables(root["area"], "area")):
         context = f"area[{index}]"
@@ -190,7 +191,7 @@ def load_test_policy(path: Path) -> TestPolicy:
             for ref in _strings(rule["fixtures"], "host interaction fixtures"):
                 relative, _, title = ref.partition("::")
                 parts = relative.split("/")
-                if len(parts) < 4 or parts[0] != root["test_root"] or not title:
+                if len(parts) < 4 or parts[0] != test_root or not title:
                     raise TestPolicyError(f"Invalid historical host fixture: {ref}")
                 group = TestGroup(parts[1], parts[2])
                 if group.name not in declared_groups:
@@ -209,12 +210,33 @@ def load_test_policy(path: Path) -> TestPolicy:
                 ).items()
                 for target in _strings(targets, "file load targets")
             ),
+            test_root=test_root,
         )
+    readers = []
+    for pattern, value in _mapping(
+        root.get("fixture_readers", {}), "fixture_readers"
+    ).items():
+        reader = _string(value, "fixture reader")
+        parts = reader.split("/")
+        if (
+            not pattern.endswith(".json")
+            or len(parts) < 4
+            or parts[0] != test_root
+            or parts[2] != "support"
+            or ".." in parts
+            or Path(reader).suffix not in {".ts", ".py"}
+            or not (path.parent / reader).is_file()
+        ):
+            raise TestPolicyError(
+                f"Invalid data fixture or test reader: {pattern} -> {reader}"
+            )
+        readers.append((pattern, reader))
     return TestPolicy(
+        fixture_readers=tuple(readers),
         host_dependencies=dependencies,
         host_fixtures=tuple(dict.fromkeys(fixtures)),
         schema=schema,
-        test_root=_string(root["test_root"], "test_root"),
+        test_root=test_root,
         areas=tuple(areas),
         boundaries=tuple(boundaries),
         subscriptions=tuple(subscriptions),

@@ -233,6 +233,7 @@ describe('Comfy runtime module discovery', () => {
     const source = [
       'import{h as a}from"./vendor-vue-core-current.js";',
       'const load=()=>import("./lazy-current.js");',
+      'const icon=new URL("./icons/node.svg?color=1",import.meta.url);',
       'var Native=a({__name:`LGraphNode`,setup(){}}),Graph=a({__name:`GraphCanvas`});',
       'export{Graph as default};',
     ].join('');
@@ -244,6 +245,7 @@ describe('Comfy runtime module discovery', () => {
 
     expect(transformed).toContain('from"http://127.0.0.1:8188/assets/vendor-vue-core-current.js"');
     expect(transformed).toContain('import("http://127.0.0.1:8188/assets/lazy-current.js")');
+    expect(transformed).toContain('new URL("http://127.0.0.1:8188/assets/icons/node.svg?color=1")');
     expect(transformed).toContain('export{Native as sugarcubesNativeNodeComponent};');
   });
 
