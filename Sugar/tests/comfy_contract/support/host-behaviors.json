@@ -1321,7 +1321,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-run-dock-budget"
+      ],
       "upstream": [
         "ComfyActionbar rendered .actionbar element with fixed, absolute or in-flow positioning"
       ],
@@ -1437,7 +1439,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-floating-run-controls"
+      ],
       "upstream": [
         "Comfy splitter graph panel, actionbar drag handle and extension buttons"
       ],
@@ -1450,7 +1454,9 @@
       "owners": [
         "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "legacy-native-run-content-width"
+      ],
       "upstream": [
         "Comfy legacy-topbar-container under the actionbar"
       ],
@@ -1623,7 +1629,9 @@
       "owners": [
         "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-docked-queue-gutter"
+      ],
       "upstream": [
         "DOM selector declaration .p-splitterpanel",
         "host graph container landmark p-splitterpanel",

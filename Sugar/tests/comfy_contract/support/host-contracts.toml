@@ -1692,3 +1692,31 @@ test = "Cube display identity remains instance local"
 owners = ["frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts"]
 assumption = "Native Cube instances display SugarCube without changing their structural type or an ordinary node. Release restores the original own getter and flags or inherited descriptor."
 repair = "Compare the native displayType ownership and getter, the ordinary neighbor, and values before, during and after releasing the presenter."
+
+[[contract]]
+id = "native-run-dock-budget"
+test = "docking the real Run bar restores"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts"]
+assumption = "Undocking the native Run bar releases width for Global overrides. Docking it again restores the previous pixel budget and the same adjacent fields."
+repair = "Compare the actual native drag states, three measured bounding boxes, maximum widths and dock-slot membership."
+
+[[contract]]
+id = "native-floating-run-controls"
+test = "native Run and batch controls survive"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"]
+assumption = "The same Run and batch controls survive floating and docking. Frame ownership temporarily hides the native batch field, applies an increment and releases the original controls."
+repair = "Compare control identity and visibility, the native and framed counts, and ownership marks on release."
+
+[[contract]]
+id = "legacy-native-run-content-width"
+test = "visible legacy extension content alone"
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"]
+assumption = "A visible button inside Comfy’s legacy extension group takes space beside Run. Hidden and removed controls occupy zero width."
+repair = "Compare measured container widths and the empty-content mark after inserting, hiding and removing the native extension button."
+
+[[contract]]
+id = "native-docked-queue-gutter"
+test = "docked native queue hides only"
+owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
+assumption = "The sidebar gutter is usable beside the native node library, disappears beside the docked queue and returns on exit. The separate graph gutter retains its display and width."
+repair = "Compare both native gutters and their measured widths with the node library active, queue active and node library restored."
