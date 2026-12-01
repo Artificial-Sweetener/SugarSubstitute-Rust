@@ -2455,3 +2455,10 @@ test = "connecting an authored input file"
 owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
 assumption = "When the red loader is connected to the blue file source, both native compilation and SugarCubes preparation use blue. Reopening restores the wire and exact upstream selection without reapplying red."
 repair = "Compare the native link ID, upstream widget, compiled filename and actual prepared filename before and after loading the saved graph."
+
+[[contract]]
+id = "native-credential-header-ownership"
+test = "credentials on a native model card"
+owners = ["frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"]
+assumption = "Opening credential entry disables focus in the originating discovery header and footer. The second native card header stays interactive, and cancel restores focusability without changing a model or saving a key."
+repair = "Inspect the active dialog title’s real header class, inert ancestry, keyboard focus, adjacent header and restored footer after Cancel."

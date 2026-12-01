@@ -2025,7 +2025,9 @@
       "owners": [
         "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-credential-header-ownership"
+      ],
       "upstream": [
         "host dialog class p-dialog",
         "host dialog class p-dialog-content",
