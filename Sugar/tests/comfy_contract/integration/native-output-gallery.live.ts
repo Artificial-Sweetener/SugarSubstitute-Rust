@@ -184,7 +184,10 @@ async function gallery(page: Page, mode: 'vue' | 'legacy' | 'cube') {
       files: () => h.nodeOutputs?.[String(save.id)]?.images?.map((x) => x.filename) ?? [],
     };
   }, mode);
-  await expect.poll(() => scene.evaluate((s) => s.files().length), { timeout: 18000 }).toBe(2);
+  // The native job has no bound of its own; the test's hang guard ends a run that never finishes.
+  await expect(async () => {
+    expect(await scene.evaluate((s) => s.files().length)).toBe(2);
+  }).toPass();
   const files = await scene.evaluate((s) => s.files());
   const id = await scene.evaluate((s) => s.save.id);
   return {
@@ -210,7 +213,7 @@ test('the second installed gallery image retains its reveal identity from the na
     const before = (await read()).length;
     await action();
     await expect
-      .poll(async () => (await read()).length, { timeout: 1400 })
+      .poll(async () => (await read()).length)
       .toBeGreaterThan(before)
       .catch(() => {});
     const all = await read();
@@ -276,14 +279,12 @@ test('the native reveal button remains beside the original image toolbar through
     }, width);
     if (states.length)
       await expect
-        .poll(
-          () =>
-            root.evaluate(
-              (el) =>
-                el instanceof HTMLElement &&
-                Math.abs(el.offsetWidth - Number(el.dataset.previousWidth)) > 8,
-            ),
-          { timeout: 1000 },
+        .poll(() =>
+          root.evaluate(
+            (el) =>
+              el instanceof HTMLElement &&
+              Math.abs(el.offsetWidth - Number(el.dataset.previousWidth)) > 8,
+          ),
         )
         .toBe(true)
         .catch(() => {});
@@ -393,7 +394,7 @@ test('the installed legacy preview hover places the reveal button over the corre
 }, info) => {
   const { scene, files } = await gallery(page, 'legacy');
   await expect
-    .poll(() => scene.evaluate((s) => s.save.imgs?.length ?? 0), { timeout: 4500 })
+    .poll(() => scene.evaluate((s) => s.save.imgs?.length ?? 0))
     .toBe(2)
     .catch(() => {});
   const geometry = await scene.evaluate(({ h, save }) => {
@@ -421,16 +422,16 @@ test('the installed legacy preview hover places the reveal button over the corre
   }
   const button = page.locator('.sc-image-reveal-legacy');
   await expect(button)
-    .toBeVisible({ timeout: 1400 })
+    .toBeVisible()
     .catch(() => {});
   const box = await button
     .first()
-    .boundingBox({ timeout: 400 })
+    .boundingBox()
     .catch(() => null);
   await page.mouse.move(218, 197);
   await scene.evaluate((s) => s.h.canvas.draw(true, true));
   await expect(button)
-    .toHaveCount(0, { timeout: 1200 })
+    .toHaveCount(0)
     .catch(() => {});
   const outcome = {
     zoom: geometry.scale,

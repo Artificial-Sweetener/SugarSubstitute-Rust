@@ -92,9 +92,7 @@ async function draftScene(page: Page) {
   const enter = async () => {
     if (await button.count()) await button.evaluate((el) => (el as HTMLElement).click());
     await expect
-      .poll(() => scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id), {
-        timeout: 1800,
-      })
+      .poll(() => scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id))
       .toBe(true)
       .catch(() => {});
   };
@@ -119,9 +117,7 @@ test('the owning native Cube footer opens its draft and leaves the neighboring n
   const after = await read(neighbor);
   if (await neighbor.count()) await neighbor.evaluate((el) => (el as HTMLElement).click());
   await expect
-    .poll(() => scene.evaluate((s) => s.h.canvas.graph.id === s.neighbor.subgraph.id), {
-      timeout: 1400,
-    })
+    .poll(() => scene.evaluate((s) => s.h.canvas.graph.id === s.neighbor.subgraph.id))
     .toBe(true)
     .catch(() => {});
   const state = await scene.evaluate((s) => ({
@@ -162,7 +158,7 @@ test('the projected native subgraph footer stays hidden while the outer Cube act
   await mountedNativeCards(page, { visibleNodeId: ids.nested });
   const sub = page.locator('[data-compatibility-projection="0"] .lg-node').first();
   await expect(sub)
-    .toBeAttached({ timeout: 2000 })
+    .toBeAttached()
     .catch(() => {});
   const subState = await sub.evaluateAll((es) =>
     es.map((e) => {
@@ -213,7 +209,7 @@ test('the editable Cube metadata HUD follows the actual native canvas gutter thr
     const c = await canvas.boundingBox();
     const box = await hud
       .first()
-      .boundingBox({ timeout: 900 })
+      .boundingBox()
       .catch(() => null);
     const limits = await hud.evaluateAll((es) =>
       es.map((e) => ({
@@ -318,7 +314,7 @@ test('the native projected collapse gesture changes its nested node alone and di
   const before = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));
   if (await owner.isVisible()) await owner.evaluate((e) => (e as HTMLElement).click());
   await expect
-    .poll(() => cards.evaluate((es) => !!es[0]!.node.flags.collapsed), { timeout: 1200 })
+    .poll(() => cards.evaluate((es) => !!es[0]!.node.flags.collapsed))
     .toBe(true)
     .catch(() => {});
   const after = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));

@@ -184,7 +184,7 @@ async function desktopGrid(page: Page) {
     };
   });
   await expect
-    .poll(() => model.evaluate((m) => m.ready()), { timeout: 4200 })
+    .poll(() => model.evaluate((m) => m.ready()))
     .toBe(true)
     .catch(() => {});
   return model;

@@ -232,7 +232,7 @@ test('native relation fields preserve distinct root titles and the selected fiel
     trigger = root.locator('[role=combobox],[data-testid=widget-select-default-trigger]').first();
   async function options(pick?: string) {
     if (
-      !(await trigger.waitFor({ state: 'visible', timeout: 4500 }).then(
+      !(await trigger.waitFor({ state: 'visible' }).then(
         () => true,
         () => false,
       ))
@@ -241,7 +241,7 @@ test('native relation fields preserve distinct root titles and the selected fiel
     if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
       await trigger.press('ArrowDown');
       await expect
-        .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 1100 })
+        .poll(() => trigger.getAttribute('aria-expanded'))
         .toBe('true')
         .catch(() => {});
       if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
@@ -249,7 +249,7 @@ test('native relation fields preserve distinct root titles and the selected fiel
     const rows = page.getByRole('option').filter({ visible: true });
     await rows
       .first()
-      .waitFor({ state: 'visible', timeout: 2500 })
+      .waitFor({ state: 'visible' })
       .catch(() => {});
     const labels = (await rows.allTextContents()).map((s) => s.trim());
     const option = pick ? rows.filter({ hasText: pick }).last() : null;

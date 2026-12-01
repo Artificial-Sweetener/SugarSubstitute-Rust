@@ -1448,7 +1448,7 @@ def test_widget_repair_sources_identify_only_the_installed_field_implementations
             {
                 "sources": [base, number, choice, "unrelated.ts"],
                 "sourcesContent": [
-                    "this.options = widget.options\\nconst oldValue = this.value\\n * widget.options = widget.options || {}",
+                    "this.options = widget.options\nconst oldValue = this.value\n * widget.options = widget.options || {}",
                     "switch (props.widget.type) {",
                     "() => widget.options as SelectWidgetOptions",
                     "this.options = widget.options; props.widget; this.value",
@@ -1483,7 +1483,7 @@ def test_mounted_vue_fields_link_to_the_installed_runtime_and_native_card_prop(
         "host Vue card data nodeData",
     ]
     terms, anchors = frontend_consumers({"binding.ts": fields})
-    source = "initialVNode.component = instance\\ninstance.props = props\\ninstance.proxy = new Proxy(ctx, handlers)\\n$watch: (i) => instanceWatch.bind(i)\\ninstance.emit = emit.bind(null, instance)"
+    source = "initialVNode.component = instance\ninstance.props = props\ninstance.proxy = new Proxy(ctx, handlers)\n$watch: (i) => instanceWatch.bind(i)\ninstance.emit = emit.bind(null, instance)"
     (tmp_path / "vue.js.map").write_text(
         json.dumps(
             {
@@ -1491,7 +1491,7 @@ def test_mounted_vue_fields_link_to_the_installed_runtime_and_native_card_prop(
                 "sourcesContent": [
                     source,
                     "  nodeData: VueNodeData",
-                    source + "\\n  nodeData: string\\n VueRuntime.proxy",
+                    source + "\n  nodeData: string\n VueRuntime.proxy",
                 ],
             }
         )
@@ -1530,7 +1530,7 @@ def test_disclosure_sources_cover_an_own_field_and_prototype_getter(
                 {
                     "sources": [node, widget, "elsewhere/domWidget.ts"],
                     "sourcesContent": [
-                        shape + "\\n  isWidgetVisible(widget) {",
+                        shape + "\n  isWidgetVisible(widget) {",
                         "isVisible(): boolean {",
                         "isVisible(): boolean {",
                     ],

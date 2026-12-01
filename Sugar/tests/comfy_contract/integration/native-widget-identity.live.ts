@@ -219,7 +219,7 @@ test('a projected masonry card retains visible native content and its saved text
   const masonry = page.locator('.sugarcubes-workflow-masonry');
   let card = masonry.locator('[data-presentation-node-id="' + id + '"]').first();
   await expect(card)
-    .toBeAttached({ timeout: 2700 })
+    .toBeAttached()
     .catch(() => {});
   const nativeEntry = (await card.count()) > 0;
   if (!nativeEntry) {
@@ -252,7 +252,7 @@ test('a projected masonry card retains visible native content and its saved text
     card = page.locator('[data-compatibility-projection="0"] .lg-node').first();
   } else
     await expect
-      .poll(() => masonry.evaluate((r) => r.scrollHeight - r.clientHeight), { timeout: 2500 })
+      .poll(() => masonry.evaluate((r) => r.scrollHeight - r.clientHeight))
       .toBeGreaterThan(100)
       .catch(() => {});
   const result = await card.evaluateAll(async (es) => {

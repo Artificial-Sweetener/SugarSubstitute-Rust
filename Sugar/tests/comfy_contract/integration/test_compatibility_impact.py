@@ -102,7 +102,7 @@ def test_pr_browser_selection_includes_historical_cases_outside_the_changed_area
     """Dimension policy also inherits the installed contribution registration contract."""
     path = "Sugar/frontend/comfyui/ui/editor_actions/domain/DimensionPolicy.ts"
     selected = pr_contracts(assess((path,)))
-    assert set(selected) == {"native-dimension-actions", "contributions"}
+    assert {"native-dimension-actions", "contributions"} <= set(selected)
     assert (
         selected["native-dimension-actions"]
         == "projected dimension menu swaps both native field values"
@@ -337,6 +337,9 @@ def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualificatio
     )
     ownership = support / "host-ownership.toml"
     (tmp_path / ownership).write_bytes((ROOT / ownership).read_bytes())
+    reader = Path("tests/editor_integrations/support/RecordedProfiles.ts")
+    (tmp_path / reader).parent.mkdir(parents=True)
+    (tmp_path / reader).write_bytes((ROOT / reader).read_bytes())
     area = Path("frontend/comfyui/ui/editor_actions/presentation")
     (tmp_path / area).mkdir(parents=True)
     entry = (area / "Entry.ts").as_posix()

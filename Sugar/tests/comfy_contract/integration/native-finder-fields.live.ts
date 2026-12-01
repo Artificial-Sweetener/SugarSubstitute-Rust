@@ -98,7 +98,7 @@ async function searchFields(page: Page) {
       .first();
   const change = async (i: number, text: string) => {
     const edit = control(i);
-    await edit.fill(text, { timeout: 2000 });
+    await edit.fill(text);
     await edit.evaluate((e) => {
       e.dispatchEvent(new Event('change', { bubbles: true }));
     });
@@ -107,7 +107,7 @@ async function searchFields(page: Page) {
     status = finder.getByRole('status');
   const open = async () => {
     await page.keyboard.press('Control+f');
-    await finder.waitFor({ state: 'visible', timeout: 2500 });
+    await finder.waitFor({ state: 'visible' });
   };
   const query = async (text: string) => {
     await finder.getByRole('textbox', { name: 'Search masonry' }).fill(text);
@@ -134,7 +134,7 @@ test('masonry finder selects distinct text in the installed native textarea and 
   for (const [i, term] of ['aurora', 'comet'].entries()) {
     await query(term);
     await expect
-      .poll(() => status.innerText(), { timeout: 1800 })
+      .poll(() => status.innerText())
       .toBe('1 of 1 matches')
       .catch(() => {});
     const found = await result();
@@ -193,7 +193,7 @@ test('editing an installed masonry row refreshes an already open finder without 
   await query('solstice');
   const read = async (count: string) => {
     await expect
-      .poll(() => status.innerText(), { timeout: 1700 })
+      .poll(() => status.innerText())
       .toBe(count)
       .catch(() => {});
     return result();
@@ -355,10 +355,10 @@ test('finder queries and native text matches return independently across two ope
   const record = async (word: string | null) => {
     const native = await scene.evaluate((s) => s.show());
     await page.keyboard.press('Control+f');
-    await field.waitFor({ state: 'visible', timeout: 2400 });
+    await field.waitFor({ state: 'visible' });
     if (word !== null) await field.fill(word);
     await expect
-      .poll(() => status.innerText(), { timeout: 1400 })
+      .poll(() => status.innerText())
       .toBe('1 of 1 matches')
       .catch(() => {});
     const state = { native, query: await field.inputValue(), matches: await status.innerText() };

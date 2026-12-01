@@ -145,7 +145,7 @@ test('replacing the native selection toolbar retires its visible tooltip and giv
   await expect(trigger).toHaveCount(0);
   await page.mouse.move(15, 15);
   const retired = await page
-    .waitForFunction((e) => !e.isConnected, old, { timeout: 1500 })
+    .waitForFunction((e) => !e.isConnected, old)
     .then(
       () => true,
       () => false,
@@ -223,7 +223,7 @@ test('the optional Cube eye occupies the native toolbox row and inherits the nei
   const menu = page.getByRole('menu').filter({ visible: true }).last();
   const options = await menu.innerText();
   await selectOnlyWorkflowNode(page, false);
-  await eye.waitFor({ state: 'hidden', timeout: 1800 }).catch(() => {});
+  await eye.waitFor({ state: 'hidden' }).catch(() => {});
   const actual = {
     classMatches: geometry.classMatches,
     paintMatches: JSON.stringify(geometry.css) === JSON.stringify(geometry.anchorCss),
@@ -293,14 +293,14 @@ test('returning from the displayed Cube restores the original native selection a
   await back.click();
   await expect.poll(async () => (await read()).root).toBe(true);
   await expect
-    .poll(async () => (await read()).selected, { timeout: 1800 })
+    .poll(async () => (await read()).selected)
     .toEqual(before.selected)
     .catch(() => {});
   const after = await read();
   // The restored root presentation initially returns to masonry. Its selection drives the native toolbox when graph view resumes.
   await command(page, 'SugarCubes.ToggleMasonry');
   const toolbar = box.getByRole('button', { name: /Switch Cube version/ });
-  await toolbar.waitFor({ state: 'visible', timeout: 1800 }).catch(() => {});
+  await toolbar.waitFor({ state: 'visible' }).catch(() => {});
   const actual = {
     original: before.selected,
     enteredChild: !nested.root,

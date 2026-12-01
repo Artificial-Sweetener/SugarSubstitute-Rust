@@ -70,7 +70,7 @@ test('the framed graph toolbar and minimap retain their native controls and shar
       contentType: 'application/json',
     });
     await expect
-      .configure({ soft: true, timeout: 4000 })
+      .configure({ soft: true })
       .poll(measure, {
         message: 'Canvas navigation uses the framed width, inset padding and rounded corners',
       })
@@ -92,7 +92,7 @@ test('the framed graph toolbar and minimap retain their native controls and shar
       )
       .toEqual([30]);
     await expect
-      .configure({ soft: true, timeout: 4000 })
+      .configure({ soft: true })
       .poll(measure, {
         message:
           'The native minimap shares the toolbar’s right edge and sits six CSS pixels above it',

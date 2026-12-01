@@ -186,11 +186,13 @@ def test_changed_test_selects_only_its_owned_group(policy: _TestPolicy) -> None:
 
 
 def test_area_support_selects_every_area_proof(policy: _TestPolicy) -> None:
-    """Treat shared area fixtures as dependencies of every local proof kind."""
+    """Treat shared area fixtures as dependencies of every local proof kind and of their importers."""
 
     groups = _group_names(policy, "tests/backend_api/support/backend_fixtures.py")
 
-    assert groups == frozenset({"backend_api/integration", "backend_api/unit"})
+    assert {"backend_api/integration", "backend_api/unit"} <= groups
+    # tests/library/integration imports the helper from another area.
+    assert "library/integration" in groups
 
 
 def test_repository_support_selects_every_proof(policy: _TestPolicy) -> None:

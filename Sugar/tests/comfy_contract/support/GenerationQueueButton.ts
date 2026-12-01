@@ -19,7 +19,7 @@ import type { Page } from '@playwright/test';
 /** Open the actual queue and record a native overlay that intercepts the pointer. */
 export async function openGenerationQueue(page: Page) {
   const button = page.getByRole('button', { name: 'Generation queue', exact: true });
-  const pointer = await button.click({ timeout: 1800 }).then(
+  const pointer = await button.click().then(
     () => true,
     () => false,
   );

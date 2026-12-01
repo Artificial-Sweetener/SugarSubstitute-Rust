@@ -3281,7 +3281,6 @@
     "native selector consumer [data-testid^=\"node-body-\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": [
-    "host member comfyNodeGraph(node)!.id",
     "host member comfyNodeGraph(node)?.id",
     "typed host member ComfyGraph.id"
   ],
@@ -5168,6 +5167,11 @@
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts": [
     "host member options.app.loadGraphData"
+  ],
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts": [
+    "host member graph.definitions",
+    "host member graph.nodes",
+    "host member graph[key]"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMaterialization.ts": [
     "host member this.options.canvas.restore"

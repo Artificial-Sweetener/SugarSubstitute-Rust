@@ -92,7 +92,7 @@ test('mounted numeric edits and independent graph writes synchronize the same de
   const settle = async (value: number) => {
     const expected = { graph: value, spinbutton: String(value), slider: String(value) };
     await expect
-      .poll(read, { timeout: 3500 })
+      .poll(read)
       .toEqual(expected)
       .catch(() => {});
     return read();

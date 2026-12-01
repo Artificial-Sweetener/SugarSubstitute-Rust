@@ -265,9 +265,8 @@ test('native workflow progress and terminal events retain their own prompt ident
           })
           .toBe(true);
         await expect
-          .poll(
-            () => witness.evaluate((o) => o.read().filter((e) => e.event === 'terminal').length),
-            { timeout: 1800 },
+          .poll(() =>
+            witness.evaluate((o) => o.read().filter((e) => e.event === 'terminal').length),
           )
           .toBeGreaterThanOrEqual(2)
           .catch(() => {});
@@ -328,9 +327,8 @@ test('replacing a workflow runtime retires its native event listeners before the
         await replacement.evaluate((o) => o.clientId),
       );
       await expect
-        .poll(
-          () => replacement.evaluate((o) => o.read().filter((e) => e.event === 'terminal').length),
-          { timeout: 2200 },
+        .poll(() =>
+          replacement.evaluate((o) => o.read().filter((e) => e.event === 'terminal').length),
         )
         .toBeGreaterThan(0)
         .catch(() => {});

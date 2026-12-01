@@ -190,11 +190,9 @@ test('a real websocket reconnect recovers the native job that completed while th
       await expect.poll(() => jobState(request, id)).toBe('completed');
       const offline = await feed.evaluate((o) => o.read());
       await page.context().setOffline(false);
+      await expect.poll(() => feed.evaluate((o) => o.read().transport)).toContain('reconnected');
       await expect
-        .poll(() => feed.evaluate((o) => o.read().transport), { timeout: 9000 })
-        .toContain('reconnected');
-      await expect
-        .poll(() => feed.evaluate((o) => o.read().transitions), { timeout: 2500 })
+        .poll(() => feed.evaluate((o) => o.read().transitions))
         .toContain('completed')
         .catch(() => {});
       const restored = await feed.evaluate((o) => o.read());
@@ -301,7 +299,7 @@ test('the selected generation queue row applies its exact native seed beyond the
       };
     }, seed);
   await expect
-    .poll(async () => (await read()).digits, { timeout: 1700 })
+    .poll(async () => (await read()).digits)
     .toBe(digits)
     .catch(() => {});
   const field = await read(),

@@ -90,14 +90,12 @@ export async function loadMedia(page: Page, request: APIRequestContext, animated
   }, names);
   for (const id of ids)
     await expect
-      .poll(
-        () =>
-          page
-            .locator('.lg-node[data-node-id="' + id + '"] img')
-            .first()
-            .evaluate((img: HTMLImageElement) => img.naturalWidth)
-            .catch(() => 0),
-        { timeout: 9000 },
+      .poll(() =>
+        page
+          .locator('.lg-node[data-node-id="' + id + '"] img')
+          .first()
+          .evaluate((img: HTMLImageElement) => img.naturalWidth)
+          .catch(() => 0),
       )
       .toBe(3);
   return ids;

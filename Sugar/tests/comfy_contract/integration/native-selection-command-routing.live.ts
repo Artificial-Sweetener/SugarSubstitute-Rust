@@ -233,7 +233,7 @@ test('an existing native conversion shortcut follows Cube, ordinary subgraph and
   await prepared.evaluate(({ sub, select }) => select([sub], sub));
   if (hotkey) await page.keyboard.press(hotkey);
   await expect
-    .poll(async () => (await read()).ordinaryInside, { timeout: 1400 })
+    .poll(async () => (await read()).ordinaryInside)
     .toBe(true)
     .catch(() => {});
   const ordinary = await read();
@@ -246,7 +246,7 @@ test('an existing native conversion shortcut follows Cube, ordinary subgraph and
   await prepared.evaluate(({ second, select }) => select([second], second));
   if (hotkey) await page.keyboard.press(hotkey);
   await expect
-    .poll(async () => (await read()).releasedInside, { timeout: 1400 })
+    .poll(async () => (await read()).releasedInside)
     .toBe(true)
     .catch(() => {});
   const final = await read();

@@ -48,7 +48,7 @@ async function outline(page: Page, id: string, masonry: boolean) {
     )
     .first();
   if (
-    !(await card.waitFor({ state: 'attached', timeout: 3500 }).then(
+    !(await card.waitFor({ state: 'attached' }).then(
       () => true,
       () => false,
     ))
@@ -156,7 +156,6 @@ test('a running native node keeps its execution stroke in masonry while the same
               String(el.className).includes('executing'),
             ),
           {},
-          { timeout: 2500 },
         )
         .catch(() => {});
     await waitForStroke();

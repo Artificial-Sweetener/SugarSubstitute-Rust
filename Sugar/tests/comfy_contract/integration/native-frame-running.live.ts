@@ -94,7 +94,7 @@ async function observeTakeover(page: Page, info: TestInfo, id: string, testId: s
   };
 
   await expect
-    .poll(async () => (await phase(page, testId)).painted, { timeout: 3800 })
+    .poll(async () => (await phase(page, testId)).painted)
     .toBe(true)
     .catch(() => {});
   const before = await phase(page, testId);
@@ -119,7 +119,7 @@ async function observeTakeover(page: Page, info: TestInfo, id: string, testId: s
   const during = await phase(page, testId);
   await frame(page, false);
   await expect
-    .poll(async () => (await phase(page, testId)).painted, { timeout: 1300 })
+    .poll(async () => (await phase(page, testId)).painted)
     .toBe(true)
     .catch(() => {});
   const after = await phase(page, testId);
@@ -198,7 +198,7 @@ test('the Substitute Generate action follows the mounted primary native Run butt
       (el as HTMLButtonElement).disabled = disabled;
     }, disabled);
     await expect
-      .poll(() => generate.isDisabled(), { timeout: 1300 })
+      .poll(() => generate.isDisabled())
       .toBe(disabled)
       .catch(() => {});
     states.push({ native: await native.isDisabled(), generate: await generate.isDisabled() });
@@ -305,7 +305,7 @@ test('the frame restores the selected native job as its own graph with the recor
     .click({ button: 'right' });
   await page.getByText('Open as Workflow Tab', { exact: true }).click();
   await expect
-    .poll(read, { timeout: 2600 })
+    .poll(read)
     .toEqual(expected)
     .catch(() => {});
   const after = await read();
@@ -342,7 +342,7 @@ test('the stored native run-progress preference defaults off and an explicit que
   const unset = await saved();
   await frame(page, true);
   await expect
-    .poll(saved, { timeout: 2400 })
+    .poll(saved)
     .toBe(false)
     .catch(() => {});
   const defaulted = await saved();
@@ -358,7 +358,7 @@ test('the stored native run-progress preference defaults off and an explicit que
   const initial = await choice.getAttribute('aria-checked');
   await choice.click();
   await expect
-    .poll(saved, { timeout: 2400 })
+    .poll(saved)
     .toBe(true)
     .catch(() => {});
   const chosen = await saved();
@@ -400,7 +400,7 @@ test('replacing the native action bar while one job runs releases its retired ca
     const cancel = page
       .locator('.actionbar-container button[aria-label="Cancel current run"]')
       .first();
-    const old = await cancel.elementHandle({ timeout: 2200 }).catch(() => null);
+    const old = await cancel.elementHandle().catch(() => null);
     const before = old
       ? await old.evaluate((n) => ({
           disabled: (n as HTMLButtonElement).disabled,
@@ -410,12 +410,12 @@ test('replacing the native action bar while one job runs releases its retired ca
     await command(page, 'Workspace.ToggleFocusMode');
     if (old)
       await expect
-        .poll(() => old.evaluate((n) => n.isConnected), { timeout: 1700 })
+        .poll(() => old.evaluate((n) => n.isConnected))
         .toBe(false)
         .catch(() => {});
     const retired = old ? await old.evaluate((n) => !n.isConnected) : false;
     await command(page, 'Workspace.ToggleFocusMode');
-    const next = await cancel.elementHandle({ timeout: 2300 }).catch(() => null);
+    const next = await cancel.elementHandle().catch(() => null);
     const current = next
       ? await next.evaluate(
           (n, old) => ({

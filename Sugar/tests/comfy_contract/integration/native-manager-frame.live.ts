@@ -43,7 +43,7 @@ test('the installed Manager toolbar button yields its row to the framed Extensio
   const native = page.getByRole('button', { name: 'Extensions', exact: true });
   if (state.enabled)
     await expect(native)
-      .toBeVisible({ timeout: 5500 })
+      .toBeVisible()
       .catch(() => {});
   const before = await native.isVisible(),
     button = before ? await native.elementHandle() : null;
@@ -70,7 +70,7 @@ test('the installed Manager toolbar button yields its row to the framed Extensio
   await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
   if (button)
     await expect
-      .poll(async () => (await describe())?.reachable ?? false, { timeout: 2000 })
+      .poll(async () => (await describe())?.reachable ?? false)
       .toBe(true)
       .catch(() => {});
   const released = await describe();
@@ -106,7 +106,7 @@ test('the framed Extensions menu opens the actual installed Nodes Manager panel'
     .filter({ has: page.getByRole('heading', { name: 'Nodes Manager', exact: true }) });
   const fallback = page.getByRole('dialog').filter({ hasText: 'Extension Name' });
   await expect
-    .poll(async () => (await panel.isVisible()) || (await fallback.isVisible()), { timeout: 3500 })
+    .poll(async () => (await panel.isVisible()) || (await fallback.isVisible()))
     .toBe(true)
     .catch(() => {});
   const actual = {

@@ -144,7 +144,7 @@ async function mountedChoices(page: Page, longList = false) {
     .locator('[role=combobox], [data-testid=widget-select-default-trigger]')
     .first();
   const waitTrigger = () =>
-    trigger.waitFor({ state: 'visible', timeout: 10000 }).then(
+    trigger.waitFor({ state: 'visible' }).then(
       () => true,
       () => false,
     );
@@ -153,12 +153,11 @@ async function mountedChoices(page: Page, longList = false) {
     if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
       await trigger.press('ArrowDown');
       await expect
-        .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 1200 })
+        .poll(() => trigger.getAttribute('aria-expanded'))
         .toBe('true')
         .catch(() => {});
     }
-    if ((await trigger.getAttribute('aria-expanded')) !== 'true')
-      await trigger.click({ timeout: 6000 });
+    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
     return true;
   };
   const pick = async (label: string) => {
@@ -168,7 +167,7 @@ async function mountedChoices(page: Page, longList = false) {
       .filter({ visible: true })
       .last();
     if (
-      !(await option.waitFor({ state: 'visible', timeout: 3500 }).then(
+      !(await option.waitFor({ state: 'visible' }).then(
         () => true,
         () => false,
       ))
@@ -243,7 +242,7 @@ test('replacing an open native select releases the original inline search and le
   await page
     .getByTestId('widget-select-default-search-input')
     .last()
-    .waitFor({ state: 'attached', timeout: 2200 })
+    .waitFor({ state: 'attached' })
     .catch(() => {});
   const captured = await page.evaluateHandle(() => {
     const field = document.querySelector('[data-compatibility-relation]');
@@ -265,7 +264,7 @@ test('replacing an open native select releases the original inline search and le
       customTagged: s.custom.hasAttribute('data-sc-inline-search-target'),
     }));
   await expect
-    .poll(async () => (await read()).search, { timeout: 1100 })
+    .poll(async () => (await read()).search)
     .toBe(true)
     .catch(() => {});
   const before = await read();
@@ -369,7 +368,7 @@ test('native card edits reach relations while a popup interaction keeps its sour
   await open();
   const list = page.getByRole('listbox').filter({ visible: true }).last();
   const option = list.getByRole('option', { name: '🔗 Second', exact: true }).first();
-  const opened = await option.waitFor({ state: 'visible', timeout: 2200 }).then(
+  const opened = await option.waitFor({ state: 'visible' }).then(
     () => true,
     () => false,
   );
@@ -381,7 +380,7 @@ test('native card edits reach relations while a popup interaction keeps its sour
       await Promise.resolve();
     });
   const extra = await scene.evaluate((s, n) => s.values() - n, seen);
-  if (opened) await option.click({ timeout: 1500 }).catch(() => {});
+  if (opened) await option.click().catch(() => {});
   const links = await scene.evaluate((s) => s.links());
   const serialized = await scene.evaluate(
     (s) => s.save().extra?.sugarcubes_relations?.nodeLinks ?? {},
@@ -463,15 +462,15 @@ test('refreshing installed combo definitions preserves bilinear and offers the r
       .getByRole('combobox', { name: 'upscale_method', exact: true })
       .or(card.getByTestId('widget-select-default-trigger').filter({ hasText: 'bilinear' }))
       .first();
-  const present = await field.waitFor({ state: 'visible', timeout: 2600 }).then(
+  const present = await field.waitFor({ state: 'visible' }).then(
     () => true,
     () => false,
   );
-  if (present) await field.click({ timeout: 1800 }).catch(() => {});
+  if (present) await field.click().catch(() => {});
   const offered = await page
     .getByRole('option', { name: 'lanczos', exact: true })
     .last()
-    .waitFor({ state: 'visible', timeout: 2400 })
+    .waitFor({ state: 'visible' })
     .then(
       () => true,
       () => false,

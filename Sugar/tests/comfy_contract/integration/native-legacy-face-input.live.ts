@@ -459,7 +459,7 @@ test('a real wheel gesture zooms the graph-only native canvas at the pointer and
   await page.mouse.move(point.x, point.y);
   await page.mouse.wheel(0, -70);
   await expect
-    .poll(async () => (await read()).scale, { timeout: 1300 })
+    .poll(async () => (await read()).scale)
     .toBeGreaterThan(inside.scale)
     .catch(() => {});
   const after = await read();
@@ -602,7 +602,7 @@ for (const [mode, title] of textCases)
         await projected.focus();
         await page.keyboard.insertText('editable');
         await expect
-          .poll(() => projection.evaluate((p) => p.measure().value), { timeout: 1200 })
+          .poll(() => projection.evaluate((p) => p.measure().value))
           .toBe('editable')
           .catch(() => {});
       }
@@ -624,7 +624,7 @@ for (const [mode, title] of textCases)
         await projected.focus();
         await page.keyboard.insertText('one native editor');
         await expect
-          .poll(() => projection.evaluate((p) => p.measure().value), { timeout: 1200 })
+          .poll(() => projection.evaluate((p) => p.measure().value))
           .toBe('one native editor')
           .catch(() => {});
       }

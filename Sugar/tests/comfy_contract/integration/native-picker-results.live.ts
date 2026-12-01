@@ -215,7 +215,7 @@ test('publishing native Vue definitions places Cube registrations first and pres
       await (app as unknown as { refreshComboInNodes(): Promise<void> }).refreshComboInNodes();
     });
     await expect
-      .poll(() => tap.evaluate((t) => t.events.length), { timeout: 2500 })
+      .poll(() => tap.evaluate((t) => t.events.length))
       .toBeGreaterThan(0)
       .catch(() => {});
     const calls = await tap.evaluate((t) => t.events);

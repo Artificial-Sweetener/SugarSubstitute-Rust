@@ -106,12 +106,12 @@ test('the installed choice popup receives the first Escape and the owning SugarC
   const opened = await choice.isVisible();
   await page.keyboard.press('Escape');
   await expect(choice)
-    .toBeHidden({ timeout: 1000 })
+    .toBeHidden()
     .catch(() => {});
   const first = { dialog: await dialog.isVisible(), choice: await choice.isVisible() };
   await page.keyboard.press('Escape');
   await expect(dialog)
-    .toBeHidden({ timeout: 1000 })
+    .toBeHidden()
     .catch(() => {});
   const second = await dialog.isVisible();
   const outcome = { native: native.available, opened, first, second };

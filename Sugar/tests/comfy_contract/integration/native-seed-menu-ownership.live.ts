@@ -127,7 +127,7 @@ async function seedScene(page: Page) {
     const handle = await trigger.getAttribute('aria-expanded');
     if (handle !== 'true') await trigger.evaluate((b) => (b as HTMLElement).click());
     await expect
-      .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 1300 })
+      .poll(() => trigger.getAttribute('aria-expanded'))
       .toBe('true')
       .catch(() => {});
     await page.evaluate(
@@ -144,7 +144,7 @@ async function seedScene(page: Page) {
     if ((await trigger.getAttribute('aria-expanded')) === 'true')
       await trigger.evaluate((b) => (b as HTMLElement).click());
     await expect
-      .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 1100 })
+      .poll(() => trigger.getAttribute('aria-expanded'))
       .toBe('false')
       .catch(() => {});
   };
@@ -172,9 +172,7 @@ async function seedScene(page: Page) {
     await scene.evaluate((s, d) => s.write(d, 'fixed'), digits);
     await scene.evaluate((s) => s.h.queuePrompt(0, 1));
     await expect
-      .poll(() => scene.evaluate((s) => s.accepted.some((v) => v.name === 'noise_seed')), {
-        timeout: 3500,
-      })
+      .poll(() => scene.evaluate((s) => s.accepted.some((v) => v.name === 'noise_seed')))
       .toBe(true)
       .catch(() => {});
     return scene.evaluate(
@@ -218,7 +216,7 @@ test('reusing the last accepted native seed restores its exact digits fixed mode
   const popup = await menu();
   const action = popup.getByRole('button', { name: 'Reuse last' });
   await expect(action)
-    .toBeEnabled({ timeout: 1300 })
+    .toBeEnabled()
     .catch(() => {});
   const offered = (await action.count()) === 1 && (await action.isEnabled());
   if (offered) await action.evaluate((e) => (e as HTMLButtonElement).click());
@@ -264,7 +262,7 @@ test('the linked native seed control advances a shared seed once and preserves i
   const before = await scene.evaluate((s) => ({ group: s.group(), native: s.read() }));
   await scene.evaluate((s) => s.h.queuePrompt(0, 1));
   await expect
-    .poll(() => scene.evaluate((s) => s.group()?.value), { timeout: 3000 })
+    .poll(() => scene.evaluate((s) => s.group()?.value))
     .toBe(120)
     .catch(() => {});
   const next = await scene.evaluate((s) => ({
@@ -274,7 +272,7 @@ test('the linked native seed control advances a shared seed once and preserves i
   }));
   await scene.evaluate(async (s) => s.h.loadGraphData(s.save()));
   await expect
-    .poll(() => scene.evaluate((s) => s.group()?.value), { timeout: 2000 })
+    .poll(() => scene.evaluate((s) => s.group()?.value))
     .toBe(120)
     .catch(() => {});
   const restored = await scene.evaluate((s) => ({ group: s.group(), native: s.read() }));
@@ -336,13 +334,13 @@ test('moving a native seed into global overrides hides its linked companion and 
   const before = await read();
   await scene.evaluate((s) => s.override(true));
   await expect
-    .poll(async () => (await read()).native.owner, { timeout: 1500 })
+    .poll(async () => (await read()).native.owner)
     .toBe(false)
     .catch(() => {});
   const owned = await read();
   await scene.evaluate((s) => s.override(false));
   await expect
-    .poll(async () => (await read()).native.owner, { timeout: 1500 })
+    .poll(async () => (await read()).native.owner)
     .toBe(true)
     .catch(() => {});
   const restored = await read();
@@ -463,7 +461,7 @@ test('undoing the shared seed mode focuses the replacement native numeric input 
     };
     return app.extensionManager.workflow.activeWorkflow.changeTracker;
   });
-  await input.waitFor({ state: 'attached', timeout: 2000 }).catch(() => {});
+  await input.waitFor({ state: 'attached' }).catch(() => {});
   await history.evaluate((h) => h.checkState());
   const prior = await scene.evaluate((s) => s.group()?.seedMode);
   await scene.evaluate((s) => s.shared('increment'));
@@ -473,21 +471,21 @@ test('undoing the shared seed mode focuses the replacement native numeric input 
   await page.evaluate(
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
   );
-  const original = await input.elementHandle({ timeout: 1400 }).catch(() => null);
+  const original = await input.elementHandle().catch(() => null);
   if (original) await original.focus();
   const focused = original ? await original.evaluate((e) => document.activeElement === e) : false;
   await history.evaluate(async (h) => {
     await h.undo();
   });
   await expect
-    .poll(() => scene.evaluate((s) => s.group()?.seedMode), { timeout: 2300 })
+    .poll(() => scene.evaluate((s) => s.group()?.seedMode))
     .toBe('fixed')
     .catch(() => {});
   const saved = await scene.evaluate((s) => s.group()?.seedMode);
   await mounted.evaluate((m) => m.sync());
   if (original)
     await expect
-      .poll(() => original.evaluate((e) => !e.isConnected), { timeout: 1700 })
+      .poll(() => original.evaluate((e) => !e.isConnected))
       .toBe(true)
       .catch(() => {});
   const current = await input.evaluateAll((es) =>

@@ -293,7 +293,7 @@ test('renaming a styled native card reports its resting title and its active nat
   await title.dblclick();
   const field = title.locator('input');
   await expect(field)
-    .toBeVisible({ timeout: 1800 })
+    .toBeVisible()
     .catch(() => {});
   const editing = await read();
   if (await field.isVisible()) {

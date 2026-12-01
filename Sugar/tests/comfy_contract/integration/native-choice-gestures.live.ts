@@ -57,7 +57,7 @@ async function choices(page: Page, style: string, info: TestInfo, id: string) {
   // The newer host initially hides native node rows behind the shared override.
   // Its own override menu can release those rows even if the inline toolbar did not mount.
   if (
-    !(await sampler.waitFor({ state: 'visible', timeout: 1400 }).then(
+    !(await sampler.waitFor({ state: 'visible' }).then(
       () => true,
       () => false,
     ))
@@ -66,7 +66,7 @@ async function choices(page: Page, style: string, info: TestInfo, id: string) {
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
     const settings = page.getByRole('button', { name: 'Set Global Override', exact: true });
     if (
-      await settings.waitFor({ state: 'visible', timeout: 2500 }).then(
+      await settings.waitFor({ state: 'visible' }).then(
         () => true,
         () => false,
       )
@@ -74,7 +74,7 @@ async function choices(page: Page, style: string, info: TestInfo, id: string) {
       for (const label of ['Sampler', 'Scheduler']) {
         await settings.click();
         const entry = page.getByRole('menuitemcheckbox', { name: new RegExp(label + '$') });
-        await entry.waitFor({ state: 'visible', timeout: 2000 });
+        await entry.waitFor({ state: 'visible' });
         overrides[label] = await entry.getAttribute('aria-checked');
         if (overrides[label] === 'true') await entry.click();
         if (await entry.isVisible()) await page.keyboard.press('Escape');
@@ -200,7 +200,7 @@ test('the GIMP field caption opens its own sampler and its native arrow closes t
   });
   if (opened === 'true') await arrow.click({ force: true });
   await expect
-    .poll(() => sampler.getAttribute('aria-expanded'), { timeout: 1300 })
+    .poll(() => sampler.getAttribute('aria-expanded'))
     .toBe('false')
     .catch(() => {});
   const closed = (await sampler.getAttribute('aria-expanded')) === 'false',
@@ -268,7 +268,7 @@ test('asynchronous choice preparation replays the mounted native sampler only wh
   await sampler.focus();
   await sampler.press('Enter');
   await guard.evaluate((g) => g.finish());
-  await list.waitFor({ state: 'visible', timeout: 1500 }).catch(() => {});
+  await list.waitFor({ state: 'visible' }).catch(() => {});
   const options = await list.getByRole('option').allTextContents(),
     opened = await list.isVisible();
   if (opened) await page.keyboard.press('Escape');

@@ -214,14 +214,11 @@ test('saving the active project captures its bound native input asset and reopen
   const path = '/api/userdata/' + encodeURIComponent('projects/' + name + '/' + name + '.sugar');
   let script = '';
   await expect
-    .poll(
-      async () => {
-        const r = await request.get(path);
-        if (r.ok()) script = await r.text();
-        return !!script;
-      },
-      { timeout: 3500 },
-    )
+    .poll(async () => {
+      const r = await request.get(path);
+      if (r.ok()) script = await r.text();
+      return !!script;
+    })
     .toBe(true)
     .catch(() => {});
   const prepared = await s.evaluate((s) =>

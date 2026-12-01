@@ -50,7 +50,7 @@ test('the native node library scrolls to both ends using its themed replacement 
       '.sc-style-scrollbar[aria-orientation=vertical][aria-controls="' + id + '"]',
     );
     await expect(bar)
-      .toBeVisible({ timeout: 2000 })
+      .toBeVisible()
       .catch(() => {});
     const available = await bar.isVisible();
     const sample = () =>
@@ -66,19 +66,16 @@ test('the native node library scrolls to both ends using its themed replacement 
     const before = await sample();
     if (available) await bar.press('End');
     await expect
-      .poll(
-        async () => {
-          const x = await sample();
-          return Math.abs(x.position - x.max) < 2;
-        },
-        { timeout: 900 },
-      )
+      .poll(async () => {
+        const x = await sample();
+        return Math.abs(x.position - x.max) < 2;
+      })
       .toBe(true)
       .catch(() => {});
     const end = await sample();
     if (available) await bar.press('Home');
     await expect
-      .poll(async () => (await sample()).position, { timeout: 900 })
+      .poll(async () => (await sample()).position)
       .toBe(0)
       .catch(() => {});
     const home = await sample();
@@ -265,12 +262,12 @@ test('the generation settings restore the chosen native preview method on the ne
   const chosen = await read();
   await toggle().click();
   await expect(toggle())
-    .toHaveAttribute('aria-checked', 'false', { timeout: 2000 })
+    .toHaveAttribute('aria-checked', 'false')
     .catch(() => {});
   const off = await read();
   await toggle().click();
   await expect
-    .poll(read, { timeout: 2300 })
+    .poll(read)
     .toBe('latent2rgb')
     .catch(() => {});
   const on = await read();
@@ -421,7 +418,7 @@ test('native job row actions distinguish matching thumbnails by an exact ID and 
         if (enabled) {
           await action.click();
           await expect
-            .poll(() => historyReads.length, { timeout: 1800 })
+            .poll(() => historyReads.length)
             .toBeGreaterThan(offset)
             .catch(() => {});
         } else await page.keyboard.press('Escape');

@@ -119,7 +119,7 @@ test('a catalog refresh offers a newly installed checkpoint on the already mount
       .evaluate((el) => (el as HTMLElement).click());
     const available = page.getByRole('option', { name: filename, exact: true });
     await expect(available)
-      .toBeVisible({ timeout: 2300 })
+      .toBeVisible()
       .catch(() => {});
     const visible = await available.isVisible();
     if (visible) await available.click();

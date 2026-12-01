@@ -88,7 +88,10 @@ test('selecting nested native output thumbnails returns that instance’s finish
     const data = (await res.json()) as Record<string, { outputs: Record<string, unknown> }>;
     return data[id]?.outputs;
   };
-  await expect.poll(finished, { timeout: 15000 }).toBeDefined();
+  // The native job has no bound of its own; the test's hang guard ends a run that never finishes.
+  await expect(async () => {
+    expect(await finished()).toBeDefined();
+  }).toPass();
   const outputs = (await finished())!;
   const seen = await scene.evaluate(async (s, outputs) => {
     const base = '/extensions/SugarCubes/comfyui/ui/';

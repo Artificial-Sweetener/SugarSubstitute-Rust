@@ -83,7 +83,7 @@ test('credentials on a native model card disable only the originating discovery 
   });
   const cards = ids.map((id) => page.locator('.lg-node[data-node-id="' + id + '"]'));
   const find = cards[0]!.getByRole('button', { name: 'Find models' });
-  const available = await find.waitFor({ timeout: 5500 }).then(
+  const available = await find.waitFor().then(
     () => true,
     () => false,
   );

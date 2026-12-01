@@ -332,18 +332,15 @@ test('the embedded Comfy page switches between its declared system accent and th
             .toLowerCase(),
         );
       await expect
-        .poll(color, { timeout: 1500 })
+        .poll(color)
         .toBe(darkIndicator[chosen])
         .catch(() => {});
       const stored = async () => (await request.get('/settings')).json();
       await expect
-        .poll(
-          async () => {
-            const profile = await stored();
-            return [profile[key], profile[source]];
-          },
-          { timeout: 4000 },
-        )
+        .poll(async () => {
+          const profile = await stored();
+          return [profile[key], profile[source]];
+        })
         .toEqual([expected.custom, chosen])
         .catch(() => {});
       const preferences = await stored();

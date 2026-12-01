@@ -97,7 +97,7 @@ test('editing the two promoted native dimension fields reaches the right inner w
     await page
       .locator('[data-cube-node-id] .lg-node')
       .first()
-      .waitFor({ state: 'attached', timeout: 3300 })
+      .waitFor({ state: 'attached' })
       .catch(() => {});
     await scene.evaluate((s) => s.mark());
   };
@@ -148,7 +148,7 @@ test('the mounted file accessory opens the correct picker and stays out of nativ
   const row = page.locator('[data-masonry-card="root:' + ids[0] + '"]'),
     neighbor = page.locator('[data-masonry-card="root:' + ids[1] + '"]');
   const browse = row.locator('[data-sc-field-action]').getByText('Browse…', { exact: true });
-  const available = await browse.waitFor({ state: 'visible', timeout: 3500 }).then(
+  const available = await browse.waitFor({ state: 'visible' }).then(
     () => true,
     () => false,
   );
@@ -207,7 +207,7 @@ test('the mounted file accessory opens the correct picker and stays out of nativ
   let chooserCurrent = false;
   if (available) {
     const [chooser] = await Promise.all([
-      page.waitForEvent('filechooser', { timeout: 2500 }).catch(() => null),
+      page.waitForEvent('filechooser').catch(() => null),
       browse.click(),
     ]);
     if (chooser) {

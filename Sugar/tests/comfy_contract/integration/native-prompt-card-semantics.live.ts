@@ -177,7 +177,7 @@ test('native multiline prompt cards retain positive and negative order and width
     if (vue)
       await cell
         .first()
-        .waitFor({ state: 'attached', timeout: 3200 })
+        .waitFor({ state: 'attached' })
         .catch(() => {});
     const state = await page.evaluate(
       async ({ ids, vue }) => {
