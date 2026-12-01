@@ -2399,3 +2399,31 @@ test = "finder queries and native text matches"
 owners = ["frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts"]
 assumption = "The root workflow restores amber, its nested graph restores violet and the second tab restores silver. Each query matches exactly one native card when returning to its graph."
 repair = "Compare the active workflow and native graph identities, reopened search input and visible result count at every switch."
+
+[[contract]]
+id = "native-replacement-canvas-runtime"
+test = "replacing the installed application canvas"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "A Cube runtime created after a native canvas swap reads its two selections, places the draft at its graph pointer [253,187], paints on the replacement and follows navigation into the draft."
+repair = "Compare the retired and active native canvas identities, pointer coordinates, selection counts, drawing receiver and current graph scope."
+
+[[contract]]
+id = "native-rebound-graph-callbacks"
+test = "native graph change callbacks forward"
+owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
+assumption = "On initial and replacement canvases, all four graph callbacks forward the same receiver, arguments and return values. Native adds, connections and removals request a refresh on the correct graph."
+repair = "Inspect OverlayGraphHookLifecycle registration for the new canvas, each callback chain and the recorded native mutation notifications."
+
+[[contract]]
+id = "native-mixed-workflow-history"
+test = "overlapping native history notifications"
+owners = ["frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts"]
+assumption = "An edit bracketed by callback and emitter makes one undo entry. Undo restores History A, redo restores Edited A and completing a pending transaction on another tab balances only its original tracker."
+repair = "Compare both native notification forms, undo depth, four title snapshots and tracker ownership before and after switching tabs."
+
+[[contract]]
+id = "native-projected-drag-targets"
+test = "dragging an offered file between"
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "Moving the offered PNG from the first to the second Cube routes exactly one drop to each real inner node. Native dragleave clears the current target, and the enclosing Cube never receives the file."
+repair = "Inspect native face availability, inner and outer node identities, the active target at the document boundary, native file callbacks and dragleave."

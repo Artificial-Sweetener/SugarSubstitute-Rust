@@ -2242,7 +2242,9 @@
       "owners": [
         "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-mixed-workflow-history"
+      ],
       "upstream": [
         "LGraphCanvas.onBeforeChange, onAfterChange, emitBeforeChange and emitAfterChange"
       ],
@@ -2300,7 +2302,9 @@
       "owners": [
         "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-rebound-graph-callbacks"
+      ],
       "upstream": [
         "ComfyApp.canvas and LGraph lifecycle callbacks"
       ],
@@ -3034,7 +3038,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-replacement-canvas-runtime"
+      ],
       "upstream": [
         "ComfyApp.canvas"
       ],
@@ -3062,7 +3068,9 @@
       "owners": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
-      "contracts": [],
+      "contracts": [
+        "native-projected-drag-targets"
+      ],
       "upstream": [
         "ComfyApp.dragOverNode"
       ],
