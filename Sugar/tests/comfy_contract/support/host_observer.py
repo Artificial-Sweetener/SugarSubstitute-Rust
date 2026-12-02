@@ -269,10 +269,19 @@ def install() -> None:
     user_baseline: dict[Path, bytes] = {}
     baseline_captured: list[bool] = []
 
+    def profile_entries() -> list[Path]:
+        """List what users store through Comfy; `__` folders hold the running server's own state."""
+        return [
+            entry
+            for profile in user_root.iterdir()
+            if profile.is_dir() and not profile.name.startswith("__")
+            for entry in profile.rglob("*")
+        ]
+
     def stored_user_files() -> dict[Path, bytes]:
         return {
             file.relative_to(user_root): file.read_bytes()
-            for file in user_root.rglob("*")
+            for file in profile_entries()
             if file.is_file()
         }
 
@@ -292,7 +301,7 @@ def install() -> None:
             return web.Response(status=409, text="No user baseline has been captured")
 
         def restore() -> None:
-            for file in sorted(user_root.rglob("*"), reverse=True):
+            for file in sorted(profile_entries(), reverse=True):
                 if file.is_file() and file.relative_to(user_root) not in user_baseline:
                     file.unlink()
                 elif file.is_dir() and not any(file.iterdir()):
