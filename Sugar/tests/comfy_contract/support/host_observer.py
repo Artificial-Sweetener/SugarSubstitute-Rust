@@ -34,10 +34,11 @@ from .host_protocol_binding import installed_module_identity
 from .host_route_resolution import observe_route_resolution
 from .host_queue_fixture import NativeQueueHold
 
-# How often the scenario reset asks Comfy whether the previous scenario's jobs have ended.
-QUEUE_SETTLE_POLL_SECONDS = 0.02
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
+
+# How often the scenario reset asks Comfy whether the previous scenario's jobs have ended.
+QUEUE_SETTLE_POLL_SECONDS = 0.02
 
 
 class NativeProgressSample:
