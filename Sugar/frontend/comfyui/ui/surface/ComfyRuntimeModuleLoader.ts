@@ -32,7 +32,11 @@ import {
   type ComfyVueRenderRuntime,
 } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { comfyNodeStateLookup, registeredComfyNodeState } from './ComfyNodeStateStore.js';
+import {
+  comfyNodeFieldRecords,
+  comfyNodeStateLookup,
+  registeredComfyNodeState,
+} from './ComfyNodeStateStore.js';
 import {
   discoverComfyFrontendModules,
   isComfyVendorModule,
@@ -341,7 +345,7 @@ export async function loadComfyVueRuntime(
   const extractVueNodeData = stateLookup
     ? (node: ComfyNode): unknown => {
         const state = registeredComfyNodeState(stateLookup, node);
-        return state ? { ...state } : null;
+        return state ? { ...state, widgets: comfyNodeFieldRecords(node) } : null;
       }
     : (resolveComfyNodeDataFunction(nodeDataModule) ??
       (assets.nodeDataRuntime === null

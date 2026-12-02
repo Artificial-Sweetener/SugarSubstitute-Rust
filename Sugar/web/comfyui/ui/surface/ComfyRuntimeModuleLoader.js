@@ -19,7 +19,7 @@ import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModule
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { comfyNodeStateLookup, registeredComfyNodeState } from './ComfyNodeStateStore.js';
+import { comfyNodeFieldRecords, comfyNodeStateLookup, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
 import { discoverComfyFrontendModules, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
@@ -195,7 +195,7 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
     const extractVueNodeData = stateLookup
         ? (node) => {
             const state = registeredComfyNodeState(stateLookup, node);
-            return state ? { ...state } : null;
+            return state ? { ...state, widgets: comfyNodeFieldRecords(node) } : null;
         }
         : (resolveComfyNodeDataFunction(nodeDataModule) ??
             (assets.nodeDataRuntime === null

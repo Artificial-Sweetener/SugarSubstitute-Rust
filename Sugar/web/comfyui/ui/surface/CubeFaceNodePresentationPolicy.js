@@ -23,6 +23,7 @@ import { cubeFaceUnconsumedWidgets, cubeFacePresentedWidgets, cubeFaceVisibleWid
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { projectNativeWidgetOrigins } from './NativeWidgetOrigins.js';
 import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
+import { copyableComfyField } from './ComfyNodeStateStore.js';
 /** Match the compact native bottom margin above ordinary Cube-face widget stacks. */
 export const CUBE_FACE_WIDGET_PADDING = 6;
 const PROMPT_WIDGET_TOP_PADDING = 2;
@@ -35,7 +36,7 @@ export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined
     const visibleNames = new Set(cubeFacePresentedWidgets(node).map((widget) => comfyWidgetName(widget)));
     const widgets = Array.isArray(nodeData.widgets)
         ? nodeData.widgets.filter((widget) => isRecord(widget) && visibleNames.has(String(widget.name)))
-        : cubeFacePresentedWidgets(node);
+        : cubeFacePresentedWidgets(node).map((widget) => copyableComfyField(node, widget));
     return {
         ...nodeData,
         flags: {
@@ -45,7 +46,9 @@ export function createCubeFaceNodeData(nodeData, node, refresh = () => undefined
         inputs: [],
         outputs: [],
         widgets: projectNativeWidgetOrigins(node, widgets),
-        sugarcubesEditorWidgets: cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented),
+        sugarcubesEditorWidgets: cubeFaceUnconsumedWidgets(node)
+            .filter(isNativeWidgetPresented)
+            .map((widget) => copyableComfyField(node, widget)),
         sugarcubesAdvancedInputs: nativeAdvancedInputControl(node, refresh),
     };
 }

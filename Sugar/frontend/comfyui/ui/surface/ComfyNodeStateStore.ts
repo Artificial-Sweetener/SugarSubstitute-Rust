@@ -17,8 +17,11 @@
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { vueMountById } from '../core/ComfyVueMount.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeWidgets, comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { assignComfyWidgetValue, comfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
-import type { ComfyNode } from '../types/graph.js';
+import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 
 /** List the states one owning graph registered under its root workflow. */
 export type ComfyNodeStateLookup = (rootGraphId: unknown, owningGraphId: unknown) => unknown;
@@ -45,4 +48,39 @@ export function registeredComfyNodeState(
   return (
     states.find((state): state is UnknownRecord => isRecord(state) && state.id === node.id) ?? null
   );
+}
+
+/**
+ * Describe a node's live fields as plain records.
+ *
+ * Comfy's store-backed fields keep their name, type and value on a prototype, so copying one
+ * loses them. SugarCubes' card readers identify, order and annotate fields from own properties.
+ */
+export function comfyNodeFieldRecords(node: ComfyNode): UnknownRecord[] {
+  return (comfyNodeWidgets(node) ?? []).map((widget) => comfyFieldRecord(node, widget));
+}
+
+/** Keep a field whose name survives copying as it is; describe a store-backed one as a plain record. */
+export function copyableComfyField(node: ComfyNode, widget: ComfyWidget): UnknownRecord {
+  return Object.prototype.propertyIsEnumerable.call(widget, 'name')
+    ? widget
+    : comfyFieldRecord(node, widget);
+}
+
+function comfyFieldRecord(node: ComfyNode, widget: ComfyWidget): UnknownRecord {
+  return {
+    name: comfyWidgetName(widget),
+    type: widget.type,
+    label: widget.label,
+    value: comfyWidgetValue(widget),
+    options: comfyWidgetOptions(widget),
+    hidden: widget.hidden,
+    advanced: widget.advanced,
+    tooltip: widget.tooltip,
+    /** Write through the live field, then notify Comfy as its own controls do. */
+    callback(value: unknown): void {
+      assignComfyWidgetValue(widget, value);
+      widget.callback?.(value, undefined, node);
+    },
+  };
 }
