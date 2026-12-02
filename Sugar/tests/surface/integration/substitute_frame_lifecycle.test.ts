@@ -782,3 +782,71 @@ test.each(['dismiss', 'remove', 'dispose'] as const)(
     if (end !== 'dispose') view.dispose();
   },
 );
+
+test('a tab row that holds the native strip directly keeps the row, hides the strip and mounts the frame in the row', async () => {
+  jest.spyOn(AppOrbView.prototype, 'update').mockResolvedValue(undefined);
+  const overlay = document.createElement('div');
+  const row = document.createElement('div');
+  row.className = 'workflow-tabs-container';
+  const native = document.createElement('div');
+  native.className = 'workflow-tabs-container';
+  row.append(native);
+  overlay.append(row);
+  document.body.append(overlay);
+  const a = workflowSessionId('a');
+  const sessions = new WorkflowSessionStore();
+  sessions.synchronize([{ sessionId: a, title: 'A', path: 'a' }], a);
+  const workflow = { path: 'a', isModified: false };
+  const store = {
+    openWorkflows: [workflow],
+    activeWorkflow: workflow,
+    $subscribe: () => () => undefined,
+  };
+  const host = new SubstituteFrameHost({
+    draggedFiles: new DraggedFiles(),
+    backend: { canRestart: false, restart: () => undefined },
+    document,
+    app: {
+      graph: {},
+      extensionManager: { workflow: store, command: { execute: async () => undefined } },
+      ui: {
+        settings: {
+          addSetting: () => undefined,
+          getSettingValue: () => false,
+          setSettingValue: async () => undefined,
+        },
+      },
+    },
+    sessions,
+    hostColorScheme: { follow: jest.fn(), release: jest.fn() },
+    activity: new WorkflowOutputActivity(),
+    progress: {
+      read: () => ({ visible: false, workflow: 0, sampler: 0 }),
+      subscribe: () => () => undefined,
+    },
+    palette: { theme: { color: '#479ef5', dark: true }, subscribe: () => () => undefined },
+    stackControls: () => ({
+      available: true,
+      action: 'collapse',
+      activate: async () => undefined,
+      menu: () => [],
+      subscribe: () => () => undefined,
+    }),
+    report: jest.fn(),
+    openOverrides: () => undefined,
+    setOverridesInline: () => undefined,
+    adoptJobSeeds: () => 0,
+    confirm: async () => true,
+  });
+  host.setup();
+  host.mode.setEnabled(true);
+  await settle();
+  expect(row.hasAttribute('data-sc-frame-native')).toBe(false);
+  expect(native.hasAttribute('data-sc-frame-native')).toBe(true);
+  expect(document.querySelector('.sc-substitute-frame')?.parentElement).toBe(row);
+  host.mode.setEnabled(false);
+  await settle();
+  expect(native.hasAttribute('data-sc-frame-native')).toBe(false);
+  expect(document.querySelector('.sc-substitute-frame')).toBeNull();
+  host.dispose();
+});

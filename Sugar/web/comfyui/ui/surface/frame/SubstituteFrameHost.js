@@ -55,6 +55,7 @@ export class SubstituteFrameHost {
     #presence = null;
     #mount = null;
     #native = null;
+    #nativeContent = null;
     #view = null;
     #renamePrompt;
     #generation = null;
@@ -168,7 +169,8 @@ export class SubstituteFrameHost {
             return;
         }
         const native = document.querySelector('.workflow-tabs-container .workflow-tabs-container');
-        const mount = native?.parentElement?.parentElement ?? null;
+        // The tab row holding Comfy's strip: two levels up before Comfy 1.57, one from then on.
+        const mount = native?.parentElement?.closest('.workflow-tabs-container') ?? null;
         if (!native || !mount)
             return;
         try {
@@ -303,7 +305,12 @@ export class SubstituteFrameHost {
             openOverrides: this.options.openOverrides,
             report: this.options.report,
         });
-        native.parentElement?.setAttribute('data-sc-frame-native', '');
+        // Hide what the row holds of Comfy's own, whether that is a wrapper or the strip itself.
+        let content = native;
+        while (content.parentElement && content.parentElement !== mount)
+            content = content.parentElement;
+        this.#nativeContent = content;
+        content.setAttribute('data-sc-frame-native', '');
         mount.append(this.#view.element);
         this.#desktop.attach(mount);
         this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.adoptJobSeeds, this.options.confirm, this.#view.tabDrop);
@@ -356,7 +363,8 @@ export class SubstituteFrameHost {
         this.#stopWorkflow?.();
         this.#stopWorkflow = null;
         this.#view?.dispose();
-        this.#native?.parentElement?.removeAttribute('data-sc-frame-native');
+        this.#nativeContent?.removeAttribute('data-sc-frame-native');
+        this.#nativeContent = null;
         this.#mount = null;
         this.#native = null;
         this.#view = null;

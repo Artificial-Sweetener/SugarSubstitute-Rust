@@ -194,7 +194,11 @@ test('remounting the docked native queue moves its hide action to the new toolba
     await expect(hide, 'S88: remounts keep one hide action').toHaveCount(1);
     const parent = await hide.evaluate((el) => ({
       active: el.closest('[data-testid="job-history-sidebar"]') !== null,
-      toolbar: el.closest('[data-pc-name="toolbar"],.p-toolbar') !== null,
+      // A PrimeVue toolbar heads the panel before Comfy 1.57; from 1.57 a title row does.
+      toolbar:
+        el.closest('[data-pc-name="toolbar"],.p-toolbar') !== null ||
+        (el.closest('[data-testid="job-history-sidebar"]')?.querySelector('.p-toolbar') === null &&
+          el.closest('.comfy-vue-side-bar-header > :first-child') !== null),
       group: el.parentElement?.className,
     }));
     await info.attach('measured-host-state', {

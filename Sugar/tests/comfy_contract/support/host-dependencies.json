@@ -4872,6 +4872,8 @@
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
     "DOM lookup '.workflow-tabs-container .workflow-tabs-container'",
+    "DOM lookup '.workflow-tabs-container'",
+    "DOM probe .workflow-tabs-container",
     "DOM probe .workflow-tabs-container .workflow-tabs-container",
     "host selector or token .workflow-tabs-container"
   ],
