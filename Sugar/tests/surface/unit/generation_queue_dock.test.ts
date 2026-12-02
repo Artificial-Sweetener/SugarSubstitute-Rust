@@ -127,6 +127,11 @@ test('the docked queue is not resizable: no edge of its own, and Comfy\u2019s sp
   await Promise.resolve();
   expect(document.documentElement.hasAttribute(GENERATION_QUEUE_DOCKED_ATTRIBUTE)).toBe(true);
   expect(getComputedStyle(gutter).display).toBe('none');
+  // Comfy's own splitter marks its resize handle with an attribute instead of PrimeVue's class.
+  gutter.className = '';
+  expect(getComputedStyle(gutter).display).not.toBe('none');
+  gutter.setAttribute('data-panel-resize-handle-id', 'r1');
+  expect(getComputedStyle(gutter).display).toBe('none');
   expect(
     document.querySelector(
       '[class*="dock-divider"], [aria-orientation="vertical"][role="separator"]',

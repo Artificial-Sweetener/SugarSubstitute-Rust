@@ -36,7 +36,8 @@ export const COMFY_SPLITTER_PANEL = '.p-splitterpanel';
 /** Splitter landmarks shared by graph, toolbar, dock and frame styles. */
 export const comfySplitter = Object.freeze({
     root: '.p-splitter',
-    gutter: '.p-splitter-gutter',
+    // PrimeVue's gutter before Comfy 1.57; the resize handle of Comfy's own splitter from then on.
+    gutter: ':is(.p-splitter-gutter,[data-panel-resize-handle-id])',
     overlay: '.splitter-overlay',
     bottomOverlay: '.splitter-overlay-bottom',
 });
