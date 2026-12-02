@@ -19,11 +19,12 @@ import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModule
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
+import { comfyNodeStateLookup, registeredComfyNodeState } from './ComfyNodeStateStore.js';
 import { discoverComfyFrontendModules, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source);
-const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'])\.\/([^"'`]+)\2/g;
+const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
 const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
 const NATIVE_NODE_COMPONENT_EXPORT = 'sugarcubesNativeNodeComponent';
 const NODE_DATA_FUNCTION_EXPORT = 'sugarcubesExtractVueNodeData';
@@ -49,17 +50,17 @@ export class NativeRendererCompatibilityError extends Error {
     }
 }
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
-export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText) {
+export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = fetchComfyRuntimeText, nodeDataFunction = true) {
     const discovery = await discoverModules(documentRef, fetchText, [
         { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
-        { key: 'nodeData', matches: exposesNodeDataCapability },
+        { key: 'nodeData', required: nodeDataFunction, matches: exposesNodeDataCapability },
         { key: 'slotLayout', required: false, matches: exposesSlotLayoutCapability },
         { key: 'graphView', matches: exposesNativeNodeComponent },
     ]);
     return {
         entry: discovery.entry,
         vueRuntime: requireModule(discovery.modules, 'vue').url,
-        nodeDataRuntime: requireModule(discovery.modules, 'nodeData').url,
+        nodeDataRuntime: nodeDataFunction ? requireModule(discovery.modules, 'nodeData').url : null,
         slotLayoutRuntime: discovery.modules.get('slotLayout')?.url ?? null,
         graphView: requireModule(discovery.modules, 'graphView').url,
     };
@@ -148,9 +149,11 @@ export function buildPrivateNodeDataModule(source, moduleUrl) {
 }
 /** Resolve imports and module-relative assets before executing an installed chunk as a blob. */
 function resolveInstalledModuleReferences(source, moduleUrl) {
-    return source
+    return (source
         .replace(RELATIVE_MODULE_SPECIFIER_PATTERN, (_match, prefix, quote, relativePath) => `${prefix}${quote}${new URL(relativePath, moduleUrl).href}${quote}`)
-        .replace(RELATIVE_ASSET_URL_PATTERN, (_match, _quote, relativePath) => `new URL(${JSON.stringify(new URL(relativePath, moduleUrl).href)})`);
+        .replace(RELATIVE_ASSET_URL_PATTERN, (_match, _quote, relativePath) => `new URL(${JSON.stringify(new URL(relativePath, moduleUrl).href)})`)
+        // Comfy 1.57 resolves its lazily loaded chunks against the importing module's address.
+        .replaceAll('import.meta.url', JSON.stringify(moduleUrl)));
 }
 /** Resolve one named component from Comfy's installed PrimeVue bundle. */
 async function loadComfyPrimeVueComponent(documentRef, componentName, fetchText, importModule) {
@@ -175,8 +178,10 @@ export async function loadComfyVueRenderRuntime(documentRef, fetchText = fetchCo
 }
 /** Load and capability-check the actual renderer functions from installed Comfy. */
 export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
-    const assets = await discoverComfyNodes2RuntimeAssets(documentRef, fetchText);
-    const nodeDataModulePromise = importModule(assets.nodeDataRuntime);
+    // Comfy 1.57 replaced its node-data function with one registered state per node.
+    const stateLookup = comfyNodeStateLookup(documentRef);
+    const assets = await discoverComfyNodes2RuntimeAssets(documentRef, fetchText, !stateLookup);
+    const nodeDataModulePromise = assets.nodeDataRuntime === null ? Promise.resolve({}) : importModule(assets.nodeDataRuntime);
     const [vueModule, nodeDataModule, slotLayoutModule] = await Promise.all([
         importModule(assets.vueRuntime),
         nodeDataModulePromise,
@@ -187,8 +192,15 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
                 : importModule(assets.slotLayoutRuntime),
     ]);
     const rendering = resolveComfyVueRenderRuntime(vueModule);
-    const extractVueNodeData = resolveComfyNodeDataFunction(nodeDataModule) ??
-        (await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule));
+    const extractVueNodeData = stateLookup
+        ? (node) => {
+            const state = registeredComfyNodeState(stateLookup, node);
+            return state ? { ...state } : null;
+        }
+        : (resolveComfyNodeDataFunction(nodeDataModule) ??
+            (assets.nodeDataRuntime === null
+                ? null
+                : await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule)));
     const requestSlotLayoutSyncForAllNodes = resolveComfySlotLayoutFunction(slotLayoutModule ?? {});
     if (!rendering || !extractVueNodeData) {
         throw new NativeRendererCompatibilityError('Comfy native renderer capabilities changed; refusing a non-native fallback.');

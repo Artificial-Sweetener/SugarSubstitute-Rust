@@ -19,7 +19,7 @@ import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { ComfyVueRuntime } from './ComfyRuntimeModuleLoader.js';
 import { comfyNativeNodeAssets } from './ComfyNativeNodeAssets.js';
 import { ComfyVueNodeCardRenderer } from './ComfyVueNodeCardRenderer.js';
-import { findComfyVueAppContext } from './ComfyVueTree.js';
+import { findComfyNodeCardProvisions, findComfyVueAppContext } from './ComfyVueTree.js';
 import type { NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
 
 interface CubeSurfaceRendererLifecycleOptions {
@@ -97,6 +97,11 @@ export class CubeSurfaceRendererLifecycle {
       comfyNativeNodeAssets(this.options.document).component(),
       this.getRuntime(),
     ]);
-    return new ComfyVueNodeCardRenderer({ component, appContext, runtime });
+    const provides = findComfyNodeCardProvisions(vueRoot);
+    return new ComfyVueNodeCardRenderer({
+      component,
+      appContext: provides ? { ...appContext, provides } : appContext,
+      runtime,
+    });
   }
 }

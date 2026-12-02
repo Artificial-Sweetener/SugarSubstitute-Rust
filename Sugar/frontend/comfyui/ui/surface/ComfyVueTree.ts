@@ -118,6 +118,18 @@ export function findComfyVueAppContext(root: HTMLElement): UnknownRecord | null 
   return isRecord(app?._context) ? app._context : null;
 }
 
+/**
+ * Resolve what Comfy's graph canvas provides to the node cards it mounts.
+ *
+ * Comfy 1.57 supplies its tooltip context from a provider component around the application, not
+ * from the application context, so a card rendered on its own needs its real parent's provisions.
+ */
+export function findComfyNodeCardProvisions(root: HTMLElement): UnknownRecord | null {
+  const canvas = findVueComponent(mountedVueTree(root), comfyVueComponent.graphCanvas);
+  const component = canvas ? mountedVueComponent(canvas, null) : null;
+  return isRecord(component?.provides) ? component.provides : null;
+}
+
 /** Visit each mounted VNode once and return the requested component VNode. */
 export function findVueComponent(value: unknown, name: string): ComfyMountedVNode | null {
   const desired = new Set([name]);

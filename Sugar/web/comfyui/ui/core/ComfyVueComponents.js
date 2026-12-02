@@ -13,6 +13,7 @@ export const comfyVueComponent = Object.freeze({
     widgetLayout: 'WidgetLayoutField',
     widgetToggle: 'WidgetToggle',
     graphNode: 'LGraphNode',
+    graphCanvas: 'GraphCanvas',
     nodeWidgets: 'NodeWidgets',
     nodeFooter: 'NodeFooter',
     nodeHeader: 'NodeHeader',

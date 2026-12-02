@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve native command and queue stores on the caller's mounted Vue application. */
+/** Resolve native command, queue and node data stores on the caller's mounted Vue application. */
 import { isRecord } from '../types/common.js';
 import { mountedVueApplication } from './ComfyVueMount.js';
 /** Each consumer observes the current map, including store replacement after initial mount. */
