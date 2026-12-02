@@ -323,3 +323,63 @@ test('reads an integer shown with the native colour picker as a number and leave
   expect(written.color).toBe(0xffffff);
   mount.remove();
 });
+
+test('a field forwarded from another node is read from its own list under the name it stands in for', () => {
+  const mount = document.createElement('div');
+  mount.className = 'sugarcubes-native-node-card sugarcubes-cube-face__native-card-mount';
+  const root = document.createElement('div');
+  root.className = 'lg-node';
+  mount.append(root);
+  document.body.append(mount);
+  const lists = document.createElement('div');
+  lists.className = 'sugarcubes-forwarded-fields';
+  const holder = document.createElement('div');
+  holder.setAttribute('data-sc-forwarded-field', 'width');
+  const control = document.createElement('div');
+  holder.append(control);
+  lists.append(holder);
+  root.append(lists);
+  let value = 512;
+  const props = {
+    widget: { name: 'input.width', type: 'number', options: { min: 1, max: 4096, precision: 0 } },
+    modelValue: value,
+  };
+  Object.assign(lists, {
+    _vnode: {
+      type: { __name: 'WidgetInputNumber' },
+      component: {
+        props,
+        emit: (_event: string, next: number) => {
+          value = next;
+          props.modelValue = next;
+        },
+        subTree: { el: control },
+      },
+    },
+  });
+  Object.assign(mount, {
+    _vnode: {
+      type: { __name: 'LGraphNode' },
+      component: {
+        props: {
+          nodeData: {
+            type: 'EmptyImage',
+            widgets: [
+              { name: 'batch_size', type: 'number', value: 1 },
+              { name: 'width', type: 'number', value: 512 },
+            ],
+          },
+        },
+        subTree: { el: root },
+      },
+    },
+  });
+  const fields = readNativeEditorCard(root)?.fields ?? [];
+  const width = fields.find((field) => field.name === 'width');
+  expect(fields.some((field) => field.name === 'input.width')).toBe(false);
+  expect(width?.kind).toBe('number');
+  expect(width?.element).toBe(control);
+  expect(width?.write(640)).toBe(true);
+  expect(value).toBe(640);
+  mount.remove();
+});

@@ -25,6 +25,7 @@ import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_ACTIONS, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
+import { FORWARDED_FIELD_ATTRIBUTE } from '../../surface/ComfyForwardedFieldLists.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
 import { readNativeEditorModelInputs } from './NativeEditorModelInputs.js';
 import { nativeDimensionLimits, nativeDimensionTargets } from './NativeDimensionFieldMetadata.js';
@@ -57,8 +58,11 @@ export function readNativeEditorCard(root, graph = () => null) {
     const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
         .map(resolveVueElement)
         .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
+    // Fields forwarded from another node are drawn in their own lists inside the card.
+    const forwarded = root.querySelector('.sugarcubes-forwarded-fields');
+    const trees = [vnode, forwarded ? mountedVueTree(forwarded) : null];
     for (const [component, kind] of components) {
-        for (const child of findVueComponents(vnode, component)) {
+        for (const child of trees.flatMap((tree) => findVueComponents(tree, component))) {
             const field = readField(child, root, kind, widgetContainers, graph, metadata, component === comfyVueComponent.widgetColorPicker);
             if (field && !fields.some((existing) => existing.name === field.name))
                 fields.push(field);
@@ -133,8 +137,12 @@ function readField(vnode, root, kind, containers, graph, metadata, colorPicker) 
     const options = () => checkedComfyWidgetOptions(widget);
     if (colorPicker && !holdsIntegerColor(options()))
         return null;
+    // A forwarded field is known to the card by the name it stands in for.
+    const name = element
+        .closest('[' + FORWARDED_FIELD_ATTRIBUTE + ']')
+        ?.getAttribute(FORWARDED_FIELD_ATTRIBUTE) ?? widget.name;
     // Comfy normalizes component widget props and removes extension metadata from that copy.
-    const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
+    const owner = metadata.find((candidate) => candidate.name === name) ?? widget;
     const disabled = () => {
         const constraints = options();
         const input = element.querySelector('input,textarea');
@@ -147,7 +155,7 @@ function readField(vnode, root, kind, containers, graph, metadata, colorPicker) 
     };
     const read = () => props.modelValue;
     return {
-        name: widget.name,
+        name,
         kind,
         limits: () => nativeDimensionLimits(owner),
         targets: () => nativeDimensionTargets(owner, graph()),

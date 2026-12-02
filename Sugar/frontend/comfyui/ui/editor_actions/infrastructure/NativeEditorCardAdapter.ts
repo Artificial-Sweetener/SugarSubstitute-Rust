@@ -38,6 +38,7 @@ import {
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
+import { FORWARDED_FIELD_ATTRIBUTE } from '../../surface/ComfyForwardedFieldLists.js';
 import type { EditorField } from '../application/EditorField.js';
 import type { PresetValue } from '../domain/UserPreset.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -94,8 +95,11 @@ export function readNativeEditorCard(
   const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
     .map(resolveVueElement)
     .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
+  // Fields forwarded from another node are drawn in their own lists inside the card.
+  const forwarded = root.querySelector<HTMLElement>('.sugarcubes-forwarded-fields');
+  const trees: unknown[] = [vnode, forwarded ? mountedVueTree(forwarded) : null];
   for (const [component, kind] of components) {
-    for (const child of findVueComponents(vnode, component)) {
+    for (const child of trees.flatMap((tree) => findVueComponents(tree, component))) {
       const field = readField(
         child,
         root,
@@ -200,8 +204,13 @@ function readField(
     return null;
   const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
   if (colorPicker && !holdsIntegerColor(options())) return null;
+  // A forwarded field is known to the card by the name it stands in for.
+  const name =
+    element
+      .closest('[' + FORWARDED_FIELD_ATTRIBUTE + ']')
+      ?.getAttribute(FORWARDED_FIELD_ATTRIBUTE) ?? widget.name;
   // Comfy normalizes component widget props and removes extension metadata from that copy.
-  const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
+  const owner = metadata.find((candidate) => candidate.name === name) ?? widget;
   const disabled = (): boolean => {
     const constraints = options();
     const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>('input,textarea');
@@ -216,7 +225,7 @@ function readField(
   };
   const read = (): unknown => props.modelValue;
   return {
-    name: widget.name,
+    name,
     kind,
     limits: () => nativeDimensionLimits(owner),
     targets: () => nativeDimensionTargets(owner, graph()),
