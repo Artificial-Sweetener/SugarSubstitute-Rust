@@ -1114,6 +1114,7 @@
   "frontend/comfyui/ui/surface/ComfyCubePreviewActions.ts",
   "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
   "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
+  "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
   "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts",
   "frontend/comfyui/ui/surface/ComfyLiteGraphCanvasOverlay.ts",

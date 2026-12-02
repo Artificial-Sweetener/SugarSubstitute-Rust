@@ -31,6 +31,7 @@ import {
   COMFY_NODE_CARD,
 } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
+import { ComfyForwardedFieldLists } from './ComfyForwardedFieldLists.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { isRecord } from '../types/common.js';
@@ -102,6 +103,11 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     const titleBoundary = new NativeProjectedNodeTitleBoundary(
       target,
       options.allowRename !== false,
+    );
+    const forwardedFields = new ComfyForwardedFieldLists(
+      target.ownerDocument,
+      this.#runtime,
+      scopedContext,
     );
     const disclosureMotion = new CardDisclosureMotion(target);
     const contentDisclosure = new NativeCardContentDisclosure(target, disclosureMotion);
@@ -198,6 +204,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         if (!target.classList.contains('sugarcubes-native-node-card'))
           target.classList.add('sugarcubes-native-node-card');
         if (target.dataset.cubeFaceNative !== 'nodes-2') target.dataset.cubeFaceNative = 'nodes-2';
+        forwardedFields.reconcile(target, options.widgetSources ?? []);
         this.#applyPresentation(
           target,
           node,
@@ -253,6 +260,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         scrollBoundary.dispose();
         titleBoundary.dispose();
         headerAccessoryHost?.dispose();
+        forwardedFields.dispose();
         this.#runtime.render(null, target);
         this.#mounts.delete(mount);
       },

@@ -203,9 +203,6 @@
     "typed host member ComfyNode.title": 1,
     "typed host member ComfyWidget.value": 3
   },
-  "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": {
-    "host selector or token [data-testid=\"node-widget\"]": 2
-  },
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": {
     "host selector or token [data-testid=\"settings-dialog\"]": 3
   },

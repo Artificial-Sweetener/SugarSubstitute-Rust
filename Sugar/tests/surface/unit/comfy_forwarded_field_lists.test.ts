@@ -1,0 +1,138 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Prove another node's fields reach a projected card through Comfy's own field list by id. */
+import { afterEach, expect, test } from '@jest/globals';
+
+import {
+  ComfyForwardedFieldLists,
+  FORWARDED_FIELD_ATTRIBUTE,
+} from '../../../frontend/comfyui/ui/surface/ComfyForwardedFieldLists.js';
+import { nativeNodeFieldRows } from '../../../frontend/comfyui/ui/surface/NativeNodeFieldRows.js';
+import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
+
+interface Described {
+  component: unknown;
+  props: Record<string, unknown>;
+  children?: unknown;
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+/** Mount an application whose stores know one Cube node with two promoted fields. */
+function host(withStores: boolean) {
+  document.body.innerHTML = '<div id="vue-app"></div>';
+  const app = document.getElementById('vue-app')!;
+  const fieldList = { __name: 'NodeWidgets' };
+  const graph = { id: 'root-graph' };
+  const cube = { id: 7, graph } as unknown as ComfyNode;
+  const state = { id: 7, title: 'Cube' };
+  const names: Record<string, string> = { 'a:7:input.width': 'input.width', 'a:7:seed': 'seed' };
+  const stores = new Map<string, unknown>(
+    withStores
+      ? [
+          ['nodeData', { getGraphNodesFor: () => [state] }],
+          [
+            'widgetValue',
+            {
+              getNodeWidgetIds: (root: unknown, node: unknown) =>
+                root === 'root-graph' && node === 7 ? Object.keys(names) : [],
+              getWidget: (id: string) => ({ name: names[id] }),
+            },
+          ],
+        ]
+      : [],
+  );
+  Object.assign(app, {
+    __vue_app__: { config: { globalProperties: { $pinia: { _s: stores } } } },
+    _vnode: { type: fieldList, component: { subTree: {} } },
+  });
+  const rendered: (Described | null)[] = [];
+  const vue = {
+    h: (component: unknown, props: Record<string, unknown>, children?: unknown): Described => ({
+      component,
+      props,
+      children,
+    }),
+    render: (vnode: unknown, target: HTMLElement): void => {
+      rendered.push(vnode as Described | null);
+      target.dataset.rendered = String(rendered.length);
+    },
+  };
+  const target = document.createElement('div');
+  const own = document.createElement('div');
+  own.dataset.testid = 'node-widgets';
+  target.append(own);
+  document.body.append(target);
+  const context = { provides: {} };
+  return { cube, state, fieldList, rendered, vue, target, own, context };
+}
+
+test('each forwarded field is one explicit-id field list after the card’s own fields', () => {
+  const f = host(true);
+  const lists = new ComfyForwardedFieldLists(document, f.vue, f.context);
+  expect(lists.applies).toBe(true);
+  lists.reconcile(f.target, [
+    { node: f.cube, name: 'input.width', targetName: 'width' },
+    { node: f.cube, name: 'missing', targetName: 'height' },
+  ]);
+  const holder = f.own.nextElementSibling as HTMLElement;
+  expect(holder.className).toBe('sugarcubes-forwarded-fields');
+  const root = f.rendered.at(-1)!;
+  expect((root as unknown as { appContext: unknown }).appContext).toBe(f.context);
+  const tree = (root.component as () => Described)();
+  const fields = tree.children as Described[];
+  expect(fields.map((field) => field.props[FORWARDED_FIELD_ATTRIBUTE])).toEqual(['width']);
+  const [list] = fields[0]!.children as Described[];
+  expect(list).toMatchObject({
+    component: f.fieldList,
+    props: { nodeData: f.state, widgetIds: ['a:7:input.width'] },
+  });
+  // A refresh showing the same fields draws nothing, so text being typed into one is kept.
+  const drawn = f.rendered.length;
+  lists.reconcile(f.target, [{ node: f.cube, name: 'input.width', targetName: 'width' }]);
+  expect(f.rendered).toHaveLength(drawn);
+  // The same mounted root is updated, not replaced, when the fields change.
+  lists.reconcile(f.target, [{ node: f.cube, name: 'seed', targetName: 'seed' }]);
+  expect(f.rendered).toHaveLength(drawn + 1);
+  expect(f.rendered.at(-1)!.component).toBe(root.component);
+  lists.reconcile(f.target, []);
+  expect(f.rendered.at(-1)).toBeNull();
+  expect(holder.isConnected).toBe(false);
+  lists.dispose();
+});
+
+test('a Comfy without the stores is left to the field list the card is handed', () => {
+  const f = host(false);
+  const lists = new ComfyForwardedFieldLists(document, f.vue, f.context);
+  expect(lists.applies).toBe(false);
+  lists.reconcile(f.target, [{ node: f.cube, name: 'input.width', targetName: 'width' }]);
+  expect(f.rendered).toEqual([]);
+  expect(f.target.querySelector('.sugarcubes-forwarded-fields')).toBeNull();
+});
+
+test('a forwarded field’s row is found under the name it is shown as', () => {
+  const root = document.createElement('div');
+  const holder = document.createElement('div');
+  holder.setAttribute(FORWARDED_FIELD_ATTRIBUTE, 'width');
+  const row = document.createElement('div');
+  row.dataset.testid = 'node-widget';
+  holder.append(row);
+  root.append(holder);
+  document.body.append(root);
+  expect(nativeNodeFieldRows(root).get('width')).toBe(row);
+});

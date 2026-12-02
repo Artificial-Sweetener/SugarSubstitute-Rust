@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt keyboard, workflow and identified native-row lifecycles to one mounted finder. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyGraphId } from '../../graph/ComfyGraphIdentity.js';
 import { comfyExtensionManagerInApp } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
@@ -102,7 +103,7 @@ export class MasonrySearchHost {
     view.element.addEventListener(PROMPT_VALUE_CHANGE_EVENT, this.#input);
     this.#presence = new HostSurfaceObserver(
       view.element,
-      '[data-testid="node-widget"]',
+      COMFY_CARD_FIELDS.row,
       (changes) => {
         for (const change of changes) {
           if (change.relocated) continue;
@@ -173,7 +174,7 @@ export class MasonrySearchHost {
   /** Ignore presentation-only input and match only fields already owned by this surface. */
   readonly #input = (event: Event): void => {
     if (!(event.target instanceof HTMLElement)) return;
-    const row = event.target.closest<HTMLElement>('[data-testid="node-widget"]');
+    const row = event.target.closest<HTMLElement>(COMFY_CARD_FIELDS.row);
     if (row && this.#corpus?.cardFor(row)) this.valuesChanged();
   };
   /** Open and select the retained query only while masonry owns the viewport. */

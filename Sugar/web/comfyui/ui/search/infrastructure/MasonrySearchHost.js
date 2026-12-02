@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt keyboard, workflow and identified native-row lifecycles to one mounted finder. */
+import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyGraphId } from '../../graph/ComfyGraphIdentity.js';
 import { comfyExtensionManagerInApp } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
@@ -82,7 +83,7 @@ export class MasonrySearchHost {
         view.element.addEventListener('input', this.#input);
         view.element.addEventListener('change', this.#input);
         view.element.addEventListener(PROMPT_VALUE_CHANGE_EVENT, this.#input);
-        this.#presence = new HostSurfaceObserver(view.element, '[data-testid="node-widget"]', (changes) => {
+        this.#presence = new HostSurfaceObserver(view.element, COMFY_CARD_FIELDS.row, (changes) => {
             for (const change of changes) {
                 if (change.relocated)
                     continue;
@@ -160,7 +161,7 @@ export class MasonrySearchHost {
     #input = (event) => {
         if (!(event.target instanceof HTMLElement))
             return;
-        const row = event.target.closest('[data-testid="node-widget"]');
+        const row = event.target.closest(COMFY_CARD_FIELDS.row);
         if (row && this.#corpus?.cardFor(row))
             this.valuesChanged();
     };

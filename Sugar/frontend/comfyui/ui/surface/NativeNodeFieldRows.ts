@@ -26,6 +26,7 @@ import {
   vueTreeElement,
 } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
+import { FORWARDED_FIELD_ATTRIBUTE } from './ComfyForwardedFieldLists.js';
 
 /** Share identified row lookup between native appearance consumers without graph candidate discovery. */
 export function nativeNodeFieldRows(
@@ -61,6 +62,14 @@ export function nativeNodeFieldRows(
         if (row.parentElement === vueTreeElement(tree)) rows.set(widget.name, row);
       }
     }
+  // A field forwarded from another node is its own list, named for the field it stands in for.
+  for (const forwarded of root.querySelectorAll<HTMLElement>(
+    '[' + FORWARDED_FIELD_ATTRIBUTE + ']',
+  )) {
+    const name = forwarded.getAttribute(FORWARDED_FIELD_ATTRIBUTE);
+    const row = forwarded.querySelector<HTMLElement>(COMFY_CARD_FIELDS.row);
+    if (name && row) rows.set(name, row);
+  }
   if (card)
     for (const row of card.querySelectorAll<HTMLElement>('[data-sc-style-row]')) {
       if (row.closest(COMFY_NODE_CARD) !== card) continue;

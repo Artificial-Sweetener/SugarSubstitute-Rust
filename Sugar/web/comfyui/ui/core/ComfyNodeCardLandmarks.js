@@ -43,6 +43,8 @@ const innerWrapper = 'node-inner-wrapper';
 /** Match the native card body, inner border and field labels within each consumer's own root. */
 export const COMFY_CARD_FIELDS = Object.freeze({
     label: '[data-testid="widget-layout-field-label"]',
+    list: '[data-testid="node-widgets"]',
+    row: '[data-testid="node-widget"]',
     body: '[data-testid^="node-body-"]',
     innerWrapper: `[data-testid="${innerWrapper}"]`,
     innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`,

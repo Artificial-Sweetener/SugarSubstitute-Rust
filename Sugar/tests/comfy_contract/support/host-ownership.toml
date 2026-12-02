@@ -1894,3 +1894,10 @@ owner = "frontend/comfyui/ui/core/ComfySidebarPanels.ts"
 dependencies = ["host selector or token .comfy-vue-side-bar-header", "host selector or token .p-toolbar-start"]
 behavior = "Before Comfy 1.57 a sidebar tab's header is a PrimeVue toolbar and its actions sit in the start section, in the trailing cell when there is one. From 1.57 the header's first row is a title row and its last cell holds the actions. The docked generation queue adds its hide button there and nowhere else in the header."
 fixtures = ["tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy’s own panel, and loses it with the panel", "tests/surface/unit/generation_queue_dock.test.ts::a docked panel headed by a title row keeps the hide button in that row’s action cell", "tests/comfy_contract/integration/frame-native-toolbar.live.ts::remounting the docked native queue moves its hide action to the new toolbar and closes only that panel"]
+
+[[interaction]]
+name = "Locate a native card's field list and its rows"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["host selector or token [data-testid=\"node-widgets\"]", "host selector or token [data-testid=\"node-widget\"]"]
+behavior = "A native card lists its fields in one field list whose rows are the fields. On a Comfy that draws fields from stored ids, a field forwarded from another node is its own explicit-id field list placed after the card's list, and its row is found under the name it is shown as."
+fixtures = ["tests/surface/unit/comfy_forwarded_field_lists.test.ts::each forwarded field is one explicit-id field list after the card’s own fields", "tests/surface/unit/comfy_forwarded_field_lists.test.ts::a forwarded field’s row is found under the name it is shown as", "tests/comfy_contract/integration/native-forwarded-fields.live.ts::editing the two promoted native dimension fields reaches the right inner widgets across remount"]

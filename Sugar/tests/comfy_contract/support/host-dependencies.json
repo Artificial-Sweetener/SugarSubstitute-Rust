@@ -435,6 +435,8 @@
     "DOM selector declaration [data-testid=\"node-collapse-button\"]",
     "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-testid=\"node-title\"]",
+    "DOM selector declaration [data-testid=\"node-widget\"]",
+    "DOM selector declaration [data-testid=\"node-widgets\"]",
     "DOM selector declaration [data-testid=\"subgraph-enter-button\"]",
     "DOM selector declaration [data-testid=\"value-control\"]",
     "DOM selector declaration [data-testid=\"widget-layout-field-label\"]",
@@ -464,6 +466,8 @@
     "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
     "host selector or token [data-testid=\"node-title\"]",
+    "host selector or token [data-testid=\"node-widget\"]",
+    "host selector or token [data-testid=\"node-widgets\"]",
     "host selector or token [data-testid=\"subgraph-enter-button\"]",
     "host selector or token [data-testid=\"value-control\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
@@ -2698,11 +2702,11 @@
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": [
-    "DOM lookup '[data-testid=\"node-widget\"]'",
+    "DOM lookup \"[data-testid=\\\"node-widget\\\"]\"",
     "DOM lookup '[role=\"dialog\"][aria-modal=\"true\"]'",
     "DOM probe [data-testid=\"node-widget\"]",
     "DOM probe [role=\"dialog\"][aria-modal=\"true\"]",
-    "host selector or token [data-testid=\"node-widget\"]"
+    "native selector consumer [data-testid=\"node-widget\"]"
   ],
   "frontend/comfyui/ui/search/presentation/FinderStyles.ts": [
     "CSS custom property --mod-textfield-background-color",
@@ -2885,6 +2889,13 @@
     "typed host member ComfyApplication.canvas",
     "typed host member ComfyApplication.graph",
     "typed host member ComfyCanvas.graph"
+  ],
+  "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts": [
+    "DOM lookup \"[data-testid=\\\"node-widgets\\\"]\"",
+    "DOM probe [data-testid=\"node-widgets\"]",
+    "dynamic member rootGraph",
+    "native component consumer NodeWidgets",
+    "native selector consumer [data-testid=\"node-widgets\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
@@ -3327,13 +3338,17 @@
   ],
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts": [
     "DOM lookup \".lg-node\"",
+    "DOM lookup \"[data-testid=\\\"node-widget\\\"]\"",
     "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
+    "DOM lookup '[' + FORWARDED_FIELD_ATTRIBUTE + ']'",
     "DOM lookup '[role=\"combobox\"][aria-label], [aria-label]'",
     "DOM probe .lg-node",
+    "DOM probe [data-testid=\"node-widget\"]",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe [role=\"combobox\"][aria-label], [aria-label]",
     "native component consumer NodeWidgets",
     "native component consumer WidgetToggle",
+    "native selector consumer [data-testid=\"node-widget\"]",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [

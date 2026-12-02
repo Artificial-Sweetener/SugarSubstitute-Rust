@@ -23,6 +23,7 @@ import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
 import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
+import { ComfyForwardedFieldLists } from './ComfyForwardedFieldLists.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { isRecord } from '../types/common.js';
@@ -66,6 +67,7 @@ export class ComfyVueNodeCardRenderer {
         const promptTextareaScope = new CubePromptTextareaScope(target);
         const scrollBoundary = new NativeProjectedNodeScrollBoundary();
         const titleBoundary = new NativeProjectedNodeTitleBoundary(target, options.allowRename !== false);
+        const forwardedFields = new ComfyForwardedFieldLists(target.ownerDocument, this.#runtime, scopedContext);
         const disclosureMotion = new CardDisclosureMotion(target);
         const contentDisclosure = new NativeCardContentDisclosure(target, disclosureMotion);
         const observer = new MutationObserver((records) => {
@@ -130,6 +132,7 @@ export class ComfyVueNodeCardRenderer {
                     target.classList.add('sugarcubes-native-node-card');
                 if (target.dataset.cubeFaceNative !== 'nodes-2')
                     target.dataset.cubeFaceNative = 'nodes-2';
+                forwardedFields.reconcile(target, options.widgetSources ?? []);
                 this.#applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options);
             });
         };
@@ -161,6 +164,7 @@ export class ComfyVueNodeCardRenderer {
                 scrollBoundary.dispose();
                 titleBoundary.dispose();
                 headerAccessoryHost?.dispose();
+                forwardedFields.dispose();
                 this.#runtime.render(null, target);
                 this.#mounts.delete(mount);
             },
