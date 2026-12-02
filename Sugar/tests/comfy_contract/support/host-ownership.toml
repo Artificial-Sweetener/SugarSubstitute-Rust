@@ -1887,3 +1887,10 @@ owner = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
 dependencies = ["host selector or token .comfy-markdown-content", "host selector or token [data-testid=\"toast\"]"]
 behavior = "Inside the Substitute frame chrome text cannot be selected, while content stays selectable. A markdown note drawn as a Vue node card and the toast Comfy has shipped since 1.57 are content, alongside the PrimeVue toast and the classic markdown editor of older hosts. Outside the frame Comfy's own selection behaviour is untouched."
 fixtures = ["tests/surface/unit/chrome_text_selection.test.ts::chrome text cannot be selected in the frame, but fields, editors, logs, dialogs, notifications and notes can", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native toast remains selectable inside the Substitute frame", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native markdown note can be selected and copied inside the Substitute frame"]
+
+[[interaction]]
+name = "Locate a sidebar tab's header actions"
+owner = "frontend/comfyui/ui/core/ComfySidebarPanels.ts"
+dependencies = ["host selector or token .comfy-vue-side-bar-header", "host selector or token .p-toolbar-start"]
+behavior = "Before Comfy 1.57 a sidebar tab's header is a PrimeVue toolbar and its actions sit in the start section, in the trailing cell when there is one. From 1.57 the header's first row is a title row and its last cell holds the actions. The docked generation queue adds its hide button there and nowhere else in the header."
+fixtures = ["tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy’s own panel, and loses it with the panel", "tests/surface/unit/generation_queue_dock.test.ts::a docked panel headed by a title row keeps the hide button in that row’s action cell", "tests/comfy_contract/integration/frame-native-toolbar.live.ts::remounting the docked native queue moves its hide action to the new toolbar and closes only that panel"]

@@ -17,3 +17,19 @@
 export const COMFY_SIDEBAR_PANEL = '.side-bar-panel';
 /** Comfy's job history panel inside the sidebar. */
 export const COMFY_JOB_HISTORY_PANEL = '[data-testid="job-history-sidebar"]';
+/** The header Comfy gives every sidebar tab. */
+const COMFY_SIDEBAR_TAB_HEADER = '.comfy-vue-side-bar-header';
+/**
+ * Locate where a sidebar tab keeps its header actions.
+ *
+ * Before Comfy 1.57 the header is a PrimeVue toolbar whose start section carries them; from 1.57
+ * it is a title row whose last cell does.
+ */
+export function findComfySidebarHeaderActions(panel) {
+    const toolbar = panel.querySelector('.p-toolbar-start > .ml-auto') ??
+        panel.querySelector('.p-toolbar-start');
+    if (toolbar)
+        return toolbar;
+    const cell = panel.querySelector(COMFY_SIDEBAR_TAB_HEADER)?.firstElementChild?.lastElementChild;
+    return cell instanceof HTMLElement ? cell : null;
+}

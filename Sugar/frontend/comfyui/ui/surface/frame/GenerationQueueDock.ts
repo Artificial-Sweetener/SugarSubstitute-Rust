@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep Comfy's docked job panel on the right of the frame, with a way to put it away. */
 import { closeComfyJobHistory } from '../../core/ComfySidebarStore.js';
-import { COMFY_SIDEBAR_PANEL, COMFY_JOB_HISTORY_PANEL } from '../../core/ComfySidebarPanels.js';
+import {
+  COMFY_SIDEBAR_PANEL,
+  COMFY_JOB_HISTORY_PANEL,
+  findComfySidebarHeaderActions,
+} from '../../core/ComfySidebarPanels.js';
 import { PanelReveal } from '../motion/PanelReveal.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 
@@ -110,9 +114,7 @@ export class GenerationQueueDock {
       this.#shown = side;
       this.#reveal.enter(side, 'right');
     }
-    const actions =
-      panel.querySelector<HTMLElement>('.p-toolbar-start > .ml-auto') ??
-      panel.querySelector<HTMLElement>('.p-toolbar-start');
+    const actions = findComfySidebarHeaderActions(panel);
     if (actions && this.#hide.parentElement !== actions) actions.append(this.#hide);
   }
 

@@ -304,10 +304,7 @@
     "host adapter member app.loadGraphData": 1
   },
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
-    "host selector or token .p-toolbar-start": 2,
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")": 3,
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start > .ml-auto\")": 1,
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start\")": 1
+    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")": 3
   },
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": {
     "host selector or token .litegraph": 1,

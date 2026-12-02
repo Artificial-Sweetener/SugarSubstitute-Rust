@@ -79,6 +79,31 @@ test('the docked queue carries a button that closes Comfy’s own panel, and los
   document.body.replaceChildren();
 });
 
+test('a docked panel headed by a title row keeps the hide button in that row\u2019s action cell', async () => {
+  const panel = document.createElement('div');
+  panel.dataset.testid = 'job-history-sidebar';
+  const header = document.createElement('div');
+  header.className = 'comfy-vue-side-bar-header';
+  const row = document.createElement('div');
+  const title = document.createElement('div');
+  title.textContent = 'Job History';
+  const actions = document.createElement('div');
+  row.append(title, actions);
+  const filters = document.createElement('div');
+  header.append(row, filters);
+  panel.append(header);
+  const dock = new GenerationQueueDock(document, {}, jest.fn());
+  document.body.append(panel);
+  await Promise.resolve();
+  expect(actions.querySelector('.sc-generation-queue-dock-hide')?.getAttribute('aria-label')).toBe(
+    'Hide generation queue',
+  );
+  expect(filters.childElementCount).toBe(0);
+  dock.dispose();
+  expect(document.querySelector('.sc-generation-queue-dock-hide')).toBeNull();
+  document.body.replaceChildren();
+});
+
 test('the docked queue is not resizable: no edge of its own, and Comfy\u2019s splitter edge beside it hidden', async () => {
   const style = document.createElement('style');
   style.textContent = generationQueueSkinCss;

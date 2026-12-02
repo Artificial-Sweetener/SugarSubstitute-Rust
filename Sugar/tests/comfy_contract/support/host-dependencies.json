@@ -514,8 +514,17 @@
     "module, endpoint or setting Comfy.VueNodes.Enabled"
   ],
   "frontend/comfyui/ui/core/ComfySidebarPanels.ts": [
+    "DOM lookup \".comfy-vue-side-bar-header\"",
+    "DOM lookup '.p-toolbar-start > .ml-auto'",
+    "DOM lookup '.p-toolbar-start'",
+    "DOM probe .comfy-vue-side-bar-header",
+    "DOM probe .p-toolbar-start",
+    "DOM probe .p-toolbar-start > .ml-auto",
+    "DOM selector declaration .comfy-vue-side-bar-header",
     "DOM selector declaration .side-bar-panel",
     "DOM selector declaration [data-testid=\"job-history-sidebar\"]",
+    "host selector or token .comfy-vue-side-bar-header",
+    "host selector or token .p-toolbar-start",
     "host selector or token [data-testid=\"job-history-sidebar\"]",
     "host sidebar panel landmark job-history-sidebar",
     "host sidebar panel landmark side-bar-panel"
@@ -4792,16 +4801,9 @@
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": [
     "DOM lookup \".side-bar-panel\"",
     "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
-    "DOM lookup '.p-toolbar-start > .ml-auto'",
-    "DOM lookup '.p-toolbar-start'",
-    "DOM probe .p-toolbar-start",
-    "DOM probe .p-toolbar-start > .ml-auto",
     "DOM probe .side-bar-panel",
     "DOM probe [data-testid=\"job-history-sidebar\"]",
-    "host selector or token .p-toolbar-start",
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")",
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start > .ml-auto\")",
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] querySelector(\".p-toolbar-start\")"
+    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": [
     "DOM lookup \"[data-testid=\\\"job-assets-list\\\"] .h-12 > div\"",
