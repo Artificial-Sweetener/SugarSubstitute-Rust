@@ -33,8 +33,12 @@ from aiohttp import web
 from .host_protocol_binding import installed_module_identity
 from .host_route_resolution import observe_route_resolution
 from .host_queue_fixture import NativeQueueHold
+
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
+
+# How often the scenario reset asks Comfy whether the previous scenario's jobs have ended.
+QUEUE_SETTLE_POLL_SECONDS = 0.02
 
 
 class NativeProgressSample:
@@ -265,6 +269,82 @@ def install() -> None:
         import_module("comfy.cli_args").args.multi_user = profile_mode.pop(token)
         return web.Response(status=204)
 
+    folders = import_module("folder_paths")
+    user_root = Path(folders.get_user_directory())
+    file_roots = [
+        Path(folders.get_input_directory()),
+        Path(folders.get_output_directory()),
+        Path(folders.get_temp_directory()),
+    ]
+    user_baseline: dict[Path, bytes] = {}
+    baseline_captured: list[bool] = []
+
+    def scenario_entries() -> list[Path]:
+        """List what scenarios store through Comfy: user profiles and the input, output and temp files.
+
+        `__` folders under the user directory hold the running server's own state.
+        """
+        roots = [
+            profile
+            for profile in user_root.iterdir()
+            if profile.is_dir() and not profile.name.startswith("__")
+        ] + [root for root in file_roots if root.is_dir()]
+        return [entry for root in roots for entry in root.rglob("*")]
+
+    def stored_user_files() -> dict[Path, bytes]:
+        return {
+            file: file.read_bytes() for file in scenario_entries() if file.is_file()
+        }
+
+    async def user_state(request: web.Request) -> web.Response:
+        return web.json_response({"baseline": bool(baseline_captured)})
+
+    async def capture_user_baseline(request: web.Request) -> web.Response:
+        """Keep the first settled page's stored files; a restarted browser worker cannot replace them."""
+        if not baseline_captured:
+            user_baseline.update(await asyncio.to_thread(stored_user_files))
+            baseline_captured.append(True)
+        return web.Response(status=204)
+
+    async def settle_queue() -> None:
+        """End the previous scenario's jobs and forget them before the next scenario observes the queue."""
+        queue = server.prompt_queue
+        interrupt = import_module("nodes").interrupt_processing
+        queue.wipe_queue()
+        NativeQueueHold.release_all()
+        while queue.get_tasks_remaining():
+            interrupt(True)
+            await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
+        interrupt(False)
+        queue.wipe_history()
+        # Comfy's worker drops its cached node outputs, which name files this reset removes.
+        queue.set_flag("free_memory", True)
+        while queue.get_flags(reset=False):
+            await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
+
+    async def reset_scenario_state(request: web.Request) -> web.Response:
+        """Return the queue and every stored file to the baseline so no scenario inherits another's."""
+        if not baseline_captured:
+            return web.Response(status=409, text="No user baseline has been captured")
+        await settle_queue()
+
+        def restore() -> None:
+            for file in sorted(scenario_entries(), reverse=True):
+                if file.is_file() and file not in user_baseline:
+                    file.unlink()
+                elif file.is_dir() and not any(file.iterdir()):
+                    file.rmdir()
+            for file, content in user_baseline.items():
+                if not file.is_file() or file.read_bytes() != content:
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_bytes(content)
+
+        await asyncio.to_thread(restore)
+        return web.Response(status=204)
+
+    server.routes.get("/sugar-test-host/user-state")(user_state)
+    server.routes.post("/sugar-test-host/user-state/baseline")(capture_user_baseline)
+    server.routes.post("/sugar-test-host/scenario/reset")(reset_scenario_state)
     server.routes.post("/sugar-test-host/profile-mode")(open_profile_mode)
     server.routes.delete("/sugar-test-host/profile-mode/{token}")(close_profile_mode)
 

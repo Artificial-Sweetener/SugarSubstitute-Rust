@@ -16,7 +16,12 @@
 
 import { test, expect } from '../support/LiveComfy.js';
 import { importIntoBlank, setting, command } from '../support/NativeWorkflow.js';
-import { loadMedia, media } from '../support/InstalledInputMedia.js';
+import {
+  loadMedia,
+  media,
+  refreshInputChoices,
+  uploadMedia,
+} from '../support/InstalledInputMedia.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { APIRequestContext, Page } from '@playwright/test';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
@@ -267,6 +272,9 @@ test('two nested native input instances keep their authored order qualified sour
   loaded: page,
   request,
 }, info) => {
+  // Nested loaders accept only files the page already lists for the native image field.
+  await uploadMedia(request);
+  await refreshInputChoices(page);
   const s = await photos(page, request, true);
   const before = await s.evaluate((s) => s.describe());
   await s.evaluate(async (s) => {

@@ -20,6 +20,15 @@ import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.j
 
 const failedSetupMessage = 'SugarCubes.UI reported failed in data-sugarcubes-setup';
 
+/**
+ * The machine running the browser briefly had no socket buffers for a request. It says nothing
+ * about the host, and a page that lost a startup script to it never finishes loading.
+ */
+export const SOCKETS_EXHAUSTED = 'net::ERR_NO_BUFFER_SPACE';
+
+/** How many times one scenario loads the host page when the machine ran out of socket buffers. */
+export const PAGE_LOAD_ATTEMPTS = 3;
+
 /** Only retain local URL paths, HTTP status and transport failures for the isolated host. */
 export function watchBrowserStartup(page: Page, baseURL: string) {
   const origin = new URL(baseURL).origin;
@@ -36,9 +45,15 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
       finishedScripts.add(path);
     pending.delete(request);
   };
+  let reportExhaustion = (): void => undefined;
+  const socketsExhausted = new Promise<void>((resolve) => {
+    reportExhaustion = resolve;
+  });
   const failed = (request: Request) => {
     const path = pending.get(request);
-    if (path) errors.push({ path, problem: request.failure()?.errorText ?? 'Request failed' });
+    const problem = request.failure()?.errorText ?? 'Request failed';
+    if (path) errors.push({ path, problem });
+    if (path && problem.includes(SOCKETS_EXHAUSTED)) reportExhaustion();
     pending.delete(request);
   };
   const response = (reply: Response) => {
@@ -51,6 +66,8 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
     .on('requestfailed', failed)
     .on('response', response);
   return {
+    /** Settles when a request to the host failed for lack of local socket buffers. */
+    socketsExhausted,
     state(error: unknown) {
       return {
         outcome:

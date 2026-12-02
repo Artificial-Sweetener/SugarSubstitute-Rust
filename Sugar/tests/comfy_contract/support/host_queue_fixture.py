@@ -60,6 +60,15 @@ class NativeQueueHold:
         if event:
             event.set()
 
+    @classmethod
+    def release_all(cls) -> None:
+        """Let every held node finish when its scenario ended without releasing it."""
+        with cls._lock:
+            events = list(cls._events.values())
+            cls._events.clear()
+        for event in events:
+            event.set()
+
     def hold(self, token: str, behavior: str = "hold") -> tuple[()]:
         with self._lock:
             event = self._events.get(token)
