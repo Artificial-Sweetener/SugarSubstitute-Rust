@@ -316,6 +316,10 @@ def install() -> None:
             await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
         interrupt(False)
         queue.wipe_history()
+        # Comfy's worker drops its cached node outputs, which name files this reset removes.
+        queue.set_flag("free_memory", True)
+        while queue.get_flags(reset=False):
+            await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
 
     async def reset_scenario_state(request: web.Request) -> web.Response:
         """Return the queue and every stored file to the baseline so no scenario inherits another's."""
