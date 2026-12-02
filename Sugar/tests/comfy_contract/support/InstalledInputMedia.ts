@@ -50,9 +50,8 @@ export const media = [
     'R0lGODlhAwACAIEAANIQGgAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAAwACAAAIBgABCBwYEAAh+QQBCgABACwAAAAAAwACAIEOWtUAAAAAAAAAAAAIBgABCBwYEAA7',
   ],
 ] as const;
-export async function loadMedia(page: Page, request: APIRequestContext, animated = false) {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
+/** Store the scenario's images in the host's input folder and return the names Comfy gave them. */
+export async function uploadMedia(request: APIRequestContext, animated = false): Promise<string[]> {
   const names: string[] = [];
   for (const [name, mimeType, base64] of animated ? [media[0], media[2]] : media.slice(0, 2)) {
     const response = await request.post('/upload/image', {
@@ -64,6 +63,21 @@ export async function loadMedia(page: Page, request: APIRequestContext, animated
     await expect(response).toBeOK();
     names.push(((await response.json()) as { name: string }).name);
   }
+  return names;
+}
+
+/** Tell the open page about input files stored after it loaded, as Comfy's Refresh command does. */
+export async function refreshInputChoices(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    await (app as unknown as { refreshComboInNodes(): Promise<void> }).refreshComboInNodes();
+  });
+}
+
+export async function loadMedia(page: Page, request: APIRequestContext, animated = false) {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  const names = await uploadMedia(request, animated);
   const ids = await page.evaluate(async (names) => {
     const { app } = await import('/scripts/app.js');
     const h = app as unknown as Host;

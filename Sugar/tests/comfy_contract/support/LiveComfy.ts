@@ -16,7 +16,12 @@
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { measuredBrowserSources } from './BrowserSourceCoverage.js';
-import { expectSugarLoaded, watchBrowserStartup } from './BrowserStartup.js';
+import {
+  expectSugarLoaded,
+  PAGE_LOAD_ATTEMPTS,
+  SOCKETS_EXHAUSTED,
+  watchBrowserStartup,
+} from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
 import { waitForWorkflowRestore } from './NativeWorkflow.js';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -166,26 +171,45 @@ export const test = base.extend<
     await expect(settings).toBeOK();
     const attachDiagnostics = captureBrowserDiagnostics(page);
     try {
-      const startup = watchBrowserStartup(page, baseURL!);
-      try {
-        await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await expectSugarLoaded(page);
-        const fault = page.locator('meta[name="sugar-compatibility-fault"]');
-        if (await fault.count()) {
-          await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
-          await expect(
-            fault,
-            'The controlled host change is active before the scenario starts',
-          ).toHaveAttribute('content', 'ready');
+      for (let attempt = 1; ; attempt += 1) {
+        const startup = watchBrowserStartup(page, baseURL!);
+        try {
+          const settled = (async () => {
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await expectSugarLoaded(page);
+          })();
+          const exhausted = await Promise.race([
+            settled.then(() => false),
+            startup.socketsExhausted.then(() => true),
+          ]);
+          if (exhausted) {
+            settled.catch(() => undefined);
+            throw new Error(SOCKETS_EXHAUSTED + ' while loading the host page');
+          }
+          const fault = page.locator('meta[name="sugar-compatibility-fault"]');
+          if (await fault.count()) {
+            await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+            await expect(
+              fault,
+              'The controlled host change is active before the scenario starts',
+            ).toHaveAttribute('content', 'ready');
+          }
+          break;
+        } catch (error) {
+          if (
+            attempt < PAGE_LOAD_ATTEMPTS &&
+            error instanceof Error &&
+            error.message.includes(SOCKETS_EXHAUSTED)
+          )
+            continue;
+          await info.attach('measured-host-state', {
+            body: JSON.stringify({ startup: startup.state(error) }),
+            contentType: 'application/json',
+          });
+          throw error;
+        } finally {
+          startup.stop();
         }
-      } catch (error) {
-        await info.attach('measured-host-state', {
-          body: JSON.stringify({ startup: startup.state(error) }),
-          contentType: 'application/json',
-        });
-        throw error;
-      } finally {
-        startup.stop();
       }
       const templates = page
         .getByRole('dialog')
