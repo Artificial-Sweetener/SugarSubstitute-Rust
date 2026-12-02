@@ -144,6 +144,10 @@ Engineering priority is maintainability, clear architecture, behavior safety dur
 - Before writing code that touches ComfyUI outside the documented API, find the interaction in the register and call its owner. When no owner exists, add one adapter module and its `[[interaction]]` entry in the same change, with `behavior` and at least one `fixtures` test that exercises it; a behavior that depends on the installed host also gets a `tests/comfy_contract/integration/*.live.ts` scenario.
 - Never read or write a registered host dependency from a second module, and never add a path to the register's recorded exceptions. That list only shrinks.
 - `npm run check:host-access` enforces this. It runs in `npm run check`, `npm run check:changed` and `npm run check:staged`, and fails with the file, line and owner to call. After a reviewed change to an adapter's host contact, refresh the snapshots with `python -m tools.compatibility.inventory --write-index` and commit them with the change.
+- SugarCubes works on every ComfyUI version it has supported, from the pinned control in `tests/comfy_contract/support/control.json` to the newest release. Supporting those host versions is a host-facing contract, so the rule against preserving backward compatibility for internal code does not apply to an adapter's older host forms.
+- A repair for a newer ComfyUI adds the new host form to the owning adapter and keeps every form it already handles. Detect the form the running host offers; never branch on a version number, and never replace an older form with the newer one.
+- Never edit, weaken or remove a historical fixture, reference image or scenario expectation for an older version to make a repair pass. A version stops being supported only when the maintainer says so.
+- A repair is done when its scenarios pass on the pinned control and on the version being repaired, with no scenario that passed on either one failing afterwards.
 - `COMPATIBILITY.md` describes the upstream compatibility checks built on this register.
 
 ## DOM Safety Rules
