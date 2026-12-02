@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions, updateComfyPresentationOptions } from '../graph/ComfyWidgetOptions.js';
 import { clearComfyChoiceOptions, comfyChoiceOptions } from './ComfyChoiceOptions.js';
 import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
@@ -230,7 +231,8 @@ export class NativeNodeFields {
       };
       this.#fields.set(name, field);
     }
-    if (field.widget.type !== type) throw new Error('The native presentation field type changed.');
+    if (comfyWidgetType(field.widget) !== type)
+      throw new Error('The native presentation field type changed.');
     return field;
   }
 
@@ -247,7 +249,7 @@ export class NativeNodeFields {
       owner.signature = '';
       // Comfy retains registered widget state until the graph closes; reuse its exact options identity.
       const options = comfyWidgetOptions(owner.widget);
-      if (options && owner.widget.type === 'combo') {
+      if (options && comfyWidgetType(owner.widget) === 'combo') {
         clearComfyChoiceOptions(options);
       }
       assignComfyWidgetValue(owner.widget, '');

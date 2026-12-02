@@ -54,9 +54,6 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
     "host adapter member api.fetchApi": 1
   },
-  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
-    "typed host member ComfyWidget.type": 1
-  },
   "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": {
     "host transport fetchApi /sugarcubes/output-saving/run-images": 1
   },
@@ -88,8 +85,7 @@
     "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": {
-    "typed host member ComfyWidget.serialize": 1,
-    "typed host member ComfyWidget.type": 1
+    "typed host member ComfyWidget.serialize": 1
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": {
     "typed host member ComfyLink.id": 2
@@ -114,9 +110,6 @@
   },
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": {
     "typed host member ComfyNode.title": 2
-  },
-  "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": {
-    "typed host member ComfyWidget.type": 1
   },
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": {
     "host selector or token .comfyui-body": 1
@@ -169,7 +162,6 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": {
     "typed host member ComfyWidget.serialize": 1,
     "typed host member ComfyWidget.spec": 2,
-    "typed host member ComfyWidget.type": 1,
     "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": {
@@ -212,8 +204,7 @@
     "typed host member ComfyWidget.value": 3
   },
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": {
-    "host selector or token [data-testid=\"node-widget\"]": 2,
-    "typed host member ComfyGraph.id": 1
+    "host selector or token [data-testid=\"node-widget\"]": 2
   },
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": {
     "host selector or token [data-testid=\"settings-dialog\"]": 3
@@ -252,8 +243,7 @@
   },
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": {
     "typed host member ComfyNode.title": 2,
-    "typed host member ComfyWidget.element": 1,
-    "typed host member ComfyWidget.type": 1
+    "typed host member ComfyWidget.element": 1
   },
   "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts": {
     "typed host member ComfyWidget.margin": 1
@@ -265,14 +255,10 @@
     "typed host member ComfyWidget.element": 1,
     "typed host member ComfyWidget.value": 5
   },
-  "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": {
-    "typed host member ComfyGraph.id": 2
-  },
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": {
     "typed host member ComfyNode.addCustomWidget": 1,
     "typed host member ComfyWidget.label": 1,
     "typed host member ComfyWidget.serialize": 1,
-    "typed host member ComfyWidget.type": 2,
     "typed host member ComfyWidget.value": 1
   },
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": {
@@ -284,9 +270,6 @@
   },
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
     "typed host member ComfyWidget.element": 1
-  },
-  "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": {
-    "typed host member ComfyWidget.type": 1
   },
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
     "scoped native DOM probe .p-breadcrumb-item-label querySelector(\".sugarcubes-model-title\")": 1,

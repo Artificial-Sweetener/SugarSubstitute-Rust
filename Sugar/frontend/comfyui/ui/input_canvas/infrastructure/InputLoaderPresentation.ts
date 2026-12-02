@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease replaced source controls and native media without changing loader values or serialization. */
+import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../../types/graph.js';
@@ -55,7 +56,7 @@ export class InputLoaderPresentation {
           (widget) =>
             this.fields.includes(comfyWidgetName(widget) ?? '') ||
             comfyWidgetName(widget) === 'upload' ||
-            widget.type === 'image_upload' ||
+            comfyWidgetType(widget) === 'image_upload' ||
             (['SimpleSyrup.LoadMaskBatch', 'SimpleSyrup.LoadImageList'].includes(
               comfyWorkflowTypeName(this.node),
             ) &&

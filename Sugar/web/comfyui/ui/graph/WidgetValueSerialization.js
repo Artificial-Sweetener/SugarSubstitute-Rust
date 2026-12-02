@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
+import { comfyWidgetType } from './ComfyWidgetType.js';
 import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
 import { comfyWidgetValue } from './ComfyWidgetValue.js';
 import { comfyWidgetName } from './ComfyNodeWidgets.js';
@@ -25,7 +26,7 @@ export function isSerializedWidget(widget) {
     if (widget.serialize === false || comfyWidgetOptions(widget)?.serialize === false) {
         return false;
     }
-    return widget.type !== 'button';
+    return comfyWidgetType(widget) !== 'button';
 }
 /** Clone a dynamic widget value into JSON-compatible workflow data. */
 export function cloneWidgetValue(value) {

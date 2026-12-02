@@ -14,9 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read a node's render state from the store Comfy's Nodes 2.0 renderer draws from. */
+import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
+import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { vueMountById } from '../core/ComfyVueMount.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { assignComfyWidgetValue, comfyWidgetValue } from '../graph/ComfyWidgetValue.js';
@@ -35,10 +39,10 @@ export function registeredComfyNodeState(lookup, node) {
     if (!graph)
         return null;
     const root = Reflect.get(graph, 'rootGraph');
-    const states = lookup(isRecord(root) ? root.id : graph.id, graph.id);
+    const states = lookup(isRecord(root) ? comfyGraphId(root) : comfyGraphId(graph), comfyGraphId(graph));
     if (!Array.isArray(states))
         return null;
-    return (states.find((state) => isRecord(state) && state.id === node.id) ?? null);
+    return (states.find((state) => isRecord(state) && state.id === comfyNodeId(node)) ?? null);
 }
 /**
  * Describe a node's live fields as plain records.
@@ -47,28 +51,24 @@ export function registeredComfyNodeState(lookup, node) {
  * loses them. SugarCubes' card readers identify, order and annotate fields from own properties.
  */
 export function comfyNodeFieldRecords(node) {
-    return (comfyNodeWidgets(node) ?? []).map((widget) => comfyFieldRecord(node, widget));
+    return (comfyNodeWidgets(node) ?? []).map((widget) => comfyFieldRecord(widget));
 }
 /** Keep a field whose name survives copying as it is; describe a store-backed one as a plain record. */
-export function copyableComfyField(node, widget) {
+export function copyableComfyField(widget) {
     return Object.prototype.propertyIsEnumerable.call(widget, 'name')
         ? widget
-        : comfyFieldRecord(node, widget);
+        : comfyFieldRecord(widget);
 }
-function comfyFieldRecord(node, widget) {
+function comfyFieldRecord(widget) {
     return {
         name: comfyWidgetName(widget),
-        type: widget.type,
-        label: widget.label,
+        type: comfyWidgetType(widget),
         value: comfyWidgetValue(widget),
         options: comfyWidgetOptions(widget),
-        hidden: widget.hidden,
-        advanced: widget.advanced,
-        tooltip: widget.tooltip,
         /** Write through the live field, then notify Comfy as its own controls do. */
         callback(value) {
             assignComfyWidgetValue(widget, value);
-            widget.callback?.(value, undefined, node);
+            notifyComfyWidgetValue(widget, () => value);
         },
     };
 }

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate Comfy widget contracts before editable values enter relation policy. */
+import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../../types/graph.js';
@@ -58,7 +59,7 @@ export function nativeFieldDomain(
     return values.length ? { kind: 'choice', values: [...values] } : null;
   if (Array.isArray(type) && type.every((value: unknown) => typeof value === 'string'))
     return type.length ? { kind: 'choice', values: [...type] } : null;
-  const widgetType = widget.type?.toLowerCase();
+  const widgetType = comfyWidgetType(widget)?.toLowerCase();
   if (type === 'INT' || type === 'FLOAT' || widgetType === 'number' || widgetType === 'slider') {
     const integer = type === 'INT' || spec.type === 'INT' || options.precision === 0;
     const minimum = finite(spec.min) ?? finite(options.min) ?? -Number.MAX_SAFE_INTEGER;

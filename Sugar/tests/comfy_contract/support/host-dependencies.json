@@ -743,6 +743,7 @@
     "native component AutoComplete",
     "native component ContextMenuContent",
     "native component ContextMenuRoot",
+    "native component GraphCanvas",
     "native component InputNumber",
     "native component LGraphNode",
     "native component LivePreview",
@@ -1263,9 +1264,7 @@
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
     "host member app.queuePrompt",
-    "host member app?.queuePrompt",
-    "host member candidate.type",
-    "typed host member ComfyWidget.type"
+    "host member app?.queuePrompt"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": [
     "host member graph.nodes"
@@ -1359,6 +1358,10 @@
     "host member graph?.beforeChange",
     "typed host member ComfyGraph.afterChange",
     "typed host member ComfyGraph.beforeChange"
+  ],
+  "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts": [
+    "host member graph.id",
+    "typed host member ComfyGraph.id"
   ],
   "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts": [
     "host member graph.onConfigure",
@@ -1568,6 +1571,10 @@
     "host node root graph rootGraph",
     "typed host member ComfyNode.rootGraph"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetType.ts": [
+    "host member widget.type",
+    "typed host member ComfyWidget.type"
+  ],
   "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": [
     "host member widget?.last_value",
     "host member widget?.value",
@@ -1640,9 +1647,7 @@
   ],
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": [
     "host member widget.serialize",
-    "host member widget.type",
-    "typed host member ComfyWidget.serialize",
-    "typed host member ComfyWidget.type"
+    "typed host member ComfyWidget.serialize"
   ],
   "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": [
     "host member rawEntry.graph.asSerialisable",
@@ -1757,10 +1762,6 @@
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/GeneratedMaskSources.ts": [
     "host member node[WORKFLOW_WIDGET_VALUES_KEY]"
-  ],
-  "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": [
-    "host member widget.type",
-    "typed host member ComfyWidget.type"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": [
     "host member graph.nodes"
@@ -2484,11 +2485,9 @@
     "dynamic member nodeData",
     "host member widget.serialize",
     "host member widget.spec",
-    "host member widget.type",
     "host member widget.value",
     "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.spec",
-    "typed host member ComfyWidget.type",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts": [
@@ -2665,9 +2664,7 @@
     "DOM lookup '[role=\"dialog\"][aria-modal=\"true\"]'",
     "DOM probe [data-testid=\"node-widget\"]",
     "DOM probe [role=\"dialog\"][aria-modal=\"true\"]",
-    "host member graph.id",
-    "host selector or token [data-testid=\"node-widget\"]",
-    "typed host member ComfyGraph.id"
+    "host selector or token [data-testid=\"node-widget\"]"
   ],
   "frontend/comfyui/ui/search/presentation/FinderStyles.ts": [
     "CSS custom property --mod-textfield-background-color",
@@ -2930,6 +2927,9 @@
   "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": [
     "host Vue card data nodeData"
   ],
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts": [
+    "dynamic member rootGraph"
+  ],
   "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": [
     "host Vue field widget prop widget"
   ],
@@ -2954,7 +2954,7 @@
     "bundle discovery '[A-Za-z_$][\\\\w$]*'",
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
-    "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'])\\.\\/([^\"'`]+)\\2/g",
+    "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'`])\\.\\/([^\"'`]+)\\2/g",
     "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g",
     "host bundle source convention module-relative asset URL",
     "host bundle source convention projected component export name",
@@ -3062,6 +3062,7 @@
     "host private member ssContent",
     "host private member ssFallback",
     "host private member subTree",
+    "native component consumer GraphCanvas",
     "native component consumer LGraphNode"
   ],
   "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts": [
@@ -3149,10 +3150,8 @@
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
     "host member node.title",
     "host member widget.element",
-    "host member widget.type",
     "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.element",
-    "typed host member ComfyWidget.type"
+    "typed host member ComfyWidget.element"
   ],
   "frontend/comfyui/ui/surface/CubeModelPillAppearance.ts": [
     "native CSS consumer --comfy-menu-bg",
@@ -3280,10 +3279,6 @@
     "DOM probe [data-testid^=\"node-body-\"]",
     "native selector consumer [data-testid^=\"node-body-\"]"
   ],
-  "frontend/comfyui/ui/surface/NativeNodeCardHost.ts": [
-    "host member comfyNodeGraph(node)?.id",
-    "typed host member ComfyGraph.id"
-  ],
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts": [
     "DOM lookup \".lg-node\"",
     "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
@@ -3296,10 +3291,8 @@
     "native selector consumer [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
-    "host member field.widget.type",
     "host member owner.widget.disabled",
     "host member owner.widget.hidden",
-    "host member owner.widget.type",
     "host member owner.widget.value",
     "host member this.node.addCustomWidget",
     "host member widget.label",
@@ -3311,7 +3304,6 @@
     "typed host member ComfyWidget.hidden",
     "typed host member ComfyWidget.label",
     "typed host member ComfyWidget.serialize",
-    "typed host member ComfyWidget.type",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": [
@@ -3357,10 +3349,6 @@
     "DOM probe [data-testid=\"node-title\"]",
     "DOM probe [data-testid^=\"node-header-\"]",
     "product CSS custom property --sc-node-icon"
-  ],
-  "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": [
-    "host member widget.type",
-    "typed host member ComfyWidget.type"
   ],
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": [
     "ARIA landmark Set Global Override",

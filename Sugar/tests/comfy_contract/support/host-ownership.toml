@@ -84,6 +84,19 @@ behavior = "Register the folder routes only with a present user manager. Resolve
 fixtures = ["tests/comfy_contract/integration/host-storage.live.ts::the projects folder returned to the desktop contains the file saved by the active Comfy user", "tests/backend_api/integration/test_project_folder_routes.py::test_the_projects_folder_is_created_inside_the_user_folder_and_named", "tests/backend_api/integration/test_project_folder_routes.py::test_a_request_from_no_known_user_is_told_nothing", "tests/backend_api/integration/test_wildcard_folder_routes.py::test_a_machine_without_a_file_manager_or_a_user_folder_reports_it"]
 
 [[interaction]]
+name = "Read native graph identities"
+owner = "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts"
+dependencies = ["typed host member ComfyGraph.id"]
+behavior = "Read the identity of a root workflow graph or a subgraph once at the point of use. Preserve an absent identity as undefined so the search corpus can label the root graph, a detached node writes no card locator, and a node state lookup names both its root and its owning graph."
+fixtures = ["tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node"]
+
+[[interaction]]
+name = "Read native field control kinds"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetType.ts"
+dependencies = ["typed host member ComfyWidget.type"]
+behavior = "Read the control kind of a field once at the point of use, whether Comfy keeps it as an own property or resolves it through a store-backed prototype accessor. Each consumer keeps its own comparison: buttons stay out of serialization, customtext marks a prompt, combo selects choice handling and image_upload marks a loader."
+fixtures = ["tests/graph/unit/comfy_host_identity.test.ts::a field type is read once from an own field or a store-backed prototype accessor"]
+[[interaction]]
 name = "Read and reposition native nodes"
 owner = "frontend/comfyui/ui/graph/ComfyNodePosition.ts"
 dependencies = ["host node position pos", "host node position setPos", "typed host member ComfyNode.pos", "typed host member ComfyNode.setPos"]
@@ -634,7 +647,7 @@ dependencies = [
   "native component ContextMenuRoot",
   "native component WorkflowActionsList",
   "native component InputNumber",
-  "native component LGraphNode",
+  "native component GraphCanvas", "native component LGraphNode",
   "native component LivePreview",
   "native component NodeBadge",
   "native component NodeBadges",

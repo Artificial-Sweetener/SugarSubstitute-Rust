@@ -70,7 +70,7 @@ export function createCubeFaceNodeData(
     ? nodeData.widgets.filter(
         (widget: unknown) => isRecord(widget) && visibleNames.has(String(widget.name)),
       )
-    : cubeFacePresentedWidgets(node).map((widget) => copyableComfyField(node, widget));
+    : cubeFacePresentedWidgets(node).map((widget) => copyableComfyField(widget));
   return {
     ...nodeData,
     flags: {
@@ -82,7 +82,7 @@ export function createCubeFaceNodeData(
     widgets: projectNativeWidgetOrigins(node, widgets),
     sugarcubesEditorWidgets: cubeFaceUnconsumedWidgets(node)
       .filter(isNativeWidgetPresented)
-      .map((widget) => copyableComfyField(node, widget)),
+      .map((widget) => copyableComfyField(widget)),
     sugarcubesAdvancedInputs: nativeAdvancedInputControl(node, refresh),
   };
 }

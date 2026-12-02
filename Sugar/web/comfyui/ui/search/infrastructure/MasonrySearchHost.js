@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt keyboard, workflow and identified native-row lifecycles to one mounted finder. */
+import { comfyGraphId } from '../../graph/ComfyGraphIdentity.js';
 import { comfyExtensionManagerInApp } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
@@ -68,7 +69,7 @@ export class MasonrySearchHost {
         this.#view = view;
         this.#scope = {
             owner: workflowOwner(this.#options.app, graph),
-            graph: String(graph.id ?? 'root'),
+            graph: String(comfyGraphId(graph) ?? 'root'),
         };
         const state = this.#states.get(this.#scope.owner)?.get(this.#scope.graph);
         this.#presenter = new MasonrySearchPresenter({
