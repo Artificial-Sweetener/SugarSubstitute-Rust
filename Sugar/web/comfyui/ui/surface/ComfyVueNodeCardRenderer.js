@@ -132,7 +132,7 @@ export class ComfyVueNodeCardRenderer {
                     target.classList.add('sugarcubes-native-node-card');
                 if (target.dataset.cubeFaceNative !== 'nodes-2')
                     target.dataset.cubeFaceNative = 'nodes-2';
-                forwardedFields.reconcile(target, options.widgetSources ?? []);
+                forwardedFields.reconcile(target, options.widgetSources ?? [], forwardedFieldsLead(node, options.widgetSources ?? []));
                 this.#applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options);
             });
         };
@@ -314,4 +314,9 @@ function hideComponentRoot(element) {
     if (element.style.display !== 'none' ||
         element.style.getPropertyPriority('display') !== 'important')
         element.style.setProperty('display', 'none', 'important');
+}
+/** Whether a forwarded field stands in for the first field the node lists. */
+function forwardedFieldsLead(node, sources) {
+    const first = comfyNodeWidgets(node)?.[0];
+    return (first !== undefined && sources.some((source) => source.targetName === comfyWidgetName(first)));
 }

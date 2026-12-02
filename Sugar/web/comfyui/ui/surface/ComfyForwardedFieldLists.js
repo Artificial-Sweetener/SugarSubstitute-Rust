@@ -62,6 +62,8 @@ export function comfyStoredFieldId(store, node, name) {
     const rootGraphId = isRecord(root) ? comfyGraphId(root) : comfyGraphId(graph);
     return store.ids(rootGraphId, comfyNodeId(node)).find((id) => store.name(id) === name);
 }
+/** Mark a row of the card's own list that a forwarded field stands in for. */
+export const FORWARDED_REPLACED_ATTRIBUTE = 'data-sc-forwarded-replaced';
 /** Keep one mounted set of forwarded field lists on a projected card. */
 export class ComfyForwardedFieldLists {
     document;
@@ -73,6 +75,8 @@ export class ComfyForwardedFieldLists {
     #shown = [];
     #root = null;
     #revision = 0;
+    #labels = null;
+    #replaced = new Set();
     /** Bind the lists to the card's document, Vue renderer and application context. */
     constructor(document, vue, appContext) {
         this.document = document;
@@ -93,7 +97,7 @@ export class ComfyForwardedFieldLists {
      * A card refreshes often, and redrawing a field discards text typed into it but not yet
      * committed, so the lists are drawn again only when the fields they show change.
      */
-    reconcile(target, fields) {
+    reconcile(target, fields, leading = false) {
         const lookup = this.#lookup, store = this.#store;
         if (!lookup || !store)
             return;
@@ -105,7 +109,7 @@ export class ComfyForwardedFieldLists {
                 if (!state || id === undefined)
                     return [];
                 const kept = this.#shown.find((entry) => entry.targetName === field.targetName && entry.state === state && entry.ids[0] === id);
-                return [kept ?? { targetName: field.targetName, state, ids: [id] }];
+                return [kept ?? { targetName: field.targetName, name: field.name, state, ids: [id] }];
             })
             : [];
         if (!component || !shown.length) {
@@ -116,12 +120,19 @@ export class ComfyForwardedFieldLists {
         const own = target.querySelector(COMFY_CARD_FIELDS.list);
         const anchor = own && !this.#host.contains(own) ? own : null;
         if (anchor) {
-            if (anchor.nextElementSibling !== this.#host)
+            // Forwarded fields that come first on the node come first on the card.
+            if (leading) {
+                if (anchor.previousElementSibling !== this.#host)
+                    anchor.before(this.#host);
+            }
+            else if (anchor.nextElementSibling !== this.#host)
                 anchor.after(this.#host);
+            this.#replace(anchor, shown);
         }
         else if (!this.#host.isConnected) {
             (target.firstElementChild ?? target).append(this.#host);
         }
+        this.#labels ??= this.#observeLabels();
         const unchanged = this.#root !== null &&
             shown.length === this.#shown.length &&
             shown.every((entry, index) => entry === this.#shown[index]);
@@ -140,10 +151,52 @@ export class ComfyForwardedFieldLists {
         this.#clear();
     }
     #clear() {
+        this.#labels?.disconnect();
+        this.#labels = null;
+        for (const row of this.#replaced)
+            row.removeAttribute(FORWARDED_REPLACED_ATTRIBUTE);
+        this.#replaced.clear();
         if (this.#root)
             this.vue.render(null, this.#host);
         this.#root = null;
         this.#host.remove();
+    }
+    /** Mark the rows of the card's own list that forwarded fields stand in for, and only those. */
+    #replace(own, shown) {
+        const names = new Set(shown.map((field) => field.targetName));
+        const current = new Set();
+        for (const row of own.querySelectorAll('[data-widget-name]')) {
+            const name = row.getAttribute('data-widget-name');
+            if (name && names.has(name))
+                current.add(row);
+        }
+        for (const row of this.#replaced)
+            if (!current.has(row))
+                row.removeAttribute(FORWARDED_REPLACED_ATTRIBUTE);
+        for (const row of current)
+            if (!row.hasAttribute(FORWARDED_REPLACED_ATTRIBUTE))
+                row.setAttribute(FORWARDED_REPLACED_ATTRIBUTE, '');
+        this.#replaced = current;
+    }
+    /** Label each forwarded field with the name it stands in for as Comfy draws its rows. */
+    #observeLabels() {
+        const Observer = this.document.defaultView?.MutationObserver ?? MutationObserver;
+        const observer = new Observer(() => this.#label());
+        observer.observe(this.#host, { childList: true, subtree: true, characterData: true });
+        return observer;
+    }
+    #label() {
+        for (const field of this.#shown) {
+            const holder = [
+                ...this.#host.querySelectorAll('[' + FORWARDED_FIELD_ATTRIBUTE + ']'),
+            ].find((element) => element.getAttribute(FORWARDED_FIELD_ATTRIBUTE) === field.targetName);
+            const label = holder?.querySelector(COMFY_CARD_FIELDS.label);
+            if (!label || label.childElementCount > 0)
+                continue;
+            for (const node of label.childNodes)
+                if (node.nodeType === 3 && node.nodeValue?.trim() === field.name)
+                    node.nodeValue = field.targetName;
+        }
     }
     /** Comfy's field list component, taken from a mounted card of the same application. */
     #fieldList(target) {

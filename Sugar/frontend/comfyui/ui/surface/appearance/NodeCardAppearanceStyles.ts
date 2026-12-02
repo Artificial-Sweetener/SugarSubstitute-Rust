@@ -53,6 +53,8 @@ export function ensureNodeCardAppearanceStyles(documentRef: Document): void {
       ${comfyStyleProperty.successorNodeHeader}:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(${comfyStyleProperty.inputBackground}, #222)));
     }
     .sugarcubes-cube-face__node-card [data-masonry-bypass-badge] { display:none !important; }
+    /* A field forwarded from another node is drawn in its own list; the row it stands in for is not shown twice. */
+    .sugarcubes-cube-face__node-card [data-sc-forwarded-replaced] { display:none !important; }
     .sugarcubes-cube-face__node-card [data-masonry-title-icon] {
       position:relative; padding-left:30px;
     }

@@ -76,10 +76,15 @@ function host(withStores: boolean) {
   const target = document.createElement('div');
   const own = document.createElement('div');
   own.dataset.testid = 'node-widgets';
+  const linked = document.createElement('div');
+  linked.setAttribute('data-widget-name', 'width');
+  const kept = document.createElement('div');
+  kept.setAttribute('data-widget-name', 'batch_size');
+  own.append(linked, kept);
   target.append(own);
   document.body.append(target);
   const context = { provides: {} };
-  return { cube, state, fieldList, rendered, vue, target, own, context };
+  return { cube, state, fieldList, rendered, vue, target, own, linked, kept, context };
 }
 
 test('each forwarded field is one explicit-id field list after the card’s own fields', () => {
@@ -92,6 +97,9 @@ test('each forwarded field is one explicit-id field list after the card’s own 
   ]);
   const holder = f.own.nextElementSibling as HTMLElement;
   expect(holder.className).toBe('sugarcubes-forwarded-fields');
+  // The node's own rows for the forwarded names are marked as replaced; other rows are not.
+  expect(f.linked.hasAttribute('data-sc-forwarded-replaced')).toBe(true);
+  expect(f.kept.hasAttribute('data-sc-forwarded-replaced')).toBe(false);
   const root = f.rendered.at(-1)!;
   expect((root as unknown as { appContext: unknown }).appContext).toBe(f.context);
   const tree = (root.component as () => Described)();
@@ -113,6 +121,26 @@ test('each forwarded field is one explicit-id field list after the card’s own 
   lists.reconcile(f.target, []);
   expect(f.rendered.at(-1)).toBeNull();
   expect(holder.isConnected).toBe(false);
+  expect(f.linked.hasAttribute('data-sc-forwarded-replaced')).toBe(false);
+  lists.dispose();
+});
+
+test('forwarded fields that lead the node lead the card and carry the name they stand in for', async () => {
+  const f = host(true);
+  const lists = new ComfyForwardedFieldLists(document, f.vue, f.context);
+  lists.reconcile(f.target, [{ node: f.cube, name: 'input.width', targetName: 'width' }], true);
+  const holder = f.own.previousElementSibling as HTMLElement;
+  expect(holder.className).toBe('sugarcubes-forwarded-fields');
+  // Comfy draws the row later, labelled with the field's own name.
+  const field = document.createElement('div');
+  field.setAttribute(FORWARDED_FIELD_ATTRIBUTE, 'width');
+  const label = document.createElement('span');
+  label.dataset.testid = 'widget-layout-field-label';
+  label.textContent = 'input.width';
+  field.append(label);
+  holder.append(field);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(label.textContent).toBe('width');
   lists.dispose();
 });
 

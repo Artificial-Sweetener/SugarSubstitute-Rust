@@ -204,7 +204,11 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         if (!target.classList.contains('sugarcubes-native-node-card'))
           target.classList.add('sugarcubes-native-node-card');
         if (target.dataset.cubeFaceNative !== 'nodes-2') target.dataset.cubeFaceNative = 'nodes-2';
-        forwardedFields.reconcile(target, options.widgetSources ?? []);
+        forwardedFields.reconcile(
+          target,
+          options.widgetSources ?? [],
+          forwardedFieldsLead(node, options.widgetSources ?? []),
+        );
         this.#applyPresentation(
           target,
           node,
@@ -439,4 +443,15 @@ function hideComponentRoot(element: HTMLElement): void {
     element.style.getPropertyPriority('display') !== 'important'
   )
     element.style.setProperty('display', 'none', 'important');
+}
+
+/** Whether a forwarded field stands in for the first field the node lists. */
+function forwardedFieldsLead(
+  node: ComfyNode,
+  sources: readonly { readonly targetName: string }[],
+): boolean {
+  const first = comfyNodeWidgets(node)?.[0];
+  return (
+    first !== undefined && sources.some((source) => source.targetName === comfyWidgetName(first))
+  );
 }

@@ -2892,10 +2892,16 @@
   ],
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts": [
     "DOM lookup \"[data-testid=\\\"node-widgets\\\"]\"",
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
+    "DOM lookup '[' + FORWARDED_FIELD_ATTRIBUTE + ']'",
+    "DOM lookup '[data-widget-name]'",
     "DOM probe [data-testid=\"node-widgets\"]",
+    "DOM probe [data-testid=\"widget-layout-field-label\"]",
+    "DOM probe [data-widget-name]",
     "dynamic member rootGraph",
     "native component consumer NodeWidgets",
-    "native selector consumer [data-testid=\"node-widgets\"]"
+    "native selector consumer [data-testid=\"node-widgets\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]"
   ],
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
