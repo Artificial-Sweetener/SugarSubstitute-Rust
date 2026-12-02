@@ -68,6 +68,8 @@ const components = new Map<string, EditorField['kind']>([
   [comfyVueComponent.widgetSelectDefault, 'combo'],
   [comfyVueComponent.widgetText, 'string'],
   [comfyVueComponent.widgetTextarea, 'string'],
+  // Newer Comfy gives an integer declared as a colour its picker; the value stays that integer.
+  [comfyVueComponent.widgetColorPicker, 'number'],
 ]);
 
 /** Resolve a positively identified node component and only its own standard widget descendants. */
@@ -94,7 +96,15 @@ export function readNativeEditorCard(
     .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
   for (const [component, kind] of components) {
     for (const child of findVueComponents(vnode, component)) {
-      const field = readField(child, root, kind, widgetContainers, graph, metadata);
+      const field = readField(
+        child,
+        root,
+        kind,
+        widgetContainers,
+        graph,
+        metadata,
+        component === comfyVueComponent.widgetColorPicker,
+      );
       if (field && !fields.some((existing) => existing.name === field.name)) fields.push(field);
     }
   }
@@ -173,6 +183,7 @@ function readField(
   containers: readonly HTMLElement[],
   graph: () => unknown,
   metadata: readonly UnknownRecord[],
+  colorPicker: boolean,
 ): NativeEditorField | null {
   const instance = mountedVueComponent(vnode);
   const props = mountedVueProps(instance);
@@ -188,6 +199,7 @@ function readField(
   )
     return null;
   const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
+  if (colorPicker && !holdsIntegerColor(options())) return null;
   // Comfy normalizes component widget props and removes extension metadata from that copy.
   const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
   const disabled = (): boolean => {
@@ -239,7 +251,7 @@ function readUnrenderedField(
   const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
   if (options().canvasOnly === true || widget.serialize === false) return null;
   const kind: EditorField['kind'] | null =
-    widget.type === 'number'
+    widget.type === 'number' || (widget.type === 'color' && holdsIntegerColor(options()))
       ? 'number'
       : widget.type === 'toggle'
         ? 'boolean'
@@ -274,6 +286,11 @@ function readUnrenderedField(
       return true;
     },
   };
+}
+
+/** Tell a colour picker over an integer field from one holding a colour string. */
+function holdsIntegerColor(options: UnknownRecord): boolean {
+  return options.format === 'int';
 }
 
 /** Match native numeric setters' clamping while refusing incompatible or malformed values. */

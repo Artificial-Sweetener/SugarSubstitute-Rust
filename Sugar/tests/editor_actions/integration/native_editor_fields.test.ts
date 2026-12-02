@@ -258,3 +258,68 @@ test('captures declared advanced inputs without rendering them and protects link
   expect(fields[1]?.write(2048)).toBe(false);
   mount.remove();
 });
+
+test('reads an integer shown with the native colour picker as a number and leaves colour strings alone', () => {
+  const mount = document.createElement('div');
+  mount.className = 'sugarcubes-native-node-card sugarcubes-cube-face__native-card-mount';
+  const root = document.createElement('div');
+  root.className = 'lg-node';
+  mount.append(root);
+  document.body.append(mount);
+  const widgets = document.createElement('div');
+  root.append(widgets);
+  const written: Record<string, unknown> = {};
+  const picker = (name: string, options: Record<string, unknown>, modelValue: unknown) => {
+    const row = document.createElement('div'),
+      control = document.createElement('div');
+    row.append(document.createElement('label'), control);
+    widgets.append(row);
+    return {
+      type: { __name: 'WidgetColorPicker' },
+      component: {
+        props: { widget: { name, type: 'color', options }, modelValue },
+        emit: (_event: string, next: unknown) => {
+          written[name] = next;
+        },
+        subTree: { el: control },
+      },
+    };
+  };
+  const pickers = [
+    picker('color', { format: 'int', min: 0, max: 0xffffff, precision: 0 }, 16711680),
+    picker('tint', { format: 'hex' }, '#ff0000'),
+  ];
+  Object.assign(mount, {
+    _vnode: {
+      type: { __name: 'LGraphNode' },
+      component: {
+        props: {
+          nodeData: {
+            type: 'EmptyImage',
+            widgets: [
+              { name: 'color', type: 'color', value: 16711680 },
+              { name: 'tint', type: 'color', value: '#ff0000' },
+            ],
+          },
+        },
+        subTree: {
+          el: root,
+          children: [
+            {
+              type: { __name: 'NodeWidgets' },
+              component: { subTree: { el: widgets, children: pickers } },
+            },
+          ],
+        },
+      },
+    },
+  });
+  const fields = readNativeEditorCard(root)?.fields ?? [];
+  expect(fields.map((field) => [field.name, field.kind])).toEqual([['color', 'number']]);
+  expect(fields[0]?.read()).toBe(16711680);
+  expect(fields[0]?.write(255)).toBe(true);
+  expect(written).toEqual({ color: 255 });
+  expect(fields[0]?.write(0x1000000)).toBe(true);
+  expect(written.color).toBe(0xffffff);
+  mount.remove();
+});

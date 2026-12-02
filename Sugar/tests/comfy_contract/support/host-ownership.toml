@@ -658,6 +658,7 @@ dependencies = [
   "native component NodeWidgets",
   "native component ScrubableNumberInput",
   "native component Select",
+  "native component WidgetColorPicker",
   "native component WidgetDOM",
   "native component WidgetInputNumber",
   "native component WidgetInputNumberInput",
