@@ -138,7 +138,7 @@
     ":root[data-sc-substitute-frame] .splitter-overlay-bottom:has(> .graph-canvas-panel)",
     ":root[data-sc-substitute-frame] .subgraph-breadcrumb",
     ":root[data-sc-substitute-frame] :is(.side-toolbar-container, .side-tool-bar-container)",
-    ":root[data-sc-substitute-frame] :is(input, textarea, [contenteditable]:not([contenteditable=\"false\"]), .cm-editor, .sc-console__output, .p-dialog-content, .sugarcubes-modal__panel, .p-toast-message-content, .comfy-markdown, pre, code)",
+    ":root[data-sc-substitute-frame] :is(input, textarea, [contenteditable]:not([contenteditable=\"false\"]), .cm-editor, .sc-console__output, .p-dialog-content, .sugarcubes-modal__panel, .p-toast-message-content, [data-testid=\"toast\"], .comfy-markdown, .comfy-markdown-content, pre, code)",
     ":root[data-sc-substitute-frame] [data-sc-frame-native]",
     ":root[data-sc-substitute-frame] [data-testid=\"queue-progress-overlay\"]",
     ":root[data-sc-substitute-frame] body",
