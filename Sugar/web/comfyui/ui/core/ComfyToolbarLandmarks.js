@@ -15,8 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify mounted native toolbar landmarks within the caller's document, panel or row. */
 export const COMFY_ACTION_BAR = '.actionbar-container';
-/** The workflow action button observed when Comfy mounts or replaces its toolbar. */
-export const COMFY_WORKFLOW_ACTIONS = 'button[aria-label="Workflow actions"]';
+/** Comfy 1.57 names one group holding the mode switch and the workflow menu trigger. */
+const WORKFLOW_ACTIONS_GROUP = '[role="group"][aria-label="Workflow actions"]';
+/** The workflow actions control observed when Comfy mounts or replaces its toolbar: a button before 1.57. */
+export const COMFY_WORKFLOW_ACTIONS = 'button[aria-label="Workflow actions"],[role="group"][aria-label="Workflow actions"]';
 /** Native running-job button used by generation controls and disabled-state observation. */
 export const COMFY_CANCEL_CURRENT_RUN = 'button[aria-label="Cancel current run"]';
 /** Comfy's native minimap container in the active graph panel. */
@@ -27,9 +29,16 @@ export const COMFY_CANVAS_NAVIGATION = `[aria-label="Canvas Toolbar"], ${COMFY_M
 export function findComfyActionBar(root) {
     return root?.querySelector(COMFY_ACTION_BAR) ?? null;
 }
-/** Locate the workflow button using the same landmark as the mount observer. */
+/** Locate the workflow actions control using the same landmark as the mount observer. */
 export function findComfyWorkflowActions(root) {
     return root.querySelector(COMFY_WORKFLOW_ACTIONS);
+}
+/** Locate the wrapper that holds the mode switch beside the workflow menu trigger. */
+export function findComfyWorkflowSelector(root) {
+    const actions = findComfyWorkflowActions(root);
+    if (!actions)
+        return null;
+    return actions.matches(WORKFLOW_ACTIONS_GROUP) ? actions : actions.parentElement;
 }
 /** Native selection toolbox observed by Cube actions and hidden by projected workspaces. */
 export const COMFY_SELECTION_TOOLBOX = '[data-testid="selection-toolbox"]';

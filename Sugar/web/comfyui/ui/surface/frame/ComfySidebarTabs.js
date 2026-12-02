@@ -17,9 +17,9 @@
  * Read ComfyUI's registered sidebar tabs, its own and every extension's, through its public
  * workspace store, so the frame can offer them where its hidden sidebar strip would.
  *
- * ComfyUI keeps rendering its strip while the frame hides it, one `<id>-tab-button` per tab with
- * the tab's translated label, so a tab's shown name is read from there; the registered title is
- * the fallback.
+ * ComfyUI keeps rendering its strip while the frame hides it, one `<id>-tab-button` per tab (a class
+ * before Comfy 1.57, a test id from then on) with the tab's translated label, so a tab's shown name
+ * is read from there; the registered title is the fallback.
  */
 import { registeredComfySidebar } from '../../core/ComfySidebarStore.js';
 import { isRecord } from '../../types/common.js';
@@ -62,8 +62,11 @@ export class ComfySidebarTabs {
     }
     /** The tab's translated label from ComfyUI's own strip button, without soft hyphens. */
     #label(id) {
-        const className = `${id}-tab-button`;
-        const button = [...this.document.querySelectorAll('[class*="-tab-button"]')].find((element) => element.classList.contains(className));
+        const identity = `${id}-tab-button`;
+        // Comfy 1.57 moved a strip button's identity from its class to its test id.
+        const button = [
+            ...this.document.querySelectorAll('[class*="-tab-button"],[data-testid$="-tab-button"]'),
+        ].find((element) => element.classList.contains(identity) || element.getAttribute('data-testid') === identity);
         const label = button?.querySelector('.side-bar-button-label')?.textContent;
         const text = (label ?? button?.getAttribute('aria-label') ?? '')
             .replace(/­/g, '')

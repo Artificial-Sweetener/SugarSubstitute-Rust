@@ -173,6 +173,7 @@ test('workflow and native toolbar wrappers receive reversible marks without movi
   document.body.append(line);
   const layout = new SubstituteToolbarLayout(document, ...frameProgress());
   expect(workflow.parentElement).toBe(workflowGroup);
+  expect(workflowGroup.hasAttribute('data-sc-workflow-selector')).toBe(true);
   expect(bar.parentElement).toBe(column);
   expect(line.hasAttribute('data-sc-substitute-toolbar-line')).toBe(true);
   expect(workflowColumn.hasAttribute('data-sc-substitute-workflow-column')).toBe(true);
@@ -185,6 +186,33 @@ test('workflow and native toolbar wrappers receive reversible marks without movi
   expect(replacement.hasAttribute('data-sc-substitute-toolbar')).toBe(true);
   layout.dispose();
   expect(document.querySelector('[data-sc-substitute-toolbar-line]')).toBeNull();
+});
+
+test('a grouped workflow actions control marks its own group and still locates the toolbar row', () => {
+  const line = document.createElement('div');
+  const workflowColumn = document.createElement('div');
+  const group = document.createElement('div');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Workflow actions');
+  const active = document.createElement('button');
+  active.setAttribute('aria-label', 'Graph workflow actions');
+  active.setAttribute('aria-haspopup', 'menu');
+  group.append(active);
+  workflowColumn.append(group);
+  const column = document.createElement('div');
+  const bar = document.createElement('div');
+  bar.className = 'actionbar-container';
+  column.append(bar);
+  line.append(workflowColumn, column);
+  document.body.append(line);
+  const layout = new SubstituteToolbarLayout(document, ...frameProgress());
+  expect(group.hasAttribute('data-sc-workflow-selector')).toBe(true);
+  expect(workflowColumn.hasAttribute('data-sc-workflow-selector')).toBe(false);
+  expect(line.hasAttribute('data-sc-substitute-toolbar-line')).toBe(true);
+  expect(workflowColumn.hasAttribute('data-sc-substitute-workflow-column')).toBe(true);
+  expect(column.hasAttribute('data-sc-substitute-toolbar-column')).toBe(true);
+  layout.dispose();
+  expect(group.hasAttribute('data-sc-workflow-selector')).toBe(false);
 });
 
 test('Extensions stays off the override row through late mounts and restores on mode exit', async () => {

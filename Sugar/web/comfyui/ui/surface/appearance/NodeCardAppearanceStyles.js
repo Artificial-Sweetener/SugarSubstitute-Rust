@@ -44,6 +44,7 @@ export function ensureNodeCardAppearanceStyles(documentRef) {
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} { cursor:default; }
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}:not([data-sc-style-node]) ${COMFY_CARD_ACTIONS.advancedInputs} {
       ${comfyStyleProperty.nodeComponentHeaderSurface}:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(${comfyStyleProperty.inputBackground}, #222)));
+      ${comfyStyleProperty.successorNodeHeader}:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(${comfyStyleProperty.inputBackground}, #222)));
     }
     .sugarcubes-cube-face__node-card [data-masonry-bypass-badge] { display:none !important; }
     .sugarcubes-cube-face__node-card [data-masonry-title-icon] {

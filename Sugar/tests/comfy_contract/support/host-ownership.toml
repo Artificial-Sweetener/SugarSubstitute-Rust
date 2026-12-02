@@ -162,9 +162,9 @@ fixtures = ["tests/surface/integration/visual_style_preference.test.ts::visual s
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
-dependencies = ["DOM selector declaration .actionbar-container", "DOM selector declaration button[aria-label=\"Workflow actions\"]", "host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
-behavior = "Keep the first native action bar inside the caller's search root. A native Workflow actions button or its replacement anchors the toolbar without moving unrelated controls."
-fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
+dependencies = ["DOM selector declaration .actionbar-container", "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]", "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]", "host selector or token .actionbar-container", "ARIA landmark Workflow actions"]
+behavior = "Keep the first native action bar inside the caller's search root. A native Workflow actions control anchors the toolbar without moving unrelated controls: a button before Comfy 1.57, whose wrapper is the workflow selector, and from 1.57 a labelled group that is itself the selector."
+fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/surface/integration/substitute_toolbar_layout.test.ts::a grouped workflow actions control marks its own group and still locates the toolbar row", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
 
 [[interaction]]
 name = "Resolve and enumerate native graph links"
@@ -660,6 +660,7 @@ dependencies = [
   "native component ScrubableNumberInput",
   "native component Select",
   "native component SingleSelect",
+  "native component TagEditor",
   "native component TagsInput",
   "native component TagsInputInput",
   "native component TagsInputItem",
@@ -1540,8 +1541,8 @@ fixtures = ["tests/surface/unit/generation_queue_dock.test.ts::the docked queue 
 [[interaction]]
 name = "Present a registered tab using its translated native strip label"
 owner = "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts"
-dependencies = ["host sidebar button label side-bar-button-label"]
-behavior = "Use the native strip label, then its accessible name if the label is absent. Remove soft hyphens and a trailing shortcut. Fall back to the registered title or id and retain registration order and class-based icons."
+dependencies = ["host sidebar button label side-bar-button-label", "host selector or token [data-testid$=\"-tab-button\"]"]
+behavior = "Find a tab's strip button by its class before Comfy 1.57 and by its test id from then on. Use the native strip label, then its accessible name if the label is absent. Remove soft hyphens and a trailing shortcut. Fall back to the registered title or id and retain registration order and class-based icons."
 fixtures = ["tests/surface/unit/frame_feedback_2026_11_23.test.ts::ComfyUI’s registered sidebar tabs are offered by their shown name and icon, and toggle", "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"]
 
 [[interaction]]
@@ -1879,3 +1880,10 @@ owner = "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.
 dependencies = ["scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--shrink\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--expand\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--folder-plus\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--settings-2\\\"]:not(.sugarcubes-configure-cube-command)\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--info\\\"]\")", "scoped native DOM probe .p-contextmenu querySelectorAll(\"i.pi-info-circle\")"]
 behavior = "Inspect every mounted native context menu. Suppress only the enclosing list items of the historical shrink, expand, library, native configure and info icons. Keep the Cube configure command and unrelated rows available, independently of their translated labels. Release the recorded rows when the selection no longer contains a Cube."
 fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels", "tests/comfy_contract/integration/menus.live.ts::the installed Cube selection observer hides legacy menu actions and releases detached rows"]
+
+[[interaction]]
+name = "Keep native notifications and markdown notes selectable in the frame"
+owner = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
+dependencies = ["host selector or token .comfy-markdown-content", "host selector or token [data-testid=\"toast\"]"]
+behavior = "Inside the Substitute frame chrome text cannot be selected, while content stays selectable. A markdown note drawn as a Vue node card and the toast Comfy has shipped since 1.57 are content, alongside the PrimeVue toast and the classic markdown editor of older hosts. Outside the frame Comfy's own selection behaviour is untouched."
+fixtures = ["tests/surface/unit/chrome_text_selection.test.ts::chrome text cannot be selected in the frame, but fields, editors, logs, dialogs, notifications and notes can", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native toast remains selectable inside the Substitute frame", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native markdown note can be selected and copied inside the Substitute frame"]

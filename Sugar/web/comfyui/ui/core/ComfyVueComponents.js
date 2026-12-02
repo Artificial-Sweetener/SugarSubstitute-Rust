@@ -12,6 +12,7 @@ export const comfyVueComponent = Object.freeze({
     widgetLegacy: 'WidgetLegacy',
     widgetLayout: 'WidgetLayoutField',
     widgetToggle: 'WidgetToggle',
+    widgetColorPicker: 'WidgetColorPicker',
     graphNode: 'LGraphNode',
     graphCanvas: 'GraphCanvas',
     nodeWidgets: 'NodeWidgets',
@@ -29,6 +30,14 @@ export const comfyVueComponent = Object.freeze({
     workflowActionsList: 'WorkflowActionsList',
     contextMenuContent: 'ContextMenuContent',
     primeSelect: 'Select',
+    singleSelect: 'SingleSelect',
+    appSingleSelect: 'AppSingleSelect',
+    tagEditor: 'TagEditor',
+    tagsInput: 'TagsInput',
+    tagsInputInput: 'TagsInputInput',
+    tagsInputItem: 'TagsInputItem',
+    tagsInputItemDelete: 'TagsInputItemDelete',
+    tagsInputItemText: 'TagsInputItemText',
     primeAutoComplete: 'AutoComplete',
 });
 /** Match mounted nodes and widget exports, reading the compiled Vue name first. */

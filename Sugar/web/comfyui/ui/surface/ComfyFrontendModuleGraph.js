@@ -100,6 +100,9 @@ function modulePriority(url) {
         return 500;
     if (/settingStore-|dialogService-/i.test(filename))
         return 400;
+    // Comfy's own select and tag input replace PrimeVue's; where both ship, Comfy renders its own.
+    if (/SingleSelect-|TagsInput|TagEditor-/.test(filename))
+        return 350;
     const lowerName = filename.toLowerCase();
     if (lowerName.includes(vendorPrefixes.vue) || lowerName.includes(vendorPrefixes.primeVue))
         return 300;

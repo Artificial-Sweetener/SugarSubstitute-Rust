@@ -400,7 +400,7 @@ describe('Comfy runtime module discovery', () => {
     await expect(
       loadComfySettingsTagEntryComponents(document, fetchText, async (url) => {
         expect(url).toBe('http://127.0.0.1:8188/assets/TagEditor-tags.js');
-        return { ...parts, wrapper: { __name: 'TagEditor' } };
+        return { ...parts, unrelated: { __name: 'TagRemoveButton' } };
       }),
     ).resolves.toEqual({
       form: 'tagsInput',
@@ -414,6 +414,13 @@ describe('Comfy runtime module discovery', () => {
     await expect(
       loadComfySettingsTagEntryComponents(document, fetchText, async () => incomplete),
     ).rejects.toThrow('TagsInputItemDelete');
+    const editor = { __name: 'TagEditor' };
+    await expect(
+      loadComfySettingsTagEntryComponents(document, fetchText, async () => ({
+        ...incomplete,
+        editor,
+      })),
+    ).resolves.toEqual({ form: 'tagEditor', editor, input: parts.i });
   });
 
   test('fails closed instead of substituting a hand-built Settings control', async () => {

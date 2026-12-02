@@ -10377,6 +10377,17 @@ function createFluentSliderThumb(documentRef) {
 
 // frontend/comfyui/ui/core/ComfyStyleProperties.ts
 var comfyStyleProperty = Object.freeze({
+  successorAccent: "--accent",
+  successorBorder: "--border",
+  successorCard: "--card",
+  successorForeground: "--foreground",
+  successorInput: "--input",
+  successorMuted: "--muted",
+  successorNode: "--node",
+  successorNodeBorder: "--node-border",
+  successorNodeForeground: "--node-foreground",
+  successorNodeHeader: "--node-header",
+  successorPrimary: "--primary",
   baseForeground: "--base-foreground",
   backgroundColor: "--bg-color",
   borderColor: "--border-color",

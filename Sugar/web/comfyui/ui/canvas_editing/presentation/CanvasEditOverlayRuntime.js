@@ -4,19 +4,19 @@ import {
 import {
   CanvasEditOverlay,
   canvasEditSurface
-} from "../../chunk-BWC2R6GP.js";
+} from "../../chunk-GFAK6O6M.js";
 import {
   ensureCanvasEditStyles
-} from "../../chunk-BAUNXPEY.js";
+} from "../../chunk-ELCKEGFB.js";
 import "../../chunk-M4INAEAP.js";
 import "../../chunk-EPLTHLBY.js";
 import "../../chunk-V45VCN34.js";
 import {
   CanvasEditContextMenu
 } from "../../chunk-I74YAAHW.js";
-import "../../chunk-W5HC3YAG.js";
+import "../../chunk-FTCJOAJ4.js";
 import "../../chunk-D5ETU77I.js";
-import "../../chunk-A7EEM2JG.js";
+import "../../chunk-CQ5WR6TF.js";
 import {
   CANVAS_OPTION_SLIDERS
 } from "../../chunk-S7BMWHGE.js";
@@ -31,7 +31,7 @@ import {
 } from "../../chunk-EFQNN4SR.js";
 import "../../chunk-OJDBLLHY.js";
 import "../../chunk-MOOZ7AAA.js";
-import "../../chunk-DRKBGCDT.js";
+import "../../chunk-KAEWDLDI.js";
 import {
   createApp,
   h,

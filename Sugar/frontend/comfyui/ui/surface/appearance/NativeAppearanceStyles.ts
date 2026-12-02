@@ -78,6 +78,16 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       ${comfyStyleProperty.componentNodeWidgetBackgroundDisabled}:var(--sc-surface-disabled);
       ${comfyStyleProperty.componentNodeForeground}:var(--sc-text);
       ${comfyStyleProperty.nodeComponentBorder}:var(--sc-border-subtle);
+      ${comfyStyleProperty.successorCard}:var(--sc-card-fill);
+      ${comfyStyleProperty.successorNode}:var(--sc-card-fill);
+      ${comfyStyleProperty.successorNodeHeader}:var(--sc-card-fill);
+      ${comfyStyleProperty.successorNodeForeground}:var(--sc-text-secondary);
+      ${comfyStyleProperty.successorNodeBorder}:var(--sc-border-subtle);
+      ${comfyStyleProperty.successorInput}:var(--sc-field-fill);
+      ${comfyStyleProperty.successorAccent}:var(--sc-surface-hover);
+      ${comfyStyleProperty.successorMuted}:var(--sc-surface-hover);
+      ${comfyStyleProperty.successorForeground}:var(--sc-text);
+      ${comfyStyleProperty.successorBorder}:var(--sc-border-subtle);
       ${comfyStyleProperty.nodeStroke}:var(--sc-border-subtle);
       ${comfyStyleProperty.nodeComponentOutline}:var(--sc-brand-border);
       ${comfyStyleProperty.interfaceStroke}:var(--sc-border-subtle);

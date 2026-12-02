@@ -13,8 +13,25 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Native CSS property names used by Comfy, its graph renderer and its PrimeVue controls. */
+/**
+ * Native CSS property names used by Comfy, its graph renderer and its PrimeVue controls.
+ *
+ * Comfy 1.57 renamed its design tokens and keeps the earlier names only as aliases that read the
+ * new ones, so a value declared for an earlier name no longer reaches its components. The names
+ * grouped as successors below are the new tokens; a themed scope declares both.
+ */
 export const comfyStyleProperty = Object.freeze({
+    successorAccent: '--accent',
+    successorBorder: '--border',
+    successorCard: '--card',
+    successorForeground: '--foreground',
+    successorInput: '--input',
+    successorMuted: '--muted',
+    successorNode: '--node',
+    successorNodeBorder: '--node-border',
+    successorNodeForeground: '--node-foreground',
+    successorNodeHeader: '--node-header',
+    successorPrimary: '--primary',
     baseForeground: '--base-foreground',
     backgroundColor: '--bg-color',
     borderColor: '--border-color',

@@ -91,6 +91,26 @@ test('ComfyUI’s graph and PrimeVue menus read the tokens, and only in the fram
   for (const rule of rules) expect(rule.startsWith(':root[data-sc-substitute-frame]')).toBe(true);
 });
 
+test('ComfyUI’s own Reka menus take the same look, token scope and row states in the frame', () => {
+  const css = comfyMenuCss.replace(/\s+/g, ' ');
+  const menu = ':root[data-sc-substitute-frame] [role="menu"][data-reka-menu-content]';
+  const row = menu + ' [role^="menuitem"]';
+  expect(css).toContain(
+    menu + ' { box-sizing:border-box; padding:var(--sc-menu-padding) !important;',
+  );
+  expect(css).toContain('border:1px solid var(--sc-menu-stroke) !important;');
+  expect(css).toContain(row + ' { min-height:var(--sc-menu-row-height) !important;');
+  expect(css).toContain(
+    row +
+      '[data-highlighted]:not([data-disabled]) { background:var(--sc-menu-row-hover) !important; }',
+  );
+  expect(css).toContain(
+    row + '[data-disabled] { color:var(--sc-menu-text-disabled) !important; opacity:1; }',
+  );
+  for (const style of STYLES)
+    expect(comfyMenuThemeCss(style, true)).toContain(',[role="menu"][data-reka-menu-content],');
+});
+
 test('a disabled Fluent menu row stays on the menu surface', () => {
   expect(contextMenuCss.replace(/\s+/g, ' ')).toContain(
     'html[data-sc-visual-style="fluent"] .sc-context-menu fluent-menu-item:is([disabled],[aria-disabled="true"]) { background-color:transparent; }',

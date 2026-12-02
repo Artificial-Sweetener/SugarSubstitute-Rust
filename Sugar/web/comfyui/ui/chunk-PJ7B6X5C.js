@@ -3,7 +3,7 @@ import {
 } from "./chunk-5CIJKECM.js";
 import {
   CanvasSourceSlider
-} from "./chunk-6Y54WI74.js";
+} from "./chunk-VZDMBXUK.js";
 import {
   CanvasRoutePicker
 } from "./chunk-RN57S6QQ.js";

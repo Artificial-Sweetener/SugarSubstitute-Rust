@@ -20,7 +20,7 @@ import {
   SELECTABLE_CONTENT,
 } from '../../../frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.js';
 
-test('chrome text cannot be selected in the frame, but fields, editors, logs and dialogs can', () => {
+test('chrome text cannot be selected in the frame, but fields, editors, logs, dialogs, notifications and notes can', () => {
   const css = chromeTextSelectionCss.replace(/\s+/g, ' ');
   expect(css).toContain(
     ':root[data-sc-substitute-frame] body { user-select:none; -webkit-user-select:none; }',
@@ -32,6 +32,10 @@ test('chrome text cannot be selected in the frame, but fields, editors, logs and
     '.sc-console__output',
     '.sugarcubes-modal__panel',
     '.p-dialog-content',
+    '.p-toast-message-content',
+    '[data-testid="toast"]',
+    '.comfy-markdown',
+    '.comfy-markdown-content',
   ])
     expect(SELECTABLE_CONTENT).toContain(content);
   expect(css).toContain(`:is(${SELECTABLE_CONTENT.join(', ')}) { user-select:text;`);

@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Identify native PrimeVue and LiteGraph menu elements for reversible Cube actions and frame styling. */
+/** Identify native PrimeVue, Reka and LiteGraph menu elements for reversible Cube actions and frame styling. */
 const context = '.p-contextmenu';
 
 /** Resolve the native row from an icon or click target inside a mounted PrimeVue menu. */
@@ -29,6 +29,15 @@ export const comfyMenuParts = Object.freeze({
   content: '.p-contextmenu-item-content,.p-tieredmenu-item-content,.p-menu-item-content',
   submenuLabel: '.p-menu-submenu-label',
   itemLabel: '.p-menu-item-label',
+});
+
+/** Comfy's own menu components, which replace PrimeVue's: a Reka surface whose rows carry their state. */
+export const comfyRekaMenuParts = Object.freeze({
+  root: '[role="menu"][data-reka-menu-content]',
+  item: '[role^="menuitem"]',
+  highlighted: '[data-highlighted]',
+  disabled: '[data-disabled]',
+  separator: '[role="separator"]',
 });
 
 /** The classic LiteGraph context menu renders separate title, action, disabled and separator rows. */

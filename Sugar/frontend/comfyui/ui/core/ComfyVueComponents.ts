@@ -50,6 +50,7 @@ export const comfyVueComponent = Object.freeze({
   primeSelect: 'Select',
   singleSelect: 'SingleSelect',
   appSingleSelect: 'AppSingleSelect',
+  tagEditor: 'TagEditor',
   tagsInput: 'TagsInput',
   tagsInputInput: 'TagsInputInput',
   tagsInputItem: 'TagsInputItem',

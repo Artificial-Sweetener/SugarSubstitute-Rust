@@ -218,7 +218,10 @@ test('the application menu opens the native node library by its shown name and c
   loaded: page,
 }, info) => {
   await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  const nativeButton = page.locator('.node-library-tab-button');
+  // The strip button carries its identity as a class before Comfy 1.57 and as a test id from then on.
+  const nativeButton = page.locator(
+    '.node-library-tab-button, [data-testid="node-library-tab-button"]',
+  );
   await expect(nativeButton, 'Comfy mounts the registered node library strip button').toHaveCount(
     1,
   );

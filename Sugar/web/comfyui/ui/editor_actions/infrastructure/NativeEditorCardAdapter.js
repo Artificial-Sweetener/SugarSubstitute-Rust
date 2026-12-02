@@ -37,6 +37,8 @@ const components = new Map([
     [comfyVueComponent.widgetSelectDefault, 'combo'],
     [comfyVueComponent.widgetText, 'string'],
     [comfyVueComponent.widgetTextarea, 'string'],
+    // Newer Comfy gives an integer declared as a colour its picker; the value stays that integer.
+    [comfyVueComponent.widgetColorPicker, 'number'],
 ]);
 /** Resolve a positively identified node component and only its own standard widget descendants. */
 export function readNativeEditorCard(root, graph = () => null) {
@@ -57,7 +59,7 @@ export function readNativeEditorCard(root, graph = () => null) {
         .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
     for (const [component, kind] of components) {
         for (const child of findVueComponents(vnode, component)) {
-            const field = readField(child, root, kind, widgetContainers, graph, metadata);
+            const field = readField(child, root, kind, widgetContainers, graph, metadata, component === comfyVueComponent.widgetColorPicker);
             if (field && !fields.some((existing) => existing.name === field.name))
                 fields.push(field);
         }
@@ -117,7 +119,7 @@ function readAdvancedControl(value, button) {
     };
 }
 /** Retain the native emitter and re-read dynamic constraints at every command execution. */
-function readField(vnode, root, kind, containers, graph, metadata) {
+function readField(vnode, root, kind, containers, graph, metadata, colorPicker) {
     const instance = mountedVueComponent(vnode);
     const props = mountedVueProps(instance);
     const widget = comfyProjectedWidget(props);
@@ -129,6 +131,8 @@ function readField(vnode, root, kind, containers, graph, metadata) {
         !writeModel)
         return null;
     const options = () => checkedComfyWidgetOptions(widget);
+    if (colorPicker && !holdsIntegerColor(options()))
+        return null;
     // Comfy normalizes component widget props and removes extension metadata from that copy.
     const owner = metadata.find((candidate) => candidate.name === widget.name) ?? widget;
     const disabled = () => {
@@ -172,7 +176,7 @@ function readUnrenderedField(widget, root, owned, graph) {
     const options = () => checkedComfyWidgetOptions(widget);
     if (options().canvasOnly === true || widget.serialize === false)
         return null;
-    const kind = widget.type === 'number'
+    const kind = widget.type === 'number' || (widget.type === 'color' && holdsIntegerColor(options()))
         ? 'number'
         : widget.type === 'toggle'
             ? 'boolean'
@@ -209,6 +213,10 @@ function readUnrenderedField(widget, root, owned, graph) {
             return true;
         },
     };
+}
+/** Tell a colour picker over an integer field from one holding a colour string. */
+function holdsIntegerColor(options) {
+    return options.format === 'int';
 }
 /** Match native numeric setters' clamping while refusing incompatible or malformed values. */
 function normalizeValue(kind, value, options, spec) {

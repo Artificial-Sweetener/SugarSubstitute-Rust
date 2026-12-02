@@ -15,7 +15,7 @@ export function resolveComfyVueRenderRuntime(module) {
         render: (vnode, target) => {
             render(vnode, target);
         },
-        h: (component, props) => h(component, props),
+        h: (component, props, children) => children === undefined ? h(component, props) : h(component, props, children),
     };
 }
 /** Resolve the exported node converter before the loader tries its private source form. */

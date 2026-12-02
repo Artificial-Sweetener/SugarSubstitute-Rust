@@ -1,6 +1,6 @@
 import {
   comfyStyleProperty
-} from "./chunk-DRKBGCDT.js";
+} from "./chunk-KAEWDLDI.js";
 
 // frontend/comfyui/ui/canvas_editing/presentation/CanvasEditStyles.ts
 function ensureCanvasEditStyles(document) {

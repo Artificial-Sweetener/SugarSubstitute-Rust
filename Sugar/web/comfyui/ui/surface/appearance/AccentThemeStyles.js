@@ -66,6 +66,7 @@ export function accentThemeCss(color, dark) {
     ${comfyStyleProperty.primePrimaryActiveColor}:var(--sc-accent-pressed) !important;
     ${comfyStyleProperty.primePrimaryContrastColor}:var(--sc-accent-foreground) !important;
     ${comfyStyleProperty.primaryBackground}:var(--sc-accent-color) !important;
+    ${comfyStyleProperty.successorPrimary}:var(--sc-accent-color) !important;
     ${comfyStyleProperty.primaryBackgroundHover}:var(--sc-accent-hover) !important;
     ${comfyStyleProperty.primaryForeground}:var(--sc-accent-foreground) !important;
     ${comfyStyleProperty.primeToggleswitchCheckedBackground}:var(--sc-accent-indicator) !important;

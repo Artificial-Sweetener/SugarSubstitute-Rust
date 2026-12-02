@@ -108,6 +108,11 @@ test('ComfyUI’s registered sidebar tabs are offered by their shown name and ic
   expect(tabs.active()).toBe('node-library');
   tabs.toggle('my-extension');
   expect(toggle).toHaveBeenCalledWith('my-extension');
+  // A newer strip identifies the button by test id and keeps the same label.
+  strip.className = 'side-bar-button';
+  expect(tabs.tabs()[0]?.title).toBe('sideToolbar.nodeLibrary');
+  strip.dataset.testid = 'node-library-tab-button';
+  expect(tabs.tabs()[0]?.title).toBe('Nodes');
   expect(new ComfySidebarTabs(document, {}).tabs()).toEqual([]);
 });
 

@@ -31,7 +31,11 @@ export const SELECTABLE_CONTENT = [
   COMFY_DIALOG_PARTS.content,
   '.sugarcubes-modal__panel',
   '.p-toast-message-content',
+  // Comfy 1.57 replaced PrimeVue's toast with its own.
+  '[data-testid="toast"]',
   '.comfy-markdown',
+  // A markdown note rendered as a Vue node card.
+  '.comfy-markdown-content',
   'pre',
   'code',
 ] as const;

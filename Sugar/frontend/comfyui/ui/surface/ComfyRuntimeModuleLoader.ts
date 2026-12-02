@@ -234,6 +234,12 @@ export async function loadComfySettingsSelectComponent(
 export type ComfySettingsTagEntryComponents =
   | { readonly form: 'primeVue'; readonly autoComplete: UnknownRecord }
   | {
+      /** Comfy 1.59 exports one editor that renders each value and its removal itself. */
+      readonly form: 'tagEditor';
+      readonly editor: UnknownRecord;
+      readonly input: UnknownRecord;
+    }
+  | {
       readonly form: 'tagsInput';
       readonly root: UnknownRecord;
       readonly input: UnknownRecord;
@@ -271,6 +277,10 @@ export async function loadComfySettingsTagEntryComponents(
     if (component) return component;
     throw new NativeRendererCompatibilityError(`Comfy no longer exports its ${name} component.`);
   };
+  const editor = exported.find((value) =>
+    matchesComfyVueComponent(value, comfyVueComponent.tagEditor),
+  );
+  if (editor) return { form: 'tagEditor', editor, input: part(comfyVueComponent.tagsInputInput) };
   return {
     form: 'tagsInput',
     root: part(comfyVueComponent.tagsInput),

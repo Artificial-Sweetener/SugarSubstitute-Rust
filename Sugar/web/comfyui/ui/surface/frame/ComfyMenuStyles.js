@@ -16,9 +16,9 @@
 /**
  * In the SugarSubstitute frame, ComfyUI's own menus take the active style's menu look
  * (`MENU_LOOKS`), so they read as one with SugarCubes' menus: the classic graph menu (LiteGraph's
- * `.litecontextmenu`) and its newer menus (PrimeVue's context, tiered and plain menus, through
- * their design tokens). Their content, icons and behaviour stay ComfyUI's; outside the frame they
- * are left exactly as ComfyUI draws them.
+ * `.litecontextmenu`), PrimeVue's context, tiered and plain menus (through their design tokens)
+ * and the Reka menus of ComfyUI's own menu components. Their content, icons and behaviour stay
+ * ComfyUI's; outside the frame they are left exactly as ComfyUI draws them.
  *
  * ComfyUI's menus sit outside every SugarCubes surface, so they carry their own token scope: the
  * active style's theme tokens for the current palette, the menu look built on them, and
@@ -26,12 +26,14 @@
  * themselves.
  */
 import { comfyControlClass } from '../../core/ComfyControlClasses.js';
-import { comfyMenuParts, liteGraphMenuParts } from '../../core/ComfyMenuParts.js';
+import { comfyMenuParts, comfyRekaMenuParts, liteGraphMenuParts, } from '../../core/ComfyMenuParts.js';
 import { hasMenuLook, menuTokenDeclarations } from '../../menus/MenuTokens.js';
 import { visualStyleTokens } from '../appearance/ThemeService.js';
 const FRAME = ':root[data-sc-substitute-frame]';
 const PRIME_MENUS = ['contextmenu', 'tieredmenu', 'menu'];
-const COMFY_MENUS = `:is(${comfyMenuParts.roots},${liteGraphMenuParts.root})`;
+const REKA_MENU = `${FRAME} ${comfyRekaMenuParts.root}`;
+const REKA_ROW = `${REKA_MENU} ${comfyRekaMenuParts.item}`;
+const COMFY_MENUS = `:is(${comfyMenuParts.roots},${comfyRekaMenuParts.root},${liteGraphMenuParts.root})`;
 /** PrimeVue menu design tokens pointed at the menu look. */
 function primeMenuTokens() {
     return PRIME_MENUS.map((menu) => `
@@ -70,6 +72,19 @@ export const comfyMenuCss = `
   ${FRAME} :is(${comfyMenuParts.items}).${comfyControlClass.disabled} :is(
     ${comfyMenuParts.content}) {
     color:var(--sc-menu-text-disabled); background:transparent; }
+  ${REKA_MENU} { box-sizing:border-box; padding:var(--sc-menu-padding) !important;
+    border:1px solid var(--sc-menu-stroke) !important; border-radius:var(--sc-menu-radius) !important;
+    background:var(--sc-menu-surface) !important; box-shadow:var(--sc-menu-shadow) !important;
+    color:var(--sc-menu-text) !important; font:var(--sc-menu-font) !important; }
+  ${REKA_ROW} { min-height:var(--sc-menu-row-height) !important; box-sizing:border-box;
+    padding:var(--sc-menu-row-padding) !important; border-radius:var(--sc-menu-row-radius) !important;
+    background:transparent !important; color:var(--sc-menu-text) !important; font:inherit !important; }
+  ${REKA_ROW}${comfyRekaMenuParts.highlighted}:not(${comfyRekaMenuParts.disabled}) {
+    background:var(--sc-menu-row-hover) !important; }
+  ${REKA_ROW}:active:not(${comfyRekaMenuParts.disabled}) { background:var(--sc-menu-row-pressed) !important; }
+  ${REKA_ROW}${comfyRekaMenuParts.disabled} { color:var(--sc-menu-text-disabled) !important; opacity:1; }
+  ${REKA_MENU} ${comfyRekaMenuParts.separator} { background:var(--sc-menu-separator) !important;
+    border-color:var(--sc-menu-separator) !important; }
   ${FRAME} ${liteGraphMenuParts.root} { box-sizing:border-box; padding:var(--sc-menu-padding) !important;
     border:1px solid var(--sc-menu-stroke) !important; border-radius:var(--sc-menu-radius) !important;
     background:var(--sc-menu-surface) !important; box-shadow:var(--sc-menu-shadow) !important;

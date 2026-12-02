@@ -17,8 +17,117 @@
 import { vueMountById } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
-import { loadComfySettingsAutoCompleteComponent, loadComfySettingsSelectComponent, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
+import { loadComfySettingsSelectComponent, loadComfySettingsTagEntryComponents, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
 import { findComfyVueAppContext } from '../surface/ComfyVueTree.js';
+/**
+ * Build one editable multi-value control from whichever family the installed Comfy ships.
+ *
+ * Comfy's own tag input has no suggestion popup, so its text field offers the application's
+ * suggestions through a browser datalist that `listId` names.
+ */
+export function createComfySettingsTagEntryVNode(vue, tagEntry, props, listId) {
+    const disabled = props.disabled ?? false;
+    const change = (values) => {
+        props.onChange(readAutocompleteValues(values));
+    };
+    if (tagEntry.form === 'primeVue')
+        return vue.h(tagEntry.autoComplete, {
+            'aria-label': props.ariaLabel,
+            ...createComfySettingsOverlayProps(),
+            autoOptionFocus: true,
+            class: 'sugarcubes-comfy-settings-autocomplete',
+            delay: 0,
+            disabled,
+            forceSelection: false,
+            modelValue: props.values,
+            multiple: true,
+            'onUpdate:modelValue': change,
+            onComplete: (event) => {
+                props.onComplete(readAutocompleteQuery(event));
+            },
+            placeholder: props.placeholder ?? '',
+            suggestions: props.suggestions,
+        });
+    const suggest = (event) => {
+        const field = isRecord(event) ? event.target : null;
+        props.onComplete(field instanceof HTMLInputElement ? field.value : '');
+    };
+    const model = {
+        alwaysEditing: true,
+        disabled,
+        modelValue: props.values,
+        'onUpdate:modelValue': (values) => {
+            change(values);
+            props.onComplete('');
+        },
+    };
+    const field = (scope) => vue.h(tagEntry.input, {
+        'aria-label': props.ariaLabel,
+        isEmpty: isRecord(scope) && scope.isEmpty === true,
+        list: listId,
+        onFocus: suggest,
+        onInput: suggest,
+        placeholder: props.placeholder ?? '',
+    });
+    const tags = tagEntry.form === 'tagEditor'
+        ? vue.h(tagEntry.editor, model, { input: (scope) => [field(scope)] })
+        : vue.h(tagEntry.root, model, {
+            default: (scope) => [
+                ...props.values.map((value) => vue.h(tagEntry.item, { key: value, value }, {
+                    default: () => [
+                        vue.h(tagEntry.itemText, {}),
+                        vue.h(tagEntry.itemDelete, { 'aria-label': 'Remove ' + value }),
+                    ],
+                })),
+                field(scope),
+            ],
+        });
+    const suggestions = vue.h('datalist', { id: listId }, props.suggestions.map((value) => vue.h('option', { key: value, value })));
+    return vue.h('div', { class: 'sugarcubes-comfy-settings-autocomplete' }, [tags, suggestions]);
+}
+/**
+ * Root a control in one component for the life of its mount, so components nested under plain
+ * elements inherit the application context Comfy's own controls read their translations and
+ * providers from, and each new description updates the mounted control instead of replacing it.
+ */
+function comfySettingsControlRoot(describe) {
+    let current;
+    let revision = 0;
+    const root = Object.assign(() => describe(current), { props: ['revision'] });
+    return (vue, props) => {
+        current = props;
+        return vue.h(root, { revision: ++revision });
+    };
+}
+/** Describe one select to whichever component family the installed Settings panel renders. */
+export function createComfySettingsSelectProps(select, props) {
+    const shared = {
+        'aria-label': props.ariaLabel,
+        class: 'sugarcubes-comfy-settings-select',
+        disabled: props.disabled ?? false,
+        modelValue: props.value,
+    };
+    if (select.form === 'primeVue')
+        return {
+            ...shared,
+            ...createComfySettingsOverlayProps(),
+            'onUpdate:modelValue': props.onChange,
+            optionLabel: 'label',
+            optionValue: 'value',
+            options: props.options,
+        };
+    return {
+        ...shared,
+        // Comfy 1.59 names the trigger through a prop; earlier selects take the attribute alone.
+        ...(select.form === 'translatedSingleSelect' ? { accessibleLabel: props.ariaLabel } : {}),
+        contentStyle: { zIndex: COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX },
+        'onUpdate:modelValue': (value) => {
+            if (typeof value === 'string')
+                props.onChange(value);
+        },
+        options: props.options.map(({ label, value }) => ({ name: label, value })),
+    };
+}
 /** Build the shared PrimeVue overlay policy for installed Settings controls. */
 export function createComfySettingsOverlayProps() {
     return {
@@ -31,55 +140,37 @@ export function createComfySettingsOverlayProps() {
 /** Own native Settings component discovery and every resulting Vue mount. */
 export class InstalledComfySettingsSelectRenderer {
     #document;
-    #runtime = null;
+    #mountRuntime = null;
+    #select = null;
+    #tagEntry = null;
+    #tagEntryLists = 0;
     /** Bind installed component discovery to the active Comfy document. */
     constructor(documentRef) {
         this.#document = documentRef;
     }
     /** Mount Comfy's Settings SingleSelect with its body-level popover. */
     mountSingle(target, props) {
-        return this.#mount(target, props, ({ appContext, select, vue }, currentProps) => {
-            const vnode = vue.h(select, {
-                'aria-label': currentProps.ariaLabel,
-                ...createComfySettingsOverlayProps(),
-                class: 'sugarcubes-comfy-settings-select',
-                disabled: currentProps.disabled ?? false,
-                modelValue: currentProps.value,
-                'onUpdate:modelValue': currentProps.onChange,
-                optionLabel: 'label',
-                optionValue: 'value',
-                options: currentProps.options,
-            });
-            return { appContext, vnode, vue };
-        });
+        return this.#mount(target, props, () => this.#loadSelect(), ({ appContext, select, vue }, currentProps) => ({
+            appContext,
+            vnode: vue.h(select.component, createComfySettingsSelectProps(select, currentProps)),
+            vue,
+        }));
     }
-    /** Mount Comfy's editable Settings AutoComplete with body-level suggestions. */
+    /** Mount Comfy's editable multi-value control with the application's suggestions. */
     mountAutocomplete(target, props) {
-        return this.#mount(target, props, ({ appContext, autoComplete, vue }, currentProps) => {
-            const vnode = vue.h(autoComplete, {
-                'aria-label': currentProps.ariaLabel,
-                ...createComfySettingsOverlayProps(),
-                autoOptionFocus: true,
-                class: 'sugarcubes-comfy-settings-autocomplete',
-                delay: 0,
-                disabled: currentProps.disabled ?? false,
-                forceSelection: false,
-                modelValue: currentProps.values,
-                multiple: true,
-                'onUpdate:modelValue': (values) => {
-                    currentProps.onChange(readAutocompleteValues(values));
-                },
-                onComplete: (event) => {
-                    currentProps.onComplete(readAutocompleteQuery(event));
-                },
-                placeholder: currentProps.placeholder ?? '',
-                suggestions: currentProps.suggestions,
-            });
-            return { appContext, vnode, vue };
+        const listId = 'sugarcubes-comfy-settings-suggestions-' + String(++this.#tagEntryLists);
+        let root;
+        return this.#mount(target, props, () => this.#loadTagEntry(), (runtime, currentProps) => {
+            root ??= comfySettingsControlRoot((props) => createComfySettingsTagEntryVNode(runtime.vue, runtime.tagEntry, props, listId));
+            return {
+                appContext: runtime.appContext,
+                vnode: root(runtime.vue, currentProps),
+                vue: runtime.vue,
+            };
         });
     }
     /** Mount one installed control and provide a race-safe unmount handle. */
-    #mount(target, initialProps, createVNode) {
+    #mount(target, initialProps, loadRuntime, createVNode) {
         let disposed = false;
         let props = initialProps;
         let revision = 0;
@@ -90,7 +181,7 @@ export class InstalledComfySettingsSelectRenderer {
         }
         const render = () => {
             const requestedRevision = ++revision;
-            void this.#loadRuntime()
+            void loadRuntime()
                 .then((runtime) => {
                 if (disposed || requestedRevision !== revision)
                     return;
@@ -121,7 +212,7 @@ export class InstalledComfySettingsSelectRenderer {
                     return;
                 disposed = true;
                 revision += 1;
-                void this.#runtime
+                void this.#mountRuntime
                     ?.then(({ vue }) => {
                     vue.render(null, target);
                 })
@@ -129,21 +220,33 @@ export class InstalledComfySettingsSelectRenderer {
             },
         };
     }
-    /** Resolve both Settings controls, the Vue renderer, and Comfy's app context once. */
-    async #loadRuntime() {
-        this.#runtime ??= Promise.all([
-            loadComfySettingsAutoCompleteComponent(this.#document),
-            loadComfySettingsSelectComponent(this.#document),
-            loadComfyVueRenderRuntime(this.#document),
-        ]).then(([autoComplete, select, vue]) => {
+    /** Resolve the Vue renderer and Comfy's app context once for every Settings control. */
+    async #loadMountRuntime() {
+        this.#mountRuntime ??= loadComfyVueRenderRuntime(this.#document).then((vue) => {
             const root = vueMountById(this.#document);
             const appContext = root ? findComfyVueAppContext(root) : null;
             if (!appContext) {
                 throw new Error('Comfy Vue application context was not found.');
             }
-            return { appContext, autoComplete, select, vue };
+            return { appContext, vue };
         });
-        return await this.#runtime;
+        return await this.#mountRuntime;
+    }
+    /** Resolve the installed select once; an unavailable multi-value control does not withhold it. */
+    async #loadSelect() {
+        this.#select ??= Promise.all([
+            this.#loadMountRuntime(),
+            loadComfySettingsSelectComponent(this.#document),
+        ]).then(([runtime, select]) => ({ ...runtime, select }));
+        return await this.#select;
+    }
+    /** Resolve the installed multi-value control once, independently of the select. */
+    async #loadTagEntry() {
+        this.#tagEntry ??= Promise.all([
+            this.#loadMountRuntime(),
+            loadComfySettingsTagEntryComponents(this.#document),
+        ]).then(([runtime, tagEntry]) => ({ ...runtime, tagEntry }));
+        return await this.#tagEntry;
     }
 }
 /** Narrow AutoComplete's host value before it reaches application state. */

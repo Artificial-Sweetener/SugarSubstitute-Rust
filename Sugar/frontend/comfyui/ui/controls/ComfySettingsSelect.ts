@@ -119,48 +119,67 @@ export function createComfySettingsTagEntryVNode(
     const field = isRecord(event) ? event.target : null;
     props.onComplete(field instanceof HTMLInputElement ? field.value : '');
   };
-  const tags = vue.h(
-    tagEntry.root,
-    {
-      alwaysEditing: true,
-      disabled,
-      modelValue: props.values,
-      'onUpdate:modelValue': (values: unknown) => {
-        change(values);
-        props.onComplete('');
-      },
+  const model = {
+    alwaysEditing: true,
+    disabled,
+    modelValue: props.values,
+    'onUpdate:modelValue': (values: unknown) => {
+      change(values);
+      props.onComplete('');
     },
-    {
-      default: (scope: unknown) => [
-        ...props.values.map((value) =>
-          vue.h(
-            tagEntry.item,
-            { key: value, value },
-            {
-              default: () => [
-                vue.h(tagEntry.itemText, {}),
-                vue.h(tagEntry.itemDelete, { 'aria-label': 'Remove ' + value }),
-              ],
-            },
-          ),
-        ),
-        vue.h(tagEntry.input, {
-          'aria-label': props.ariaLabel,
-          isEmpty: isRecord(scope) && scope.isEmpty === true,
-          list: listId,
-          onFocus: suggest,
-          onInput: suggest,
-          placeholder: props.placeholder ?? '',
-        }),
-      ],
-    },
-  );
+  };
+  const field = (scope: unknown): unknown =>
+    vue.h(tagEntry.input, {
+      'aria-label': props.ariaLabel,
+      isEmpty: isRecord(scope) && scope.isEmpty === true,
+      list: listId,
+      onFocus: suggest,
+      onInput: suggest,
+      placeholder: props.placeholder ?? '',
+    });
+  const tags =
+    tagEntry.form === 'tagEditor'
+      ? vue.h(tagEntry.editor, model, { input: (scope: unknown) => [field(scope)] })
+      : vue.h(tagEntry.root, model, {
+          default: (scope: unknown) => [
+            ...props.values.map((value) =>
+              vue.h(
+                tagEntry.item,
+                { key: value, value },
+                {
+                  default: () => [
+                    vue.h(tagEntry.itemText, {}),
+                    vue.h(tagEntry.itemDelete, { 'aria-label': 'Remove ' + value }),
+                  ],
+                },
+              ),
+            ),
+            field(scope),
+          ],
+        });
   const suggestions = vue.h(
     'datalist',
     { id: listId },
     props.suggestions.map((value) => vue.h('option', { key: value, value })),
   );
   return vue.h('div', { class: 'sugarcubes-comfy-settings-autocomplete' }, [tags, suggestions]);
+}
+
+/**
+ * Root a control in one component for the life of its mount, so components nested under plain
+ * elements inherit the application context Comfy's own controls read their translations and
+ * providers from, and each new description updates the mounted control instead of replacing it.
+ */
+function comfySettingsControlRoot<Props>(
+  describe: (props: Props) => unknown,
+): (vue: ComfyVueRenderRuntime, props: Props) => unknown {
+  let current: Props | undefined;
+  let revision = 0;
+  const root = Object.assign(() => describe(current as Props), { props: ['revision'] });
+  return (vue, props) => {
+    current = props;
+    return vue.h(root, { revision: ++revision });
+  };
 }
 
 /** Describe one select to whichever component family the installed Settings panel renders. */
@@ -246,15 +265,23 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
     props: ComfySettingsAutocompleteProps,
   ): ComfySettingsSelectMount<ComfySettingsAutocompleteProps> {
     const listId = 'sugarcubes-comfy-settings-suggestions-' + String(++this.#tagEntryLists);
+    let root:
+      | ((vue: ComfyVueRenderRuntime, props: ComfySettingsAutocompleteProps) => unknown)
+      | undefined;
     return this.#mount(
       target,
       props,
       () => this.#loadTagEntry(),
-      ({ appContext, tagEntry, vue }, currentProps) => ({
-        appContext,
-        vnode: createComfySettingsTagEntryVNode(vue, tagEntry, currentProps, listId),
-        vue,
-      }),
+      (runtime, currentProps) => {
+        root ??= comfySettingsControlRoot((props: ComfySettingsAutocompleteProps) =>
+          createComfySettingsTagEntryVNode(runtime.vue, runtime.tagEntry, props, listId),
+        );
+        return {
+          appContext: runtime.appContext,
+          vnode: root(runtime.vue, currentProps),
+          vue: runtime.vue,
+        };
+      },
     );
   }
   /** Mount one installed control and provide a race-safe unmount handle. */

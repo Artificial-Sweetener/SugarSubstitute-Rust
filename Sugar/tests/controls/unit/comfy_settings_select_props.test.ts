@@ -139,6 +139,30 @@ test("Comfy's own tag input shows each value, offers suggestions as a datalist a
   expect(onComplete).toHaveBeenLastCalledWith('');
 });
 
+test("Comfy's complete tag editor takes the values itself and the suggesting field through its input slot", () => {
+  const editor = { __name: 'TagEditor' },
+    input = { __name: 'TagsInputInput' };
+  const host = createComfySettingsTagEntryVNode(
+    vue,
+    { form: 'tagEditor', editor, input },
+    {
+      ariaLabel: 'Supported models',
+      suggestions: ['SDXL'],
+      values: ['SD 1.5'],
+      onChange: jest.fn(),
+      onComplete: jest.fn(),
+    },
+    'suggestions-2',
+  ) as Node;
+  const [tags, list] = host.children as Node[];
+  expect(tags!.component).toBe(editor);
+  expect(tags!.props).toMatchObject({ alwaysEditing: true, modelValue: ['SD 1.5'] });
+  const [field] = (tags!.children as { input(scope: unknown): Node[] }).input({ isEmpty: true });
+  expect(field!.component).toBe(input);
+  expect(field!.props).toMatchObject({ isEmpty: true, list: 'suggestions-2' });
+  expect(list!.props.id).toBe('suggestions-2');
+});
+
 test('a PrimeVue autocomplete keeps its multiple-value props and completion query', () => {
   const autoComplete = { name: 'AutoComplete' };
   const onComplete = jest.fn();
