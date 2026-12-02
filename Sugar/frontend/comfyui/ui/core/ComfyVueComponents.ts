@@ -48,6 +48,8 @@ export const comfyVueComponent = Object.freeze({
   workflowActionsList: 'WorkflowActionsList',
   contextMenuContent: 'ContextMenuContent',
   primeSelect: 'Select',
+  singleSelect: 'SingleSelect',
+  appSingleSelect: 'AppSingleSelect',
   primeAutoComplete: 'AutoComplete',
 } as const);
 

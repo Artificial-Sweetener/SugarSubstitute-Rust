@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
 
-import { comfyVueComponent, matchesComfyPrimeComponent } from '../core/ComfyVueComponents.js';
+import {
+  comfyVueComponent,
+  matchesComfyPrimeComponent,
+  matchesComfyVueComponent,
+} from '../core/ComfyVueComponents.js';
 import {
   ComfyRuntimeAssetUnavailableError,
   fetchComfyRuntimeText,
@@ -48,6 +52,9 @@ const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(
   /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source,
+);
+const SINGLE_SELECT_COMPONENT_PATTERN = new RegExp(
+  /__name:[`'"]/.source + comfyVueComponent.singleSelect + /[`'"]/.source,
 );
 const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
 const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
@@ -178,17 +185,45 @@ export async function loadComfyNativeNodeComponent(
   }
 }
 
-/** Load the PrimeVue Select used by Comfy's Settings panel. */
+/** Name the select family the installed Settings panel renders. */
+export interface ComfySettingsSelectComponent {
+  readonly form: 'primeVue' | 'singleSelect' | 'translatedSingleSelect';
+  readonly component: UnknownRecord;
+}
+
+/** Load the select Comfy's Settings panel renders: its own SingleSelect, or PrimeVue's on older hosts. */
 export async function loadComfySettingsSelectComponent(
   documentRef: Document,
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
   importModule: RuntimeModuleImporter = importRuntimeModule,
-): Promise<UnknownRecord> {
-  return await loadComfyPrimeVueComponent(
-    documentRef,
-    comfyVueComponent.primeSelect,
-    fetchText,
-    importModule,
+): Promise<ComfySettingsSelectComponent> {
+  const discovery = await discoverModules(documentRef, fetchText, [
+    {
+      key: 'select',
+      matches: (module) =>
+        exposesComfySingleSelect(module) || isComfyVendorModule(module.url, 'primeVue'),
+    },
+  ]);
+  const module = requireModule(discovery.modules, 'select');
+  const exported = Object.values(await importModule(module.url)).filter(isRecord);
+  if (isComfyVendorModule(module.url, 'primeVue')) {
+    const component = exported.find((value) =>
+      matchesComfyPrimeComponent(value, comfyVueComponent.primeSelect),
+    );
+    if (component) return { form: 'primeVue', component };
+    throw new NativeRendererCompatibilityError(
+      `Comfy PrimeVue runtime no longer exports the ${comfyVueComponent.primeSelect} component.`,
+    );
+  }
+  // Comfy 1.59 exports the translated wrapper; 1.57 and 1.58 export the select itself.
+  const named = (name: string): UnknownRecord | undefined =>
+    exported.find((value) => matchesComfyVueComponent(value, name));
+  const translated = named(comfyVueComponent.appSingleSelect);
+  if (translated) return { form: 'translatedSingleSelect', component: translated };
+  const select = named(comfyVueComponent.singleSelect);
+  if (select) return { form: 'singleSelect', component: select };
+  throw new NativeRendererCompatibilityError(
+    `Comfy no longer exports its ${comfyVueComponent.singleSelect} component.`,
   );
 }
 
@@ -464,6 +499,11 @@ function exposesNodeDataCapability(module: ComfyFrontendModule): boolean {
 /** Recognize Comfy's optional global slot-layout coordinator. */
 function exposesSlotLayoutCapability(module: ComfyFrontendModule): boolean {
   return module.source.includes(comfyRuntimeFunctionName.slotLayout);
+}
+
+/** Recognize the chunk that defines the select Comfy's own Settings panel renders. */
+function exposesComfySingleSelect(module: ComfyFrontendModule): boolean {
+  return SINGLE_SELECT_COMPONENT_PATTERN.test(module.source);
 }
 
 /** Recognize GraphView by the native component definition SugarCubes reuses. */

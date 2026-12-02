@@ -24,6 +24,7 @@ import {
   loadComfySettingsAutoCompleteComponent,
   loadComfySettingsSelectComponent,
   loadComfyVueRenderRuntime,
+  type ComfySettingsSelectComponent,
 } from '../surface/ComfyRuntimeModuleLoader.js';
 import { findComfyVueAppContext } from '../surface/ComfyVueTree.js';
 
@@ -66,11 +67,49 @@ export interface ComfySettingsSelectRenderer {
   ): ComfySettingsSelectMount<ComfySettingsAutocompleteProps>;
 }
 
-interface ComfySettingsSelectRuntime {
-  autoComplete: UnknownRecord;
+interface ComfySettingsMountRuntime {
   appContext: UnknownRecord;
-  select: UnknownRecord;
   vue: ComfyVueRenderRuntime;
+}
+
+interface ComfySettingsSelectRuntime extends ComfySettingsMountRuntime {
+  select: ComfySettingsSelectComponent;
+}
+
+interface ComfySettingsAutoCompleteRuntime extends ComfySettingsMountRuntime {
+  autoComplete: UnknownRecord;
+}
+
+/** Describe one select to whichever component family the installed Settings panel renders. */
+export function createComfySettingsSelectProps(
+  select: ComfySettingsSelectComponent,
+  props: ComfySettingsSingleSelectProps,
+): UnknownRecord {
+  const shared = {
+    'aria-label': props.ariaLabel,
+    class: 'sugarcubes-comfy-settings-select',
+    disabled: props.disabled ?? false,
+    modelValue: props.value,
+  };
+  if (select.form === 'primeVue')
+    return {
+      ...shared,
+      ...createComfySettingsOverlayProps(),
+      'onUpdate:modelValue': props.onChange,
+      optionLabel: 'label',
+      optionValue: 'value',
+      options: props.options,
+    };
+  return {
+    ...shared,
+    // Comfy 1.59 names the trigger through a prop; earlier selects take the attribute alone.
+    ...(select.form === 'translatedSingleSelect' ? { accessibleLabel: props.ariaLabel } : {}),
+    contentStyle: { zIndex: COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX },
+    'onUpdate:modelValue': (value: unknown) => {
+      if (typeof value === 'string') props.onChange(value);
+    },
+    options: props.options.map(({ label, value }) => ({ name: label, value })),
+  };
 }
 
 /** Build the shared PrimeVue overlay policy for installed Settings controls. */
@@ -91,7 +130,9 @@ export function createComfySettingsOverlayProps(): {
 /** Own native Settings component discovery and every resulting Vue mount. */
 export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelectRenderer {
   readonly #document: Document;
-  #runtime: Promise<ComfySettingsSelectRuntime> | null = null;
+  #mountRuntime: Promise<ComfySettingsMountRuntime> | null = null;
+  #select: Promise<ComfySettingsSelectRuntime> | null = null;
+  #autoComplete: Promise<ComfySettingsAutoCompleteRuntime> | null = null;
 
   /** Bind installed component discovery to the active Comfy document. */
   constructor(documentRef: Document) {
@@ -103,20 +144,16 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
     target: HTMLElement,
     props: ComfySettingsSingleSelectProps,
   ): ComfySettingsSelectMount<ComfySettingsSingleSelectProps> {
-    return this.#mount(target, props, ({ appContext, select, vue }, currentProps) => {
-      const vnode = vue.h(select, {
-        'aria-label': currentProps.ariaLabel,
-        ...createComfySettingsOverlayProps(),
-        class: 'sugarcubes-comfy-settings-select',
-        disabled: currentProps.disabled ?? false,
-        modelValue: currentProps.value,
-        'onUpdate:modelValue': currentProps.onChange,
-        optionLabel: 'label',
-        optionValue: 'value',
-        options: currentProps.options,
-      });
-      return { appContext, vnode, vue };
-    });
+    return this.#mount(
+      target,
+      props,
+      () => this.#loadSelect(),
+      ({ appContext, select, vue }, currentProps) => ({
+        appContext,
+        vnode: vue.h(select.component, createComfySettingsSelectProps(select, currentProps)),
+        vue,
+      }),
+    );
   }
 
   /** Mount Comfy's editable Settings AutoComplete with body-level suggestions. */
@@ -124,7 +161,8 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
     target: HTMLElement,
     props: ComfySettingsAutocompleteProps,
   ): ComfySettingsSelectMount<ComfySettingsAutocompleteProps> {
-    return this.#mount(target, props, ({ appContext, autoComplete, vue }, currentProps) => {
+    const load = (): Promise<ComfySettingsAutoCompleteRuntime> => this.#loadAutoComplete();
+    return this.#mount(target, props, load, ({ appContext, autoComplete, vue }, currentProps) => {
       const vnode = vue.h(autoComplete, {
         'aria-label': currentProps.ariaLabel,
         ...createComfySettingsOverlayProps(),
@@ -149,11 +187,12 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
   }
 
   /** Mount one installed control and provide a race-safe unmount handle. */
-  #mount<Props>(
+  #mount<Props, Runtime extends ComfySettingsMountRuntime>(
     target: HTMLElement,
     initialProps: Props,
+    loadRuntime: () => Promise<Runtime>,
     createVNode: (
-      runtime: ComfySettingsSelectRuntime,
+      runtime: Runtime,
       props: Props,
     ) => {
       appContext: UnknownRecord;
@@ -171,7 +210,7 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
     }
     const render = (): void => {
       const requestedRevision = ++revision;
-      void this.#loadRuntime()
+      void loadRuntime()
         .then((runtime) => {
           if (disposed || requestedRevision !== revision) return;
           const { appContext, vnode, vue } = createVNode(runtime, props);
@@ -198,7 +237,7 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
         if (disposed) return;
         disposed = true;
         revision += 1;
-        void this.#runtime
+        void this.#mountRuntime
           ?.then(({ vue }) => {
             vue.render(null, target);
           })
@@ -207,21 +246,35 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
     };
   }
 
-  /** Resolve both Settings controls, the Vue renderer, and Comfy's app context once. */
-  async #loadRuntime(): Promise<ComfySettingsSelectRuntime> {
-    this.#runtime ??= Promise.all([
-      loadComfySettingsAutoCompleteComponent(this.#document),
-      loadComfySettingsSelectComponent(this.#document),
-      loadComfyVueRenderRuntime(this.#document),
-    ]).then(([autoComplete, select, vue]) => {
+  /** Resolve the Vue renderer and Comfy's app context once for every Settings control. */
+  async #loadMountRuntime(): Promise<ComfySettingsMountRuntime> {
+    this.#mountRuntime ??= loadComfyVueRenderRuntime(this.#document).then((vue) => {
       const root = vueMountById(this.#document);
       const appContext = root ? findComfyVueAppContext(root) : null;
       if (!appContext) {
         throw new Error('Comfy Vue application context was not found.');
       }
-      return { appContext, autoComplete, select, vue };
+      return { appContext, vue };
     });
-    return await this.#runtime;
+    return await this.#mountRuntime;
+  }
+
+  /** Resolve the installed select once; an unavailable autocomplete does not withhold it. */
+  async #loadSelect(): Promise<ComfySettingsSelectRuntime> {
+    this.#select ??= Promise.all([
+      this.#loadMountRuntime(),
+      loadComfySettingsSelectComponent(this.#document),
+    ]).then(([runtime, select]) => ({ ...runtime, select }));
+    return await this.#select;
+  }
+
+  /** Resolve the installed autocomplete once, independently of the select. */
+  async #loadAutoComplete(): Promise<ComfySettingsAutoCompleteRuntime> {
+    this.#autoComplete ??= Promise.all([
+      this.#loadMountRuntime(),
+      loadComfySettingsAutoCompleteComponent(this.#document),
+    ]).then(([runtime, autoComplete]) => ({ ...runtime, autoComplete }));
+    return await this.#autoComplete;
   }
 }
 

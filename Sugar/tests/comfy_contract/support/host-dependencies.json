@@ -740,6 +740,7 @@
   ],
   "frontend/comfyui/ui/core/ComfyVueComponents.ts": [
     "host private member __name",
+    "native component AppSingleSelect",
     "native component AutoComplete",
     "native component ContextMenuContent",
     "native component ContextMenuRoot",
@@ -756,6 +757,7 @@
     "native component NodeWidgets",
     "native component ScrubableNumberInput",
     "native component Select",
+    "native component SingleSelect",
     "native component WidgetColorPicker",
     "native component WidgetDOM",
     "native component WidgetInputNumber",
@@ -2965,9 +2967,11 @@
     "host layout source symbol cleanupNodeRef",
     "host layout source symbol getNodeLayoutRef",
     "host layout source symbol useNodeLayout",
+    "native component consumer AppSingleSelect",
     "native component consumer AutoComplete",
     "native component consumer LGraphNode",
     "native component consumer Select",
+    "native component consumer SingleSelect",
     "native function consumer extractVueNodeData",
     "native function consumer requestSlotLayoutSyncForAllNodes"
   ],

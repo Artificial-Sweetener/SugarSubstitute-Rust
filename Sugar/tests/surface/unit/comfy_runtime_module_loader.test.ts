@@ -315,9 +315,9 @@ describe('Comfy runtime module discovery', () => {
       autoComplete,
     }));
 
-    await expect(loadComfySettingsSelectComponent(document, fetchText, importModule)).resolves.toBe(
-      select,
-    );
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, importModule),
+    ).resolves.toEqual({ form: 'primeVue', component: select });
     await expect(
       loadComfySettingsAutoCompleteComponent(document, fetchText, importModule),
     ).resolves.toBe(autoComplete);
@@ -332,11 +332,46 @@ describe('Comfy runtime module discovery', () => {
     };
     await expect(
       loadComfySettingsSelectComponent(document, fetchText, async () => ({ publicSelect })),
-    ).resolves.toBe(publicSelect);
+    ).resolves.toHaveProperty('component', publicSelect);
     const compiledSelect = { name: 'Other', __name: 'Select' };
     await expect(
       loadComfySettingsSelectComponent(document, fetchText, async () => ({ compiledSelect })),
-    ).resolves.toBe(compiledSelect);
+    ).resolves.toHaveProperty('component', compiledSelect);
+  });
+
+  test('loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle', async () => {
+    document.head.replaceChildren();
+    const entry = document.createElement('script');
+    entry.type = 'module';
+    entry.src = 'http://127.0.0.1:8188/assets/index-store.js';
+    document.head.append(entry);
+    const selectUrl = 'http://127.0.0.1:8188/assets/AppSingleSelect-store.js';
+    const requests: string[] = [];
+    const sources = new Map([
+      [entry.src, 'const deps=["./vendor-primevue-store.js","./GraphView-store.js"];'],
+      ['http://127.0.0.1:8188/assets/GraphView-store.js', 'import("./AppSingleSelect-store.js")'],
+      [selectUrl, 'const a=d({__name:`SingleSelect`,props:{}});export{a as t};'],
+      ['http://127.0.0.1:8188/assets/vendor-primevue-store.js', 'export const prime = true;'],
+    ]);
+    const fetchText = async (url: string): Promise<string> => {
+      requests.push(url);
+      return await moduleFetcher(sources)(url);
+    };
+    const wrapper = { __name: 'AppSingleSelect' };
+    const select = { __name: 'SingleSelect' };
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, async (url) => {
+        expect(url).toBe(selectUrl);
+        return { t: wrapper, inner: select };
+      }),
+    ).resolves.toEqual({ form: 'translatedSingleSelect', component: wrapper });
+    expect(requests).not.toContain('http://127.0.0.1:8188/assets/vendor-primevue-store.js');
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({ t: select })),
+    ).resolves.toEqual({ form: 'singleSelect', component: select });
+    await expect(
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({ t: {} })),
+    ).rejects.toThrow(NativeRendererCompatibilityError);
   });
 
   test('fails closed instead of substituting a hand-built Settings control', async () => {
