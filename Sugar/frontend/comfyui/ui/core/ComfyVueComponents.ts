@@ -50,6 +50,11 @@ export const comfyVueComponent = Object.freeze({
   primeSelect: 'Select',
   singleSelect: 'SingleSelect',
   appSingleSelect: 'AppSingleSelect',
+  tagsInput: 'TagsInput',
+  tagsInputInput: 'TagsInputInput',
+  tagsInputItem: 'TagsInputItem',
+  tagsInputItemDelete: 'TagsInputItemDelete',
+  tagsInputItemText: 'TagsInputItemText',
   primeAutoComplete: 'AutoComplete',
 } as const);
 

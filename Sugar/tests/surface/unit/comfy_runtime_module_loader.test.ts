@@ -23,7 +23,7 @@ import {
   NativeRendererCompatibilityError,
   discoverComfyNodes2RuntimeAssets,
   discoverComfySettingsRuntimeAssets,
-  loadComfySettingsAutoCompleteComponent,
+  loadComfySettingsTagEntryComponents,
   loadComfySettingsSelectComponent,
   loadComfyVueRenderRuntime,
   loadComfyVueRuntime,
@@ -319,8 +319,8 @@ describe('Comfy runtime module discovery', () => {
       loadComfySettingsSelectComponent(document, fetchText, importModule),
     ).resolves.toEqual({ form: 'primeVue', component: select });
     await expect(
-      loadComfySettingsAutoCompleteComponent(document, fetchText, importModule),
-    ).resolves.toBe(autoComplete);
+      loadComfySettingsTagEntryComponents(document, fetchText, importModule),
+    ).resolves.toEqual({ form: 'primeVue', autoComplete });
     expect(importModule).toHaveBeenCalledWith(
       'http://127.0.0.1:8188/assets/vendor-primevue-current.js',
     );
@@ -372,6 +372,48 @@ describe('Comfy runtime module discovery', () => {
     await expect(
       loadComfySettingsSelectComponent(document, fetchText, async () => ({ t: {} })),
     ).rejects.toThrow(NativeRendererCompatibilityError);
+  });
+
+  test("loads every part of Comfy's own tag input and fails when one is no longer exported", async () => {
+    document.head.replaceChildren();
+    const entry = document.createElement('script');
+    entry.type = 'module';
+    entry.src = 'http://127.0.0.1:8188/assets/index-tags.js';
+    document.head.append(entry);
+    const fetchText = moduleFetcher(
+      new Map([
+        [entry.src, 'const deps=["./vendor-primevue-tags.js","./TagEditor-tags.js"];'],
+        [
+          'http://127.0.0.1:8188/assets/TagEditor-tags.js',
+          'const a=d({__name:`TagsInput`,props:{}});export{a as t};',
+        ],
+        ['http://127.0.0.1:8188/assets/vendor-primevue-tags.js', 'export const prime = true;'],
+      ]),
+    );
+    const parts = {
+      a: { __name: 'TagsInput' },
+      i: { __name: 'TagsInputInput' },
+      n: { __name: 'TagsInputItem' },
+      r: { __name: 'TagsInputItemDelete' },
+      t: { __name: 'TagsInputItemText' },
+    };
+    await expect(
+      loadComfySettingsTagEntryComponents(document, fetchText, async (url) => {
+        expect(url).toBe('http://127.0.0.1:8188/assets/TagEditor-tags.js');
+        return { ...parts, wrapper: { __name: 'TagEditor' } };
+      }),
+    ).resolves.toEqual({
+      form: 'tagsInput',
+      root: parts.a,
+      input: parts.i,
+      item: parts.n,
+      itemDelete: parts.r,
+      itemText: parts.t,
+    });
+    const { r: _removed, ...incomplete } = parts;
+    await expect(
+      loadComfySettingsTagEntryComponents(document, fetchText, async () => incomplete),
+    ).rejects.toThrow('TagsInputItemDelete');
   });
 
   test('fails closed instead of substituting a hand-built Settings control', async () => {

@@ -28,7 +28,8 @@ export const comfyRuntimeFunctionName = {
 
 export interface ComfyVueRenderRuntime {
   render(vnode: unknown, target: HTMLElement): void;
-  h(component: unknown, props: UnknownRecord): unknown;
+  /** Children are a list of nodes for an element, or named slot functions for a component. */
+  h(component: unknown, props: UnknownRecord, children?: unknown): unknown;
 }
 
 /** Bind the same unbound native functions for component mounts and Nodes 2. */
@@ -40,7 +41,8 @@ export function resolveComfyVueRenderRuntime(module: UnknownRecord): ComfyVueRen
     render: (vnode, target) => {
       render(vnode, target);
     },
-    h: (component, props) => h(component, props),
+    h: (component, props, children) =>
+      children === undefined ? h(component, props) : h(component, props, children),
   };
 }
 

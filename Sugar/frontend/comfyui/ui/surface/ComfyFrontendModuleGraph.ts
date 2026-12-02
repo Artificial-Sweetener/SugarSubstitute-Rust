@@ -139,8 +139,8 @@ function modulePriority(url: string): number {
   const filename = new URL(url).pathname.split('/').pop() ?? '';
   if (/GraphView-/i.test(filename)) return 500;
   if (/settingStore-|dialogService-/i.test(filename)) return 400;
-  // Comfy's own select replaces PrimeVue's; where both ship, Comfy's Settings render its own.
-  if (filename.includes('SingleSelect-')) return 350;
+  // Comfy's own select and tag input replace PrimeVue's; where both ship, Comfy renders its own.
+  if (/SingleSelect-|TagsInput|TagEditor-/.test(filename)) return 350;
   const lowerName = filename.toLowerCase();
   if (lowerName.includes(vendorPrefixes.vue) || lowerName.includes(vendorPrefixes.primeVue))
     return 300;

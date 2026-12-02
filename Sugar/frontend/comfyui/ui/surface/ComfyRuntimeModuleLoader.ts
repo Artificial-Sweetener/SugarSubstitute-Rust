@@ -56,6 +56,9 @@ const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(
 const SINGLE_SELECT_COMPONENT_PATTERN = new RegExp(
   /__name:[`'"]/.source + comfyVueComponent.singleSelect + /[`'"]/.source,
 );
+const TAGS_INPUT_COMPONENT_PATTERN = new RegExp(
+  /__name:[`'"]/.source + comfyVueComponent.tagsInput + /[`'"]/.source,
+);
 const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
 const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
 const NATIVE_NODE_COMPONENT_EXPORT = 'sugarcubesNativeNodeComponent';
@@ -227,18 +230,55 @@ export async function loadComfySettingsSelectComponent(
   );
 }
 
-/** Load the PrimeVue AutoComplete used by Comfy's Settings component family. */
-export async function loadComfySettingsAutoCompleteComponent(
+/** Name the editable multi-value control the installed Comfy ships. */
+export type ComfySettingsTagEntryComponents =
+  | { readonly form: 'primeVue'; readonly autoComplete: UnknownRecord }
+  | {
+      readonly form: 'tagsInput';
+      readonly root: UnknownRecord;
+      readonly input: UnknownRecord;
+      readonly item: UnknownRecord;
+      readonly itemDelete: UnknownRecord;
+      readonly itemText: UnknownRecord;
+    };
+
+/** Load Comfy's editable multi-value control: its own tag input, or PrimeVue's AutoComplete on older hosts. */
+export async function loadComfySettingsTagEntryComponents(
   documentRef: Document,
   fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
   importModule: RuntimeModuleImporter = importRuntimeModule,
-): Promise<UnknownRecord> {
-  return await loadComfyPrimeVueComponent(
-    documentRef,
-    comfyVueComponent.primeAutoComplete,
-    fetchText,
-    importModule,
-  );
+): Promise<ComfySettingsTagEntryComponents> {
+  const discovery = await discoverModules(documentRef, fetchText, [
+    {
+      key: 'tagEntry',
+      matches: (module) =>
+        exposesComfyTagsInput(module) || isComfyVendorModule(module.url, 'primeVue'),
+    },
+  ]);
+  const module = requireModule(discovery.modules, 'tagEntry');
+  const exported = Object.values(await importModule(module.url)).filter(isRecord);
+  if (isComfyVendorModule(module.url, 'primeVue')) {
+    const autoComplete = exported.find((value) =>
+      matchesComfyPrimeComponent(value, comfyVueComponent.primeAutoComplete),
+    );
+    if (autoComplete) return { form: 'primeVue', autoComplete };
+    throw new NativeRendererCompatibilityError(
+      `Comfy PrimeVue runtime no longer exports the ${comfyVueComponent.primeAutoComplete} component.`,
+    );
+  }
+  const part = (name: string): UnknownRecord => {
+    const component = exported.find((value) => matchesComfyVueComponent(value, name));
+    if (component) return component;
+    throw new NativeRendererCompatibilityError(`Comfy no longer exports its ${name} component.`);
+  };
+  return {
+    form: 'tagsInput',
+    root: part(comfyVueComponent.tagsInput),
+    input: part(comfyVueComponent.tagsInputInput),
+    item: part(comfyVueComponent.tagsInputItem),
+    itemDelete: part(comfyVueComponent.tagsInputItemDelete),
+    itemText: part(comfyVueComponent.tagsInputItemText),
+  };
 }
 
 /**
@@ -317,25 +357,6 @@ function resolveInstalledModuleReferences(source: string, moduleUrl: string): st
       )
       // Comfy 1.57 resolves its lazily loaded chunks against the importing module's address.
       .replaceAll('import.meta.url', JSON.stringify(moduleUrl))
-  );
-}
-
-/** Resolve one named component from Comfy's installed PrimeVue bundle. */
-async function loadComfyPrimeVueComponent(
-  documentRef: Document,
-  componentName: string,
-  fetchText: RuntimeTextFetcher,
-  importModule: RuntimeModuleImporter,
-): Promise<UnknownRecord> {
-  const assets = await discoverComfySettingsRuntimeAssets(documentRef, fetchText);
-  const loaded = await importModule(assets.primeVueRuntime);
-  for (const value of Object.values(loaded)) {
-    if (isRecord(value) && matchesComfyPrimeComponent(value, componentName)) {
-      return value;
-    }
-  }
-  throw new NativeRendererCompatibilityError(
-    `Comfy PrimeVue runtime no longer exports the ${componentName} component.`,
   );
 }
 
@@ -504,6 +525,11 @@ function exposesSlotLayoutCapability(module: ComfyFrontendModule): boolean {
 /** Recognize the chunk that defines the select Comfy's own Settings panel renders. */
 function exposesComfySingleSelect(module: ComfyFrontendModule): boolean {
   return SINGLE_SELECT_COMPONENT_PATTERN.test(module.source);
+}
+
+/** Recognize the chunk that defines Comfy's own tag input and its parts. */
+function exposesComfyTagsInput(module: ComfyFrontendModule): boolean {
+  return TAGS_INPUT_COMPONENT_PATTERN.test(module.source);
 }
 
 /** Recognize GraphView by the native component definition SugarCubes reuses. */

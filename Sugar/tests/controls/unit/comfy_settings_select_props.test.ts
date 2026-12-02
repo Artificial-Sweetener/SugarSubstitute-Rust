@@ -15,7 +15,24 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove one application select is described correctly to each select family Comfy has shipped. */
 import { expect, jest, test } from '@jest/globals';
-import { createComfySettingsSelectProps } from '../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js';
+import {
+  createComfySettingsSelectProps,
+  createComfySettingsTagEntryVNode,
+} from '../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js';
+
+interface Node {
+  component: unknown;
+  props: Record<string, unknown>;
+  children: unknown;
+}
+const vue = {
+  render: () => undefined,
+  h: (component: unknown, props: Record<string, unknown>, children?: unknown): Node => ({
+    component,
+    props,
+    children,
+  }),
+};
 
 const options = [
   { label: 'Personal', value: 'user' },
@@ -67,4 +84,83 @@ test("Comfy's own select receives named options, a stacked popover and only text
   expect(onChange).not.toHaveBeenCalled();
   select('user');
   expect(onChange).toHaveBeenCalledWith('user');
+});
+
+test("Comfy's own tag input shows each value, offers suggestions as a datalist and reports edits", () => {
+  const parts = {
+    form: 'tagsInput' as const,
+    root: { __name: 'TagsInput' },
+    input: { __name: 'TagsInputInput' },
+    item: { __name: 'TagsInputItem' },
+    itemDelete: { __name: 'TagsInputItemDelete' },
+    itemText: { __name: 'TagsInputItemText' },
+  };
+  const onChange = jest.fn(),
+    onComplete = jest.fn();
+  const host = createComfySettingsTagEntryVNode(
+    vue,
+    parts,
+    {
+      ariaLabel: 'Supported models',
+      placeholder: 'Type a model family',
+      suggestions: ['SDXL', 'Flux'],
+      values: ['SD 1.5'],
+      onChange,
+      onComplete,
+    },
+    'suggestions-1',
+  ) as Node;
+  const [tags, list] = host.children as Node[];
+  expect(tags!.component).toBe(parts.root);
+  expect(tags!.props).toMatchObject({
+    alwaysEditing: true,
+    disabled: false,
+    modelValue: ['SD 1.5'],
+  });
+  expect(list).toMatchObject({ component: 'datalist', props: { id: 'suggestions-1' } });
+  expect((list!.children as Node[]).map((option) => option.props.value)).toEqual(['SDXL', 'Flux']);
+  const slot = (tags!.children as { default(scope: unknown): Node[] }).default({ isEmpty: false });
+  expect(slot.map((node) => node.component)).toEqual([parts.item, parts.input]);
+  expect(slot[0]!.props).toEqual({ key: 'SD 1.5', value: 'SD 1.5' });
+  const item = (slot[0]!.children as { default(): Node[] }).default();
+  expect(item.map((node) => node.component)).toEqual([parts.itemText, parts.itemDelete]);
+  expect(slot[1]!.props).toMatchObject({
+    'aria-label': 'Supported models',
+    isEmpty: false,
+    list: 'suggestions-1',
+    placeholder: 'Type a model family',
+  });
+  const field = document.createElement('input');
+  field.value = 'fl';
+  (slot[1]!.props.onInput as (event: unknown) => void)({ target: field });
+  expect(onComplete).toHaveBeenLastCalledWith('fl');
+  (tags!.props['onUpdate:modelValue'] as (values: unknown) => void)(['SD 1.5', 'Flux', 7]);
+  expect(onChange).toHaveBeenCalledWith(['SD 1.5', 'Flux']);
+  expect(onComplete).toHaveBeenLastCalledWith('');
+});
+
+test('a PrimeVue autocomplete keeps its multiple-value props and completion query', () => {
+  const autoComplete = { name: 'AutoComplete' };
+  const onComplete = jest.fn();
+  const node = createComfySettingsTagEntryVNode(
+    vue,
+    { form: 'primeVue', autoComplete },
+    {
+      ariaLabel: 'Supported models',
+      suggestions: ['SDXL'],
+      values: ['Flux'],
+      onChange: jest.fn(),
+      onComplete,
+    },
+    'unused',
+  ) as Node;
+  expect(node.component).toBe(autoComplete);
+  expect(node.props).toMatchObject({
+    appendTo: 'body',
+    modelValue: ['Flux'],
+    multiple: true,
+    suggestions: ['SDXL'],
+  });
+  (node.props.onComplete as (event: unknown) => void)({ query: 'sd' });
+  expect(onComplete).toHaveBeenCalledWith('sd');
 });
