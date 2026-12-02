@@ -84,14 +84,55 @@ export function findComfyWidgetRecord(
   );
 }
 
+/**
+ * Comfy 1.57 exposes `widgets` as an accessor over its widget store: assigning a list, or
+ * mutating the one it returns, rewrites the node's stored field order. A presentation list is
+ * therefore shown by shadowing that accessor, which is kept here until the original list returns.
+ */
+const shadowedWidgetViews = new WeakMap<ComfyNode, PropertyDescriptor>();
+
+function comfyWidgetView(node: ComfyNode): PropertyDescriptor | undefined {
+  const shadowed = shadowedWidgetViews.get(node);
+  if (shadowed) return shadowed;
+  const current = Object.getOwnPropertyDescriptor(node, 'widgets');
+  return typeof current?.set === 'function' ? current : undefined;
+}
+
+function restoreComfyWidgetView(node: ComfyNode, view: PropertyDescriptor): void {
+  Object.defineProperty(node, 'widgets', view);
+  shadowedWidgetViews.delete(node);
+}
+
 /** Assign through Comfy's widget setter, including setters which splice the previous list. */
 export function setComfyNodeWidgets(node: ComfyNode, widgets: ComfyWidget[]): void {
-  node.widgets = widgets;
+  const view = comfyWidgetView(node);
+  if (!view) {
+    node.widgets = widgets;
+    return;
+  }
+  if (view.get?.call(node) === widgets) {
+    restoreComfyWidgetView(node, view);
+    return;
+  }
+  shadowedWidgetViews.set(node, view);
+  Object.defineProperty(node, 'widgets', {
+    value: widgets,
+    writable: true,
+    configurable: true,
+    enumerable: true,
+  });
 }
 
 /** Remove a temporary own widget list and expose inherited state. */
 export function deleteComfyNodeWidgets(node: ComfyNode): void {
-  delete node.widgets;
+  const view = comfyWidgetView(node);
+  if (view) restoreComfyWidgetView(node, view);
+  else delete node.widgets;
+}
+
+/** Whether a list still holds exactly the captured items, so writing them back would change nothing. */
+function holdsSameWidgets(list: readonly unknown[], items: readonly unknown[]): boolean {
+  return list.length === items.length && list.every((item, index) => item === items[index]);
 }
 
 /** Capture the descriptor that the current native extractor installed on this node. */
@@ -120,7 +161,8 @@ export function restoreComfyNodeWidgets(
   previous: ComfyWidget[] | undefined,
   items: readonly ComfyWidget[] | null,
 ): void {
-  if (previous && items) previous.splice(0, previous.length, ...items);
+  if (previous && items && !holdsSameWidgets(previous, items))
+    previous.splice(0, previous.length, ...items);
   if (previous) setComfyNodeWidgets(node, previous);
   else deleteComfyNodeWidgets(node);
 }
@@ -131,8 +173,11 @@ export function rememberComfyNodeWidgetProperty(node: ComfyNode): () => void {
   const value = comfyNodeWidgets(node);
   const items = hasComfyNodeWidgets(node) ? [...comfyNodeWidgets(node)] : undefined;
   return () => {
-    if (items && Array.isArray(value)) value.splice(0, value.length, ...items);
-    Reflect.set(node, 'widgets', value);
+    if (items && Array.isArray(value) && !holdsSameWidgets(value, items))
+      value.splice(0, value.length, ...items);
+    if (Array.isArray(value)) setComfyNodeWidgets(node, value);
+    else if (comfyWidgetView(node)) deleteComfyNodeWidgets(node);
+    else Reflect.set(node, 'widgets', value);
     if (!owned) Reflect.deleteProperty(node, 'widgets');
   };
 }
