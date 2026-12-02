@@ -102,7 +102,7 @@ async function record(info: TestInfo, runtime: string, observed: unknown): Promi
 }
 
 export const test = base.extend<
-  { loaded: Page; backendMeasurement: void; hostUserState: void },
+  { loaded: Page; backendMeasurement: void; hostScenarioReset: void },
   { hostUserBaseline: void }
 >({
   // Comfy treats a never-opened installation as a first run: a blank graph and the Templates
@@ -129,11 +129,11 @@ export const test = base.extend<
     },
     { scope: 'worker', auto: true },
   ],
-  // Settings and user files live on the host for its whole session; each scenario starts from the
-  // baseline instead of whatever the previous scenario stored.
-  hostUserState: [
+  // Jobs, settings and user files live on the host for its whole session; each scenario starts
+  // from an idle queue and the baseline instead of whatever the previous scenario left.
+  hostScenarioReset: [
     async ({ request }, use) => {
-      await expect(await request.post('/sugar-test-host/user-state/reset')).toBeOK();
+      await expect(await request.post('/sugar-test-host/scenario/reset')).toBeOK();
       await use();
     },
     { auto: true },
