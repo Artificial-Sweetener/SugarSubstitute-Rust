@@ -69,8 +69,12 @@ export function withExpandedComfyWidgetFlags(node, inspect) {
         if (flags?.collapsed === true) {
             if (owned)
                 node.flags = flags;
-            else
+            else {
                 delete node.flags;
+                // Comfy 1.57 keeps flags behind an accessor: the expanded copy was stored, not shadowed.
+                if (node.flags !== flags)
+                    node.flags = flags;
+            }
         }
     }
 }

@@ -17,8 +17,12 @@ export function withComfyAdvancedShown(node, inspect) {
     finally {
         if (owned)
             node.showAdvanced = previous;
-        else
+        else {
             delete node.showAdvanced;
+            // Comfy 1.57 keeps the disclosure behind an accessor: the override was stored, not shadowed.
+            if (node.showAdvanced !== previous)
+                node.showAdvanced = previous;
+        }
     }
 }
 /** Capture the node predicate before projecting its flags. Only an explicit false vetoes a widget. */

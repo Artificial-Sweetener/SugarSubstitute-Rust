@@ -35,7 +35,11 @@ export function withComfyAdvancedShown<T>(node: ComfyNode, inspect: () => T): T 
     return inspect();
   } finally {
     if (owned) node.showAdvanced = previous;
-    else delete node.showAdvanced;
+    else {
+      delete node.showAdvanced;
+      // Comfy 1.57 keeps the disclosure behind an accessor: the override was stored, not shadowed.
+      if (node.showAdvanced !== previous) node.showAdvanced = previous;
+    }
   }
 }
 
