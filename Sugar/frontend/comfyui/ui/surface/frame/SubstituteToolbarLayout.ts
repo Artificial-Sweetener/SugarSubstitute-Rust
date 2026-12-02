@@ -18,6 +18,7 @@ import {
   COMFY_ACTION_BAR,
   COMFY_WORKFLOW_ACTIONS,
   findComfyActionBar,
+  findComfyActionBarCard,
   findComfyWorkflowActions,
   findComfyWorkflowSelector,
 } from '../../core/ComfyToolbarLandmarks.js';
@@ -73,6 +74,8 @@ export class SubstituteToolbarLayout {
     if (selector) next.set(selector, 'data-sc-workflow-selector');
     if (bar) {
       next.set(bar, 'data-sc-substitute-toolbar');
+      const card = findComfyActionBarCard(bar);
+      if (card) next.set(card, 'data-sc-substitute-toolbar-card');
       const extensions = bar.parentElement?.querySelector(EXTENSIONS_ICON)?.closest('button');
       if (extensions?.parentElement && !bar.contains(extensions))
         next.set(extensions.parentElement, 'data-sc-substitute-extensions');

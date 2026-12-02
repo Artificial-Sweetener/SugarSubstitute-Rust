@@ -16,6 +16,7 @@
 /** Prove reversible native layout and actual queue-button ownership through Substitute presentation. */
 import { jest } from '@jest/globals';
 import { SubstituteToolbarLayout } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.js';
+import { substituteToolbarCss } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.js';
 import { ComfyGenerationQueueSurface } from '../../../frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.js';
 import { substituteFrameCss } from '../../../frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.js';
 import { workflowTabCss } from '../../../frontend/comfyui/ui/surface/frame/WorkflowTabStyles.js';
@@ -188,7 +189,7 @@ test('workflow and native toolbar wrappers receive reversible marks without movi
   expect(document.querySelector('[data-sc-substitute-toolbar-line]')).toBeNull();
 });
 
-test('a grouped workflow actions control marks its own group and still locates the toolbar row', () => {
+test('a grouped workflow actions control and a carded action bar are marked and still locate the toolbar row', () => {
   const line = document.createElement('div');
   const workflowColumn = document.createElement('div');
   const group = document.createElement('div');
@@ -205,7 +206,15 @@ test('a grouped workflow actions control marks its own group and still locates t
   column.append(bar);
   line.append(workflowColumn, column);
   document.body.append(line);
+  const card = document.createElement('div');
+  card.dataset.testid = 'action-bar-card';
+  bar.replaceWith(card);
+  card.append(bar);
   const layout = new SubstituteToolbarLayout(document, ...frameProgress());
+  expect(card.hasAttribute('data-sc-substitute-toolbar-card')).toBe(true);
+  expect(substituteToolbarCss.replace(/\s+/g, ' ')).toContain(
+    ':root[data-sc-substitute-frame] [data-sc-substitute-toolbar-card] { z-index:auto!important; }',
+  );
   expect(group.hasAttribute('data-sc-workflow-selector')).toBe(true);
   expect(workflowColumn.hasAttribute('data-sc-workflow-selector')).toBe(false);
   expect(line.hasAttribute('data-sc-substitute-toolbar-line')).toBe(true);
@@ -213,6 +222,7 @@ test('a grouped workflow actions control marks its own group and still locates t
   expect(column.hasAttribute('data-sc-substitute-toolbar-column')).toBe(true);
   layout.dispose();
   expect(group.hasAttribute('data-sc-workflow-selector')).toBe(false);
+  expect(card.hasAttribute('data-sc-substitute-toolbar-card')).toBe(false);
 });
 
 test('Extensions stays off the override row through late mounts and restores on mode exit', async () => {

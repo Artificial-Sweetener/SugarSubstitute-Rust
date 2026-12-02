@@ -25,6 +25,12 @@ export const COMFY_CANCEL_CURRENT_RUN = 'button[aria-label="Cancel current run"]
 export const COMFY_MINIMAP = '.minimap-main-container';
 /** Native navigation surfaces suppressed while masonry covers the canvas. */
 export const COMFY_CANVAS_NAVIGATION = `[aria-label="Canvas Toolbar"], ${COMFY_MINIMAP}`;
+/** The card Comfy 1.57 seats its action bar in, which stacks as a layer of its own. */
+const COMFY_ACTION_BAR_CARD = '[data-testid="action-bar-card"]';
+/** Locate the card that holds an action bar, on hosts that seat the bar in one. */
+export function findComfyActionBarCard(bar) {
+    return bar.closest(COMFY_ACTION_BAR_CARD);
+}
 /** Locate the first native action bar inside the active search surface. */
 export function findComfyActionBar(root) {
     return root?.querySelector(COMFY_ACTION_BAR) ?? null;

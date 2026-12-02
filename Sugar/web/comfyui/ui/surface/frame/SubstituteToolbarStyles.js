@@ -35,6 +35,8 @@ export const substituteToolbarCss = `
     flex-shrink:0; overflow:visible; padding-left:62px; background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
   /* A translucent fill must cover the row once, so a filled menu owns it for its nested line. */
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-menu] > [data-sc-substitute-toolbar-line] { background:transparent; }
+  /* The bar's docked controls are fixed above the frame, so its card must not stack as its own layer. */
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-card] { z-index:auto!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] { width:100%; margin:0; min-width:0; align-items:stretch; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] > div { min-width:0; width:100%; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] { height:44px; min-height:44px; min-width:0; width:100%;
