@@ -77,7 +77,10 @@ export class ComfyWorkflowTabMenuAdapter {
       // Comfy publishes this computed model only while its retained tab portal is mounted.
       for (let attempt = 0; attempt < 4; attempt++) {
         await Promise.resolve();
-        const list = findVueComponent(menu, comfyVueComponent.workflowActionsList);
+        // Comfy 1.57 lists a tab's actions with its general menu items component.
+        const list =
+          findVueComponent(menu, comfyVueComponent.workflowActionsList) ??
+          findVueComponent(menu, comfyVueComponent.menuItems);
         const props = list == null ? {} : mountedVueProps(list);
         const content = findVueComponent(menu, comfyVueComponent.contextMenuContent);
         const element = content ? resolveVueElement(content) : null;

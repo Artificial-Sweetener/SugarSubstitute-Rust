@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 /** Publish a scoped native action list only while its real controller is open. */
-function mount(initial: readonly unknown[], deferSurface = false) {
+function mount(initial: readonly unknown[], deferSurface = false, list = 'WorkflowActionsList') {
   let items = initial;
   const tab = document.createElement('div');
   const app = document.createElement('div');
@@ -50,7 +50,7 @@ function mount(initial: readonly unknown[], deferSurface = false) {
       app.append(surface);
       const content: Record<string, unknown> = {
         type: { __name: 'ContextMenuContent' },
-        children: [{ type: { __name: 'WorkflowActionsList' }, props: { items } }],
+        children: [{ type: { __name: list }, props: { items } }],
       };
       tree.children = [content];
       if (deferSurface)
@@ -131,6 +131,28 @@ test('every published host command retains order, labels and conditional visibil
   expect(command).toHaveBeenCalledTimes(ids.length);
   expect(f.setOpen.mock.calls).toEqual([[true], [false]]);
   expect(document.documentElement.hasAttribute('data-sc-tab-menu-capture')).toBe(false);
+});
+
+test('actions published through the general menu items list of a newer host are read the same way', async () => {
+  const command = jest.fn();
+  const f = mount(
+    [
+      { id: 'rename', label: 'Rename', command },
+      { separator: true },
+      { id: 'close-tab', label: 'Close Tab', command },
+    ],
+    false,
+    'MenuItems',
+  );
+  const entries = await f.read();
+  expect(entries.map((entry) => entry.attributes?.['data-sc-native-tab-action'] ?? null)).toEqual([
+    'rename',
+    null,
+    'close-tab',
+  ]);
+  entries.at(-1)?.select?.();
+  expect(command).toHaveBeenCalledTimes(1);
+  expect(f.setOpen.mock.calls).toEqual([[true], [false]]);
 });
 
 test('native disabled actions stay disabled and markup-like titles and icons remain literal', async () => {

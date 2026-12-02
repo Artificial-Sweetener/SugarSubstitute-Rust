@@ -46,6 +46,7 @@ export const comfyVueComponent = Object.freeze({
   workflowTab: 'WorkflowTab',
   contextMenuRoot: 'ContextMenuRoot',
   workflowActionsList: 'WorkflowActionsList',
+  menuItems: 'MenuItems',
   contextMenuContent: 'ContextMenuContent',
   primeSelect: 'Select',
   singleSelect: 'SingleSelect',

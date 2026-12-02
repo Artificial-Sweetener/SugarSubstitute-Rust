@@ -766,6 +766,7 @@
     "native component InputNumber",
     "native component LGraphNode",
     "native component LivePreview",
+    "native component MenuItems",
     "native component NodeBadge",
     "native component NodeBadges",
     "native component NodeContent",
@@ -4630,9 +4631,11 @@
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": [
     "DOM lookup '.workflow-label'",
     "DOM lookup '.workflow-tab'",
+    "DOM lookup '[role=\"tab\"]'",
     "DOM lookup 'button'",
     "DOM probe .workflow-label",
     "DOM probe .workflow-tab",
+    "DOM probe [role=\"tab\"]",
     "DOM probe button",
     "host adapter member app.loadGraphData"
   ],
@@ -4736,6 +4739,7 @@
     "DOM probe [role=\"menu\"]",
     "native component consumer ContextMenuContent",
     "native component consumer ContextMenuRoot",
+    "native component consumer MenuItems",
     "native component consumer WorkflowActionsList",
     "native component consumer WorkflowTab"
   ],

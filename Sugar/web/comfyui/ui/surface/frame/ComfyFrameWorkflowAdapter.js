@@ -24,6 +24,23 @@ import { activeComfyWorkflow, requireComfyOpenWorkflows, requireComfyWorkflowReo
 import { isRecord } from '../../types/common.js';
 import { ComfyWorkflowRename } from './ComfyWorkflowRename.js';
 import { ComfyWorkflowTabMenuAdapter } from './ComfyWorkflowTabMenuAdapter.js';
+/**
+ * Activate a native workflow tab through the control Comfy itself listens on: the toggle button
+ * that wraps the tab before Comfy 1.57, and from 1.57 the tab trigger inside it, which activates
+ * on a primary press rather than a click.
+ */
+export function activateComfyWorkflowTab(tab) {
+    const toggle = tab.closest('button');
+    if (toggle) {
+        toggle.click();
+        return;
+    }
+    const trigger = tab.querySelector('[role="tab"]');
+    const MouseEventType = tab.ownerDocument.defaultView?.MouseEvent;
+    if (!trigger || !MouseEventType)
+        throw new Error('Comfy workflow activation control is unavailable.');
+    trigger.dispatchEvent(new MouseEventType('mousedown', { button: 0, bubbles: true, cancelable: true }));
+}
 /** Keep external component compatibility isolated from the Fluent view and session identity owner. */
 export class ComfyFrameWorkflowAdapter {
     native;
@@ -62,11 +79,7 @@ export class ComfyFrameWorkflowAdapter {
     }
     /** Delegate activation to the same native handler Comfy uses for its visible tab. */
     activate(id, sessions) {
-        const tab = this.#nativeTab(id, sessions);
-        const control = tab.closest('button');
-        if (!control)
-            throw new Error('Comfy workflow activation control is unavailable.');
-        control.click();
+        activateComfyWorkflowTab(this.#nativeTab(id, sessions));
     }
     /** Delegate middle-click close to Comfy's confirmation and replacement-workflow service. */
     close(id, sessions) {
