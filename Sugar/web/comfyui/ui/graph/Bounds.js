@@ -21,6 +21,7 @@ import { comfyNodeSize } from './ComfyNodeSize.js';
 import { comfyNodePosition } from './ComfyNodePosition.js';
 import { coordinateOrZero } from './VectorUtils.js';
 import { isRecord } from '../types/common.js';
+import { isComfyCoordinateBuffer } from './VectorUtils.js';
 function readLiteGraphNumber(name, fallback) {
     const liteGraph = typeof LiteGraph !== 'undefined' ? LiteGraph : null;
     const value = Number(liteGraph?.[name]);
@@ -128,11 +129,11 @@ export function readGroupBounds(group) {
         return null;
     const pos = group.pos;
     const size = group.size;
-    if (isNumericSequence(pos, 2) && isNumericSequence(size, 2)) {
+    if (isGroupCoordinates(pos, 2) && isGroupCoordinates(size, 2)) {
         return [pos[0] ?? 0, pos[1] ?? 0, size[0] ?? 0, size[1] ?? 0];
     }
     const bounding = group._bounding;
-    if (isNumericSequence(bounding, 4)) {
+    if (isGroupCoordinates(bounding, 4)) {
         return [bounding[0] ?? 0, bounding[1] ?? 0, bounding[2] ?? 0, bounding[3] ?? 0];
     }
     return null;
@@ -160,9 +161,15 @@ export function translateGroupPosition(group, delta) {
 }
 /** A mounted group may retain ordinary or typed coordinate buffers across redraws. */
 function hasWritableCoordinates(value, length) {
-    return ((Array.isArray(value) || ArrayBuffer.isView(value)) &&
-        'length' in value &&
-        Number(value.length) >= length);
+    return isComfyCoordinateBuffer(value) && Number(value.length) >= length;
+}
+/**
+ * Accept a group's geometry in every form Comfy lends it, including the guarded views of 1.57.
+ * Node geometry keeps its own stricter check: a node whose position is not a plain buffer is
+ * measured through its bounding box instead.
+ */
+function isGroupCoordinates(value, minimumLength) {
+    return isComfyCoordinateBuffer(value) && value.length >= minimumLength;
 }
 /** Apply canonical geometry while retaining Comfy's writable native coordinate buffers. */
 export function writeGroupBounds(group, payload) {

@@ -31,6 +31,7 @@ import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
 import type { RectBounds } from '../types/common.js';
 import type { Bounds } from '../types/common.js';
 import type { ComfyGraph, ComfyGroup, ComfyNode } from '../types/graph.js';
+import { isComfyCoordinateBuffer } from '../graph/VectorUtils.js';
 
 const EPSILON = 0.001;
 
@@ -102,8 +103,8 @@ function groupMatchesBounds(
   }
   const pos = nativeGroupPosition(group);
   const size = nativeGroupSize(group);
-  const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) && (pos?.length || 0) >= 2;
-  const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) && (size?.length || 0) >= 2;
+  const hasPos = isComfyCoordinateBuffer(pos) && (pos?.length || 0) >= 2;
+  const hasSize = isComfyCoordinateBuffer(size) && (size?.length || 0) >= 2;
   if (hasPos && hasSize) {
     return (
       pos[0] === bounds.x && pos[1] === bounds.y && size[0] === bounds.w && size[1] === bounds.h

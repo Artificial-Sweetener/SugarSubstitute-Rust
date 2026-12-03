@@ -46,6 +46,18 @@ export function coerceVec2(value) {
     }
     return [x, y];
 }
+/**
+ * Recognize a coordinate buffer Comfy lends out: an array, a typed array, or a guarded view of one.
+ *
+ * Comfy 1.57 lends a group's position, size and bounds as guarded views of its typed arrays. Such a
+ * view is neither an array nor a buffer view, and still reads and writes by index like one.
+ */
+export function isComfyCoordinateBuffer(value) {
+    return (Array.isArray(value) ||
+        ArrayBuffer.isView(value) ||
+        value instanceof Float32Array ||
+        value instanceof Float64Array);
+}
 /** Recognize every vector representation declared by the Comfy host boundary. */
 function isNumericVector(value) {
     return Array.isArray(value) || value instanceof Float32Array || value instanceof Float64Array;
