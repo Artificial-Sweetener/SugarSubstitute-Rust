@@ -18,6 +18,7 @@
  * workspace is the whole dialog; in plain ComfyUI it is SugarCubes' one settings row, drawn
  * through ComfyUI's custom setting renderer, and nothing else of ComfyUI's dialog is touched.
  */
+import { keepFocusInSettingsFrame } from './SettingsFrameFocus.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import { comfyCommandServiceOr, hasComfyCommandExecutor, rawComfyCommandExecutor, } from '../core/ComfyCommandService.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
@@ -87,6 +88,7 @@ export class SettingsWorkspaceHost {
     #shows = new Set();
     #store;
     #frames = new Map();
+    #focus = new Map();
     #page = null;
     #stops = [];
     #style;
@@ -292,6 +294,8 @@ export class SettingsWorkspaceHost {
         return view;
     }
     #retire(root, view) {
+        this.#focus.get(root)?.();
+        this.#focus.delete(root);
         view.dispose();
         root.removeAttribute(HOST_ATTRIBUTE);
         root.removeAttribute(PANEL_ATTRIBUTE);
@@ -320,6 +324,8 @@ export class SettingsWorkspaceHost {
                     this.#frames.set(root, view);
                     root.setAttribute(HOST_ATTRIBUTE, '');
                     root.append(view.element);
+                    const mounted = view;
+                    this.#focus.set(root, keepFocusInSettingsFrame(root, mounted.element, () => root.hasAttribute(HOST_ATTRIBUTE) && !root.hasAttribute(PANEL_ATTRIBUTE), () => mounted.focusSearch()));
                     view.focusSearch();
                 }
                 else

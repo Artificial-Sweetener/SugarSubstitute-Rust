@@ -301,6 +301,28 @@ test('carried active-word visibility uses mapped positions and compositionstart 
   }
 });
 
+test('a finished composition publishes only after CodeMirror has read its committed text', async () => {
+  const f = spellingFixture('helo, tail');
+  try {
+    await f.check();
+    f.provider.compositionStart();
+    let published = 0;
+    f.observe(() => published++);
+    f.provider.compositionEnd();
+    // Everything queued up to composition end runs ahead of CodeMirror's read of the committed
+    // text; a transaction dispatched there would discard that text.
+    for (let ahead = f.queued(); ahead > 0; ahead--) f.runNext();
+    await f.check();
+    assert.equal(published, 0);
+    // Once CodeMirror's read has had its turn, this owner resumes with one queued preparation.
+    assert.equal(f.queued(), 1);
+    f.runNext();
+    assert.equal(f.queued(), 1);
+    assert.equal(published, 0);
+  } finally {
+    f.dispose();
+  }
+});
 test('current canonical syntax removes untouched provisional paint before a new dictionary result', async () => {
   const f = spellingFixture('cat, helo, bird');
   try {

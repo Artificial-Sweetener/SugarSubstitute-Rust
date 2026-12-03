@@ -315,3 +315,24 @@ function rectangle(x: number, y: number, width: number, height: number): DOMRect
     toJSON: () => ({ x, y, width, height }),
   };
 }
+
+test('keeps Comfy’s own edge spacing while a written reservation is not laid out yet', () => {
+  const f = frame();
+  // Firefox lays a newly written splitter padding out a moment after it is written: the inline
+  // value already names the reservation while the panel still ends where it did.
+  jest.spyOn(f.parent, 'getBoundingClientRect').mockReturnValue(rectangle(0, 0, 1440, 900));
+  jest.spyOn(f.panel, 'getBoundingClientRect').mockReturnValue(rectangle(63, 94, 1373, 806));
+  jest
+    .spyOn(window, 'getComputedStyle')
+    .mockImplementation(
+      () => ({ getPropertyValue: () => '0px' }) as unknown as CSSStyleDeclaration,
+    );
+  const adapter = new ComfyCanvasFrameAllocation(f.root, f.panel);
+  adapter.apply(320);
+  expect(f.root.style.width).toBe('calc(100% - 387px)');
+  expect(f.splitter.style.paddingRight).toBe('320px');
+  adapter.apply(321);
+  expect(f.root.style.width).toBe('calc(100% - 388px)');
+  expect(f.root.style.marginLeft).toBe('63px');
+  adapter.dispose();
+});

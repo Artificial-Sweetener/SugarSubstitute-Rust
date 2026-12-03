@@ -164,7 +164,10 @@ export class ComfyCanvasFrameAllocation {
      * far inside the area Comfy gives it, so the output workspace adds it back to find that area.
      */
     reservation() {
-        const read = (property) => Number.parseFloat(this.#splitter.style.getPropertyValue(property)) || 0;
+        // The reservation the layout holds now: a browser can lay a newly written padding out a
+        // moment after it is written, and until then the panel still ends where it did.
+        const laidOut = this.#splitter.ownerDocument.defaultView?.getComputedStyle(this.#splitter);
+        const read = (property) => Number.parseFloat(laidOut?.getPropertyValue(property) ?? this.#splitter.style.getPropertyValue(property)) || 0;
         return this.#disposed
             ? { right: 0, bottom: 0 }
             : { right: read('padding-right'), bottom: read('padding-bottom') };

@@ -21428,6 +21428,7 @@ var SpellcheckProvider = class {
   queued = false;
   disposed = false;
   composing = false;
+  committing = null;
   busy = false;
   view;
   /** Initial current scopes qualify through the same off-input path as subsequent semantic publications. */
@@ -21443,16 +21444,30 @@ var SpellcheckProvider = class {
   /** Preedit retires every mounted operation immediately. */
   compositionStart() {
     this.composing = true;
+    this.committing = null;
     this.cancel();
     this.view.dispatch({
       effects: retireSpellingPaint.of(null),
       annotations: Transaction.addToHistory.of(false)
     });
   }
-  /** Resume after the browser's committed native state is available. */
+  /**
+   * Resume after the browser's committed native state is available.
+   *
+   * CodeMirror reads a composition's final DOM in a microtask it queues at composition end, and a
+   * transaction dispatched before that read discards the committed text. This owner stays in its
+   * composing state until that read has run, then prepares against the accepted source.
+   */
   compositionEnd() {
-    this.composing = false;
-    this.queue();
+    const committing = this.committing = Symbol();
+    queueMicrotask(
+      () => queueMicrotask(() => {
+        if (this.committing !== committing) return;
+        this.committing = null;
+        this.composing = false;
+        this.queue();
+      })
+    );
   }
   /** Menu dismissal owns only its suggestion lane; accepted ignore/add may finish through their own revision. */
   cancelSuggestions() {

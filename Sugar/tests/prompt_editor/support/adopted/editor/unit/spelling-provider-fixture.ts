@@ -171,6 +171,10 @@ export function spellingFixture(
     },
     /** Exact task bodies can be observed without arbitrary waits or native clock advancement. */
     queued: () => nativeTasks.length,
+    /** Run the oldest queued task body, as the scheduler would in order. */
+    runNext(): void {
+      nativeTasks.shift()?.();
+    },
     /** Mounted teardown releases held scheduler callbacks and restores its isolated global transport. */
     dispose(): void {
       provider.destroy();

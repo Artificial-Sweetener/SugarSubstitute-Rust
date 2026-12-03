@@ -1003,6 +1003,9 @@
     "native CSS consumer --ring",
     "product CSS custom property --sc-motion-ease"
   ],
+  "frontend/comfyui/ui/core/SettledStyle.ts": [
+    "dynamic member transitionProperty"
+  ],
   "frontend/comfyui/ui/core/SharedElements.ts": [
     "native CSS consumer --fg-color",
     "product CSS custom property --sc-accent-color",

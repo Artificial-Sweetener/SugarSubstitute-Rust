@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reserve reversible scroll space without replacing the author's padding declarations. */
 
+import { settledStyle } from '../../core/SettledStyle.js';
+
 /** Own one scroll container's reserved space through theme, compact-layout and overflow changes. */
 export class ScrollbarGutter {
   #width = 0;
@@ -32,7 +34,9 @@ export class ScrollbarGutter {
     this.#width = width;
     this.#height = height;
     if (width === 0 && height === 0) return;
-    const style = this.element.ownerDocument.defaultView?.getComputedStyle(this.element);
+    // Releasing the reservation changed the padding; the author's padding is read once the
+    // transition that change may have started has ended.
+    const style = settledStyle(this.element, ['padding-right', 'padding-bottom']);
     this.element.style.setProperty(
       '--sc-scrollbar-base-padding-right',
       style?.paddingRight || '0px',

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Fade graph-only surfaces alongside card travel and preserve their native resting presentation. */
+import { settledStyle } from '../../core/SettledStyle.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { COMFY_CANVAS_NAVIGATION } from '../../core/ComfyToolbarLandmarks.js';
@@ -67,7 +68,8 @@ export class WorkflowMasonryGraphReveal {
       this.#surfaces.set(element, {
         value: element.style.getPropertyValue('opacity'),
         priority: element.style.getPropertyPriority('opacity'),
-        opacity: getComputedStyle(element).opacity || '1',
+        // The host may have set the opacity in this same task; the card returns to that value.
+        opacity: settledStyle(element, ['opacity'])?.opacity || '1',
         inert: element.inert ?? false,
       });
       if (this.#hidden) {
