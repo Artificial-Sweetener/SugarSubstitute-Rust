@@ -268,12 +268,6 @@
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
     "typed host member ComfyWidget.element": 1
   },
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
-    "scoped native DOM probe .p-breadcrumb-item-label querySelector(\".sugarcubes-model-title\")": 1,
-    "scoped native DOM probe .subgraph-breadcrumb querySelector(\"[data-testid=\\\"subgraph-breadcrumb-back\\\"]\")": 1,
-    "scoped native DOM probe .subgraph-breadcrumb querySelector(\"nav\")": 1,
-    "scoped native DOM probe .subgraph-breadcrumb querySelectorAll(\"[data-testid^=\\\"subgraph-breadcrumb-item-\\\"]\")": 1
-  },
   "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": {
     "host selector or token .p-checkbox-box": 1,
     "host selector or token .p-checkbox-checked": 1

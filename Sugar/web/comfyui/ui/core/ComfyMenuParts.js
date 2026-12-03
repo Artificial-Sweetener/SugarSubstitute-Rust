@@ -15,9 +15,18 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native PrimeVue, Reka and LiteGraph menu elements for reversible Cube actions and frame styling. */
 const context = '.p-contextmenu';
-/** Resolve the native row from an icon or click target inside a mounted PrimeVue menu. */
+/**
+ * Resolve the native row from an icon or click target inside a mounted menu: a list item in a
+ * PrimeVue menu, a menu item element in the Reka menus Comfy 1.57 uses.
+ */
 export function closestComfyMenuRow(element) {
-    return element?.closest('li') ?? null;
+    return element?.closest('li,[role^="menuitem"]') ?? null;
+}
+/** Find the text of a native menu row, which a Reka row keeps in the first nested span. */
+export function findComfyMenuRowLabel(row) {
+    return (row?.querySelector('.p-menu-item-label') ??
+        row?.querySelector(':scope > span > span') ??
+        null);
 }
 /** PrimeVue menu roots and row parts used by native action lookup and frame styles. */
 export const comfyMenuParts = Object.freeze({

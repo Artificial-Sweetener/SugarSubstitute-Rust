@@ -15,8 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
-import { comfyBreadcrumb } from '../core/ComfyBreadcrumbLandmarks.js';
-import { closestComfyMenuRow, comfyMenuParts } from '../core/ComfyMenuParts.js';
+import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
+import {
+  closestComfyMenuRow,
+  comfyMenuParts,
+  findComfyMenuRowLabel,
+} from '../core/ComfyMenuParts.js';
 import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -109,7 +113,7 @@ export class ComfyCubeEditorChromeAdapter {
     if (!context) return;
     const graphId = readGraphId(nativeNodeSubgraph(context.node));
     const breadcrumb = this.#document.querySelector<HTMLElement>(comfyBreadcrumb.item(graphId));
-    const label = breadcrumb?.querySelector<HTMLElement>(comfyBreadcrumb.label);
+    const label = findComfyBreadcrumbLabel(breadcrumb);
     const title = resolveCubeModelTitle({
       targetModel: requireCubeIdentity(context.node).target_model,
       title: readCubeTitle(context.node),
@@ -224,7 +228,7 @@ export class ComfyCubeEditorChromeAdapter {
   /** Relabel one icon-identified PrimeVue menu item with literal-safe text. */
   #relabelMenuItem(menu: HTMLElement, iconSelector: string, label: string): void {
     const item = closestComfyMenuRow(menu.querySelector(iconSelector));
-    const text = item?.querySelector<HTMLElement>(comfyMenuParts.itemLabel);
+    const text = findComfyMenuRowLabel(item);
     if (text) this.#setText(text, label);
   }
 

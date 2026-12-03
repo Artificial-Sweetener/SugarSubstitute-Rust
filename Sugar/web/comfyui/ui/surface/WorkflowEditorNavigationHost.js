@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
-import { comfyBreadcrumb } from '../core/ComfyBreadcrumbLandmarks.js';
+import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
 import { isInsideComfyEditor } from './ComfyEditorGraph.js';
 import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
@@ -91,7 +91,7 @@ export class WorkflowEditorNavigationHost {
         }
         const entries = [...native.querySelectorAll(comfyBreadcrumb.entries)];
         const items = entries.map((entry, index) => {
-            const nativeLabel = entry.querySelector(comfyBreadcrumb.label);
+            const nativeLabel = findComfyBreadcrumbLabel(entry);
             const modelTitle = nativeLabel?.querySelector('.sugarcubes-model-title');
             const label = modelTitle?.getAttribute('aria-label') ??
                 nativeLabel?.textContent ??

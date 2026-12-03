@@ -17,7 +17,8 @@
 import { comfyTestIdSelector } from './ComfyTestId.js';
 /** Selectors for Comfy's subgraph breadcrumb and its per-graph entries. */
 export const comfyBreadcrumb = Object.freeze({
-    root: '.subgraph-breadcrumb',
+    // The class before Comfy 1.57; from 1.57 the root is identified by its test id alone.
+    root: ':is(.subgraph-breadcrumb,[data-testid="subgraph-breadcrumb"])',
     label: '.p-breadcrumb-item-label',
     back: '[data-testid="subgraph-breadcrumb-back"]',
     entries: '[data-testid^="subgraph-breadcrumb-item-"]',
@@ -30,3 +31,16 @@ export const comfyBreadcrumb = Object.freeze({
         return comfyTestIdSelector(`subgraph-breadcrumb-menu-subgraph-${graphId}`);
     },
 });
+/**
+ * Find the text of a breadcrumb entry: PrimeVue's label before Comfy 1.57, and from 1.57 the
+ * entry button's own text span.
+ */
+export function findComfyBreadcrumbLabel(entry) {
+    if (!entry)
+        return null;
+    const label = entry.querySelector(comfyBreadcrumb.label);
+    if (label)
+        return label;
+    const span = [...entry.children].find((child) => child.tagName === 'SPAN');
+    return span instanceof HTMLElement ? span : null;
+}
