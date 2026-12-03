@@ -84,6 +84,10 @@ test('the Substitute toolbar clears native panel padding and restores all four i
   const before = await panel.evaluate((el) => {
     const p = el as HTMLElement;
     p.style.padding = '11px 7px 13px 9px';
+    // Under reduced motion Comfy gives every element a near-instant transition, and an engine
+    // may still report the value it started from until that transition has ended.
+    void getComputedStyle(p).paddingTop;
+    for (const animation of p.getAnimations()) animation.finish();
     return getComputedStyle(p).padding;
   });
   expect(before, 'S172: native toolbar has four distinguishable initial padding values').toBe(

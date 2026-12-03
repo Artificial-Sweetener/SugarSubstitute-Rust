@@ -131,11 +131,18 @@ test('masonry finder selects distinct text in the installed native textarea and 
   await change(1, 'Indigo comet');
   await open();
   const records = [];
+  const ids = await scene.evaluate((s) => s.ids);
   for (const [i, term] of ['aurora', 'comet'].entries()) {
     await query(term);
     await expect
       .poll(() => status.innerText())
       .toBe('1 of 1 matches')
+      .catch(() => {});
+    // The finder applies a query on the next frame, and the status reads the same for the
+    // previous query's single match: the match itself says the new query has been applied.
+    await expect
+      .poll(async () => (await result()).matched)
+      .toEqual([ids[i]])
       .catch(() => {});
     const found = await result();
     const selected = await control(i).evaluate((e) => {

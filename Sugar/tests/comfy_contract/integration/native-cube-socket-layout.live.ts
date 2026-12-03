@@ -67,7 +67,12 @@ async function twoCubes(page: Page, name = 'Invert') {
     return pair.map((n) => String(n.id));
   });
   const cards = ids.map((id) => page.locator('.lg-node[data-node-id="' + id + '"]'));
-  for (const card of cards) await card.first().waitFor({ state: 'attached' });
+  for (const card of cards) {
+    await card.first().waitFor({ state: 'attached' });
+    // SugarCubes presents a Cube's face and sockets when it mounts on the card, a frame or more
+    // after Comfy attaches the card.
+    await card.locator('[data-sugarcube-face-host]').first().waitFor({ state: 'attached' });
+  }
   await page.evaluate(
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
   );

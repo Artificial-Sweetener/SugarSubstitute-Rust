@@ -122,7 +122,7 @@ export const test = base.extend<
         await expect(state).toBeOK();
         if (!((await state.json()) as { baseline: boolean }).baseline) {
           const page = await context.newPage();
-          await page.goto('/', { waitUntil: 'domcontentloaded' });
+          await page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS });
           await expectSugarLoaded(page);
           await waitForWorkflowRestore(page);
           await page.close();
@@ -180,7 +180,10 @@ export const test = base.extend<
         const startup = watchBrowserStartup(page, baseURL!);
         try {
           const settled = (async () => {
-            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await page.goto('/', {
+              waitUntil: 'domcontentloaded',
+              timeout: OPERATION_HANG_GUARD_MS,
+            });
             await expectSugarLoaded(page);
           })();
           const exhausted = await Promise.race([

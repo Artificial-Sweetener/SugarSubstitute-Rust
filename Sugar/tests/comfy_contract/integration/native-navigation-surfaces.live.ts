@@ -148,13 +148,21 @@ for (const target of ['navigation', 'unprojected'] as const) {
         const root = document.getElementById('graph-canvas-container')!;
         const reveal = new WorkflowMasonryGraphReveal();
         const ordinary = root.querySelector<HTMLElement>('.lg-node[data-node-id="' + id + '"]')!;
+        // Under reduced motion Comfy gives every element a near-instant transition, and an
+        // engine may report the opacity an element is leaving until that transition has ended.
+        const shown = (e: HTMLElement): string => {
+          void getComputedStyle(e).opacity;
+          for (const animation of e.getAnimations())
+            if (Reflect.get(animation, 'transitionProperty') === 'opacity') animation.finish();
+          return getComputedStyle(e).opacity;
+        };
         const observe = (e: HTMLElement | null) =>
           e
             ? {
                 opacity: e.style.getPropertyValue('opacity'),
                 priority: e.style.getPropertyPriority('opacity'),
                 inert: e.inert,
-                computed: getComputedStyle(e).opacity,
+                computed: shown(e),
               }
             : null;
         const selector =

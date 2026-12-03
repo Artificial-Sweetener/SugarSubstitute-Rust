@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the installed settings navigation, About metadata and selectable frame content. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../support/LiveComfy.js';
 import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -152,6 +152,20 @@ test('the projected settings icon retains the original native navigation artwork
   }
 });
 
+/**
+ * The selection rule in force for an element's text. An element left at `auto` takes its
+ * parent's rule; one engine reports the rule it took and another reports `auto`, so the nearest
+ * element that states a rule is read.
+ */
+async function effectiveUserSelect(target: Locator): Promise<string> {
+  return target.evaluate((element) => {
+    for (let current: Element | null = element; current; current = current.parentElement) {
+      const rule = getComputedStyle(current).userSelect;
+      if (rule !== 'auto') return rule;
+    }
+    return 'auto';
+  });
+}
 test('a native toast remains selectable inside the Substitute frame', async ({ loaded: page }) => {
   await page.evaluate(async () => {
     window.SugarCubes.setSubstituteFrame(true);
@@ -166,10 +180,11 @@ test('a native toast remains selectable inside the Substitute frame', async ({ l
   });
   const message = page.getByText('Selectable native message', { exact: true });
   await expect(message).toBeVisible();
-  await expect(message, 'S53: the visible native message permits text selection').toHaveCSS(
-    'user-select',
-    'text',
-  );
+  await expect
+    .poll(() => effectiveUserSelect(message), {
+      message: 'S53: the visible native message permits text selection',
+    })
+    .toBe('text');
   await expect(
     page.locator('header.sc-substitute-frame .sc-app-orb'),
     'The surrounding frame remains desktop chrome',
@@ -216,7 +231,7 @@ test('a native markdown note can be selected and copied inside the Substitute fr
   await expect(witness).toBeVisible();
   expect
     .soft(
-      await witness.evaluate((el) => getComputedStyle(el).userSelect),
+      await effectiveUserSelect(witness),
       'S161: the real rendered markdown content permits text selection',
     )
     .toBe('text');

@@ -363,6 +363,22 @@ test('LiteGraph forwards drops to the hit Cube card and releases only its own ca
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', false);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
+  // Comfy's canvas finds the node under a drop with the box it computes when it draws a frame.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as {
+          graph: { _nodes: { subgraph?: unknown; pos: number[] }[] };
+          canvas: { graph: { getNodeOnPos(x: number, y: number): unknown } };
+        };
+        const cube = host.graph._nodes.find((node) => node.subgraph);
+        return (
+          !!cube && host.canvas.graph.getNodeOnPos(cube.pos[0]! + 20, cube.pos[1]! + 20) === cube
+        );
+      }),
+    )
+    .toBe(true);
   const measured = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
     const base = '/extensions/SugarCubes/comfyui/ui/';

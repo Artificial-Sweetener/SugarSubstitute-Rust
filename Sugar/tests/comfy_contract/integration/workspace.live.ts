@@ -24,6 +24,9 @@ test('masonry finder reads native prompt values and restores its query after reo
   await command(page, 'SugarCubes.ToggleMasonry');
   const masonry = page.locator('.sugarcubes-workflow-masonry');
   await expect(masonry.locator('.cm-content')).toContainText('sunlit garden');
+  // The finder shortcut belongs to masonry once masonry owns the viewport, which SugarCubes
+  // marks on the graph a moment after the cards are drawn.
+  await expect(page.locator('[data-sugarcubes-masonry="true"]').first()).toBeAttached();
   const finder = page.getByLabel('Find in masonry');
   let phase = 'opening the finder';
   try {

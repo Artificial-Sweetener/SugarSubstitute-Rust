@@ -22,6 +22,7 @@ import inspect
 import json
 from pathlib import Path
 import sys
+import time
 from collections import defaultdict
 from importlib import import_module
 from types import CodeType, SimpleNamespace
@@ -328,10 +329,21 @@ def install() -> None:
             return web.Response(status=409, text="No user baseline has been captured")
         await settle_queue()
 
+        def released(file: Path) -> None:
+            """Remove a file once nothing holds it: Comfy may still be serving a preview it wrote."""
+            while True:
+                try:
+                    file.unlink()
+                    return
+                except PermissionError as error:
+                    if getattr(error, "winerror", None) != 32:
+                        raise
+                    time.sleep(QUEUE_SETTLE_POLL_SECONDS)
+
         def restore() -> None:
             for file in sorted(scenario_entries(), reverse=True):
                 if file.is_file() and file not in user_baseline:
-                    file.unlink()
+                    released(file)
                 elif file.is_dir() and not any(file.iterdir()):
                     file.rmdir()
             for file, content in user_baseline.items():

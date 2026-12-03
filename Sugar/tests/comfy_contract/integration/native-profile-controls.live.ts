@@ -147,6 +147,9 @@ test('a pressed installed checked control paints its box and border with the cho
   const native = await mountComfyControl(page, 'checkbox');
   const control = page.locator('[data-compatibility-control=checkbox]');
   const box = control.locator('.p-checkbox-box,[data-slot=checkbox]').first();
+  // The press must not move keyboard focus: an engine drops the pressed state of a control
+  // when focus moves to it from the dialog's text field during the press.
+  await control.locator('input[type=checkbox],[data-slot=checkbox]').first().focus();
   const receipts = [];
   for (const accent of ['#2573ba', '#b84071']) {
     await setting(page, 'SugarCubes.Appearance.AccentColor', accent);
@@ -160,6 +163,12 @@ test('a pressed installed checked control paints its box and border with the cho
         el.append(ref);
         const token = getComputedStyle(ref).color;
         ref.remove();
+        // Under reduced motion Comfy gives every element a near-instant transition, and an
+        // engine may report the colour the box is leaving until that transition has ended.
+        if (box) {
+          void getComputedStyle(box).backgroundColor;
+          for (const animation of box.getAnimations()) animation.finish();
+        }
         return {
           token,
           checked: field?.checked ?? target?.getAttribute('aria-checked') === 'true',
@@ -168,10 +177,24 @@ test('a pressed installed checked control paints its box and border with the cho
           border: box ? getComputedStyle(box).borderTopColor : null,
         };
       });
-    const area = await box.boundingBox();
+    // The press lands on the box once it has stopped moving: two reads of its place agree.
+    let area = await box.boundingBox();
+    await expect
+      .poll(async () => {
+        const next = await box.boundingBox();
+        const settled = JSON.stringify(next) === JSON.stringify(area);
+        area = next;
+        return settled;
+      })
+      .toBe(true);
     if (area) {
       await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
       await page.mouse.down();
+      // The press reaches the page a moment after the call returns in some engines.
+      await expect
+        .poll(async () => (await sample()).active, { message: 'The held press is active' })
+        .toBe(true)
+        .catch(() => {});
     }
     const held = await sample();
     if (area) {

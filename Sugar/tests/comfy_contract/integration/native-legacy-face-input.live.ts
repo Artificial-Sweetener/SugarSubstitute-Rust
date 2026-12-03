@@ -572,6 +572,13 @@ for (const [mode, title] of textCases)
         margin: (next: number) => {
           widget.options.margin = next;
           sync();
+          // Under reduced motion Comfy gives every element a near-instant transition, and an
+          // engine may report the box an element is leaving until that transition has ended.
+          const moved = textarea?.closest<HTMLElement>('[data-sugarcubes-cube-face-dom-widget]');
+          if (moved) {
+            void getComputedStyle(moved).left;
+            for (const animation of moved.getAnimations()) animation.finish();
+          }
           return measure();
         },
         release: () => {

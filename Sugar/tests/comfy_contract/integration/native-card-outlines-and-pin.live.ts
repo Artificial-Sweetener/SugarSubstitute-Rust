@@ -208,13 +208,20 @@ test('the Overrides pin follows both the native header and the canvas title thro
       pin = root.querySelector<HTMLElement>('.sc-overrides-menu')!,
       shell = root.closest<HTMLElement>('.lg-node'),
       header = shell?.querySelector<HTMLElement>('.lg-node-header');
-    const run = () =>
+    // Under reduced motion Comfy gives every element a near-instant transition, and an engine
+    // may still report the value it started from until that transition has ended. Reading a
+    // style starts the transition the new placement asks for; it is ended at once, without
+    // yielding to the product's own placement.
+    const run = () => {
       placeNativeOverridePin(
         root as HTMLElement,
         node,
         h as unknown as Parameters<typeof placeNativeOverridePin>[2],
         window.LiteGraph,
       );
+      void getComputedStyle(pin).top;
+      for (const animation of pin.getAnimations()) animation.finish();
+    };
     const rect = (e: Element) => e.getBoundingClientRect();
     const read = (center: number, right: number) => {
       const b = rect(root),
