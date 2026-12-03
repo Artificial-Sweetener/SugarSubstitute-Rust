@@ -20,6 +20,11 @@ import { COMFY_NODE_ID_SELECTOR } from './ComfyNodeCardLandmarks.js';
 export const COMFY_SLOT = '.lg-slot';
 /** Visible connection point inside the native wrapper. */
 export const COMFY_SLOT_DOT = '[data-testid="slot-connection-dot"]';
+/**
+ * The element showing a socket's name: a span carrying the slot text class, or the label of the
+ * editable text a newer host draws the name with.
+ */
+const COMFY_SLOT_LABEL = '.text-node-component-slot-text, .editable-text > :not(input)';
 const slotIndex = '[data-slot-index]';
 const slotShell = `${COMFY_SLOT}, ${COMFY_SLOT_DOT}, ${COMFY_NODE_ID_SELECTOR}${slotIndex}, ${slotIndex}`;
 
@@ -43,4 +48,9 @@ export function readComfySlotRow(
         outputSlots: [...row.querySelectorAll<HTMLElement>('.lg-slot--output')],
       }
     : null;
+}
+
+/** The element showing one socket's name; none for a socket drawn as a bare dot. */
+export function findComfySlotLabel(slot: HTMLElement): HTMLElement | null {
+  return slot.querySelector<HTMLElement>(COMFY_SLOT_LABEL);
 }

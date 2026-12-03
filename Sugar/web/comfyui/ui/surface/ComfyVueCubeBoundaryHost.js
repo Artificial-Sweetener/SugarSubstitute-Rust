@@ -17,7 +17,7 @@
 import { optionalComfySocketType } from '../graph/ComfySocketType.js';
 import { comfyNodeProperties, establishedComfyNodeProperties, } from '../graph/ComfyNodeProperties.js';
 import { comfyNodeInputs, comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
-import { readComfySlotRow } from '../core/ComfyVueSlotElements.js';
+import { findComfySlotLabel, readComfySlotRow } from '../core/ComfyVueSlotElements.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
@@ -211,7 +211,7 @@ export class ComfyVueCubeBoundaryHost {
     }
     /** Render a concise type label without mutating native slot metadata. */
     #presentInputLabel(slot, index) {
-        const label = slot.querySelector('.text-node-component-slot-text');
+        const label = findComfySlotLabel(slot);
         if (!label)
             return;
         if (!this.#inputLabels.has(label))

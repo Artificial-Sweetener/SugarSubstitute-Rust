@@ -17,7 +17,7 @@
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
 import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
 import { closestComfyMenuRow, comfyMenuParts, findComfyMenuRowLabel, } from '../core/ComfyMenuParts.js';
-import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyTooltipSelector, describingComfyTooltipTexts } from '../core/ComfyTooltipParts.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { CubeEditorTitlePresenter } from './CubeEditorTitlePresenter.js';
@@ -192,13 +192,7 @@ export class ComfyCubeEditorChromeAdapter {
         }
         element.setAttribute('aria-label', label);
         element.title = label;
-        const tooltipId = element.getAttribute('aria-describedby');
-        const tooltipText = tooltipId
-            ? this.#document
-                .getElementById(tooltipId)
-                ?.querySelector(comfyTooltipSelector.text)
-            : null;
-        if (tooltipText)
+        for (const tooltipText of describingComfyTooltipTexts(this.#document, element))
             this.#setText(tooltipText, label);
     }
     /** Relabel one icon-identified PrimeVue menu item with literal-safe text. */

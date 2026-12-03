@@ -13,8 +13,18 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Isolate the PrimeVue tooltip state used by Comfy's lazy host tooltips. */
-import { comfyTooltipSelector, mountedComfyTooltipId } from '../core/ComfyTooltipParts.js';
+/**
+ * Relabel a host button's tooltip. PrimeVue's directive keeps the text to show on the button
+ * itself; a Reka tooltip draws its text when it opens, so each one that opens for a relabelled
+ * button is given the label then.
+ */
+import {
+  comfyRekaTooltip,
+  comfyTooltipSelector,
+  describingComfyTooltipTexts,
+  mountedComfyTooltipId,
+} from '../core/ComfyTooltipParts.js';
+import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 const TOOLTIP_VALUE_PROPERTY = '$_ptooltipValue';
 
@@ -31,6 +41,10 @@ export class PrimeVueTooltipPresentationAdapter {
   readonly #document: Document;
   readonly #logger: Pick<Console, 'warn'>;
   readonly #warnedTargets = new WeakSet<HTMLElement>();
+  readonly #relabelled = new Map<HTMLElement, string>();
+  #opened: HostSurfaceObserver | null = null;
+  readonly #hostText = new Map<HTMLElement, string>();
+  readonly #ownerOf = new WeakMap<HTMLElement, HTMLElement>();
 
   /** Bind browser and observability collaborators at the host adapter boundary. */
   constructor(options: { document: Document; logger: Pick<Console, 'warn'> }) {
@@ -54,6 +68,15 @@ export class PrimeVueTooltipPresentationAdapter {
     target.removeAttribute('title');
     if (Reflect.has(target, TOOLTIP_VALUE_PROPERTY)) {
       Reflect.set(target, TOOLTIP_VALUE_PROPERTY, label);
+    } else if (target.matches(comfyRekaTooltip.owner)) {
+      this.#relabelled.set(target, label);
+      this.#opened ??= new HostSurfaceObserver(
+        this.#document.body,
+        comfyRekaTooltip.root,
+        () => this.#relabelOpened(),
+        { content: true },
+      );
+      this.#relabelOpened();
     } else if (!this.#warnedTargets.has(target)) {
       this.#warnedTargets.add(target);
       this.#logger.warn(
@@ -67,10 +90,40 @@ export class PrimeVueTooltipPresentationAdapter {
   restore(target: HTMLElement, state: PrimeVueTooltipPresentationState): void {
     restoreAttribute(target, 'aria-label', state.ariaLabel);
     restoreAttribute(target, 'title', state.title);
+    if (this.#relabelled.delete(target)) {
+      for (const [text, original] of this.#hostText) {
+        if (text.isConnected && this.#ownerOf.get(text) === target) text.textContent = original;
+        if (!text.isConnected || this.#ownerOf.get(text) === target) this.#hostText.delete(text);
+      }
+      if (!this.#relabelled.size) {
+        this.#opened?.disconnect();
+        this.#opened = null;
+      }
+      return;
+    }
     if (state.hadTooltipValue) Reflect.set(target, TOOLTIP_VALUE_PROPERTY, state.tooltipValue);
     else Reflect.deleteProperty(target, TOOLTIP_VALUE_PROPERTY);
     if (typeof state.tooltipValue === 'string') {
       this.#replaceVisibleTooltipText(target, state.tooltipValue);
+    }
+  }
+
+  /** Give every open tooltip of a relabelled button its label, keeping the host's text. */
+  #relabelOpened(): void {
+    for (const text of this.#hostText.keys()) if (!text.isConnected) this.#hostText.delete(text);
+    for (const [target, label] of this.#relabelled) {
+      if (!target.isConnected) {
+        this.#relabelled.delete(target);
+        continue;
+      }
+      for (const text of describingComfyTooltipTexts(this.#document, target)) {
+        if (text.textContent === label) continue;
+        if (!this.#hostText.has(text)) {
+          this.#hostText.set(text, text.textContent ?? '');
+          this.#ownerOf.set(text, target);
+        }
+        text.textContent = label;
+      }
     }
   }
 

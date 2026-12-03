@@ -1224,6 +1224,13 @@ behavior = "Request foreground and background together on the current canvas aft
 fixtures = ["tests/graph/unit/comfy_canvas_redraw.test.ts::native canvas invalidation preserves optional calls and checked method rereads", "tests/cube/integration/comfy_cube_history_adapter.test.ts::retains its selected redraw capability and rereads the hook on the original receiver", "tests/comfy_contract/integration/authoring.live.ts::applying a Flavor updates the native widget, redraws both graph layers and survives reopening"]
 
 [[interaction]]
+name = "Find, place and relabel Reka tooltips"
+owner = "frontend/comfyui/ui/core/ComfyTooltipParts.ts"
+dependencies = ["host selector or token [data-testid=\"tooltip-text\"]"]
+behavior = "A host that draws tooltips with its Reka component is read through the same owner as PrimeVue's. The owner names a hidden copy of the text by aria-describedby; the drawn text and that copy are both the tooltip's text. Pointer placement holds the place on the positioned wrapper without touching the transform the host keeps writing. A relabelled button gives each tooltip that opens for it the label and restores the host's text. PrimeVue hosts keep the directive path unchanged."
+fixtures = ["tests/surface/unit/reka_tooltips.test.ts::an owner is described by the drawn text of its Reka tooltip and by the hidden copy", "tests/surface/unit/reka_tooltips.test.ts::a Reka tooltip is placed beside the pointer on its positioned wrapper", "tests/surface/unit/reka_tooltips.test.ts::a relabelled button gives each Reka tooltip that opens its label and restores the host text"]
+
+[[interaction]]
 name = "Find and style PrimeVue tooltip parts"
 owner = "frontend/comfyui/ui/core/ComfyTooltipParts.ts"
 dependencies = ["host tooltip class p-tooltip", "host tooltip class p-tooltip-arrow", "host tooltip class p-tooltip-text", "host tooltip class p-tooltip-top", "host tooltip class p-tooltip-bottom"]

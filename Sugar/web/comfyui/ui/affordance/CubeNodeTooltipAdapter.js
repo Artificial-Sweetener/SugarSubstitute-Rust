@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace generated Subgraph tooltip text on marked Cube instances. */
-import { comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyTooltipSelector, describingComfyTooltipTexts } from '../core/ComfyTooltipParts.js';
 import { comfyTestIdSelector } from '../core/ComfyTestId.js';
 import { COMFY_NODE_HEADER, COMFY_NODE_TITLE, comfyNodeHeaderTestId, } from '../core/ComfyNodeCardLandmarks.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -65,18 +65,14 @@ export class CubeNodeTooltipAdapter {
     #adaptNode(node) {
         const header = this.#document.querySelector(comfyTestIdSelector(comfyNodeHeaderTestId(String(comfyNodeId(node)))));
         const title = header?.querySelector(COMFY_NODE_TITLE);
-        const tooltipId = title?.getAttribute('aria-describedby');
-        const text = tooltipId
-            ? this.#document
-                .getElementById(tooltipId)
-                ?.querySelector(comfyTooltipSelector.text)
-            : null;
-        if (!text)
+        if (!title)
             return;
-        if (!this.#originalText.has(text))
-            this.#originalText.set(text, text.textContent ?? '');
         const description = resolveCubeDefinitionDescription(requireCubeIdentity(node));
-        if (text.textContent !== description)
-            text.textContent = description;
+        for (const text of describingComfyTooltipTexts(this.#document, title)) {
+            if (!this.#originalText.has(text))
+                this.#originalText.set(text, text.textContent ?? '');
+            if (text.textContent !== description)
+                text.textContent = description;
+        }
     }
 }

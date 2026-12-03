@@ -19,11 +19,13 @@
  * card and its inputs. One rule holds everywhere instead: a tooltip opens beside the pointer,
  * inside the window, like any tooltip on the desktop.
  */
-import { comfyTooltipSelector } from '../../core/ComfyTooltipParts.js';
+import { comfyRekaTooltip, comfyTooltipPositionedBox, comfyTooltipSelector, } from '../../core/ComfyTooltipParts.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** Offsets from the pointer, clear of the cursor's own shape. */
 export const TOOLTIP_POINTER_OFFSET = { x: 12, y: 20, margin: 8 };
 const PLACED = 'data-sc-pointer-tooltip';
+const PLACED_LEFT = '--sc-pointer-tooltip-left';
+const PLACED_TOP = '--sc-pointer-tooltip-top';
 /** Where a tooltip of `box` size opens for a pointer at (x, y) in a viewport, kept fully inside. */
 export function pointerTooltipOrigin(x, y, box, viewport) {
     const { x: dx, y: dy, margin } = TOOLTIP_POINTER_OFFSET;
@@ -73,8 +75,17 @@ export class PointerTooltipPlacement {
             width: view.innerWidth,
             height: view.innerHeight,
         });
-        const fixed = view.getComputedStyle(tooltip).position === 'fixed';
         tooltip.setAttribute(PLACED, '');
+        const positioned = comfyTooltipPositionedBox(tooltip);
+        if (positioned !== tooltip) {
+            // ComfyUI keeps writing the wrapper's transform as its target moves; the place is held in
+            // properties that writing leaves alone.
+            positioned.setAttribute(PLACED, '');
+            positioned.style.setProperty(PLACED_LEFT, `${String(left)}px`);
+            positioned.style.setProperty(PLACED_TOP, `${String(top)}px`);
+            return;
+        }
+        const fixed = view.getComputedStyle(tooltip).position === 'fixed';
         tooltip.style.left = `${String(left + (fixed ? 0 : view.scrollX))}px`;
         tooltip.style.top = `${String(top + (fixed ? 0 : view.scrollY))}px`;
     }
@@ -88,5 +99,8 @@ export class PointerTooltipPlacement {
 }
 /** A tooltip at the pointer points at nothing, so it has no arrow and no side gap. */
 const pointerTooltipCss = `
-  ${comfyTooltipSelector.root}[${PLACED}] { margin:0; padding:0; }
-  ${comfyTooltipSelector.root}[${PLACED}] ${comfyTooltipSelector.arrow} { display:none; }`;
+  ${comfyTooltipSelector.directiveRoot}[${PLACED}] { margin:0; padding:0; }
+  ${comfyTooltipSelector.directiveRoot}[${PLACED}] ${comfyTooltipSelector.arrow} { display:none; }
+  ${comfyRekaTooltip.wrapper}[${PLACED}] {
+    transform:translate(var(${PLACED_LEFT}), var(${PLACED_TOP})) !important; }
+  ${comfyRekaTooltip.root}[${PLACED}] > span:has(> svg) { display:none; }`;

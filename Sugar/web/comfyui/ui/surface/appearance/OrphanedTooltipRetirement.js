@@ -44,7 +44,7 @@ export class OrphanedTooltipRetirement {
         this.document = document;
         document.addEventListener('pointermove', this.#onMove, { capture: true, passive: true });
         // PrimeVue's tooltips carry the identity their element names; SugarCubes' own do not.
-        this.#observer = new HostSurfaceObserver(document.body, comfyTooltipSelector.root + '[id]', (changes) => {
+        this.#observer = new HostSurfaceObserver(document.body, comfyTooltipSelector.directiveRoot + '[id]', (changes) => {
             for (const change of changes) {
                 if (change.kind === 'mounted')
                     this.#mounted(change.element);

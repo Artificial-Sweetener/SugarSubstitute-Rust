@@ -73,9 +73,7 @@
     "DOM lookup comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node)))",
     "DOM lookup comfyBreadcrumb.menu(graphId)",
     "DOM lookup comfyBreadcrumb.menu(readGraphId(nativeNodeSubgraph(context.node)))",
-    "DOM lookup comfyTooltipSelector.text",
     "DOM lookup iconSelector",
-    "DOM lookup tooltipId",
     "DOM probe .p-menu-submenu-label",
     "DOM probe .pi-pencil",
     "DOM probe .pi-search",
@@ -157,7 +155,9 @@
     "host API event dispatcher dispatchCustomEvent"
   ],
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts": [
-    "DOM lookup comfyTooltipSelector.arrow"
+    "DOM lookup comfyRekaTooltip.owner",
+    "DOM lookup comfyTooltipSelector.arrow",
+    "DOM probe [data-grace-area-trigger]"
   ],
   "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": [
     "dynamic member displayType"
@@ -165,8 +165,6 @@
   "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts": [
     "DOM lookup \"[data-testid=\\\"node-title\\\"]\"",
     "DOM lookup comfyTestIdSelector(comfyNodeHeaderTestId(String(comfyNodeId(node))))",
-    "DOM lookup comfyTooltipSelector.text",
-    "DOM lookup tooltipId",
     "DOM probe [data-testid=\"node-title\"]"
   ],
   "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts": [
@@ -174,8 +172,11 @@
     "host member graph.unpackSubgraph"
   ],
   "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts": [
+    "DOM lookup comfyRekaTooltip.owner",
     "DOM lookup comfyTooltipSelector.presentationText",
     "DOM lookup tooltipId",
+    "DOM probe [data-grace-area-trigger]",
+    "DOM probe [data-pc-section=\"text\"], .p-tooltip-text, [data-testid=\"tooltip-text\"]",
     "host private member $_ptooltipValue"
   ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasBrushOptions.ts": [
@@ -745,8 +746,16 @@
     "host selector or token [data-testid=\"selection-toolbox\"]"
   ],
   "frontend/comfyui/ui/core/ComfyTooltipParts.ts": [
+    "DOM lookup comfyRekaTooltip.root",
+    "DOM lookup comfyRekaTooltip.wrapper",
+    "DOM lookup comfyTooltipSelector.text",
+    "DOM lookup id",
+    "DOM probe :is(.p-tooltip-text,[data-testid=\"tooltip-text\"])",
+    "DOM probe [data-reka-popper-content-wrapper]",
+    "DOM probe [data-slot=\"tooltip-content\"]",
     "dynamic member $_ptooltipId",
     "host private member $_ptooltipId",
+    "host selector or token [data-testid=\"tooltip-text\"]",
     "host tooltip class p-tooltip",
     "host tooltip class p-tooltip-arrow",
     "host tooltip class p-tooltip-bottom",
@@ -832,14 +841,17 @@
   "frontend/comfyui/ui/core/ComfyVueSlotElements.ts": [
     "DOM lookup \".lg-slot\"",
     "DOM lookup \".lg-slot, [data-testid=\\\"slot-connection-dot\\\"], [data-node-id][data-slot-index], [data-slot-index]\"",
+    "DOM lookup \".text-node-component-slot-text, .editable-text > :not(input)\"",
     "DOM lookup '.lg-slot--input'",
     "DOM lookup '.lg-slot--output'",
     "DOM probe .lg-slot",
     "DOM probe .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",
     "DOM probe .lg-slot--input",
     "DOM probe .lg-slot--output",
+    "DOM probe .text-node-component-slot-text, .editable-text > :not(input)",
     "DOM selector declaration .lg-slot",
     "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",
+    "DOM selector declaration .text-node-component-slot-text, .editable-text > :not(input)",
     "DOM selector declaration [data-testid=\"slot-connection-dot\"]",
     "host Vue socket element data-slot-index",
     "host Vue socket element lg-slot",
@@ -3040,10 +3052,8 @@
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": [
     "DOM lookup \".lg-node\"",
-    "DOM lookup '.text-node-component-slot-text'",
     "DOM lookup '[data-cube-preview-output-title]'",
     "DOM probe .lg-node",
-    "DOM probe .text-node-component-slot-text",
     "DOM probe [data-cube-preview-output-title]",
     "product CSS custom property --sugarcube-boundary-position"
   ],
@@ -4434,6 +4444,10 @@
     "product CSS custom property --sc-photoshop-panel",
     "product CSS custom property --sc-photoshop-pressed",
     "product CSS custom property --sc-photoshop-stroke"
+  ],
+  "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": [
+    "product CSS custom property --sc-pointer-tooltip-left",
+    "product CSS custom property --sc-pointer-tooltip-top"
   ],
   "frontend/comfyui/ui/surface/appearance/ScrollbarGutter.ts": [
     "product CSS custom property --sc-scrollbar-",

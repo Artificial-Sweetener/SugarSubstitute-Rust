@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise menus that span the native graph canvas, contributed actions and projected fields. */
 import { fluentDarkMenuValues, nativeMenuRoles } from '../support/NativeMenuRoles.js';
+import {
+  NATIVE_TOOLTIP_ARROW,
+  NATIVE_TOOLTIP_TEXT,
+  nativeTooltip,
+} from '../support/NativeTooltips.js';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import {
   command,
@@ -113,37 +118,40 @@ test('the expanded Cube keeps its own header and the native Fit View tooltip fol
   await expect(nativeTitle).toBeHidden();
   const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
   await trigger.hover();
-  const tooltip = page.getByRole('tooltip').filter({ hasText: 'Fit View (.)' });
+  const tooltip = nativeTooltip(page, 'Fit View (.)');
   await expect(tooltip).toBeVisible();
-  await expect(tooltip.locator('.p-tooltip-text')).toHaveText('Fit View (.)');
+  await expect(tooltip.locator(NATIVE_TOOLTIP_TEXT).first()).toHaveText('Fit View (.)');
   await expect(tooltip).toHaveAttribute('data-sc-pointer-tooltip', '');
-  const arrow = tooltip.locator('.p-tooltip-arrow');
+  const arrow = tooltip.locator(NATIVE_TOOLTIP_ARROW).first();
   await expect(arrow).toHaveCSS('display', 'none');
   const target = await trigger.boundingBox();
   if (!target) throw new Error('The hovered toolbar action has no visible bounds');
-  const observed = await tooltip.evaluate((tip, target) => {
-    const text = tip.querySelector('.p-tooltip-text');
-    if (!text) throw new Error('The PrimeVue tooltip has no text element');
-    const rect = tip.getBoundingClientRect();
-    const style = getComputedStyle(text);
-    return {
-      text: text.textContent,
-      width: rect.width,
-      height: rect.height,
-      offsetFromButtonCenter: [
-        rect.left - (target.x + target.width / 2),
-        rect.top - (target.y + target.height / 2),
-      ],
-      inViewport:
-        rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
-      color: style.color,
-      fill: style.backgroundColor,
-      font: style.font,
-      padding: style.padding,
-      radius: style.borderRadius,
-      pointerEvents: getComputedStyle(tip).pointerEvents,
-    };
-  }, target);
+  const observed = await tooltip.evaluate(
+    (tip, [target, textPart]) => {
+      const text = tip.querySelector(textPart);
+      if (!text) throw new Error('The native tooltip has no text element');
+      const rect = tip.getBoundingClientRect();
+      const style = getComputedStyle(text);
+      return {
+        text: text.textContent,
+        width: rect.width,
+        height: rect.height,
+        offsetFromButtonCenter: [
+          rect.left - (target.x + target.width / 2),
+          rect.top - (target.y + target.height / 2),
+        ],
+        inViewport:
+          rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+        color: style.color,
+        fill: style.backgroundColor,
+        font: style.font,
+        padding: style.padding,
+        radius: style.borderRadius,
+        pointerEvents: getComputedStyle(tip).pointerEvents,
+      };
+    },
+    [target, NATIVE_TOOLTIP_TEXT] as const,
+  );
   await test.info().attach('measured-host-state', {
     body: JSON.stringify(observed),
     contentType: 'application/json',
@@ -398,40 +406,46 @@ test('the mounted native toolbar tooltip follows its owner through relabeling an
   await expect(tip).toBeVisible();
   const overlayId = await tip.getAttribute('id');
   expect(overlayId, 'The mounted native overlay has an id').toBeTruthy();
-  const measured = await trigger.evaluate(async (button, id) => {
-    const moduleUrl =
-      '/extensions/SugarCubes/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js';
-    const {
-      PrimeVueTooltipPresentationAdapter,
-    }: typeof import('../../../frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js') =
-      await import(moduleUrl);
-    if (!(button instanceof HTMLElement) || !id)
-      throw new Error('Missing native tooltip owner or mounted overlay');
-    const tooltip = document.getElementById(id);
-    const text = tooltip?.querySelector('[data-pc-section="text"], .p-tooltip-text');
-    if (!text) throw new Error('The identified native tooltip has no text section');
-    const target = new PrimeVueTooltipPresentationAdapter({ document, logger: console });
-    const original = target.capture(button);
-    const read = () => ({
-      matchesMountedId: Reflect.get(button, '$_ptooltipId') === tooltip?.id,
-      sameOverlay: document.getElementById(id) === tooltip,
-      valueType: typeof Reflect.get(button, '$_ptooltipValue'),
-      hasOriginalValue: Object.is(Reflect.get(button, '$_ptooltipValue'), original.tooltipValue),
-      valueIsLabel: Reflect.get(button, '$_ptooltipValue') === 'Save Cube',
-      ariaLabel: button.getAttribute('aria-label'),
-      title: button.getAttribute('title'),
-      text: text.textContent,
-    });
-    const before = read();
-    let during;
-    try {
-      target.present(button, 'Save Cube');
-      during = read();
-    } finally {
-      target.restore(button, original);
-    }
-    return { before, during, restored: read() };
-  }, overlayId);
+  const measured = await trigger.evaluate(
+    async (button, [id, textPart]) => {
+      const moduleUrl =
+        '/extensions/SugarCubes/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js';
+      const {
+        PrimeVueTooltipPresentationAdapter,
+      }: typeof import('../../../frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js') =
+        await import(moduleUrl);
+      if (!(button instanceof HTMLElement) || !id)
+        throw new Error('Missing native tooltip owner or mounted overlay');
+      const tooltip = document.getElementById(id);
+      const text = tooltip?.querySelector(textPart);
+      if (!text) throw new Error('The identified native tooltip has no text section');
+      // PrimeVue's directive keeps its tooltip's id on the owner; a Reka owner names it.
+      const mountedId = () =>
+        Reflect.get(button, '$_ptooltipId') ?? button.getAttribute('aria-describedby');
+      const target = new PrimeVueTooltipPresentationAdapter({ document, logger: console });
+      const original = target.capture(button);
+      const read = () => ({
+        matchesMountedId: mountedId() === tooltip?.id,
+        sameOverlay: document.getElementById(id) === tooltip,
+        valueType: typeof Reflect.get(button, '$_ptooltipValue'),
+        hasOriginalValue: Object.is(Reflect.get(button, '$_ptooltipValue'), original.tooltipValue),
+        valueIsLabel: Reflect.get(button, '$_ptooltipValue') === 'Save Cube',
+        ariaLabel: button.getAttribute('aria-label'),
+        title: button.getAttribute('title'),
+        text: text.textContent,
+      });
+      const before = read();
+      let during;
+      try {
+        target.present(button, 'Save Cube');
+        during = read();
+      } finally {
+        target.restore(button, original);
+      }
+      return { before, during, restored: read() };
+    },
+    [overlayId, NATIVE_TOOLTIP_TEXT] as const,
+  );
   await info.attach('measured-host-state', {
     body: JSON.stringify(measured),
     contentType: 'application/json',
@@ -444,7 +458,8 @@ test('the mounted native toolbar tooltip follows its owner through relabeling an
     .toMatchObject({
       matchesMountedId: true,
       sameOverlay: true,
-      valueIsLabel: true,
+      // A host whose tooltip draws its text as it opens keeps no value on the owner.
+      valueIsLabel: measured.before.valueType !== 'undefined',
       ariaLabel: 'Save Cube',
       title: null,
       text: 'Save Cube',
@@ -454,7 +469,9 @@ test('the mounted native toolbar tooltip follows its owner through relabeling an
     'Restore the same native value, accessible attributes and string tooltip text',
   ).toEqual({
     ...measured.before,
-    text: measured.before.valueType === 'string' ? measured.before.text : 'Save Cube',
+    text: ['string', 'undefined'].includes(measured.before.valueType)
+      ? measured.before.text
+      : 'Save Cube',
   });
   await page.mouse.move(0, 0);
   await expect(

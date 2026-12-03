@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a Comfy-styled tooltip for one SugarCubes-owned toolbox action. */
-import { comfyTooltipClass, comfyTooltipSelector } from '../core/ComfyTooltipParts.js';
+import { comfyRekaTooltip, comfyTooltipClass, comfyTooltipSelector, } from '../core/ComfyTooltipParts.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 const TOOLTIP_ATTRIBUTE = 'data-sugarcubes-toolbox-tooltip';
 /** Own hover, focus, positioning, and cleanup for one portalled action tooltip. */
@@ -74,6 +74,12 @@ export class ComfyToolboxTooltipPresenter {
         text.textContent = this.#label;
         tooltip.append(arrow, text);
         this.#document.body.append(tooltip);
+        if (this.#document.querySelector(comfyRekaTooltip.owner) && !isPainted(this.#document, text)) {
+            // A host whose tooltips are Reka's has no PrimeVue tooltip styles; its own tooltip component
+            // draws with these classes.
+            tooltip.className = comfyRekaTooltip.look;
+            arrow.remove();
+        }
         this.#tooltip = tooltip;
         this.#position();
         this.#document.defaultView?.addEventListener('resize', this.#hide);
@@ -92,11 +98,13 @@ export class ComfyToolboxTooltipPresenter {
         const left = Math.max(4, Math.min(anchor.left + anchor.width / 2 - tooltipWidth / 2, viewportWidth - tooltipWidth - 4));
         const topPosition = anchor.top - tooltipHeight - 4;
         const placeAbove = topPosition >= 4;
-        tooltip.classList.toggle(comfyTooltipClass.top, placeAbove);
-        tooltip.classList.toggle(comfyTooltipClass.bottom, !placeAbove);
+        const arrow = tooltip.querySelector(comfyTooltipSelector.arrow);
+        if (arrow) {
+            tooltip.classList.toggle(comfyTooltipClass.top, placeAbove);
+            tooltip.classList.toggle(comfyTooltipClass.bottom, !placeAbove);
+        }
         tooltip.style.left = `${left}px`;
         tooltip.style.top = `${placeAbove ? topPosition : anchor.bottom + 4}px`;
-        const arrow = tooltip.querySelector(comfyTooltipSelector.arrow);
         if (arrow)
             arrow.style.left = `${anchor.left + anchor.width / 2 - left}px`;
     }
@@ -107,4 +115,9 @@ export class ComfyToolboxTooltipPresenter {
         this.#document.defaultView?.removeEventListener('resize', this.#hide);
         this.#document.defaultView?.removeEventListener('scroll', this.#hide, true);
     };
+}
+/** Whether the host's stylesheet gives this element a fill of its own. */
+function isPainted(document, element) {
+    const fill = document.defaultView?.getComputedStyle(element).backgroundColor ?? '';
+    return fill !== '' && fill !== 'transparent' && fill !== 'rgba(0, 0, 0, 0)';
 }

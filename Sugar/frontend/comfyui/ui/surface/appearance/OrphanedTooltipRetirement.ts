@@ -48,7 +48,7 @@ export class OrphanedTooltipRetirement {
     // PrimeVue's tooltips carry the identity their element names; SugarCubes' own do not.
     this.#observer = new HostSurfaceObserver(
       document.body,
-      comfyTooltipSelector.root + '[id]',
+      comfyTooltipSelector.directiveRoot + '[id]',
       (changes) => {
         for (const change of changes) {
           if (change.kind === 'mounted') this.#mounted(change.element);

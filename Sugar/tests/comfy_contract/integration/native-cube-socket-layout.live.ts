@@ -98,7 +98,9 @@ test('renaming a native Cube socket reconciles its displayed type without renami
         r,
     );
     const labels = roots.map((r) =>
-      r.querySelector<HTMLElement>('.lg-slot--input .text-node-component-slot-text'),
+      r.querySelector<HTMLElement>(
+        '.lg-slot--input :is(.text-node-component-slot-text, .editable-text > :not(input))',
+      ),
     );
     const read = () => labels.map((el) => el?.textContent ?? null);
     const node = nodes[0]!,
