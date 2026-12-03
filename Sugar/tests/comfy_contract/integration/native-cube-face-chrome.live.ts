@@ -107,6 +107,10 @@ test('the owning native Cube footer opens its draft and leaves the neighboring n
       es.map((e) => [e.textContent?.trim(), e.getAttribute('aria-label'), e.getAttribute('title')]),
     );
   const neighbor = adjacent.getByTestId('subgraph-enter-button');
+  // The footer is relabelled as it mounts; read it once that has happened or the wait gives up.
+  await expect(button.first())
+    .toHaveAttribute('aria-label', 'Edit Cube')
+    .catch(() => undefined);
   const before = await read(neighbor),
     owner = await read(button);
   await enter();

@@ -3086,3 +3086,17 @@ test = "pointer proximity follows the socket"
 owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
 assumption = "Moving a Cube beside a compatible socket in the current graph container offers the matching connection. Moving away clears it. Pointer movement outside the current surface cannot schedule that graph."
 repair = "Compare the real graph container, native socket IDs, pointer recipient, scheduled graph and resulting proximity candidates before and after replacing the container."
+
+[[contract]]
+id = "native-settings-select"
+test = "a SugarCubes settings select offers its options through the installed select"
+owners = ["frontend/comfyui/ui/controls/ComfySettingsSelect.ts"]
+assumption = "A SugarCubes settings select is drawn by the select the installed Comfy draws its own Settings panel with. Opening it lists the given options, and choosing one reports that option's value."
+repair = "Compare the installed select component and its provided dependencies, the option rows it opens and the value it emits on a choice."
+
+[[contract]]
+id = "native-settings-multi-value"
+test = "a SugarCubes multi-value entry shows its values and accepts a typed one"
+owners = ["frontend/comfyui/ui/controls/ComfySettingsSelect.ts"]
+assumption = "A SugarCubes multi-value entry is drawn by the installed Comfy's own tag input. It shows each given value as a tag, and a typed value confirmed in its field is reported with the others."
+repair = "Compare the installed tag input component and its parts, the tags it draws for the given values and the list it emits after a typed entry."

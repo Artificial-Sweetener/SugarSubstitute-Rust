@@ -74,7 +74,8 @@ test('the Substitute toolbar clears native panel padding and restores all four i
   loaded: page,
 }, info) => {
   const panel = page.locator(
-    '.actionbar-container [data-pc-section="content"], .actionbar-container [data-testid="actionbar-panel"]:not(:has([data-pc-section="content"]))',
+    // PrimeVue's panel content before Comfy 1.57; the bar itself, a plain element, from then on.
+    '.actionbar-container [data-pc-section="content"], .actionbar-container .actionbar:not(:has([data-pc-section="content"]))',
   );
   await expect(
     panel,

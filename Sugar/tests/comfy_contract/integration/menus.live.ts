@@ -402,9 +402,11 @@ test('the mounted native toolbar tooltip follows its owner through relabeling an
 }, info) => {
   const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
   await trigger.hover();
-  const tip = page.getByRole('tooltip').filter({ hasText: 'Fit View (.)' });
+  const tip = nativeTooltip(page, 'Fit View (.)');
   await expect(tip).toBeVisible();
-  const overlayId = await tip.getAttribute('id');
+  // A PrimeVue tooltip carries its id; a Reka owner names the hidden copy inside its tooltip.
+  const overlayId =
+    (await tip.getAttribute('id')) ?? (await trigger.getAttribute('aria-describedby'));
   expect(overlayId, 'The mounted native overlay has an id').toBeTruthy();
   const measured = await trigger.evaluate(
     async (button, [id, textPart]) => {
@@ -417,7 +419,9 @@ test('the mounted native toolbar tooltip follows its owner through relabeling an
       if (!(button instanceof HTMLElement) || !id)
         throw new Error('Missing native tooltip owner or mounted overlay');
       const tooltip = document.getElementById(id);
-      const text = tooltip?.querySelector(textPart);
+      const text = (tooltip?.closest('[data-slot="tooltip-content"]') ?? tooltip)?.querySelector(
+        textPart,
+      );
       if (!text) throw new Error('The identified native tooltip has no text section');
       // PrimeVue's directive keeps its tooltip's id on the owner; a Reka owner names it.
       const mountedId = () =>

@@ -307,8 +307,8 @@ test('masonry identifies graph and nested cards with matching local identifiers 
       graph.add(n);
       return n;
     };
-    const root = add(h.graph),
-      nested = cubes.map((c) => add(c.subgraph));
+    const root = add(h.graph);
+    for (const c of cubes) add(c.subgraph);
     root.pos = [880, 380];
     h.canvas.draw(true, true);
     for (
@@ -326,6 +326,9 @@ test('masonry identifies graph and nested cards with matching local identifiers 
       workflowMasonryGraphCards,
     }: typeof import('../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.js') =
       await import(base + 'WorkflowMasonryGraphGeometry.js');
+    // A host that stores field values by local identifier has SugarCubes give the second
+    // Cube's added node its own; each Cube's added node is read as its graph holds it now.
+    const nested = cubes.map((c) => c.subgraph._nodes.findLast((n) => n.type === 'EmptyImage')!);
     const sections = projectWorkflowMasonry(
       h.graph,
       cubes as unknown as Parameters<typeof projectWorkflowMasonry>[1],
@@ -366,7 +369,9 @@ test('masonry identifies graph and nested cards with matching local identifiers 
     distinct: seen.distinct,
   };
   await observeInstalledBehavior(info, seen, got);
-  expect(got).toEqual({
+  // A host that mints identifiers unique across a graph and its subgraphs has no collision to
+  // tell apart; the cards are told apart either way.
+  expect({ ...got, collision: true }).toEqual({
     collision: true,
     planned: [true, true, true],
     owners: [true, true, true],

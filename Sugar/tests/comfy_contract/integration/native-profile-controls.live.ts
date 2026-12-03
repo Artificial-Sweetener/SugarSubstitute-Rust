@@ -44,25 +44,43 @@ async function mountComfyControl(page: Page, kind: 'select' | 'checkbox') {
       .map((x) => x.name)
       .filter((x) => x.includes('/assets/') && x.endsWith('.js'));
     const prime = urls.find((u) => u.includes('/vendor-primevue-'));
-    const filename = kind === 'select' ? 'AppSingleSelect' : 'Checkbox';
-    let url = prime ?? urls.find((u) => u.includes('/' + filename + '-'));
-    if (!url) {
-      // Vite's installed entry contains the actual hashed names of lazy controls.
-      const entry = document.querySelector<HTMLScriptElement>(
-        'script[type=module][src*="/assets/"]',
-      )?.src;
-      if (entry) {
-        const own = await (await fetch(entry)).text();
-        const dep = own.match(new RegExp('(?:\\./|assets/)(' + filename + '-[\\w-]+\\.js)'));
-        if (dep) url = new URL(dep[1]!, entry).href;
-      }
+    // PrimeVue's control where its chunk still has one; the chunk outlived its Select and
+    // Checkbox on some versions. Otherwise the host's own, whose select was named SingleSelect
+    // before it was AppSingleSelect.
+    const own = kind === 'select' ? ['AppSingleSelect', 'SingleSelect'] : ['Checkbox'];
+    const entry = document.querySelector<HTMLScriptElement>(
+      'script[type=module][src*="/assets/"]',
+    )?.src;
+    // Vite's installed entry contains the actual hashed names of lazy controls.
+    const entrySource = entry ? await (await fetch(entry)).text() : '';
+    const locate = (filename: string): string | undefined => {
+      const loaded = urls.find((u) => u.includes('/' + filename + '-'));
+      if (loaded || !entry) return loaded;
+      const dep = entrySource.match(new RegExp('(?:\\./|assets/)(' + filename + '-[\\w-]+\\.js)'));
+      return dep ? new URL(dep[1]!, entry).href : undefined;
+    };
+    const candidates = [
+      { url: prime, name: kind === 'select' ? 'Select' : 'Checkbox', single: false },
+      ...own.map((name) => ({ url: locate(name), name, single: true })),
+    ];
+    let url: string | undefined;
+    let name = own[0]!;
+    let component: { name?: string; __name?: string } | null = null;
+    for (const candidate of candidates) {
+      if (!candidate.url) continue;
+      const exports = Object.values(await import(candidate.url)) as {
+        name?: string;
+        __name?: string;
+      }[];
+      const found =
+        exports.find((c) => c?.name === candidate.name || c?.__name === candidate.name) ??
+        (candidate.single && exports.length === 1 ? exports[0] : null);
+      url ??= candidate.url;
+      if (!found) continue;
+      [url, name, component] = [candidate.url, candidate.name, found];
+      break;
     }
-    if (!url) return { available: false, component: filename, asset: null };
-    const exports = Object.values(await import(url)) as { name?: string; __name?: string }[];
-    const name = prime ? (kind === 'select' ? 'Select' : 'Checkbox') : filename;
-    const component =
-      exports.find((c) => c?.name === name || c?.__name === name) ??
-      (!prime && exports.length === 1 ? exports[0] : null);
+    if (!url) return { available: false, component: name, asset: null };
     if (!component) return { available: false, component: name, asset: url };
     const {
       loadComfyVueRenderRuntime,

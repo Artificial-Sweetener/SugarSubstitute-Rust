@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native annotated input paths and the codecs behind image and mask editing. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { APIRequestContext } from '@playwright/test';
 import UPNG from 'upng-js';
@@ -36,6 +37,8 @@ async function decodedPreview(request: APIRequestContext, kind: 'image' | 'mask'
   if (!isRecord(receipt) || typeof receipt.name !== 'string')
     throw new Error('Missing uploaded filename');
   const result = await request.post('/sugarcubes/v2/canvas-inputs/preview', {
+    // The first decode loads the host's image nodes, which a busy host does late.
+    timeout: OPERATION_HANG_GUARD_MS,
     data: {
       file: receipt.name,
       maximumSize: 0,

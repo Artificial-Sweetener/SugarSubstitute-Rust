@@ -202,6 +202,9 @@ test('saving output preferences uses the newly active native canvas and only its
     ) => Canvas;
     const current = new NativeCanvas(el, graph, { skip_render: true, skip_events: true });
     current.selectItems([nodes[1]!]);
+    // Two canvases on one graph each hold a selection on an older host and share one on a newer
+    // host; what each holds before saving is what saving must leave.
+    const initial = [old, current].map((c) => [...c.selectedItems].map((n) => n.id));
     h.canvas = current;
     const events: string[] = [];
     let tracking = false;
@@ -233,6 +236,7 @@ test('saving output preferences uses the newly active native canvas and only its
       el,
       nodes,
       events,
+      initial,
       open() {
         if (control?.kind !== 'button') throw Error('Missing registered Workflow outputs command');
         window.dispatchEvent(
@@ -281,6 +285,7 @@ test('saving output preferences uses the newly active native canvas and only its
     return {
       ids: l.nodes.map((n) => n.id),
       picks,
+      initial: l.initial,
       events: l.events,
       saved: [...readWorkflowSourceSavingPreferences(saved)],
       reopened: [...readWorkflowSourceSavingPreferences(l.h.graph)],
@@ -298,9 +303,12 @@ test('saving output preferences uses the newly active native canvas and only its
   await observeInstalledBehavior(info, { ...seen, labels }, got);
   expect(got).toEqual({
     available: 1,
-    picks: seen.ids.map((id) => [id]),
+    picks: seen.initial,
     events: ['current.emitBeforeChange', 'current.emitAfterChange'],
     saved: pref,
     reopened: pref,
   });
+  expect(seen.picks[1], 'The newly active canvas keeps its own chosen source').toEqual([
+    seen.ids[1],
+  ]);
 });

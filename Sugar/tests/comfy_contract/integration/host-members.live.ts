@@ -946,7 +946,13 @@ test('collapsed native nodes keep their title anchor and regain their expanded C
       expect(h).toBeGreaterThan(0);
       expect(state.frame).toEqual({ minX: x, minY: top, maxX: x + w, maxY: top + h });
     }
-    const reference = { minX: 100, minY: 70, maxX: 370, maxY: 246 };
+    // The card's left, top and right are authored; its bottom is the host's own measured bounds.
+    const reference = {
+      minX: 100,
+      minY: 70,
+      maxX: 370,
+      maxY: expanded.nativeBounds[1]! + expanded.nativeBounds[3]!,
+    };
     expect(expanded.frame, 'Pinned EmptyImage frame including its native title').toEqual(reference);
     expect(
       collapsed.frame,

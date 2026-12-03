@@ -17,10 +17,24 @@
 import type { Locator, Page } from '@playwright/test';
 
 export const NATIVE_TOOLTIP_TEXT =
-  '[data-pc-section="text"], .p-tooltip-text, [data-testid="tooltip-text"]';
+  '[data-pc-section="text"], .p-tooltip-text, :scope[data-slot="tooltip-content"] > div:first-child';
+const NATIVE_TOOLTIP = '.p-tooltip, [data-slot="tooltip-content"]';
 export const NATIVE_TOOLTIP_ARROW = '.p-tooltip-arrow, span:has(> svg)';
 
 /** The drawn box of the native tooltip showing `text`. */
 export function nativeTooltip(page: Page, text: string): Locator {
-  return page.locator('.p-tooltip, [data-slot="tooltip-content"]').filter({ hasText: text });
+  return page.locator(NATIVE_TOOLTIP).filter({ hasText: text });
+}
+
+/** Every native tooltip drawn on the page, one locator each whatever hidden copies it carries. */
+export function nativeTooltips(page: Page): Locator {
+  return page.locator(NATIVE_TOOLTIP).filter({ visible: true });
+}
+
+/** The words each drawn native tooltip shows. */
+export async function nativeTooltipTexts(page: Page): Promise<string[]> {
+  return nativeTooltips(page).evaluateAll(
+    (tips, part) => tips.map((tip) => (tip.querySelector(part) ?? tip).textContent?.trim() ?? ''),
+    NATIVE_TOOLTIP_TEXT,
+  );
 }

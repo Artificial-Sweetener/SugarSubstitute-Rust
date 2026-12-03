@@ -26,6 +26,9 @@ const failedSetupMessage = 'SugarCubes.UI reported failed in data-sugarcubes-set
  */
 export const SOCKETS_EXHAUSTED = 'net::ERR_NO_BUFFER_SPACE';
 
+/** The same shortage as the browser reports it when its own request budget is what ran out. */
+const LOCAL_SHORTAGES = [SOCKETS_EXHAUSTED, 'net::ERR_INSUFFICIENT_RESOURCES'];
+
 /** How many times one scenario loads the host page when the machine ran out of socket buffers. */
 export const PAGE_LOAD_ATTEMPTS = 3;
 
@@ -53,7 +56,7 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
     const path = pending.get(request);
     const problem = request.failure()?.errorText ?? 'Request failed';
     if (path) errors.push({ path, problem });
-    if (path && problem.includes(SOCKETS_EXHAUSTED)) reportExhaustion();
+    if (path && LOCAL_SHORTAGES.some((shortage) => problem.includes(shortage))) reportExhaustion();
     pending.delete(request);
   };
   const response = (reply: Response) => {

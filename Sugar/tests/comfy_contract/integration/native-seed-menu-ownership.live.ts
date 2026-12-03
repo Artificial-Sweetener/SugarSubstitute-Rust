@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import { waitForWorkflowRestore, setting } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
@@ -150,6 +151,13 @@ async function seedScene(page: Page) {
   };
   const state = async () => {
     const popup = await menu();
+    // A host loads the popup's body on its first opening; read it once its rows are there.
+    for (const part of ['input[type=radio],button[role=radio]', 'button[aria-label="Reuse last"]'])
+      await popup
+        .locator(part)
+        .first()
+        .waitFor({ state: 'attached' })
+        .catch(() => undefined);
     const snapshot = await popup.evaluateAll((es) =>
       es.map((e) => ({
         modes: [...e.querySelectorAll<HTMLElement>('input[type=radio],button[role=radio]')].map(
@@ -336,6 +344,12 @@ test('moving a native seed into global overrides hides its linked companion and 
   await expect
     .poll(async () => (await read()).native.owner)
     .toBe(false)
+    .catch(() => {});
+  // The toolbar mounts Comfy's own widget once its module is resolved; the mounted field is the
+  // signal, and only the scenario's own guard bounds the wait.
+  await toolbar
+    .locator('[data-semantic="seed"] input[role=spinbutton]')
+    .waitFor({ state: 'visible', timeout: OPERATION_HANG_GUARD_MS })
     .catch(() => {});
   const owned = await read();
   await scene.evaluate((s) => s.override(false));

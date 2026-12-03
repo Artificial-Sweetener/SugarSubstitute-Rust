@@ -22,9 +22,22 @@ import type { Locator } from '@playwright/test';
 
 /** Wait for the visible authored fields before measuring the card or testing the remounted graph. */
 async function expectAuthoredFields(card: Locator, style: string, phase: string): Promise<void> {
+  // A host that mounts its colour picker for this field labels it itself; the GIMP style's own
+  // title-cased label belongs to the number field older hosts mount.
+  const picker = await card.page().evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const graph = (
+      app as unknown as {
+        graph: { _nodes: { widgets?: { name: string; type: string }[] }[] };
+      }
+    ).graph;
+    return graph._nodes.some((node) =>
+      node.widgets?.some((widget) => widget.name === 'color' && widget.type === 'color'),
+    );
+  });
   const fields =
     style === 'gimp'
-      ? ['width', 'height', 'Batch Size', 'Color']
+      ? ['width', 'height', 'Batch Size', picker ? 'color' : 'Color']
       : ['width', 'height', 'batch_size', 'color'];
   await expect.soft
     .poll(

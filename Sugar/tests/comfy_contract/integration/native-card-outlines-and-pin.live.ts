@@ -60,7 +60,8 @@ async function outline(page: Page, id: string, masonry: boolean) {
       const css = getComputedStyle(el);
       const state =
         el.getAttribute('data-testid') === 'node-state-outline-overlay' ||
-        /outline-node|border-node-stroke-executing|border-node-component-outline/.test(
+        // Named for node tokens before Comfy 1.58, for the foreground and primary tokens after.
+        /outline-node|border-node-stroke-executing|border-node-component-outline|(outline|border)-(foreground|primary)/.test(
           el.className,
         );
       if (!state) return [];
@@ -153,7 +154,7 @@ test('a running native node keeps its execution stroke in masonry while the same
         .waitForFunction(
           () =>
             [...document.querySelectorAll('.lg-node, .lg-node > *')].some((el) =>
-              String(el.className).includes('executing'),
+              /executing|(outline|border)-primary/.test(String(el.className)),
             ),
           {},
         )
@@ -167,7 +168,9 @@ test('a running native node keeps its execution stroke in masonry while the same
     const during = await outline(page, id, true),
       held = await running();
     const color = (s: typeof before) =>
-      s.strokes.find((x) => x.visible && /executing|execution/.test(x.class))?.color ?? null;
+      s.strokes.find(
+        (x) => x.visible && /executing|execution|(outline|border)-primary/.test(x.class),
+      )?.color ?? null;
     const got = {
       running: jobs.some((j) => held.includes(j)),
       native: color(before),

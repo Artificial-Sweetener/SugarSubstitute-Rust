@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 /** Submit the displayed Cube through Comfy's real client and observe the native queue, observer chain and output event. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import { importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
@@ -340,7 +341,10 @@ test('the real Cube output event identifies its queued prompt, executed node, li
   loaded: page,
 }, info) => {
   const state = await displayed(page),
-    response = await page.request.post('/sugar-test-host/output-events');
+    // The host answers when it has registered the observer, which a busy host does late.
+    response = await page.request.post('/sugar-test-host/output-events', {
+      timeout: OPERATION_HANG_GUARD_MS,
+    });
   await expect(response).toBeOK();
   const { token, outside } = (await response.json()) as { token: string; outside: OutputEvent },
     url = '/sugar-test-host/output-events/' + token;

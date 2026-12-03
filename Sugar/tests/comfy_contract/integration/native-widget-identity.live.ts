@@ -137,15 +137,27 @@ test('a mounted native field keeps the replacement widget list and new value whe
 }, info) => {
   const cards = await mountedNativeCards(page);
   const model = await cards.evaluateHandle(async (es) => {
+    const { app } = await import('/scripts/app.js');
+    const canvas = (
+      app as unknown as { canvas: { emitBeforeChange?(): void; emitAfterChange?(): void } }
+    ).canvas;
     const e = es[0]!,
-      n = e.node;
+      n = e.node,
+      donor = es[1]!.node;
     const original = n.widgets,
       old = original.find((w) => w.name === 'width')!;
-    const replacement = es[1]!.node.widgets.find((w) => w.name === 'width')!;
-    replacement.value = 640;
+    const replacement = donor.widgets.find((w) => w.name === 'width')!;
+    canvas.emitBeforeChange?.();
+    // One node lists a widget: the donor gives it up before this node takes it.
+    donor.widgets = donor.widgets.filter((w) => w !== replacement);
     const updated = original.filter((w) => w !== old && w !== replacement);
     updated.unshift(replacement);
     n.widgets = updated;
+    // A host that keeps values by node and name binds the borrowed widget to this node on
+    // assignment; the value is written once the widget is this node's.
+    replacement.value = 640;
+    // The host records this change now, not while the field is being typed into.
+    canvas.emitAfterChange?.();
     const current = n.widgets;
     await e.remount();
     return {
@@ -163,7 +175,12 @@ test('a mounted native field keeps the replacement widget list and new value whe
     };
   });
   const root = page.locator('[data-compatibility-projection="0"]');
-  const field = root.getByRole('spinbutton').first();
+  // The width row's own input: a newer host's number field carries no spinbutton role.
+  const field = root
+    .getByTestId('node-widget')
+    .filter({ has: page.getByText('width', { exact: true }) })
+    .locator('input')
+    .first();
   const before = await model.evaluate((m) => m.read());
   if (await field.isVisible()) {
     await field.fill('704');

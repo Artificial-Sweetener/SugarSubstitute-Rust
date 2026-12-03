@@ -188,10 +188,22 @@ async function executedOutputs(
     const entries: unknown = await response.json();
     return isRecord(entries) ? entries[id] : undefined;
   };
-  await expect.poll(history).toMatchObject({
-    status: { status_str: 'success', completed: true },
-  });
+  // The host moves a prompt from pending to running to history as one step, so a prompt in
+  // neither queue list and without a history entry has failed; nothing else ends the wait.
+  for (;;) {
+    if ((await history()) !== undefined) break;
+    const queue = await request.get('/queue');
+    await expect(queue).toBeOK();
+    const state: unknown = await queue.json();
+    const items = isRecord(state) ? [state.queue_running, state.queue_pending].flat() : [];
+    if (!items.some((item) => Array.isArray(item) && item[1] === id)) {
+      if ((await history()) !== undefined) break;
+      throw new Error('The prompt left the host queue without a history entry');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   const entry = await history();
+  expect(entry).toMatchObject({ status: { status_str: 'success', completed: true } });
   if (!isRecord(entry) || !isRecord(entry.outputs))
     throw new Error('Queue history lost the Cube output');
   return entry.outputs;

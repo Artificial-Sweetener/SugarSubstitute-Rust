@@ -125,15 +125,18 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
             : (window.LiteGraph!.createNode(
                 setup.types?.[index] ?? (setup.nested ? 'EmptyImage' : 'EmptyLatentImage'),
               ) as unknown as CardNode);
+      // An older host reads a widget's options once, as the node joins the graph.
+      if (setup.advanced && index === 0) {
+        const advanced = node.widgets.find((w) => w.name === 'height')!;
+        // The host keeps the options object it gave the widget and shares it with its stored
+        // state; an advanced field carries the flag there.
+        Object.assign((advanced.options ??= {}), { advanced: true });
+        Reflect.set(advanced, 'advanced', true);
+      }
       if (!graph._nodes.includes(node)) {
         node.title = index === 0 ? 'First projected card' : 'Neighbor projected card';
         node.pos = [250 + 330 * index, 230];
         graph.add(node);
-      }
-      if (setup.advanced && index === 0) {
-        const advanced = node.widgets.find((w) => w.name === 'height')!;
-        advanced.options = { ...advanced.options, advanced: true };
-        Reflect.set(advanced, 'advanced', true);
       }
       h.canvas.centerOnNode(node);
       let native: ReturnType<typeof findNativeNodeVNode> = null;

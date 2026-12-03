@@ -166,8 +166,10 @@ test('the native Cube color overrides reach the Vue and LiteGraph card paint and
           Reflect.set(cube, 'color', '#ab4972');
           Reflect.set(cube, 'bgcolor', '#406080');
         } else {
-          Reflect.deleteProperty(cube, 'color');
-          Reflect.deleteProperty(cube, 'bgcolor');
+          // A colour is a field of the node, or state behind an accessor a newer host keeps.
+          for (const key of ['color', 'bgcolor'])
+            if (Object.hasOwn(cube, key)) Reflect.deleteProperty(cube, key);
+            else Reflect.set(cube, key, undefined);
         }
         window.dispatchEvent(
           new CustomEvent('compatibility-native-cube-colors', { detail: { cube, active } }),

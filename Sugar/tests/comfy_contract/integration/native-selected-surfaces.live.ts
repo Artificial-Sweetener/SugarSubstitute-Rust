@@ -24,6 +24,7 @@ import {
   command,
 } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { nativeTooltips, nativeTooltipTexts } from '../support/NativeTooltips.js';
 
 interface GraphNode {
   id: string | number;
@@ -104,20 +105,20 @@ test('the native Cube header tooltip follows its current definition and restores
     throw error;
   }
   await title.hover();
-  const tips = page.getByRole('tooltip').filter({ visible: true });
+  const tips = nativeTooltips(page);
   await expect(
     tips.first(),
     'S50: hovering the genuine collapsed Cube title displays its native tooltip',
   ).toBeVisible();
-  const leased = await tips.allTextContents(),
+  const leased = await nativeTooltipTexts(page),
     relation = await title.getAttribute('aria-describedby');
   await captured.evaluate((release) => release());
-  const released = await tips.allTextContents();
+  const released = await nativeTooltipTexts(page);
   await page.mouse.move(5, 5);
   await expect(tips).toHaveCount(0);
   await title.hover();
   await expect(tips.first()).toBeVisible();
-  const cold = await tips.allTextContents();
+  const cold = await nativeTooltipTexts(page);
   const actual = { leased, released, cold };
   await observeInstalledBehavior(info, { source, relation, ...actual }, actual);
   expect(
@@ -136,11 +137,11 @@ test('replacing the native selection toolbar retires its visible tooltip and giv
   if (!owner) throw new Error('The native color action detached before it could be hovered');
   const label = await trigger.getAttribute('aria-label');
   await trigger.hover();
-  const tips = page.getByRole('tooltip').filter({ visible: true });
+  const tips = nativeTooltips(page);
   await expect(tips.first()).toBeVisible();
   const old = await tips.first().elementHandle();
   if (!old) throw new Error('The first native tooltip detached unexpectedly');
-  const first = await tips.allTextContents();
+  const first = await nativeTooltipTexts(page);
   await selectOnlyWorkflowNode(page, false);
   await expect(trigger).toHaveCount(0);
   await page.mouse.move(15, 15);
@@ -154,7 +155,7 @@ test('replacing the native selection toolbar retires its visible tooltip and giv
   await selectOnlyWorkflowNode(page, true);
   await trigger.hover();
   await expect(tips.first()).toBeVisible();
-  const next = await tips.allTextContents(),
+  const next = await nativeTooltipTexts(page),
     newOwner = await trigger.evaluate((el, previous) => el !== previous, owner);
   const actual = { first, retired, oldOwnerLeft, next, newOwner };
   await observeInstalledBehavior(info, { label, ...actual }, actual);

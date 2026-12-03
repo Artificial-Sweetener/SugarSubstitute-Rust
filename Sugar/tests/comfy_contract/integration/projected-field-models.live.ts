@@ -196,7 +196,7 @@ test('implicit boolean captions keyboard and disabled state follow the native ch
 }) => {
   const { id, card } = await mountField(page, 'PrimitiveBoolean');
   const row = card.locator('[data-sc-toggle-row]');
-  const native = row.locator('input[role=switch]');
+  const native = row.locator('[role=switch]');
   const projected = row.locator('[data-sc-boolean-checkbox]');
   const caption = row.locator('[data-sc-boolean-caption]');
   await expect(caption, 'S29: the implicit native boolean has its projected caption').toHaveText(
@@ -220,7 +220,7 @@ test('implicit boolean captions keyboard and disabled state follow the native ch
   await native.evaluate((el) => ((el as HTMLInputElement).disabled = false));
   await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
   await expect(card.locator('[data-sc-boolean-checkbox]')).toHaveCount(0);
-  await expect(card.locator('input[role=switch]')).toBeEnabled();
+  await expect(card.locator('[role=switch]')).toBeEnabled();
 });
 
 test('numeric and multiline edits retain their own visible field frames and release them with the theme', async ({

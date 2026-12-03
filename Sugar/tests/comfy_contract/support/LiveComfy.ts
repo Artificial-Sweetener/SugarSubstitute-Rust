@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { measuredBrowserSources } from './BrowserSourceCoverage.js';
 import {
@@ -138,7 +139,11 @@ export const test = base.extend<
   // from an idle queue and the baseline instead of whatever the previous scenario left.
   hostScenarioReset: [
     async ({ request }, use) => {
-      await expect(await request.post('/sugar-test-host/scenario/reset')).toBeOK();
+      // The host answers once its queue has drained and its memory is released, which a busy
+      // host does late; a connection the host dropped still ends the wait.
+      await expect(
+        await request.post('/sugar-test-host/scenario/reset', { timeout: OPERATION_HANG_GUARD_MS }),
+      ).toBeOK();
       await use();
     },
     { auto: true },

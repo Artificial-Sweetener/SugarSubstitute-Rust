@@ -178,6 +178,18 @@ for (const trigger of ['metadata row', 'double click'] as const) {
           ).toContain('Edit Cube metadata');
           await edit.click();
         } else await entry.dblclick();
+        // The editor takes focus once the host's menu has closed; read after it has, or after
+        // the wait gives up.
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              document.activeElement instanceof HTMLInputElement
+                ? document.activeElement.value
+                : null,
+            ),
+          )
+          .toBe('Untitled Cube')
+          .catch(() => undefined);
         const actual = await focus.evaluate((read) => read());
         await focus.dispose();
         await info.attach('measured-host-state', {

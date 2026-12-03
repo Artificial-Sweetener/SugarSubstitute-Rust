@@ -163,6 +163,9 @@ for (const [id, testId, title] of [
     await frame(page, false);
     await setting(page, 'Comfy.Queue.QPOV2', true);
     await setting(page, 'Comfy.Queue.ShowRunProgressBar', true);
+    // The host stores nothing for a value equal to its default; the user's choice is stored here
+    // so the frame hides the bar they asked for and gives it back.
+    await request.post('/settings/Comfy.Queue.ShowRunProgressBar', { data: true });
     let release: (() => Promise<void>) | null = null;
     try {
       if (id === 'S8') {

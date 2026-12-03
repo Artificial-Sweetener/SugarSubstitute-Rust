@@ -14,17 +14,24 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install a deterministic native workflow and change preferences through the real host. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import type { Page } from '@playwright/test';
 
-/** Wait until Comfy has restored the initial workflow before replacing it in the editor. */
-export async function waitForWorkflowRestore(page: Page, timeout?: number): Promise<void> {
+/**
+ * Wait until Comfy has restored the initial workflow before replacing it in the editor. A busy
+ * host restores late, after a reload as much as after the first load.
+ */
+export async function waitForWorkflowRestore(
+  page: Page,
+  timeout = OPERATION_HANG_GUARD_MS,
+): Promise<void> {
   await page.waitForFunction(
     () => {
       const host = window as Window & { app?: { extensionManager?: { spinner?: boolean } } };
       return host.app?.extensionManager?.spinner === false;
     },
     undefined,
-    timeout === undefined ? {} : { timeout },
+    { timeout },
   );
 }
 

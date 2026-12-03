@@ -46,7 +46,12 @@ interface Graph {
 }
 interface Host {
   graph: Graph;
-  canvas: { openSubgraph(g: Graph): void; centerOnNode(n: Node): void };
+  canvas: {
+    openSubgraph(g: Graph): void;
+    centerOnNode(n: Node): void;
+    emitBeforeChange?(): void;
+    emitAfterChange?(): void;
+  };
   loadGraphData(data: unknown): Promise<void>;
 }
 const fieldCard = (page: Page, id: string | number) =>
@@ -162,11 +167,18 @@ test('two native loader pickers with the same local ID apply only to their own C
   const setup = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
     const h = app as unknown as Host;
-    return h.graph._nodes.map((root) => {
+    // The loaders join as one host change, so what follows a change has run before a picker
+    // opens.
+    h.canvas.emitBeforeChange?.();
+    for (const root of h.graph._nodes) {
       const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
       loader.id = 241;
       loader.pos = [410, 220];
       root.subgraph.add(loader);
+    }
+    h.canvas.emitAfterChange?.();
+    return h.graph._nodes.map((root) => {
+      const loader = root.subgraph._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
       return {
         root: String(root.id),
         definition: Reflect.get(root.subgraph, 'id'),
