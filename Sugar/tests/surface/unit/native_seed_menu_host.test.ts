@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove native seed popovers retain Comfy mode ownership and gain one correctly scoped reuse action. */
 import { jest } from '@jest/globals';
-import { NativeSeedMenuHost } from '../../../frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.js';
+import {
+  comfySeedModeOption,
+  NativeSeedMenuHost,
+} from '../../../frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.js';
 import {
   registerNativeWidgetMount,
   releaseNativeWidgetMount,
@@ -240,3 +243,28 @@ test.each([true, false])(
     f.dispose();
   },
 );
+
+test('a seed mode is found as a radio input in its label or as a radio button beside its label', () => {
+  const inputs = document.createElement('div');
+  inputs.innerHTML =
+    '<div><label for="fixed"><input type="radio" id="fixed" value="fixed" checked></label>' +
+    '<label for="randomize"><input type="radio" id="randomize" value="randomize"></label></div>';
+  const fixed = comfySeedModeOption(inputs, 'fixed');
+  expect(fixed?.row).toBe(inputs.querySelector('label[for="fixed"]'));
+  expect(fixed?.selected).toBe(true);
+  expect(comfySeedModeOption(inputs, 'randomize')?.selected).toBe(false);
+  expect(comfySeedModeOption(inputs, 'increment')).toBeNull();
+
+  const buttons = document.createElement('div');
+  buttons.innerHTML =
+    '<div role="radiogroup">' +
+    '<div data-row="fixed"><label for="v-1-fixed">Fixed</label><button role="radio" id="v-1-fixed" aria-checked="false"></button></div>' +
+    '<div data-row="randomize"><label for="v-1-randomize">Randomize</label><button role="radio" id="v-1-randomize" aria-checked="true"></button></div>' +
+    '</div>';
+  const grouped = comfySeedModeOption(buttons, 'fixed');
+  expect(grouped?.control).toBe(buttons.querySelector('#v-1-fixed'));
+  expect(grouped?.row).toBe(buttons.querySelector('[data-row="fixed"]'));
+  expect(grouped?.selected).toBe(false);
+  expect(comfySeedModeOption(buttons, 'randomize')?.selected).toBe(true);
+  expect(comfySeedModeOption(buttons, 'decrement')).toBeNull();
+});

@@ -121,22 +121,15 @@ export class NativeSeedMenuHost {
       this.#row?.isConnected
     )
       return;
-    const fixed = popup.querySelector<HTMLInputElement>('input[type="radio"][value="fixed"]');
-    const label = fixed?.closest<HTMLLabelElement>('label[for="fixed"]');
-    if (
-      !fixed ||
-      !label?.parentElement ||
-      !popup.querySelector('input[type="radio"][value="randomize"]')
-    )
-      return;
-    const mode = popup.querySelector<HTMLInputElement>(
-      `input[type="radio"][value="${pending.control.readMode()}"]`,
-    );
-    if (mode && !mode.checked) mode.click();
+    const fixed = comfySeedModeOption(popup, 'fixed');
+    const list = fixed?.row.parentElement;
+    if (!fixed || !list || !comfySeedModeOption(popup, 'randomize')) return;
+    const mode = comfySeedModeOption(popup, pending.control.readMode());
+    if (mode && !mode.selected) mode.control.click();
     this.#popup = popup;
     this.#row = createNativeSeedReuseRow(
       this.document,
-      label,
+      fixed.row,
       pending.control.reuse?.readLast() === null || !pending.control.reuse,
       () => {
         if (pending !== this.#pending || pending.control.reuse?.readLast() == null) return;
@@ -144,7 +137,7 @@ export class NativeSeedMenuHost {
           pending.control.reuse.reuse();
           // WidgetWithControl owns a local mode ref; its original radio updates that ref after the atomic restore.
           if (pending.control.readMode() === 'fixed') {
-            fixed.click();
+            fixed.control.click();
             this.close();
             const trigger = pending.button.isConnected
               ? pending.button
@@ -157,7 +150,7 @@ export class NativeSeedMenuHost {
       },
       () => this.close(),
     );
-    label.parentElement.append(this.#row);
+    list.append(this.#row);
   }
 
   /** Release captured DOM and widget references without changing a removed native popup. */
@@ -197,4 +190,32 @@ export class NativeSeedMenuHost {
       this.#adapter.endBatch();
     }
   }
+}
+
+/** One mode of Comfy's seed popup: the control that selects it and the row that presents it. */
+export interface ComfySeedModeOption {
+  readonly control: HTMLElement;
+  readonly row: HTMLElement;
+  readonly selected: boolean;
+}
+
+/**
+ * Find a seed mode in Comfy's popup.
+ *
+ * Before Comfy 1.57 each mode is a radio input inside the label that presents it. From 1.57 the
+ * modes are a radio group of buttons, each identified by its mode and seated beside its label.
+ */
+export function comfySeedModeOption(popup: ParentNode, mode: string): ComfySeedModeOption | null {
+  const input = popup.querySelector<HTMLInputElement>(`input[type="radio"][value="${mode}"]`);
+  if (input) {
+    const label = input.closest<HTMLElement>(`label[for="${mode}"]`);
+    return label ? { control: input, row: label, selected: input.checked } : null;
+  }
+  const button = [...popup.querySelectorAll<HTMLElement>('button[role="radio"]')].find((radio) =>
+    radio.id.endsWith('-' + mode),
+  );
+  const row = button?.parentElement;
+  return button && row
+    ? { control: button, row, selected: button.getAttribute('aria-checked') === 'true' }
+    : null;
 }

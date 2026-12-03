@@ -19,7 +19,7 @@ import { createSeedActionIcon } from './SeedActionIcons.js';
 /** Retain native popup spacing and theme colors while rendering only literal action text. */
 export function createNativeSeedReuseRow(
   document: Document,
-  reference: HTMLLabelElement,
+  reference: HTMLElement,
   disabled: boolean,
   reuse: () => void,
   dismiss: () => void,
