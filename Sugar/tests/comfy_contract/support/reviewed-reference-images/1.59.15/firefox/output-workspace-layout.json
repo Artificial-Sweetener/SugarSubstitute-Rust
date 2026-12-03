@@ -1,0 +1,53 @@
+[
+  {
+    "viewport": 1440,
+    "state": "open",
+    "graph": [
+      64,
+      86,
+      1048,
+      806
+    ],
+    "output": [
+      1112,
+      86,
+      320,
+      806
+    ],
+    "chromeLayers": 1
+  },
+  {
+    "viewport": 1190,
+    "state": "open",
+    "graph": [
+      64,
+      86,
+      798,
+      806
+    ],
+    "output": [
+      862,
+      86,
+      320,
+      806
+    ],
+    "chromeLayers": 1
+  },
+  {
+    "viewport": 1190,
+    "state": "closed",
+    "graph": [
+      64,
+      86,
+      1118,
+      806
+    ],
+    "output": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "chromeLayers": 1
+  }
+]
