@@ -407,14 +407,31 @@ def main() -> int:
         argument == "-u" or argument.startswith("--update-snapshots")
         for argument in args.playwright_args
     )
+    from tools.compatibility.references import (
+        is_reviewed_host,
+        keep_reviewed_changes,
+        merged_references,
+        reviewed_frontend,
+        reviewed_hosts,
+    )
+
+    reviewed = reviewed_hosts(SUGAR)
+    is_control = all(identity[k] == v for k, v in control.items())
     if edits_reference and (
         args.frontend_root
         or identity["core_status"]
-        or any(identity[k] != v for k, v in control.items())
+        or not (is_control or is_reviewed_host(identity, reviewed))
     ):
         parser.error(
-            "Reference updates require the unmodified reviewed control checkout and its pinned frontend"
+            "Reference updates require the unmodified reviewed control checkout and its pinned frontend,"
+            " or an unmodified host listed in reviewed-hosts.json"
         )
+    reference_frontend = (
+        None
+        if is_control or args.frontend_root
+        else reviewed_frontend(frontend, control["frontend"], reviewed)
+    )
+    identity["reference_frontend"] = reference_frontend or control["frontend"]
     packages = subprocess.check_output(
         [
             str(python),
@@ -456,6 +473,13 @@ def main() -> int:
             )
             if suite != SUGAR:
                 share_node_dependencies(suite)
+            references = (
+                merged_references(
+                    suite, reference_frontend, Path(temporary) / "references"
+                )
+                if reference_frontend
+                else None
+            )
             result = subprocess.run(
                 [
                     "node",
@@ -473,6 +497,11 @@ def main() -> int:
                     "SUGAR_COMFY_URL": address,
                     "SUGAR_COMPAT_MEASURE": "1",
                     "SUGAR_COMPAT_OUTPUT": str(output),
+                    **(
+                        {"SUGAR_COMPAT_REFERENCES": str(references)}
+                        if references
+                        else {}
+                    ),
                     "TEMP": temporary,
                     "TMP": temporary,
                     "TMPDIR": temporary,
@@ -481,6 +510,9 @@ def main() -> int:
                 timeout=args.test_timeout + 60,
                 check=False,
             )
+            if edits_reference and references:
+                # A reviewed host keeps only what it draws differently from the control.
+                keep_reviewed_changes(references, SUGAR, frontend)
             from tools.compatibility.coverage import record_coverage
 
             from tools.compatibility.renderer_discovery import record_renderer_sources

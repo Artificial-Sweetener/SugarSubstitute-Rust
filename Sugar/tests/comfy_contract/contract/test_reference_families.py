@@ -1,0 +1,99 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Prove a host is compared with the references reviewed for its frontend, over the control's."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools.compatibility.references import (
+    CONTROL_REFERENCES,
+    REVIEWED_HOSTS,
+    REVIEWED_REFERENCES,
+    is_reviewed_host,
+    keep_reviewed_changes,
+    merged_references,
+    reviewed_frontend,
+    reviewed_hosts,
+)
+
+HOSTS = [
+    {"core": "aaa", "frontend": "1.57.6"},
+    {"core": "bbb", "frontend": "1.59.6"},
+]
+
+
+def test_a_host_uses_the_newest_reviewed_frontend_that_is_not_newer_than_its_own() -> (
+    None
+):
+    assert reviewed_frontend("1.47.11", "1.47.11", HOSTS) is None
+    assert reviewed_frontend("1.50.0", "1.47.11", HOSTS) is None
+    assert reviewed_frontend("1.57.6", "1.47.11", HOSTS) == "1.57.6"
+    assert reviewed_frontend("1.58.5", "1.47.11", HOSTS) == "1.57.6"
+    assert reviewed_frontend("1.59.15", "1.47.11", HOSTS) == "1.59.6"
+    assert reviewed_frontend("1.100.0", "1.47.11", HOSTS) == "1.59.6"
+    assert reviewed_frontend("1.59.6", "1.59.6", HOSTS) is None
+
+
+def test_only_an_exactly_listed_host_is_a_reviewed_host() -> None:
+    assert is_reviewed_host({"core": "bbb", "frontend": "1.59.6"}, HOSTS)
+    assert not is_reviewed_host({"core": "bbb", "frontend": "1.59.15"}, HOSTS)
+    assert not is_reviewed_host({"core": "ccc", "frontend": "1.59.6"}, HOSTS)
+
+
+def test_the_registry_is_read_strictly(tmp_path: Path) -> None:
+    registry = tmp_path / REVIEWED_HOSTS
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps({"hosts": HOSTS}), encoding="utf-8")
+    assert reviewed_hosts(tmp_path) == HOSTS
+    registry.write_text(
+        json.dumps({"hosts": [{"frontend": "1.59.6"}]}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError):
+        reviewed_hosts(tmp_path)
+    registry.write_text(json.dumps([]), encoding="utf-8")
+    with pytest.raises(ValueError):
+        reviewed_hosts(tmp_path)
+
+
+def test_reviewed_references_lie_over_the_controls_and_only_differences_are_kept(
+    tmp_path: Path,
+) -> None:
+    control = tmp_path / CONTROL_REFERENCES / "chromium"
+    control.mkdir(parents=True)
+    (control / "card.png").write_bytes(b"control card")
+    (control / "menu.png").write_bytes(b"control menu")
+    reviewed = tmp_path / REVIEWED_REFERENCES / "1.59.6" / "chromium"
+    reviewed.mkdir(parents=True)
+    (reviewed / "card.png").write_bytes(b"reviewed card")
+    (reviewed / "stale.png").write_bytes(b"control menu")
+
+    merged = merged_references(tmp_path, "1.59.6", tmp_path / "merged")
+    assert (merged / "chromium" / "card.png").read_bytes() == b"reviewed card"
+    assert (merged / "chromium" / "menu.png").read_bytes() == b"control menu"
+    unreviewed = merged_references(tmp_path, "1.58.5", tmp_path / "plain")
+    assert (unreviewed / "chromium" / "card.png").read_bytes() == b"control card"
+
+    # A capture run rewrites the merged set: one new difference, one that equals the control again.
+    (merged / "chromium" / "menu.png").write_bytes(b"reviewed menu")
+    (merged / "chromium" / "card.png").write_bytes(b"control card")
+    changed = keep_reviewed_changes(merged, tmp_path, "1.59.6")
+    assert sorted(changed) == ["chromium/card.png", "chromium/menu.png"]
+    assert not (reviewed / "card.png").exists()
+    assert (reviewed / "menu.png").read_bytes() == b"reviewed menu"
+    assert (control / "menu.png").read_bytes() == b"control menu"
+    assert keep_reviewed_changes(merged, tmp_path, "1.59.6") == []

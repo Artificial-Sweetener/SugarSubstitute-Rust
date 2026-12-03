@@ -19,6 +19,7 @@ import path from 'node:path';
 
 const output = process.env.SUGAR_COMPAT_OUTPUT;
 const baseURL = process.env.SUGAR_COMFY_URL;
+const references = process.env.SUGAR_COMPAT_REFERENCES;
 if (!output || !baseURL) throw new Error('Launch through python -m tools.compatibility.host');
 
 /** Match the literal scenario fragments selected by pull request impact analysis. */
@@ -44,7 +45,11 @@ export default defineConfig({
   testMatch: '**/*.live.ts',
   outputDir: path.join(output, 'artifacts'),
   reporter: [['list'], ['json', { outputFile: path.join(output, 'checks.json') }]],
-  snapshotPathTemplate: '{testDir}/../support/reference-images/{projectName}/{arg}{ext}',
+  // A host newer than the control is compared with the references reviewed for its frontend, laid
+  // over the control's by the host runner.
+  snapshotPathTemplate: references
+    ? path.join(references, '{projectName}/{arg}{ext}')
+    : '{testDir}/../support/reference-images/{projectName}/{arg}{ext}',
   updateSnapshots: 'none',
   workers: 1,
   retries: 0,
