@@ -1,0 +1,16 @@
+{
+  "text": "Fit View (.)",
+  "width": 86.671875,
+  "height": 33,
+  "offsetFromButtonCenter": [
+    12,
+    -43
+  ],
+  "inViewport": true,
+  "color": "rgb(255, 255, 255)",
+  "fill": "rgba(0, 0, 0, 0)",
+  "font": "12px / 15px Inter, Arial, sans-serif",
+  "padding": "0px",
+  "radius": "0px",
+  "pointerEvents": "none"
+}

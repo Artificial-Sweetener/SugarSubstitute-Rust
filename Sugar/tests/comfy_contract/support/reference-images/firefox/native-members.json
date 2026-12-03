@@ -32,7 +32,6 @@
   "canvas": {
     "_deserializeItems": "callable",
     "_key_callback": "callable",
-    "bgcanvas": "object",
     "canvas": "object",
     "convertCanvasToOffset": "callable",
     "default_link_color": "string",
@@ -61,6 +60,7 @@
     "selected_group_resizing": "undefined",
     "selected_nodes": "object",
     "selectedItems": "set",
+    "selectItems": "callable",
     "setDirty": "callable",
     "setGraph": "callable",
     "subgraph": "undefined",
@@ -169,6 +169,7 @@
     "size": "object",
     "title": "string",
     "type": "string",
+    "updateArea": "callable",
     "widgets": "array"
   },
   "output": {
