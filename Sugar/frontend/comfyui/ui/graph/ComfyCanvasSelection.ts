@@ -32,12 +32,29 @@ export function comfySelectedItems(canvas: object | null | undefined): unknown {
   return host?.selectedItems;
 }
 
-/** Capture the installed mutable set for services that retain its identity through graph conversion. */
+/**
+ * Give services that keep the selection for their lifetime a set that is always the current one.
+ *
+ * Before Comfy 1.57 the canvas keeps one mutable set. From 1.57 it derives a new set from its
+ * selection store whenever the selection changes, so a set captured once goes stale; every read
+ * and command here goes to the set the canvas holds at that moment.
+ */
 export function requireComfySelectionSet(canvas: object): Set<unknown> {
-  const selection = comfySelectedItems(canvas);
-  if (!(selection instanceof Set))
-    throw new TypeError('LGraphCanvas.selectedItems is unavailable.');
-  return selection;
+  const current = (): Set<unknown> => {
+    const selection = comfySelectedItems(canvas);
+    if (!(selection instanceof Set))
+      throw new TypeError('LGraphCanvas.selectedItems is unavailable.');
+    return selection;
+  };
+  return new Proxy(current(), {
+    get: (_captured, key) => {
+      const live = current();
+      const value: unknown = Reflect.get(live, key, live);
+      return typeof value === 'function'
+        ? (...args: unknown[]): unknown => Reflect.apply(value, live, args)
+        : value;
+    },
+  });
 }
 
 /** The canvas command hook also accepts historical iterable selection collections. */
