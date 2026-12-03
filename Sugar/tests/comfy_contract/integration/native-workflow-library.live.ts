@@ -16,9 +16,13 @@
 
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test } from '../support/LiveComfy.js';
 import { importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+
+/** The host answers these once it has done the work, which a busy host does late. */
+const HOST_ANSWERS = { timeout: OPERATION_HANG_GUARD_MS };
 
 const installedId = 'Artificial-Sweetener/Base-Cubes/Compatibility.cube';
 interface NativeInstance {
@@ -208,7 +212,7 @@ test('capturing edited native Cube content preserves the saved definition and it
     before = await nativeImage(page);
   const menu = await openNodeMenu(page);
   const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/cubes/captured')),
+    page.waitForResponse((r) => r.url().endsWith('/cubes/captured'), HOST_ANSWERS),
     menu.getByText('Capture Cube', { exact: true }).click(),
   ]);
   const receipt = await response.json();
@@ -272,7 +276,7 @@ test('forking the edited native Cube reopens its own executable local definition
   const name = 'local/personal/Compatibility Fork ' + crypto.randomUUID() + '.cube';
   await dialog.getByRole('textbox').fill(name);
   const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/cubes/forks')),
+    page.waitForResponse((r) => r.url().endsWith('/cubes/forks'), HOST_ANSWERS),
     dialog.getByText('Create fork', { exact: true }).click(),
   ]);
   const receipt = await response.json(),
@@ -335,7 +339,7 @@ for (const stale of [false, true]) {
       const repo = stale ? 'StaleFixture' : 'SourceFixture',
         path = '/sugar-test-host/library-source/' + repo;
       const source = await embeddedCopy(page, 'SourceHeight', repo);
-      const prepare = await request.post(path);
+      const prepare = await request.post(path, HOST_ANSWERS);
       await expect(
         prepare,
         'The installed test host prepares the local Git source before its native synchronization action',
@@ -363,7 +367,7 @@ for (const stale of [false, true]) {
           definition._nodes[0]!.widgets.find((w) => w.name === 'height')!.value = 49;
         });
       const [response] = await Promise.all([
-        page.waitForResponse((r) => r.url().endsWith('/cubes/sync-source')),
+        page.waitForResponse((r) => r.url().endsWith('/cubes/sync-source'), HOST_ANSWERS),
         dialog.getByText('Synchronize source', { exact: true }).click(),
       ]);
       const body = await response.json(),

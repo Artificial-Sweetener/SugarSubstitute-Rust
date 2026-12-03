@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compare deployed backend registration and frame interaction on a real ComfyUI release. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 
 test('backend registers SugarCubes with its running pack identity', async ({ request }) => {
@@ -288,6 +289,8 @@ test('the page-load observer reports successful, missing and restored extension 
     const acknowledgement = page.waitForResponse(
       (reply) =>
         reply.request().method() === 'POST' && new URL(reply.url()).pathname.endsWith(endpoint),
+      // The acknowledgement follows a whole page load, which a busy host finishes late.
+      { timeout: OPERATION_HANG_GUARD_MS },
     );
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const response = await acknowledgement;

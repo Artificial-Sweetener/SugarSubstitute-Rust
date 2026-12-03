@@ -365,6 +365,12 @@ def main() -> int:
         default=3600,
         help="Maximum total seconds for browser scenarios",
     )
+    parser.add_argument(
+        "--start-gate",
+        type=Path,
+        help="Folder shared by hosts started together: this host marks itself ready there once"
+        " its server answers, and runs its scenarios when the folder holds a file named go.",
+    )
     parser.add_argument("playwright_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.test_timeout < 1:
@@ -463,6 +469,15 @@ def main() -> int:
             pack_source=pack_source,
             enable_manager=args.with_manager,
         ) as address:
+            if args.start_gate:
+                # A server that starts while another host's scenarios run slows those scenarios
+                # past their waits, so hosts started together begin only once all are up.
+                args.start_gate.mkdir(parents=True, exist_ok=True)
+                (args.start_gate / f"{output.name}.ready").write_text(
+                    address, encoding="utf-8"
+                )
+                while not (args.start_gate / "go").exists():
+                    time.sleep(1)
             test_args = list(args.playwright_args)
             if test_args[:1] == ["--"]:
                 test_args.pop(0)

@@ -519,14 +519,16 @@ def install() -> None:
 
     server.routes.get("/sugar-test-host/mesh-batch")(mesh_batch)
 
+    # Read once: a request must not depend on the disk answering while the machine is busy.
+    call_forms = json.loads(
+        Path(__file__).with_name("backend-call-forms.json").read_bytes()
+    )
+
     async def protocol_calls(request: web.Request) -> web.Response:
         """Inspect native providers only after registration and never invoke their queue or file operations."""
         from .host_protocol_binding import installed_call
 
-        forms = json.loads(
-            Path(__file__).with_name("backend-call-forms.json").read_bytes()
-        )
-        for form in forms:
+        for form in call_forms:
             if form["case"] == request.query.get("case"):
                 return web.json_response(installed_call(server, form, core_root))
         raise web.HTTPNotFound(reason="Unknown SugarCubes Python call form")

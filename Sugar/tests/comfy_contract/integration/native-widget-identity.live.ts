@@ -150,7 +150,10 @@ test('a mounted native field keeps the replacement widget list and new value whe
     canvas.emitBeforeChange?.();
     // One node lists a widget: the donor gives it up before this node takes it.
     donor.widgets = donor.widgets.filter((w) => w !== replacement);
-    const updated = original.filter((w) => w !== old && w !== replacement);
+    // The node gives up its own field the way the host removes one, so a host that registers
+    // each field's value releases the old registration with it.
+    (n as unknown as { removeWidget?(widget: unknown): void }).removeWidget?.(old);
+    const updated = n.widgets.filter((w) => w !== old && w !== replacement);
     updated.unshift(replacement);
     n.widgets = updated;
     // A host that keeps values by node and name binds the borrowed widget to this node on
