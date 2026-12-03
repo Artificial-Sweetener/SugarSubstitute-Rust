@@ -20,10 +20,10 @@ const owners: Record<string, Record<string, string>> = {
   'ComfyFrontendModuleGraph.ts': {
     ENTRY_PATTERN: 'active frontend entry URL',
     RELATIVE_JAVASCRIPT_REFERENCE_PATTERN: 'quoted relative JavaScript chunk',
-  },
-  'ComfyRuntimeModuleLoader.ts': {
     RELATIVE_MODULE_SPECIFIER_PATTERN: 'relative module import',
     RELATIVE_ASSET_URL_PATTERN: 'module-relative asset URL',
+  },
+  'ComfyRuntimeModuleLoader.ts': {
     NATIVE_NODE_COMPONENT_EXPORT: 'projected component export name',
     NODE_DATA_FUNCTION_EXPORT: 'retained node data export name',
   },

@@ -21,6 +21,7 @@ import {
   COMFY_NODE_CARD,
   COMFY_NODE_HEADER,
   COMFY_NODE_OUTLINE,
+  COMFY_NODE_SELECTED_OUTLINE,
 } from '../../core/ComfyNodeCardLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 
@@ -66,8 +67,8 @@ export function ensureNodeCardAppearanceStyles(documentRef: Document): void {
       content:''; display:block; width:20px; height:20px; margin:2px;
       background:currentColor; mask:var(--sc-node-icon) center / contain no-repeat;
     }
-    .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}.outline-node-component-outline { outline-color:transparent; }
-    .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} > ${COMFY_NODE_OUTLINE}.border-node-component-outline {
+    .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}${COMFY_NODE_SELECTED_OUTLINE.card} { outline-color:transparent; }
+    .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} > ${COMFY_NODE_OUTLINE}${COMFY_NODE_SELECTED_OUTLINE.overlay} {
       border-color:transparent;
     }
 

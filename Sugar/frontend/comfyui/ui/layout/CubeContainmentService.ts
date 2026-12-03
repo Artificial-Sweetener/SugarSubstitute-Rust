@@ -19,11 +19,7 @@
 
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
-import {
-  isNodeLayoutVector,
-  readNodeLayoutRect,
-  type ComfyNodeLayoutRect,
-} from '../graph/Bounds.js';
+import { readNodeLayoutRect, type ComfyNodeLayoutRect } from '../graph/Bounds.js';
 import {
   computeInnerBounds,
   expandBoundsToIncludeRect,
@@ -33,6 +29,7 @@ import { isCubeMarkerType } from '../graph/CubeMarkers.js';
 import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import { isRecord } from '../types/common.js';
+import { isComfyCoordinateBuffer } from '../graph/VectorUtils.js';
 import type { RectBounds } from '../types/common.js';
 import type { ComfyGraph, ComfyGroup, ComfyNode } from '../types/graph.js';
 
@@ -88,8 +85,8 @@ function updateNodePosition(
   rect: ComfyNodeLayoutRect,
 ): boolean {
   const pos = node == null ? undefined : comfyNodePosition(node);
-  const posWritable = isNodeLayoutVector(pos, 2);
-  if (!posWritable) {
+  // Comfy lends a node's position as a guarded view of its own buffer; it writes by index.
+  if (!isComfyCoordinateBuffer(pos) || pos.length < 2) {
     return false;
   }
   const nextX = Number(x);
@@ -101,8 +98,9 @@ function updateNodePosition(
   const anchorY = Number(rect?.anchorY);
   const offsetX = Number.isFinite(anchorX) ? anchorX : 0;
   const offsetY = Number.isFinite(anchorY) ? anchorY : 0;
-  pos[0] = nextX + offsetX;
-  pos[1] = nextY + offsetY;
+  const writable = pos as Record<number, number>;
+  writable[0] = nextX + offsetX;
+  writable[1] = nextY + offsetY;
   return true;
 }
 

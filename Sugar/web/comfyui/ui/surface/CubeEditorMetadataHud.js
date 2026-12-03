@@ -108,7 +108,7 @@ export class CubeEditorMetadataHud {
         this.#collapsed = false;
         this.#render();
         this.#root
-            ?.querySelector(`[${FOCUS_KEY_ATTRIBUTE}="default-alias"]`)
+            ?.querySelector(`[${FOCUS_KEY_ATTRIBUTE}="defaultAlias"]`)
             ?.focus({ preventScroll: true });
     }
     /** Route the active editor save shortcut through the visible metadata owner. */

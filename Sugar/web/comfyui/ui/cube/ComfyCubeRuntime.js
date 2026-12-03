@@ -165,7 +165,11 @@ export function createComfyCubeRuntime(options) {
     });
     const canvasView = new ComfyCanvasViewStateAdapter(canvas, (foreground, background) => history.setDirtyCanvas?.(foreground, background), options.logger);
     const canvasFocus = new ComfyCanvasGraphFocusAdapter(canvas, (foreground, background) => history.setDirtyCanvas?.(foreground, background));
-    const canvasSelection = new ComfyCanvasSelectionStateAdapter(selectedItems, updateSelectedItemsFunction ? () => updateSelectedItemsFunction.call(canvas) : null, options.logger);
+    const canvasSelection = new ComfyCanvasSelectionStateAdapter(selectedItems, updateSelectedItemsFunction ? () => updateSelectedItemsFunction.call(canvas) : null, options.logger, typeof canvas.selectItems === 'function'
+        ? (items) => {
+            Reflect.apply(canvas.selectItems, canvas, [items]);
+        }
+        : null);
     const rendererChanges = createComfyRendererModeChangeSource(app);
     const metadataHud = options.editorMetadata
         ? new CubeEditorMetadataHud(options.document, options.editorMetadata, {

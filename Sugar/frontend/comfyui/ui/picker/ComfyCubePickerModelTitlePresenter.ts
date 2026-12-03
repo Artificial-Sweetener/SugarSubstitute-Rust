@@ -32,17 +32,30 @@ export class ComfyCubePickerModelTitlePresenter {
     });
     if (!presentation.usesModelPill) return;
     const markedTitle = result.querySelector<HTMLElement>(`[${PRESENTED_MODEL_TYPE_ATTRIBUTE}]`);
-    const title = markedTitle ?? findUniqueTitleLeaf(result, definition.display_name);
+    const title = markedTitle ?? findCubeResultTitle(result, definition.display_name);
     if (!title) return;
     title.setAttribute(PRESENTED_MODEL_TYPE_ATTRIBUTE, definition.name);
     presentCubeModelTitle(title, presentation);
   }
 }
 
-/** Locate exactly one literal title leaf without depending on Comfy's internal CSS classes. */
-function findUniqueTitleLeaf(result: HTMLElement, displayName: string): HTMLElement | null {
-  const matches = [...result.querySelectorAll<HTMLElement>('span, div')].filter(
-    (candidate) => candidate.children.length === 0 && candidate.textContent?.trim() === displayName,
+/**
+ * Locate the one element whose whole text is this title, without depending on Comfy's internal
+ * CSS classes. Comfy wraps the part of a title that matches the search in its own element, so an
+ * element that only holds part of a longer title (`Invert` inside `Invert Mask`) is not one: its
+ * parent carries the rest as text beside it.
+ */
+export function findCubeResultTitle(result: HTMLElement, displayName: string): HTMLElement | null {
+  const whole = [...result.querySelectorAll<HTMLElement>('span, div')].filter(
+    (candidate) => candidate.textContent?.trim() === displayName,
+  );
+  const matches = whole.filter(
+    (candidate) =>
+      // The innermost element holding the whole title, with no title text beside it.
+      !whole.some((other) => other !== candidate && candidate.contains(other)) &&
+      ![...(candidate.parentNode?.childNodes ?? [])].some(
+        (sibling) => sibling.nodeType === 3 && (sibling.textContent ?? '').trim() !== '',
+      ),
   );
   return matches.length === 1 ? (matches[0] ?? null) : null;
 }

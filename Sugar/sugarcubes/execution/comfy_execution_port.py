@@ -110,12 +110,33 @@ class DirectComfyExecutionPort:
         self._prompt_policy = prompt_policy
         self._node_resolvers = node_resolvers
 
+    def _apply_replacements(self, prompt: dict[str, dict[str, object]]) -> None:
+        """Let Comfy replace retired nodes in a prompt whose nodes carry no title record.
+
+        Comfy's own prompts give every node a ``_meta`` title, and an older host's replacement
+        manager reads it without a default. Each node is lent one for the call and keeps only
+        what the host wrote.
+        """
+
+        lent = {
+            node_id: {"title": str(node.get("class_type", ""))}
+            for node_id, node in prompt.items()
+            if "_meta" not in node
+        }
+        for node_id, title in lent.items():
+            prompt[node_id]["_meta"] = title
+        self._prompt_server.node_replace_manager.apply_replacements(prompt)
+        for node_id, title in lent.items():
+            node = prompt.get(node_id)
+            if node is not None and node.get("_meta") == title:
+                del node["_meta"]
+
     async def queue(self, prepared: PreparedCubeExecution) -> ComfyQueueReceipt:
         """Resolve detached host implementations before saving policy and native validation."""
 
         prompt = deepcopy(prepared.prompt)
         encode_atomic_list_widget_values(prompt, prepared.node_definitions)
-        self._prompt_server.node_replace_manager.apply_replacements(prompt)
+        self._apply_replacements(prompt)
         prompt_id = str(self._uuid_factory())
         queued = False
         try:

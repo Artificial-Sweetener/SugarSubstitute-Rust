@@ -32,16 +32,14 @@ function openRekaTooltip(owner: HTMLElement, text: string): HTMLElement {
       <div data-slot="tooltip-content" data-testid="tooltip-content">
         <div data-testid="tooltip-text"></div>
         <span><svg></svg></span>
-        <span id="reka-tooltip-${String(document.querySelectorAll('[role=tooltip]').length)}" role="tooltip">
-          <div data-testid="tooltip-text"></div>
-          <span><svg></svg></span>
-        </span>
+        <span id="reka-tooltip-${String(document.querySelectorAll('[role=tooltip]').length)}" role="tooltip"></span>
       </div>
     </div>`;
-  for (const part of portal.querySelectorAll('[data-testid="tooltip-text"]'))
-    part.textContent = text;
   const named = portal.querySelector('[role="tooltip"]');
-  if (!named) throw new Error('The tooltip has no named copy');
+  const drawn = portal.querySelector('[data-testid="tooltip-text"]');
+  if (!named || !drawn) throw new Error('The tooltip has no text');
+  drawn.textContent = text;
+  named.textContent = text;
   owner.setAttribute('aria-describedby', named.id);
   document.body.append(portal);
   return portal;

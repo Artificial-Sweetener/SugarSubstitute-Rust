@@ -188,7 +188,12 @@ export class NativeCardAdapter {
             collapsed: headerProps.collapsed === true,
             canCollapse: root.dataset.cubeFacePresentation === 'true'
                 ? root.querySelector(COMFY_CARD_ACTIONS.collapse)?.disabled !== true
-                : hasNativeWidgets(nodeData.widgets) || footerProps.showAdvancedInputsButton === true,
+                : // A host that keeps a node's fields in its widget store gives the card no list of
+                    // them: the card then has fields when it shows any, or is collapsed over them.
+                    ('widgets' in nodeData
+                        ? hasNativeWidgets(nodeData.widgets)
+                        : fields !== null || headerProps.collapsed === true) ||
+                        footerProps.showAdvancedInputsButton === true,
             advanced: button && fields
                 ? { button, fields, expanded: footerProps.showAdvancedState === true }
                 : null,

@@ -22,6 +22,7 @@ from copy import deepcopy
 from typing import Mapping, Protocol
 
 from ..cube_model import parse_canonical_cube_id
+from ..cube_model.model_targets import derive_route_from_cube_id
 from ..workflow import CanonicalWorkflow, EmbeddedCubeDefinition
 from ..workflow.semantic_hash import semantic_hash
 from .models import CubeForkRequest, CubeForkResult, CubeInstanceRebind
@@ -98,6 +99,10 @@ def _build_fork(
     definition_id = _fork_definition_id(new_cube_id, source.semantic_hash)
     payload["id"] = definition_id
     identity["cube_id"] = new_cube_id
+    # A Cube's alias is its route; the fork lives at its own.
+    route = derive_route_from_cube_id(new_cube_id)
+    if "default_alias" in identity:
+        identity["default_alias"] = route
     provenance = identity.get("provenance")
     provenance_record = dict(provenance) if isinstance(provenance, Mapping) else {}
     provenance_record["lineage"] = lineage
@@ -111,7 +116,7 @@ def _build_fork(
             definition_id=definition_id,
             cube_id=new_cube_id,
             cube_version=source.cube_version,
-            default_alias=source.default_alias,
+            default_alias=route,
             semantic_hash=content_hash,
             provenance=provenance_record,
             payload=payload,
@@ -138,6 +143,8 @@ def _fork_document(
     metadata_value = document.get("metadata")
     metadata = dict(metadata_value) if isinstance(metadata_value, Mapping) else {}
     metadata["lineage"] = deepcopy(dict(lineage))
+    if "default_alias" in metadata:
+        metadata["default_alias"] = derive_route_from_cube_id(new_cube_id)
     document["metadata"] = metadata
     return document
 

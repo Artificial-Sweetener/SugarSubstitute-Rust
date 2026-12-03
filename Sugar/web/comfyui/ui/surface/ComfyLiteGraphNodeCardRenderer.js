@@ -231,17 +231,21 @@ function applyPresentationTheme(node, theme) {
         owned: Object.prototype.hasOwnProperty.call(node, field),
         value: node[field],
     }));
-    node.color = theme.header;
-    node.bgcolor = theme.body;
+    // Written only when it differs: a host that tracks node colours announces every write.
+    if (node.color !== theme.header)
+        node.color = theme.header;
+    if (node.bgcolor !== theme.body)
+        node.bgcolor = theme.body;
     return presentations;
 }
 /** Restore exact internal-node color values and property ownership after drawing. */
 function restorePresentationTheme(node, presentations) {
     for (const presentation of presentations) {
-        if (presentation.owned)
-            Reflect.set(node, presentation.field, presentation.value);
-        else
+        if (!presentation.owned)
             Reflect.deleteProperty(node, presentation.field);
+        // A host that keeps the colour behind an accessor has nothing to delete; it is written back.
+        if (presentation.owned || node[presentation.field] !== presentation.value)
+            Reflect.set(node, presentation.field, presentation.value);
     }
 }
 /** Restore internal graph geometry after the face-only native draw. */

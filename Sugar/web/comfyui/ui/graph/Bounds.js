@@ -79,12 +79,36 @@ export function readNodeLayoutRect(node) {
             return { x, y, w, h, anchorX: 0, anchorY: 0 };
         }
     }
+    // Comfy lends this node's position or size as a guarded view, so the node is measured by the
+    // host's own bounding box. The host recomputes that box once per frame; a node moved since
+    // then is measured afresh here, and the box's corner is kept apart from the position it was
+    // measured from, so moving the box moves the node by the same amount. A collapsed node keeps
+    // the box the host last drew it with: its collapsed width is only known to a draw.
+    if (isRecord(node) &&
+        typeof node.updateArea === 'function' &&
+        !checkedComfyNodeCollapsed(node)) {
+        try {
+            Reflect.apply(node.updateArea, node, []);
+        }
+        catch (_error) {
+            // A host that cannot measure now keeps the box of its last frame.
+        }
+    }
     const bounds = readNodeBounds(node);
     if (!bounds) {
         return null;
     }
     const [x, y, w, h] = bounds;
-    return { x, y, w, h, anchorX: 0, anchorY: 0 };
+    const liveX = isComfyCoordinateBuffer(pos) && pos.length >= 2 ? Number(pos[0]) : Number.NaN;
+    const liveY = isComfyCoordinateBuffer(pos) && pos.length >= 2 ? Number(pos[1]) : Number.NaN;
+    return {
+        x,
+        y,
+        w,
+        h,
+        anchorX: Number.isFinite(liveX) ? liveX - x : 0,
+        anchorY: Number.isFinite(liveY) ? liveY - y : 0,
+    };
 }
 function isNumericSequence(value, minimumLength) {
     if (Array.isArray(value)) {

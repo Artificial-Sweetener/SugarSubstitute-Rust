@@ -19,19 +19,54 @@ import { isRecord } from '../../types/common.js';
  * Return ComfyUI's randomize, increment and decrement as one step function.
  *
  * ComfyUI publishes the function its "control after generate" widgets use. A shared seed has no
- * such widget, so it calls the same function with the shared range.
+ * such widget, so it calls the same function with the shared range. A host that no longer
+ * publishes that function still publishes the builder of those widgets, and a control widget
+ * built for the shared range takes the same step.
  */
 export function comfyValueControl(host = globalThis) {
     return (domain, current, mode) => {
-        const api = isRecord(host) && isRecord(host.comfyAPI) ? host.comfyAPI.valueControl : null;
-        const compute = isRecord(api) ? api.computeNextControlledValue : null;
-        if (typeof compute !== 'function')
-            throw new Error('ComfyUI value control is unavailable.');
-        const next = compute.call(api, {
+        const published = isRecord(host) && isRecord(host.comfyAPI) ? host.comfyAPI : null;
+        const target = {
             type: 'number',
             value: current,
             options: { min: domain.minimum, max: domain.maximum, step2: domain.step },
-        }, mode);
+        };
+        const api = published?.valueControl;
+        const compute = isRecord(api) ? api.computeNextControlledValue : null;
+        const next = typeof compute === 'function'
+            ? compute.call(api, target, mode)
+            : stepThroughControlWidget(published?.widgets, { ...target, name: 'seed' }, mode);
         return typeof next === 'number' && Number.isFinite(next) ? next : current;
     };
+}
+/** Take one step with a control widget ComfyUI builds for a number that belongs to no node. */
+function stepThroughControlWidget(widgets, target, mode) {
+    const build = isRecord(widgets) ? widgets.addValueControlWidgets : null;
+    if (typeof build !== 'function')
+        throw new Error('ComfyUI value control is unavailable.');
+    const carrier = {
+        id: -1,
+        inputs: [],
+        addWidget: (type, name, value, callback, options) => ({
+            type,
+            name,
+            value,
+            callback,
+            options,
+        }),
+    };
+    const built = build.call(widgets, carrier, target, mode);
+    const control = Array.isArray(built) ? built[0] : null;
+    if (!isRecord(control))
+        throw new Error('ComfyUI value control is unavailable.');
+    control.value = mode;
+    target.linkedWidgets = [control];
+    // ComfyUI steps a controlled value either before or after a queue, by its own setting; one
+    // queue between two preparations takes exactly one step under both.
+    for (const phase of ['beforeQueued', 'afterQueued', 'beforeQueued']) {
+        const run = control[phase];
+        if (typeof run === 'function')
+            run.call(control);
+    }
+    return target.value;
 }

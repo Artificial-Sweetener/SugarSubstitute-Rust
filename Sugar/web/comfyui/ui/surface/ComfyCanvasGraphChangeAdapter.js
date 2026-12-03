@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish Comfy canvas graph transitions without polling graph state. */
+/** Dispatched by Comfy on its drawing element before it leaves a graph for a subgraph. */
+const SUBGRAPH_OPENING = 'subgraph-opening';
 /**
  * Own the reversible adapter around Comfy's graph-navigation boundary.
  *
@@ -25,6 +27,12 @@ export class ComfyCanvasGraphChangeAdapter {
     #originalSetGraph;
     #wrappedSetGraph;
     #listeners = new Set();
+    #openingListeners = new Set();
+    #drawing;
+    #onOpening = () => {
+        for (const listener of this.#openingListeners)
+            listener();
+    };
     #disposed = false;
     /** Wrap one dynamic Comfy canvas after validating its navigation surface. */
     constructor(canvas) {
@@ -35,6 +43,15 @@ export class ComfyCanvasGraphChangeAdapter {
         this.#originalSetGraph = canvas.setGraph;
         this.#wrappedSetGraph = (graph, ...args) => this.#setGraph(graph, args);
         canvas.setGraph = this.#wrappedSetGraph;
+        this.#drawing = canvas.canvas instanceof EventTarget ? canvas.canvas : null;
+        this.#drawing?.addEventListener(SUBGRAPH_OPENING, this.#onOpening);
+    }
+    /** Subscribe to Comfy's own notice that it is about to open a subgraph. */
+    subscribeOpening(listener) {
+        if (this.#disposed)
+            return () => undefined;
+        this.#openingListeners.add(listener);
+        return () => this.#openingListeners.delete(listener);
     }
     /** Invoke the same wrapped boundary used by host navigation. */
     setGraph(graph) {
@@ -56,6 +73,8 @@ export class ComfyCanvasGraphChangeAdapter {
             this.#canvas.setGraph = this.#originalSetGraph;
         }
         this.#listeners.clear();
+        this.#openingListeners.clear();
+        this.#drawing?.removeEventListener(SUBGRAPH_OPENING, this.#onOpening);
     }
     /** Preserve Comfy's receiver and notify only after a successful transition. */
     #setGraph(graph, args) {

@@ -111,6 +111,46 @@ export async function discoverComfyFrontendModules(
   return { entry, modules };
 }
 
+const STATIC_IMPORT_PATTERN = /from\s*(["'`])(\.\/[^"'`?#]+\.js)\1/g;
+
+/**
+ * Find a capability in one module or the modules it imports directly.
+ *
+ * A function that one component calls lives in that component's chunk or one it imports, so a
+ * caller that already knows the component's chunk reads those, all at once, instead of walking
+ * the module graph from its entry.
+ */
+export async function findComfyFrontendModuleNear(
+  moduleUrl: string,
+  matches: (module: ComfyFrontendModule) => boolean,
+  fetchText: ComfyRuntimeTextFetcher,
+): Promise<ComfyFrontendModule | null> {
+  const near = { url: moduleUrl, source: await fetchText(moduleUrl) };
+  if (matches(near)) return near;
+  const urls = new Set<string>();
+  for (const match of near.source.matchAll(STATIC_IMPORT_PATTERN)) {
+    if (match[2]) urls.add(new URL(match[2], moduleUrl).href);
+  }
+  if (urls.size === 0) return null;
+  return await new Promise((resolve) => {
+    let unread = urls.size;
+    for (const url of urls) {
+      void fetchText(url)
+        .then(
+          (source) => {
+            const module = { url, source };
+            if (matches(module)) resolve(module);
+          },
+          () => undefined,
+        )
+        .finally(() => {
+          unread -= 1;
+          if (unread === 0) resolve(null);
+        });
+    }
+  });
+}
+
 /** Return whether discovery has satisfied every non-optional capability. */
 function hasEveryRequiredModule(
   requirements: readonly ComfyFrontendModuleRequirement[],
@@ -152,5 +192,27 @@ function modulePriority(url: string): number {
 function comparePendingModules(left: PendingModule, right: PendingModule): number {
   return (
     right.priority - left.priority || left.depth - right.depth || left.url.localeCompare(right.url)
+  );
+}
+
+const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
+const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
+
+/** Resolve imports and module-relative assets before executing an installed chunk as a blob. */
+export function resolveComfyModuleReferences(source: string, moduleUrl: string): string {
+  return (
+    source
+      .replace(
+        RELATIVE_MODULE_SPECIFIER_PATTERN,
+        (_match, prefix: string, quote: string, relativePath: string) =>
+          `${prefix}${quote}${new URL(relativePath, moduleUrl).href}${quote}`,
+      )
+      .replace(
+        RELATIVE_ASSET_URL_PATTERN,
+        (_match, _quote: string, relativePath: string) =>
+          `new URL(${JSON.stringify(new URL(relativePath, moduleUrl).href)})`,
+      )
+      // Comfy 1.57 resolves its lazily loaded chunks against the importing module's address.
+      .replaceAll('import.meta.url', JSON.stringify(moduleUrl))
   );
 }

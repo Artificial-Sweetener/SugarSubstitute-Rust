@@ -18,11 +18,12 @@
  */
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
-import { isNodeLayoutVector, readNodeLayoutRect, } from '../graph/Bounds.js';
+import { readNodeLayoutRect } from '../graph/Bounds.js';
 import { computeInnerBounds, expandBoundsToIncludeRect, writeCanonicalBounds, } from '../graph/CubeBounds.js';
 import { isCubeMarkerType } from '../graph/CubeMarkers.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import { isRecord } from '../types/common.js';
+import { isComfyCoordinateBuffer } from '../graph/VectorUtils.js';
 function clampAxis(value, min, max) {
     const low = Math.min(min, max);
     const high = Math.max(min, max);
@@ -37,8 +38,8 @@ function rectOutsideBounds(rect, bounds) {
 }
 function updateNodePosition(node, x, y, rect) {
     const pos = node == null ? undefined : comfyNodePosition(node);
-    const posWritable = isNodeLayoutVector(pos, 2);
-    if (!posWritable) {
+    // Comfy lends a node's position as a guarded view of its own buffer; it writes by index.
+    if (!isComfyCoordinateBuffer(pos) || pos.length < 2) {
         return false;
     }
     const nextX = Number(x);
@@ -50,8 +51,9 @@ function updateNodePosition(node, x, y, rect) {
     const anchorY = Number(rect?.anchorY);
     const offsetX = Number.isFinite(anchorX) ? anchorX : 0;
     const offsetY = Number.isFinite(anchorY) ? anchorY : 0;
-    pos[0] = nextX + offsetX;
-    pos[1] = nextY + offsetY;
+    const writable = pos;
+    writable[0] = nextX + offsetX;
+    writable[1] = nextY + offsetY;
     return true;
 }
 function resolveIndexedInstanceBounds(instance) {

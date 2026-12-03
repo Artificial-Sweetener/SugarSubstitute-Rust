@@ -360,6 +360,7 @@ test('recognizes the original field layouts in order and leaves nested, custom a
     'WidgetSelect',
     'WidgetInputText',
     'WidgetTextarea',
+    'WidgetColorPicker',
   ];
   expect(NATIVE_FIELD_COMPONENTS).toEqual(expected);
   for (const component of expected) {

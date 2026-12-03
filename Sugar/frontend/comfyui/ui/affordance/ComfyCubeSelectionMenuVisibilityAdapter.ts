@@ -16,7 +16,10 @@
 /** Hide incompatible Comfy context-menu commands for Cube selections. */
 
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
-import { closestComfyMenuRow, comfyMenuParts } from '../core/ComfyMenuParts.js';
+import { closestComfyMenuRow, comfyMenuParts, comfyRekaMenuParts } from '../core/ComfyMenuParts.js';
+
+/** The actions only a node selection's context menu offers. */
+const STRUCTURAL_ICONS = 'i[class*="lucide--shrink"], i[class*="lucide--expand"]';
 const MENU_ICON_SELECTORS = [
   'i[class*="lucide--shrink"]',
   'i[class*="lucide--expand"]',
@@ -50,8 +53,18 @@ export class ComfyCubeSelectionMenuVisibilityAdapter {
         }
       }
     }
+    // Every menu of a newer host is a Reka menu; only one offering structural actions is the
+    // selection's context menu.
+    for (const menu of this.#document.querySelectorAll<HTMLElement>(comfyRekaMenuParts.root)) {
+      if (!menu.querySelector(STRUCTURAL_ICONS)) continue;
+      for (const selector of MENU_ICON_SELECTORS) {
+        for (const icon of menu.querySelectorAll<HTMLElement>(selector)) {
+          const item = closestComfyMenuRow(icon);
+          if (item) this.#hiddenControls.hide(item);
+        }
+      }
+    }
   }
-
   /** Restore every host menu item changed by this adapter. */
   clear(): void {
     this.#hiddenControls.restore();

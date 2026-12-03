@@ -23,6 +23,8 @@ const standardComponents = {
     [comfyVueComponent.widgetSelect]: 'scalar',
     [comfyVueComponent.widgetText]: 'scalar',
     [comfyVueComponent.widgetTextarea]: 'multiline',
+    // The picker newer hosts mount for a colour field, laid out like the other one-line controls.
+    [comfyVueComponent.widgetColorPicker]: 'scalar',
 };
 /** Enumerate the core components whose field layout this adapter understands. */
 export const NATIVE_FIELD_COMPONENTS = Object.keys(standardComponents);

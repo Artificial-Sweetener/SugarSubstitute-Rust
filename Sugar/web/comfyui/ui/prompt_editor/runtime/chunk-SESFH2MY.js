@@ -24,6 +24,10 @@ var COMFY_CARD_ACTIONS = Object.freeze({
   enterSubgraph: '[data-testid="subgraph-enter-button"]'
 });
 var COMFY_NODE_WIDGET = ".lg-node-widget";
+var COMFY_NODE_SELECTED_OUTLINE = Object.freeze({
+  card: ":is(.outline-node-component-outline,.outline-foreground)",
+  overlay: ":is(.border-node-component-outline,.border-foreground)"
+});
 
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts
 var installed = /* @__PURE__ */ new WeakSet();

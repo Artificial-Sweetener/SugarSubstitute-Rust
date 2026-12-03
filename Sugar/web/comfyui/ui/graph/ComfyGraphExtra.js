@@ -47,10 +47,23 @@ export function trySetComfyGraphExtra(graph, value) {
 }
 /** Capture ownership separately from value so rollback can reveal inherited metadata. */
 export function captureComfyGraphExtra(graph) {
-    return {
-        present: Object.prototype.hasOwnProperty.call(graph, COMFY_GRAPH_EXTRA),
-        value: comfyGraphExtra(graph),
-    };
+    return { present: holdsComfyGraphExtra(graph), value: comfyGraphExtra(graph) };
+}
+/**
+ * Whether the graph holds its own extra record: as a field of its own, or through the accessor a
+ * newer host keeps on the graph's prototype over its metadata store. An inherited plain value is
+ * not the graph's own.
+ */
+function holdsComfyGraphExtra(graph) {
+    if (Object.prototype.hasOwnProperty.call(graph, COMFY_GRAPH_EXTRA))
+        return true;
+    for (let owner = Object.getPrototypeOf(graph); owner;) {
+        const slot = Object.getOwnPropertyDescriptor(owner, COMFY_GRAPH_EXTRA);
+        if (slot)
+            return typeof slot.set === 'function';
+        owner = Object.getPrototypeOf(owner);
+    }
+    return false;
 }
 /** Restore the original record identity or remove the temporary own property. */
 export function restoreComfyGraphExtra(graph, snapshot) {

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge one accepted accent palette into every SugarCubes-owned rendering surface. */
 import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
-import { comfyControlClass } from '../../core/ComfyControlClasses.js';
+import { COMFY_CHECKED_BOX, comfyControlClass } from '../../core/ComfyControlClasses.js';
 import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { createAccentPalette } from './AccentPalette.js';
@@ -143,6 +143,13 @@ export function accentThemeCss(color, dark) {
   ${scopes} ::highlight(${SEARCH_MATCH_HIGHLIGHT}), ${scopes} [data-sc-search="match"] {
     background-color:var(--sc-search-match-fill); }
   ${scopes} .p-checkbox-checked:not(.${comfyControlClass.disabled}):active .p-checkbox-box {
+    background:var(--sc-accent-checkbox-pressed); border-color:var(--sc-accent-checkbox-pressed);
+  }
+  ${scopes} ${COMFY_CHECKED_BOX}:not(:disabled) {
+    background:var(--sc-accent-indicator); border-color:var(--sc-accent-indicator); }
+  ${scopes} ${COMFY_CHECKED_BOX}:not(:disabled):hover {
+    background:var(--sc-accent-checkbox-hover); border-color:var(--sc-accent-checkbox-hover); }
+  ${scopes} ${COMFY_CHECKED_BOX}:not(:disabled):active {
     background:var(--sc-accent-checkbox-pressed); border-color:var(--sc-accent-checkbox-pressed);
   }
   ${scopes} .${comfyToggleSwitch.checked}:not(.${comfyControlClass.disabled}):active .${comfyToggleSwitch.slider} { background:var(--sc-accent-toggle-pressed); }

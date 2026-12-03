@@ -679,7 +679,7 @@ for (const source of program.getSourceFiles()) {
     const convention = bundleConvention(node);
     if (convention) record(node, 'host bundle source convention', convention);
     if (
-      source.fileName.endsWith('ComfyRuntimeModuleLoader.ts') &&
+      /Comfy(RuntimeModuleLoader|SlotOffsetSync)\.ts$/.test(source.fileName) &&
       ts.isVariableDeclaration(node) &&
       node.initializer &&
       (ts.isRegularExpressionLiteral(node.initializer) || ts.isStringLiteral(node.initializer))

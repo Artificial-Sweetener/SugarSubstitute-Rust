@@ -94,4 +94,14 @@ function routeComboClick(documentRef, event) {
         bubbles: true,
         cancelable: true,
     }));
+    // Closing from the field returns focus to the field. A host that rebuilds its popup as it
+    // closes leaves focus on whatever was pressed, so the field takes it back once closed.
+    if (inlineSearch)
+        return;
+    documentRef.defaultView?.requestAnimationFrame(() => {
+        if (combo.isConnected &&
+            combo.getAttribute('aria-expanded') !== 'true' &&
+            !combo.contains(documentRef.activeElement))
+            combo.focus({ preventScroll: true });
+    });
 }

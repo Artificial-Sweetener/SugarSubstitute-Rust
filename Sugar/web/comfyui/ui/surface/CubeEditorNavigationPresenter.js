@@ -31,6 +31,9 @@ export class CubeEditorNavigationPresenter {
     #scheduleFrame;
     #metadataHud;
     #unsubscribeGraphChanges;
+    #unsubscribeOpening;
+    /** The root view and selection as they were when Comfy began opening a subgraph by itself. */
+    #rememberedRoot = null;
     #activeCubeInstanceId = '';
     #sessionPath = [];
     #lastGraph = null;
@@ -51,11 +54,29 @@ export class CubeEditorNavigationPresenter {
         this.#metadataHud = options.metadataHud ?? null;
         this.#unsubscribeGraphChanges =
             options.graphChanges?.subscribe(() => this.#sync()) ?? (() => undefined);
+        this.#unsubscribeOpening =
+            options.graphChanges?.subscribeOpening?.(() => this.#rememberRoot()) ?? (() => undefined);
         this.#sync();
+    }
+    /**
+     * Keep the root view and selection Comfy is about to clear. Comfy opens a Cube from its own
+     * footer and from other surfaces without passing through `open`, and clears the selection
+     * before it changes graph.
+     */
+    #rememberRoot() {
+        const currentGraph = this.#getCurrentGraph();
+        if (this.#activeCubeInstanceId || (currentGraph && !sameGraph(currentGraph, this.#rootGraph)))
+            return;
+        this.#rememberedRoot = {
+            view: this.#canvas.captureView(),
+            selection: this.#canvas.captureSelection(),
+        };
     }
     /** Release Cube-session state and its navigation observer. */
     dispose() {
         this.#unsubscribeGraphChanges();
+        this.#unsubscribeOpening();
+        this.#rememberedRoot = null;
         this.#activeCubeInstanceId = '';
         this.#sessionPath = [];
         this.#lastGraph = null;
@@ -86,6 +107,7 @@ export class CubeEditorNavigationPresenter {
     prepare(node) {
         this.#rootView = this.#canvas.captureView();
         this.#rootSelection = this.#canvas.captureSelection();
+        this.#rememberedRoot = null;
         this.#activeCubeInstanceId = readInstanceId(node);
         this.#sessionPath = [nativeNodeSubgraph(node)];
         this.#lastGraph = nativeNodeSubgraph(node);
@@ -137,6 +159,7 @@ export class CubeEditorNavigationPresenter {
                 this.#canvas.restoreView(rootView);
             if (returnedFromCube)
                 this.#canvas.restoreSelection(rootSelection);
+            this.#rememberedRoot = null;
         }
         this.#scheduleDraftFrame();
         const activeNode = this.#activeCubeInstanceId
@@ -152,6 +175,12 @@ export class CubeEditorNavigationPresenter {
                 : this.#contexts.resolveEditor(currentGraph)
             : null;
         if (context && currentGraph) {
+            // A Cube Comfy opened by itself starts its session here, with the root it left.
+            if (!this.#activeCubeInstanceId && this.#rememberedRoot) {
+                this.#rootView = this.#rememberedRoot.view;
+                this.#rootSelection = this.#rememberedRoot.selection;
+            }
+            this.#rememberedRoot = null;
             this.#activeCubeInstanceId = readInstanceId(context.node);
             this.#sessionPath = [...context.path];
             this.#scheduleEmptyCubeFrameFromActiveGraph(context, currentGraph);

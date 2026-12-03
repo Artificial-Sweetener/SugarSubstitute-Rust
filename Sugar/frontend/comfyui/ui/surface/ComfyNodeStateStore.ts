@@ -30,6 +30,12 @@ import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 /** List the states one owning graph registered under its root workflow. */
 export type ComfyNodeStateLookup = (rootGraphId: unknown, owningGraphId: unknown) => unknown;
 
+/** The id of the root graph the mounted canvas shows, as Comfy's own canvas store states it. */
+export function comfyRootGraphId(document: Document): unknown {
+  const store = mountedComfyStore(vueMountById(document), 'canvas');
+  return isRecord(store) ? (store.rootGraphId ?? null) : null;
+}
+
 /** Resolve the mounted application's lookup, or null when this Comfy keeps no node data store. */
 export function comfyNodeStateLookup(document: Document): ComfyNodeStateLookup | null {
   const store = mountedComfyStore(vueMountById(document), 'nodeData');
@@ -37,6 +43,32 @@ export function comfyNodeStateLookup(document: Document): ComfyNodeStateLookup |
   const lookup = store.getGraphNodesFor;
   return (rootGraphId, owningGraphId) =>
     Reflect.apply(lookup, store, [rootGraphId, owningGraphId]) as unknown;
+}
+
+const DETACHED_GRAPH = 'sugarcubes-presentation';
+const detachedStates = new WeakMap<UnknownRecord, UnknownRecord>();
+
+/**
+ * The same node state under a graph Comfy cannot find.
+ *
+ * Comfy's field list draws only the stored fields that are in the live node's field list, and
+ * draws stored fields as they are when it finds no live node. A field SugarCubes presents on a
+ * card without adding it to the graph node is stored but not in that list, so its list is given
+ * the node's state under a graph id that resolves to no graph.
+ */
+export function detachedComfyNodeState(state: UnknownRecord): UnknownRecord {
+  let copy = detachedStates.get(state);
+  if (!copy) {
+    const detached: UnknownRecord = {};
+    for (const key of Object.keys(state)) {
+      if (key === 'graphId') continue;
+      Object.defineProperty(detached, key, { enumerable: true, get: () => state[key] });
+    }
+    Object.defineProperty(detached, 'graphId', { enumerable: true, value: DETACHED_GRAPH });
+    detachedStates.set(state, detached);
+    copy = detached;
+  }
+  return copy;
 }
 
 /** Return the state Comfy registered for this exact node in its owning graph. */

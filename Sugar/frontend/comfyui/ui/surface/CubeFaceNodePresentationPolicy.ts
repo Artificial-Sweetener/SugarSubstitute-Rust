@@ -34,11 +34,13 @@ import { findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 import {
   cubeFaceUnconsumedWidgets,
   cubeFacePresentedWidgets,
+  cubeFaceRevealableWidgets,
   cubeFaceVisibleWidgets,
 } from './CubeFaceWidgetPolicy.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
+import { comfyAdvancedShown } from './ComfyWidgetDisclosure.js';
 import { projectNativeWidgetOrigins } from './NativeWidgetOrigins.js';
-import { nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
+import { isComfyAdvancedWidget, nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import { copyableComfyField } from './ComfyNodeStateStore.js';
 
 interface RememberedWidgetLabel {
@@ -66,13 +68,32 @@ export function createCubeFaceNodeData(
   const visibleNames = new Set(
     cubeFacePresentedWidgets(node).map((widget) => comfyWidgetName(widget)),
   );
+  // A Comfy that offers its advanced disclosure from the card's own field list offers none for a
+  // list without advanced fields. The fields the disclosure reveals stay in the list, where that
+  // Comfy leaves them out itself while the disclosure is closed.
+  const disclosed = cubeFaceRevealableWidgets(node).filter(isNativeWidgetPresented);
+  const disclosedNames = new Set(disclosed.map((widget) => comfyWidgetName(widget)));
   const widgets = Array.isArray(nodeData.widgets)
     ? nodeData.widgets.filter(
-        (widget: unknown) => isRecord(widget) && visibleNames.has(String(widget.name)),
+        (widget: unknown) =>
+          isRecord(widget) &&
+          (visibleNames.has(String(widget.name)) ||
+            (disclosedNames.has(String(widget.name)) &&
+              isRecord(widget.options) &&
+              widget.options.advanced === true)),
       )
-    : cubeFacePresentedWidgets(node).map((widget) => copyableComfyField(widget));
+    : // An older Comfy lends its field list as a guarded view; the card lists the node's own
+      // fields in their order.
+      disclosed
+        .filter(
+          (widget) => visibleNames.has(comfyWidgetName(widget)) || isComfyAdvancedWidget(widget),
+        )
+        .map((widget) => copyableComfyField(widget));
   return {
     ...nodeData,
+    // Comfy copies the disclosure state into its node data when it hears of the change; the
+    // card is drawn from the node as it is now.
+    ...('showAdvanced' in nodeData ? { showAdvanced: comfyAdvancedShown(node) } : {}),
     flags: {
       ...(isRecord(nodeData.flags) ? nodeData.flags : {}),
       collapsed: allowCollapse && comfyNodeCollapsed(node),

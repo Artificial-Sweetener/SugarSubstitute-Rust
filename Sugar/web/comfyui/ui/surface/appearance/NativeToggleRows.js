@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present native booleans as captioned themed checkboxes with reversible row interaction. */
-import { comfyToggleSwitch } from '../../core/ComfyToggleSwitch.js';
+import { findComfySwitch } from '../../core/ComfyToggleSwitch.js';
 import { COMFY_SLOT_DOT } from '../../core/ComfyVueSlotElements.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 /** Delegate row gestures to native switches without replacing their value ownership. */
@@ -55,7 +55,7 @@ export class NativeToggleRows {
             let nativeRoot = null;
             const refresh = () => {
                 const input = nativeSwitch(row);
-                const switchRoot = input?.closest(comfyToggleSwitch.componentSelector) ?? input;
+                const switchRoot = input?.root;
                 if (!input || !switchRoot?.parentElement) {
                     nativeRoot?.removeAttribute('data-sc-boolean-native');
                     nativeRoot = null;
@@ -80,14 +80,14 @@ export class NativeToggleRows {
                     checkbox.checked = input.checked;
                 if (checkbox.disabled !== input.disabled)
                     checkbox.disabled = input.disabled;
-                const label = input.getAttribute('aria-label') ?? row.querySelector('label')?.textContent ?? '';
+                const label = input.element.getAttribute('aria-label') ?? row.querySelector('label')?.textContent ?? '';
                 if (checkbox.getAttribute('aria-label') !== label)
                     checkbox.setAttribute('aria-label', label);
             };
             const activate = () => {
                 const input = nativeSwitch(row);
                 if (input && !input.disabled)
-                    input.click();
+                    input.element.click();
             };
             const change = (event) => {
                 if (event.target !== checkbox)
@@ -95,12 +95,12 @@ export class NativeToggleRows {
                 event.stopPropagation();
                 const input = nativeSwitch(row);
                 if (input && !input.disabled && input.checked !== checkbox.checked)
-                    input.click();
+                    input.element.click();
                 refresh();
             };
             const retainGesture = (event) => event.stopPropagation();
             const nativeChange = (event) => {
-                if (event.target === nativeSwitch(row))
+                if (event.target === nativeSwitch(row)?.element)
                     refresh();
             };
             checkbox.addEventListener('change', change);
@@ -127,7 +127,7 @@ export class NativeToggleRows {
             stateObserver.observe(row, {
                 attributes: true,
                 subtree: true,
-                attributeFilter: ['aria-checked', 'checked', 'disabled'],
+                attributeFilter: ['aria-checked', 'checked', 'disabled', 'data-state', 'data-disabled'],
             });
             refresh();
             this.#bindings.set(row, {
@@ -160,5 +160,5 @@ export class NativeToggleRows {
 }
 /** Read the host-owned boolean value without claiming custom component inputs. */
 function nativeSwitch(row) {
-    return row.querySelector('input[type="checkbox"]:not([data-sc-boolean-checkbox]), input[role="switch"]');
+    return findComfySwitch(row, '[data-sc-boolean-checkbox]');
 }

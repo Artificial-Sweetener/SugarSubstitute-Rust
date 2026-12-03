@@ -23,6 +23,8 @@ export const COMFY_WORKFLOW_ACTIONS =
 
 /** Native running-job button used by generation controls and disabled-state observation. */
 export const COMFY_CANCEL_CURRENT_RUN = 'button[aria-label="Cancel current run"]';
+/** The primary Run button of the native queue button group. */
+export const COMFY_RUN_BUTTON = 'button[data-testid="queue-button"]';
 /** Comfy's native minimap container in the active graph panel. */
 export const COMFY_MINIMAP = '.minimap-main-container';
 /** Native navigation surfaces suppressed while masonry covers the canvas. */

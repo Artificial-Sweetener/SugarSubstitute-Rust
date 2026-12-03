@@ -156,15 +156,15 @@ export class CubeSaveSourceCatalog {
     }
     /** Build backend metadata from the authoritative source and catalog views. */
     buildMetadata(cubeId, catalogEntry, sourceMetadata = null) {
-        let defaultAlias = sourceMetadata?.defaultAlias?.trim() || '';
-        if (!defaultAlias) {
-            try {
-                defaultAlias = deriveRouteFromCubeId(cubeId);
-            }
-            catch (_error) {
-                defaultAlias = '';
-            }
+        // A saved Cube's alias is its route; an instance's own alias stands only for an id with none.
+        let defaultAlias = '';
+        try {
+            defaultAlias = deriveRouteFromCubeId(cubeId);
         }
+        catch (_error) {
+            defaultAlias = '';
+        }
+        defaultAlias ||= sourceMetadata?.defaultAlias?.trim() || '';
         const targetModel = normalizeTargetModel(catalogEntry?.target_model) ||
             normalizeTargetModel(sourceMetadata?.targetModel) ||
             this.deriveTargetModel(cubeId);

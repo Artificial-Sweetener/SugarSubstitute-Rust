@@ -26,3 +26,41 @@ export const comfyToggleSwitch = Object.freeze({
   handle: 'p-toggleswitch-handle',
   checked: 'p-toggleswitch-checked',
 });
+
+/** One boolean field's host switch, read the same way whichever element the host draws it with. */
+export interface ComfySwitch {
+  /** The element that holds the state and toggles on click. */
+  readonly element: HTMLElement;
+  /** The switch's outermost element in its row. */
+  readonly root: Element;
+  readonly checked: boolean;
+  readonly disabled: boolean;
+}
+
+/**
+ * Find a row's host switch: PrimeVue's, an input inside its component root, or the Reka switch
+ * newer hosts draw, a button that states its value in `aria-checked`. `own` excludes controls the
+ * caller added to the row.
+ */
+export function findComfySwitch(row: ParentNode, own = ''): ComfySwitch | null {
+  const except = own ? `:not(${own})` : '';
+  const input = row.querySelector<HTMLInputElement>(
+    `input[type="checkbox"]${except}, input[role="switch"]${except}`,
+  );
+  if (input)
+    return {
+      element: input,
+      root: input.closest(comfyToggleSwitch.componentSelector) ?? input,
+      checked: input.checked,
+      disabled: input.disabled,
+    };
+  const button = row.querySelector<HTMLButtonElement>(`button[role="switch"]${except}`);
+  return button
+    ? {
+        element: button,
+        root: button,
+        checked: button.getAttribute('aria-checked') === 'true',
+        disabled: button.disabled,
+      }
+    : null;
+}

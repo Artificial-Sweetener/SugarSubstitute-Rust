@@ -19,12 +19,18 @@
 interface ComfyNavigationCanvas {
   graph?: unknown;
   setGraph?: unknown;
+  canvas?: unknown;
 }
+
+/** Dispatched by Comfy on its drawing element before it leaves a graph for a subgraph. */
+const SUBGRAPH_OPENING = 'subgraph-opening';
 
 type SetGraphFunction = (graph: object, ...args: unknown[]) => unknown;
 
 export interface CanvasGraphChangeSource {
   subscribe(listener: () => void): () => void;
+  /** Follow the moment before Comfy opens a subgraph, while the graph being left is intact. */
+  subscribeOpening?(listener: () => void): () => void;
 }
 
 /**
@@ -38,6 +44,11 @@ export class ComfyCanvasGraphChangeAdapter implements CanvasGraphChangeSource {
   readonly #originalSetGraph: SetGraphFunction;
   readonly #wrappedSetGraph: SetGraphFunction;
   readonly #listeners = new Set<() => void>();
+  readonly #openingListeners = new Set<() => void>();
+  readonly #drawing: EventTarget | null;
+  readonly #onOpening = (): void => {
+    for (const listener of this.#openingListeners) listener();
+  };
   #disposed = false;
 
   /** Wrap one dynamic Comfy canvas after validating its navigation surface. */
@@ -49,6 +60,15 @@ export class ComfyCanvasGraphChangeAdapter implements CanvasGraphChangeSource {
     this.#originalSetGraph = canvas.setGraph as SetGraphFunction;
     this.#wrappedSetGraph = (graph, ...args) => this.#setGraph(graph, args);
     canvas.setGraph = this.#wrappedSetGraph;
+    this.#drawing = canvas.canvas instanceof EventTarget ? canvas.canvas : null;
+    this.#drawing?.addEventListener(SUBGRAPH_OPENING, this.#onOpening);
+  }
+
+  /** Subscribe to Comfy's own notice that it is about to open a subgraph. */
+  subscribeOpening(listener: () => void): () => void {
+    if (this.#disposed) return () => undefined;
+    this.#openingListeners.add(listener);
+    return () => this.#openingListeners.delete(listener);
   }
 
   /** Invoke the same wrapped boundary used by host navigation. */
@@ -71,6 +91,8 @@ export class ComfyCanvasGraphChangeAdapter implements CanvasGraphChangeSource {
       this.#canvas.setGraph = this.#originalSetGraph;
     }
     this.#listeners.clear();
+    this.#openingListeners.clear();
+    this.#drawing?.removeEventListener(SUBGRAPH_OPENING, this.#onOpening);
   }
 
   /** Preserve Comfy's receiver and notify only after a successful transition. */

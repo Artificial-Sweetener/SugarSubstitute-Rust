@@ -33,6 +33,9 @@ function method(owner: UnknownRecord, name: string): HostMethod | null {
     : null;
 }
 
+/** The route styles whose path Comfy builds from a link's endpoints. */
+const ROUTE_MODES = new Set(['spline', 'straight', 'linear']);
+
 /** Capture existing visible routes, preserving canonical paths and all unrelated canvas painting. */
 export function captureMasonryLinkPaths(
   canvas: ComfyCanvas | null | undefined,
@@ -44,12 +47,7 @@ export function captureMasonryLinkPaths(
   const draw = method(canvas, 'draw');
   const drawPath = method(renderer, 'drawLinkPath');
   const drawLink = method(renderer, 'drawLink');
-  const build = new Map([
-    ['spline', method(renderer, 'buildSplinePath')],
-    ['straight', method(renderer, 'buildStraightPath')],
-    ['linear', method(renderer, 'buildLinearPath')],
-  ]);
-  if (!draw || !drawPath || [...build.values()].some((builder) => !builder)) return null;
+  if (!draw || !drawPath) return null;
   const original = Object.getOwnPropertyDescriptor(renderer, 'drawLinkPath');
   const originalLink = Object.getOwnPropertyDescriptor(renderer, 'drawLink');
   const strokes: NativeLinkPathStroke[] = [];
@@ -72,34 +70,39 @@ export function captureMasonryLinkPaths(
       link.id === 'temp'
     )
       return drawPath(...arguments_);
-    const builder = typeof options.style.mode === 'string' ? build.get(options.style.mode) : null;
-    if (!builder) return drawPath(...arguments_);
+    if (typeof options.style.mode !== 'string' || !ROUTE_MODES.has(options.style.mode))
+      return drawPath(...arguments_);
+    const ownStroke = Object.getOwnPropertyDescriptor(context, 'stroke');
+    Object.defineProperty(context, 'stroke', { configurable: true, value: () => undefined });
+    try {
+      return record(context, link, options, width, color, arguments_);
+    } finally {
+      if (ownStroke) Object.defineProperty(context, 'stroke', ownStroke);
+      else Reflect.deleteProperty(context, 'stroke');
+    }
+  };
+  /** Have the host build one route into a recording, then into its own path, without painting. */
+  const record = (
+    context: CanvasRenderingContext2D,
+    link: Record<string, unknown>,
+    options: Record<string, unknown>,
+    width: number,
+    color: string,
+    arguments_: unknown[],
+  ): unknown => {
     if (collecting) {
       if (strokes.length >= 512) overflow = true;
       else {
         const recording = new NativeLinkPathRecording();
-        builder(
-          recording,
-          link.startPoint,
-          link.endPoint,
-          link.startDirection,
-          link.endDirection,
-          link.controlPoints,
-        );
+        // The host builds the route with whichever path builder it has for the mode.
+        drawPath(context, recording, link, options, width, color);
         const transform = context.getTransform();
-        // Comfy blits its background buffer divided by DPR, undoing the buffer's paint scale.
-        const backgroundScale =
-          context.canvas === canvas.bgcanvas && canvas.bgcanvas !== comfyDrawingElement(canvas)
-            ? container.ownerDocument.defaultView?.devicePixelRatio || 1
-            : 1;
-        const paintScaleX = hostBounds
-          ? hostBounds.width / context.canvas.width / backgroundScale
-          : 1;
-        const paintScaleY = hostBounds
-          ? hostBounds.height / context.canvas.height / backgroundScale
-          : 1;
+        // The context already carries the buffer's device scale, so the buffer's own size gives
+        // the whole mapping to CSS pixels.
+        const paintScaleX = hostBounds ? hostBounds.width / context.canvas.width : 1;
+        const paintScaleY = hostBounds ? hostBounds.height / context.canvas.height : 1;
         strokes.push({
-          link: link.id,
+          link: String(link.id),
           path: recording.path,
           color,
           width,
@@ -109,14 +112,7 @@ export function captureMasonryLinkPaths(
         });
       }
     }
-    const ownStroke = Object.getOwnPropertyDescriptor(context, 'stroke');
-    Object.defineProperty(context, 'stroke', { configurable: true, value: () => undefined });
-    try {
-      return drawPath(...arguments_);
-    } finally {
-      if (ownStroke) Object.defineProperty(context, 'stroke', ownStroke);
-      else Reflect.deleteProperty(context, 'stroke');
-    }
+    return drawPath(...arguments_);
   };
   /** Keep markers and execution-flow decoration from remaining after their stroke retracts. */
   const linkReplacement = (...arguments_: unknown[]): unknown => {

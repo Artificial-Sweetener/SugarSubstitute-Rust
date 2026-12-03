@@ -18,7 +18,7 @@ import { vueMountById } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
 import { loadComfySettingsSelectComponent, loadComfySettingsTagEntryComponents, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
-import { findComfyVueAppContext } from '../surface/ComfyVueTree.js';
+import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../surface/ComfyVueTree.js';
 /**
  * Build one editable multi-value control from whichever family the installed Comfy ships.
  *
@@ -228,7 +228,9 @@ export class InstalledComfySettingsSelectRenderer {
             if (!appContext) {
                 throw new Error('Comfy Vue application context was not found.');
             }
-            return { appContext, vue };
+            // Comfy's controls take what its application root provides, such as the tooltip provider.
+            const provides = root ? findComfyNodeCardProvisions(root) : null;
+            return { appContext: provides ? { ...appContext, provides } : appContext, vue };
         });
         return await this.#mountRuntime;
     }

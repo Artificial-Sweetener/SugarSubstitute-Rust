@@ -97,3 +97,12 @@ export const COMFY_VALUE_CONTROL = '[data-testid="value-control"]';
 
 /** Native card outline shared by graph and masonry appearance rules. */
 export const COMFY_NODE_OUTLINE = '[data-testid="node-state-outline-overlay"]';
+
+/**
+ * The classes that draw a selected card's outline, on the card and on its state overlay: named
+ * for the node outline token before Comfy 1.58, for the foreground token from then on.
+ */
+export const COMFY_NODE_SELECTED_OUTLINE = Object.freeze({
+  card: ':is(.outline-node-component-outline,.outline-foreground)',
+  overlay: ':is(.border-node-component-outline,.border-foreground)',
+});

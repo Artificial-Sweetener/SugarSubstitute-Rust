@@ -36,14 +36,22 @@ export function closestComfyGraphContainer(element: Element): HTMLElement | null
   return element.closest<HTMLElement>(COMFY_GRAPH_CONTAINER.byId);
 }
 
-/** The mounted PrimeVue panel containing graph toolbar and layout slots. */
-export const COMFY_SPLITTER_PANEL = '.p-splitterpanel';
+const PRIME_SPLITTER_PANEL = '.p-splitterpanel';
+const REKA_SPLITTER_PANEL = '[data-panel]';
+/**
+ * The mounted layout panel containing graph toolbar and layout slots: PrimeVue's splitter panel
+ * before Comfy 1.57, a panel of Comfy's own Reka splitter from then on.
+ */
+export const COMFY_SPLITTER_PANEL = `:is(${PRIME_SPLITTER_PANEL},${REKA_SPLITTER_PANEL})`;
 
-/** Splitter landmarks shared by graph, toolbar, dock and frame styles. */
+/** Splitter landmarks shared by graph, toolbar, dock and frame styles, in both splitter forms. */
 export const comfySplitter = Object.freeze({
-  root: '.p-splitter',
-  // PrimeVue's gutter before Comfy 1.57; the resize handle of Comfy's own splitter from then on.
+  root: ':is(.p-splitter,[data-panel-group])',
   gutter: ':is(.p-splitter-gutter,[data-panel-resize-handle-id])',
+  // A class only an older host's outer splitter carried; the frame hides that splitter's gutters.
   overlay: '.splitter-overlay',
-  bottomOverlay: '.splitter-overlay-bottom',
+  // The vertical splitter holding the graph panel above the bottom panel.
+  bottomOverlay: ':is(.splitter-overlay-bottom,[data-testid="graph-canvas-gutter"])',
+  // Appended to `overlay` to leave that vertical splitter out.
+  exceptBottomOverlay: ':not(.splitter-overlay-bottom):not([data-testid="graph-canvas-gutter"])',
 });

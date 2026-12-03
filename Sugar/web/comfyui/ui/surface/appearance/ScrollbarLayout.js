@@ -33,10 +33,22 @@ export function scrollbarTrack(element, preserveOwnerExtent = false) {
     const edge = element.getAttribute('data-sc-scrollbar-edge') === 'parent' ? scrollParent(element) : null;
     if (edge)
         right = edge.getBoundingClientRect().right - 1;
-    const rtl = windowRef.getComputedStyle(element).direction === 'rtl';
+    const ownerStyle = windowRef.getComputedStyle(element);
+    const rtl = ownerStyle.direction === 'rtl';
     const verticalEdge = rtl ? left : right;
+    let position = ownerStyle.position;
     for (let parent = preserveOwnerExtent ? null : scrollParent(element); parent && !root; parent = scrollParent(parent)) {
         const style = windowRef.getComputedStyle(parent);
+        // Overflow clips what a box contains: a fixed or absolute box is not clipped by the
+        // ancestors between it and its containing block.
+        const contains = position === 'fixed'
+            ? containsFixed(style)
+            : position === 'absolute'
+                ? containsFixed(style) || (!!style.position && style.position !== 'static')
+                : true;
+        if (!contains)
+            continue;
+        position = style.position;
         const bounds = parent.getBoundingClientRect();
         if (/(auto|scroll|hidden|clip)/.test(style.overflowX)) {
             left = Math.max(left, bounds.left);
@@ -57,6 +69,11 @@ export function scrollbarTrack(element, preserveOwnerExtent = false) {
     }
     if (right - left <= 12 || bottom - top <= 12)
         return null;
+    // A clip that removes no more than the owner's own end padding hides no content, so the handle
+    // sits at the clipped edge. PrimeVue's scroll panel hides its native scrollbar this way.
+    const endPadding = (Number.parseFloat(rtl ? ownerStyle.paddingLeft : ownerStyle.paddingRight) || 0) * scaleX;
+    const cut = rtl ? left - verticalEdge : verticalEdge - right;
+    const shownEdge = cut > 0 && cut <= endPadding + 0.5 ? (rtl ? left : right) : verticalEdge;
     return {
         left,
         top,
@@ -64,7 +81,15 @@ export function scrollbarTrack(element, preserveOwnerExtent = false) {
         height: bottom - top,
         horizontalBottom,
         // Clipping may hide an owner's edge, but must never move its thumb into the content.
-        verticalEdge: verticalEdge >= left && verticalEdge <= right ? verticalEdge : null,
+        verticalEdge: shownEdge >= left && shownEdge <= right ? shownEdge : null,
         rtl,
     };
+}
+/** Whether an element is the containing block of its fixed descendants. */
+function containsFixed(style) {
+    return ((!!style.transform && style.transform !== 'none') ||
+        (!!style.perspective && style.perspective !== 'none') ||
+        (!!style.filter && style.filter !== 'none') ||
+        /layout|paint|strict|content/.test(style.contain ?? '') ||
+        /transform|perspective|filter/.test(style.willChange ?? ''));
 }

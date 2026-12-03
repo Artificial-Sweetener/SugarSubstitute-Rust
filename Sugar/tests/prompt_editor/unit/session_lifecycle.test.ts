@@ -31,6 +31,7 @@ class RecordedPromptEditor {
   }
 
   /** Place the editor beside its native textarea. */
+  setLabel(_label: string): void {}
   attach(textarea: HTMLTextAreaElement): void {
     textarea.after(this.element);
   }

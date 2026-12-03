@@ -203,14 +203,14 @@ export class CubeSaveSourceCatalog {
     catalogEntry: SaveLibraryEntry | null,
     sourceMetadata: SaveSourceSelection | null = null,
   ): SaveEntryMetadata | null {
-    let defaultAlias = sourceMetadata?.defaultAlias?.trim() || '';
-    if (!defaultAlias) {
-      try {
-        defaultAlias = deriveRouteFromCubeId(cubeId);
-      } catch (_error) {
-        defaultAlias = '';
-      }
+    // A saved Cube's alias is its route; an instance's own alias stands only for an id with none.
+    let defaultAlias = '';
+    try {
+      defaultAlias = deriveRouteFromCubeId(cubeId);
+    } catch (_error) {
+      defaultAlias = '';
     }
+    defaultAlias ||= sourceMetadata?.defaultAlias?.trim() || '';
     const targetModel =
       normalizeTargetModel(catalogEntry?.target_model) ||
       normalizeTargetModel(sourceMetadata?.targetModel) ||

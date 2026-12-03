@@ -30,7 +30,11 @@ import {
   COMFY_CARD_FIELDS,
   COMFY_NODE_CARD,
 } from '../core/ComfyNodeCardLandmarks.js';
-import { withNativePresentationWidgets } from './NativePresentationWidgets.js';
+import {
+  nativeGraphWidgets,
+  nativePresentationAdditions,
+  withNativePresentationWidgets,
+} from './NativePresentationWidgets.js';
 import { ComfyForwardedFieldLists } from './ComfyForwardedFieldLists.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -204,10 +208,31 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         if (!target.classList.contains('sugarcubes-native-node-card'))
           target.classList.add('sugarcubes-native-node-card');
         if (target.dataset.cubeFaceNative !== 'nodes-2') target.dataset.cubeFaceNative = 'nodes-2';
+        // A host that draws fields from its store draws every stored graph field of the node and
+        // none of the card's presentation fields: the fields the card leaves out are hidden in
+        // the host's list, and each presentation field gets a list of its own.
+        const graphFields = nativeGraphWidgets(node).map((widget) => comfyWidgetName(widget));
+        const presented = nativePresentationAdditions(node).map(({ widget, beforeField }) => {
+          const before = beforeField === null ? -1 : graphFields.indexOf(beforeField);
+          return {
+            node,
+            name: String(comfyWidgetName(widget)),
+            targetName: String(comfyWidgetName(widget)),
+            presentation: widget,
+            // It leads the card when every graph field ahead of it is left out.
+            leads:
+              before >= 0 &&
+              graphFields.slice(0, before).every((name) => !widgets.includes(String(name))),
+          };
+        });
         forwardedFields.reconcile(
           target,
-          options.widgetSources ?? [],
-          forwardedFieldsLead(node, options.widgetSources ?? []),
+          [...(options.widgetSources ?? []), ...presented],
+          forwardedFieldsLead(node, options.widgetSources ?? []) ||
+            presented.some((field) => field.leads),
+          graphFields.flatMap((name) =>
+            typeof name === 'string' && !widgets.includes(name) ? [name] : [],
+          ),
         );
         this.#applyPresentation(
           target,

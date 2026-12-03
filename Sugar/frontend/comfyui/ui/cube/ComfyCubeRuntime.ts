@@ -297,6 +297,11 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     selectedItems,
     updateSelectedItemsFunction ? () => updateSelectedItemsFunction.call(canvas) : null,
     options.logger,
+    typeof canvas.selectItems === 'function'
+      ? (items) => {
+          Reflect.apply(canvas.selectItems as (items: unknown[]) => void, canvas, [items]);
+        }
+      : null,
   );
   const rendererChanges = createComfyRendererModeChangeSource(app);
   const metadataHud = options.editorMetadata

@@ -64,3 +64,7 @@ export function withNativePresentationWidgets(node, operation) {
             deleteComfyNodeWidgets(node);
     }
 }
+/** A node's presentation additions, each with the graph field it is placed before, in order. */
+export function nativePresentationAdditions(node) {
+    return [...(additions.get(node) ?? [])].map(([widget, beforeField]) => ({ widget, beforeField }));
+}

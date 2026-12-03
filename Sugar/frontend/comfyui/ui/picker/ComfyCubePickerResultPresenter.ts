@@ -16,7 +16,10 @@
 /** Present Cube pack provenance in Comfy's native node-picker result details. */
 
 import type { ComfyCubeNodeDefinition } from './ComfyCubeNodeDefProjector.js';
-import { ComfyCubePickerModelTitlePresenter } from './ComfyCubePickerModelTitlePresenter.js';
+import {
+  ComfyCubePickerModelTitlePresenter,
+  findCubeResultTitle,
+} from './ComfyCubePickerModelTitlePresenter.js';
 import {
   ComfyCubePickerPackPresenter,
   PRESENTED_PACK_TYPE_ATTRIBUTE,
@@ -129,7 +132,7 @@ function resolveResultDefinitions(
   if (!resultText) return [];
   return definitions.filter(
     (definition) =>
-      resultText.startsWith(definition.display_name) &&
+      findCubeResultTitle(result, definition.display_name) !== null &&
       (!definition.description || resultText.includes(definition.description)),
   );
 }

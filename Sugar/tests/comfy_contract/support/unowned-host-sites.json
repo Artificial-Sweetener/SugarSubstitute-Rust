@@ -152,7 +152,7 @@
     "host adapter member app.registerNodeDef": 1
   },
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
-    "typed host member ComfyNode.title": 1,
+    "typed host member ComfyNode.title": 2,
     "typed host member ComfyWidget.computedDisabled": 1
   },
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
@@ -169,9 +169,6 @@
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
     "typed host member ComfyApplication.canvas": 2
-  },
-  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": {
-    "scoped native DOM probe .p-splitterpanel querySelector(\".graph-canvas-panel\")": 1
   },
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": {
     "typed host member ComfyWidget.last_y": 1,
@@ -331,7 +328,6 @@
     "host transport removeEventListener status": 1
   },
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
-    "typed host member ComfyCanvas.bgcanvas": 2,
     "typed host member ComfyCanvas.linkRenderer": 3
   },
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": {

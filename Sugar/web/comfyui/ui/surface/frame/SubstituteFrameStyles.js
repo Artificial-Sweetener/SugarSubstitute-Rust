@@ -62,7 +62,7 @@ export const substituteFrameCss = `
   /* The orb menu offers ComfyUI's sidebar tabs, so its strip is hidden; the panel a tab opens shows on the
      left and takes its width from the graph, as in ComfyUI. */
   :root[data-sc-substitute-frame] :is(.side-toolbar-container,.side-tool-bar-container) { display:none !important; }
-  :root[data-sc-substitute-frame] ${comfySplitter.overlay}:not(${comfySplitter.bottomOverlay}) > ${comfySplitter.gutter} { display:none !important; }
+  :root[data-sc-substitute-frame] ${comfySplitter.overlay}${comfySplitter.exceptBottomOverlay} > ${comfySplitter.gutter} { display:none !important; }
   :root[data-sc-substitute-frame] ${comfyBreadcrumb.root} { padding-left:62px; }
   :root[data-sc-substitute-frame] div:has(> ${comfyBreadcrumb.root}) { min-width:190px; }
   .sc-substitute-frame { position:absolute; inset:0; height:34px; display:flex; padding:4px 0 0 ${String(FRAME_TAB_START)}px;

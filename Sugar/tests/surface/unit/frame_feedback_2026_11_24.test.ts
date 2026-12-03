@@ -82,10 +82,10 @@ test('only a card paints the card surface; a widget standing alone paints nothin
 test('the toolbar row spans the window and every side panel opens beneath it', () => {
   const css = flat(substituteToolbarCss);
   expect(css).toContain(
-    '.p-splitterpanel > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0; height:44px; margin-top:-44px; }',
+    ':is(.p-splitterpanel,[data-panel]) > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0; height:44px; margin-top:-44px; }',
   );
   expect(css).toContain(
-    '.p-splitterpanel:has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }',
+    ':is(.p-splitterpanel,[data-panel]):has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }',
   );
   expect(css).toContain('> :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }');
 });

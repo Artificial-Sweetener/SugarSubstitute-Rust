@@ -80,3 +80,10 @@ export function withNativePresentationWidgets<Result>(
     if (!owned) deleteComfyNodeWidgets(node);
   }
 }
+
+/** A node's presentation additions, each with the graph field it is placed before, in order. */
+export function nativePresentationAdditions(
+  node: ComfyNode,
+): readonly { readonly widget: ComfyWidget; readonly beforeField: string | null }[] {
+  return [...(additions.get(node) ?? [])].map(([widget, beforeField]) => ({ widget, beforeField }));
+}

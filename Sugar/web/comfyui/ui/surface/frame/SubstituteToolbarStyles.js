@@ -54,7 +54,7 @@ export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] ${COMFY_SPLITTER_PANEL}:has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }
   :root[data-sc-substitute-frame] ${COMFY_SPLITTER_PANEL} > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0;
     height:44px; margin-top:-44px; }
-  :root[data-sc-substitute-frame] ${comfySplitter.root}:has(> ${COMFY_SPLITTER_PANEL} > [data-sc-substitute-toolbar-menu])
+  :root[data-sc-substitute-frame] ${comfySplitter.root}:has(> * > [data-sc-substitute-toolbar-menu])
     > :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }
   .sc-overrides-toolbar[data-presentation="substitute"] { position:static; min-height:36px; align-self:center;
     width:100%; padding:0; margin:0; border:0; border-radius:0; background:transparent; transition:none; }

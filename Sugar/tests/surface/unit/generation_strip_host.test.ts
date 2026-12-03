@@ -60,6 +60,25 @@ test('generation uses the native batch setting and canonical host command', asyn
   expect(adapter.read().batch).toBe(3);
 });
 
+test('Generate follows the native Run button, not the batch count steppers mounted before it', () => {
+  const host = fixture();
+  // Comfy mounts the batch count, with its stepper buttons, inside the group ahead of Run.
+  const stepper = document.createElement('button');
+  stepper.textContent = 'Increment';
+  host.batch.append(stepper);
+  host.group.prepend(host.batch);
+  host.run.dataset.testid = 'queue-button';
+  const adapter = new ComfyGenerationAdapter(document, host.app);
+  expect(adapter.read().generateEnabled).toBe(true);
+  host.run.disabled = true;
+  expect(adapter.read().generateEnabled).toBe(false);
+  // A host that does not mark Run is read by position: the first button outside the batch count.
+  delete host.run.dataset.testid;
+  expect(adapter.read().generateEnabled).toBe(false);
+  host.run.disabled = false;
+  expect(adapter.read().generateEnabled).toBe(true);
+});
+
 test('skip interrupts only; cancel stops the loop, keeps the mode and clears pending before interrupting', async () => {
   const host = fixture();
   host.cancel.disabled = false;

@@ -48,6 +48,27 @@ test('marks only the active Cube editor workspace for sidebar suppression', asyn
   hud.dispose();
 });
 
+test('focus expands a rolled-up card and puts the caret in the Cube name field', async () => {
+  document.body.replaceChildren();
+  const hud = new CubeEditorMetadataHud(document, {
+    canEdit: async () => true,
+    save: async () => 'saved',
+  });
+  hud.show(cubeNode());
+  await Promise.resolve();
+  expect(document.querySelector('.sugarcubes-cube-editor-metadata__body')).toBeNull();
+
+  hud.focus();
+
+  expect(document.querySelector('.sugarcubes-cube-editor-metadata__body')).not.toBeNull();
+  const name = document.querySelector<HTMLInputElement>(
+    '[data-sugarcubes-focus-key="defaultAlias"]',
+  );
+  expect(name).not.toBeNull();
+  expect(document.activeElement).toBe(name);
+  hud.dispose();
+});
+
 test('rolls up persisted Cube metadata while keeping first-save metadata available', async () => {
   document.body.replaceChildren();
   const hud = new CubeEditorMetadataHud(document, {

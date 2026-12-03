@@ -154,7 +154,7 @@ export class CubeEditorMetadataHud {
     this.#collapsed = false;
     this.#render();
     this.#root
-      ?.querySelector<HTMLInputElement>(`[${FOCUS_KEY_ATTRIBUTE}="default-alias"]`)
+      ?.querySelector<HTMLInputElement>(`[${FOCUS_KEY_ATTRIBUTE}="defaultAlias"]`)
       ?.focus({ preventScroll: true });
   }
 

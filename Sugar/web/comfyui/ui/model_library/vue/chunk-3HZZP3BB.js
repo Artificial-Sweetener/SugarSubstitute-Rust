@@ -257,6 +257,11 @@ function routeComboClick(documentRef, event) {
       cancelable: true
     })
   );
+  if (inlineSearch) return;
+  documentRef.defaultView?.requestAnimationFrame(() => {
+    if (combo.isConnected && combo.getAttribute("aria-expanded") !== "true" && !combo.contains(documentRef.activeElement))
+      combo.focus({ preventScroll: true });
+  });
 }
 
 // frontend/comfyui/ui/menus/TextFieldEditMenu.ts

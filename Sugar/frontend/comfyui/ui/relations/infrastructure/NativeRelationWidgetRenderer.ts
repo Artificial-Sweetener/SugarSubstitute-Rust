@@ -25,7 +25,7 @@ import type { AppearanceSource } from '../../surface/appearance/AppearanceState.
 import { NativeLinkChoiceLabels } from './NativeLinkChoiceLabels.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.js';
-import { findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
+import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
 import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
 import {
   registerNativeWidgetMount,
@@ -244,7 +244,12 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
         const appRoot = vueMountById(root.ownerDocument);
         const context = appRoot ? findComfyVueAppContext(appRoot) : null;
         if (!context) throw new Error('Comfy widget application context is unavailable.');
-        const scopedContext = scopeNativeVueMountContext(context);
+        // Comfy's widgets take what its application root provides to every card, such as the
+        // tooltip provider; the bare application context does not carry it.
+        const provides = appRoot ? findComfyNodeCardProvisions(appRoot) : null;
+        const scopedContext = scopeNativeVueMountContext(
+          provides ? { ...context, provides } : context,
+        );
         render = () => {
           if (disposed) return;
           const { component, widget, value, seed, choices } = request();

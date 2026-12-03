@@ -19,6 +19,7 @@ import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcru
 import {
   closestComfyMenuRow,
   comfyMenuParts,
+  dismissComfyMenu,
   findComfyMenuRowLabel,
 } from '../core/ComfyMenuParts.js';
 import { comfyTooltipSelector, describingComfyTooltipTexts } from '../core/ComfyTooltipParts.js';
@@ -147,21 +148,51 @@ export class ComfyCubeEditorChromeAdapter {
     if (!context?.isCubeRoot) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    const menu = target.closest<HTMLElement>(
-      comfyBreadcrumb.menu(readGraphId(nativeNodeSubgraph(context.node))),
-    );
+    const graphId = readGraphId(nativeNodeSubgraph(context.node));
+    // Comfy starts renaming on the second click of a double click, before any `dblclick`.
+    if (event.detail >= 2 && target.closest(comfyBreadcrumb.item(graphId))) {
+      stop(event);
+      this.#focusMetadataAfter(this.#activeMenu(graphId));
+      return;
+    }
+    const menu = target.closest<HTMLElement>(comfyBreadcrumb.menu(graphId));
     if (!menu) return;
     const item = closestComfyMenuRow(target);
     if (item?.querySelector('.pi-pencil')) {
       stop(event);
-      this.#controller.focusMetadata();
+      this.#focusMetadataAfter(menu);
     } else if (item?.querySelector('.pi-trash')) {
       stop(event);
+      dismissComfyMenu(menu);
       void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas));
     } else if (item?.querySelector('.pi-search')) {
       stop(event);
+      dismissComfyMenu(menu);
       this.#controller.blocked('search-aliases');
     }
+  }
+
+  /**
+   * Close the host menu a gesture opened, then focus the Cube metadata editor. A host menu gives
+   * focus back to its trigger as it closes, so the editor is focused once the menu has left.
+   */
+  #focusMetadataAfter(menu: HTMLElement | null): void {
+    if (!menu?.isConnected) {
+      this.#controller.focusMetadata();
+      return;
+    }
+    dismissComfyMenu(menu);
+    const view = this.#document.defaultView;
+    let frames = 0;
+    const settle = (): void => {
+      if (menu.isConnected && frames < 30 && view) {
+        frames += 1;
+        view.requestAnimationFrame(settle);
+        return;
+      }
+      setTimeout(() => this.#controller.focusMetadata(), 0);
+    };
+    settle();
   }
 
   /** Replace native definition rename on Cube breadcrumb double-click. */
@@ -173,8 +204,8 @@ export class ComfyCubeEditorChromeAdapter {
       comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node))),
     );
     if (!breadcrumb) return;
+    // The second click already routed the gesture to Cube metadata; the host gets no rename.
     stop(event);
-    this.#controller.focusMetadata();
   }
 
   /** Route Ctrl/Cmd+S to Cube save before Comfy's global workflow keybinding. */

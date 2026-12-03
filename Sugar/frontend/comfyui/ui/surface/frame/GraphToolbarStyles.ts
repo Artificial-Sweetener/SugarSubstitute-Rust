@@ -39,19 +39,26 @@ export const GRAPH_MINIMAP_GAP = 6;
 
 const MINIMAP = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANEL} > ${COMFY_MINIMAP}`;
 
-const TOOLBAR = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANEL} > .pointer-events-auto > [role="toolbar"][data-pc-name="buttongroup"]`;
+const TOOLBAR_LAYER = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANEL} > .pointer-events-auto`;
+// PrimeVue's button group sits directly in the pointer layer; Comfy's own toolbar, from 1.57, sits
+// in a bottom row the host positions.
+const TOOLBAR_ROW = `${TOOLBAR_LAYER} > :has(> [role="toolbar"])`;
+/** The toolbar in either form, with `part` appended to each. */
+const toolbar = (part = ''): string =>
+  `${TOOLBAR_LAYER} > [role="toolbar"][data-pc-name="buttongroup"]${part}, ${TOOLBAR_ROW} > [role="toolbar"]${part}`;
 
 /** Restyle ComfyUI's graph toolbar only under the SugarSubstitute frame. */
 export const graphToolbarCss = (() => {
   const { inset, padding, control, radius } = GRAPH_TOOLBAR_MIRROR;
   return `
-  ${TOOLBAR} {
+  ${toolbar()} {
     right:${String(inset)}px; bottom:${String(inset)}px;
     height:${String(control + 2 * padding + 2)}px; padding:${String(padding)}px; gap:4px; box-sizing:border-box;
     align-items:center; border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:${String(radius)}px;
     background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); box-shadow:0 2px 8px #0003; }
-  ${TOOLBAR} button { height:${String(control)}px; min-height:${String(control)}px; border-radius:5px; }
-  ${TOOLBAR} { width:${String(GRAPH_MINIMAP_WIDTH)}px; justify-content:space-between; }
+  ${toolbar(' button')} { height:${String(control)}px; min-height:${String(control)}px; border-radius:5px; }
+  ${toolbar()} { width:${String(GRAPH_MINIMAP_WIDTH)}px; justify-content:space-between; }
+  ${TOOLBAR_ROW} { left:auto; right:${String(inset)}px; bottom:${String(inset)}px; }
   ${MINIMAP} {
     right:${String(inset)}px; bottom:${String(inset + control + 2 * padding + 2 + GRAPH_MINIMAP_GAP)}px; }
   ${MINIMAP} > .litegraph-minimap { box-sizing:border-box; border-radius:${String(radius)}px !important;

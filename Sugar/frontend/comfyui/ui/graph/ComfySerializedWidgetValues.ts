@@ -17,6 +17,8 @@
 import type { UnknownRecord } from '../types/common.js';
 
 const ORDERED_VALUES = 'widgets_values';
+/** The by-name copy newer hosts save beside the ordered values and can restore from. */
+const NAMED_VALUES = 'widgets_values_named';
 
 interface NodeWithOrderedValues extends UnknownRecord {
   [ORDERED_VALUES]: unknown[];
@@ -42,4 +44,11 @@ export function setOrderedWidgetValues(node: UnknownRecord, values: unknown[]): 
 /** Identify the captured entry while traversing a workflow without reading it again. */
 export function isOrderedWidgetEntry(key: string, value: unknown): value is unknown[] {
   return key === ORDERED_VALUES && Array.isArray(value);
+}
+
+/** Identify the host's by-name widget values while traversing a workflow. */
+export function isNamedWidgetEntry(key: string, value: unknown): value is UnknownRecord {
+  return (
+    key === NAMED_VALUES && typeof value === 'object' && value !== null && !Array.isArray(value)
+  );
 }

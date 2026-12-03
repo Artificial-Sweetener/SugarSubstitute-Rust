@@ -60,3 +60,26 @@ export const liteGraphMenuParts = Object.freeze({
   disabled: '.disabled',
   separator: '.separator',
 });
+
+/**
+ * Close a host menu whose row SugarCubes handled in the host's place. The host closes its menu
+ * when it handles a row itself; a Reka menu also keeps the rest of the page inert while open.
+ *
+ * Both menus close on Escape. PrimeVue's listens on its own list, so the key is delivered there
+ * and goes no further: an Escape that reached the document would also leave the open graph. A
+ * Reka menu listens on the document and keeps the key from everything behind it.
+ */
+export function dismissComfyMenu(menu: HTMLElement): void {
+  const list = menu.matches('[role="menu"]')
+    ? menu
+    : (menu.querySelector<HTMLElement>('[role="menu"]') ?? menu);
+  const reka = list.matches(comfyRekaMenuParts.root);
+  list.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      code: 'Escape',
+      bubbles: reka,
+      cancelable: true,
+    }),
+  );
+}

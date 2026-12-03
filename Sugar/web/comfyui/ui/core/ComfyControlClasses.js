@@ -35,3 +35,5 @@ export const comfyTextInput = Object.freeze({
     classes: `${comfyControlClass.input} ${comfyControlClass.component}`,
     selector: `.${comfyControlClass.input}.${comfyControlClass.component}`,
 });
+/** A checked box of the checkbox component Comfy 1.58 draws in place of PrimeVue's. */
+export const COMFY_CHECKED_BOX = '[data-slot="checkbox"][data-state="checked"]';

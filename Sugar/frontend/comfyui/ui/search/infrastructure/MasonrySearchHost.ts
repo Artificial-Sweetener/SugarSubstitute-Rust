@@ -107,12 +107,13 @@ export class MasonrySearchHost {
       (changes) => {
         for (const change of changes) {
           if (change.relocated) continue;
+          if (change.kind === 'content' && this.#corpus?.describes(change.element)) continue;
           const id = this.#corpus?.cardFor(change.element);
           if (id) this.#dirtyCards.add(id);
         }
         if (this.#dirtyCards.size) this.valuesChanged();
       },
-      { exclude: '.sc-search-highlight' },
+      { exclude: '.sc-search-highlight', content: true },
     );
   }
   /** Coalesce scoped native value changes without running candidate discovery or replacing the finder. */
@@ -192,6 +193,11 @@ export class MasonrySearchHost {
     event.preventDefault();
     event.stopImmediatePropagation();
     try {
+      // Fields that mounted since a card was last read are searchable from the first keystroke.
+      if (this.#corpus) {
+        this.#corpus.refreshCards(this.#corpus.cardIds());
+        this.#presenter.updateSurface(this.#corpus);
+      }
       this.#presenter.open();
     } catch (error: unknown) {
       this.#options.reportError(error);

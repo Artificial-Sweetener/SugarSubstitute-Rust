@@ -20,10 +20,13 @@ import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
+/** Whether Comfy keeps this field behind its advanced disclosure. */
+export function isComfyAdvancedWidget(widget) {
+    return comfyWidgetOptions(widget)?.advanced === true || widget.advanced === true;
+}
 /** Retain advanced actions through collapse while leaving native state and history authoritative. */
 export function nativeAdvancedInputControl(node, refresh) {
-    if (!cubeFaceUnconsumedWidgets(node).some((widget) => isNativeWidgetPresented(widget) &&
-        (comfyWidgetOptions(widget)?.advanced === true || widget.advanced === true)))
+    if (!cubeFaceUnconsumedWidgets(node).some((widget) => isNativeWidgetPresented(widget) && isComfyAdvancedWidget(widget)))
         return null;
     return {
         shown: () => comfyAdvancedShown(node),

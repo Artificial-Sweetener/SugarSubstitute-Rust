@@ -58,6 +58,13 @@ interface MutablePrototype extends UnknownRecord {
 export class OverlayDrawHookLifecycle {
   private overlayDrawHooked = false;
   private readonly overlayWatchdog = { timerId: null as number | null, attempts: 0 };
+  /** Set once the overlay is disposed: every installed wrapper then only calls what it wrapped. */
+  private released = false;
+  /** Puts back each host callback this lifecycle replaced, where its wrapper is still installed. */
+  private readonly restorers: (() => void)[] = [];
+  private readonly graphVersions = new WeakMap<object, unknown>();
+  /** Called on every canvas draw, so graph hooks follow a canvas the host replaced. */
+  onCanvasDraw: (() => void) | null = null;
 
   constructor(
     private readonly adapter: DrawHookAdapter | null,
@@ -72,6 +79,9 @@ export class OverlayDrawHookLifecycle {
       this.adapter?.getWindow?.()?.clearInterval?.(this.overlayWatchdog.timerId);
       this.overlayWatchdog.timerId = null;
     }
+    this.released = true;
+    for (const restore of this.restorers.splice(0)) restore();
+    this.overlayDrawHooked = false;
   }
 
   isOverlayHookActive(canvas: DrawHookCanvas | null | undefined): boolean {
@@ -101,6 +111,7 @@ export class OverlayDrawHookLifecycle {
     const canvas = currentComfyApplicationCanvas(appRef) as DrawHookCanvas | null;
     const MAX_RETRIES = 60;
     const RETRY_DELAY_MS = 250;
+    if (this.released) return;
     if (!canvas) {
       if (attempt < MAX_RETRIES) {
         this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
@@ -124,6 +135,8 @@ export class OverlayDrawHookLifecycle {
           ...args: unknown[]
         ) {
           const result = originalDrawForeground.call(this, ctx, ...args);
+          if (manager.released) return result;
+          manager.onCanvasDraw?.();
           manager.paintForeground(this, ctx);
           try {
             manager.chrome.render(ctx, this);
@@ -134,6 +147,12 @@ export class OverlayDrawHookLifecycle {
           }
           return result;
         };
+        const wrappedPrototype = canvasProto.drawForeground;
+        this.restorers.push(() => {
+          if (canvasProto.drawForeground === wrappedPrototype)
+            canvasProto.drawForeground = originalDrawForeground;
+          delete canvasProto.__sugarcubes_overlay_hooked;
+        });
       }
       this.overlayDrawHooked = true;
     }
@@ -151,11 +170,15 @@ export class OverlayDrawHookLifecycle {
             ?.getConsole?.()
             ?.error?.('SugarCubes: onDrawForeground wrapper failed', error);
         }
+        if (manager.released) return;
         manager.paintForeground(this, ctx);
         manager.chrome.render(ctx, this);
       };
       wrappedForeground.__sugarcubes_overlay_hooked = true;
       canvas.onDrawForeground = wrappedForeground;
+      this.restorers.push(() => {
+        if (canvas.onDrawForeground === wrappedForeground) canvas.onDrawForeground = previous;
+      });
       this.overlayDrawHooked = true;
       if (!this.isOverlayHookActive(canvas) && attempt < MAX_RETRIES) {
         this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
@@ -174,9 +197,12 @@ export class OverlayDrawHookLifecycle {
           ?.getConsole?.()
           ?.error?.('SugarCubes: onDrawBackground wrapper failed', error);
       }
+      if (manager.released) return;
       try {
+        manager.onCanvasDraw?.();
         manager.proximityGraphMutations.attach(this.graph);
         manager.proximity.ensurePreview(this.graph);
+        manager.refreshProximityAfterGraphChange(this.graph);
         manager.proximity.render(ctx, this);
       } catch (error) {
         manager.adapter?.getConsole?.()?.error?.('SugarCubes: background overlays failed', error);
@@ -184,14 +210,33 @@ export class OverlayDrawHookLifecycle {
     };
     wrappedBackground.__sugarcubes_overlay_hooked = true;
     canvas.onDrawBackground = wrappedBackground;
+    this.restorers.push(() => {
+      if (canvas.onDrawBackground === wrappedBackground) canvas.onDrawBackground = previous;
+    });
     this.overlayDrawHooked = true;
     if (!this.isOverlayHookActive(canvas) && attempt < MAX_RETRIES) {
       this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
     }
   }
 
+  /**
+   * Recompute the proximity preview when the graph's version moved since the last draw. The host
+   * redraws after every change, including a disconnect, which calls no graph callback.
+   */
+  private refreshProximityAfterGraphChange(graph: ComfyGraph): void {
+    if (!graph) return;
+    const version: unknown = Reflect.get(graph, '_version');
+    if (!this.graphVersions.has(graph)) {
+      this.graphVersions.set(graph, version);
+      return;
+    }
+    if (Object.is(this.graphVersions.get(graph), version)) return;
+    this.graphVersions.set(graph, version);
+    this.proximity.schedulePreview({ graph });
+  }
+
   startOverlayWatchdog(): void {
-    if (this.overlayWatchdog.timerId != null) {
+    if (this.released || this.overlayWatchdog.timerId != null) {
       return;
     }
     this.overlayWatchdog.attempts = 0;

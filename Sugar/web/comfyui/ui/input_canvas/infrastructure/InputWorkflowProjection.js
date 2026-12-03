@@ -74,6 +74,13 @@ export async function inputWorkflowProjection(payload, loaders, resolve) {
                         throw new Error('A connected source file field cannot be replaced by a canvas binding.');
                     continue;
                 }
+                // Comfy compiles a link from a primitive to its value, so the saved socket still tells
+                // that the field is connected and its compiled value stands.
+                if (Array.isArray(node.inputs) &&
+                    node.inputs.some((input) => isRecord(input) &&
+                        comfySocketName(input) === loader.field &&
+                        hasComfySocketLink(input)))
+                    continue;
                 const values = isRecord(node.sugarcubes_widget_values) ? node.sugarcubes_widget_values : {};
                 const authored = values[loader.field];
                 const files = typeof authored === 'string'

@@ -27,7 +27,7 @@ import {
   type ComfySettingsSelectComponent,
   type ComfySettingsTagEntryComponents,
 } from '../surface/ComfyRuntimeModuleLoader.js';
-import { findComfyVueAppContext } from '../surface/ComfyVueTree.js';
+import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../surface/ComfyVueTree.js';
 
 export interface ComfySettingsSelectOption {
   label: string;
@@ -352,7 +352,9 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
       if (!appContext) {
         throw new Error('Comfy Vue application context was not found.');
       }
-      return { appContext, vue };
+      // Comfy's controls take what its application root provides, such as the tooltip provider.
+      const provides = root ? findComfyNodeCardProvisions(root) : null;
+      return { appContext: provides ? { ...appContext, provides } : appContext, vue };
     });
     return await this.#mountRuntime;
   }

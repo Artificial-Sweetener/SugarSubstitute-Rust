@@ -32,6 +32,8 @@ interface LiteGraphSlot {
 interface SlotPresentation {
   hadPosition: boolean;
   position: unknown;
+  /** Where the Cube presents the slot; the slot answers with it for as long as it is presented. */
+  owned: readonly [number, number] | null;
 }
 
 export interface ComfyLiteGraphCubeBoundaryHostOptions {
@@ -64,21 +66,19 @@ export class ComfyLiteGraphCubeBoundaryHost {
       const slot = asLiteGraphSlot(comfyNodeInputs(node)[input.index]);
       if (!slot) continue;
       current.add(slot);
-      rememberSlot(presentations, slot);
-      slot.pos = [
+      holdSlotPosition(rememberSlot(presentations, slot), slot, [
         resolveCubeCanvasInputSocketCenterX(0, this.#slotHeight),
         input.y - Number(comfyNodePosition(node)[1]),
-      ];
+      ]);
     }
     for (const output of outputs) {
       const slot = asLiteGraphSlot(comfyNodeOutputs(node)[output.index]);
       if (!slot) continue;
       current.add(slot);
-      rememberSlot(presentations, slot);
-      slot.pos = [
+      holdSlotPosition(rememberSlot(presentations, slot), slot, [
         resolveCubeCanvasOutputSocketCenterX(Number(comfyNodeSize(node)[0]), this.#slotHeight),
         output.y - Number(comfyNodePosition(node)[1]),
-      ];
+      ]);
     }
     for (const slot of presentations.keys()) {
       if (!current.has(slot)) {
@@ -128,11 +128,45 @@ export class ComfyLiteGraphCubeBoundaryHost {
 function rememberSlot(
   presentations: Map<LiteGraphSlot, SlotPresentation>,
   slot: LiteGraphSlot,
+): SlotPresentation {
+  const remembered = presentations.get(slot);
+  if (remembered) return remembered;
+  // A host can replace a slot with a new object that copies the position the Cube presented as
+  // its own. That slot keeps what the replaced slot had before the Cube presented it.
+  const replaced = [...presentations.values()].find(
+    (other) =>
+      other.owned !== null &&
+      asPosition(slot.pos)?.[0] === other.owned[0] &&
+      asPosition(slot.pos)?.[1] === other.owned[1],
+  );
+  const presentation: SlotPresentation = {
+    hadPosition: replaced ? replaced.hadPosition : Object.hasOwn(slot, 'pos'),
+    position: replaced ? replaced.position : slot.pos,
+    owned: null,
+  };
+  presentations.set(slot, presentation);
+  return presentation;
+}
+
+/**
+ * Present a slot at the Cube's position and keep it there. LiteGraph arranges a node's
+ * widget-backed inputs after the node's own drawing and writes each one's position again; while
+ * the Cube presents the slot it answers with the Cube's position and takes no other.
+ */
+function holdSlotPosition(
+  presentation: SlotPresentation,
+  slot: LiteGraphSlot,
+  position: readonly [number, number],
 ): void {
-  if (presentations.has(slot)) return;
-  presentations.set(slot, {
-    hadPosition: Object.hasOwn(slot, 'pos'),
-    position: slot.pos,
+  const held =
+    presentation.owned !== null && Object.getOwnPropertyDescriptor(slot, 'pos')?.get !== undefined;
+  presentation.owned = position;
+  if (held) return;
+  Object.defineProperty(slot, 'pos', {
+    configurable: true,
+    enumerable: true,
+    get: () => presentation.owned,
+    set: () => undefined,
   });
 }
 
@@ -146,6 +180,9 @@ function asLiteGraphSlot(value: unknown): LiteGraphSlot | null {
 /** Restore the exact optional properties present before Cube presentation. */
 function restoreSlot(slot: LiteGraphSlot, presentation: SlotPresentation | undefined): void {
   if (!presentation) return;
+  // Drop the held position first; the slot's own property then takes its value back.
+  Reflect.deleteProperty(slot, 'pos');
+  presentation.owned = null;
   restoreOptional(slot, 'pos', presentation.hadPosition, presentation.position);
 }
 

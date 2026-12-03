@@ -46,6 +46,20 @@ export class MasonrySearchCorpus {
         return id && this.#cards.has(id) ? id : null;
     }
     /** Rebind exactly the cards identified by native row-mount changes. */
+    /**
+     * Whether the field read from `row` still describes it. A host mounts a row before its control
+     * and its prompt editor, so a row read early has to be read again once they arrive.
+     */
+    describes(row) {
+        for (const field of this.fields.values())
+            if (field.row === row || field.row.contains(row))
+                return field.painter === promptSearchIn(row);
+        return false;
+    }
+    /** Every mounted card, for reading all of them again. */
+    cardIds() {
+        return new Set(this.#cards.keys());
+    }
     refreshCards(ids) {
         const nodes = new ComfyNodeVNodeIndex();
         for (const id of ids) {

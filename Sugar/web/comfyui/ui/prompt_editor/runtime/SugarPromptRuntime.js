@@ -6,7 +6,7 @@ import {
 } from "./chunk-H66FF5P6.js";
 import {
   installSugarPromptStyles
-} from "./chunk-NJXIHWMK.js";
+} from "./chunk-SESFH2MY.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
@@ -47965,6 +47965,12 @@ var SugarPromptEditor = class {
     );
   }
   /** Preserve the native document and history when the host moves the same field to another presentation. */
+  /** Announce the editor under the title its node has now. */
+  setLabel(label2) {
+    const content2 = this.element.querySelector(".cm-content");
+    if (content2 && content2.getAttribute("aria-label") !== label2)
+      content2.setAttribute("aria-label", label2);
+  }
   attach(textarea) {
     const parent = textarea.parentElement;
     if (!parent || parent === this.element.parentElement) return;

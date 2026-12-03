@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube pack provenance in Comfy's native node-picker result details. */
-import { ComfyCubePickerModelTitlePresenter } from './ComfyCubePickerModelTitlePresenter.js';
+import { ComfyCubePickerModelTitlePresenter, findCubeResultTitle, } from './ComfyCubePickerModelTitlePresenter.js';
 import { ComfyCubePickerPackPresenter, PRESENTED_PACK_TYPE_ATTRIBUTE, } from './ComfyCubePickerPackPresenter.js';
 const RESULT_SELECTOR = '[data-testid="result-item"]';
 const RESULTS_LIST_SELECTOR = '#results-list';
@@ -115,6 +115,6 @@ function resolveResultDefinitions(result, definitions) {
     const resultText = result.textContent?.trim() ?? '';
     if (!resultText)
         return [];
-    return definitions.filter((definition) => resultText.startsWith(definition.display_name) &&
+    return definitions.filter((definition) => findCubeResultTitle(result, definition.display_name) !== null &&
         (!definition.description || resultText.includes(definition.description)));
 }

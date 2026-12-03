@@ -56,10 +56,15 @@ export function nativeNodeFieldRows(
           subtree = mountedComponentSubtree(instance);
         if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
           continue;
-        let row = vueTreeElement(subtree) as HTMLElement;
-        while (row.parentElement && row.parentElement !== vueTreeElement(tree))
-          row = row.parentElement;
-        if (row.parentElement === vueTreeElement(tree)) rows.set(widget.name, row);
+        const element = vueTreeElement(subtree) as HTMLElement;
+        // A newer host groups rows into sections inside the list; the field's row is its own
+        // nearest row, and the list's direct child where the host draws no such row.
+        let row = element.closest<HTMLElement>(COMFY_CARD_FIELDS.row) ?? element;
+        const list = vueTreeElement(tree);
+        if (!(list instanceof HTMLElement) || !list.contains(row)) continue;
+        if (!row.matches(COMFY_CARD_FIELDS.row))
+          while (row.parentElement && row.parentElement !== list) row = row.parentElement;
+        rows.set(widget.name, row);
       }
     }
   // A field forwarded from another node is its own list, named for the field it stands in for.

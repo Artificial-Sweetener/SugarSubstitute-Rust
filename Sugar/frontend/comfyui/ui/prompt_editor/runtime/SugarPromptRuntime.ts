@@ -301,6 +301,13 @@ export class SugarPromptEditor {
   }
 
   /** Preserve the native document and history when the host moves the same field to another presentation. */
+  /** Announce the editor under the title its node has now. */
+  setLabel(label: string): void {
+    const content = this.element.querySelector('.cm-content');
+    if (content && content.getAttribute('aria-label') !== label)
+      content.setAttribute('aria-label', label);
+  }
+
   attach(textarea: HTMLTextAreaElement): void {
     const parent = textarea.parentElement;
     if (!parent || parent === this.element.parentElement) return;

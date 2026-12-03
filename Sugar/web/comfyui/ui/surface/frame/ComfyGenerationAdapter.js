@@ -18,7 +18,7 @@ import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { rawComfyCommandService, hasComfyCommandExecutor, rawComfyCommandExecutor, } from '../../core/ComfyCommandService.js';
 import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
-import { COMFY_CANCEL_CURRENT_RUN, COMFY_ACTION_BAR, findComfyActionBar, } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_CANCEL_CURRENT_RUN, COMFY_RUN_BUTTON, COMFY_ACTION_BAR, findComfyActionBar, } from '../../core/ComfyToolbarLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** ComfyUI's run modes that queue the batch again once the queue is empty. */
@@ -49,9 +49,11 @@ export class ComfyGenerationAdapter {
         }
         const native = findComfyActionBar(this.document);
         const group = native?.querySelector('.queue-button-group');
-        const run = group?.querySelector('button');
-        const cancel = native?.querySelector(COMFY_CANCEL_CURRENT_RUN);
         const batch = native?.querySelector('.batch-count');
+        // The batch count's steppers are buttons in the same group and come before Run.
+        const run = group?.querySelector(COMFY_RUN_BUTTON) ??
+            [...(group?.querySelectorAll('button') ?? [])].find((button) => !button.closest('.batch-count'));
+        const cancel = native?.querySelector(COMFY_CANCEL_CURRENT_RUN);
         const settings = this.#settings();
         const ready = settings !== null && this.#commands() !== null;
         for (const element of ready ? [group, cancel, batch] : []) {

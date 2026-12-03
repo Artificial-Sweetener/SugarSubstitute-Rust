@@ -336,8 +336,9 @@ function applyPresentationTheme(
     owned: Object.prototype.hasOwnProperty.call(node, field),
     value: node[field],
   }));
-  node.color = theme.header;
-  node.bgcolor = theme.body;
+  // Written only when it differs: a host that tracks node colours announces every write.
+  if (node.color !== theme.header) node.color = theme.header;
+  if (node.bgcolor !== theme.body) node.bgcolor = theme.body;
   return presentations;
 }
 
@@ -347,8 +348,10 @@ function restorePresentationTheme(
   presentations: readonly ColorFieldPresentation[],
 ): void {
   for (const presentation of presentations) {
-    if (presentation.owned) Reflect.set(node, presentation.field, presentation.value);
-    else Reflect.deleteProperty(node, presentation.field);
+    if (!presentation.owned) Reflect.deleteProperty(node, presentation.field);
+    // A host that keeps the colour behind an accessor has nothing to delete; it is written back.
+    if (presentation.owned || node[presentation.field] !== presentation.value)
+      Reflect.set(node, presentation.field, presentation.value);
   }
 }
 

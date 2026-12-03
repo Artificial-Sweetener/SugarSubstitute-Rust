@@ -22,6 +22,7 @@
  * field is one such list, placed after the card's own fields and named for the field it stands
  * in for.
  */
+import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { COMFY_CARD_FIELDS } from '../core/ComfyNodeCardLandmarks.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
@@ -30,9 +31,14 @@ import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
-import type { ComfyNode } from '../types/graph.js';
+import type { ComfyNode, ComfyWidget } from '../types/graph.js';
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
+import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { comfyStoredFieldAddress } from '../graph/ComfyStoredFieldAddress.js';
+import { notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
 import {
   comfyNodeStateLookup,
+  detachedComfyNodeState,
   registeredComfyNodeState,
   type ComfyNodeStateLookup,
 } from './ComfyNodeStateStore.js';
@@ -44,6 +50,11 @@ export interface ForwardedField {
   readonly node: ComfyNode;
   readonly name: string;
   readonly targetName: string;
+  /**
+   * The widget of a field the card presents without it being one of the node's graph fields.
+   * It is stored under the node, and drawn from that stored state alone.
+   */
+  readonly presentation?: ComfyWidget;
 }
 
 /** Mark the element that holds one forwarded field with the name it is shown under. */
@@ -52,6 +63,8 @@ export const FORWARDED_FIELD_ATTRIBUTE = 'data-sc-forwarded-field';
 interface FieldValueStore {
   ids(rootGraphId: unknown, nodeId: unknown): readonly unknown[];
   name(id: unknown): unknown;
+  /** Follow every value Comfy's own controls commit to the store. */
+  onSet(listener: (id: unknown, value: unknown) => void): () => void;
 }
 
 /** Resolve Comfy's stored field ids, or null on a Comfy that keeps no such store. */
@@ -74,7 +87,29 @@ function comfyFieldValueStore(document: Document): FieldValueStore | null {
       const state: unknown = Reflect.apply(widget, store, [id]);
       return isRecord(state) ? state.name : undefined;
     },
+    onSet: (listener) => {
+      const follow: unknown = store.$onAction;
+      if (typeof follow !== 'function') return () => undefined;
+      const stop: unknown = Reflect.apply(follow, store, [
+        (context: unknown) => {
+          if (!isRecord(context) || context.name !== 'setValue') return;
+          const after: unknown = context.after;
+          const values: unknown = context.args;
+          if (typeof after !== 'function' || !Array.isArray(values)) return;
+          Reflect.apply(after, context, [() => listener(values[0], values[1])]);
+        },
+      ]);
+      return typeof stop === 'function'
+        ? () => void Reflect.apply(stop, store, [])
+        : () => undefined;
+    },
   };
+}
+
+/** The stored id of a presentation field, which its widget states and the store confirms. */
+function comfyOwnFieldId(store: FieldValueStore, widget: ComfyWidget): unknown {
+  const id = comfyStoredFieldAddress(widget);
+  return id !== null && store.name(id) === comfyWidgetName(widget) ? id : undefined;
 }
 
 /** Find the stored id of one named field of a node in its root workflow. */
@@ -96,6 +131,9 @@ interface ShownField {
   readonly state: UnknownRecord;
   /** Kept as one array for as long as the field is shown, so Comfy's list is not redrawn. */
   readonly ids: readonly unknown[];
+  readonly widget?: ComfyWidget;
+  /** A presentation widget's options, which Comfy does not watch; a change draws its list again. */
+  readonly signature: string;
 }
 
 /** Keep one mounted set of forwarded field lists on a projected card. */
@@ -106,7 +144,8 @@ export class ComfyForwardedFieldLists {
   #shown: readonly ShownField[] = [];
   #root: (() => unknown) | null = null;
   #revision = 0;
-  #labels: MutationObserver | null = null;
+  #labels: HostSurfaceObserver | null = null;
+  #commits: (() => void) | null = null;
   #replaced = new Set<HTMLElement>();
 
   /** Bind the lists to the card's document, Vue renderer and application context. */
@@ -132,39 +171,70 @@ export class ComfyForwardedFieldLists {
    * A card refreshes often, and redrawing a field discards text typed into it but not yet
    * committed, so the lists are drawn again only when the fields they show change.
    */
-  reconcile(target: HTMLElement, fields: readonly ForwardedField[], leading = false): void {
+  reconcile(
+    target: HTMLElement,
+    fields: readonly ForwardedField[],
+    leading = false,
+    hiddenOwn: readonly string[] = [],
+  ): void {
     const lookup = this.#lookup,
       store = this.#store;
     if (!lookup || !store) return;
     const component = this.#fieldList(target);
     const shown = component
       ? fields.flatMap((field): ShownField[] => {
-          const state = registeredComfyNodeState(lookup, field.node);
-          const id = comfyStoredFieldId(store, field.node, field.name);
-          if (!state || id === undefined) return [];
+          const registered = registeredComfyNodeState(lookup, field.node);
+          const widget = field.presentation;
+          const id = widget
+            ? comfyOwnFieldId(store, widget)
+            : comfyStoredFieldId(store, field.node, field.name);
+          if (!registered || id === undefined) return [];
+          const state = widget ? detachedComfyNodeState(registered) : registered;
+          const signature = widget ? JSON.stringify(comfyWidgetOptions(widget)) : '';
           const kept = this.#shown.find(
             (entry) =>
-              entry.targetName === field.targetName && entry.state === state && entry.ids[0] === id,
+              entry.targetName === field.targetName &&
+              entry.state === state &&
+              entry.ids[0] === id &&
+              entry.signature === signature,
           );
-          return [kept ?? { targetName: field.targetName, name: field.name, state, ids: [id] }];
+          return [
+            kept ?? {
+              targetName: field.targetName,
+              name: field.name,
+              state,
+              ids: [id],
+              signature,
+              ...(widget ? { widget } : {}),
+            },
+          ];
         })
       : [];
+    // The card's own list, not the list of a forwarded field drawn before it.
+    const own =
+      [...target.querySelectorAll<HTMLElement>(COMFY_CARD_FIELDS.list)].find(
+        (list) => !this.#host.contains(list),
+      ) ?? null;
+    if (own) this.#replace(own, [...shown.map((field) => field.targetName), ...hiddenOwn]);
     if (!component || !shown.length) {
       this.#shown = [];
-      this.#clear();
+      this.#unmount();
       return;
     }
-    const own = target.querySelector<HTMLElement>(COMFY_CARD_FIELDS.list);
-    const anchor = own && !this.#host.contains(own) ? own : null;
-    if (anchor) {
+    if (own) {
       // Forwarded fields that come first on the node come first on the card.
       if (leading) {
-        if (anchor.previousElementSibling !== this.#host) anchor.before(this.#host);
-      } else if (anchor.nextElementSibling !== this.#host) anchor.after(this.#host);
-      this.#replace(anchor, shown);
+        if (own.previousElementSibling !== this.#host) own.before(this.#host);
+      } else if (own.nextElementSibling !== this.#host) own.after(this.#host);
     } else if (!this.#host.isConnected) {
       (target.firstElementChild ?? target).append(this.#host);
     }
+    if (shown.some((field) => field.widget))
+      this.#commits ??= store.onSet((id, value) => {
+        const field = this.#shown.find((entry) => entry.widget && entry.ids[0] === id);
+        // Comfy commits a field it draws from stored state to the store alone.
+        if (field?.widget) notifyComfyWidgetValue(field.widget, () => value);
+      });
     this.#labels ??= this.#observeLabels();
     const unchanged =
       this.#root !== null &&
@@ -185,18 +255,28 @@ export class ComfyForwardedFieldLists {
   }
 
   #clear(): void {
-    this.#labels?.disconnect();
-    this.#labels = null;
+    this.#unmount();
     for (const row of this.#replaced) row.removeAttribute(FORWARDED_REPLACED_ATTRIBUTE);
     this.#replaced.clear();
+  }
+
+  /** Take the lists down; the marks on the card's own rows stay for as long as the card does. */
+  #unmount(): void {
+    this.#labels?.disconnect();
+    this.#labels = null;
+    this.#commits?.();
+    this.#commits = null;
     if (this.#root) this.vue.render(null, this.#host);
     this.#root = null;
     this.#host.remove();
   }
 
-  /** Mark the rows of the card's own list that forwarded fields stand in for, and only those. */
-  #replace(own: HTMLElement, shown: readonly ShownField[]): void {
-    const names = new Set(shown.map((field) => field.targetName));
+  /**
+   * Mark the rows of the card's own list that the card does not show there: fields a forwarded
+   * list stands in for, and fields the card's policy leaves out.
+   */
+  #replace(own: HTMLElement, hidden: readonly string[]): void {
+    const names = new Set(hidden);
     const current = new Set<HTMLElement>();
     for (const row of own.querySelectorAll<HTMLElement>('[data-widget-name]')) {
       const name = row.getAttribute('data-widget-name');
@@ -211,11 +291,11 @@ export class ComfyForwardedFieldLists {
   }
 
   /** Label each forwarded field with the name it stands in for as Comfy draws its rows. */
-  #observeLabels(): MutationObserver {
-    const Observer = this.document.defaultView?.MutationObserver ?? MutationObserver;
-    const observer = new Observer(() => this.#label());
-    observer.observe(this.#host, { childList: true, subtree: true, characterData: true });
-    return observer;
+  #observeLabels(): HostSurfaceObserver {
+    return new HostSurfaceObserver(this.#host, COMFY_CARD_FIELDS.label, () => this.#label(), {
+      content: true,
+      characterData: true,
+    });
   }
 
   #label(): void {

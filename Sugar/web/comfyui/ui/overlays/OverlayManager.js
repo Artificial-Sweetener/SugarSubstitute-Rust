@@ -122,6 +122,7 @@ export class OverlayManager {
             containmentService,
             collisionService,
         });
+        this.drawHooks.onCanvasDraw = () => this.graphHooks.ensureGraphHooks();
     }
     swapLayout(metadata, direction) {
         this.swapCoordinator.swapLayout(metadata, direction);

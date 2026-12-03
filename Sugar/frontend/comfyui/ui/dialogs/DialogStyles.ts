@@ -59,6 +59,8 @@ const dialogStyles = [
   // The title, its close button and the response buttons stay where they are; only the
   // dialog's content scrolls between them.
   '.sugarcubes-modal {',
+  // The dialog's own scrollbar layer mounts in its nearest positioned ancestor: the dialog.
+  '  position: relative;',
   '  display: flex;',
   '  flex-direction: column;',
   '  overflow: hidden;',

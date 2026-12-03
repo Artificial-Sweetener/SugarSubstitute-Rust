@@ -102,7 +102,7 @@ interface HookOptions {
 /** Install host callbacks while delegating behavior to focused owners. */
 export class OverlayGraphHookLifecycle {
   private cleanHooked = false;
-  private graphHooksWrapped = false;
+  private readonly hookedCanvases = new WeakSet<object>();
   private readonly adapter: HookAdapter | null;
   private readonly scheduler: HookScheduler | null;
   private readonly target: GraphHookTarget;
@@ -202,10 +202,12 @@ export class OverlayGraphHookLifecycle {
       }
       return;
     }
-    if (this.graphHooksWrapped) {
+    if (this.hookedCanvases.has(canvas)) {
+      // The canvas is hooked; its graph may be one the host put there since.
+      this.wrapGraphCallbacks(canvas.graph);
       return;
     }
-    this.graphHooksWrapped = true;
+    this.hookedCanvases.add(canvas);
     const manager = this.target;
     const lifecycle = this;
 
@@ -332,28 +334,32 @@ export class OverlayGraphHookLifecycle {
       };
     }
 
-    const graph = canvas.graph;
-    this.proximityGraphMutations.attach(graph);
-    if (graph && !graph.__sugarcubes_dirty_wrapped) {
-      graph.__sugarcubes_dirty_wrapped = true;
-      const wrapGraphHook = (
-        key: 'onNodeAdded' | 'onNodeRemoved' | 'onConnectionChange' | 'onNodeConnectionChange',
-      ): void => {
-        const original = graph[key];
-        graph[key] = function wrappedGraphHook(this: ComfyGraph, ...args: unknown[]) {
-          const result = typeof original === 'function' ? original.call(this, ...args) : undefined;
-          lifecycle.requestDirtyRefresh?.({ graph: this, reason: key });
-          return result;
-        };
-      };
-      wrapGraphHook('onNodeAdded');
-      wrapGraphHook('onNodeRemoved');
-      wrapGraphHook('onConnectionChange');
-      wrapGraphHook('onNodeConnectionChange');
-    }
+    this.wrapGraphCallbacks(canvas.graph);
 
     if (this.proximity.isProximityEnabled()) {
       this.proximity.schedulePreview({ immediate: true, verbose: true, graph: canvas.graph });
     }
+  }
+
+  /** Follow one graph's own change callbacks; a graph already followed is left as it is. */
+  private wrapGraphCallbacks(graph: ComfyGraph | null | undefined): void {
+    const lifecycle = this;
+    this.proximityGraphMutations.attach(graph);
+    if (!graph || graph.__sugarcubes_dirty_wrapped) return;
+    graph.__sugarcubes_dirty_wrapped = true;
+    const wrapGraphHook = (
+      key: 'onNodeAdded' | 'onNodeRemoved' | 'onConnectionChange' | 'onNodeConnectionChange',
+    ): void => {
+      const original = graph[key];
+      graph[key] = function wrappedGraphHook(this: ComfyGraph, ...args: unknown[]) {
+        const result = typeof original === 'function' ? original.call(this, ...args) : undefined;
+        lifecycle.requestDirtyRefresh?.({ graph: this, reason: key });
+        return result;
+      };
+    };
+    wrapGraphHook('onNodeAdded');
+    wrapGraphHook('onNodeRemoved');
+    wrapGraphHook('onConnectionChange');
+    wrapGraphHook('onNodeConnectionChange');
   }
 }

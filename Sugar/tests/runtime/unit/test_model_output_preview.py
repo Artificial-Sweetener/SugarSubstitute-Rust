@@ -159,6 +159,69 @@ def test_mesh_batches_delegate_geometry_and_material_export_to_comfy(
     )
 
 
+def test_mesh_batches_accept_the_attributes_a_newer_host_adds_to_each_slice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A host slice that also carries normals still exports its geometry and material."""
+    storage = ModuleType("folder_paths")
+    setattr(storage, "get_temp_directory", lambda: str(tmp_path))
+    monkeypatch.setitem(sys.modules, "folder_paths", storage)
+    host = ModuleType("comfy_extras.nodes_save_3d")
+    points, triangles = ModelTensor((3, 3)), ModelTensor((1, 3))
+    written: list[tuple[object, object]] = []
+
+    def slice_mesh(mesh: object, index: int) -> tuple[ModelTensor, ...]:
+        return (
+            points,
+            triangles,
+            ModelTensor((3, 3)),
+            ModelTensor((3, 2)),
+            ModelTensor((3, 3)),
+        )
+
+    def write_mesh(
+        vertices: object, faces: object, filepath: str, **material: object
+    ) -> None:
+        written.append((vertices, faces))
+        Path(filepath).write_bytes(b"synthetic-host-glb")
+
+    setattr(host, "get_mesh_batch_item", slice_mesh)
+    setattr(host, "save_glb", write_mesh)
+    monkeypatch.setitem(sys.modules, "comfy_extras.nodes_save_3d", host)
+    _, artifacts = build_model_output_preview(ModelMesh())
+    assert written == [(points, triangles), (points, triangles)]
+    assert len(artifacts) == 2
+
+
+def test_mesh_batches_use_the_hosts_own_item_writer_when_it_has_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A host that encodes a whole mesh item writes each one; an empty item has no artifact."""
+    storage = ModuleType("folder_paths")
+    setattr(storage, "get_temp_directory", lambda: str(tmp_path))
+    monkeypatch.setitem(sys.modules, "folder_paths", storage)
+    host = ModuleType("comfy_extras.nodes_save_3d")
+    asked: list[int] = []
+
+    def encode_item(mesh: object, index: int) -> bytes | None:
+        assert isinstance(mesh, ModelMesh)
+        asked.append(index)
+        return None if index == 0 else b"host-encoded-glb"
+
+    def unused(*_: object, **__: object) -> None:
+        raise AssertionError("The host's item writer owns the export")
+
+    setattr(host, "mesh_item_to_glb_bytes", encode_item)
+    setattr(host, "get_mesh_batch_item", unused)
+    setattr(host, "save_glb", unused)
+    monkeypatch.setitem(sys.modules, "comfy_extras.nodes_save_3d", host)
+    _, artifacts = build_model_output_preview(ModelMesh())
+    assert asked == [0, 1]
+    assert [(tmp_path / a.filename).read_bytes() for a in artifacts] == [
+        b"host-encoded-glb"
+    ]
+
+
 @pytest.mark.parametrize("saved", [False, True])
 def test_encoded_model_needs_only_the_selected_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, saved: bool

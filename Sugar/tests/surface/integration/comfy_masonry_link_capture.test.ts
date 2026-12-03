@@ -49,7 +49,9 @@ function fixture(count = 3) {
     path.moveTo(1, 2);
     path.bezierCurveTo(3, 4, 5, 6, 7, 8);
   });
-  const drawPath = jest.fn(() => {
+  // Comfy's path draw builds the route into the path it is given, then strokes it.
+  const drawPath = jest.fn((_context: unknown, path: unknown) => {
+    if (path instanceof NativeLinkPathRecording) builder(path);
     context.stroke();
   });
   const renderer = {
@@ -116,7 +118,8 @@ test('captures actual native trajectories and paint styles while preserving the 
     lineCap: 'round',
   });
   expect(context.stroke).not.toHaveBeenCalled();
-  expect(drawPath).toHaveBeenCalledTimes(3);
+  // Each route is built once into the recording and once into the host's own path.
+  expect(drawPath).toHaveBeenCalledTimes(6);
   expect(builder).toHaveBeenCalledTimes(3);
   canvas.draw();
   expect(builder).toHaveBeenCalledTimes(3);
@@ -135,15 +138,17 @@ test('restores native paint after capture exceeds its temporary vector budget', 
   expect(context.stroke).toHaveBeenCalledTimes(513);
 });
 
-test('undoes Comfy background-buffer DPR when copying routes into screen coordinates', () => {
+test('maps a device-sized background buffer into screen coordinates by its own size', () => {
   const { container, canvas, context } = fixture();
   const ratio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
-  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 0.9 });
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
+  // At DPR 2 Comfy's background buffer is twice the canvas's CSS size and its context carries
+  // that scale; the buffer's own size is the whole mapping back to CSS pixels.
+  context.canvas.width = 400;
+  context.canvas.height = 300;
   try {
     const snapshot = captureMasonryLinkPaths({ ...canvas, bgcanvas: context.canvas }, container);
-    expect(snapshot?.strokes[0]?.transform).toBe(
-      `matrix(${2 / 0.9} 0 0 ${2 / 0.9} ${20 / 0.9} ${30 / 0.9})`,
-    );
+    expect(snapshot?.strokes[0]?.transform).toBe('matrix(1 0 0 1 10 15)');
     snapshot?.restore();
   } finally {
     if (ratio) Object.defineProperty(window, 'devicePixelRatio', ratio);

@@ -19,6 +19,7 @@
  * in a native window. Text the user edits, or reads as content to copy, stays selectable: fields and
  * editors, the console's output, dialog and modal content, notifications, markdown and code.
  */
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_DIALOG_PARTS } from '../../dialogs/ComfyDialogParts.js';
 
 /** Surfaces whose text is content rather than chrome. */
@@ -39,6 +40,9 @@ export const SELECTABLE_CONTENT = [
   'pre',
   'code',
 ] as const;
+
+/** The text of a markdown note drawn as a node card. */
+export const SELECTABLE_NOTE_TEXT = `${COMFY_NODE_CARD} .comfy-markdown-content`;
 
 /** Make chrome text unselectable in the frame while content keeps ordinary selection. */
 export const chromeTextSelectionCss = `

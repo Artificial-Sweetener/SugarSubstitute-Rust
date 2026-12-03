@@ -26,12 +26,13 @@ export const comfyTooltipClass = Object.freeze({
     bottom: 'p-tooltip-bottom',
 });
 /**
- * A Reka tooltip: a positioned wrapper holding the drawn tooltip, whose text is repeated in a
- * hidden copy that the owner names with `aria-describedby`.
+ * A Reka tooltip: a positioned wrapper holding the drawn tooltip, whose words are repeated as the
+ * plain text of a hidden copy that the owner names with `aria-describedby`.
  */
 export const comfyRekaTooltip = Object.freeze({
     root: '[data-slot="tooltip-content"]',
-    text: '[data-testid="tooltip-text"]',
+    // The drawn words are the tooltip's first child on every Reka host; only 1.59 gives it a test id.
+    text: '[data-slot="tooltip-content"] > div:first-child',
     wrapper: '[data-reka-popper-content-wrapper]',
     /** Carried by every element a Reka tooltip opens for. */
     owner: '[data-grace-area-trigger]',
@@ -46,12 +47,22 @@ export const comfyTooltipSelector = Object.freeze({
     arrow: '.' + comfyTooltipClass.arrow,
     presentationText: `[data-pc-section="text"], .${comfyTooltipClass.text}, ${comfyRekaTooltip.text}`,
 });
-/** Every element holding the text of the tooltip `owner` is described by; none while it is closed. */
+/**
+ * Every element holding the text of the tooltip open for `owner`; none while it is closed. The
+ * owner names its tooltip by `aria-describedby`, or holds the id PrimeVue's directive gave it.
+ */
 export function describingComfyTooltipTexts(document, owner) {
-    const id = owner.getAttribute('aria-describedby');
+    const id = owner.getAttribute('aria-describedby') ||
+        (owner instanceof HTMLElement ? mountedComfyTooltipId(owner) : null);
     const named = id ? document.getElementById(id) : null;
     const tooltip = named?.closest(comfyRekaTooltip.root) ?? named;
-    return tooltip ? [...tooltip.querySelectorAll(comfyTooltipSelector.text)] : [];
+    if (!named || !tooltip)
+        return [];
+    const texts = [...tooltip.querySelectorAll(comfyTooltipSelector.text)];
+    // A Reka tooltip's named copy holds the same words as plain text for assistive technology.
+    return tooltip === named || named.querySelector(comfyTooltipSelector.text)
+        ? texts
+        : [...texts, named];
 }
 /** The positioned box of a tooltip: a Reka tooltip's wrapper, a PrimeVue tooltip itself. */
 export function comfyTooltipPositionedBox(tooltip) {

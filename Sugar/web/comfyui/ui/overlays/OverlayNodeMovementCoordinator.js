@@ -24,6 +24,7 @@ import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { isComfyCoordinateBuffer } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
 /** Coordinate moved-node containment and post-layout reconciliation. */
 export class OverlayNodeMovementCoordinator {
@@ -87,11 +88,11 @@ export class OverlayNodeMovementCoordinator {
         }
         const pos = comfyNodePosition(node);
         const size = comfyNodeSize(node);
-        const hasPos = (Array.isArray(pos) || ArrayBuffer.isView(pos)) &&
-            Number(pos.length) >= 2;
-        const hasSize = (Array.isArray(size) || ArrayBuffer.isView(size)) &&
-            Number(size.length) >= 2;
-        return hasPos && hasSize;
+        // Comfy lends a node's position and size as guarded views of its own buffers.
+        return (isComfyCoordinateBuffer(pos) &&
+            pos.length >= 2 &&
+            isComfyCoordinateBuffer(size) &&
+            size.length >= 2);
     }
     collectMovedNodes(node, canvas) {
         const movedById = new Map();

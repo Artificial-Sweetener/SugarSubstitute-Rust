@@ -72,7 +72,6 @@
     "DOM lookup comfyBreadcrumb.item(graphId)",
     "DOM lookup comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node)))",
     "DOM lookup comfyBreadcrumb.menu(graphId)",
-    "DOM lookup comfyBreadcrumb.menu(readGraphId(nativeNodeSubgraph(context.node)))",
     "DOM lookup iconSelector",
     "DOM probe .p-menu-submenu-label",
     "DOM probe .pi-pencil",
@@ -97,14 +96,19 @@
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": [
     "DOM lookup \".p-contextmenu\"",
+    "DOM lookup \"i[class*=\\\"lucide--shrink\\\"], i[class*=\\\"lucide--expand\\\"]\"",
+    "DOM lookup comfyRekaMenuParts.root",
     "DOM lookup selector",
     "DOM probe .p-contextmenu",
+    "DOM probe [role=\"menu\"][data-reka-menu-content]",
     "DOM probe i.pi-info-circle",
     "DOM probe i[class*=\"lucide--expand\"]",
     "DOM probe i[class*=\"lucide--folder-plus\"]",
     "DOM probe i[class*=\"lucide--info\"]",
     "DOM probe i[class*=\"lucide--settings-2\"]:not(.sugarcubes-configure-cube-command)",
     "DOM probe i[class*=\"lucide--shrink\"]",
+    "DOM probe i[class*=\"lucide--shrink\"], i[class*=\"lucide--expand\"]",
+    "DOM selector declaration i[class*=\"lucide--shrink\"], i[class*=\"lucide--expand\"]",
     "native selector consumer .p-contextmenu",
     "scoped native DOM probe .p-contextmenu querySelectorAll(\"i.pi-info-circle\")",
     "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--expand\\\"]\")",
@@ -176,7 +180,7 @@
     "DOM lookup comfyTooltipSelector.presentationText",
     "DOM lookup tooltipId",
     "DOM probe [data-grace-area-trigger]",
-    "DOM probe [data-pc-section=\"text\"], .p-tooltip-text, [data-testid=\"tooltip-text\"]",
+    "DOM probe [data-pc-section=\"text\"], .p-tooltip-text, [data-slot=\"tooltip-content\"] > div:first-child",
     "host private member $_ptooltipValue"
   ],
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasBrushOptions.ts": [
@@ -358,11 +362,12 @@
     "DOM probe ID=graph-canvas-container",
     "DOM selector declaration #graph-canvas-container",
     "DOM selector declaration .graph-canvas-container",
-    "DOM selector declaration .p-splitter",
-    "DOM selector declaration .p-splitterpanel",
     "DOM selector declaration .splitter-overlay",
-    "DOM selector declaration .splitter-overlay-bottom",
+    "DOM selector declaration :is(.p-splitter,[data-panel-group])",
     "DOM selector declaration :is(.p-splitter-gutter,[data-panel-resize-handle-id])",
+    "DOM selector declaration :is(.p-splitterpanel,[data-panel])",
+    "DOM selector declaration :is(.splitter-overlay-bottom,[data-testid=\"graph-canvas-gutter\"])",
+    "DOM selector declaration :not(.splitter-overlay-bottom):not([data-testid=\"graph-canvas-gutter\"])",
     "DOM selector declaration graph-canvas-container",
     "host graph container landmark graph-canvas",
     "host graph container landmark graph-canvas-container",
@@ -372,6 +377,7 @@
     "host selector or token .p-splitter",
     "host selector or token .p-splitter-gutter",
     "host selector or token .p-splitterpanel",
+    "host selector or token [data-testid=\"graph-canvas-gutter\"]",
     "host splitter landmark p-splitter",
     "host splitter landmark p-splitter-gutter",
     "host splitter landmark splitter-overlay",
@@ -387,9 +393,13 @@
   "frontend/comfyui/ui/core/ComfyMenuParts.ts": [
     "DOM lookup '.p-menu-item-label'",
     "DOM lookup ':scope > span > span'",
+    "DOM lookup '[role=\"menu\"]'",
     "DOM lookup 'li,[role^=\"menuitem\"]'",
+    "DOM lookup comfyRekaMenuParts.root",
     "DOM probe .p-menu-item-label",
     "DOM probe :scope > span > span",
+    "DOM probe [role=\"menu\"]",
+    "DOM probe [role=\"menu\"][data-reka-menu-content]",
     "DOM probe li,[role^=\"menuitem\"]",
     "DOM selector declaration .litecontextmenu",
     "DOM selector declaration .litemenu-entry",
@@ -431,6 +441,8 @@
     "DOM selector declaration .lg-node",
     "DOM selector declaration .lg-node-header",
     "DOM selector declaration .lg-node[data-node-id]",
+    "DOM selector declaration :is(.border-node-component-outline,.border-foreground)",
+    "DOM selector declaration :is(.outline-node-component-outline,.outline-foreground)",
     "DOM selector declaration [data-node-id]",
     "DOM selector declaration [data-testid=\"advanced-inputs-button\"]",
     "DOM selector declaration [data-testid=\"node-collapse-button\"]",
@@ -708,6 +720,10 @@
     "host selector or token --p-toggleswitch-checked-hover-background"
   ],
   "frontend/comfyui/ui/core/ComfyToggleSwitch.ts": [
+    "DOM lookup `button[role=\"switch\"]${except}`",
+    "DOM lookup `input[type=\"checkbox\"]${except}, input[role=\"switch\"]${except}`",
+    "DOM lookup comfyToggleSwitch.componentSelector",
+    "DOM probe [data-pc-name=\"toggleswitch\"]",
     "host toggle switch part p-toggleswitch",
     "host toggle switch part p-toggleswitch-checked",
     "host toggle switch part p-toggleswitch-handle",
@@ -735,12 +751,14 @@
     "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]",
     "DOM selector declaration button[aria-label=\"Cancel current run\"]",
     "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]",
+    "DOM selector declaration button[data-testid=\"queue-button\"]",
     "host control landmark queue-overlay-toggle",
     "host queue flyout landmark queue-progress-overlay",
     "host selection toolbox selection-toolbox",
     "host selector or token .actionbar-container",
     "host selector or token .minimap-main-container",
     "host selector or token [data-testid=\"action-bar-card\"]",
+    "host selector or token [data-testid=\"queue-button\"]",
     "host selector or token [data-testid=\"queue-overlay-toggle\"]",
     "host selector or token [data-testid=\"queue-progress-overlay\"]",
     "host selector or token [data-testid=\"selection-toolbox\"]"
@@ -750,12 +768,11 @@
     "DOM lookup comfyRekaTooltip.wrapper",
     "DOM lookup comfyTooltipSelector.text",
     "DOM lookup id",
-    "DOM probe :is(.p-tooltip-text,[data-testid=\"tooltip-text\"])",
+    "DOM probe :is(.p-tooltip-text,[data-slot=\"tooltip-content\"] > div:first-child)",
     "DOM probe [data-reka-popper-content-wrapper]",
     "DOM probe [data-slot=\"tooltip-content\"]",
     "dynamic member $_ptooltipId",
     "host private member $_ptooltipId",
-    "host selector or token [data-testid=\"tooltip-text\"]",
     "host tooltip class p-tooltip",
     "host tooltip class p-tooltip-arrow",
     "host tooltip class p-tooltip-bottom",
@@ -1046,6 +1063,7 @@
     "host member app.getRandParam",
     "host member app.graph",
     "host member canvas.processSelect",
+    "host member canvas.selectItems",
     "host member canvas.updateSelectedItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
@@ -1374,12 +1392,14 @@
     "host member group?.pos",
     "host member group?.size",
     "host member liteGraph?.[name]",
+    "host member node.updateArea",
     "host member node?._collapsed_width",
     "host private member _bounding",
     "typed host member ComfyGroup._bounding",
     "typed host member ComfyGroup.pos",
     "typed host member ComfyGroup.size",
-    "typed host member ComfyNode._collapsed_width"
+    "typed host member ComfyNode._collapsed_width",
+    "typed host member ComfyNode.updateArea"
   ],
   "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": [
     "host active graph selection canvas before fallback",
@@ -1594,6 +1614,9 @@
   ],
   "frontend/comfyui/ui/graph/ComfySocketType.ts": [
     "host socket data type type"
+  ],
+  "frontend/comfyui/ui/graph/ComfyStoredFieldAddress.ts": [
+    "dynamic member widgetId"
   ],
   "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts": [
     "host member graph?._subgraphs",
@@ -2308,6 +2331,7 @@
     "typed host member ComfyGroup.font_size"
   ],
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
+    "dynamic member _version",
     "host member canvas.onDrawBackground",
     "host member canvas.onDrawForeground",
     "host member liteGraph?.LGraphCanvas",
@@ -2505,7 +2529,9 @@
     "DOM probe .cm-content"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": [
+    "DOM lookup '.cm-content'",
     "DOM lookup '.cm-scroller'",
+    "DOM probe .cm-content",
     "DOM probe .cm-scroller"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": [
@@ -2531,9 +2557,6 @@
   "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
     "host member options.app?.graph",
     "typed host member ComfyApplication.graph"
-  ],
-  "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts": [
-    "host member host.comfyAPI.valueControl"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
     "dynamic member constructor",
@@ -2571,15 +2594,14 @@
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
     "DOM lookup \".graph-canvas-panel\"",
-    "DOM lookup \".p-splitterpanel\"",
+    "DOM lookup \":is(.p-splitterpanel,[data-panel])\"",
     "DOM lookup '.actionbar .drag-handle'",
     "DOM lookup 'button'",
     "DOM probe .actionbar .drag-handle",
     "DOM probe .graph-canvas-panel",
-    "DOM probe .p-splitterpanel",
+    "DOM probe :is(.p-splitterpanel,[data-panel])",
     "DOM probe button",
-    "product CSS custom property --sc-native-grip-font-family",
-    "scoped native DOM probe .p-splitterpanel querySelector(\".graph-canvas-panel\")"
+    "product CSS custom property --sc-native-grip-font-family"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": [
     "DOM lookup '.actionbar'",
@@ -2667,8 +2689,8 @@
     "DOM probe [data-presentation=\"plugin\"]"
   ],
   "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts": [
-    "DOM lookup \".p-splitterpanel\"",
-    "DOM probe .p-splitterpanel"
+    "DOM lookup \":is(.p-splitterpanel,[data-panel])\"",
+    "DOM probe :is(.p-splitterpanel,[data-panel])"
   ],
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts": [
     "native CSS consumer --comfy-input-bg",
@@ -2876,6 +2898,7 @@
     "host adapter member canvas.graph",
     "host adapter member canvas.setGraph",
     "host canvas graph transition setGraph",
+    "host member canvas.canvas",
     "host member canvas.setGraph"
   ],
   "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts": [
@@ -2919,7 +2942,9 @@
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
     "host bundle source convention active frontend entry URL",
+    "host bundle source convention module-relative asset URL",
     "host bundle source convention quoted relative JavaScript chunk",
+    "host bundle source convention relative module import",
     "host vendor chunk prefix vendor-primevue-",
     "host vendor chunk prefix vendor-vue-core-"
   ],
@@ -2930,6 +2955,7 @@
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": [
     "dynamic member 0",
     "dynamic member 1",
+    "dynamic member pos",
     "host member globalThis.LiteGraph?.NODE_SLOT_HEIGHT",
     "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
   ],
@@ -3022,11 +3048,7 @@
     "bundle discovery '[A-Za-z_$][\\\\w$]*'",
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
-    "bundle discovery /((?:from|import)\\s*(?:\\(\\s*)?)([\"'`])\\.\\/([^\"'`]+)\\2/g",
-    "bundle discovery /new URL\\(([\"'`])([^\"'`]+)\\1,\\s*import\\.meta\\.url\\)/g",
-    "host bundle source convention module-relative asset URL",
     "host bundle source convention projected component export name",
-    "host bundle source convention relative module import",
     "host bundle source convention retained node data export name",
     "host layout source symbol cleanupNodeRef",
     "host layout source symbol getNodeLayoutRef",
@@ -3044,6 +3066,13 @@
     "native component consumer TagsInputItemText",
     "native function consumer extractVueNodeData",
     "native function consumer requestSlotLayoutSyncForAllNodes"
+  ],
+  "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": [
+    "DOM lookup \".lg-node[data-sugarcube-node=\\\"true\\\"]\"",
+    "DOM probe .lg-node[data-sugarcube-node=\"true\"]",
+    "DOM selector declaration .lg-node[data-sugarcube-node=\"true\"]",
+    "bundle discovery 'sugarcubesSyncSlotOffsets'",
+    "bundle discovery 'syncSlotOffsets'"
   ],
   "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": [
     "host canvas graph transition openSubgraph",
@@ -3180,9 +3209,9 @@
   "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts": [
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"${focused.key}\"]`",
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"customTargetModel\"]`",
-    "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"default-alias\"]`",
+    "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"defaultAlias\"]`",
     "DOM probe [data-sugarcubes-focus-key=\"customTargetModel\"]",
-    "DOM probe [data-sugarcubes-focus-key=\"default-alias\"]"
+    "DOM probe [data-sugarcubes-focus-key=\"defaultAlias\"]"
   ],
   "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts": [
     "host member graph.id"
@@ -4052,10 +4081,12 @@
     "DOM selector declaration [role=\"combobox\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts": [
+    "native component consumer WidgetColorPicker",
     "native component consumer WidgetInputNumber",
     "native component consumer WidgetToggleSwitch"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.ts": [
+    "native component consumer WidgetColorPicker",
     "native component consumer WidgetInputNumber",
     "native component consumer WidgetInputNumberInput",
     "native component consumer WidgetInputNumberSlider",
@@ -4147,15 +4178,11 @@
     "DOM probe [role=\"tab\"]:not([disabled])"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts": [
-    "DOM lookup 'input[type=\"checkbox\"]:not([data-sc-boolean-checkbox]), input[role=\"switch\"]'",
     "DOM lookup 'label'",
     "DOM lookup `[data-sc-style-row][data-sc-style-widget=\"${comfyVueComponent.widgetToggleSwitch}\"]`",
     "DOM lookup `[data-sc-style-widget=\"${comfyVueComponent.widgetToggleSwitch}\"]`",
     "DOM lookup `input, button, a, label, [role=\"button\"], ${COMFY_SLOT_DOT}, [role=\"switch\"], [data-sc-boolean-checkbox], [contenteditable=\"true\"]`",
-    "DOM lookup comfyToggleSwitch.componentSelector",
-    "DOM probe [data-pc-name=\"toggleswitch\"]",
     "DOM probe input, button, a, label, [role=\"button\"], [data-testid=\"slot-connection-dot\"], [role=\"switch\"], [data-sc-boolean-checkbox], [contenteditable=\"true\"]",
-    "DOM probe input[type=\"checkbox\"]:not([data-sc-boolean-checkbox]), input[role=\"switch\"]",
     "DOM probe label",
     "native component consumer WidgetToggleSwitch"
   ],
@@ -4165,6 +4192,8 @@
     "native CSS consumer --interface-stroke",
     "native CSS consumer --node-component-header-surface",
     "native CSS consumer --node-header",
+    "native selector consumer :is(.border-node-component-outline,.border-foreground)",
+    "native selector consumer :is(.outline-node-component-outline,.outline-foreground)",
     "native selector consumer [data-testid=\"advanced-inputs-button\"]",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid^=\"node-body-\"]",
@@ -4394,7 +4423,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts": [
     "native selector consumer #graph-canvas-container",
-    "native selector consumer .p-splitter",
+    "native selector consumer :is(.p-splitter,[data-panel-group])",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-generation-backdrop",
     "product CSS custom property --sc-generation-batch-fill",
@@ -4656,6 +4685,7 @@
     "product CSS custom property --sc-application-glyph"
   ],
   "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": [
+    "DOM selector declaration .lg-node .comfy-markdown-content",
     "host selector or token .comfy-markdown",
     "host selector or token .comfy-markdown-content",
     "host selector or token .p-toast-message-content",
@@ -4675,6 +4705,7 @@
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": [
     "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
+    "DOM lookup \"button[data-testid=\\\"queue-button\\\"]\"",
     "DOM lookup '.batch-count'",
     "DOM lookup '.queue-button-group'",
     "DOM lookup 'button'",
@@ -4682,6 +4713,7 @@
     "DOM probe .queue-button-group",
     "DOM probe button",
     "DOM probe button[aria-label=\"Cancel current run\"]",
+    "DOM probe button[data-testid=\"queue-button\"]",
     "host member app.api"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
@@ -4879,7 +4911,7 @@
     "product CSS custom property --sugarcubes-card-surface"
   ],
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
-    "native selector consumer .splitter-overlay-bottom",
+    "native selector consumer :is(.splitter-overlay-bottom,[data-testid=\"graph-canvas-gutter\"])",
     "product CSS custom property --sc-application-glyph",
     "product CSS custom property --sc-console-caption-width",
     "product CSS custom property --sc-generation-top-radius",
@@ -4896,8 +4928,10 @@
     "scoped native DOM probe .side-bar-panel querySelector(\"[data-testid=\\\"job-history-sidebar\\\"]\")"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
+    "DOM lookup \".lg-node .comfy-markdown-content\"",
     "DOM lookup '.workflow-tabs-container .workflow-tabs-container'",
     "DOM lookup '.workflow-tabs-container'",
+    "DOM probe .lg-node .comfy-markdown-content",
     "DOM probe .workflow-tabs-container",
     "DOM probe .workflow-tabs-container .workflow-tabs-container",
     "host selector or token .workflow-tabs-container"
@@ -4916,8 +4950,9 @@
     "native CSS consumer --workflow-tabs-height",
     "native selector consumer .graph-canvas-container",
     "native selector consumer .splitter-overlay",
-    "native selector consumer .splitter-overlay-bottom",
     "native selector consumer :is(.p-splitter-gutter,[data-panel-resize-handle-id])",
+    "native selector consumer :is(.splitter-overlay-bottom,[data-testid=\"graph-canvas-gutter\"])",
+    "native selector consumer :not(.splitter-overlay-bottom):not([data-testid=\"graph-canvas-gutter\"])",
     "product CSS custom property --sc-accent-color",
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-font-family",
@@ -4947,7 +4982,7 @@
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
     "host selector or token .p-panel-content",
     "native CSS consumer --comfy-menu-bg",
-    "native selector consumer .p-splitter",
+    "native selector consumer :is(.p-splitter,[data-panel-group])",
     "product CSS custom property --sc-substitute-toolbar-fill"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabDragPreview.ts": [
@@ -5059,11 +5094,9 @@
     "dynamic member drawLink",
     "dynamic member drawLinkPath",
     "dynamic member stroke",
-    "host member canvas.bgcanvas",
     "host member canvas.linkRenderer",
     "host member context.canvas.height",
     "host member context.canvas.width",
-    "typed host member ComfyCanvas.bgcanvas",
     "typed host member ComfyCanvas.linkRenderer"
   ],
   "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts": [
@@ -6014,6 +6047,8 @@
     "dynamic attribute getattr(value, 'texture', None)",
     "dynamic attribute getattr(value, 'unlit', False)",
     "dynamic attribute getattr(value, 'vertices', None)",
+    "dynamic attribute getattr(writer, 'mesh_item_to_glb_bytes', None)",
+    "dynamic attribute hasattr(encoded_item, 'getvalue')",
     "dynamic host import comfy_extras.nodes_save_3d",
     "host import target comfy_extras.nodes_save_3d",
     "host protocol _MeshWriter.get_mesh_batch_item(self, mesh: object, index: int)",

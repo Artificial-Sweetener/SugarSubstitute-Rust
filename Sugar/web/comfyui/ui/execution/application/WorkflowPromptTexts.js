@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a run's prompt texts into the serialized workflow that is sent to run. */
-import { isOrderedWidgetEntry } from '../../graph/ComfySerializedWidgetValues.js';
+import { isNamedWidgetEntry, isOrderedWidgetEntry, } from '../../graph/ComfySerializedWidgetValues.js';
 import { isRecord } from '../../types/common.js';
 /**
  * Return a workflow whose prompt widget values are replaced by the texts a run uses for them.
@@ -22,7 +22,8 @@ import { isRecord } from '../../types/common.js';
  * `texts` maps a prompt text as the workflow holds it to the text the run uses instead: one
  * scene's text for a scene run, or a text with its wildcards resolved. Only whole widget values
  * equal to a mapped text change. A serialized Cube holds a prompt on its face and in its
- * definition, as ordered `widgets_values` and as SugarCubes' named widget values, and every one
+ * definition, as ordered `widgets_values`, as the host's own by-name copy where it saves one, and
+ * as SugarCubes' named widget values, and every one
  * of them is replaced. The workflow passed in is never modified.
  */
 export function workflowWithPromptTexts(workflow, texts) {
@@ -38,7 +39,7 @@ export function workflowWithPromptTexts(workflow, texts) {
         for (const [key, entry] of Object.entries(value))
             copy[key] = isOrderedWidgetEntry(key, entry)
                 ? entry.map(replaced)
-                : key === 'sugarcubes_widget_values' && isRecord(entry)
+                : (key === 'sugarcubes_widget_values' && isRecord(entry)) || isNamedWidgetEntry(key, entry)
                     ? Object.fromEntries(Object.entries(entry).map(([name, item]) => [name, replaced(item)]))
                     : rewrite(entry, depth + 1);
         return copy;

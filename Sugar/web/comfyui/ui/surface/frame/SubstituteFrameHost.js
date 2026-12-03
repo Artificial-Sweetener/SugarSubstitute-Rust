@@ -23,7 +23,7 @@ import { ComfyFrameWorkflowAdapter } from './ComfyFrameWorkflowAdapter.js';
 import { ClosedWorkflowHistory } from './ClosedWorkflowHistory.js';
 import { SubstituteFrameView } from './SubstituteFrameView.js';
 import { substituteFrameCss } from './SubstituteFrameStyles.js';
-import { chromeTextSelectionCss } from './ChromeTextSelectionStyles.js';
+import { chromeTextSelectionCss, SELECTABLE_NOTE_TEXT } from './ChromeTextSelectionStyles.js';
 import { graphToolbarCss } from './GraphToolbarStyles.js';
 import { comfyMenuCss, comfyMenuThemeCss } from './ComfyMenuStyles.js';
 import { readOwnedVisualStyle } from '../appearance/VisualStyleBoundary.js';
@@ -182,6 +182,7 @@ export class SubstituteFrameHost {
                 document.head.append(this.#style);
             if (!this.#menuStyle.isConnected)
                 document.head.append(this.#menuStyle);
+            document.addEventListener('pointerdown', this.#keepNoteText, true);
             this.#view?.setPluginMode(plugin);
             if (plugin && !this.#pluginToolbar && this.#view && this.#generation)
                 this.#pluginToolbar = new PluginToolbarPlacement(document, this.#view.element, this.#view.applicationMenu, this.#generation.element, () => this.#generation?.refreshPlacement());
@@ -344,8 +345,18 @@ export class SubstituteFrameHost {
         this.#generation?.setPalette(dark);
         this.#pluginToolbar?.setPalette(dark);
     }
+    /**
+     * A press on a markdown note's text selects it, as content does in the frame. Comfy's card
+     * takes any press that reaches it as the start of a drag of the node, so the press stops here;
+     * the note still moves by its header.
+     */
+    #keepNoteText = (event) => {
+        if (event.target instanceof Element && event.target.closest(SELECTABLE_NOTE_TEXT))
+            event.stopPropagation();
+    };
     /** Retire the view while preserving host controls, workflow state and saved preferences. */
     #unmount() {
+        this.options.document.removeEventListener('pointerdown', this.#keepNoteText, true);
         this.#renamePrompt.close(null);
         this.#graphBackdrop.detach();
         this.#desktop.detach();

@@ -412,6 +412,8 @@ export class CubePromptEditorHost {
         if (!session.editor || session.disposed)
             return;
         session.editor.attach(surface.textarea);
+        // The editor outlives a remount of its card; the node may have been retitled meanwhile.
+        session.editor.setLabel(surface.node.title ?? 'Cube prompt');
         if (!surface.textarea.hidden)
             surface.textarea.hidden = true;
         if (surface.textarea.style.getPropertyValue('display') !== 'none' ||

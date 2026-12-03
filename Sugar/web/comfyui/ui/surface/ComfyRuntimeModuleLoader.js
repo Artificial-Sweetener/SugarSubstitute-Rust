@@ -19,24 +19,37 @@ import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModule
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
+import { deferredCubeCardSlotRemeasure, loadCubeCardSlotRemeasure } from './ComfySlotOffsetSync.js';
 import { comfyNodeFieldRecords, comfyNodeStateLookup, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
-import { discoverComfyFrontendModules, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
+import { discoverComfyFrontendModules, resolveComfyModuleReferences, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source);
 const SINGLE_SELECT_COMPONENT_PATTERN = new RegExp(/__name:[`'"]/.source + comfyVueComponent.singleSelect + /[`'"]/.source);
 const TAGS_INPUT_COMPONENT_PATTERN = new RegExp(/__name:[`'"]/.source + comfyVueComponent.tagsInput + /[`'"]/.source);
-const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
-const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
 const NATIVE_NODE_COMPONENT_EXPORT = 'sugarcubesNativeNodeComponent';
 const NODE_DATA_FUNCTION_EXPORT = 'sugarcubesExtractVueNodeData';
 /** Resolve native socket synchronization without loading a second node component or Vue renderer. */
 export async function loadComfyNativeSlotLayoutSync(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
-    const discovery = await discoverModules(documentRef, fetchText, [
-        { key: 'slotLayout', matches: exposesSlotLayoutCapability },
-    ]);
-    const module = await importModule(requireModule(discovery.modules, 'slotLayout').url);
-    const synchronize = resolveComfySlotLayoutFunction(module);
+    // A host that registers one state per node measures each card's sockets itself and has no
+    // function for all of them; searching its modules for one would read every module it ships.
+    if (comfyNodeStateLookup(documentRef))
+        return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+    let owner;
+    try {
+        const discovery = await discoverModules(documentRef, fetchText, [
+            { key: 'slotLayout', matches: exposesSlotLayoutCapability },
+        ]);
+        owner = discovery.modules.get('slotLayout');
+    }
+    catch (error) {
+        if (!(error instanceof NativeRendererCompatibilityError))
+            throw error;
+    }
+    // No module of this host names the function: it measures each card's sockets itself.
+    if (!owner)
+        return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+    const synchronize = resolveComfySlotLayoutFunction(await importModule(owner.url));
     if (!synchronize)
         throw new NativeRendererCompatibilityError('Comfy native socket synchronization is unavailable.');
     return () => {
@@ -172,7 +185,7 @@ export function buildNativeNodeComponentModule(source, graphViewUrl) {
     if (!componentIdentifier) {
         throw new NativeRendererCompatibilityError('Comfy GraphView no longer contains the native LGraphNode component boundary.');
     }
-    const resolvedSource = resolveInstalledModuleReferences(retainCanonicalLayoutReference(source), graphViewUrl);
+    const resolvedSource = resolveComfyModuleReferences(retainCanonicalLayoutReference(source), graphViewUrl);
     return `${resolvedSource}\nexport{${componentIdentifier} as ${NATIVE_NODE_COMPONENT_EXPORT}};\n`;
 }
 /** Keep projected teardown from invalidating the graph's shared reactive geometry cache. */
@@ -198,16 +211,8 @@ export function buildPrivateNodeDataModule(source, moduleUrl) {
     if (!declarationPattern.test(source)) {
         throw new NativeRendererCompatibilityError('Comfy no longer retains the native node-data function boundary.');
     }
-    const resolvedSource = resolveInstalledModuleReferences(source, moduleUrl);
+    const resolvedSource = resolveComfyModuleReferences(source, moduleUrl);
     return `${resolvedSource}\nexport{${comfyRuntimeFunctionName.nodeData} as ${NODE_DATA_FUNCTION_EXPORT}};\n`;
-}
-/** Resolve imports and module-relative assets before executing an installed chunk as a blob. */
-function resolveInstalledModuleReferences(source, moduleUrl) {
-    return (source
-        .replace(RELATIVE_MODULE_SPECIFIER_PATTERN, (_match, prefix, quote, relativePath) => `${prefix}${quote}${new URL(relativePath, moduleUrl).href}${quote}`)
-        .replace(RELATIVE_ASSET_URL_PATTERN, (_match, _quote, relativePath) => `new URL(${JSON.stringify(new URL(relativePath, moduleUrl).href)})`)
-        // Comfy 1.57 resolves its lazily loaded chunks against the importing module's address.
-        .replaceAll('import.meta.url', JSON.stringify(moduleUrl)));
 }
 /** Load only Vue's render primitives for non-node Comfy component mounts. */
 export async function loadComfyVueRenderRuntime(documentRef, fetchText = fetchComfyRuntimeText, importModule = importRuntimeModule) {
@@ -244,7 +249,8 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
             (assets.nodeDataRuntime === null
                 ? null
                 : await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule)));
-    const requestSlotLayoutSyncForAllNodes = resolveComfySlotLayoutFunction(slotLayoutModule ?? {});
+    const requestSlotLayoutSyncForAllNodes = resolveComfySlotLayoutFunction(slotLayoutModule ?? {}) ??
+        deferredCubeCardSlotRemeasure(documentRef, fetchText, importModule, assets.graphView);
     if (!rendering || !extractVueNodeData) {
         throw new NativeRendererCompatibilityError('Comfy native renderer capabilities changed; refusing a non-native fallback.');
     }
@@ -258,7 +264,7 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
             return value;
         },
         requestSlotLayoutSync: () => {
-            requestSlotLayoutSyncForAllNodes?.();
+            requestSlotLayoutSyncForAllNodes();
         },
     };
 }

@@ -62,7 +62,14 @@ export class ComfySettingStore {
   /** Follow one setting's changes, whoever makes them. */
   subscribe(id: string, listener: () => void): () => void {
     const target = this.#events();
-    const handler = (): void => listener();
+    // An older host announces a change before it commits the value; the listener reads the
+    // setting, so it runs once the value it was told about is the one stored.
+    const handler = (event: Event): void => {
+      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+      const announced = isRecord(detail) && 'value' in detail;
+      if (announced && !Object.is(detail.value, this.#api().get(id))) queueMicrotask(listener);
+      else listener();
+    };
     target.addEventListener(`${id}.change`, handler);
     return () => target.removeEventListener(`${id}.change`, handler);
   }

@@ -18,6 +18,9 @@ import { comfyNodeProperties, establishedComfyNodeProperties, } from '../../grap
 import { comfyNodeType, setComfyNodeType, removeComfyNodeType } from '../../graph/ComfyNodeType.js';
 import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
+import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
+import { comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
+import { comfyStoredFieldAddress } from '../../graph/ComfyStoredFieldAddress.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import { isRecord } from '../../types/common.js';
 import { cloneNativeCubeDefinition } from './NativeCubeDefinitionClone.js';
@@ -39,6 +42,23 @@ export class NativeCubeDefinitionOwnership {
         const owners = new Map();
         const assignments = [];
         const created = [];
+        // Inner node id to the nodes of the definitions visited so far.
+        const held = new Map();
+        const storedAddresses = (node) => new Set((comfyNodeWidgets(node) ?? []).flatMap((widget) => {
+            const address = comfyStoredFieldAddress(widget);
+            return address === null ? [] : [address];
+        }));
+        /**
+         * Whether Comfy stores a field of this definition at an address another definition's field
+         * holds. A host that addresses values by root workflow and inner node id gives two Cubes one
+         * value when their inner nodes carry the same id: a pasted copy keeps its original's ids, and
+         * a node added inside each of two Cubes takes the same next id.
+         */
+        const sharesStoredField = (definition) => nativeGraphNodes(definition).some((node) => {
+            const others = (held.get(comfyNodeIdText(node)) ?? []).filter((other) => other !== node);
+            const own = storedAddresses(node);
+            return others.some((other) => [...storedAddresses(other)].some((address) => own.has(address)));
+        });
         const visit = (node, owner) => {
             const original = nativeNodeSubgraph(node);
             if (!isNativeCubeSubgraph(original))
@@ -47,7 +67,7 @@ export class NativeCubeDefinitionOwnership {
             if (previous === owner)
                 return;
             let definition = original;
-            if (previous) {
+            if (previous || sharesStoredField(original)) {
                 definition = this.#clone(original, created);
                 const originalSurface = comfyNodeProperties(node)?.sugarcubes_surface;
                 assignments.push({ node, original, originalType: comfyNodeType(node), originalSurface });
@@ -61,6 +81,10 @@ export class NativeCubeDefinitionOwnership {
                 }
             }
             owners.set(definition, owner);
+            for (const child of nativeGraphNodes(definition)) {
+                const id = comfyNodeIdText(child);
+                held.set(id, [...(held.get(id) ?? []), child]);
+            }
             for (const child of nativeGraphNodes(definition))
                 visit(child, owner);
         };

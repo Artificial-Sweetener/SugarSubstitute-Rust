@@ -1224,9 +1224,37 @@ behavior = "Request foreground and background together on the current canvas aft
 fixtures = ["tests/graph/unit/comfy_canvas_redraw.test.ts::native canvas invalidation preserves optional calls and checked method rereads", "tests/cube/integration/comfy_cube_history_adapter.test.ts::retains its selected redraw capability and rereads the hook on the original receiver", "tests/comfy_contract/integration/authoring.live.ts::applying a Flavor updates the native widget, redraws both graph layers and survives reopening"]
 
 [[interaction]]
+name = "Locate the Reka splitter that replaced PrimeVue's layout splitter"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["host selector or token [data-testid=\"graph-canvas-gutter\"]"]
+behavior = "From Comfy 1.57 the layout is a Reka splitter: panels carry data-panel, groups data-panel-group, and the vertical group holding the graph panel is marked graph-canvas-gutter. Every splitter landmark matches both forms, so the Global overrides toolbar mounts beside native Run, the toolbar row spans the window and the framed graph loses its gutter margins on old and new hosts alike."
+fixtures = ["tests/surface/unit/frame_feedback_2026_11_24.test.ts::the toolbar row spans the window and every side panel opens beneath it", "tests/comfy_contract/integration/native-run-docking.live.ts::docking the real Run bar restores the width budget of its neighboring Global overrides"]
+
+[[interaction]]
+name = "Find the native Run button among the queue group's buttons"
+owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+dependencies = ["host selector or token [data-testid=\"queue-button\"]"]
+behavior = "The queue button group holds the batch count steppers before Run. Run is found by its queue-button test id, or as the first button outside the batch count, so the Substitute Generate action mirrors Run's enabled state and never a stepper's."
+fixtures = ["tests/surface/unit/generation_strip_host.test.ts::Generate follows the native Run button, not the batch count steppers mounted before it", "tests/comfy_contract/integration/native-frame-running.live.ts::the Substitute Generate action follows the mounted primary native Run button through disable and restore"]
+
+[[interaction]]
+name = "Measure a node whose geometry Comfy lends as guarded views from a fresh bounding box"
+owner = "frontend/comfyui/ui/graph/Bounds.ts"
+dependencies = ["typed host member ComfyNode.updateArea"]
+behavior = "A node whose position or size is a guarded view is measured by the host's own bounding box. The host recomputes that box once per frame, so an expanded node is measured afresh through updateArea before it is read, and the box's corner is kept apart from the live position so a clamp moves the node by the same amount. A collapsed node keeps the box of its last draw."
+fixtures = ["tests/comfy_contract/integration/native-managed-group-pointer.live.ts::releasing a managed native drag preserves membership and saved containment after canvas rebinding", "tests/comfy_contract/integration/host-members.live.ts::collapsed native nodes keep their title anchor and regain their expanded Cube bounds across renderers"]
+
+[[interaction]]
+name = "Have Comfy measure a Cube card's sockets with its own per-card function"
+owner = "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+dependencies = ["bundle discovery 'syncSlotOffsets'", "bundle discovery 'sugarcubesSyncSlotOffsets'"]
+behavior = "A host without the function that re-measures every socket measures one card's sockets when that card's size changes. A Cube moves sockets inside a card whose size stays, so the host's private per-card function is exported from a copy of its chunk, whose imports are the host's own modules, and called for each mounted Cube card with the canvas store's root graph id. Loading it never delays the renderer; a request made before it is ready is carried out when it is. The function is looked for first in the node component's chunk and the chunks it imports. A host with the global function keeps using it."
+fixtures = ["tests/comfy_contract/integration/native-cube-socket-layout.live.ts::the extracted native slot layout sync moves a connected wire with its displayed input socket", "tests/surface/unit/comfy_frontend_module_near.test.ts::finds a capability in a chunk the given chunk imports, reading only its static imports"]
+
+[[interaction]]
 name = "Find, place and relabel Reka tooltips"
 owner = "frontend/comfyui/ui/core/ComfyTooltipParts.ts"
-dependencies = ["host selector or token [data-testid=\"tooltip-text\"]"]
+dependencies = ["DOM probe [data-slot=\"tooltip-content\"]", "DOM probe [data-reka-popper-content-wrapper]"]
 behavior = "A host that draws tooltips with its Reka component is read through the same owner as PrimeVue's. The owner names a hidden copy of the text by aria-describedby; the drawn text and that copy are both the tooltip's text. Pointer placement holds the place on the positioned wrapper without touching the transform the host keeps writing. A relabelled button gives each tooltip that opens for it the label and restores the host's text. PrimeVue hosts keep the directive path unchanged."
 fixtures = ["tests/surface/unit/reka_tooltips.test.ts::an owner is described by the drawn text of its Reka tooltip and by the hidden copy", "tests/surface/unit/reka_tooltips.test.ts::a Reka tooltip is placed beside the pointer on its positioned wrapper", "tests/surface/unit/reka_tooltips.test.ts::a relabelled button gives each Reka tooltip that opens its label and restores the host text"]
 
@@ -1415,8 +1443,8 @@ fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves th
 [[interaction]]
 name = "Rebase installed renderer module imports and expose its retained private exports"
 owner = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
-dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL", "host bundle source convention projected component export name", "host bundle source convention retained node data export name"]
-behavior = "The projected native component and private node-data module preserve static imports, dynamic imports and module-relative asset URLs against the original chunk address. Each transformed module publishes the captured implementation under its expected SugarCubes export name."
+dependencies = ["host bundle source convention projected component export name", "host bundle source convention retained node data export name"]
+behavior = "The projected native component and private node-data module are copies whose imports the module graph rebased onto the original chunk address. Each transformed module publishes the captured implementation under its expected SugarCubes export name."
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
@@ -1436,7 +1464,7 @@ fixtures = ["tests/surface/unit/native_seed_menu_host.test.ts::keeps the origina
 [[interaction]]
 name = "Locate the native splitter panel for docking and toolbar layout"
 owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
-dependencies = ["host graph container landmark p-splitterpanel", "host selector or token .p-splitterpanel", "DOM selector declaration .p-splitterpanel"]
+dependencies = ["host graph container landmark p-splitterpanel", "host selector or token .p-splitterpanel"]
 behavior = "Docking searches from the active action bar. Floating placement searches from its own root and falls back to its parent. The frame reserves a 44px row only in the splitter panel with the Substitute toolbar."
 fixtures = ["tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome", "tests/comfy_contract/integration/host.live.ts::Substitute frame retains a 44px toolbar row on the live graph"]
 
@@ -1908,3 +1936,10 @@ owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
 dependencies = ["host selector or token [data-testid=\"node-widgets\"]", "host selector or token [data-testid=\"node-widget\"]"]
 behavior = "A native card lists its fields in one field list whose rows are the fields. On a Comfy that draws fields from stored ids, a field forwarded from another node is its own explicit-id field list placed after the card's list, and its row is found under the name it is shown as."
 fixtures = ["tests/surface/unit/comfy_forwarded_field_lists.test.ts::each forwarded field is one explicit-id field list after the card’s own fields", "tests/surface/unit/comfy_forwarded_field_lists.test.ts::a forwarded field’s row is found under the name it is shown as", "tests/comfy_contract/integration/native-forwarded-fields.live.ts::editing the two promoted native dimension fields reaches the right inner widgets across remount"]
+
+[[interaction]]
+name = "Rebase a copied Comfy module's imports and asset addresses onto the installed chunk"
+owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
+dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL"]
+behavior = "A copy of an installed chunk keeps its static imports, dynamic imports and module-relative asset URLs pointed at the original chunk's address, so the copy shares the host's own modules and state."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]

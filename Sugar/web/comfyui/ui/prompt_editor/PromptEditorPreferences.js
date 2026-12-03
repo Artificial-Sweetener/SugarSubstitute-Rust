@@ -64,7 +64,12 @@ var ComfySettingStore = class {
   /** Follow one setting's changes, whoever makes them. */
   subscribe(id, listener) {
     const target = this.#events();
-    const handler = () => listener();
+    const handler = (event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      const announced = isRecord(detail) && "value" in detail;
+      if (announced && !Object.is(detail.value, this.#api().get(id))) queueMicrotask(listener);
+      else listener();
+    };
     target.addEventListener(`${id}.change`, handler);
     return () => target.removeEventListener(`${id}.change`, handler);
   }

@@ -20,16 +20,19 @@ export class ComfyCanvasSelectionStateAdapter {
   readonly #selectedItems: Set<unknown>;
   readonly #updateSelectedItems: (() => void) | null;
   readonly #logger: Pick<Console, 'debug'> | null;
+  readonly #selectItems: ((items: unknown[]) => void) | null;
 
-  /** Bind the live Comfy selection and its derived-state refresh. */
+  /** Bind the live Comfy selection, its derived-state refresh and Comfy's own selecting call. */
   constructor(
     selectedItems: Set<unknown>,
     updateSelectedItems: (() => void) | null,
     logger: Pick<Console, 'debug'> | null = null,
+    selectItems: ((items: unknown[]) => void) | null = null,
   ) {
     this.#selectedItems = selectedItems;
     this.#updateSelectedItems = updateSelectedItems;
     this.#logger = logger;
+    this.#selectItems = selectItems;
   }
 
   /** Capture the exact root-graph item objects Comfy currently selected. */
@@ -41,9 +44,14 @@ export class ComfyCanvasSelectionStateAdapter {
 
   /** Restore one root selection after Comfy returns from another graph. */
   restore(items: readonly unknown[]): void {
-    this.#selectedItems.clear();
-    for (const item of items) this.#selectedItems.add(item);
-    this.#updateSelectedItems?.();
+    if (this.#selectItems) {
+      // Comfy's own call marks each item selected and announces the change to its toolbox.
+      this.#selectItems([...items]);
+    } else {
+      this.#selectedItems.clear();
+      for (const item of items) this.#selectedItems.add(item);
+      this.#updateSelectedItems?.();
+    }
     this.#logger?.debug(`SugarCubes restored ${String(items.length)} selected surface item(s).`);
   }
 }

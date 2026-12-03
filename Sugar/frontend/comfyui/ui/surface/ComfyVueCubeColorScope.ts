@@ -67,7 +67,7 @@ export class ComfyVueCubeColorScope {
       return;
     }
     const header = wrapper.style.getPropertyValue('background-color').trim();
-    const body = wrapper.style.getPropertyValue(comfyStyleProperty.componentNodeBackground).trim();
+    const body = authoredStyleValue(wrapper, comfyStyleProperty.componentNodeBackground);
     this.#writeToken(CUBE_CARD_HEADER_TOKEN, header);
     this.#writeToken(CUBE_CARD_BODY_TOKEN, body);
     this.#writeToken(CUBE_BACKDROP_TOKEN, body ? deriveCubeBackdropColor(body) : '');
@@ -108,4 +108,18 @@ export class ComfyVueCubeColorScope {
       this.#root.style.setProperty(name, value);
     }
   }
+}
+
+/**
+ * The colour an inline declaration states. Comfy 1.58 declares the body background as a reference
+ * to another inline property, which is absent while the node has no colour of its own.
+ */
+function authoredStyleValue(element: HTMLElement, property: string): string {
+  let value = element.style.getPropertyValue(property).trim();
+  for (let hops = 0; hops < 4; hops += 1) {
+    const reference = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
+    if (!reference?.[1]) return value;
+    value = element.style.getPropertyValue(reference[1]).trim();
+  }
+  return '';
 }

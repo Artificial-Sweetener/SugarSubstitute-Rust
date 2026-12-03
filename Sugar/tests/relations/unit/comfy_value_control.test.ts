@@ -45,3 +45,41 @@ test('a seed keeps its value when ComfyUI returns none, and a missing function i
     'ComfyUI value control is unavailable.',
   );
 });
+
+test('a host without the published function steps the seed through its control widget builder', () => {
+  // The builder ComfyUI still publishes: the control widget steps its target once per queue,
+  // before or after it by the host's own setting.
+  const steps: string[] = [];
+  const addValueControlWidgets = jest.fn(
+    (
+      node: { addWidget(...args: unknown[]): Record<string, unknown> },
+      target: { value: number; options: { step2: number }; linkedWidgets?: { value: string }[] },
+      mode: string,
+    ) => {
+      const control = node.addWidget('combo', 'control_after_generate', mode, () => undefined, {});
+      let executed = false;
+      const apply = (): void => {
+        steps.push(String(control.value));
+        if (control.value === 'increment') target.value += target.options.step2;
+      };
+      control.beforeQueued = () => {
+        if (executed) apply();
+        executed = true;
+      };
+      control.afterQueued = () => undefined;
+      return [control];
+    },
+  );
+  const step = comfyValueControl({ comfyAPI: { widgets: { addValueControlWidgets } } });
+  expect(
+    step({ kind: 'number', minimum: 0, maximum: 100, step: 1, integer: true }, 119, 'increment'),
+  ).toBe(120);
+  expect(steps).toEqual(['increment']);
+  expect(() =>
+    comfyValueControl({ comfyAPI: {} })(
+      { kind: 'number', minimum: 0, maximum: 1, step: 1, integer: true },
+      0,
+      'increment',
+    ),
+  ).toThrow('ComfyUI value control is unavailable.');
+});

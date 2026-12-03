@@ -73,8 +73,8 @@ class _MeshWriter(Protocol):
 
     def get_mesh_batch_item(
         self, mesh: object, index: int
-    ) -> tuple[_ModelTensor, _ModelTensor, _ModelTensor | None, _ModelTensor | None]:
-        """Slice one mesh while preserving variable batch lengths and attributes."""
+    ) -> tuple[_ModelTensor | None, ...]:
+        """Slice one mesh: vertices, faces, colours and texture coordinates, then any attributes a newer host adds."""
 
     def save_glb(
         self,
@@ -122,8 +122,28 @@ def build_model_output_preview(
         )
         texture = getattr(value, "texture", None)
         unlit = getattr(value, "unlit", False) is True
+        # A host that writes a whole mesh item itself carries every attribute its meshes hold.
+        encode_item = getattr(writer, "mesh_item_to_glb_bytes", None)
         for index in range(vertices.shape[0]):
-            points, triangles, colors, uvs = writer.get_mesh_batch_item(value, index)
+            if callable(encode_item):
+                encoded_item = encode_item(value, index)
+                if encoded_item is None:
+                    continue
+                filename = f"SugarCubes_model_{uuid.uuid4().hex}.glb"
+                (root / filename).write_bytes(
+                    encoded_item.getvalue()
+                    if hasattr(encoded_item, "getvalue")
+                    else bytes(encoded_item)
+                )
+                artifacts.append(
+                    CubeOutputArtifact(filename, "", artifact_type, "model")
+                )
+                continue
+            points, triangles, colors, uvs, *_ = writer.get_mesh_batch_item(
+                value, index
+            )
+            if points is None or triangles is None:
+                continue
             if points.shape[0] == 0 or triangles.shape[0] == 0:
                 continue
             image = (

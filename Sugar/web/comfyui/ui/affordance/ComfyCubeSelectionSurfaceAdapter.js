@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile focused Cube adapters when Comfy remounts selection surfaces. */
 import { COMFY_SELECTION_TOOLBOX } from '../core/ComfyToolbarLandmarks.js';
-import { comfyMenuParts } from '../core/ComfyMenuParts.js';
+import { comfyMenuParts, comfyRekaMenuParts } from '../core/ComfyMenuParts.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 /** Own selection resolution and mutation-observer lifecycle without rendering feature UI. */
 export class ComfyCubeSelectionSurfaceAdapter {
@@ -36,7 +36,7 @@ export class ComfyCubeSelectionSurfaceAdapter {
     }
     /** Observe Vue mounts and renderer switches, then reconcile immediately. */
     install() {
-        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_SELECTION_TOOLBOX},${comfyMenuParts.context}`, () => this.#schedule(), { content: true });
+        this.#observer = new HostSurfaceObserver(this.#document.body, `${COMFY_SELECTION_TOOLBOX},${comfyMenuParts.context},${comfyRekaMenuParts.root}`, () => this.#schedule(), { content: true });
         this.refresh();
     }
     /** Restore presentation mutations when Comfy replaces the Cube runtime. */

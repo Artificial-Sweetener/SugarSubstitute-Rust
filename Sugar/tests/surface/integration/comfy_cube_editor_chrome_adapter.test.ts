@@ -115,8 +115,20 @@ test.each(['', 'Anima', '<img src=x>'])(
     document.dispatchEvent(saveEvent);
     expect(saveEvent.defaultPrevented).toBe(true);
     expect(requestSave).toHaveBeenCalledTimes(1);
-    breadcrumb.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
-    expect(focus).toHaveBeenCalledTimes(1);
+    // Comfy starts its rename on the second click of a double click, so that click is the one
+    // routed to Cube metadata; the editor is focused once the menu the first click opened is gone.
+    jest.useFakeTimers();
+    try {
+      const second = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 });
+      breadcrumb.dispatchEvent(second);
+      expect(second.defaultPrevented).toBe(true);
+      breadcrumb.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      expect(focus).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1000);
+      expect(focus).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
 
     const nestedGraph = { id: 'nested', _nodes: [] };
     cube.subgraph._nodes.push({

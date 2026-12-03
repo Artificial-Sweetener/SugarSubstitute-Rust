@@ -24,6 +24,7 @@ import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
   COMFY_CANCEL_CURRENT_RUN,
+  COMFY_RUN_BUTTON,
   COMFY_ACTION_BAR,
   findComfyActionBar,
 } from '../../core/ComfyToolbarLandmarks.js';
@@ -74,9 +75,14 @@ export class ComfyGenerationAdapter {
     }
     const native = findComfyActionBar(this.document);
     const group = native?.querySelector<HTMLElement>('.queue-button-group');
-    const run = group?.querySelector<HTMLButtonElement>('button');
-    const cancel = native?.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
     const batch = native?.querySelector<HTMLElement>('.batch-count');
+    // The batch count's steppers are buttons in the same group and come before Run.
+    const run =
+      group?.querySelector<HTMLButtonElement>(COMFY_RUN_BUTTON) ??
+      [...(group?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+        (button) => !button.closest('.batch-count'),
+      );
+    const cancel = native?.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
     const settings = this.#settings();
     const ready = settings !== null && this.#commands() !== null;
     for (const element of ready ? [group, cancel, batch] : []) {
