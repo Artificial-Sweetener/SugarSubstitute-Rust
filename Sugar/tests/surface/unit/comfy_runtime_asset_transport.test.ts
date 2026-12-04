@@ -78,6 +78,33 @@ test('aborts a stalled request and retains timeout transport context', async () 
   expect(jest.getTimerCount()).toBe(0);
 });
 
+/**
+ * A frozen page wakes with every timer that came due during the freeze running at one instant,
+ * before it can consume an answer that arrived long ago.
+ */
+test('keeps an answered request when the page wakes from a freeze longer than the bound', async () => {
+  jest.useFakeTimers();
+  const source = 'export const native = true;';
+  let answer: (response: Awaited<ReturnType<ComfyRuntimeAssetRequester>>) => void = () => {};
+  const request: ComfyRuntimeAssetRequester = (_url, options) =>
+    new Promise((resolve, reject) => {
+      answer = resolve;
+      options.signal.addEventListener(
+        'abort',
+        () => reject(new DOMException('Timed out', 'AbortError')),
+        { once: true },
+      );
+    });
+  const started = performance.now();
+  const pending = fetchComfyRuntimeText('/assets/GraphView.js', request);
+  const clock = jest.spyOn(performance, 'now').mockReturnValue(started + 6_000);
+  jest.advanceTimersByTime(6_000);
+  clock.mockRestore();
+  answer({ ok: true, status: 200, text: async () => source });
+  expect(await pending).toBe(source);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
 /** Return installed source unchanged and retire its request timeout after successful loading. */
 test('returns successful native module source without retaining a request timer', async () => {
   jest.useFakeTimers();

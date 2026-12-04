@@ -33,13 +33,41 @@ export type ComfyRuntimeAssetRequester = (
   options: { signal: AbortSignal },
 ) => Promise<Pick<Response, 'ok' | 'status' | 'text'>>;
 
+const REQUEST_BOUND_MS = 5_000;
+const HEARTBEAT_MS = 250;
+const LATE_HEARTBEAT_CREDIT_MS = 1_000;
+
+/**
+ * Abort a request once the page has been able to receive its answer for the request bound.
+ *
+ * A page frozen by a busy machine cannot consume an answer that has already arrived, and a single
+ * wall-clock timer comes due during the freeze and fires first on wake-up, reporting a healthy
+ * connection as unavailable. The bound therefore counts the time the page was running: a heartbeat
+ * that arrives late counts for a bounded credit, however long the page was frozen before it.
+ *
+ * Returns the release that retires the heartbeat once the request has settled.
+ */
+function abortAfterResponsiveTime(controller: AbortController): () => void {
+  let responsive = 0;
+  let last = performance.now();
+  const heartbeat = globalThis.setInterval(() => {
+    const now = performance.now();
+    responsive += Math.min(now - last, LATE_HEARTBEAT_CREDIT_MS);
+    last = now;
+    if (responsive < REQUEST_BOUND_MS) return;
+    globalThis.clearInterval(heartbeat);
+    controller.abort();
+  }, HEARTBEAT_MS);
+  return () => globalThis.clearInterval(heartbeat);
+}
+
 /** Fetch installed module text with a bounded request and explicit transport classification. */
 export async function fetchComfyRuntimeText(
   url: string,
   request: ComfyRuntimeAssetRequester = (path, options) => fetch(path, options),
 ): Promise<string> {
   const controller = new AbortController();
-  const timeout = globalThis.setTimeout(() => controller.abort(), 5_000);
+  const release = abortAfterResponsiveTime(controller);
   try {
     const response = await request(url, { signal: controller.signal });
     if (!response.ok) {
@@ -59,7 +87,7 @@ export async function fetchComfyRuntimeText(
       throw new ComfyRuntimeAssetUnavailableError(url, error);
     throw error;
   } finally {
-    globalThis.clearTimeout(timeout);
+    release();
   }
 }
 
