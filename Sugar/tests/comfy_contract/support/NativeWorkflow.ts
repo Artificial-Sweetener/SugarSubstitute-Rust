@@ -67,15 +67,34 @@ export async function command(page: Page, id: string): Promise<void> {
 
 /** Apply a preference through ComfyUI's settings owner and wait for its write. */
 export async function setting(page: Page, key: string, value: string | boolean): Promise<void> {
-  await page.evaluate(
+  const changed = await page.evaluate(
     async ({ key, value }) => {
       const { app } = await import('/scripts/app.js');
       const host = app as typeof app & {
-        ui: { settings: { setSettingValue(key: string, value: string | boolean): Promise<void> } };
+        ui: {
+          settings: {
+            getSettingValue(key: string): unknown;
+            setSettingValue(key: string, value: string | boolean): Promise<void>;
+          };
+        };
       };
+      const changed = host.ui.settings.getSettingValue(key) !== value;
       await host.ui.settings.setSettingValue(key, value);
+      return changed;
     },
     { key, value },
+  );
+  if (!changed) return;
+  // Comfy's settings owner resolves before its write reaches the server, and a reload aborts a
+  // write still in flight, so a changed preference counts as applied once the server returns it.
+  await page.waitForFunction(
+    async ({ key, value }) => {
+      const { api } = await import('/scripts/api.js');
+      const stored = await api.fetchApi(`/settings/${encodeURIComponent(key)}`);
+      return stored.ok && (await stored.json()) === value;
+    },
+    { key, value },
+    { timeout: OPERATION_HANG_GUARD_MS },
   );
 }
 
