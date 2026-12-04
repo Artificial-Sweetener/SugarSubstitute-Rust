@@ -86,15 +86,16 @@ fn asset_and_aggregate_byte_bounds_fail_before_inventory_activation() -> TestRes
         manifest::enroll(&mut value, asset("/too-big", 1, MAX_FRONTEND_ASSET_BYTES + 1), false)
             .is_err()
     );
-    for id in 1..=8 {
+    let full = u8::try_from(MAX_FRONTEND_TOTAL_BYTES / MAX_FRONTEND_ASSET_BYTES)?;
+    for id in 1..=full {
         manifest::enroll(
             &mut value,
             asset(&format!("/{id}"), id, MAX_FRONTEND_ASSET_BYTES),
             false,
         )?;
     }
-    assert!(manifest::enroll(&mut value, asset("/over-total", 9, 1), false).is_err());
-    assert_eq!(value.assets.len(), 8);
+    assert!(manifest::enroll(&mut value, asset("/over-total", full + 1, 1), false).is_err());
+    assert_eq!(value.assets.len(), usize::from(full));
     Ok(())
 }
 #[test]
