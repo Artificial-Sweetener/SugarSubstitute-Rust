@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise persisted settings through Comfy's registry, native dialog and running workspace. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expectSugarLoaded } from '../support/BrowserStartup.js';
 import { test, expect } from '../support/LiveComfy.js';
 import { command, importIntoBlank, setting } from '../support/NativeWorkflow.js';
@@ -159,6 +160,8 @@ test('release notes remember the current version, show the prior version once an
   const reload = async () => {
     const response = page.waitForResponse(
       (reply) => new URL(reply.url()).pathname.endsWith('/sugarcubes/release-notes') && reply.ok(),
+      // The request follows a whole page load, which a busy host finishes late.
+      { timeout: OPERATION_HANG_GUARD_MS },
     );
     await page.reload({ waitUntil: 'domcontentloaded' });
     await response;

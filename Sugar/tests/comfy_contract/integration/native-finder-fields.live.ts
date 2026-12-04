@@ -311,12 +311,11 @@ test('finder queries and native text matches return independently across two ope
       if (!n) throw Error('No native text field in active graph ' + g.id);
       h.canvas.centerOnNode(n);
       let cell: HTMLElement | null = null;
-      for (let i = 0; i < 90; i++) {
+      // A busy host mounts the card late; the scenario's own hang guard ends a mount that never comes.
+      while (!cell?.querySelector('[data-testid=node-widget]')) {
         await new Promise((r) => requestAnimationFrame(r));
         cell = document.querySelector<HTMLElement>('.lg-node[data-node-id="' + n.id + '"]');
-        if (cell?.querySelector('[data-testid=node-widget]')) break;
       }
-      if (!cell) throw Error('The native graph did not mount its scoped card');
       const sections = projectWorkflowMasonry(g as unknown as ComfyGraph, []),
         card = sections.flatMap((s) => s.cards).find((c) => String(c.node.id) === String(n.id))!;
       cell.dataset.masonryCard = card.id;

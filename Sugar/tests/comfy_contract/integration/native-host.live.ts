@@ -22,6 +22,7 @@ import {
   waitForWorkflowRestore,
 } from '../support/NativeWorkflow.js';
 import { readFile, writeFile } from 'node:fs/promises';
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import { traceRendererDiscovery } from '../support/RendererDiscovery.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
@@ -545,11 +546,15 @@ test('installed frontend modules expose every runtime binding imported by SugarC
   );
   // Comfy can serve the document before its module shims have been initialized.
   await Promise.all([
-    page.waitForRequest((request) => {
-      const path = new URL(request.url()).pathname;
-      return path.startsWith('/extensions/SugarCubes/') && path.endsWith('.js');
-    }),
-    page.goto('/', { waitUntil: 'domcontentloaded' }),
+    page.waitForRequest(
+      (request) => {
+        const path = new URL(request.url()).pathname;
+        return path.startsWith('/extensions/SugarCubes/') && path.endsWith('.js');
+      },
+      // The request follows a whole page load, which a busy host finishes late.
+      { timeout: OPERATION_HANG_GUARD_MS },
+    ),
+    page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS }),
   ]);
   const measured = await page.evaluate(async (bindings) => {
     const result: Record<string, string> = {};

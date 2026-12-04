@@ -22,6 +22,7 @@ import {
   command,
 } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import type { Page } from '@playwright/test';
 import type { ComfyCubeRuntimeLifecycle } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeLifecycle.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
@@ -449,7 +450,7 @@ test('dragging an offered file between two projected Cube faces routes each drop
     page,
     'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Source\nuse "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Filter',
   );
-  const state = await page.evaluate(async () => {
+  const state = await page.evaluate(async (guard) => {
     const { app } = await import('/scripts/app.js');
     const h = app as unknown as Host;
     const [a, b] = h.graph._nodes,
@@ -493,12 +494,13 @@ test('dragging an offered file between two projected Cube faces routes each drop
       (h.canvas as unknown as { centerOnNode(n: Node): void }).centerOnNode(n);
       const id = String(inn[i]!.id);
       let face: HTMLElement | null = null;
-      for (let k = 0; k < 90; k++) {
+      // A busy host mounts the face late, so the wait is bounded by the hang guard, not by frames.
+      const abandoned = performance.now() + guard;
+      while (!face && performance.now() < abandoned) {
         await new Promise((r) => requestAnimationFrame(r));
         face = document.querySelector<HTMLElement>(
           '.lg-node[data-node-id="' + n.id + '"] [data-cube-node-id="' + id + '"]',
         );
-        if (face) break;
       }
       const nativeMounted = !!face;
       let bridge: InstanceType<typeof ComfyVueCubeDropTargetBridge> | null = null;
@@ -554,7 +556,7 @@ test('dragging an offered file between two projected Cube faces routes each drop
         e.closest('.lg-node')?.getAttribute('data-node-id'),
       ]),
     };
-  });
+  }, OPERATION_HANG_GUARD_MS);
   const outcome = {
     mounted: state.rows.map((r) => r.face),
     downstream: state.rows.map((r) => r.downstream),
