@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Pin local sources for complete bounded hashing, then checked-close inspection custody.
+//! Pin local sources for complete hashing, then checked-close inspection custody.
 use super::{
     progress::{Phase, Progress},
     state::{Inspection, SourcePort, checkpoint},
@@ -62,7 +62,7 @@ impl SourcePort for SystemPort {
             )
             .and_then(crate::durable_storage::protected::native_name::NativeName::into_ordinary)
             .map_err(|e| FrontendSourceError::new("backend_script_path", e))?;
-            let length = file_size(script, MAX_FRONTEND_ASSET_BYTES, retained, context)?;
+            let length = file_length(script, retained, context)?;
             let mut digest = Sha256::new();
             if stream(script, retained, context, &mut progress, |chunk| {
                 digest.update(chunk);
@@ -250,9 +250,16 @@ fn read_metadata(
     progress: &mut Progress,
 ) -> Result<Vec<u8>, FrontendSourceError> {
     let index = pin(path, false, retained, context)?;
-    let length = file_size(index, maximum, retained, context)?;
+    // Metadata is parsed from memory, so unlike the hashed runtime files it has a size limit.
+    let length = file_length(index, retained, context)?;
+    if length > maximum {
+        return Err(FrontendSourceError::invalid("source_metadata_size_bound"));
+    }
     let mut bytes = Vec::with_capacity(length as usize);
     stream(index, retained, context, progress, |chunk| {
+        if bytes.len() as u64 + chunk.len() as u64 > length {
+            return Err(FrontendSourceError::invalid("source_metadata_changed_length"));
+        }
         bytes.extend_from_slice(chunk);
         Ok(())
     })?;
@@ -261,9 +268,9 @@ fn read_metadata(
     }
     Ok(bytes)
 }
-fn file_size(
+/// Read the size of a pinned file. Runtime files are hashed as a stream, so any size is accepted.
+fn file_length(
     index: usize,
-    maximum: u64,
     retained: &Inspection,
     context: &JobContext,
 ) -> Result<u64, FrontendSourceError> {
@@ -273,10 +280,7 @@ fn file_size(
     unsafe { GetFileSizeEx(retained.handles[index].raw(), &mut length) }
         .map_err(|e| FrontendSourceError::new("source_file_size", e))?;
     checkpoint(context)?;
-    if length < 0 || length as u64 > maximum {
-        return Err(FrontendSourceError::invalid("source_file_size_bound"));
-    }
-    Ok(length as u64)
+    u64::try_from(length).map_err(|e| FrontendSourceError::new("source_file_size", e))
 }
 fn stream(
     index: usize,
@@ -302,8 +306,7 @@ fn stream(
         progress.bytes(read as usize);
         total = total
             .checked_add(u64::from(read))
-            .filter(|n| *n <= MAX_FRONTEND_ASSET_BYTES)
-            .ok_or_else(|| FrontendSourceError::invalid("source_stream_bound"))?;
+            .ok_or_else(|| FrontendSourceError::invalid("source_stream_length"))?;
         consume(&scratch[..read as usize])?;
     }
 }
@@ -317,8 +320,6 @@ fn inventory(
 ) -> Result<(), FrontendSourceError> {
     let root = pin_directory(root, retained, context)?;
     let mut pending = vec![PathBuf::new()];
-    let mut entries = 0usize;
-    let mut path_bytes = 0usize;
     while let Some(relative) = pending.pop() {
         let directory = root.join(&relative);
         if !relative.as_os_str().is_empty() {
@@ -343,16 +344,11 @@ fn inventory(
             let name = String::from_utf16(&data.cFileName[..end])
                 .map_err(|e| FrontendSourceError::new("source_entry_unicode", e))?;
             if name != "." && name != ".." {
-                entries += 1;
                 progress.entry();
-                if entries > 8192 || data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
-                    return Err(FrontendSourceError::invalid("source_entry_bound_or_reparse"));
+                if data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+                    return Err(FrontendSourceError::invalid("source_entry_reparse"));
                 }
                 let child = relative.join(&name);
-                path_bytes = path_bytes
-                    .checked_add(child.capacity())
-                    .filter(|n| *n <= 4 * 1024 * 1024)
-                    .ok_or_else(|| FrontendSourceError::invalid("source_path_storage_bound"))?;
                 if data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0 {
                     if child.components().count() > 128 {
                         return Err(FrontendSourceError::invalid("source_directory_depth"));
@@ -365,7 +361,7 @@ fn inventory(
                         .replace('\\', "/");
                     let path = super::manifest::asset_url(&relative, cube)?;
                     let index = pin(&root.join(child), false, retained, context)?;
-                    let bytes = file_size(index, MAX_FRONTEND_ASSET_BYTES, retained, context)?;
+                    let bytes = file_length(index, retained, context)?;
                     let mut digest = Sha256::new();
                     let observed = stream(index, retained, context, progress, |chunk| {
                         digest.update(chunk);

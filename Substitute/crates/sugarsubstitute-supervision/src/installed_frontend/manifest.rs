@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Validate installed metadata and retain one complete bounded runtime-file inventory.
+//! Validate installed metadata and retain one complete runtime-file inventory.
 use super::*;
 
 pub(super) fn distribution_version(bytes: &[u8]) -> Result<String, FrontendSourceError> {
@@ -119,22 +119,9 @@ pub(super) fn enroll(
     asset: FrontendAsset,
     cube: bool,
 ) -> Result<(), FrontendSourceError> {
-    let retained_path_bytes = manifest.assets.iter().map(|a| a.path.capacity()).sum::<usize>()
-        + manifest.cube_paths.iter().map(String::capacity).sum::<usize>()
-        + asset.path.capacity() * if cube && asset.path.ends_with(".js") { 2 } else { 1 };
-    if retained_path_bytes > 12 * 1024 * 1024
-        || asset.bytes > MAX_FRONTEND_ASSET_BYTES
-        || manifest.assets.len() >= MAX_FRONTEND_ASSETS
-        || manifest
-            .assets
-            .iter()
-            .map(|a| a.bytes)
-            .sum::<u64>()
-            .checked_add(asset.bytes)
-            .is_none_or(|total| total > MAX_FRONTEND_TOTAL_BYTES)
-        || manifest.assets.iter().any(|a| a.path == asset.path || a.identity == asset.identity)
-    {
-        return Err(FrontendSourceError::invalid("asset_inventory_bound_or_alias"));
+    // An installation may be any size; only one file counted under two names is refused.
+    if manifest.assets.iter().any(|a| a.path == asset.path || a.identity == asset.identity) {
+        return Err(FrontendSourceError::invalid("asset_inventory_alias"));
     }
     if cube && asset.path.ends_with(".js") {
         manifest.cube_paths.push(asset.path.clone());

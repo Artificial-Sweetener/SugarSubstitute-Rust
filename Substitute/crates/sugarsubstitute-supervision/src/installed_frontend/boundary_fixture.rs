@@ -72,15 +72,16 @@ impl SourcePort for FixedSource {
 pub fn owner() -> Result<InstalledFrontendOwner, FrontendSourceError> {
     owner_with_asset_count(2)
 }
-/// Supply a bounded external installed inventory to the genuine source owner.
+/// Supply an external installed inventory of the given size to the genuine source owner.
 /// No lease, native identity or readiness proof is created by this fixture.
 /// # Errors
-/// Rejects counts outside the actual installed cohort bound and ordinary input validation.
+/// Rejects an inventory without the two files every installation serves, and ordinary input
+/// validation.
 #[doc(hidden)]
 pub fn owner_with_asset_count(
     assets: usize,
 ) -> Result<InstalledFrontendOwner, FrontendSourceError> {
-    if !(2..=MAX_FRONTEND_ASSETS).contains(&assets) {
+    if assets < 2 {
         return Err(FrontendSourceError::invalid("fixture_inventory_bound"));
     }
     let input = FrontendInstallationInput::new(

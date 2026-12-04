@@ -80,22 +80,13 @@ fn duplicate_paths_and_file_identity_aliases_cannot_double_count_sources() -> Te
     Ok(())
 }
 #[test]
-fn asset_and_aggregate_byte_bounds_fail_before_inventory_activation() -> TestResult {
+fn an_installation_of_any_size_is_enrolled() -> TestResult {
     let mut value = inventory();
-    assert!(
-        manifest::enroll(&mut value, asset("/too-big", 1, MAX_FRONTEND_ASSET_BYTES + 1), false)
-            .is_err()
-    );
-    let full = u8::try_from(MAX_FRONTEND_TOTAL_BYTES / MAX_FRONTEND_ASSET_BYTES)?;
-    for id in 1..=full {
-        manifest::enroll(
-            &mut value,
-            asset(&format!("/{id}"), id, MAX_FRONTEND_ASSET_BYTES),
-            false,
-        )?;
+    // Far larger than any frontend: 200 files of 64 GiB each.
+    for id in 1..=200 {
+        manifest::enroll(&mut value, asset(&format!("/{id}"), id, 64 * 1024 * 1024 * 1024), false)?;
     }
-    assert!(manifest::enroll(&mut value, asset("/over-total", full + 1, 1), false).is_err());
-    assert_eq!(value.assets.len(), usize::from(full));
+    assert_eq!(value.assets.len(), 200);
     Ok(())
 }
 #[test]
