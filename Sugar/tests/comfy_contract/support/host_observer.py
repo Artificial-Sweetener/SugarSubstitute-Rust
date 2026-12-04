@@ -20,6 +20,8 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import logging
+from collections.abc import Callable
 from pathlib import Path
 import sys
 import time
@@ -40,6 +42,11 @@ from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
 
 # How often the scenario reset asks Comfy whether the previous scenario's jobs have ended.
 QUEUE_SETTLE_POLL_SECONDS = 0.02
+# A reset normally answers in well under a second; a slower one writes where its time went.
+SLOW_RESET_REPORT_SECONDS = 5.0
+WINDOWS_ACCESS_DENIED = 5
+WINDOWS_SHARING_VIOLATION = 32
+LOGGER = logging.getLogger(__name__)
 
 
 class NativeProgressSample:
@@ -307,10 +314,15 @@ def install() -> None:
             baseline_captured.append(True)
         return web.Response(status=204)
 
-    async def settle_queue() -> None:
-        """End the previous scenario's jobs and forget them before the next scenario observes the queue."""
+    async def settle_queue() -> tuple[float, float]:
+        """End the previous scenario's jobs and forget them before the next scenario observes the queue.
+
+        Returns the seconds spent draining the jobs and the seconds Comfy's worker took to
+        release its memory, for the report a slow reset writes.
+        """
         queue = server.prompt_queue
         interrupt = import_module("nodes").interrupt_processing
+        started = time.monotonic()
         queue.wipe_queue()
         NativeQueueHold.release_all()
         while queue.get_tasks_remaining():
@@ -318,40 +330,72 @@ def install() -> None:
             await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
         interrupt(False)
         queue.wipe_history()
+        drained = time.monotonic()
         # Comfy's worker drops its cached node outputs, which name files this reset removes.
         queue.set_flag("free_memory", True)
         while queue.get_flags(reset=False):
             await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
+        return drained - started, time.monotonic() - drained
 
     async def reset_scenario_state(request: web.Request) -> web.Response:
         """Return the queue and every stored file to the baseline so no scenario inherits another's."""
         if not baseline_captured:
             return web.Response(status=409, text="No user baseline has been captured")
-        await settle_queue()
+        started = time.monotonic()
+        drain_seconds, release_seconds = await settle_queue()
+        queued = time.monotonic()
+        held: list[str] = []
 
-        def released(file: Path) -> None:
-            """Remove a file once nothing holds it: Comfy may still be serving a preview it wrote."""
+        def released(
+            entry: Path, remove: Callable[[], None], holds: tuple[int, ...]
+        ) -> None:
+            """Remove an entry once nothing holds it: Comfy may still be serving a preview it wrote."""
             while True:
                 try:
-                    file.unlink()
+                    remove()
+                    return
+                except FileNotFoundError:
                     return
                 except PermissionError as error:
-                    if getattr(error, "winerror", None) != 32:
+                    if getattr(error, "winerror", None) not in holds:
                         raise
+                    if str(entry) not in held:
+                        held.append(str(entry))
                     time.sleep(QUEUE_SETTLE_POLL_SECONDS)
 
-        def restore() -> None:
+        def restore() -> float:
+            waited = time.monotonic()
             for file in sorted(scenario_entries(), reverse=True):
                 if file.is_file() and file not in user_baseline:
-                    released(file)
+                    released(file, file.unlink, (WINDOWS_SHARING_VIOLATION,))
                 elif file.is_dir() and not any(file.iterdir()):
-                    file.rmdir()
+                    # A folder whose last file was just removed stays held until that file's
+                    # final handle closes, and Windows reports that as access denied.
+                    released(
+                        file,
+                        file.rmdir,
+                        (WINDOWS_SHARING_VIOLATION, WINDOWS_ACCESS_DENIED),
+                    )
             for file, content in user_baseline.items():
                 if not file.is_file() or file.read_bytes() != content:
                     file.parent.mkdir(parents=True, exist_ok=True)
                     file.write_bytes(content)
+            return waited
 
-        await asyncio.to_thread(restore)
+        thread_started = await asyncio.to_thread(restore)
+        finished = time.monotonic()
+        if finished - started >= SLOW_RESET_REPORT_SECONDS:
+            LOGGER.warning(
+                "Slow scenario reset: %.1f s in all; jobs drained in %.1f s, Comfy released "
+                "memory in %.1f s, a worker thread became free in %.1f s, files restored in "
+                "%.1f s; entries that were held: %s",
+                finished - started,
+                drain_seconds,
+                release_seconds,
+                thread_started - queued,
+                finished - thread_started,
+                held or "none",
+            )
         return web.Response(status=204)
 
     server.routes.get("/sugar-test-host/user-state")(user_state)

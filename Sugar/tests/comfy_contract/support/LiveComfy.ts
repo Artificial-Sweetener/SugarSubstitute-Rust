@@ -146,7 +146,8 @@ export const test = base.extend<
       ).toBeOK();
       await use();
     },
-    { auto: true },
+    // The reset has its own budget: the time a busy host takes to settle is not the scenario's.
+    { auto: true, timeout: OPERATION_HANG_GUARD_MS },
   ],
   backendMeasurement: [
     async ({ request }, use, info) => {

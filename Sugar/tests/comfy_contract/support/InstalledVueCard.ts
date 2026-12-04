@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Page } from '@playwright/test';
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect } from './LiveComfy.js';
 import { waitForWorkflowRestore, setting, importIntoBlank } from './NativeWorkflow.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
@@ -60,6 +61,7 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
       page,
       'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
     );
+  const guarded = { ...setup, guard: OPERATION_HANG_GUARD_MS };
   const cards = await page.evaluateHandle(async (setup) => {
     const { app } = await import('/scripts/app.js');
     const h = app as unknown as Host;
@@ -140,7 +142,9 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
       }
       h.canvas.centerOnNode(node);
       let native: ReturnType<typeof findNativeNodeVNode> = null;
-      for (let retry = 0; retry < 120 && !native; retry++) {
+      // A busy host mounts the card late, so the wait is bounded by the hang guard, not by frames.
+      const abandoned = performance.now() + setup.guard;
+      while (!native && performance.now() < abandoned) {
         await next();
         const roots = [
           ...document.querySelectorAll<HTMLElement>('.lg-node[data-node-id="' + node.id + '"]'),
@@ -201,7 +205,7 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
       });
     }
     return results;
-  }, setup);
+  }, guarded);
   await expect(page.locator('[data-compatibility-projection] .lg-node')).toHaveCount(2);
   return cards;
 }

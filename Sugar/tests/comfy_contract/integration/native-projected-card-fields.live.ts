@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import { mountedNativeCards } from '../support/InstalledVueCard.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
@@ -140,6 +141,30 @@ test('a linked promoted width leaves the local native card while its other Cube 
   loaded: page,
 }, info) => {
   const handles = await mountedNativeCards(page, { nested: true });
+  // The host loads some field components on demand, so a just-mounted card lists them late.
+  await expect
+    .poll(
+      () =>
+        handles.evaluate((cards) =>
+          cards.map(
+            (card) =>
+              card
+                .editor()
+                ?.fields.filter(
+                  (f) => f.element !== card.root() && f.element.getClientRects().length > 0,
+                )
+                .map((f) => f.name) ?? [],
+          ),
+        ),
+      {
+        message: 'Both mounted cards list every field the host renders for them',
+        timeout: OPERATION_HANG_GUARD_MS,
+      },
+    )
+    .toEqual([
+      ['height', 'batch_size', 'color'],
+      ['width', 'height', 'batch_size', 'color'],
+    ]);
   const details = await handles.evaluate(async (cards) => {
     const [owner, neighbor] = cards;
     const visible = (card: (typeof cards)[number]) =>
