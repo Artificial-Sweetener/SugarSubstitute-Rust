@@ -35,7 +35,7 @@ from aiohttp import web
 
 from .host_protocol_binding import installed_module_identity
 from .host_route_resolution import observe_route_resolution
-from .host_queue_fixture import NativeQueueHold
+from .host_queue_fixture import NativeQueueHold, wake_until_flags_read
 
 from .host_monitoring import reserve_monitor
 from .host_mesh_fixture import NativeMeshSample, mesh_batch_evidence
@@ -336,8 +336,7 @@ def install() -> None:
         drained = time.monotonic()
         # Comfy's worker drops its cached node outputs, which name files this reset removes.
         queue.set_flag("free_memory", True)
-        while queue.get_flags(reset=False):
-            await asyncio.sleep(QUEUE_SETTLE_POLL_SECONDS)
+        await wake_until_flags_read(queue, QUEUE_SETTLE_POLL_SECONDS)
         return drained - started, time.monotonic() - drained
 
     async def reset_scenario_state(request: web.Request) -> web.Response:

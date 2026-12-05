@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from importlib import import_module
 from threading import Event, Lock
 from time import monotonic
@@ -27,6 +28,18 @@ from unittest.mock import patch
 
 # How often a held native node asks Comfy whether the run was interrupted.
 INTERRUPT_POLL_SECONDS = 0.05
+
+
+async def wake_until_flags_read(queue: Any, poll_seconds: float) -> None:
+    """Wait until Comfy's worker has read the queue flags, waking it until it does.
+
+    ``set_flag`` wakes the worker once. A wake that lands while the worker is still busy after a
+    job is lost, and the worker then sleeps its whole idle timeout (1000 s) before it reads them.
+    """
+    while queue.get_flags(reset=False):
+        with queue.not_empty:
+            queue.not_empty.notify()
+        await asyncio.sleep(poll_seconds)
 
 
 class NativeQueueHold:
