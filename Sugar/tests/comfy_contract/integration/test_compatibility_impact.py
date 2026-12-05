@@ -22,7 +22,15 @@ import subprocess
 from pathlib import Path
 import pytest
 
-from tools.compatibility.impact import assess, changed_inputs, pr_contracts
+from tools.compatibility.impact import (
+    assess,
+    changed_inputs,
+    describe,
+    selected_contracts,
+)
+from tools.compatibility.browser_plan import CaseSource
+from tools.compatibility.contract_manifest import LiveContract, load_contracts
+from tools.compatibility.scenario_index import load_scenario_files, scenario_files
 
 
 def test_recorded_editor_changes_select_the_profile_readers_and_real_comfy_startup() -> (
@@ -96,21 +104,16 @@ def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_
     assert "editor_actions/integration" in impact.groups
 
 
-def test_pr_browser_selection_includes_historical_cases_outside_the_changed_area() -> (
-    None
-):
+def test_browser_selection_includes_historical_cases_outside_the_changed_area() -> None:
     """Dimension policy also inherits the installed contribution registration contract."""
     path = "Sugar/frontend/comfyui/ui/editor_actions/domain/DimensionPolicy.ts"
-    selected = pr_contracts(assess((path,)))
+    selected = selected_contracts(assess((path,)))
     assert {"native-dimension-actions", "contributions"} <= set(selected)
     assert (
         selected["native-dimension-actions"]
         == "projected dimension menu swaps both native field values"
     )
-    assert (
-        pr_contracts(assess(("Sugar/frontend/comfyui/ui/graph/GraphQuery.ts",))) == {}
-    )
-    assert pr_contracts(assess(("Sugar/frontend/unmapped.ts",))) == {}
+    assert selected_contracts(assess(("Sugar/frontend/unmapped.ts",))) == {}
 
 
 def test_shared_native_styles_select_the_renderer_matrix_and_fallback_fixtures() -> (
@@ -447,3 +450,145 @@ def test_shared_menu_reference_selects_local_and_installed_consumers() -> None:
     assert {"frontend_core/unit", "comfy_contract/integration"} <= set(impact.groups)
     assert "native-menu-properties" in impact.contracts
     assert not impact.representative
+
+
+def test_a_changed_spec_runs_exactly_its_own_scenarios_on_every_host() -> None:
+    """A new or edited assertion must be seen on each host version, but nothing else needs to run."""
+    impact = assess(("Sugar/tests/comfy_contract/integration/workspace.live.ts",))
+    assert set(impact.contracts) == set(load_scenario_files()["workspace.live.ts"])
+    assert not impact.complete and not impact.representative
+
+
+def test_a_changed_support_module_runs_the_specs_that_import_it() -> None:
+    """Shared menu expectations reach their importing specs and no unrelated spec."""
+    index = load_scenario_files()
+    impact = assess(("Sugar/tests/comfy_contract/support/NativeMenuRoles.ts",))
+    assert "native-menu-properties" in impact.contracts
+    assert set(index["workspace.live.ts"]).isdisjoint(impact.contracts)
+    assert not impact.complete and not impact.representative
+
+
+def test_support_used_by_every_spec_runs_the_whole_suite() -> None:
+    impact = assess(("Sugar/tests/comfy_contract/support/LiveComfy.ts",))
+    assert impact.complete and not impact.representative
+    assert "every spec" in impact.reason
+
+
+def test_a_changed_reference_image_runs_the_spec_that_compares_it() -> None:
+    impact = assess(
+        (
+            "Sugar/tests/comfy_contract/support/reference-images/firefox/masonry-finder-match.png",
+        )
+    )
+    assert set(impact.contracts) == set(load_scenario_files()["workspace.live.ts"])
+    assert not impact.complete
+
+
+def test_registers_local_tests_and_other_components_need_no_host_proof() -> None:
+    """Their behavior is proven by the local gate; the sources they describe drive selection."""
+    for path in (
+        "Sugar/tests/comfy_contract/support/host-contracts.toml",
+        "Sugar/tests/comfy_contract/support/host-dependencies.json",
+        "Sugar/tests/surface/unit/frame_feedback_2026_11_24.test.ts",
+        "Substitute/README.md",
+    ):
+        impact = assess((path,))
+        assert impact.contracts == () and not impact.complete, path
+    with_product = assess(
+        (
+            "Sugar/tests/surface/unit/frame_feedback_2026_11_24.test.ts",
+            "Sugar/frontend/comfyui/ui/editor_actions/domain/DimensionPolicy.ts",
+        )
+    )
+    assert (
+        with_product.representative
+        and "native-dimension-actions" in with_product.contracts
+    )
+
+
+def test_shared_product_code_runs_only_the_contracts_on_its_import_chain_on_every_host() -> (
+    None
+):
+    """A graph helper reaches most features, yet not the editors that never import it."""
+    impact = assess(("Sugar/frontend/comfyui/ui/graph/GraphQuery.ts",))
+    every = {contract["id"] for contract in load_contracts()}
+    assert not impact.complete and not impact.representative
+    assert 0 < len(impact.contracts) < len(every)
+    assert "editor-readiness" not in impact.contracts
+
+
+def test_harness_and_selection_changes_run_the_whole_suite() -> None:
+    for path in (
+        "Sugar/tools/compatibility/impact.py",
+        "Sugar/scripts/compatibility/playwright.config.ts",
+        ".github/compatibility/report.py",
+        ".github/workflows/sugar-upstream-compatibility.yml",
+    ):
+        impact = assess((path,))
+        assert impact.complete, path
+
+
+def test_the_explanation_names_each_path_and_its_reason() -> None:
+    text = describe(
+        assess(
+            (
+                "Sugar/tests/comfy_contract/integration/workspace.live.ts",
+                "Sugar/tests/surface/unit/frame_feedback_2026_11_24.test.ts",
+            )
+        )
+    )
+    assert "8 installed-host contracts on every host." in text.splitlines()[0]
+    assert "workspace.live.ts: changed spec (8 contracts)" in text
+    assert "frame_feedback_2026_11_24.test.ts: local proof" in text
+
+
+def test_the_scenario_index_refuses_unregistered_and_split_scenarios() -> None:
+    contracts = [
+        LiveContract(id=key, test=title, owners=[], assumption="", repair="")
+        for key, title in (("a", "alpha"), ("b", "beta"))
+    ]
+    listed = {
+        "alpha one": CaseSource(file="one.live.ts", line=1),
+        "beta": CaseSource(file="two.live.ts", line=1),
+    }
+    assert scenario_files(contracts, listed) == {
+        "one.live.ts": ["a"],
+        "two.live.ts": ["b"],
+    }
+    with pytest.raises(ValueError, match="matches 0"):
+        scenario_files(
+            contracts, {**listed, "gamma": CaseSource(file="one.live.ts", line=2)}
+        )
+    with pytest.raises(ValueError, match="split across"):
+        scenario_files(
+            contracts, {**listed, "alpha two": CaseSource(file="two.live.ts", line=2)}
+        )
+    with pytest.raises(ValueError, match="without a scenario"):
+        scenario_files(contracts, {"alpha": CaseSource(file="one.live.ts", line=1)})
+
+
+def test_working_tree_changes_include_untracked_files(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        return subprocess.check_output(
+            [
+                "git",
+                "-c",
+                "user.email=f@example.test",
+                "-c",
+                "user.name=F",
+                "-c",
+                "commit.gpgSign=false",
+                *args,
+            ],
+            cwd=tmp_path,
+            text=True,
+        ).strip()
+
+    git("init", "-q")
+    (tmp_path / "tracked.ts").write_text("one", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    (tmp_path / "tracked.ts").write_text("two", encoding="utf-8")
+    (tmp_path / "new.ts").write_text("three", encoding="utf-8")
+    assert set(changed_inputs(base, None, tmp_path)) == {"tracked.ts", "new.ts"}

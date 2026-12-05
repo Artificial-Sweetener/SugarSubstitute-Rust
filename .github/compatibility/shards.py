@@ -31,7 +31,7 @@ SHARD_COUNT = 3
 
 def shard_count(matrix: dict[str, Any]) -> int:
     """Partition selected cases at the same average runner load as full qualification."""
-    if "pr_contracts" not in matrix:
+    if "selected_contracts" not in matrix:
         return SHARD_COUNT
     rules = load_contracts()
     selected = required_contracts(matrix, rules)

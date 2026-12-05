@@ -843,7 +843,9 @@ def changed_object_fields(lines: list[str]) -> str:
             break
         match = re.fullmatch(r'([-+])\s+"([^"]+)":\s*(.+?),?', line)
         if not match:
-            if line.startswith(('- ', '+ ')) and not line.startswith(('- Expected', '+ Received')):
+            if line.startswith(("- ", "+ ")) and not line.startswith(
+                ("- Expected", "+ Received")
+            ):
                 return ""
             continue
         side, name, value = match.groups()
@@ -1061,12 +1063,12 @@ def summarize(
         "Open each host’s behavior-coverage.md in the report artifact for intended outcomes, observed assertions, control comparisons and unverified cases.",
         "",
     ]
-    if "pr_contracts" in matrix:
+    if "selected_contracts" in matrix:
         lines.extend(
             [
-                f"Pull request selection covers {len(scheduled_contracts)} of {len(contracts)} installed-host contracts, including their declared variants.",
+                f"This selection covers {len(scheduled_contracts)} of {len(contracts)} installed-host contracts, including their declared variants.",
                 "Included contracts are "
-                + ", ".join(sorted(matrix["pr_contracts"]))
+                + ", ".join(sorted(matrix["selected_contracts"]))
                 + ".",
                 "",
             ]
@@ -1335,7 +1337,7 @@ def summarize(
                 require_full_suite
                 and not scene
                 and (
-                    "pr_contracts" not in matrix
+                    "selected_contracts" not in matrix
                     or any(
                         c.measured_browser_errors and not c.error
                         for c in outcomes.values()
@@ -2024,7 +2026,12 @@ def summarize(
                 if renderer := renderer_sources.get(attachment):
                     repair.extend(renderer)
             if frontend_locations:
-                repair.extend(["Changed upstream locations referenced by the listed SugarCubes owners:", ""])
+                repair.extend(
+                    [
+                        "Changed upstream locations referenced by the listed SugarCubes owners:",
+                        "",
+                    ]
+                )
                 repair.extend(f"- `{item}`" for item in frontend_locations[:3])
                 repair.append("")
             related = (
@@ -2444,13 +2451,13 @@ def main() -> None:
             summarize_browser_runs if options.browser_artifacts else summarize
         )
         matrix = json.loads(options.matrix)
-        if "pr_contracts" in matrix and (
+        if "selected_contracts" in matrix and (
             options.publish
             or ci
-            and os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+            and os.environ.get("GITHUB_EVENT_NAME") not in {"pull_request", "push"}
         ):
             parser.error(
-                "Selected contract matrices are only valid for pull request previews and local comparisons"
+                "Selected contract matrices are only valid for change previews and local comparisons"
             )
         shard_errors = []
         if options.shard_artifacts:

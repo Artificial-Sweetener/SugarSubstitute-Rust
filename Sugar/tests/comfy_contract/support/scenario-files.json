@@ -1,0 +1,656 @@
+{
+  "authoring.live.ts": [
+    "authoring-rejection",
+    "authoring-replay",
+    "native-clipboard-placement",
+    "native-dirty-state",
+    "native-flavor-graph-redraw",
+    "native-node-property-fallback",
+    "native-prompt-relations",
+    "native-socket-links",
+    "projected-cube-edit"
+  ],
+  "backend-shapes.live.ts": [
+    "host-backend-members",
+    "installed-client-output-policy-and-methods",
+    "native-console-log-feed",
+    "native-node-definition-readers",
+    "native-python-call-forms",
+    "native-queue-observers",
+    "native-server-listening-hook",
+    "public-route-resolution",
+    "updater-worker-websocket"
+  ],
+  "classic-menu.live.ts": [
+    "classic-litegraph-frame-menu",
+    "native-classic-gimp-menu",
+    "native-classic-photopro-menu"
+  ],
+  "compiled-graph.live.ts": [
+    "installed-compiled-dimension-discovery",
+    "native-registered-display-names"
+  ],
+  "console-delivery.live.ts": [
+    "native-workspace-console-delivery"
+  ],
+  "cube-native-editor-actions.live.ts": [
+    "native-breadcrumb-clear",
+    "native-breadcrumb-double-click",
+    "native-breadcrumb-metadata",
+    "native-breadcrumb-visible-tooltip",
+    "native-clear-cube-selection",
+    "native-workflow-menu-cube-save",
+    "native-workflow-menu-cube-trash"
+  ],
+  "cube-selection-controls.live.ts": [
+    "native-selected-cube-info",
+    "native-selected-cube-versions"
+  ],
+  "desktop-checkpoint-host.live.ts": [
+    "desktop-committed-persistence",
+    "desktop-multi-workspace-drafts",
+    "desktop-native-front-version",
+    "desktop-native-workflow-commit",
+    "desktop-recorded-tab-order",
+    "desktop-saved-file-freshness"
+  ],
+  "editor-navigation.live.ts": [
+    "native-cube-recognition",
+    "native-editor-roundtrip",
+    "projected-cube-port-layout"
+  ],
+  "editor-panel.live.ts": [
+    "editor-presentation",
+    "installed-embedded-system-accent",
+    "native-editor-route",
+    "recorded-editor-presentation",
+    "uxp-bridge-replacement"
+  ],
+  "execution.live.ts": [
+    "backend-workflow-composition",
+    "connected-output-identities",
+    "native-job-actions",
+    "native-queue-events",
+    "queue-and-output",
+    "queue-output-loader",
+    "spatial-queue-history"
+  ],
+  "frame-look.live.ts": [
+    "frame-look-control"
+  ],
+  "frame-native-toolbar.live.ts": [
+    "frame-native-batch-release",
+    "frame-native-dock-motion",
+    "frame-native-dock-remount",
+    "frame-native-dock-selection",
+    "frame-native-panel-padding",
+    "frame-preference-native-reload"
+  ],
+  "frame-navigation.live.ts": [
+    "frame-native-graph-navigation"
+  ],
+  "frame-settings-content.live.ts": [
+    "native-about-core-version",
+    "native-frame-markdown-selection",
+    "native-frame-toast-selection",
+    "native-settings-navigation-icons",
+    "native-settings-panel-dispatch"
+  ],
+  "graph-extras.live.ts": [
+    "shared-graph-extras"
+  ],
+  "group-paint.live.ts": [
+    "native-dirty-group-styles",
+    "native-group-badge-placement",
+    "native-managed-title-paint"
+  ],
+  "group-title.live.ts": [
+    "native-group-title"
+  ],
+  "host-members.live.ts": [
+    "converted-socket-widget-identity",
+    "host-browser-members",
+    "modal-backdrop-wheel",
+    "modal-legacy-active-canvas",
+    "modal-viewport-pan",
+    "native-card-widget-pointer-coordinates",
+    "native-collapsed-layout",
+    "native-disclosure-inspection",
+    "native-graph-cleared-event",
+    "native-graph-history-edits",
+    "native-graph-node-lookup",
+    "native-graph-topology-observation",
+    "native-input-association-connection-observer",
+    "native-node-layout-round-trip",
+    "native-prompt-socket-alias-routing",
+    "native-proximity-socket-coordinates",
+    "native-restricted-choice-options",
+    "native-viewport-drop-origin",
+    "native-widget-dimension-edit",
+    "native-widget-presentation-lifecycle",
+    "widget-current-text-and-dimension-options"
+  ],
+  "host-storage.live.ts": [
+    "editor-readiness",
+    "frame-native-save-as",
+    "native-project-storage",
+    "native-projects-folder",
+    "native-workflow-tab-reorder",
+    "native-workflow-view-history",
+    "selected-project-workflow",
+    "separate-native-workflow-trackers",
+    "wildcard-storage"
+  ],
+  "host.live.ts": [
+    "frame-menu",
+    "library",
+    "native-queue-trigger",
+    "native-sidebar-menu",
+    "pack-registration",
+    "page-load-observer",
+    "substitute-extension-strip",
+    "substitute-toolbar"
+  ],
+  "input-media.live.ts": [
+    "native-file-view",
+    "native-image-inputs",
+    "native-input-image-upload",
+    "native-loader-file-selection",
+    "native-mask-upload-delegation",
+    "native-opaque-preview"
+  ],
+  "job-cancellation.live.ts": [
+    "pending-job-cancellation"
+  ],
+  "menus.live.ts": [
+    "canvas-selection-actions",
+    "cube-header-and-native-tooltip",
+    "historical-cube-menu-visibility",
+    "host-authoring-menu",
+    "mounted-tooltip-relabel",
+    "native-cube-command-labels",
+    "native-cube-toolbox-visibility",
+    "native-dimension-actions",
+    "native-menu-properties"
+  ],
+  "model-catalog-roots.live.ts": [
+    "native-checkpoint-multiple-roots",
+    "native-diffusers-unet-fallback"
+  ],
+  "model-output.live.ts": [
+    "model-output-mesh"
+  ],
+  "named-workflow-tabs.live.ts": [
+    "frame-close-named-workflow",
+    "frame-inactive-tab-menu-reopen",
+    "frame-named-native-workflows",
+    "frame-native-tab-captions",
+    "frame-native-tab-strip-remount",
+    "frame-reopen-modified-workflow"
+  ],
+  "native-blueprint-and-placement.live.ts": [
+    "installed-legacy-blueprint-migration",
+    "installed-promoted-instance-edits",
+    "installed-root-placement-guard",
+    "installed-user-blueprint-guard"
+  ],
+  "native-browser-submission.live.ts": [
+    "browser-direct-service-metadata",
+    "browser-queue-observer-chain",
+    "browser-tagged-direct-handoff",
+    "native-cube-output-event-identity"
+  ],
+  "native-canvas-replacement.live.ts": [
+    "native-mixed-workflow-history",
+    "native-projected-drag-targets",
+    "native-rebound-graph-callbacks",
+    "native-replacement-canvas-runtime"
+  ],
+  "native-card-outlines-and-pin.live.ts": [
+    "native-executing-masonry-outline",
+    "native-overrides-pin-coordinate",
+    "native-selected-card-outline"
+  ],
+  "native-card-ownership.live.ts": [
+    "host-card-replaced-header",
+    "host-native-row-action-owner",
+    "host-styled-title-edit",
+    "host-vue-mount-identities"
+  ],
+  "native-choice-gestures.live.ts": [
+    "gimp-native-field-toggle",
+    "native-select-locked-option",
+    "native-select-prepared-replay",
+    "photopro-native-long-select"
+  ],
+  "native-controls.live.ts": [
+    "activation-switch-parts",
+    "native-properties-button",
+    "native-properties-control-state",
+    "native-select-popup-dismissal"
+  ],
+  "native-copied-definitions.live.ts": [
+    "copied-native-definition-discard",
+    "copied-native-definition-edit",
+    "copied-native-promoted-edit",
+    "copied-native-type-rollback",
+    "native-bulk-clear-receipts",
+    "native-inspector-cube-identity",
+    "native-workflow-hook-release"
+  ],
+  "native-credential-header.live.ts": [
+    "native-credential-header-ownership"
+  ],
+  "native-cube-authoring.live.ts": [
+    "native-cube-authoring-definition",
+    "native-cube-authoring-selection",
+    "native-cube-clone-admission",
+    "native-empty-cube-ownership",
+    "native-subgraph-authoring-deselection"
+  ],
+  "native-cube-face-chrome.live.ts": [
+    "native-draft-footer-routing",
+    "native-metadata-hud-gutters",
+    "native-nested-collapse-owner",
+    "native-wrapper-color-scope",
+    "nested-subgraph-footer-ownership"
+  ],
+  "native-cube-socket-layout.live.ts": [
+    "native-cube-slot-label",
+    "native-cube-socket-pointer-link",
+    "native-masonry-card-instance-target",
+    "native-moved-socket-layout-sync"
+  ],
+  "native-definition-ownership.live.ts": [
+    "native-draft-connected-face",
+    "native-nested-registry-hydration",
+    "native-root-fallback-configure",
+    "native-saved-widget-name-order"
+  ],
+  "native-desktop-grid.live.ts": [
+    "desktop-native-card-overlap",
+    "desktop-native-grid-occlusion",
+    "desktop-native-grid-palette"
+  ],
+  "native-face-renderer-style.live.ts": [
+    "native-face-explicit-node-palette",
+    "native-face-legacy-slot-container"
+  ],
+  "native-finder-fields.live.ts": [
+    "native-row-live-finder-refresh",
+    "native-searchable-text-field-selection",
+    "native-workflow-subgraph-finder-scope"
+  ],
+  "native-forwarded-fields.live.ts": [
+    "native-cube-forwarded-dimensions",
+    "native-input-browse-presentation-field"
+  ],
+  "native-frame-running.live.ts": [
+    "installed-framed-inline-progress",
+    "installed-framed-job-open",
+    "installed-framed-linear-progress",
+    "installed-framed-primary-run",
+    "installed-framed-progress-setting",
+    "installed-framed-queue-banner",
+    "native-running-control-replacement"
+  ],
+  "native-graph-change-ownership.live.ts": [
+    "interrupted-native-cube-transaction",
+    "native-boundary-inventory-reorder",
+    "native-version-replacement-wires"
+  ],
+  "native-host-services.live.ts": [
+    "legacy-mounted-vue-toast",
+    "live-command-store-replacement",
+    "live-queue-store-replacement",
+    "live-ui-registry-replacement",
+    "settings-native-rebind",
+    "settings-native-typed-category"
+  ],
+  "native-host.live.ts": [
+    "cube-picker",
+    "desktop-presentation",
+    "installed-widget-components",
+    "model-picker-native-checkpoint",
+    "native-components",
+    "native-frontend-exports",
+    "native-picker-node-creation",
+    "native-picker-registry-refresh",
+    "native-vue-render"
+  ],
+  "native-input-media-ownership.live.ts": [
+    "native-image-loader-later-owner",
+    "native-image-loader-removal-forward",
+    "native-loader-two-projections",
+    "native-media-surface-isolation",
+    "native-painted-media-allocation",
+    "native-suppression-image-replacement"
+  ],
+  "native-job-recovery.live.ts": [
+    "installed-native-exact-job-seed",
+    "installed-native-missed-terminal",
+    "installed-native-reserved-job-id"
+  ],
+  "native-legacy-card-draw.live.ts": [
+    "installed-legacy-class-height",
+    "installed-renderer-geometry-switch",
+    "projected-native-flags-restore",
+    "projected-native-subgraph-button",
+    "projected-native-title-glyph",
+    "projected-native-widget-caption",
+    "projected-native-widget-list-restore",
+    "projected-native-widget-origin"
+  ],
+  "native-legacy-face-input.live.ts": [
+    "legacy-graph-only-wheel",
+    "legacy-hit-versus-empty",
+    "legacy-native-canvas-admission",
+    "legacy-native-title-origin",
+    "legacy-native-wire-attachments",
+    "legacy-nested-pointer-release",
+    "legacy-transformed-widget-target",
+    "native-focused-textarea-lock",
+    "native-prompt-margin-allocation",
+    "native-textarea-projection-release"
+  ],
+  "native-managed-group-pointer.live.ts": [
+    "native-contained-multiple-selection",
+    "native-proximity-current-container",
+    "native-rebound-managed-drag"
+  ],
+  "native-manager-frame.live.ts": [
+    "enabled-manager-frame-command",
+    "enabled-manager-native-toolbar"
+  ],
+  "native-menu-paint.live.ts": [
+    "paint-fluent-contextmenu",
+    "paint-fluent-menu",
+    "paint-fluent-tieredmenu",
+    "paint-gimp-contextmenu",
+    "paint-gimp-menu",
+    "paint-gimp-tieredmenu",
+    "paint-photopro-contextmenu",
+    "paint-photopro-menu",
+    "paint-photopro-tieredmenu"
+  ],
+  "native-model-and-seed-fields.live.ts": [
+    "installed-native-field-domain",
+    "mounted-loader-combo-refresh",
+    "nested-model-selection-owner",
+    "promoted-native-seed-scope"
+  ],
+  "native-navigation-surfaces.live.ts": [
+    "installed-sidebar-scrollbar",
+    "native-job-row-identity",
+    "native-late-navigation-release",
+    "native-next-prompt-preview-method",
+    "unprojected-card-travel-restoration"
+  ],
+  "native-output-gallery.live.ts": [
+    "legacy-preview-hover-position",
+    "native-gallery-reveal-identity",
+    "native-gallery-toolbar-position",
+    "native-preview-format-cache"
+  ],
+  "native-overlay-lifecycle.live.ts": [
+    "installed-clean-overlay-order",
+    "installed-displayed-proximity",
+    "installed-native-collapse-refresh",
+    "installed-native-group-resize",
+    "installed-native-overlay-lifetime",
+    "installed-socket-ownership-refresh"
+  ],
+  "native-picker-results.live.ts": [
+    "installed-picker-vue-order",
+    "native-picker-matching-categories",
+    "native-picker-matching-titles",
+    "native-picker-result-provenance"
+  ],
+  "native-profile-controls.live.ts": [
+    "installed-checkbox-held-accent",
+    "installed-modal-native-escape",
+    "installed-preset-user-isolation"
+  ],
+  "native-project-asset-capture.live.ts": [
+    "native-input-surface-titles",
+    "native-linked-file-source-ownership",
+    "native-nested-input-path-order",
+    "native-project-input-capture"
+  ],
+  "native-projected-card-fields.live.ts": [
+    "native-card-specific-editor",
+    "native-editor-writable-controls",
+    "native-footer-independent-state",
+    "native-locally-owned-widgets",
+    "native-projected-flag-ownership",
+    "native-provider-backed-fields",
+    "projected-advanced-disclosure"
+  ],
+  "native-prompt-card-semantics.live.ts": [
+    "native-prompt-card-role-and-order",
+    "native-prompt-editor-accessible-title",
+    "native-reveal-menu-card-label"
+  ],
+  "native-prompt-ownership.live.ts": [
+    "native-editor-graph-key-ownership",
+    "native-editor-text-history",
+    "native-editor-value-release",
+    "native-editor-widget-permissions"
+  ],
+  "native-proximity-paint.live.ts": [
+    "native-proximity-wire-color",
+    "native-proximity-wire-renderer"
+  ],
+  "native-queue-admission.live.ts": [
+    "queue-admission-priority",
+    "queue-admission-replacement",
+    "queue-admission-validation"
+  ],
+  "native-queue-lifetime.live.ts": [
+    "queue-observed-native-error",
+    "queue-observed-native-interruption",
+    "queue-replaced-preview-release",
+    "strip-interrupt-native-worker",
+    "strip-mounted-native-count",
+    "strip-released-native-count"
+  ],
+  "native-relation-menu-ownership.live.ts": [
+    "native-mounted-combo-refresh",
+    "native-relation-popup-edit-routing",
+    "native-relation-selected-label",
+    "native-replaced-select-search",
+    "native-scoped-relation-selection"
+  ],
+  "native-relation-source-topology.live.ts": [
+    "native-relation-legacy-field-bounds",
+    "native-relation-root-title",
+    "native-relation-upstream-origin-slot"
+  ],
+  "native-run-docking.live.ts": [
+    "legacy-native-run-content-width",
+    "native-docked-queue-gutter",
+    "native-floating-run-controls",
+    "native-run-dock-budget"
+  ],
+  "native-runtime-recovery.live.ts": [
+    "installed-workflow-event-owner-replacement",
+    "installed-workflow-exact-history",
+    "installed-workflow-owned-events"
+  ],
+  "native-save-source-identity.live.ts": [
+    "native-save-active-source-canvas",
+    "native-unsaved-cube-identities"
+  ],
+  "native-saving-policy.live.ts": [
+    "managed-native-png-privacy",
+    "native-dropped-run-output-sources",
+    "native-mask-staging-finally",
+    "native-save-prefix-reopen",
+    "ordinary-native-save-policy"
+  ],
+  "native-seed-menu-ownership.live.ts": [
+    "accepted-native-seed-reuse",
+    "native-companion-override-lease",
+    "native-controlled-seed-generation",
+    "native-seed-menu-admission",
+    "native-seed-undo-focus"
+  ],
+  "native-selected-output-thumbnail.live.ts": [
+    "native-selected-nested-output-thumbnail"
+  ],
+  "native-selected-surfaces.live.ts": [
+    "installed-native-header-tooltip",
+    "installed-native-optional-action",
+    "installed-native-return-selection",
+    "installed-native-tooltip-retirement"
+  ],
+  "native-selection-command-routing.live.ts": [
+    "native-bound-command-release",
+    "native-final-menu-release",
+    "native-mixed-menu-policy"
+  ],
+  "native-settings-controls.live.ts": [
+    "native-settings-multi-value",
+    "native-settings-select"
+  ],
+  "native-subgraph-boundaries.live.ts": [
+    "guard-native-subgraph-convert",
+    "guard-native-subgraph-unpack",
+    "projected-native-resize-handles",
+    "projected-native-workflow-glyph",
+    "wrapped-native-definition-serialization"
+  ],
+  "native-widget-identity.live.ts": [
+    "native-masonry-scrolled-content",
+    "native-option-title-icon",
+    "projected-replacement-widget-list",
+    "registered-native-title-icon"
+  ],
+  "native-wire-transition.live.ts": [
+    "native-wire-background-dpi",
+    "native-wire-path-and-release",
+    "native-wire-stack-order"
+  ],
+  "native-workflow-library.live.ts": [
+    "installed-library-capture-payload",
+    "installed-library-fork-payload",
+    "installed-library-source-stale",
+    "installed-library-source-sync",
+    "installed-readonly-library-menu"
+  ],
+  "node-attachment.live.ts": [
+    "native-cube-card-drop",
+    "native-document-graph-scope",
+    "native-node-owning-graph",
+    "native-socket-name-and-label",
+    "native-socket-type-projection"
+  ],
+  "node-execution-mode.live.ts": [
+    "backend-node-execution-mode",
+    "native-node-execution-mode"
+  ],
+  "output-files.live.ts": [
+    "native-annotated-image-roots",
+    "native-batched-preview-files",
+    "native-encoded-model-output"
+  ],
+  "pointer-placement.live.ts": [
+    "native-pointer-cube-placement"
+  ],
+  "portable-widget-values.live.ts": [
+    "portable-transient-widget-values"
+  ],
+  "preferences.live.ts": [
+    "masonry-stack-preferences",
+    "plain-settings-accent",
+    "release-notes-seen"
+  ],
+  "presentation-contract.live.ts": [
+    "contributions",
+    "native-command-bindings",
+    "stylesheet-bindings"
+  ],
+  "private-storage.live.ts": [
+    "native-private-credential-directory"
+  ],
+  "project-commands.live.ts": [
+    "project-file-commands"
+  ],
+  "projected-field-models.live.ts": [
+    "mounted-edit-frame-ownership",
+    "native-denoise-range-paint",
+    "native-implicit-toggle-row",
+    "native-named-toggle-segments",
+    "native-projected-number-steps",
+    "native-projected-numeric-edits"
+  ],
+  "prompt.live.ts": [
+    "native-projected-queue-one-scene",
+    "projected-prompt",
+    "projected-prompt-exact-weight",
+    "projected-prompt-wheel",
+    "prompt-empty-line-navigation",
+    "prompt-spelling-preferences"
+  ],
+  "prototypes.live.ts": [
+    "managed-group-roundtrip",
+    "native-group-bounds-metadata",
+    "native-prototypes"
+  ],
+  "proximity.live.ts": [
+    "cube-native-connection-types",
+    "proximity-native-mutations"
+  ],
+  "queue-collections.live.ts": [
+    "native-clear-completed-history",
+    "native-clear-waiting-jobs",
+    "native-remove-finished-job"
+  ],
+  "queue-order.live.ts": [
+    "native-waiting-queue-order"
+  ],
+  "queue-progress.live.ts": [
+    "queue-native-progress-preview"
+  ],
+  "renderers.live.ts": [
+    "native-palette-transitions",
+    "renderer-styles",
+    "spectrum-embedding-palette"
+  ],
+  "spatial-latent.live.ts": [
+    "native-latent-measurement"
+  ],
+  "startup.live.ts": [
+    "model-library-native-architecture",
+    "model-root-startup",
+    "output-capabilities"
+  ],
+  "widget-select.live.ts": [
+    "fluent-native-sampler-search"
+  ],
+  "workflow-initial-view.live.ts": [
+    "reopened-document-initial-view"
+  ],
+  "workflow-input-restore.live.ts": [
+    "workflow-input-restore"
+  ],
+  "workflow-persistence.live.ts": [
+    "persisted-cube-boundary-links",
+    "plugin-override-persistence",
+    "renamed-native-output",
+    "saved-run-prompt-text",
+    "saved-workflow-definition-removal",
+    "serialized-workflow-subgraph-definitions",
+    "workflow-composition-round-trip"
+  ],
+  "workspace.live.ts": [
+    "console",
+    "finder-native-fields",
+    "form-control-appearance",
+    "masonry",
+    "native-dialog-elements",
+    "native-settings-dialog",
+    "output-canvas-allocation",
+    "projected-layout-lifetime"
+  ]
+}

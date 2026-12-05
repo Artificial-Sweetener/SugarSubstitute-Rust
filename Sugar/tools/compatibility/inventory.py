@@ -43,6 +43,12 @@ from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.contract_manifest import load_contracts
 from tools.compatibility.python_inventory import python_observations
+from tools.compatibility.scenario_index import (
+    listed_scenarios,
+    load_scenario_files,
+    scenario_files,
+    write_scenario_files,
+)
 from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -374,7 +380,9 @@ def main() -> None:
     path = SUPPORT / "host-dependencies.json"
     scope_path = SUPPORT / "source-scope.json"
     scope = source_scope()
+    scenarios = scenario_files(load_contracts(SUPPORT), listed_scenarios(ROOT))
     if args.write_index:
+        write_scenario_files(scenarios, SUPPORT)
         forms_path.write_text(json.dumps(forms, indent=2) + "\n", encoding="utf-8")
         path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
         counts_path.write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
@@ -386,6 +394,10 @@ def main() -> None:
     if counts != json.loads(counts_path.read_bytes()):
         raise SystemExit(
             "The number of unowned Comfy accesses changed. Review their callers and refresh the host inventory."
+        )
+    if scenarios != load_scenario_files(SUPPORT):
+        raise SystemExit(
+            "Installed-host scenarios moved between spec files or contracts. Refresh the host inventory."
         )
     reviewed_scope = set(json.loads(scope_path.read_text(encoding="utf-8")))
     changed_scope = reviewed_scope.symmetric_difference(scope)

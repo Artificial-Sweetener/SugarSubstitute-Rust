@@ -371,10 +371,21 @@ def main() -> int:
         help="Folder shared by hosts started together: this host marks itself ready there once"
         " its server answers, and runs its scenarios when the folder holds a file named go.",
     )
+    parser.add_argument(
+        "--selection",
+        type=Path,
+        help="Run only the contracts a selection from tools.compatibility.select_proof names",
+    )
     parser.add_argument("playwright_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.test_timeout < 1:
         parser.error("--test-timeout must be a positive number of seconds")
+    selected: dict[str, str] | None = None
+    if args.selection:
+        chosen = json.loads(args.selection.read_text(encoding="utf-8"))
+        if chosen["host_proof"] == "none":
+            parser.error("The selection needs no installed-host proof")
+        selected = chosen["selected_contracts"]
     pack_source = args.pack.resolve()
     if (
         not (pack_source / "__init__.py").is_file()
@@ -512,6 +523,11 @@ def main() -> int:
                     "SUGAR_COMFY_URL": address,
                     "SUGAR_COMPAT_MEASURE": "1",
                     "SUGAR_COMPAT_OUTPUT": str(output),
+                    **(
+                        {"SUGAR_COMPAT_SELECTED_CONTRACTS": json.dumps(selected)}
+                        if selected
+                        else {}
+                    ),
                     **(
                         {"SUGAR_COMPAT_REFERENCES": str(references)}
                         if references

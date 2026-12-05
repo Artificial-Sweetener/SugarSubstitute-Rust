@@ -1764,7 +1764,7 @@ class FailureEvidence(unittest.TestCase):
 class AssertionMeasurements(unittest.TestCase):
     def test_layout_summary_keeps_each_changed_dimension(self):
         message = (
-            '- Expected  - 2\n+ Received  + 2\n'
+            "- Expected  - 2\n+ Received  + 2\n"
             '-   "radius": "8px",\n+   "radius": "12px",\n'
             '-   "width": 253,\n+   "width": 244,'
         )
@@ -2201,7 +2201,7 @@ class Qualification(unittest.TestCase):
             {"id": "modes", "test": "mounted card", "case_prefixes": ["legacy", "vue"]},
             {"id": "queue", "test": "saved output"},
         ]
-        selection = {"pr_contracts": {"modes": "mounted card"}}
+        selection = {"selected_contracts": {"modes": "mounted card"}}
         chosen = required_contracts(selection, rules)
         outcomes = {
             (name, "chromium"): Check(name, "chromium", "card.live.ts", 1, "", (), ())
@@ -2217,7 +2217,7 @@ class Qualification(unittest.TestCase):
             verify_contract_cases(chosen, outcomes, ("chromium",))
         for invalid in ({}, {"unknown": "mounted card"}, {"modes": "renamed"}):
             with self.assertRaises(ValueError):
-                required_contracts({"pr_contracts": invalid}, rules)
+                required_contracts({"selected_contracts": invalid}, rules)
 
     def test_full_qualification_requires_each_named_case_in_each_browser(self) -> None:
         contract = {

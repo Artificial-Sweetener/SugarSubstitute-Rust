@@ -187,7 +187,7 @@ def watch(
     """Compare each newly available pair once, independently of other browsers and hosts."""
     lanes = matrix["include"]
     controls = [lane for lane in lanes if lane["name"] == "control"]
-    if len(controls) != 1 or "pr_contracts" in matrix:
+    if len(controls) != 1 or "selected_contracts" in matrix:
         raise ValueError("First alerts require a full matrix with one pinned control")
     total = shard_count(matrix)
     control = controls[0]

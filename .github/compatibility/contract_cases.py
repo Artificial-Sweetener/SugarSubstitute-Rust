@@ -70,15 +70,15 @@ def case_prefixes(contract: dict[str, Any]) -> list[str]:
 def required_contracts(
     matrix: dict[str, Any], rules: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """Require a nonempty, exact manifest selection for scoped PRs and all contracts for upstream changes."""
-    if "pr_contracts" not in matrix:
+    """Require a nonempty, exact manifest selection for scoped changes and all contracts otherwise."""
+    if "selected_contracts" not in matrix:
         return rules
-    selected = matrix["pr_contracts"]
+    selected = matrix["selected_contracts"]
     if not isinstance(selected, dict) or not selected:
-        raise ValueError("Invalid pull request contract selection")
+        raise ValueError("Invalid contract selection")
     required = [rule for rule in rules if rule["id"] in selected]
     if {rule["id"]: rule["test"] for rule in required} != selected:
         raise ValueError(
-            "Pull request contract IDs or titles differ from the reviewed manifest"
+            "Selected contract IDs or titles differ from the reviewed manifest"
         )
     return required

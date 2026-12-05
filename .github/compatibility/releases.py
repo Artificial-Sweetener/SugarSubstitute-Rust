@@ -98,21 +98,17 @@ def main() -> None:
     parser.add_argument(
         "--representative",
         action="store_true",
-        help="Run the pinned control and latest stable pair for an area-local PR",
+        help="Run only the pinned control and the latest stable pair for an area-local change",
     )
     parser.add_argument(
-        "--pr-contracts",
+        "--selected-contracts",
         type=json.loads,
-        help="Area-local pull request contract IDs and title fragments",
+        help="Contract IDs and title fragments the change can affect",
     )
     options = parser.parse_args()
-    plan = {
-        "include": resolve(
-            representative=options.representative or options.pr_contracts is not None
-        )
-    }
-    if options.pr_contracts is not None:
-        plan["pr_contracts"] = options.pr_contracts
+    plan: dict[str, Any] = {"include": resolve(representative=options.representative)}
+    if options.selected_contracts is not None:
+        plan["selected_contracts"] = options.selected_contracts
     partitions = shard_count(plan)
     matrix = json.dumps(plan, separators=(",", ":"))
     if options.github_output:

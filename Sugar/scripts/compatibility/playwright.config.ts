@@ -22,14 +22,14 @@ const baseURL = process.env.SUGAR_COMFY_URL;
 const references = process.env.SUGAR_COMPAT_REFERENCES;
 if (!output || !baseURL) throw new Error('Launch through python -m tools.compatibility.host');
 
-/** Match the literal scenario fragments selected by pull request impact analysis. */
+/** Match the literal scenario fragments chosen by change impact selection. */
 function selectedCases(selection: string | undefined): RegExp[] | undefined {
   if (!selection) return undefined;
   const parsed: unknown = JSON.parse(selection);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
-    throw new Error('Invalid pull request contract selection');
+    throw new Error('Invalid contract selection');
   const titles: unknown[] = Object.values(parsed);
-  if (!titles.length) throw new Error('Empty pull request contract selection');
+  if (!titles.length) throw new Error('Empty contract selection');
   return titles.map((title) => {
     if (typeof title !== 'string' || !title.trim())
       throw new Error('Missing selected contract title');
@@ -37,7 +37,7 @@ function selectedCases(selection: string | undefined): RegExp[] | undefined {
   });
 }
 
-const selected = selectedCases(process.env.SUGAR_COMPAT_PR_CONTRACTS);
+const selected = selectedCases(process.env.SUGAR_COMPAT_SELECTED_CONTRACTS);
 
 export default defineConfig({
   ...(selected ? { grep: selected } : {}),

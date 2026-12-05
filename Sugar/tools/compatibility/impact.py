@@ -13,41 +13,192 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Choose representative PR host pairs only for changes with known, area-local proof."""
+"""Select the installed-host scenarios and hosts a change can affect, and say why.
+
+A changed spec runs its own scenarios, a changed support module runs the specs that import it,
+and a changed product module runs the contracts on its import chain. Those scenarios run on every
+host unless the change stays inside one proof area, which needs only the control and the latest
+release. A change whose reach cannot be traced (the harness, the selection itself, an unindexed or
+unconnected source) runs every scenario on every host.
+"""
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import subprocess
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from tools.compatibility.consumers import (
-    reachable_modules,
-)
-from tools.compatibility.contract_manifest import load_contracts
+from tools.compatibility.consumers import HostDependencies, reachable_modules
+from tools.compatibility.contract_manifest import LiveContract, load_contracts
+from tools.compatibility.scenario_index import INDEX_NAME, load_scenario_files
 from tools.testing.policy import load_test_policy
 from tools.testing.selection import TestSelectionError, authored_path, select_paths
 
 ROOT = Path(__file__).resolve().parents[2]
+CONTRACT_TESTS = "tests/comfy_contract"
+SPECS = CONTRACT_TESTS + "/integration/"
+SUPPORT_DIRECTORY = CONTRACT_TESTS + "/support/"
+
+# Registers and generated snapshots describe the contracts; the sources they describe carry the
+# behavior, so they select nothing on their own.
+REGISTERS = frozenset(
+    SUPPORT_DIRECTORY + name
+    for name in (
+        "host-contracts.toml",
+        "host-ownership.toml",
+        "host-dependencies.json",
+        "source-scope.json",
+        "unowned-host-sites.json",
+        "backend-call-forms.json",
+        INDEX_NAME,
+    )
+)
+# The runner, the selection and the reports decide what every scenario proves.
+HARNESS = (
+    "tools/",
+    "scripts/",
+    "TEST_POLICY.toml",
+    "package.json",
+    "package-lock.json",
+)
+REPOSITORY_HARNESS = (".github/compatibility/", ".github/workflows/sugar-upstream-")
+UNRELATED_COMPONENTS = ("Substitute/", ".github/")
 
 
 @dataclass(frozen=True)
 class HostImpact:
-    """Explain the selected host matrix and its local and installed-host proof obligations."""
+    """Name the selected scenarios, the hosts they run on and the reason for each choice."""
 
     representative: bool
     reason: str
     groups: tuple[str, ...]
     contracts: tuple[str, ...]
     historical_fixtures: tuple[str, ...]
+    complete: bool = False
+    selections: tuple[str, ...] = ()
+
+
+@dataclass
+class _Selection:
+    """Accumulate what each changed path requires before the host matrix is chosen."""
+
+    contracts: set[str] = dataclasses.field(default_factory=set)
+    all_hosts: list[str] = dataclasses.field(default_factory=list)
+    unknown: list[str] = dataclasses.field(default_factory=list)
+    explained: list[str] = dataclasses.field(default_factory=list)
+
+    def select(self, path: str, ids: set[str], why: str) -> None:
+        """Record the contracts a path selects and why."""
+        self.contracts |= ids
+        self.explained.append(f"{path}: {why} ({len(ids)} contracts)")
+
+    def none(self, path: str, why: str) -> None:
+        """Record a path that changes no installed-host behavior."""
+        self.explained.append(f"{path}: {why}")
+
+    def everything(self, path: str, why: str) -> None:
+        """Record a path whose reach cannot be traced."""
+        self.unknown.append(f"{why}: {path}")
+        self.explained.append(f"{path}: {why} (every contract)")
+
+
+def _spec_contracts(specs: set[str], index: dict[str, list[str]]) -> set[str]:
+    """Return the contracts declared by the given spec files."""
+    return {
+        contract
+        for spec in specs
+        for contract in index.get(PurePosixPath(spec).name, ())
+    }
+
+
+def _test_change(
+    relative: str,
+    root: Path,
+    dependencies: HostDependencies,
+    index: dict[str, list[str]],
+    selection: _Selection,
+) -> None:
+    """Select the scenarios a changed spec, support module or fixture can affect."""
+    path = "Sugar/" + relative
+    if relative in REGISTERS:
+        selection.none(path, "contract register or generated snapshot")
+        return
+    local_proof = not relative.startswith(CONTRACT_TESTS + "/") or (
+        relative.startswith(SPECS) and not relative.endswith(".live.ts")
+    )
+    if local_proof:
+        selection.none(path, "local proof, not run on installed hosts")
+        return
+    every_spec = {SPECS + name for name in index}
+    if relative.startswith(SPECS):
+        if PurePosixPath(relative).name not in index:
+            selection.everything(path, f"Spec missing from {INDEX_NAME}")
+            return
+        specs = {relative}
+        why = "changed spec"
+    elif relative.endswith((".ts", ".tsx")):
+        specs = {
+            caller
+            for caller in reachable_modules(relative, dependencies.test_callers)
+            if caller in every_spec
+        }
+        why = f"support imported by {len(specs)} specs"
+    else:
+        specs = _specs_naming(relative, root, dependencies, every_spec)
+        why = f"fixture named by {len(specs)} specs"
+    if not specs:
+        selection.everything(path, "Support with no spec reaching it")
+    elif specs == every_spec:
+        selection.everything(path, "Support used by every spec")
+    else:
+        selection.select(path, _spec_contracts(specs, index), why)
+        selection.all_hosts.append(f"Changed installed-host proof: {path}")
+
+
+def _specs_naming(
+    relative: str, root: Path, dependencies: HostDependencies, every_spec: set[str]
+) -> set[str]:
+    """Find the specs that load a data fixture by name, directly or through support modules."""
+    name = PurePosixPath(relative)
+    needles = {name.name}
+    if "/reference-images/" in relative:
+        needles.add(f"'{name.stem}'")
+    readers = {
+        source
+        for source in dependencies.test_callers.keys()
+        | {c for callers in dependencies.test_callers.values() for c in callers}
+        | every_spec
+        if source.startswith(CONTRACT_TESTS + "/")
+        and (root / source).is_file()
+        and any(n in (root / source).read_text(encoding="utf-8") for n in needles)
+    }
+    specs = readers & every_spec
+    for reader in readers - every_spec:
+        specs |= reachable_modules(reader, dependencies.test_callers) & every_spec
+    return specs
 
 
 def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
-    """Use the full release matrix when a changed dependency has shared or unknown impact."""
+    """Select scenarios and hosts for repository paths relative to the monorepo root."""
     policy = load_test_policy(root / "TEST_POLICY.toml")
-    contracts = load_contracts(root / "tests/comfy_contract/support")
+    contracts = load_contracts(root / SUPPORT_DIRECTORY)
+    dependencies = policy.host_dependencies
+    if dependencies is None:
+        raise ValueError(
+            "Installed-host impact requires the reviewed production dependency scope"
+        )
+    index = (
+        load_scenario_files(root / SUPPORT_DIRECTORY)
+        if (root / SUPPORT_DIRECTORY / INDEX_NAME).is_file()
+        else {}
+    )
+    reach = dataclasses.replace(
+        dependencies, owners=frozenset(o for c in contracts for o in c["owners"])
+    ).fixture_owners
+    selection = _Selection()
     groups: set[str] = set()
     fixtures: set[str] = set()
     profile_contracts: set[str] = set()
@@ -57,12 +208,7 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             if any(area.owns(owner) for owner in contract["owners"]):
                 contracts_by_area.setdefault(area.name, set()).add(contract["id"])
     areas: set[str] = set()
-    broad: list[str] = []
-    dependencies = policy.host_dependencies
-    if dependencies is None:
-        raise ValueError(
-            "Installed-host impact requires the reviewed production dependency scope"
-        )
+    crossing: list[str] = []
     imported_by = dependencies.callers
     activation_edges = frozenset(
         (dependency, entrypoint)
@@ -74,24 +220,40 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
     runtime_anchors.update(dependency for dependency, _ in activation_edges)
     for dependency, entrypoint in activation_edges:
         if entrypoint not in imported_by.get(dependency, set()):
-            broad.append(
-                f"Installed-host activation changed: {dependency} in {entrypoint}"
+            selection.everything(
+                f"{dependency} in {entrypoint}", "Installed-host activation changed"
             )
     for path in sorted(set(paths)):
         if not path.startswith("Sugar/"):
-            broad.append(f"Repository change: {path}")
+            if path.startswith(REPOSITORY_HARNESS):
+                selection.everything(path, "Compatibility harness changed")
+            elif path.startswith(UNRELATED_COMPONENTS):
+                selection.none(path, "outside SugarCubes")
+            else:
+                selection.everything(path, "Repository change")
             continue
         relative = path.removeprefix("Sugar/")
-        try:
-            selection = select_paths(policy, (relative,))
-        except (TestSelectionError, KeyError):
-            broad.append(f"Unknown impact: {path}")
+        if relative.startswith("tests/"):
+            try:
+                groups.update(g.name for g in select_paths(policy, (relative,)).groups)
+            except (TestSelectionError, KeyError):
+                selection.everything(path, "Unknown impact")
+                continue
+            _test_change(relative, root, dependencies, index, selection)
             continue
-        groups.update(group.name for group in selection.groups)
+        if relative.startswith(HARNESS):
+            selection.everything(path, "Compatibility harness or selection changed")
+            continue
+        try:
+            changed = select_paths(policy, (relative,))
+        except (TestSelectionError, KeyError):
+            selection.everything(path, "Unknown impact")
+            continue
+        groups.update(group.name for group in changed.groups)
         if (
             policy.fixture_reader(relative)
             and (root / relative).is_file()
-            and len(selection.groups) < len(policy.groups)
+            and len(changed.groups) < len(policy.groups)
         ):
             profiles = [
                 rule["id"]
@@ -100,105 +262,174 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
                 == Path(relative).parent.parent.as_posix()
             ]
             if len(profiles) == 1 and "comfy_contract/integration" in {
-                g.name for g in selection.groups
+                g.name for g in changed.groups
             }:
                 profile_contracts.update(profiles)
                 fixtures.add(relative)
+                selection.select(path, set(profiles), "recorded editor release")
                 continue
         fixtures.update(
-            reason.fixture.reference for reason in selection.reasons if reason.fixture
+            reason.fixture.reference for reason in changed.reasons if reason.fixture
         )
         feature_areas = {
-            reason.group.area for reason in selection.reasons if reason.fixture is None
+            reason.group.area for reason in changed.reasons if reason.fixture is None
         }
         areas.update(feature_areas)
         source = authored_path(relative)
+        if not changed.groups or not (root / relative).is_file():
+            selection.everything(path, "Shared, removed or unclassified input")
+            continue
         if source not in dependencies.scope:
-            broad.append(f"Outside the reviewed host source scope: {source}")
+            selection.everything(path, "Outside the reviewed host source scope")
+            continue
         if any(
             source == target or source == entry for target, entry in activation_edges
         ):
-            broad.append(f"Installed-host activation changed: {source}")
-        callers: set[str] = set()
+            selection.everything(path, "Installed-host activation changed")
+            continue
         downstream = reachable_modules(
             source, imported_by, excluded_edges=activation_edges
         )
-        for caller in downstream:
-            owners = {area.name for area in policy.areas if area.owns(caller)}
-            callers.update(owners or {"unclassified"})
-        if source in dependencies.scope and runtime_anchors.isdisjoint(
-            {source} | downstream
-        ):
-            broad.append(
-                f"No caller path to a reviewed installed-host contract for {source}"
+        if runtime_anchors.isdisjoint({source} | downstream):
+            selection.everything(
+                path, "No caller path to a reviewed installed-host contract"
             )
+            continue
+        owners = reach.get(source, set()) | {source}
+        reached = {c["id"] for c in contracts if owners & set(c["owners"])}
+        own_area = {
+            contract
+            for area in feature_areas
+            for contract in contracts_by_area.get(area, ())
+        }
+        selection.select(
+            path,
+            reached | own_area,
+            f"product module on the import chain of {len(reached)} contracts",
+        )
+        callers: set[str] = set()
+        for caller in downstream:
+            owning = {area.name for area in policy.areas if area.owns(caller)}
+            callers.update(owning or {"unclassified"})
         if callers - feature_areas:
-            broad.append(
+            crossing.append(
                 f"Shared dependency {relative} reaches {', '.join(sorted(callers))}"
             )
-        if (
-            not selection.groups
-            or not (root / relative).is_file()
-            or relative.startswith(("tests/", "tools/", "scripts/"))
-            or len(selection.groups) == len(policy.groups)
-        ):
-            broad.append(f"Shared, removed or unclassified input: {path}")
-    area_contracts = {c for a in areas for c in contracts_by_area.get(a, set())}
-    covered = area_contracts | profile_contracts
     for fixture in sorted(fixtures):
         path, _, title = fixture.partition("::")
-        if path.startswith("tests/comfy_contract/integration/") and path.endswith(
-            ".live.ts"
-        ):
+        if path.startswith(SPECS) and path.endswith(".live.ts"):
             matches = [c["id"] for c in contracts if c["test"] in title]
             if len(matches) == 1:
-                covered.update(matches)
+                selection.contracts.update(matches)
             else:
-                broad.append(
-                    f"No unique installed-host contract for historical fixture: {fixture}"
+                selection.everything(
+                    fixture, "No unique installed-host contract for historical fixture"
                 )
-    if broad:
-        reason = broad[0]
+    return _choose_hosts(
+        selection,
+        contracts,
+        areas,
+        contracts_by_area,
+        profile_contracts,
+        crossing,
+        tuple(sorted(groups)),
+        tuple(sorted(fixtures)),
+    )
+
+
+def _choose_hosts(
+    selection: _Selection,
+    contracts: list[LiveContract],
+    areas: set[str],
+    contracts_by_area: dict[str, set[str]],
+    profile_contracts: set[str],
+    crossing: list[str],
+    groups: tuple[str, ...],
+    fixtures: tuple[str, ...],
+) -> HostImpact:
+    """Keep the area-local host pair only when every selected scenario stays in one area."""
+    explained = tuple(selection.explained)
+    if selection.unknown:
+        return HostImpact(
+            False,
+            selection.unknown[0],
+            groups,
+            tuple(sorted(c["id"] for c in contracts)),
+            fixtures,
+            complete=True,
+            selections=explained,
+        )
+    selected = tuple(sorted(selection.contracts))
+    if not selected:
+        return HostImpact(
+            True, "No installed-host impact", groups, (), fixtures, selections=explained
+        )
+    if selection.all_hosts:
+        reason = selection.all_hosts[0]
+    elif crossing:
+        reason = crossing[0]
     elif profile_contracts and not areas:
         return HostImpact(
             True,
             "Recorded release data reaches its reader and installed editor presentations",
-            tuple(sorted(groups)),
-            tuple(sorted(covered)),
-            tuple(sorted(fixtures)),
+            groups,
+            selected,
+            fixtures,
+            selections=explained,
         )
     elif len(areas) != 1:
         reason = "Change crosses proof areas: " + ", ".join(sorted(areas))
-    elif not area_contracts:
+    elif not contracts_by_area.get(next(iter(areas))):
         reason = "No reviewed installed-host contract for " + next(iter(areas))
     else:
         return HostImpact(
             True,
             "Area-local change in " + next(iter(areas)),
-            tuple(sorted(groups)),
-            tuple(sorted(covered)),
-            tuple(sorted(fixtures)),
+            groups,
+            selected,
+            fixtures,
+            selections=explained,
         )
-    return HostImpact(
-        False,
-        reason,
-        tuple(sorted(groups)),
-        tuple(sorted(c["id"] for c in contracts)),
-        tuple(sorted(fixtures)),
-    )
+    return HostImpact(False, reason, groups, selected, fixtures, selections=explained)
 
 
-def pr_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, str]:
-    """Bind area and inherited fixture obligations to the registered Playwright title fragments."""
-    if not impact.representative:
+def selected_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, str]:
+    """Bind selected contracts to the registered Playwright title fragments.
+
+    An empty result means every contract runs.
+    """
+    if impact.complete:
         return {}
-    rules = load_contracts(root / "tests/comfy_contract/support")
+    rules = load_contracts(root / SUPPORT_DIRECTORY)
     by_id = {rule["id"]: rule["test"] for rule in rules}
     return {key: by_id[key] for key in impact.contracts}
 
 
+def describe(impact: HostImpact) -> str:
+    """Explain the selection in the words both the local command and CI print."""
+    if impact.complete:
+        scope = "Every installed-host scenario"
+    elif not impact.contracts:
+        scope = "No installed-host scenario"
+    else:
+        scope = f"{len(impact.contracts)} installed-host contracts"
+    hosts = (
+        "the pinned control and the latest release"
+        if impact.representative
+        else "every host"
+    )
+    lines = [
+        f"{scope} on {hosts}." if impact.contracts else f"{scope}.",
+        f"Host matrix: {impact.reason}.",
+        "",
+        "Why:",
+        *(f"- {line}" for line in impact.selections),
+    ]
+    return "\n".join(lines)
+
+
 def main() -> None:
-    """Resolve PR changes against the merge commit and disclose the proof choice in Actions."""
+    """Resolve changes against a base commit and publish the selection to Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", required=True)
     parser.add_argument("--github-output", type=Path, required=True)
@@ -206,43 +437,43 @@ def main() -> None:
     args = parser.parse_args()
     impact = assess(changed_inputs(args.base, "HEAD", ROOT.parent))
     with args.github_output.open("a", encoding="utf-8") as output:
-        if selected := pr_contracts(impact):
+        if selected := selected_contracts(impact):
             print(
-                "pr_contracts=" + json.dumps(selected, separators=(",", ":")),
+                "selected_contracts=" + json.dumps(selected, separators=(",", ":")),
                 file=output,
             )
+        print(f"representative={str(impact.representative).lower()}", file=output)
+        print(
+            f"host_proof={'none' if not impact.contracts else 'required'}", file=output
+        )
     with args.summary.open("a", encoding="utf-8") as output:
-        print("### Pull request compatibility coverage", file=output)
-        print(
-            "\n"
-            + (
-                "Pinned control and latest release."
-                if impact.representative
-                else "Full release matrix."
-            ),
-            file=output,
-        )
-        print(
-            (
-                f"Both browsers run every case of the {len(impact.contracts)} selected installed-host contracts.\n"
-                if impact.representative
-                else "Both browsers run every installed-host scenario.\n"
-            ),
-            file=output,
-        )
+        print("### Installed-host compatibility selection\n", file=output)
+        print(describe(impact), file=output)
         details = json.dumps(asdict(impact), ensure_ascii=True, indent=2)
         print("```json", details.replace("`", "\\u0060"), "```", sep="\n", file=output)
 
 
-def changed_inputs(base: str, candidate: str, repository: Path) -> tuple[str, ...]:
-    """Preserve recorded release transcripts when selecting proof for a pull request."""
+def changed_inputs(
+    base: str, candidate: str | None, repository: Path
+) -> tuple[str, ...]:
+    """List changed paths, keeping recorded release transcripts immutable.
+
+    ``candidate`` None compares the base with the working tree, untracked files included.
+    """
+    revisions = [base, candidate] if candidate else [base]
     delta = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-status", "-z", base, candidate, "--"],
+        ["git", "diff", "--no-renames", "--name-status", "-z", *revisions, "--"],
         cwd=repository,
     )
     fields = iter(delta.decode("utf-8").split("\0")[:-1])
+    changes = list(zip(fields, fields, strict=True))
+    if candidate is None:
+        untracked = subprocess.check_output(
+            ["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repository
+        )
+        changes += [("A", p) for p in untracked.decode("utf-8").split("\0")[:-1]]
     paths = []
-    for status, path in zip(fields, fields, strict=True):
+    for status, path in changes:
         paths.append(path)
         if not Path(path).match(
             "Sugar/integrations/shared/conformance/profiles/*/*.json"
@@ -256,6 +487,8 @@ def changed_inputs(base: str, candidate: str, repository: Path) -> tuple[str, ..
                     subprocess.check_output(
                         ["git", "show", f"{revision}:{path}"], cwd=repository
                     )
+                    if revision
+                    else (repository / path).read_bytes()
                 )
                 for revision in (base, candidate)
             ]

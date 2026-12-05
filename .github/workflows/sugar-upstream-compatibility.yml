@@ -9,6 +9,12 @@ on:
       - 'Sugar/**'
       - '.github/compatibility/**'
       - '.github/workflows/sugar-upstream-compatibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Sugar/**'
+      - '.github/compatibility/**'
+      - '.github/workflows/sugar-upstream-compatibility.yml'
 
 permissions:
   contents: read
@@ -22,7 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.releases.outputs.matrix }}
-      pr_contracts: ${{ steps.impact.outputs.pr_contracts }}
+      selected_contracts: ${{ steps.impact.outputs.selected_contracts }}
+      host_proof: ${{ steps.impact.outputs.host_proof }}
       shards: ${{ steps.releases.outputs.shards }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
@@ -32,20 +39,23 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - id: impact
-        if: github.event_name == 'pull_request'
+        name: Select the installed-host scenarios and hosts this change can affect
+        if: (github.event_name == 'pull_request' || github.event_name == 'push') && !startsWith(github.event.before, '0000000')
         working-directory: Sugar
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: python -m tools.compatibility.impact --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_CONTRACTS: ${{ steps.impact.outputs.pr_contracts }}
+          SELECTED_CONTRACTS: ${{ steps.impact.outputs.selected_contracts }}
+          REPRESENTATIVE: ${{ steps.impact.outputs.representative }}
         run: |
           args=()
-          if [[ -n "$PR_CONTRACTS" ]]; then args+=(--pr-contracts "$PR_CONTRACTS"); fi
+          if [[ -n "$SELECTED_CONTRACTS" ]]; then args+=(--selected-contracts "$SELECTED_CONTRACTS"); fi
+          if [[ "$REPRESENTATIVE" == "true" ]]; then args+=(--representative); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: window
@@ -63,7 +73,7 @@ jobs:
 
   browser-plan:
     needs: discover
-    if: needs.discover.outputs.cached != 'true'
+    if: needs.discover.outputs.cached != 'true' && needs.discover.outputs.host_proof != 'none'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -79,7 +89,7 @@ jobs:
       - working-directory: Sugar
         env:
           SHARD_COUNT: ${{ fromJSON(needs.discover.outputs.shards)[0].total }}
-          SUGAR_COMPAT_PR_CONTRACTS: ${{ needs.discover.outputs.pr_contracts }}
+          SUGAR_COMPAT_SELECTED_CONTRACTS: ${{ needs.discover.outputs.selected_contracts }}
         run: python -m tools.compatibility.browser_plan --output ../browser-plan --shards "$SHARD_COUNT"
       - uses: actions/upload-artifact@v4
         with:
@@ -91,7 +101,7 @@ jobs:
   qualify:
     name: qualify / ${{ matrix.browser }} / ${{ matrix.host.name }} / ${{ matrix.shard.current }}
     needs: discover
-    if: needs.discover.outputs.cached != 'true'
+    if: needs.discover.outputs.cached != 'true' && needs.discover.outputs.host_proof != 'none'
     runs-on: windows-2022
     env:
       SUGARCUBES_VS_PRODUCT: Microsoft.VisualStudio.Product.Enterprise
@@ -147,11 +157,11 @@ jobs:
       - name: Exercise the installed pack
         id: runtime
         env:
-          SUGAR_COMPAT_PR_CONTRACTS: ${{ needs.discover.outputs.pr_contracts }}
+          SUGAR_COMPAT_SELECTED_CONTRACTS: ${{ needs.discover.outputs.selected_contracts }}
         working-directory: Sugar
         run: python -m tools.compatibility.host --with-manager --test-timeout 7200 --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }} --fully-parallel --shard ${{ matrix.shard.current }}/${{ matrix.shard.total }}
       - name: Make completed browser assertions available to the first-alert reporter
-        if: always() && !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        if: always() && !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/upload-artifact@v4
         with:
           name: first-${{ github.run_attempt }}-${{ matrix.browser }}-${{ matrix.host.name }}-shard-${{ matrix.shard.current }}
@@ -163,7 +173,7 @@ jobs:
           if-no-files-found: warn
       - name: Verify control alerts for appearance, exports, Python calling conventions and the Substitute Frame look
         id: drill
-        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1 && github.event_name != 'schedule' && needs.discover.outputs.pr_contracts == ''
+        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1 && github.event_name != 'schedule' && needs.discover.outputs.selected_contracts == ''
         run: |
           python -m unittest discover -s .github/compatibility -p "test_*.py"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -203,7 +213,7 @@ jobs:
 
   preview:
     needs: [discover, browser-plan, qualify]
-    if: always() && !cancelled() && (github.event_name == 'pull_request' || github.ref != format('refs/heads/{0}', github.event.repository.default_branch))
+    if: always() && !cancelled() && needs.discover.outputs.host_proof != 'none' && (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != format('refs/heads/{0}', github.event.repository.default_branch))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -246,7 +256,7 @@ jobs:
 
   first_alert:
     needs: discover
-    if: needs.discover.outputs.cached != 'true' && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: needs.discover.outputs.cached != 'true' && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 175
     permissions:
@@ -269,7 +279,7 @@ jobs:
 
   diagnose:
     needs: [discover, browser-plan, qualify, first_alert]
-    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.discover.outputs.cached != 'true'
+    if: always() && !cancelled() && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.discover.outputs.cached != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
