@@ -152,16 +152,22 @@ export const test = base.extend<
   backendMeasurement: [
     async ({ request }, use, info) => {
       if (!process.env.SUGAR_COMPAT_MEASURE) return use();
-      await expect(await request.post('/sugar-test-host/coverage/start')).toBeOK();
+      // Comfy's worker can hold the interpreter while it collects memory after a job, which
+      // delays every answer from the host; the measurement waits it out like the reset does.
+      await expect(
+        await request.post('/sugar-test-host/coverage/start', { timeout: OPERATION_HANG_GUARD_MS }),
+      ).toBeOK();
       try {
         await use();
       } finally {
-        const result = await request.get('/sugar-test-host/coverage');
+        const result = await request.get('/sugar-test-host/coverage', {
+          timeout: OPERATION_HANG_GUARD_MS,
+        });
         await expect(result).toBeOK();
         await record(info, 'python', await result.json());
       }
     },
-    { auto: true },
+    { auto: true, timeout: OPERATION_HANG_GUARD_MS },
   ],
   loaded: async ({ page, request, baseURL }, use, info) => {
     const measure = Boolean(process.env.SUGAR_COMPAT_MEASURE) && info.project.name === 'chromium';
@@ -177,6 +183,7 @@ export const test = base.extend<
     await expect(settings).toBeOK();
     const attachDiagnostics = captureBrowserDiagnostics(page);
     try {
+      let shortageSeen = false;
       for (let attempt = 1; ; attempt += 1) {
         const startup = watchBrowserStartup(page, baseURL!);
         try {
@@ -205,10 +212,15 @@ export const test = base.extend<
           }
           break;
         } catch (error) {
+          if (error instanceof Error && error.message.includes(SOCKETS_EXHAUSTED))
+            shortageSeen = true;
+          // A document that failed for lack of buffers moves on to the browser's error page after
+          // its load has already been abandoned, which interrupts the next attempt's load.
           if (
             attempt < PAGE_LOAD_ATTEMPTS &&
             error instanceof Error &&
-            error.message.includes(SOCKETS_EXHAUSTED)
+            (error.message.includes(SOCKETS_EXHAUSTED) ||
+              (shortageSeen && error.message.includes('is interrupted by another navigation')))
           )
             continue;
           await info.attach('measured-host-state', {
