@@ -13,23 +13,33 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Read the memory the machine has left and the memory a process tree holds.
+"""Measure and stop process trees, and read the memory the machine has left.
 
 A host worker is a harness process with a ComfyUI server, a Playwright runner and a browser
 below it, so its memory is the sum over that tree. Measuring the tree, not the machine's drop in
 available memory, keeps other programs out of the measurement.
+
+A virtual environment's ``python.exe`` on Windows is a launcher that runs the real interpreter as
+its child, so a server is stopped only once every process below the launched one has exited.
 """
 
 from __future__ import annotations
 
 import ctypes
 import os
+import signal
+import subprocess
+import time
 from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
 # Windows process access needed to read another process's memory counters.
 _QUERY_LIMITED_INFORMATION = 0x1000
+# Windows process access needed to end a process and wait for its exit.
+_TERMINATE = 0x0001
+_SYNCHRONIZE = 0x00100000
+_WAIT_FOREVER = 0xFFFFFFFF
 _SNAPSHOT_PROCESSES = 0x2
 
 
@@ -152,8 +162,8 @@ def _private_bytes(pid: int) -> int:
         kernel32.CloseHandle(ctypes.c_void_p(handle))
 
 
-def tree_memory(roots: Iterable[int]) -> int:
-    """Bytes held by the given processes and every process below them."""
+def process_tree(roots: Iterable[int]) -> set[int]:
+    """The given processes and every running process below them."""
     children: dict[int, list[int]] = defaultdict(list)
     for pid, parent in _parents().items():
         if pid != parent:
@@ -165,4 +175,43 @@ def tree_memory(roots: Iterable[int]) -> int:
         if pid not in seen:
             seen.add(pid)
             pending.extend(children[pid])
-    return sum(_private_bytes(pid) for pid in seen)
+    return seen
+
+
+def tree_memory(roots: Iterable[int]) -> int:
+    """Bytes held by the given processes and every process below them."""
+    return sum(_private_bytes(pid) for pid in process_tree(roots))
+
+
+def stop_tree(process: subprocess.Popen[bytes]) -> None:
+    """End a process and everything below it, returning once all of them have exited."""
+    descendants = process_tree([process.pid]) - {process.pid}
+    if os.name != "nt":
+        process.terminate()
+        process.wait()
+        for pid in descendants:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        while any(Path(f"/proc/{pid}").exists() for pid in descendants):
+            time.sleep(0.1)
+        return
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    # Holding a handle keeps each identity valid until it is waited on, so a reused pid never
+    # stands in for a process that already exited.
+    handles = [
+        handle
+        for pid in descendants
+        if (handle := kernel32.OpenProcess(_TERMINATE | _SYNCHRONIZE, False, pid))
+    ]
+    try:
+        process.terminate()
+        process.wait()
+        for handle in handles:
+            kernel32.TerminateProcess(ctypes.c_void_p(handle), 1)
+            kernel32.WaitForSingleObject(ctypes.c_void_p(handle), _WAIT_FOREVER)
+    finally:
+        for handle in handles:
+            kernel32.CloseHandle(ctypes.c_void_p(handle))

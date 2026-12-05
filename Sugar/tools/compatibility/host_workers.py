@@ -37,7 +37,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from tools.compatibility.pack_install import SUGAR
-from tools.compatibility.process_memory import available_memory, tree_memory
+from tools.compatibility.process_tree import available_memory, tree_memory
 
 MEASUREMENT_NAME = "worker-memory.json"
 # Before any run on this machine has been measured, plan for a worker larger than any seen so far.

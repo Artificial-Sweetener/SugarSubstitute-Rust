@@ -43,6 +43,7 @@ from tools.compatibility.pack_install import (
     installed_suite,
     share_node_dependencies,
 )
+from tools.compatibility.process_tree import stop_tree
 
 
 def seed_catalog_history(catalog: Path) -> None:
@@ -260,8 +261,7 @@ def running_host(
             yield address
         finally:
             if process.poll() is None:
-                process.terminate()
-                process.wait()
+                stop_tree(process)
 
 
 def _selected_contracts(

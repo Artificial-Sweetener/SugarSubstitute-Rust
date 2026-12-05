@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -33,7 +35,7 @@ from tools.compatibility.host_workers import (
     verdicts,
     worker_count,
 )
-from tools.compatibility.process_memory import tree_memory
+from tools.compatibility.process_tree import stop_tree, tree_memory
 
 GIB = 1024**3
 
@@ -100,6 +102,32 @@ def test_a_workers_memory_includes_every_process_below_it() -> None:
         assert child.stdin is not None
         child.stdin.close()
         child.wait()
+
+
+def test_stopping_a_server_waits_for_every_process_below_it(tmp_path: Path) -> None:
+    # Like a virtual environment's launcher, the started process runs the real work as a child
+    # that keeps a file open in the folder the harness removes next.
+    held = tmp_path / "scratch" / "sources.sqlite3"
+    held.parent.mkdir()
+    grandchild = (
+        "import pathlib,sys,time;f=open(sys.argv[1],'a');"
+        "pathlib.Path(sys.argv[1]+'.open').write_text('');time.sleep(600)"
+    )
+    launcher = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import subprocess,sys;"
+            f"subprocess.Popen([sys.executable,'-c',{grandchild!r},sys.argv[1]]).wait()",
+            str(held),
+        ]
+    )
+    marker = held.with_name(held.name + ".open")
+    while not marker.exists():
+        assert launcher.poll() is None
+        time.sleep(0.05)
+    stop_tree(launcher)
+    shutil.rmtree(held.parent)
 
 
 def report(*specs: tuple[str, str]) -> dict[str, object]:
