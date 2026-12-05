@@ -35,6 +35,7 @@ from tools.compatibility.host_register import (
     measured_host,
     record_host,
 )
+from tools.compatibility.browser_plan import decode_share, encode_share
 from tools.compatibility.impact import ROOT, SUPPORT_DIRECTORY, assess
 from tools.compatibility.select_proof import (
     SelectionError,
@@ -317,3 +318,10 @@ def test_a_change_across_proof_areas_still_chooses_hosts_by_adapter_paths() -> N
     for key, ids in assigned.items():
         if not recorded[key]["standalone"]:
             assert tooltip_users & set(impact.contracts) <= set(ids)
+
+
+def test_a_hosts_share_survives_its_stored_bit_set() -> None:
+    selected = ["menu", "store", "tooltip", "frame"]
+    share = encode_share(selected, ["tooltip", "menu"])
+    assert decode_share(selected, share) == {"menu", "tooltip"}
+    assert decode_share(selected, encode_share(selected, [])) == set()

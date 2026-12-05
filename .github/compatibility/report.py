@@ -80,7 +80,7 @@ from contract_cases import (
     runs_in,
     scheduled_browsers,
 )
-from shards import assemble, shard_count, specs
+from shards import assemble, lane_contracts, partitions, specs
 
 
 @dataclass(frozen=True)
@@ -1188,6 +1188,12 @@ def summarize(
             ).extend(f"{source}:{line}" for line in sorted(set(line_numbers)))
     for lane in matrix["include"]:
         name = lane["name"]
+        lane_rules: list[dict[str, Any]] | None = scheduled_contracts
+        if browser_project and "partitions" in matrix:
+            # Each host runs its own share of a selection, and some hosts skip a browser.
+            lane_rules = lane_contracts(matrix, name, browser_project)
+            if lane_rules is None:
+                continue
         location = evidence / (f"{browser_project}-{name}" if browser_project else name)
         coverage_browsers = (browser_project,) if browser_project else BROWSERS
         observed_behaviors: dict[tuple[str, str], Check] = {}
@@ -1348,7 +1354,7 @@ def summarize(
                 raise ValueError("Native selector and CSS measurements unavailable")
             if require_full_suite:
                 verify_contract_cases(
-                    scheduled_contracts,
+                    lane_rules,
                     outcomes,
                     (browser_project,) if browser_project else BROWSERS,
                 )
@@ -2467,16 +2473,17 @@ def main() -> None:
             (options.evidence / "scheduled-matrix.json").write_text(
                 json.dumps(matrix, indent=2), encoding="utf-8"
             )
-            partitions = shard_count(matrix)
             for lane in matrix["include"]:
                 for browser in scheduled_browsers(matrix):
+                    if lane_contracts(matrix, lane["name"], browser) is None:
+                        continue
                     shard_errors.extend(
                         assemble(
                             options.shard_artifacts,
                             options.evidence,
                             browser,
                             lane,
-                            partitions,
+                            partitions(matrix, lane["name"], browser),
                         )
                     )
         body, failed, complete = compare_runs(

@@ -174,12 +174,6 @@ def publish(
     record: Mapping[str, object], explanation: str, output: Path, summary: Path
 ) -> None:
     """Hand the selection to the workflow's later jobs and its run summary."""
-    hosts = record["hosts"]
-    skipped = (
-        [key for key, ids in hosts.items() if not ids]
-        if isinstance(hosts, dict)
-        else []
-    )
     with output.open("a", encoding="utf-8") as stream:
         if record["selected_contracts"]:
             print(
@@ -188,13 +182,6 @@ def publish(
                 file=stream,
             )
         print(f"host_proof={record['host_proof']}", file=stream)
-        print("browsers=" + json.dumps(record["browsers"]), file=stream)
-        print("skip_hosts=" + json.dumps(skipped), file=stream)
-        print(
-            "standalone_proof="
-            + ("false" if record["standalone_contracts"] == [] else "true"),
-            file=stream,
-        )
     with summary.open("a", encoding="utf-8") as stream:
         print("### Installed-host compatibility selection\n", file=stream)
         print(explanation, file=stream)

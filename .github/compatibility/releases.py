@@ -28,10 +28,15 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
-from shards import shard_count
+from contract_cases import firefox_cases, load_contracts, required_contracts
+from shards import partition_count
+from tools.compatibility.browser_plan import encode_share
+from tools.compatibility.select_proof import SelectionError, contracts_for_host
 
 CORE = "https://api.github.com/repos/Comfy-Org/ComfyUI"
 BROWSERS = ("chromium", "firefox")
+# The lane serving the newest frontend on the newest release's core, which does not pin it.
+STANDALONE_LANE = "standalone-frontend"
 CONTROL = (
     Path(__file__).resolve().parents[2]
     / "Sugar/tests/comfy_contract/support/control.json"
@@ -83,70 +88,82 @@ def resolve() -> list[dict[str, str]]:
     if not re.fullmatch(r"\d+\.\d+\.\d+", newest):
         raise ValueError("PyPI returned an unexpected stable frontend version")
     if newest != lanes[1]["frontend"]:
-        lanes.append({**lanes[1], "name": "standalone-frontend", "frontend": newest})
+        lanes.append({**lanes[1], "name": STANDALONE_LANE, "frontend": newest})
     head = core_lane("HEAD", "upstream-head")
     if head["core"] != lanes[1]["core"]:
         lanes.append(head)
     return lanes
 
 
-def needed_lanes(
-    lanes: list[dict[str, str]], skipped: list[str], standalone: bool
-) -> list[dict[str, str]]:
-    """Drop the hosts a selection assigns nothing; the control and new pinned hosts stay.
+def plan_matrix(
+    lanes: list[dict[str, str]], selection: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Schedule each host and browser a change needs, with that host's share and shard count.
 
-    The standalone frontend lane runs only a selection's look and environment contracts, so it
-    is dropped when the selection has none.
+    Without a traced selection every host runs every contract in both browsers. A traced
+    selection gives each host the share ``select_proof`` assigns it, exactly as a local host run
+    reads it; a host and browser left with nothing to run, or Firefox with no browser-dependent
+    case, is not scheduled. The control runs every selected contract.
     """
-    return [
-        lane
-        for lane in lanes
-        if lane["name"] == "control"
-        or (
-            f"{lane['core']}@{lane['frontend']}" not in skipped
-            and (standalone or lane["name"] != "standalone-frontend")
-        )
-    ]
+    traced = (
+        selection is not None
+        and selection["host_proof"] == "required"
+        and selection["selected_contracts"] is not None
+    )
+    rules = load_contracts()
+    plan: dict[str, Any] = {"include": [], "browsers": list(BROWSERS), "partitions": {}}
+    if traced:
+        assert selection is not None
+        selected = selection["selected_contracts"]
+        plan["selected_contracts"] = selected
+        plan["browsers"] = [b for b in BROWSERS if b in selection["browsers"]]
+        plan["shares"] = {}
+        rules = required_contracts(plan, rules)
+    for lane in lanes:
+        for browser in plan["browsers"]:
+            contracts = rules
+            if traced:
+                assert selection is not None
+                try:
+                    share = contracts_for_host(
+                        selection,
+                        f"{lane['core']}@{lane['frontend']}",
+                        browser == "firefox",
+                        lane["name"] == STANDALONE_LANE,
+                    )
+                except SelectionError:
+                    continue
+                assert share is not None
+                contracts = [rule for rule in rules if rule["id"] in share]
+                if browser == "firefox" and not firefox_cases(contracts):
+                    continue
+                plan["shares"].setdefault(lane["name"], {})[browser] = encode_share(
+                    selected, share
+                )
+            plan["partitions"].setdefault(lane["name"], {})[browser] = partition_count(
+                contracts, browser
+            )
+        if lane["name"] in plan["partitions"]:
+            plan["include"].append(lane)
+    return plan
 
 
 def main() -> None:
-    """Publish one immutable matrix and its cache identity to GitHub Actions."""
+    """Publish one immutable matrix, its jobs and its cache identity to GitHub Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github-output")
     parser.add_argument(
-        "--skip-hosts",
-        type=json.loads,
-        default=[],
-        help="Registered core@frontend hosts the selection assigns nothing; the control always runs",
-    )
-    parser.add_argument(
-        "--without-standalone",
-        action="store_true",
-        help="The selection has no look or environment contract for the standalone frontend",
-    )
-    parser.add_argument(
-        "--selected-contracts",
-        type=json.loads,
-        help="Contract IDs and title fragments the change can affect",
-    )
-    parser.add_argument(
-        "--browsers",
-        type=json.loads,
-        default=list(BROWSERS),
-        help="Browsers the change needs; Firefox runs only browser-dependent scenarios",
+        "--selection",
+        type=Path,
+        help="The change selection select_proof stored; omit to schedule the full matrix",
     )
     options = parser.parse_args()
-    if not options.browsers or set(options.browsers) - set(BROWSERS):
-        parser.error(f"--browsers must name some of {list(BROWSERS)}")
-    plan: dict[str, Any] = {
-        "include": needed_lanes(
-            resolve(), options.skip_hosts, not options.without_standalone
-        ),
-        "browsers": [b for b in BROWSERS if b in options.browsers],
-    }
-    if options.selected_contracts is not None:
-        plan["selected_contracts"] = options.selected_contracts
-    partitions = shard_count(plan)
+    selection = (
+        json.loads(options.selection.read_text(encoding="utf-8"))
+        if options.selection
+        else None
+    )
+    plan = plan_matrix(resolve(), selection)
     matrix = json.dumps(plan, separators=(",", ":"))
     if options.github_output:
         trees = subprocess.check_output(
@@ -163,11 +180,19 @@ def main() -> None:
         with open(options.github_output, "a", encoding="utf-8") as output:
             output.write(f"matrix={matrix}\n")
             output.write(f"key={identity}\n")
-            shards = [
-                {"current": index, "total": partitions}
-                for index in range(1, partitions + 1)
+            jobs = [
+                {
+                    "host": lane,
+                    "browser": browser,
+                    "shard": {"current": index, "total": total},
+                }
+                for lane in plan["include"]
+                for browser, total in plan["partitions"][lane["name"]].items()
+                for index in range(1, total + 1)
             ]
-            output.write(f"shards={json.dumps(shards)}\n")
+            output.write(
+                "jobs=" + json.dumps({"include": jobs}, separators=(",", ":")) + "\n"
+            )
     else:
         print(matrix)
 

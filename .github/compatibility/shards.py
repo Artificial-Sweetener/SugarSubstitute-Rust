@@ -22,7 +22,8 @@ from math import ceil
 import os
 import shutil
 from pathlib import Path
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from contract_cases import (
     case_prefixes,
@@ -31,24 +32,45 @@ from contract_cases import (
     required_contracts,
     scheduled_browsers,
 )
+from tools.compatibility.browser_plan import decode_share
 
 SHARD_COUNT = 3
 
 
-def shard_count(matrix: dict[str, Any]) -> int:
-    """Partition selected cases at the same average runner load as full qualification."""
-    if "selected_contracts" not in matrix:
-        return SHARD_COUNT
-    rules = load_contracts()
-    selected = required_contracts(matrix, rules)
-    counts = {rule["id"]: len(case_prefixes(rule)) for rule in rules}
+def partition_count(contracts: list[dict[str, Any]], browser: str) -> int:
+    """Partition a host's cases at the same average runner load as full qualification.
+
+    Firefox runs only browser-dependent cases, so it never gets more shards than it has cases.
+    """
+    counts = {rule["id"]: len(case_prefixes(rule)) for rule in load_contracts()}
     per_shard = ceil(sum(counts.values()) / SHARD_COUNT)
-    partitions = ceil(sum(counts[rule["id"]] for rule in selected) / per_shard)
-    if "firefox" in scheduled_browsers(matrix):
-        # Firefox shares the shard count and runs only browser-dependent cases; keep each of its
-        # shards non-empty.
-        partitions = max(1, min(partitions, len(firefox_cases(selected))))
+    partitions = max(1, ceil(sum(counts[rule["id"]] for rule in contracts) / per_shard))
+    if browser == "firefox":
+        partitions = max(1, min(partitions, len(firefox_cases(contracts))))
     return partitions
+
+
+def lane_contracts(
+    matrix: dict[str, Any], lane: str, browser: str
+) -> list[dict[str, Any]] | None:
+    """The contracts one host runs in one browser, or None when that pair is not scheduled."""
+    if browser not in scheduled_browsers(matrix) or browser not in matrix[
+        "partitions"
+    ].get(lane, {}):
+        return None
+    selected = required_contracts(matrix, load_contracts())
+    if "selected_contracts" not in matrix:
+        return selected
+    chosen = decode_share(matrix["selected_contracts"], matrix["shares"][lane][browser])
+    return [rule for rule in selected if rule["id"] in chosen]
+
+
+def partitions(matrix: dict[str, Any], lane: str, browser: str) -> int:
+    """The shards one host runs in one browser."""
+    count = matrix["partitions"][lane][browser]
+    if type(count) is not int or count < 1:
+        raise ValueError(f"Invalid partition count for {browser} on {lane}")
+    return count
 
 
 def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
@@ -124,7 +146,9 @@ def assemble(
         for number in range(1, count + 1):
             shard = raw / f"{name}-shard-{number}"
             try:
-                planned = read(raw / "browser-plan", f"{browser}-{number}.json")
+                planned = read(
+                    raw / "browser-plan", f"{browser}-{lane['name']}-{number}.json"
+                )
                 if not planned or expected.keys() & planned.keys():
                     raise ValueError("Empty or overlapping browser plan")
                 if any(

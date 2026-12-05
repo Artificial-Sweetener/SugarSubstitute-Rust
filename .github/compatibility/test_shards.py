@@ -27,7 +27,7 @@ from contract_cases import (
     scheduled_browsers,
 )
 from report import InterruptedChecks, checks
-from shards import SHARD_COUNT, assemble, read, shard_count, write
+from shards import SHARD_COUNT, assemble, partition_count, read, write
 from tools.compatibility.scenario_index import load_browser_scenarios
 
 
@@ -46,7 +46,7 @@ class ShardedEvidence(unittest.TestCase):
         for number in (1, 2, 3):
             title = f"scenario {number}"
             source = {"file": "graph.live.ts", "line": number}
-            write(self.plan, f"firefox-{number}.json", {title: source})
+            write(self.plan, f"firefox-control-{number}.json", {title: source})
             shard = self.shard(number)
             artifact = shard / "artifacts" / title / "frame.txt"
             artifact.parent.mkdir(parents=True)
@@ -196,7 +196,7 @@ class ShardedEvidence(unittest.TestCase):
         doc = read(part, "checks.json")
         doc["config"]["shard"]["total"] = 2
         write(part, "checks.json", doc)
-        (self.plan / "firefox-3.json").unlink()
+        (self.plan / "firefox-control-3.json").unlink()
         joined, issues = self.join()
         self.assertTrue(any("different shard" in item for item in issues))
         self.assertTrue(any("planned scenarios unavailable" in item for item in issues))
@@ -211,14 +211,12 @@ class BrowserSchedule(unittest.TestCase):
         tagged = load_browser_scenarios(SUPPORT)
         dependent = next(r for r in rules if any(r["test"] in t for t in tagged))
         independent = [r for r in rules if not any(r["test"] in t for t in tagged)]
-        selected = {r["id"]: r["test"] for r in [dependent, *independent]}
-        both = {"include": [], "selected_contracts": selected}
-        self.assertGreater(shard_count({**both, "browsers": ["chromium"]}), 1)
+        selected = [dependent, *independent]
+        self.assertGreater(partition_count(selected, "chromium"), 1)
         self.assertEqual(
-            shard_count({**both, "browsers": ["chromium", "firefox"]}),
-            len(firefox_cases([dependent])),
+            partition_count(selected, "firefox"), len(firefox_cases([dependent]))
         )
-        self.assertEqual(shard_count({"include": []}), SHARD_COUNT)
+        self.assertEqual(partition_count(rules, "chromium"), SHARD_COUNT)
 
     def test_a_matrix_names_only_known_browsers_once(self) -> None:
         self.assertEqual(scheduled_browsers({}), ("chromium", "firefox"))

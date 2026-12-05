@@ -32,7 +32,7 @@ jobs:
       matrix: ${{ steps.releases.outputs.matrix }}
       selected_contracts: ${{ steps.impact.outputs.selected_contracts }}
       host_proof: ${{ steps.impact.outputs.host_proof }}
-      shards: ${{ steps.releases.outputs.shards }}
+      jobs: ${{ steps.releases.outputs.jobs }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
       retry_key: ${{ steps.window.outputs.key }}
@@ -48,20 +48,21 @@ jobs:
         working-directory: Sugar
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: python -m tools.compatibility.select_proof --base "$BASE_SHA" --candidate HEAD --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+        run: python -m tools.compatibility.select_proof --base "$BASE_SHA" --candidate HEAD --output "$RUNNER_TEMP/selection/selection.json" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+      # Each host job reads its own share of the change from the same stored selection.
+      - uses: actions/upload-artifact@v4
+        if: steps.impact.outcome == 'success'
+        with:
+          name: selection
+          path: ${{ runner.temp }}/selection/selection.json
+          if-no-files-found: error
+          retention-days: 14
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
-          SELECTED_CONTRACTS: ${{ steps.impact.outputs.selected_contracts }}
-          SKIP_HOSTS: ${{ steps.impact.outputs.skip_hosts }}
-          BROWSERS: ${{ steps.impact.outputs.browsers }}
-          STANDALONE_PROOF: ${{ steps.impact.outputs.standalone_proof }}
         run: |
           args=()
-          if [[ -n "$SELECTED_CONTRACTS" ]]; then args+=(--selected-contracts "$SELECTED_CONTRACTS"); fi
-          if [[ -n "$BROWSERS" && "$BROWSERS" != "[]" ]]; then args+=(--browsers "$BROWSERS"); fi
-          if [[ -n "$SKIP_HOSTS" && "$SKIP_HOSTS" != "[]" ]]; then args+=(--skip-hosts "$SKIP_HOSTS"); fi
-          if [[ "$STANDALONE_PROOF" == "false" ]]; then args+=(--without-standalone); fi
+          if [[ -f "$RUNNER_TEMP/selection/selection.json" ]]; then args+=(--selection "$RUNNER_TEMP/selection/selection.json"); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: window
@@ -94,10 +95,10 @@ jobs:
         run: npm ci
       - working-directory: Sugar
         env:
-          SHARD_COUNT: ${{ fromJSON(needs.discover.outputs.shards)[0].total }}
-          SUGAR_COMPAT_SELECTED_CONTRACTS: ${{ needs.discover.outputs.selected_contracts }}
-          BROWSERS: ${{ join(fromJSON(needs.discover.outputs.matrix).browsers, ' ') }}
-        run: python -m tools.compatibility.browser_plan --output ../browser-plan --shards "$SHARD_COUNT" --browsers $BROWSERS
+          MATRIX: ${{ needs.discover.outputs.matrix }}
+        run: |
+          printf '%s' "$MATRIX" > "$RUNNER_TEMP/matrix.json"
+          python -m tools.compatibility.browser_plan --output ../browser-plan --matrix "$RUNNER_TEMP/matrix.json"
       - uses: actions/upload-artifact@v4
         with:
           name: browser-plan
@@ -118,11 +119,9 @@ jobs:
     timeout-minutes: 175
     strategy:
       fail-fast: false
-      matrix:
-        host: ${{ fromJSON(needs.discover.outputs.matrix).include }}
-        # Firefox runs only browser-dependent scenarios, and only when the change selects one.
-        browser: ${{ fromJSON(needs.discover.outputs.matrix).browsers }}
-        shard: ${{ fromJSON(needs.discover.outputs.shards) }}
+      # One job per host, browser and shard, each host with its own share and shard count; Firefox
+      # runs only browser-dependent scenarios, and only where the change selects one.
+      matrix: ${{ fromJSON(needs.discover.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -162,12 +161,18 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           python -m pip install "comfyui-frontend-package==$env:FRONTEND"
+      - uses: actions/download-artifact@v4
+        if: needs.discover.outputs.selected_contracts != ''
+        with:
+          name: selection
+          path: ${{ runner.temp }}/selection
       - name: Exercise the installed pack
         id: runtime
-        env:
-          SUGAR_COMPAT_SELECTED_CONTRACTS: ${{ needs.discover.outputs.selected_contracts }}
         working-directory: Sugar
-        run: python -m tools.compatibility.host --with-manager --test-timeout 7200 --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" -- --project ${{ matrix.browser }} --fully-parallel --shard ${{ matrix.shard.current }}/${{ matrix.shard.total }}
+        run: |
+          $selection = @()
+          if (Test-Path "$env:RUNNER_TEMP/selection/selection.json") { $selection = @('--selection', "$env:RUNNER_TEMP/selection/selection.json") }
+          python -m tools.compatibility.host --with-manager --test-timeout 7200 --comfy ../upstream --python (Get-Command python).Source --output "$env:RUNNER_TEMP/evidence" @selection -- --project ${{ matrix.browser }} --fully-parallel --shard ${{ matrix.shard.current }}/${{ matrix.shard.total }}
       - name: Make completed browser assertions available to the first-alert reporter
         if: always() && !cancelled() && steps.install.outcome == 'success' && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/upload-artifact@v4

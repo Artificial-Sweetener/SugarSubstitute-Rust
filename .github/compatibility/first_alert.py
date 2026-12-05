@@ -29,7 +29,6 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from itertools import product
 from typing import Any
 
 from contract_cases import contract_for_case, load_contracts
@@ -44,7 +43,7 @@ from report import (
     outcome_comparison,
     scenario_replay,
 )
-from shards import read, shard_count
+from shards import partitions, read
 
 
 @dataclass(frozen=True)
@@ -189,10 +188,14 @@ def watch(
     controls = [lane for lane in lanes if lane["name"] == "control"]
     if len(controls) != 1 or "selected_contracts" in matrix:
         raise ValueError("First alerts require a full matrix with one pinned control")
-    total = shard_count(matrix)
     control = controls[0]
     candidates = [lane for lane in lanes if lane is not control]
-    pending = list(product(BROWSERS, range(1, total + 1), candidates))
+    pending = [
+        (browser, number, lane)
+        for browser in BROWSERS
+        for number in range(1, partitions(matrix, "control", browser) + 1)
+        for lane in candidates
+    ]
     shards: dict[str, Shard | None] = {}
     contracts = load_contracts()
 
@@ -216,7 +219,13 @@ def watch(
                 str(directory),
             )
             try:
-                shards[name] = load_shard(directory, lane, browser, number, total)
+                shards[name] = load_shard(
+                    directory,
+                    lane,
+                    browser,
+                    number,
+                    partitions(matrix, lane["name"], browser),
+                )
             except (KeyError, ValueError, OSError) as error:
                 print(
                     f"Incomplete first-alert receipt {name}: {error}", file=sys.stderr

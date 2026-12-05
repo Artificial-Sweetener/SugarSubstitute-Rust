@@ -456,6 +456,9 @@ def main() -> int:
                 if reference_frontend
                 else None
             )
+            selection_file = Path(temporary) / "selected-contracts.json"
+            if selected:
+                selection_file.write_text(json.dumps(selected), encoding="utf-8")
             result = subprocess.run(
                 [
                     "node",
@@ -474,7 +477,7 @@ def main() -> int:
                     "SUGAR_COMPAT_MEASURE": "1",
                     "SUGAR_COMPAT_OUTPUT": str(output),
                     **(
-                        {"SUGAR_COMPAT_SELECTED_CONTRACTS": json.dumps(selected)}
+                        {"SUGAR_COMPAT_SELECTION_FILE": str(selection_file)}
                         if selected
                         else {}
                     ),

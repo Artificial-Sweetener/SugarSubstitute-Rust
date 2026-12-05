@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the installed extension in isolated browser contexts on one real host. */
 import { defineConfig } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const output = process.env.SUGAR_COMPAT_OUTPUT;
@@ -37,7 +38,8 @@ function selectedCases(selection: string | undefined): RegExp[] | undefined {
   });
 }
 
-const selected = selectedCases(process.env.SUGAR_COMPAT_SELECTED_CONTRACTS);
+const selectionFile = process.env.SUGAR_COMPAT_SELECTION_FILE;
+const selected = selectedCases(selectionFile ? readFileSync(selectionFile, 'utf8') : undefined);
 
 /** Firefox runs only the scenarios tagged as reaching a browser-engine surface. */
 const BROWSER_DEPENDENT = /@browser\b/;

@@ -39,7 +39,7 @@ from host_errors import BackendFrame, backend_repair_context
 from source_review import related_core_changes, related_frontend_locations
 from route_repairs import route_repair_excerpt
 from compare_packs import compare, handler_line_moves
-from contract_cases import required_contracts
+from contract_cases import SUPPORT, load_contracts, required_contracts
 from presentation import (
     appearance_differences,
     presentation_differences,
@@ -69,8 +69,10 @@ from drill import (
     hide_identity_policy_alias,
     rename_native_user_file_keyword,
 )
-from releases import CORE, needed_lanes, resolve
+from releases import CONTROL, CORE, plan_matrix, resolve
+from shards import SHARD_COUNT, lane_contracts
 from members import change_sites, changed_members
+from tools.compatibility.scenario_index import load_browser_scenarios
 
 
 class FailureEvidence(unittest.TestCase):
@@ -1988,20 +1990,59 @@ class ReleaseDiscovery(unittest.TestCase):
         ):
             matrix = resolve()
         self.assertEqual(
-            needed_lanes(
-                matrix, ["v0.2.0@1.2.3", "v0.3.0@1.2.4", "v0.9.0@9.9.9"], True
-            ),
-            [matrix[0], matrix[1], matrix[3]],
-        )
-        # A selection with no look or environment contract leaves the standalone frontend out.
-        self.assertEqual(needed_lanes(matrix, [], False), matrix[:4])
-        self.assertEqual(
             [entry["name"] for entry in matrix],
             ["control", "v0.3.0", "v0.2.0", "v0.1.0", "standalone-frontend"],
         )
         self.assertEqual(
             matrix[-1],
             {"name": "standalone-frontend", "core": "v0.3.0", "frontend": "1.2.4"},
+        )
+
+    def test_each_host_runs_its_own_share_of_a_selection(self) -> None:
+        """A host runs what select_proof assigns it, in the browsers its share needs."""
+        lanes = [
+            {"name": "control", **json.loads(CONTROL.read_text(encoding="utf-8"))},
+            {"name": "v0.3.0", "core": "v0.3.0", "frontend": "1.2.3"},
+            {"name": "v0.2.0", "core": "v0.2.0", "frontend": "1.2.3"},
+            {"name": "v0.1.0", "core": "v0.1.0", "frontend": "1.2.3"},
+            {"name": "standalone-frontend", "core": "v0.3.0", "frontend": "1.2.4"},
+        ]
+        rules = load_contracts()
+        tagged = load_browser_scenarios(SUPPORT)
+        dependent = next(r for r in rules if any(r["test"] in t for t in tagged))
+        independent = next(r for r in rules if not any(r["test"] in t for t in tagged))
+        selection = {
+            "host_proof": "required",
+            "browsers": ["chromium", "firefox"],
+            "selected_contracts": {
+                r["id"]: r["test"] for r in (dependent, independent)
+            },
+            "hosts": {"v0.2.0@1.2.3": [], "v0.1.0@1.2.3": [independent["id"]]},
+            "standalone_contracts": [],
+        }
+        plan = plan_matrix(lanes, selection)
+        # The control and the unregistered v0.3.0 run everything; v0.2.0 runs nothing, v0.1.0
+        # only a browser-independent contract, and the standalone frontend no look or
+        # environment contract.
+        self.assertEqual(
+            [lane["name"] for lane in plan["include"]], ["control", "v0.3.0", "v0.1.0"]
+        )
+        self.assertEqual(sorted(plan["partitions"]["v0.1.0"]), ["chromium"])
+        self.assertEqual(
+            [r["id"] for r in lane_contracts(plan, "v0.1.0", "chromium") or []],
+            [independent["id"]],
+        )
+        self.assertEqual(
+            {r["id"] for r in lane_contracts(plan, "v0.3.0", "firefox") or []},
+            {dependent["id"], independent["id"]},
+        )
+        self.assertIsNone(lane_contracts(plan, "v0.2.0", "chromium"))
+        full = plan_matrix(lanes, None)
+        self.assertEqual(full["include"], lanes)
+        self.assertNotIn("shares", full)
+        self.assertEqual(
+            {count for lane in full["partitions"].values() for count in lane.values()},
+            {SHARD_COUNT},
         )
 
 

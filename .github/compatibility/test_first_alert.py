@@ -26,6 +26,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+from shards import SHARD_COUNT
 from first_alert import Shard, first_difference, load_shard, watch
 from issue_alert import MARKER, publish, publish_first
 from report import Check, main as report_main
@@ -125,7 +126,13 @@ class FirstAlert(unittest.TestCase):
             ),
         ):
             change = watch(
-                {"include": [self.new, self.old]},
+                {
+                    "include": [self.new, self.old],
+                    "partitions": {
+                        lane["name"]: {"chromium": SHARD_COUNT, "firefox": SHARD_COUNT}
+                        for lane in (self.new, self.old)
+                    },
+                },
                 Path(temp),
                 "test/repo",
                 "123",
