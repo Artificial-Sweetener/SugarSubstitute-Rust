@@ -286,6 +286,9 @@ def install() -> None:
     ]
     user_baseline: dict[Path, bytes] = {}
     baseline_captured: list[bool] = []
+    # A scenario whose reset outlived its fixture's wait sends the next reset while the first still
+    # runs; two restores removing the same files would each find the other's deletions.
+    reset_in_progress = asyncio.Lock()
 
     def scenario_entries() -> list[Path]:
         """List what scenarios store through Comfy: user profiles and the input, output and temp files.
@@ -341,6 +344,11 @@ def install() -> None:
         """Return the queue and every stored file to the baseline so no scenario inherits another's."""
         if not baseline_captured:
             return web.Response(status=409, text="No user baseline has been captured")
+        async with reset_in_progress:
+            return await reset_to_baseline()
+
+    async def reset_to_baseline() -> web.Response:
+        """Run one reset alone, reporting where a slow one spent its time."""
         started = time.monotonic()
         drain_seconds, release_seconds = await settle_queue()
         queued = time.monotonic()
