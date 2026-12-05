@@ -53,8 +53,8 @@ class SelectionError(ValueError):
 
 
 def host_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, list[str]]:
-    """Assign an area-local selection to the registered hosts it needs; others run all of it."""
-    if impact.complete or not impact.representative or not impact.contracts:
+    """Assign a traced selection to the registered hosts it needs; unregistered hosts run all of it."""
+    if impact.complete or not impact.contracts:
         return {}
     support = root / SUPPORT_DIRECTORY
     register = load_register(support)

@@ -16,11 +16,11 @@
 """Select the installed-host scenarios and hosts a change can affect, and say why.
 
 A changed spec runs its own scenarios, a changed support module runs the specs that import it,
-and a changed product module runs the contracts on its import chain. Those scenarios run on every
-host unless the change stays inside one proof area; then the control runs them, and another
-host only where the adapters they run take a path the control and other chosen hosts do not
-(:mod:`tools.compatibility.host_assignment`). A change whose reach cannot be traced (the harness, the selection itself, an unindexed or
-unconnected source) runs every scenario on every host.
+and a changed product module runs the contracts on its import chain. The control runs them, and
+another recorded host runs a contract where the adapters it runs take a path the control and the
+other chosen hosts do not (:mod:`tools.compatibility.host_assignment`); a host the register does
+not know runs them all. A change whose reach cannot be traced (the harness, the selection itself,
+an unindexed or unconnected source) runs every scenario on every host.
 """
 
 from __future__ import annotations
@@ -83,7 +83,8 @@ UNRELATED_COMPONENTS = ("Substitute/", ".github/")
 class HostImpact:
     """Name the selected scenarios, the hosts they run on and the reason for each choice."""
 
-    representative: bool
+    # Reported only: whether every selected scenario stays inside one proof area.
+    area_local: bool
     reason: str
     groups: tuple[str, ...]
     contracts: tuple[str, ...]
@@ -388,7 +389,7 @@ def _choose_hosts(
     groups: tuple[str, ...],
     fixtures: tuple[str, ...],
 ) -> HostImpact:
-    """Keep the area-local host pair only when every selected scenario stays in one area."""
+    """Describe whether the selected scenarios stay in one proof area, or why they cannot be traced."""
     explained = tuple(selection.explained)
     if selection.unknown:
         return HostImpact(
@@ -456,8 +457,6 @@ def describe(impact: HostImpact) -> str:
         scope = f"{len(impact.contracts)} installed-host contracts"
     hosts = (
         "the pinned control and each host whose adapters take a path the others do not"
-        if impact.representative
-        else "every host"
     )
     browsers = (
         "Chromium and Firefox; Firefox runs only the selected scenarios tagged @browser"
@@ -466,7 +465,7 @@ def describe(impact: HostImpact) -> str:
     )
     lines = [
         f"{scope} on {hosts}." if impact.contracts else f"{scope}.",
-        f"Host matrix: {impact.reason}.",
+        f"Scope: {impact.reason}.",
         *([f"Browsers: {browsers}."] if impact.contracts else []),
         "",
         "Why:",

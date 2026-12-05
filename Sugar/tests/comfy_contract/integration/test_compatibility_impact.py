@@ -38,7 +38,7 @@ def test_recorded_editor_changes_select_the_profile_readers_and_real_comfy_start
 ):
     path = "Sugar/integrations/shared/conformance/profiles/substitute/0.1.0.json"
     impact = assess((path,))
-    assert impact.representative
+    assert impact.area_local
     assert impact.contracts == ("recorded-editor-presentation",)
     assert {
         "comfy_contract/integration",
@@ -46,7 +46,7 @@ def test_recorded_editor_changes_select_the_profile_readers_and_real_comfy_start
         "settings/integration",
     } <= set(impact.groups)
     assert "execution/unit" not in impact.groups
-    assert not assess((path, "Sugar/unknown-runtime.ts")).representative
+    assert not assess((path, "Sugar/unknown-runtime.ts")).area_local
 
 
 def test_old_editor_releases_keep_their_transcripts_across_pr_changes(
@@ -93,13 +93,13 @@ def test_old_editor_releases_keep_their_transcripts_across_pr_changes(
         changed_inputs(first, commit(), tmp_path)
 
 
-def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_hosts() -> (
+def test_consumer_and_its_generated_output_use_area_fixtures_and_area_local_hosts() -> (
     None
 ):
     """A changed dimension action exercises editor action fixtures and the real native menu."""
     change = "comfyui/ui/editor_actions/presentation/DimensionMenu"
     impact = assess((f"Sugar/frontend/{change}.ts", f"Sugar/web/{change}.js"))
-    assert impact.representative
+    assert impact.area_local
     assert "native-dimension-actions" in impact.contracts
     assert "editor_actions/integration" in impact.groups
     # The changed module and what it imports are compared on every host the contracts run on.
@@ -124,7 +124,7 @@ def test_shared_native_styles_select_the_renderer_matrix_and_fallback_fixtures()
     None
 ):
     impact = assess(("Sugar/frontend/comfyui/ui/core/ComfyStyleProperties.ts",))
-    assert not impact.representative
+    assert not impact.area_local
     assert {"stylesheet-bindings", "contributions"} <= set(impact.contracts)
     assert any(
         "cube_model_pill_appearance.test.ts" in case
@@ -142,7 +142,7 @@ def test_area_local_adapter_keeps_its_native_contract() -> None:
             "Sugar/frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         )
     )
-    assert impact.representative
+    assert impact.area_local
     assert "native-dimension-actions" in impact.contracts
 
 
@@ -151,14 +151,14 @@ def test_shared_graph_owner_and_unknown_changes_keep_full_release_qualification(
 ):
     """Cover direct external consumers even where test policy lacks a subscription."""
     graph = assess(("Sugar/frontend/comfyui/ui/graph/GraphQuery.ts",))
-    assert not graph.representative
+    assert not graph.area_local
     assert "model_library" in graph.reason
     for path in (
         "Sugar/frontend/new/unassigned.ts",
         ".github/compatibility/report.py",
         "Sugar/TEST_POLICY.toml",
     ):
-        assert not assess((path,)).representative
+        assert not assess((path,)).area_local
 
 
 def test_adapter_change_selects_each_historical_fixture_from_the_ownership_record() -> (
@@ -225,20 +225,20 @@ def test_matrix_summary_names_the_historical_cases_and_full_qualification_obliga
     )
     contracts = load_contracts()
     unknown = assess((".github/compatibility/report.py",))
-    assert not unknown.representative
+    assert not unknown.area_local
     assert set(unknown.contracts) == {contract["id"] for contract in contracts}
 
 
 def test_indirect_feature_consumers_and_activation_changes_get_all_hosts() -> None:
     """The model dialog's internal caller reaches prompt editing through another module."""
     shared = assess(("Sugar/frontend/comfyui/ui/model_library/CivitaiKeyDialog.ts",))
-    assert not shared.representative
+    assert not shared.area_local
     assert "prompt_editor" in shared.reason
     for path in (
         "Sugar/frontend/comfyui/ui.ts",
         "Sugar/frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
     ):
-        assert not assess((path,)).representative
+        assert not assess((path,)).area_local
 
 
 def test_downstream_inventory_reports_all_paths_once_through_a_cycle() -> None:
@@ -360,15 +360,15 @@ def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualificatio
     scope.write_text(json.dumps([entry]), encoding="utf-8")
     missing = assess((f"Sugar/{helper}",), tmp_path)
     assert (
-        not missing.representative
+        not missing.area_local
         and "Outside the reviewed host source scope" in missing.reason
     )
     scope.write_text(json.dumps([entry, helper]), encoding="utf-8")
-    assert assess((f"Sugar/{helper}",), tmp_path).representative
+    assert assess((f"Sugar/{helper}",), tmp_path).area_local
     (tmp_path / entry).write_text("export {};", encoding="utf-8")
     unreachable = assess((f"Sugar/{helper}",), tmp_path)
     assert (
-        not unreachable.representative
+        not unreachable.area_local
         and "No caller path to a reviewed installed-host contract" in unreachable.reason
     )
 
@@ -376,7 +376,7 @@ def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualificatio
     (tmp_path / orphan).write_text("import './Helper.js';", encoding="utf-8")
     (tmp_path / helper).write_text("import './Orphan.js';", encoding="utf-8")
     scope.write_text(json.dumps([entry, helper, orphan]), encoding="utf-8")
-    assert not assess((f"Sugar/{helper}",), tmp_path).representative
+    assert not assess((f"Sugar/{helper}",), tmp_path).area_local
 
 
 def test_interface_report_connects_settings_to_the_native_dialog_through_its_consumers(
@@ -414,7 +414,7 @@ def test_interface_report_connects_settings_to_the_native_dialog_through_its_con
 
 def test_shared_component_names_select_both_runtime_and_field_outcomes() -> None:
     impact = assess(("Sugar/frontend/comfyui/ui/core/ComfyVueComponents.ts",))
-    assert not impact.representative
+    assert not impact.area_local
     assert {"installed-widget-components", "native-components"} <= set(impact.contracts)
     assert any(
         "native_editor_fields.test.ts" in case for case in impact.historical_fixtures
@@ -431,7 +431,7 @@ def test_shared_widget_storage_and_change_hooks_keep_their_distinct_replays() ->
         ("ComfyWidgetChange", "prompt_widget_binding.test.ts"),
     ]:
         impact = assess((f"Sugar/frontend/comfyui/ui/graph/{owner}.ts",))
-        assert not impact.representative
+        assert not impact.area_local
         assert "native-widget-dimension-edit" in impact.contracts
         assert any(fixture in case for case in impact.historical_fixtures)
 
@@ -440,7 +440,7 @@ def test_shared_bundle_name_assumptions_select_historical_frontend_layouts_and_i
     None
 ):
     impact = assess(("Sugar/frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",))
-    assert not impact.representative
+    assert not impact.area_local
     assert "native-components" in impact.contracts
     assert any("legacy direct-entry" in case for case in impact.historical_fixtures)
     assert any(
@@ -453,14 +453,14 @@ def test_shared_menu_reference_selects_local_and_installed_consumers() -> None:
     impact = assess(("Sugar/tests/comfy_contract/support/NativeMenuRoles.ts",))
     assert {"frontend_core/unit", "comfy_contract/integration"} <= set(impact.groups)
     assert "native-menu-properties" in impact.contracts
-    assert not impact.representative
+    assert not impact.area_local
 
 
 def test_a_changed_spec_runs_exactly_its_own_scenarios_on_every_host() -> None:
     """A new or edited assertion must be seen on each host version, but nothing else needs to run."""
     impact = assess(("Sugar/tests/comfy_contract/integration/workspace.live.ts",))
     assert set(impact.contracts) == set(load_scenario_files()["workspace.live.ts"])
-    assert not impact.complete and not impact.representative
+    assert not impact.complete and not impact.area_local
 
 
 def test_a_changed_support_module_runs_the_specs_that_import_it() -> None:
@@ -469,12 +469,12 @@ def test_a_changed_support_module_runs_the_specs_that_import_it() -> None:
     impact = assess(("Sugar/tests/comfy_contract/support/NativeMenuRoles.ts",))
     assert "native-menu-properties" in impact.contracts
     assert set(index["workspace.live.ts"]).isdisjoint(impact.contracts)
-    assert not impact.complete and not impact.representative
+    assert not impact.complete and not impact.area_local
 
 
 def test_support_used_by_every_spec_runs_the_whole_suite() -> None:
     impact = assess(("Sugar/tests/comfy_contract/support/LiveComfy.ts",))
-    assert impact.complete and not impact.representative
+    assert impact.complete and not impact.area_local
     assert "every spec" in impact.reason
 
 
@@ -505,8 +505,7 @@ def test_registers_local_tests_and_other_components_need_no_host_proof() -> None
         )
     )
     assert (
-        with_product.representative
-        and "native-dimension-actions" in with_product.contracts
+        with_product.area_local and "native-dimension-actions" in with_product.contracts
     )
 
 
@@ -516,7 +515,7 @@ def test_shared_product_code_runs_only_the_contracts_on_its_import_chain_on_ever
     """A graph helper reaches most features, yet not the editors that never import it."""
     impact = assess(("Sugar/frontend/comfyui/ui/graph/GraphQuery.ts",))
     every = {contract["id"] for contract in load_contracts()}
-    assert not impact.complete and not impact.representative
+    assert not impact.complete and not impact.area_local
     assert 0 < len(impact.contracts) < len(every)
     assert "editor-readiness" not in impact.contracts
 
@@ -541,7 +540,10 @@ def test_the_explanation_names_each_path_and_its_reason() -> None:
             )
         )
     )
-    assert "8 installed-host contracts on every host." in text.splitlines()[0]
+    assert text.splitlines()[0] == (
+        "8 installed-host contracts on the pinned control and each host whose adapters take a"
+        " path the others do not."
+    )
     assert "workspace.live.ts: changed spec (8 contracts)" in text
     assert "frame_feedback_2026_11_24.test.ts: local proof" in text
 

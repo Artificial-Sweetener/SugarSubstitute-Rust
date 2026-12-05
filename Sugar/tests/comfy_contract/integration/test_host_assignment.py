@@ -30,11 +30,21 @@ from tools.compatibility.host_register import (
     MeasuredHost,
     RegisteredHost,
     contract_reach,
+    host_key,
+    load_register,
     measured_host,
     record_host,
 )
-from tools.compatibility.select_proof import SelectionError, contracts_for_host
+from tools.compatibility.impact import ROOT, SUPPORT_DIRECTORY, assess
+from tools.compatibility.select_proof import (
+    SelectionError,
+    contracts_for_host,
+    host_contracts,
+)
 
+CONTROL_IDENTITY = json.loads(
+    (ROOT / SUPPORT_DIRECTORY / "control.json").read_text(encoding="utf-8")
+)
 CONTROL = "c0@1.47.11"
 OLD = "c1@1.57.6"
 NEW = "c2@1.59.6"
@@ -250,3 +260,19 @@ def test_a_host_refuses_a_selection_that_gives_it_nothing_to_run(
 ) -> None:
     with pytest.raises(SelectionError):
         contracts_for_host(record, key, firefox)
+
+
+def test_a_change_across_proof_areas_still_chooses_hosts_by_adapter_paths() -> None:
+    impact = assess(("Sugar/frontend/comfyui/ui/core/ComfyTooltipParts.ts",))
+    assert not impact.area_local and not impact.complete
+    assigned = host_contracts(impact)
+    recorded = load_register()["hosts"]
+    assert set(assigned) == set(recorded) - {host_key(CONTROL_IDENTITY)}
+    # The tooltip adapter changed, so every contract that runs it is proven on every host.
+    tooltip_users = {
+        contract
+        for contract, modules in contract_reach(load_register()).items()
+        if "frontend/comfyui/ui/core/ComfyTooltipParts.ts" in modules
+    }
+    for ids in assigned.values():
+        assert tooltip_users & set(impact.contracts) <= set(ids)
