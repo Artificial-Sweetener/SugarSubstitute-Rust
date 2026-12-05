@@ -183,24 +183,16 @@ test('masonry leases the native Properties button and restores the open panel', 
   await setting(page, 'Comfy.RightSidePanel.IsOpen', false);
   const styleMatches = await page.evaluate(async () => {
     const pluginUrl = '/extensions/SugarCubes/comfyui/ui/surface/frame/PluginFrameStyles.js';
-    const frameUrl = '/extensions/SugarCubes/comfyui/ui/surface/frame/SubstituteToolbarStyles.js';
     const {
       pluginToolbarPropertiesToggle,
     }: typeof import('../../../frontend/comfyui/ui/surface/frame/PluginFrameStyles.js') =
       await import(pluginUrl);
-    const {
-      substituteToolbarViewButtons,
-    }: typeof import('../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.js') =
-      await import(frameUrl);
     const toolbar = document.createElement('div');
     toolbar.setAttribute('data-sc-plugin-toolbar', '');
     const wrapper = toolbar.appendChild(document.createElement('div'));
     const button = wrapper.appendChild(document.createElement('button'));
     const icon = button.appendChild(document.createElement('i'));
-    const matches = () => [
-      wrapper.matches(pluginToolbarPropertiesToggle),
-      button.matches(substituteToolbarViewButtons),
-    ];
+    const matches = () => wrapper.matches(pluginToolbarPropertiesToggle);
     return [
       'icon-[lucide--panel-right]',
       'icon-[lucide--panel-left]',
@@ -219,18 +211,9 @@ test('masonry leases the native Properties button and restores the open panel', 
     contentType: 'application/json',
   });
   expect(styleMatches.map(({ direct, nested }) => [direct, nested])).toEqual([
-    [
-      [true, true],
-      [false, false],
-    ],
-    [
-      [true, true],
-      [false, false],
-    ],
-    [
-      [false, false],
-      [false, false],
-    ],
+    [true, false],
+    [true, false],
+    [false, false],
   ]);
   const snapshot = () =>
     page.evaluate(

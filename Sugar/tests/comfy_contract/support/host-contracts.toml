@@ -1433,6 +1433,14 @@ assumption = "S172. Frame chrome owns zero padding on all four sides of the nati
 repair = "Compare the live PrimeVue content element and its computed insets with the selector in SubstituteToolbarStyles."
 
 [[contract]]
+id = "frame-look-control"
+test = "the Substitute Frame keeps the control look"
+appearance_states = ["frame-top"]
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/appearance/FluentHostBorderStyles.ts", "tools/compatibility/references.py"]
+assumption = "The Substitute Frame looks the same on every ComfyUI: the toolbar row is docked full width under the tabs with no floating card, frame buttons show no border, tabs sit flush, and every button in the right-hand cluster, including ones ComfyUI adds later, shares one shape and stays flat until pointed at. Every host is compared with the control's frame-look.json and frame-top.png, never with a reference of its own."
+repair = "Each failure names the measurement that drifted, this host's value and the control's. A missing menu or a toolbar row offset means a new wrapper between the toolbar line and the menu: mark it in SubstituteToolbarLayout. Floating chrome means a card or wrapper the flattening rule in SubstituteToolbarStyles does not reach. A bordered frame button means a host border rule outranks FluentHostBorderStyles. A cluster button unlike the others means a host rule outranks the cluster shape in SubstituteToolbarStyles."
+
+[[contract]]
 id = "frame-native-batch-release"
 test = "the native batch selector yields to the frame control"
 owners = ["frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"]

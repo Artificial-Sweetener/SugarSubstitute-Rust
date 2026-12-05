@@ -14,19 +14,20 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align Substitute toolbar controls with the surrounding native chrome. */
-import { COMFY_PROPERTIES_STYLE_ICON } from '../../core/ComfyPropertiesControls.js';
 import { COMFY_SPLITTER_PANEL, comfySplitter } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 /**
- * The masonry, output canvas and properties-panel buttons at the end of Substitute's row.
+ * Every button in the right-hand cluster at the end of Substitute's row.
  *
- * ComfyUI's properties toggle is matched by its icon, with class selectors: Chromium cannot scope
- * `:has()` invalidation for attribute selectors on `class`.
+ * The cluster is defined by place, not by name: a button a newer ComfyUI adds to its action bar
+ * joins the masonry, output canvas and properties buttons with the same look. The global
+ * overrides and the controls the frame docks elsewhere (generation controls and the queue
+ * toggle) are not part of it.
  */
-export const substituteToolbarViewButtons = `:is(.sugarcubes-masonry-toggle, .sc-output-canvas-toggle, button:has(> ${COMFY_PROPERTIES_STYLE_ICON}))`;
+export const substituteToolbarClusterButtons = '[data-sc-substitute-toolbar] button:not(.sc-overrides-dock-slot button, [data-sc-generation-native], [data-sc-generation-native] button, [data-sc-generation-queue], button button)';
 /** Present the native actionbar as Substitute's fixed override row beside the orb's pin. */
 export const substituteToolbarCss = `
-  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-menu] { margin-left:0; padding-top:0; gap:0;
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-menu] { margin-left:0; margin-right:0; padding-top:0; gap:0;
     background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
   :root[data-sc-substitute-frame] [data-sc-workflow-selector],
   :root[data-sc-substitute-frame] [data-sc-substitute-extensions],
@@ -35,8 +36,13 @@ export const substituteToolbarCss = `
     flex-shrink:0; overflow:visible; padding-left:62px; background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
   /* A translucent fill must cover the row once, so a filled menu owns it for its nested line. */
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-menu] > [data-sc-substitute-toolbar-line] { background:transparent; }
-  /* The bar's docked controls are fixed above the frame, so its card must not stack as its own layer. */
+  /* The bar's docked controls are fixed above the frame, so its card must not stack as its own layer.
+     A frontend that floats its bar in a card keeps the row flat: the card and any wrapper it nests the
+     row in carry no corner, shadow, fill, padding or gap of their own, and span the row. */
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-card] { z-index:auto!important; }
+  :root[data-sc-substitute-frame] :is([data-sc-substitute-toolbar-card],[data-sc-substitute-toolbar-wrapper]) {
+    flex:1 1 auto; width:100%; min-width:0; max-height:none; margin:0; padding:0; gap:0;
+    border:0; border-radius:0; box-shadow:none; background:transparent; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] { width:100%; margin:0; min-width:0; align-items:stretch; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] > div { min-width:0; width:100%; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] { height:44px; min-height:44px; min-width:0; width:100%;
@@ -46,8 +52,11 @@ export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .actionbar .drag-handle { display:none!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .p-panel-content { padding:0!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] > .sc-overrides-dock-slot { flex:1 1 auto; min-width:0; }
-  /* The row's view buttons are flat until pointed at; each keeps its own hover fill. */
-  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] ${substituteToolbarViewButtons}:not(:hover) { background:transparent!important; }
+  /* The row's cluster buttons share one shape and are flat until pointed at; each keeps its own
+     hover fill. The shape carries no specificity of its own, so it outranks ComfyUI's utility classes
+     while a visual style's own tool shape still applies. */
+  :root[data-sc-substitute-frame] :where(${substituteToolbarClusterButtons}) { border-color:transparent; border-radius:6px; }
+  :root[data-sc-substitute-frame] ${substituteToolbarClusterButtons}:not(:hover) { background:transparent!important; }
   /* The row spans the window beneath the tab bar and keeps its place whatever opens beside the
      graph: ComfyUI's side panels are the row's neighbours in the same splitter, so the row leaves the
      splitter's flow at full width and every panel beside it starts under it, as the graph does. */

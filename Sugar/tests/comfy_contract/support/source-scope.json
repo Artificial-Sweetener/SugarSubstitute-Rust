@@ -1296,6 +1296,7 @@
   "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/appearance/FinderControls.ts",
   "frontend/comfyui/ui/surface/appearance/FluentAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/FluentHostBorderStyles.ts",
   "frontend/comfyui/ui/surface/appearance/FluentSliderGeometry.ts",
   "frontend/comfyui/ui/surface/appearance/FluentSliderThumb.ts",
   "frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts",

@@ -74,14 +74,23 @@ export class SubstituteToolbarLayout {
                 line = line.parentElement;
             if (line && workflow) {
                 next.set(line, 'data-sc-substitute-toolbar-line');
-                if (line.parentElement?.matches('.sc-output-workspace-topmenu'))
-                    next.set(line.parentElement, 'data-sc-substitute-toolbar-menu');
+                // Newer frontends nest the row in wrappers of their own inside the menu; the frame docks
+                // the menu and flattens every wrapper, so the row keeps one look on every host form.
+                const menu = line.parentElement?.closest('.sc-output-workspace-topmenu');
+                if (menu) {
+                    next.set(menu, 'data-sc-substitute-toolbar-menu');
+                    for (let wrapper = line.parentElement; wrapper && wrapper !== menu; wrapper = wrapper.parentElement)
+                        next.set(wrapper, 'data-sc-substitute-toolbar-wrapper');
+                }
                 const workflowColumn = [...line.children].find((child) => child.contains(workflow));
                 if (workflowColumn instanceof HTMLElement)
                     next.set(workflowColumn, 'data-sc-substitute-workflow-column');
                 let column = bar;
-                while (column.parentElement && column.parentElement !== line)
+                while (column.parentElement && column.parentElement !== line) {
                     column = column.parentElement;
+                    if (column.parentElement !== line && !next.has(column))
+                        next.set(column, 'data-sc-substitute-toolbar-wrapper');
+                }
                 next.set(column, 'data-sc-substitute-toolbar-column');
             }
         }

@@ -22,7 +22,7 @@ import { afterEach, expect, jest, test } from '@jest/globals';
 import { desktopFrameCss } from '../../../frontend/comfyui/ui/surface/frame/DesktopFrameStyles.js';
 import {
   substituteToolbarCss,
-  substituteToolbarViewButtons,
+  substituteToolbarClusterButtons,
 } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.js';
 import {
   GRAPH_MINIMAP_GAP,
@@ -90,29 +90,39 @@ test('the toolbar row spans the window and every side panel opens beneath it', (
   expect(css).toContain('> :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }');
 });
 
-test("the row's view buttons are flat until pointed at, and no other button loses its fill", () => {
-  expect(flat(substituteToolbarCss)).toContain(
-    `:root[data-sc-substitute-frame] [data-sc-substitute-toolbar] ${substituteToolbarViewButtons}:not(:hover) { background:transparent!important; }`,
+test("every button in the row's cluster shares one flat look, whatever ComfyUI names it", () => {
+  const css = flat(substituteToolbarCss);
+  expect(css).toContain(
+    `:root[data-sc-substitute-frame] :where(${substituteToolbarClusterButtons}) { border-color:transparent; border-radius:6px; }`,
   );
-  const bar = document.createElement('div');
-  const button = (className: string, icon = ''): HTMLButtonElement => {
-    const element = document.createElement('button');
-    element.className = className;
-    if (icon) element.appendChild(document.createElement('i')).className = icon;
-    return bar.appendChild(element);
+  expect(css).toContain(
+    `:root[data-sc-substitute-frame] ${substituteToolbarClusterButtons}:not(:hover) { background:transparent!important; }`,
+  );
+  const bar = document.body.appendChild(document.createElement('div'));
+  bar.setAttribute('data-sc-substitute-toolbar', '');
+  const slot = bar.appendChild(document.createElement('div'));
+  slot.className = 'sc-overrides-dock-slot';
+  const button = (parent: Element, configure: (element: HTMLButtonElement) => void = () => {}) => {
+    const element = parent.appendChild(document.createElement('button'));
+    configure(element);
+    return element;
   };
-  document.body.append(bar);
+  const docked = bar.appendChild(document.createElement('div'));
+  docked.setAttribute('data-sc-generation-native', '');
+  const nested = button(bar);
   const matched = [
-    button('sugarcubes-masonry-toggle'),
-    button('sc-output-canvas-toggle'),
-    button('', 'icon-[lucide--play]'),
-    button('sc-plugin-settings'),
-  ].map((view) => view.matches(substituteToolbarViewButtons));
-  expect(matched).toEqual([true, true, false, false]);
-  // jsdom does not evaluate the icon match; ComfyUI's properties toggle is named by both its icons.
-  expect(substituteToolbarViewButtons).toContain(
-    'button:has(> i:is(.icon-\\[lucide--panel-right\\], .icon-\\[lucide--panel-left\\]))',
-  );
+    button(bar, (element) => (element.className = 'sugarcubes-masonry-toggle')),
+    button(bar, (element) => (element.className = 'sc-output-canvas-toggle')),
+    // A button a newer ComfyUI adds, such as its Comfy Cloud button, joins the cluster unnamed.
+    button(bar, (element) => element.setAttribute('data-testid', 'cloud-button')),
+    button(bar.appendChild(document.createElement('div'))),
+    button(slot),
+    button(docked),
+    button(bar, (element) => element.setAttribute('data-sc-generation-queue', '')),
+    button(nested),
+  ].map((element) => element.matches(substituteToolbarClusterButtons));
+  expect(matched).toEqual([true, true, true, true, false, false, false, false]);
+  bar.remove();
 });
 
 test('the minimap and the toolbar beneath it share one width, right edge, corner and surface', () => {

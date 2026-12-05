@@ -1,0 +1,20 @@
+{
+  "menuDocked": true,
+  "toolbarRow": {
+    "left": 0,
+    "gapBelowTabs": 0,
+    "widthShortOfWindow": 0,
+    "height": 44
+  },
+  "floatingChromeAroundToolbar": [],
+  "overridesGapToCluster": 16,
+  "frameButtonsWithVisibleBorder": [],
+  "clusterLooks": [
+    "32x32, radius 6px, no fill, no border"
+  ],
+  "clusterButtonsUnlikeTheOthers": [],
+  "tabGaps": [
+    0
+  ],
+  "tab": "30px high, radius 8px 8px 0px 0px"
+}

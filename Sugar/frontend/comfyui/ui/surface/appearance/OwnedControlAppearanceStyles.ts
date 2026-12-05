@@ -18,6 +18,7 @@ import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { nativeSeedCss } from './NativeSeedStyles.js';
+import { fluentHostBorderCss } from './FluentHostBorderStyles.js';
 import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
 
 /** Keep borrowed native controls aligned with their actual owned surface palette. */
@@ -37,6 +38,7 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
       color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#eee));
     }
     ${nativeSeedCss()}
+    ${fluentHostBorderCss()}
     .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) { display:flex; }
     .sugarcubes-cube-face__node-card [data-sc-style-layout]:has([data-sc-field-action]) > ${COMFY_CARD_FIELDS.label} { display:none; }
     .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-layout]:has([data-sc-field-action]) > :last-child { flex:1 1 auto; width:100%; max-width:none; grid-column:1 / -1; }

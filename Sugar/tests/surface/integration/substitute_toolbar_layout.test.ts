@@ -225,6 +225,39 @@ test('a grouped workflow actions control and a carded action bar are marked and 
   expect(card.hasAttribute('data-sc-substitute-toolbar-card')).toBe(false);
 });
 
+test('a row nested in host wrappers is docked and flattened as in the older host form', () => {
+  // ComfyUI frontend 1.59: menu > wrapper > row, and column > action bars > card > bar.
+  const menu = document.body.appendChild(document.createElement('div'));
+  menu.className = 'sc-output-workspace-topmenu';
+  const menuWrapper = menu.appendChild(document.createElement('div'));
+  const line = menuWrapper.appendChild(document.createElement('div'));
+  const workflowColumn = line.appendChild(document.createElement('div'));
+  const workflow = workflowColumn.appendChild(document.createElement('button'));
+  workflow.setAttribute('aria-label', 'Workflow actions');
+  const column = line.appendChild(document.createElement('div'));
+  const bars = column.appendChild(document.createElement('div'));
+  const card = bars.appendChild(document.createElement('div'));
+  card.dataset.testid = 'action-bar-card';
+  const bar = card.appendChild(document.createElement('div'));
+  bar.className = 'actionbar-container';
+  const layout = new SubstituteToolbarLayout(document, ...frameProgress());
+  expect(menu.hasAttribute('data-sc-substitute-toolbar-menu')).toBe(true);
+  expect(menuWrapper.hasAttribute('data-sc-substitute-toolbar-wrapper')).toBe(true);
+  expect(line.hasAttribute('data-sc-substitute-toolbar-line')).toBe(true);
+  expect(column.hasAttribute('data-sc-substitute-toolbar-column')).toBe(true);
+  expect(bars.hasAttribute('data-sc-substitute-toolbar-wrapper')).toBe(true);
+  expect(card.hasAttribute('data-sc-substitute-toolbar-card')).toBe(true);
+  expect(substituteToolbarCss.replace(/\s+/g, ' ')).toContain(
+    ':root[data-sc-substitute-frame] :is([data-sc-substitute-toolbar-card],[data-sc-substitute-toolbar-wrapper]) { flex:1 1 auto; width:100%; min-width:0; max-height:none; margin:0; padding:0; gap:0; border:0; border-radius:0; box-shadow:none; background:transparent; }',
+  );
+  layout.dispose();
+  for (const element of [menu, menuWrapper, bars, card])
+    expect([...element.attributes].map((attribute) => attribute.name)).not.toContain(
+      expect.stringMatching(/^data-sc-substitute/),
+    );
+  menu.remove();
+});
+
 test('Extensions stays off the override row through late mounts and restores on mode exit', async () => {
   const row = document.createElement('div');
   const bar = document.createElement('div');

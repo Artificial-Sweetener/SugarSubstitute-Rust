@@ -32,6 +32,7 @@ SUPPORT = Path("tests/comfy_contract/support")
 CONTROL_REFERENCES = SUPPORT / "reference-images"
 REVIEWED_REFERENCES = SUPPORT / "reviewed-reference-images"
 REVIEWED_HOSTS = SUPPORT / "reviewed-hosts.json"
+CONTROL_HELD_PREFIX = "frame-"
 
 
 def version_key(version: str) -> tuple[int, ...]:
@@ -81,12 +82,28 @@ def is_reviewed_host(identity: dict[str, str], hosts: list[dict[str, str]]) -> b
     )
 
 
+def is_control_held(name: Path) -> bool:
+    """Tell whether a reference defines a look every host must keep, whatever its frontend draws.
+
+    The Substitute Frame's references (`frame-*`) are the accepted look on every ComfyUI version,
+    so a newer host is always compared with the control's and never stores its own.
+    """
+    return name.name.startswith(CONTROL_HELD_PREFIX)
+
+
 def merged_references(root: Path, frontend: str, target: Path) -> Path:
     """Lay the control's references under those reviewed for one frontend, per browser."""
     shutil.copytree(root / CONTROL_REFERENCES, target)
     reviewed = root / REVIEWED_REFERENCES / frontend
     if reviewed.is_dir():
-        shutil.copytree(reviewed, target, dirs_exist_ok=True)
+        shutil.copytree(
+            reviewed,
+            target,
+            dirs_exist_ok=True,
+            ignore=lambda _, names: [
+                name for name in names if is_control_held(Path(name))
+            ],
+        )
     return target
 
 
@@ -101,6 +118,8 @@ def keep_reviewed_changes(merged: Path, root: Path, frontend: str) -> list[str]:
     changed: list[str] = []
     for captured in sorted(path for path in merged.rglob("*") if path.is_file()):
         name = captured.relative_to(merged)
+        if is_control_held(name):
+            continue
         baseline = control / name
         stored = reviewed / name
         if baseline.is_file() and filecmp.cmp(captured, baseline, shallow=False):
