@@ -95,7 +95,11 @@
     ".sc-output-workspace-view"
   ],
   "sugarcubes-owned-control-appearance": [
-    ":is(.sugarcubes-native-node-card, .sugarcubes-native-widget, .sc-field-relation, [data-sc-style-node], [data-sc-style-surface]) :is(input, textarea, [role=\"combobox\"]):not(.sc-model-field input)"
+    ":is(.sugarcubes-native-node-card, .sugarcubes-native-widget, .sc-field-relation, [data-sc-style-node], [data-sc-style-surface]) :is(input, textarea, [role=\"combobox\"]):not(.sc-model-field input)",
+    "fluent-button",
+    "fluent-button:is(:disabled, [disabled], [disabled-focusable])",
+    "fluent-button:is([appearance=\"primary\"], [appearance=\"subtle\"], [appearance=\"transparent\"])",
+    "fluent-button:is([appearance=\"subtle\"], [appearance=\"transparent\"]):is(:disabled, [disabled], [disabled-focusable])"
   ],
   "sugarcubes-sidebar-close-styles": [
     ".sc-sidebar-close",
