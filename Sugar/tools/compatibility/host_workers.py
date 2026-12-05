@@ -15,8 +15,8 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """Run one host's scenarios across several workers, each with its own ComfyUI server.
 
-The worker count comes from memory: the memory a worker used in the last measured run on this
-machine, against the memory available now. Workers start one at a time and begin their scenarios
+The worker count comes from memory: the most a worker's process tree held in the last measured
+run on this host's checkout, against the memory available now. Workers start one at a time and begin their scenarios
 together once every server answers, because a server starting beside running scenarios slows
 them past their waits. Each worker writes an ordinary host run folder, so its verdicts, coverage
 and forms read exactly like a single-worker run's.
@@ -28,7 +28,6 @@ arguments>``; ``--workers`` fixes the count.
 from __future__ import annotations
 
 import argparse
-import ctypes
 import json
 import os
 import subprocess
@@ -38,6 +37,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from tools.compatibility.pack_install import SUGAR
+from tools.compatibility.process_memory import available_memory, tree_memory
 
 MEASUREMENT_NAME = "worker-memory.json"
 # Before any run on this machine has been measured, plan for a worker larger than any seen so far.
@@ -47,35 +47,6 @@ USABLE_SHARE = 0.75
 SAMPLE_SECONDS = 5
 
 
-def available_memory() -> int:
-    """Bytes a new worker can still commit without paging the running ones out."""
-    if os.name == "nt":
-
-        class MemoryStatus(ctypes.Structure):
-            _fields_ = [
-                ("length", ctypes.c_ulong),
-                ("load", ctypes.c_ulong),
-                ("total_physical", ctypes.c_ulonglong),
-                ("available_physical", ctypes.c_ulonglong),
-                ("total_commit", ctypes.c_ulonglong),
-                ("available_commit", ctypes.c_ulonglong),
-                ("total_virtual", ctypes.c_ulonglong),
-                ("available_virtual", ctypes.c_ulonglong),
-                ("available_extended", ctypes.c_ulonglong),
-            ]
-
-        status = MemoryStatus()
-        status.length = ctypes.sizeof(MemoryStatus)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
-            raise OSError("GlobalMemoryStatusEx failed")
-        return int(min(status.available_physical, status.available_commit))
-    with open("/proc/meminfo", encoding="utf-8") as meminfo:
-        for line in meminfo:
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) * 1024
-    raise OSError("The available memory cannot be read on this platform")
-
-
 def worker_count(available: int, worker_bytes: int, scenario_files: int) -> int:
     """Fit as many workers as memory allows, never more than there are spec files to split."""
     fitting = int(available * USABLE_SHARE) // max(worker_bytes, 1)
@@ -83,7 +54,7 @@ def worker_count(available: int, worker_bytes: int, scenario_files: int) -> int:
 
 
 def measured_worker_bytes(measurements: Path) -> int:
-    """The memory one worker used in the last measured run on this machine."""
+    """The memory one worker used in the last measured run on this host's checkout."""
     if not measurements.is_file():
         return UNMEASURED_WORKER_BYTES
     recorded: dict[str, int] = json.loads(measurements.read_bytes())
@@ -94,14 +65,13 @@ def run_workers(
     command: Callable[[int, int], list[str]],
     count: int,
     gate: Path,
-    sample: Callable[[], int] = available_memory,
+    sample: Callable[[Sequence[int]], int] = tree_memory,
 ) -> tuple[list[int], int]:
     """Start the workers through one start gate and return their exit codes and memory use.
 
-    Memory use is the largest drop in available memory below the level before the first worker
-    started, divided across the workers.
+    Memory use is the most the workers' process trees held together, divided across the workers.
     """
-    baseline = lowest = sample()
+    peak = 0
     processes: list[subprocess.Popen[bytes]] = []
     gate.mkdir(parents=True, exist_ok=True)
     for index in range(1, count + 1):
@@ -109,15 +79,13 @@ def run_workers(
         processes.append(process)
         while process.poll() is None and not (gate / f"worker-{index}.ready").exists():
             time.sleep(1)
-            lowest = min(lowest, sample())
+            peak = max(peak, sample([p.pid for p in processes]))
     (gate / "go").write_text("go", encoding="utf-8")
-    lowest = min(lowest, sample())
+    peak = max(peak, sample([p.pid for p in processes]))
     while any(process.poll() is None for process in processes):
         time.sleep(SAMPLE_SECONDS)
-        lowest = min(lowest, sample())
-    return [process.wait() for process in processes], max(
-        (baseline - lowest) // count, 1
-    )
+        peak = max(peak, sample([p.pid for p in processes]))
+    return [process.wait() for process in processes], max(peak // count, 1)
 
 
 def _entries(value: object, key: str) -> list[dict[str, object]]:
@@ -163,7 +131,7 @@ def main() -> int:
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    measurements = output.parent / MEASUREMENT_NAME
+    measurements = args.comfy / MEASUREMENT_NAME
     worker_bytes = measured_worker_bytes(measurements)
     available = available_memory()
     files = len(list((SUGAR / "tests/comfy_contract/integration").glob("*.live.ts")))

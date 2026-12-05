@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -31,6 +33,7 @@ from tools.compatibility.host_workers import (
     verdicts,
     worker_count,
 )
+from tools.compatibility.process_memory import tree_memory
 
 GIB = 1024**3
 
@@ -57,15 +60,46 @@ def test_workers_begin_together_and_report_the_memory_each_used(tmp_path: Path) 
         "[time.sleep(0.05) for _ in iter(lambda:(g/'go').exists(),True)];"
         "sys.exit(int(sys.argv[2])==2)"
     )
-    readings = iter([10 * GIB])
+    readings = iter([1 * GIB])
+    measured: list[int] = []
+
+    def sample(pids: Sequence[int]) -> int:
+        measured.append(len(pids))
+        return next(readings, 4 * GIB)
+
     codes, used = run_workers(
         lambda index, total: [sys.executable, "-c", script, str(gate), str(index)],
         2,
         gate,
-        sample=lambda: next(readings, 6 * GIB),
+        sample=sample,
     )
     assert codes == [0, 1]
+    # The largest reading across both workers' trees, split between them.
     assert used == 2 * GIB
+    assert max(measured) == 2
+
+
+def test_a_workers_memory_includes_every_process_below_it() -> None:
+    # The child holds a block of memory until its input closes.
+    child = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import sys;block=bytes(range(256))*(1024*1024);print('held',flush=True);sys.stdin.read()",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert child.stdout is not None and child.stdout.readline().strip() == "held"
+        alone = tree_memory([child.pid])
+        assert alone >= 256 * 1024 * 1024
+        assert tree_memory([os.getpid()]) > alone
+    finally:
+        assert child.stdin is not None
+        child.stdin.close()
+        child.wait()
 
 
 def report(*specs: tuple[str, str]) -> dict[str, object]:
