@@ -208,6 +208,7 @@ for (const operation of ['skip', 'interrupt', 'error'] as const) {
   test(
     operation +
       ' of a running native job reaches the installed generation queue once with its exact identity',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       await frame(page, true);
       const observer = await watchQueue(page),
@@ -305,47 +306,49 @@ for (const operation of ['skip', 'interrupt', 'error'] as const) {
   );
 }
 
-test('replacing the native running preview revokes its exact old URL and releasing the queue revokes the last preview', async ({
-  loaded: page,
-}, info) => {
-  const observer = await watchQueue(page),
-    clientId = await observer.evaluate((o) => o.clientId);
-  try {
-    await withHeldNativeQueue(
-      page.request,
-      async (running) => {
-        const read = () => observer.evaluate((o) => o.previews());
-        await expect
-          .poll(async () => (await read()).pixels.length, {
-            message:
-              'preview-replacement-release: two distinct native preview packets are displayed for the held job',
-          })
-          .toBe(2);
-        const before = await read();
-        await observer.evaluate((o) => o.release());
-        const after = await read();
-        await observeInstalledBehavior(info, { running, before, after }, { before, after });
-        expect(
-          before,
-          'preview-replacement-release: the second PNG is current and only the first object URL has been revoked',
-        ).toMatchObject({
-          pixels: [
-            [2, 1, 17, 85, 204, 255],
-            [2, 1, 200, 30, 90, 255],
-          ],
-          revoked: [0],
-          current: 1,
-          errors: [],
-        });
-        expect(
-          after.revoked,
-          'preview-replacement-release: releasing the final observer revokes the remaining preview exactly once',
-        ).toEqual([0, 1]);
-      },
-      { clientId, behavior: 'previews' },
-    );
-  } finally {
-    await observer.evaluate((o) => o.release());
-    await observer.dispose();
-  }
-});
+test(
+  'replacing the native running preview revokes its exact old URL and releasing the queue revokes the last preview',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const observer = await watchQueue(page),
+      clientId = await observer.evaluate((o) => o.clientId);
+    try {
+      await withHeldNativeQueue(
+        page.request,
+        async (running) => {
+          const read = () => observer.evaluate((o) => o.previews());
+          await expect
+            .poll(async () => (await read()).pixels.length, {
+              message:
+                'preview-replacement-release: two distinct native preview packets are displayed for the held job',
+            })
+            .toBe(2);
+          const before = await read();
+          await observer.evaluate((o) => o.release());
+          const after = await read();
+          await observeInstalledBehavior(info, { running, before, after }, { before, after });
+          expect(
+            before,
+            'preview-replacement-release: the second PNG is current and only the first object URL has been revoked',
+          ).toMatchObject({
+            pixels: [
+              [2, 1, 17, 85, 204, 255],
+              [2, 1, 200, 30, 90, 255],
+            ],
+            revoked: [0],
+            current: 1,
+            errors: [],
+          });
+          expect(
+            after.revoked,
+            'preview-replacement-release: releasing the final observer revokes the remaining preview exactly once',
+          ).toEqual([0, 1]);
+        },
+        { clientId, behavior: 'previews' },
+      );
+    } finally {
+      await observer.evaluate((o) => o.release());
+      await observer.dispose();
+    }
+  },
+);

@@ -74,226 +74,239 @@ async function enter(input: Locator, value: number) {
   await input.press('Enter');
 }
 
-test('mounted numeric edits and independent graph writes synchronize the same denoise field', async ({
-  loaded: page,
-}, info) => {
-  const { id, input, slider } = await sampler(page);
-  const read = async () => ({
-    graph: await widget(page, id, 'denoise'),
-    spinbutton: await input.inputValue(),
-    slider: await slider.evaluate((el) => Reflect.get(el, 'value')),
-  });
-  await page.evaluate(
-    (id) => window.dispatchEvent(new CustomEvent('compatibility-denoise-edit', { detail: id })),
-    id,
-  );
-  const initial = await read();
-  await enter(input, 0.45);
-  const settle = async (value: number) => {
-    const expected = { graph: value, spinbutton: String(value), slider: String(value) };
-    await expect
-      .poll(read)
-      .toEqual(expected)
-      .catch(() => {});
-    return read();
-  };
-  const typed = await settle(0.45);
-  await widget(page, id, 'denoise', 0.72);
-  const external = await settle(0.72);
-  await observeInstalledBehavior(info, { id, initial, typed, external }, { typed, external });
-  expect
-    .soft(
-      typed,
-      'S24: typing into the native spinbutton updates graph denoise and its projected slider',
-    )
-    .toEqual({ graph: 0.45, spinbutton: '0.45', slider: '0.45' });
-  expect(
-    external,
-    'model-input-watcher: an independent graph write refreshes the same spinbutton and projected slider',
-  ).toEqual({ graph: 0.72, spinbutton: '0.72', slider: '0.72' });
-});
-
-test('both denoise step buttons delegate exactly one native step and respect each endpoint', async ({
-  loaded: page,
-}) => {
-  const { id, row, input } = await sampler(page);
-  for (const [direction, start, expected] of [
-    ['increment', 0.99, 1],
-    ['decrement', 0.01, 0],
-  ] as const) {
-    const native = row.locator('[data-sc-number-' + direction + ']');
-    await expect(
-      native,
-      'S25: the mounted ' + direction + ' action belongs to this native field',
-    ).toBeVisible();
-    await enter(input, 0.5);
-    await native.click();
-    await expect
-      .poll(() => widget(page, id, 'denoise'), {
-        message: 'S25: the ' + direction + ' button changes the midpoint by exactly one hundredth',
-      })
-      .toBeCloseTo(direction === 'increment' ? 0.51 : 0.49, 6);
-    await enter(input, start);
-    await native.click();
-    await expect
-      .poll(() => widget(page, id, 'denoise'), {
-        message: 'S25: ' + direction + ' commits exactly 0.01 to the graph',
-      })
-      .toBe(expected);
-    if (await native.isEnabled()) await native.click();
-    expect(
-      await widget(page, id, 'denoise'),
-      'S25: stepping at the limit leaves the native value clamped',
-    ).toBe(expected);
-  }
-});
-
-test('the native denoise range and painted Fluent thumb agree at minimum midpoint and maximum', async ({
-  loaded: page,
-}, info) => {
-  const { row, input, slider } = await sampler(page);
-  const positions: number[] = [];
-  for (const [v, fraction] of [
-    [0, 0],
-    [0.5, 0.5],
-    [1, 1],
-  ] as const) {
-    await enter(input, v);
-    await expect(slider).toHaveJSProperty('value', String(v));
-    const fill = row.locator('[data-sc-native-number-fill] > div');
-    await expect
-      .poll(() => fill.evaluate((e) => (e as HTMLElement).style.width), {
-        message: 'S26: the underlying native fill follows denoise ' + v,
-      })
-      .toBe(fraction * 100 + '%');
-    const read = () =>
-      slider.evaluate((el) => {
-        const rail = el.getBoundingClientRect();
-        const thumb = el.querySelector('[data-sc-slider-thumb]')?.getBoundingClientRect();
-        return thumb && rail.width > thumb.width
-          ? (thumb.left - rail.left) / (rail.width - thumb.width)
-          : -1;
-      });
-    await expect
-      .poll(async () => Math.abs((await read()) - fraction), {
-        message: 'S26: painted thumb settles at ' + fraction + ' of its available track',
-      })
-      .toBeLessThan(0.02);
-    positions.push(await read());
-  }
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify({ positions }),
-  });
-  await info.attach('measured-host-outcome', {
-    contentType: 'application/json',
-    body: JSON.stringify({ matchedFractions: [0, 0.5, 1] }),
-  });
-});
-
-test('implicit boolean captions keyboard and disabled state follow the native checkbox and release it', async ({
-  loaded: page,
-}) => {
-  const { id, card } = await mountField(page, 'PrimitiveBoolean');
-  const row = card.locator('[data-sc-toggle-row]');
-  const native = row.locator('[role=switch]');
-  const projected = row.locator('[data-sc-boolean-checkbox]');
-  const caption = row.locator('[data-sc-boolean-caption]');
-  await expect(caption, 'S29: the implicit native boolean has its projected caption').toHaveText(
-    'Enable',
-  );
-  await caption.click();
-  await expect(native).toBeChecked();
-  expect(await widget(page, id, 'value')).toBe(true);
-  await row.focus();
-  await row.press('Space');
-  await expect(native).not.toBeChecked();
-  await expect(projected).toHaveJSProperty('checked', false);
-  await native.evaluate((el) => ((el as HTMLInputElement).disabled = true));
-  await expect(
-    projected,
-    'S29: a disabled native switch disables the borrowed control',
-  ).toHaveJSProperty('disabled', true);
-  await row.focus();
-  await row.press('Enter');
-  expect(await widget(page, id, 'value')).toBe(false);
-  await native.evaluate((el) => ((el as HTMLInputElement).disabled = false));
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
-  await expect(card.locator('[data-sc-boolean-checkbox]')).toHaveCount(0);
-  await expect(card.locator('[role=switch]')).toBeEnabled();
-});
-
-test('numeric and multiline edits retain their own visible field frames and release them with the theme', async ({
-  loaded: page,
-}) => {
-  for (const [type, selector] of [
-    ['KSampler', 'input[role=spinbutton]'],
-    ['CLIPTextEncode', 'textarea'],
-  ] as const) {
-    const { card } = await mountField(page, type);
-    const control = card.locator(selector).filter({ visible: true }).first();
-    await expect(control, 'S160: the real ' + type + ' editing surface is visible').toBeVisible();
-    const bounds = await control.evaluate((el) => {
-      const frame = el.closest('[data-sc-style-edit-frame]'),
-        row = el.closest('[data-sc-style-row]');
-      const r = el.getBoundingClientRect(),
-        f = frame?.getBoundingClientRect();
-      return {
-        owned: !!frame && !!row && row.contains(frame),
-        fits:
-          !!f &&
-          f.width > 0 &&
-          f.height > 0 &&
-          r.left >= f.left - 1 &&
-          r.right <= f.right + 1 &&
-          r.top >= f.top - 1 &&
-          r.bottom <= f.bottom + 1,
-      };
+test(
+  'mounted numeric edits and independent graph writes synchronize the same denoise field',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { id, input, slider } = await sampler(page);
+    const read = async () => ({
+      graph: await widget(page, id, 'denoise'),
+      spinbutton: await input.inputValue(),
+      slider: await slider.evaluate((el) => Reflect.get(el, 'value')),
     });
-    expect(
-      bounds,
-      'S160: ' + type + ' has its own nonempty annotated frame containing its editable pixels',
-    ).toEqual({ owned: true, fits: true });
-    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
-    await expect(card.locator('[data-sc-style-edit-frame]')).toHaveCount(0);
-    await expect(
-      control,
-      'S160: withdrawing the themed frame leaves the installed editor usable',
-    ).toBeEnabled();
-  }
-});
-
-test('the native Preview Any mode keeps its authored labels and one selected segment across mouse keyboard and release', async ({
-  loaded: page,
-}) => {
-  const { id, card } = await mountField(page, 'PreviewAny');
-  const row = card.locator('[data-sc-style-row]:has([data-sc-boolean-segments])');
-  const segments = row.locator('[data-sc-boolean-segment]');
-  const native = row.locator('[data-sc-boolean-native] > button');
-  await expect(
-    segments,
-    'S28: the host supplies Plain text and Markdown modes in that order',
-  ).toHaveText(['Plain text', 'Markdown']);
-  const selected = async (on: boolean) => {
-    await expect(row.locator('[data-sc-boolean-segment][aria-selected=true]')).toHaveText(
-      on ? 'Markdown' : 'Plain text',
+    await page.evaluate(
+      (id) => window.dispatchEvent(new CustomEvent('compatibility-denoise-edit', { detail: id })),
+      id,
     );
-    await expect(native.nth(on ? 1 : 0)).toHaveAttribute('aria-pressed', 'true');
+    const initial = await read();
+    await enter(input, 0.45);
+    const settle = async (value: number) => {
+      const expected = { graph: value, spinbutton: String(value), slider: String(value) };
+      await expect
+        .poll(read)
+        .toEqual(expected)
+        .catch(() => {});
+      return read();
+    };
+    const typed = await settle(0.45);
+    await widget(page, id, 'denoise', 0.72);
+    const external = await settle(0.72);
+    await observeInstalledBehavior(info, { id, initial, typed, external }, { typed, external });
+    expect
+      .soft(
+        typed,
+        'S24: typing into the native spinbutton updates graph denoise and its projected slider',
+      )
+      .toEqual({ graph: 0.45, spinbutton: '0.45', slider: '0.45' });
     expect(
-      await widget(page, id, 'preview_mode'),
-      'S28: the native preview_mode follows the selected segment',
-    ).toBe(on);
-  };
-  await selected(false);
-  await segments.nth(1).click();
-  await selected(true);
-  await segments.nth(0).focus();
-  await segments.nth(0).press('Enter');
-  await selected(false);
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
-  await expect(card.locator('[data-sc-boolean-segments]')).toHaveCount(0);
-  await expect(card.getByRole('button', { name: 'Plain text', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-});
+      external,
+      'model-input-watcher: an independent graph write refreshes the same spinbutton and projected slider',
+    ).toEqual({ graph: 0.72, spinbutton: '0.72', slider: '0.72' });
+  },
+);
+
+test(
+  'both denoise step buttons delegate exactly one native step and respect each endpoint',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const { id, row, input } = await sampler(page);
+    for (const [direction, start, expected] of [
+      ['increment', 0.99, 1],
+      ['decrement', 0.01, 0],
+    ] as const) {
+      const native = row.locator('[data-sc-number-' + direction + ']');
+      await expect(
+        native,
+        'S25: the mounted ' + direction + ' action belongs to this native field',
+      ).toBeVisible();
+      await enter(input, 0.5);
+      await native.click();
+      await expect
+        .poll(() => widget(page, id, 'denoise'), {
+          message:
+            'S25: the ' + direction + ' button changes the midpoint by exactly one hundredth',
+        })
+        .toBeCloseTo(direction === 'increment' ? 0.51 : 0.49, 6);
+      await enter(input, start);
+      await native.click();
+      await expect
+        .poll(() => widget(page, id, 'denoise'), {
+          message: 'S25: ' + direction + ' commits exactly 0.01 to the graph',
+        })
+        .toBe(expected);
+      if (await native.isEnabled()) await native.click();
+      expect(
+        await widget(page, id, 'denoise'),
+        'S25: stepping at the limit leaves the native value clamped',
+      ).toBe(expected);
+    }
+  },
+);
+
+test(
+  'the native denoise range and painted Fluent thumb agree at minimum midpoint and maximum',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { row, input, slider } = await sampler(page);
+    const positions: number[] = [];
+    for (const [v, fraction] of [
+      [0, 0],
+      [0.5, 0.5],
+      [1, 1],
+    ] as const) {
+      await enter(input, v);
+      await expect(slider).toHaveJSProperty('value', String(v));
+      const fill = row.locator('[data-sc-native-number-fill] > div');
+      await expect
+        .poll(() => fill.evaluate((e) => (e as HTMLElement).style.width), {
+          message: 'S26: the underlying native fill follows denoise ' + v,
+        })
+        .toBe(fraction * 100 + '%');
+      const read = () =>
+        slider.evaluate((el) => {
+          const rail = el.getBoundingClientRect();
+          const thumb = el.querySelector('[data-sc-slider-thumb]')?.getBoundingClientRect();
+          return thumb && rail.width > thumb.width
+            ? (thumb.left - rail.left) / (rail.width - thumb.width)
+            : -1;
+        });
+      await expect
+        .poll(async () => Math.abs((await read()) - fraction), {
+          message: 'S26: painted thumb settles at ' + fraction + ' of its available track',
+        })
+        .toBeLessThan(0.02);
+      positions.push(await read());
+    }
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ positions }),
+    });
+    await info.attach('measured-host-outcome', {
+      contentType: 'application/json',
+      body: JSON.stringify({ matchedFractions: [0, 0.5, 1] }),
+    });
+  },
+);
+
+test(
+  'implicit boolean captions keyboard and disabled state follow the native checkbox and release it',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const { id, card } = await mountField(page, 'PrimitiveBoolean');
+    const row = card.locator('[data-sc-toggle-row]');
+    const native = row.locator('[role=switch]');
+    const projected = row.locator('[data-sc-boolean-checkbox]');
+    const caption = row.locator('[data-sc-boolean-caption]');
+    await expect(caption, 'S29: the implicit native boolean has its projected caption').toHaveText(
+      'Enable',
+    );
+    await caption.click();
+    await expect(native).toBeChecked();
+    expect(await widget(page, id, 'value')).toBe(true);
+    await row.focus();
+    await row.press('Space');
+    await expect(native).not.toBeChecked();
+    await expect(projected).toHaveJSProperty('checked', false);
+    await native.evaluate((el) => ((el as HTMLInputElement).disabled = true));
+    await expect(
+      projected,
+      'S29: a disabled native switch disables the borrowed control',
+    ).toHaveJSProperty('disabled', true);
+    await row.focus();
+    await row.press('Enter');
+    expect(await widget(page, id, 'value')).toBe(false);
+    await native.evaluate((el) => ((el as HTMLInputElement).disabled = false));
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+    await expect(card.locator('[data-sc-boolean-checkbox]')).toHaveCount(0);
+    await expect(card.locator('[role=switch]')).toBeEnabled();
+  },
+);
+
+test(
+  'numeric and multiline edits retain their own visible field frames and release them with the theme',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    for (const [type, selector] of [
+      ['KSampler', 'input[role=spinbutton]'],
+      ['CLIPTextEncode', 'textarea'],
+    ] as const) {
+      const { card } = await mountField(page, type);
+      const control = card.locator(selector).filter({ visible: true }).first();
+      await expect(control, 'S160: the real ' + type + ' editing surface is visible').toBeVisible();
+      const bounds = await control.evaluate((el) => {
+        const frame = el.closest('[data-sc-style-edit-frame]'),
+          row = el.closest('[data-sc-style-row]');
+        const r = el.getBoundingClientRect(),
+          f = frame?.getBoundingClientRect();
+        return {
+          owned: !!frame && !!row && row.contains(frame),
+          fits:
+            !!f &&
+            f.width > 0 &&
+            f.height > 0 &&
+            r.left >= f.left - 1 &&
+            r.right <= f.right + 1 &&
+            r.top >= f.top - 1 &&
+            r.bottom <= f.bottom + 1,
+        };
+      });
+      expect(
+        bounds,
+        'S160: ' + type + ' has its own nonempty annotated frame containing its editable pixels',
+      ).toEqual({ owned: true, fits: true });
+      await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+      await expect(card.locator('[data-sc-style-edit-frame]')).toHaveCount(0);
+      await expect(
+        control,
+        'S160: withdrawing the themed frame leaves the installed editor usable',
+      ).toBeEnabled();
+    }
+  },
+);
+
+test(
+  'the native Preview Any mode keeps its authored labels and one selected segment across mouse keyboard and release',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const { id, card } = await mountField(page, 'PreviewAny');
+    const row = card.locator('[data-sc-style-row]:has([data-sc-boolean-segments])');
+    const segments = row.locator('[data-sc-boolean-segment]');
+    const native = row.locator('[data-sc-boolean-native] > button');
+    await expect(
+      segments,
+      'S28: the host supplies Plain text and Markdown modes in that order',
+    ).toHaveText(['Plain text', 'Markdown']);
+    const selected = async (on: boolean) => {
+      await expect(row.locator('[data-sc-boolean-segment][aria-selected=true]')).toHaveText(
+        on ? 'Markdown' : 'Plain text',
+      );
+      await expect(native.nth(on ? 1 : 0)).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        await widget(page, id, 'preview_mode'),
+        'S28: the native preview_mode follows the selected segment',
+      ).toBe(on);
+    };
+    await selected(false);
+    await segments.nth(1).click();
+    await selected(true);
+    await segments.nth(0).focus();
+    await segments.nth(0).press('Enter');
+    await selected(false);
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+    await expect(card.locator('[data-sc-boolean-segments]')).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Plain text', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  },
+);

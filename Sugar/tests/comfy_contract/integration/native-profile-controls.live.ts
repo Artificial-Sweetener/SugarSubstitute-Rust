@@ -109,120 +109,129 @@ async function mountComfyControl(page: Page, kind: 'select' | 'checkbox') {
   }, kind);
 }
 
-test('the installed choice popup receives the first Escape and the owning SugarCubes form receives the second', async ({
-  loaded: page,
-}, info) => {
-  const native = await mountComfyControl(page, 'select');
-  const dialog = page.getByRole('dialog', { name: 'Native field preferences' });
-  const control = dialog.locator('[data-compatibility-control=select]');
-  const trigger = control.getByRole('combobox').or(control.getByRole('button')).first();
-  if (await trigger.isVisible()) await trigger.click();
-  const choice = page
-    .getByRole('option', { name: 'Second native mode' })
-    .or(page.getByText('Second native mode', { exact: true }))
-    .first();
-  const opened = await choice.isVisible();
-  await page.keyboard.press('Escape');
-  await expect(choice)
-    .toBeHidden()
-    .catch(() => {});
-  const first = { dialog: await dialog.isVisible(), choice: await choice.isVisible() };
-  await page.keyboard.press('Escape');
-  await expect(dialog)
-    .toBeHidden()
-    .catch(() => {});
-  const second = await dialog.isVisible();
-  const outcome = { native: native.available, opened, first, second };
-  await observeInstalledBehavior(info, { component: native, ...outcome }, outcome);
-  expect(
-    outcome,
-    'The installed portal consumes exactly one Escape before the form cancels on the second key',
-  ).toEqual({ native: true, opened: true, first: { dialog: true, choice: false }, second: false });
-});
+test(
+  'the installed choice popup receives the first Escape and the owning SugarCubes form receives the second',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const native = await mountComfyControl(page, 'select');
+    const dialog = page.getByRole('dialog', { name: 'Native field preferences' });
+    const control = dialog.locator('[data-compatibility-control=select]');
+    const trigger = control.getByRole('combobox').or(control.getByRole('button')).first();
+    if (await trigger.isVisible()) await trigger.click();
+    const choice = page
+      .getByRole('option', { name: 'Second native mode' })
+      .or(page.getByText('Second native mode', { exact: true }))
+      .first();
+    const opened = await choice.isVisible();
+    await page.keyboard.press('Escape');
+    await expect(choice)
+      .toBeHidden()
+      .catch(() => {});
+    const first = { dialog: await dialog.isVisible(), choice: await choice.isVisible() };
+    await page.keyboard.press('Escape');
+    await expect(dialog)
+      .toBeHidden()
+      .catch(() => {});
+    const second = await dialog.isVisible();
+    const outcome = { native: native.available, opened, first, second };
+    await observeInstalledBehavior(info, { component: native, ...outcome }, outcome);
+    expect(
+      outcome,
+      'The installed portal consumes exactly one Escape before the form cancels on the second key',
+    ).toEqual({
+      native: true,
+      opened: true,
+      first: { dialog: true, choice: false },
+      second: false,
+    });
+  },
+);
 
-test('a pressed installed checked control paints its box and border with the chosen accent', async ({
-  loaded: page,
-}, info) => {
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-  const native = await mountComfyControl(page, 'checkbox');
-  const control = page.locator('[data-compatibility-control=checkbox]');
-  const box = control.locator('.p-checkbox-box,[data-slot=checkbox]').first();
-  // The press must not move keyboard focus: an engine drops the pressed state of a control
-  // when focus moves to it from the dialog's text field during the press.
-  await control.locator('input[type=checkbox],[data-slot=checkbox]').first().focus();
-  const receipts = [];
-  for (const accent of ['#2573ba', '#b84071']) {
-    await setting(page, 'SugarCubes.Appearance.AccentColor', accent);
-    const sample = () =>
-      control.evaluate((el) => {
-        const box = el.querySelector<HTMLElement>('.p-checkbox-box,[data-slot=checkbox]');
-        const field = el.querySelector<HTMLInputElement>('input[type=checkbox]');
-        const target = box?.closest<HTMLElement>('.p-checkbox,[data-slot=checkbox]');
-        const ref = document.createElement('span');
-        ref.style.color = 'var(--sc-accent-checkbox-pressed)';
-        el.append(ref);
-        const token = getComputedStyle(ref).color;
-        ref.remove();
-        // Under reduced motion Comfy gives every element a near-instant transition, and an
-        // engine may report the colour the box is leaving until that transition has ended.
-        if (box) {
-          void getComputedStyle(box).backgroundColor;
-          for (const animation of box.getAnimations()) animation.finish();
-        }
-        return {
-          token,
-          checked: field?.checked ?? target?.getAttribute('aria-checked') === 'true',
-          active: target?.matches(':active') ?? false,
-          background: box ? getComputedStyle(box).backgroundColor : null,
-          border: box ? getComputedStyle(box).borderTopColor : null,
-        };
-      });
-    // The press lands on the box once it has stopped moving: two reads of its place agree.
-    let area = await box.boundingBox();
-    await expect
-      .poll(async () => {
-        const next = await box.boundingBox();
-        const settled = JSON.stringify(next) === JSON.stringify(area);
-        area = next;
-        return settled;
-      })
-      .toBe(true);
-    if (area) {
-      await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-      await page.mouse.down();
-      // The press reaches the page a moment after the call returns in some engines.
+test(
+  'a pressed installed checked control paints its box and border with the chosen accent',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    const native = await mountComfyControl(page, 'checkbox');
+    const control = page.locator('[data-compatibility-control=checkbox]');
+    const box = control.locator('.p-checkbox-box,[data-slot=checkbox]').first();
+    // The press must not move keyboard focus: an engine drops the pressed state of a control
+    // when focus moves to it from the dialog's text field during the press.
+    await control.locator('input[type=checkbox],[data-slot=checkbox]').first().focus();
+    const receipts = [];
+    for (const accent of ['#2573ba', '#b84071']) {
+      await setting(page, 'SugarCubes.Appearance.AccentColor', accent);
+      const sample = () =>
+        control.evaluate((el) => {
+          const box = el.querySelector<HTMLElement>('.p-checkbox-box,[data-slot=checkbox]');
+          const field = el.querySelector<HTMLInputElement>('input[type=checkbox]');
+          const target = box?.closest<HTMLElement>('.p-checkbox,[data-slot=checkbox]');
+          const ref = document.createElement('span');
+          ref.style.color = 'var(--sc-accent-checkbox-pressed)';
+          el.append(ref);
+          const token = getComputedStyle(ref).color;
+          ref.remove();
+          // Under reduced motion Comfy gives every element a near-instant transition, and an
+          // engine may report the colour the box is leaving until that transition has ended.
+          if (box) {
+            void getComputedStyle(box).backgroundColor;
+            for (const animation of box.getAnimations()) animation.finish();
+          }
+          return {
+            token,
+            checked: field?.checked ?? target?.getAttribute('aria-checked') === 'true',
+            active: target?.matches(':active') ?? false,
+            background: box ? getComputedStyle(box).backgroundColor : null,
+            border: box ? getComputedStyle(box).borderTopColor : null,
+          };
+        });
+      // The press lands on the box once it has stopped moving: two reads of its place agree.
+      let area = await box.boundingBox();
       await expect
-        .poll(async () => (await sample()).active, { message: 'The held press is active' })
-        .toBe(true)
-        .catch(() => {});
+        .poll(async () => {
+          const next = await box.boundingBox();
+          const settled = JSON.stringify(next) === JSON.stringify(area);
+          area = next;
+          return settled;
+        })
+        .toBe(true);
+      if (area) {
+        await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+        await page.mouse.down();
+        // The press reaches the page a moment after the call returns in some engines.
+        await expect
+          .poll(async () => (await sample()).active, { message: 'The held press is active' })
+          .toBe(true)
+          .catch(() => {});
+      }
+      const held = await sample();
+      if (area) {
+        await page.mouse.move(1, 1);
+        await page.mouse.up();
+      }
+      receipts.push({ accent, held });
     }
-    const held = await sample();
-    if (area) {
-      await page.mouse.move(1, 1);
-      await page.mouse.up();
-    }
-    receipts.push({ accent, held });
-  }
-  const outcome = {
-    mounted: native.available,
-    different: receipts[0]!.held.token !== receipts[1]!.held.token,
-    states: receipts.map(({ held }) => ({
-      checked: held.checked,
-      active: held.active,
-      fill: held.background === held.token,
-      border: held.border === held.token,
-    })),
-  };
-  await observeInstalledBehavior(info, { native, receipts }, outcome);
-  expect(
-    outcome,
-    'Both chosen accents drive the pressed background and border of the actual checked native component',
-  ).toEqual({
-    mounted: true,
-    different: true,
-    states: [0, 1].map(() => ({ checked: true, active: true, fill: true, border: true })),
-  });
-});
+    const outcome = {
+      mounted: native.available,
+      different: receipts[0]!.held.token !== receipts[1]!.held.token,
+      states: receipts.map(({ held }) => ({
+        checked: held.checked,
+        active: held.active,
+        fill: held.background === held.token,
+        border: held.border === held.token,
+      })),
+    };
+    await observeInstalledBehavior(info, { native, receipts }, outcome);
+    expect(
+      outcome,
+      'Both chosen accents drive the pressed background and border of the actual checked native component',
+    ).toEqual({
+      mounted: true,
+      different: true,
+      states: [0, 1].map(() => ({ checked: true, active: true, fill: true, border: true })),
+    });
+  },
+);
 
 test('a named native user preset reopens with the same contents only in its owning Comfy account', async ({
   loaded: page,

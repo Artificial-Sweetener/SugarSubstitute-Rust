@@ -33,6 +33,7 @@ class CaseSource(TypedDict):
 
     file: str
     line: int
+    tags: list[str]
 
 
 def suite_specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
@@ -80,20 +81,24 @@ def collect(
             test["projectName"] for test in spec["tests"]
         ] != [browser]:
             raise ValueError(f"Ambiguous planned scenario: {spec['title']}")
-        cases[spec["title"]] = {"file": spec["file"], "line": spec["line"]}
+        cases[spec["title"]] = {
+            "file": spec["file"],
+            "line": spec["line"],
+            "tags": spec["tags"],
+        }
     if not cases or report["errors"]:
         raise ValueError(f"Incomplete Playwright collection: {report['errors']}")
     return cases
 
 
-def record(output: Path, shard_count: int) -> None:
-    """Prove every full-suite case belongs to exactly one declared partition per browser."""
+def record(output: Path, shard_count: int, browsers: Sequence[str] = BROWSERS) -> None:
+    """Prove every scheduled case belongs to exactly one declared partition per browser."""
     if shard_count < 1:
         raise ValueError("At least one browser shard is required")
     sugar = Path(__file__).resolve().parents[2]
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    for browser in BROWSERS:
+    for browser in browsers:
         full = collect(sugar, output, browser, [])
         seen: dict[str, CaseSource] = {}
         for number in range(1, shard_count + 1):
@@ -114,5 +119,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--shards", required=True, type=int)
+    parser.add_argument(
+        "--browsers", nargs="+", choices=BROWSERS, default=list(BROWSERS)
+    )
     args = parser.parse_args()
-    record(args.output, args.shards)
+    record(args.output, args.shards, args.browsers)

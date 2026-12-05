@@ -63,46 +63,47 @@ test('a SugarCubes settings select offers its options through the installed sele
   await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
 });
 
-test('a SugarCubes multi-value entry shows its values and accepts a typed one from the installed control', async ({
-  loaded: page,
-}) => {
-  await page.evaluate(async () => {
-    const url = '/extensions/SugarCubes/comfyui/ui/controls/ComfySettingsSelect.js';
-    const {
-      ComfySettingsAutocompleteControl,
-      InstalledComfySettingsSelectRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js') = await import(
-      url
-    );
-    const host = document.createElement('div');
-    host.id = 'sc-settings-tags-scenario';
-    host.style.cssText = 'position:fixed;left:40px;top:120px;width:320px;z-index:5000';
-    const control = new ComfySettingsAutocompleteControl(
-      document,
-      new InstalledComfySettingsSelectRenderer(document),
-      {
-        ariaLabel: 'Supported models',
-        options: ['SDXL', 'Flux'],
-        placeholder: 'Type a model family and press Enter',
-        values: ['SD 1.5'],
-        onChange: (values) => {
-          host.dataset.values = JSON.stringify(values);
+test(
+  'a SugarCubes multi-value entry shows its values and accepts a typed one from the installed control',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await page.evaluate(async () => {
+      const url = '/extensions/SugarCubes/comfyui/ui/controls/ComfySettingsSelect.js';
+      const {
+        ComfySettingsAutocompleteControl,
+        InstalledComfySettingsSelectRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js') =
+        await import(url);
+      const host = document.createElement('div');
+      host.id = 'sc-settings-tags-scenario';
+      host.style.cssText = 'position:fixed;left:40px;top:120px;width:320px;z-index:5000';
+      const control = new ComfySettingsAutocompleteControl(
+        document,
+        new InstalledComfySettingsSelectRenderer(document),
+        {
+          ariaLabel: 'Supported models',
+          options: ['SDXL', 'Flux'],
+          placeholder: 'Type a model family and press Enter',
+          values: ['SD 1.5'],
+          onChange: (values) => {
+            host.dataset.values = JSON.stringify(values);
+          },
         },
-      },
+      );
+      host.append(control.element);
+      document.body.append(host);
+    });
+    const host = page.locator('#sc-settings-tags-scenario');
+    await expect(host, 'The installed control shows the current value').toContainText('SD 1.5');
+    const field = host.locator('input');
+    await field.click();
+    await field.pressSequentially('Flux');
+    await field.press('Enter');
+    await expect(host, 'The typed value reaches the application').toHaveAttribute(
+      'data-values',
+      JSON.stringify(['SD 1.5', 'Flux']),
     );
-    host.append(control.element);
-    document.body.append(host);
-  });
-  const host = page.locator('#sc-settings-tags-scenario');
-  await expect(host, 'The installed control shows the current value').toContainText('SD 1.5');
-  const field = host.locator('input');
-  await field.click();
-  await field.pressSequentially('Flux');
-  await field.press('Enter');
-  await expect(host, 'The typed value reaches the application').toHaveAttribute(
-    'data-values',
-    JSON.stringify(['SD 1.5', 'Flux']),
-  );
-  await expect(host).toContainText('Flux');
-  await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
-});
+    await expect(host).toContainText('Flux');
+    await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
+  },
+);

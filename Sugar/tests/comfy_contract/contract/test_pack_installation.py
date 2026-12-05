@@ -18,7 +18,7 @@
 from pathlib import Path
 import subprocess
 
-from tools.compatibility.host import install_pack
+from tools.compatibility.pack_install import install_pack
 
 
 def test_historical_install_retains_its_files_and_shares_the_current_suite(

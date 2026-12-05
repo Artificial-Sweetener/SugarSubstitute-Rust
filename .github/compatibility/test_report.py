@@ -69,7 +69,7 @@ from drill import (
     hide_identity_policy_alias,
     rename_native_user_file_keyword,
 )
-from releases import CORE, resolve
+from releases import CORE, needed_lanes, resolve
 from members import change_sites, changed_members
 
 
@@ -237,6 +237,41 @@ class FailureEvidence(unittest.TestCase):
             next(row for row in rows if row.startswith("| " + saved + " ·")),
         )
         self.assertTrue(any("No execution scenario assigned" in row for row in rows))
+
+    def test_firefox_rows_name_browser_independent_scenarios(self) -> None:
+        """A scenario Firefox does not run is reported as such, never as unverified."""
+        from behavior_coverage import reviewed_interfaces, shipped_commands
+
+        command = "SugarCubes.OpenSugarScript"
+        check = Check(
+            "project actions", "chromium", "Sugar/projects.live.ts", 12, "", (), ()
+        )
+        rows = shipped_commands(
+            [{"id": "project", "registered_commands": [command]}],
+            ("chromium", "firefox"),
+            {"project": [check]},
+        )
+        firefox = next(
+            row
+            for row in rows
+            if row.startswith("| " + command + " ·") and "| firefox |" in row
+        )
+        self.assertIn("Browser-independent · proven in Chromium", firefox)
+        interface = {
+            "name": "Projects",
+            "owner": "projects.ts",
+            "behavior": "Opens a script",
+            "fixtures": [
+                "tests/comfy_contract/integration/projects.live.ts::project actions"
+            ],
+        }
+        (row,) = reviewed_interfaces(
+            [interface],
+            ("chromium", "firefox"),
+            {("project actions", "chromium"): check},
+            {("project actions", "chromium"): "Passed on both"},
+        )[-1:]
+        self.assertIn("project actions (firefox, browser-independent)", row)
 
     def test_frontend_repair_locations_match_the_incident_owner_and_unique_symbol(
         self,
@@ -1952,7 +1987,10 @@ class ReleaseDiscovery(unittest.TestCase):
             patch("releases.core_lane", side_effect=lane),
         ):
             matrix = resolve()
-            self.assertEqual(resolve(representative=True), matrix[:2])
+        self.assertEqual(
+            needed_lanes(matrix, ["v0.2.0@1.2.3", "v0.3.0@1.2.4", "v0.9.0@9.9.9"]),
+            [matrix[0], matrix[1], matrix[3]],
+        )
         self.assertEqual(
             [entry["name"] for entry in matrix],
             ["control", "v0.3.0", "v0.2.0", "v0.1.0", "standalone-frontend"],
@@ -2254,8 +2292,11 @@ class Qualification(unittest.TestCase):
                 },
             )
         del outcomes["gimp card survives", "firefox"]
-        with self.assertRaisesRegex(ValueError, "gimp card survives .*firefox"):
-            verify_contract_cases([contract], outcomes)
+        with patch("report.runs_in", return_value=True):
+            with self.assertRaisesRegex(ValueError, "gimp card survives .*firefox"):
+                verify_contract_cases([contract], outcomes)
+        # Firefox owes no proof for a scenario that reaches no browser-engine surface.
+        verify_contract_cases([contract], outcomes)
         del outcomes["gimp card survives", "chromium"]
         with self.assertRaisesRegex(ValueError, "renderers gimp"):
             verify_contract_cases([contract], outcomes)
@@ -2321,7 +2362,7 @@ class Qualification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing or ambiguous real-host case"):
             verify_contract_cases([contract], outcomes, browsers=("chromium",))
 
-    def test_python_call_form_qualification_requires_each_native_signature_in_both_browsers(
+    def test_python_call_form_qualification_requires_each_native_signature(
         self,
     ) -> None:
         """Dropping one form must leave the run incomplete even if other methods pass."""
@@ -2347,8 +2388,8 @@ class Qualification(unittest.TestCase):
             for browser in ("chromium", "firefox")
         }
         verify_contract_cases([contract], outcomes)
-        del outcomes[names[-1], "firefox"]
-        with self.assertRaisesRegex(ValueError, "Missing real-host proof.*firefox"):
+        del outcomes[names[-1], "chromium"]
+        with self.assertRaisesRegex(ValueError, "Missing real-host proof.*chromium"):
             verify_contract_cases([contract], outcomes)
 
     def test_theme_snapshot_alert_uses_the_portable_reference_and_provider_lines(

@@ -328,131 +328,132 @@ test('a managed original survives native mask failure and success with both stag
   });
 });
 
-test('releasing managed prefix editing lets the native saver write and reopen the exact authored path', async ({
-  loaded: page,
-  request,
-}, info) => {
-  await usingSavingPreferences(request, async (original) => {
-    await expect(
-      await request.post(settings, { data: { ...original, manage_workflow: false } }),
-    ).toBeOK();
-    await waitForWorkflowRestore(page);
-    await setting(page, 'Comfy.VueNodes.Enabled', true);
-    const id = await page.evaluate(async () => {
-      const { app } = await import('/scripts/app.js');
-      const h = app as unknown as SavingHost;
-      await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
-      const add = (type: string) => {
-        const n = window.LiteGraph!.createNode(type) as unknown as SavingNode;
-        h.graph.add(n);
-        return n;
+test(
+  'releasing managed prefix editing lets the native saver write and reopen the exact authored path',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await usingSavingPreferences(request, async (original) => {
+      await expect(
+        await request.post(settings, { data: { ...original, manage_workflow: false } }),
+      ).toBeOK();
+      await waitForWorkflowRestore(page);
+      await setting(page, 'Comfy.VueNodes.Enabled', true);
+      const id = await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as SavingHost;
+        await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
+        const add = (type: string) => {
+          const n = window.LiteGraph!.createNode(type) as unknown as SavingNode;
+          h.graph.add(n);
+          return n;
+        };
+        const source = add('EmptyImage'),
+          target = add('SaveImage');
+        source.pos = [120, 230];
+        target.pos = [500, 230];
+        source.connect(0, target, 0);
+        for (const w of source.widgets) if (w.name === 'width' || w.name === 'height') w.value = 16;
+        target.widgets.find((w) => w.name === 'filename_prefix')!.value = 'BeforePrefix';
+        h.canvas.centerOnNode(target);
+        return target.id;
+      });
+      const input = page
+        .locator('.lg-node[data-node-id="' + id + '"]')
+        .locator('input:not([type=checkbox]),textarea')
+        .first();
+      await expect(input).toBeVisible();
+      const ownership = await page.evaluate(async (id) => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as SavingHost;
+        const node = h.graph._nodes.find((n) => n.id === id)!;
+        const url = '/extensions/SugarCubes/comfyui/ui/output_saving/NativeSavePrefixFields.js';
+        const {
+          NativeSavePrefixFields,
+        }: typeof import('../../../frontend/comfyui/ui/output_saving/NativeSavePrefixFields.js') =
+          await import(url);
+        const adapter = new NativeSavePrefixFields(document);
+        const field = document.querySelector<HTMLInputElement>(
+          '.lg-node[data-node-id="' + id + '"] input,.lg-node[data-node-id="' + id + '"] textarea',
+        )!;
+        const w = node.widgets.find((w) => w.name === 'filename_prefix')!;
+        adapter.reconcile(
+          [
+            {
+              node: node as unknown as Record<string, unknown>,
+              path: String(id),
+              label: 'Native SaveImage',
+            },
+          ],
+          true,
+        );
+        const managed = { readOnly: field.readOnly, disabled: w.disabled === true };
+        adapter.dispose();
+        return { managed, released: !field.readOnly && w.disabled !== true };
+      }, id);
+      const prefix = 'Qualification/NativePrefixChoice';
+      await input.fill(prefix);
+      await input.press('Tab');
+      const submitted = await page.evaluate(async (id) => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as SavingHost;
+        const workflow = JSON.parse(JSON.stringify(h.graph.serialize()));
+        await h.loadGraphData(workflow);
+        const n = h.graph._nodes.find((n) => String(n.id) === String(id))!;
+        h.canvas.centerOnNode(n);
+        const { output } = await h.graphToPrompt();
+        return {
+          output,
+          workflow,
+          value: n.widgets.find((w) => w.name === 'filename_prefix')?.value,
+        };
+      }, id);
+      const reopened = await input.inputValue();
+      const submittedPrefix = submitted.output[String(id)]?.inputs.filename_prefix;
+      const queued = await request.post('/prompt', {
+        data: {
+          prompt: submitted.output,
+          extra_data: { extra_pnginfo: { workflow: submitted.workflow } },
+        },
+      });
+      await expect(queued).toBeOK();
+      const promptId = (await queued.json()).prompt_id;
+      const read = async () => {
+        const r = await request.get('/history/' + promptId);
+        await expect(r).toBeOK();
+        return (await r.json())[promptId]?.outputs?.[String(id)]?.images?.[0] as
+          | { filename: string; type: string; subfolder: string }
+          | undefined;
       };
-      const source = add('EmptyImage'),
-        target = add('SaveImage');
-      source.pos = [120, 230];
-      target.pos = [500, 230];
-      source.connect(0, target, 0);
-      for (const w of source.widgets) if (w.name === 'width' || w.name === 'height') w.value = 16;
-      target.widgets.find((w) => w.name === 'filename_prefix')!.value = 'BeforePrefix';
-      h.canvas.centerOnNode(target);
-      return target.id;
-    });
-    const input = page
-      .locator('.lg-node[data-node-id="' + id + '"]')
-      .locator('input:not([type=checkbox]),textarea')
-      .first();
-    await expect(input).toBeVisible();
-    const ownership = await page.evaluate(async (id) => {
-      const { app } = await import('/scripts/app.js');
-      const h = app as unknown as SavingHost;
-      const node = h.graph._nodes.find((n) => n.id === id)!;
-      const url = '/extensions/SugarCubes/comfyui/ui/output_saving/NativeSavePrefixFields.js';
-      const {
-        NativeSavePrefixFields,
-      }: typeof import('../../../frontend/comfyui/ui/output_saving/NativeSavePrefixFields.js') =
-        await import(url);
-      const adapter = new NativeSavePrefixFields(document);
-      const field = document.querySelector<HTMLInputElement>(
-        '.lg-node[data-node-id="' + id + '"] input,.lg-node[data-node-id="' + id + '"] textarea',
-      )!;
-      const w = node.widgets.find((w) => w.name === 'filename_prefix')!;
-      adapter.reconcile(
-        [
-          {
-            node: node as unknown as Record<string, unknown>,
-            path: String(id),
-            label: 'Native SaveImage',
-          },
-        ],
-        true,
-      );
-      const managed = { readOnly: field.readOnly, disabled: w.disabled === true };
-      adapter.dispose();
-      return { managed, released: !field.readOnly && w.disabled !== true };
-    }, id);
-    const prefix = 'Qualification/NativePrefixChoice';
-    await input.fill(prefix);
-    await input.press('Tab');
-    const submitted = await page.evaluate(async (id) => {
-      const { app } = await import('/scripts/app.js');
-      const h = app as unknown as SavingHost;
-      const workflow = JSON.parse(JSON.stringify(h.graph.serialize()));
-      await h.loadGraphData(workflow);
-      const n = h.graph._nodes.find((n) => String(n.id) === String(id))!;
-      h.canvas.centerOnNode(n);
-      const { output } = await h.graphToPrompt();
-      return {
-        output,
-        workflow,
-        value: n.widgets.find((w) => w.name === 'filename_prefix')?.value,
+      await expect.poll(read).toBeDefined();
+      const image = (await read())!;
+      const file = await request.get('/view', { params: image });
+      await expect(file).toBeOK();
+      const actual = {
+        ...ownership,
+        reopened,
+        graphValue: submitted.value,
+        submittedPrefix,
+        subfolder: image.subfolder,
+        nativeFilename: /^NativePrefixChoice_\d+_?\.png$/.test(image.filename),
+        png: (await file.body()).subarray(1, 4).toString() === 'PNG',
       };
-    }, id);
-    const reopened = await input.inputValue();
-    const submittedPrefix = submitted.output[String(id)]?.inputs.filename_prefix;
-    const queued = await request.post('/prompt', {
-      data: {
-        prompt: submitted.output,
-        extra_data: { extra_pnginfo: { workflow: submitted.workflow } },
-      },
+      await observeInstalledBehavior(info, { id, image, ...actual }, actual);
+      expect(
+        actual,
+        'S149: managed SaveImage protects the native text field; releasing it preserves an editable prefix through workflow reopen and actual on-disk PNG naming',
+      ).toEqual({
+        managed: { readOnly: true, disabled: true },
+        released: true,
+        reopened: prefix,
+        graphValue: prefix,
+        submittedPrefix: prefix,
+        subfolder: 'Qualification',
+        nativeFilename: true,
+        png: true,
+      });
     });
-    await expect(queued).toBeOK();
-    const promptId = (await queued.json()).prompt_id;
-    const read = async () => {
-      const r = await request.get('/history/' + promptId);
-      await expect(r).toBeOK();
-      return (await r.json())[promptId]?.outputs?.[String(id)]?.images?.[0] as
-        | { filename: string; type: string; subfolder: string }
-        | undefined;
-    };
-    await expect.poll(read).toBeDefined();
-    const image = (await read())!;
-    const file = await request.get('/view', { params: image });
-    await expect(file).toBeOK();
-    const actual = {
-      ...ownership,
-      reopened,
-      graphValue: submitted.value,
-      submittedPrefix,
-      subfolder: image.subfolder,
-      nativeFilename: /^NativePrefixChoice_\d+_?\.png$/.test(image.filename),
-      png: (await file.body()).subarray(1, 4).toString() === 'PNG',
-    };
-    await observeInstalledBehavior(info, { id, image, ...actual }, actual);
-    expect(
-      actual,
-      'S149: managed SaveImage protects the native text field; releasing it preserves an editable prefix through workflow reopen and actual on-disk PNG naming',
-    ).toEqual({
-      managed: { readOnly: true, disabled: true },
-      released: true,
-      reopened: prefix,
-      graphValue: prefix,
-      submittedPrefix: prefix,
-      subfolder: 'Qualification',
-      nativeFilename: true,
-      png: true,
-    });
-  });
-});
+  },
+);
 interface SavingNode {
   id: number;
   type: string;
@@ -469,154 +470,155 @@ interface SavingHost {
   }>;
 }
 
-test('dropping one native result restores the files of both saving nodes to their own output sources', async ({
-  loaded: page,
-  request,
-}, info) => {
-  await usingSavingPreferences(request, async (original) => {
-    await expect(
-      await request.post(settings, { data: { ...original, manage_workflow: true } }),
-    ).toBeOK();
-    await waitForWorkflowRestore(page);
-    const setup = await page.evaluate(async () => {
-      const { app } = await import('/scripts/app.js');
-      const h = app as unknown as SavingHost;
-      await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
-      const add = (type: string) => {
-        const n = window.LiteGraph!.createNode(type) as unknown as SavingNode;
-        h.graph.add(n);
-        return n;
-      };
-      const ids = [];
-      for (const [i, color] of [0xde2630, 0x1848ad].entries()) {
-        const source = add('EmptyImage'),
-          save = add('SaveImage');
-        source.pos = [85, 120 + 280 * i];
-        save.pos = [465, 120 + 280 * i];
-        source.connect(0, save, 0);
-        for (const w of source.widgets) {
-          if (w.name === 'width' || w.name === 'height') w.value = 16;
-          else if (w.name === 'color') w.value = color;
-        }
-        save.widgets.find((w) => w.name === 'filename_prefix')!.value = 'NativeDrop' + i;
-        Reflect.set(save, 'title', 'Drop output ' + i);
-        ids.push(String(save.id));
-      }
-      const { output } = await h.graphToPrompt();
-      return { ids, output, workflow: JSON.parse(JSON.stringify(h.graph.serialize())) };
-    });
-    const receipt = await request.post('/prompt', {
-      data: { prompt: setup.output, extra_data: { extra_pnginfo: { workflow: setup.workflow } } },
-    });
-    await expect(receipt).toBeOK();
-    const id = (await receipt.json()).prompt_id;
-    interface Ref {
-      filename: string;
-      subfolder: string;
-      type: string;
-    }
-    const outputs = async () => {
-      const r = await request.get('/history/' + id);
-      await expect(r).toBeOK();
-      return (await r.json())[id]?.outputs as Record<string, { images: Ref[] }> | undefined;
-    };
-    await expect.poll(outputs).toBeDefined();
-    const history = (await outputs())!,
-      refs = setup.ids.map((id) => history[id]!.images[0]!);
-    const dropped = await request.get('/view', { params: { ...refs[1]! } });
-    await expect(dropped).toBeOK();
-    const data = await dropped.body();
-    const png = UPNG.decode(Uint8Array.from(data).buffer);
-    const meta = png.tabs.tEXt?.sugarcubes_output;
-    if (!meta) throw new Error('Native managed PNG has no sugarcubes_output run metadata');
-    const run = JSON.parse(meta).run_id as string;
-    const result = await page.evaluate(
-      async ({ data, filename, run }) => {
+test(
+  'dropping one native result restores the files of both saving nodes to their own output sources',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await usingSavingPreferences(request, async (original) => {
+      await expect(
+        await request.post(settings, { data: { ...original, manage_workflow: true } }),
+      ).toBeOK();
+      await waitForWorkflowRestore(page);
+      const setup = await page.evaluate(async () => {
         const { app } = await import('/scripts/app.js');
         const h = app as unknown as SavingHost;
         await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
-        const base = '/extensions/SugarCubes/comfyui/ui/execution/infrastructure/';
-        const {
-          ComfyWorkflowExecutionRuntime,
-        }: typeof import('../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.js') =
-          await import(base + 'ComfyWorkflowExecutionRuntime.js');
-        const proto = ComfyWorkflowExecutionRuntime.prototype,
-          restore = proto.restoreRunImages;
-        const calls: {
-          sameRun: boolean;
-          restored: number;
-          images: { source: string; index: number; image: Record<string, unknown> }[];
-        }[] = [];
-        proto.restoreRunImages = function (runId, images) {
-          const restored = restore.call(this, runId, images);
-          calls.push({
-            sameRun: runId === run,
-            restored,
-            images: images.map((x) => ({
-              source: x.sourceNodeId,
-              index: x.imageIndex,
-              image: x.image,
-            })),
-          });
-          return restored;
+        const add = (type: string) => {
+          const n = window.LiteGraph!.createNode(type) as unknown as SavingNode;
+          h.graph.add(n);
+          return n;
         };
-        try {
-          const transfer = new DataTransfer();
-          transfer.items.add(new File([Uint8Array.from(data)], filename, { type: 'image/png' }));
-          const canvas =
-            document.querySelector('canvas#graph-canvas') ??
-            document.querySelector('canvas.lgraphcanvas') ??
-            document.querySelector('canvas');
-          if (!canvas) throw Error('Native graph canvas missing');
-          canvas.dispatchEvent(
-            new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }),
-          );
-          for (let attempt = 0; attempt < 180 && !calls.length; attempt++)
-            await new Promise((r) => setTimeout(r, 25));
-          return { calls, loaded: h.graph._nodes.map((n) => String(n.id)) };
-        } finally {
-          proto.restoreRunImages = restore;
+        const ids = [];
+        for (const [i, color] of [0xde2630, 0x1848ad].entries()) {
+          const source = add('EmptyImage'),
+            save = add('SaveImage');
+          source.pos = [85, 120 + 280 * i];
+          save.pos = [465, 120 + 280 * i];
+          source.connect(0, save, 0);
+          for (const w of source.widgets) {
+            if (w.name === 'width' || w.name === 'height') w.value = 16;
+            else if (w.name === 'color') w.value = color;
+          }
+          save.widgets.find((w) => w.name === 'filename_prefix')!.value = 'NativeDrop' + i;
+          Reflect.set(save, 'title', 'Drop output ' + i);
+          ids.push(String(save.id));
         }
-      },
-      { data: Array.from(data), filename: refs[1]!.filename, run },
-    );
-    const rows = result.calls[0]?.images ?? [];
-    const stable: { source: string; index: number; filename: unknown; rgb: number[] }[] = [];
-    for (const row of rows) {
-      const image = row.image;
-      const f = await request.get('/view', {
-        params: {
-          filename: String(image.filename),
-          subfolder: String(image.subfolder),
-          type: String(image.type),
-        },
+        const { output } = await h.graphToPrompt();
+        return { ids, output, workflow: JSON.parse(JSON.stringify(h.graph.serialize())) };
       });
-      let rgb: number[] = [];
-      if (f.ok()) {
-        const p = UPNG.decode(Uint8Array.from(await f.body()).buffer);
-        rgb = [...new Uint8Array(UPNG.toRGBA8(p)[0]!).slice(0, 3)];
+      const receipt = await request.post('/prompt', {
+        data: { prompt: setup.output, extra_data: { extra_pnginfo: { workflow: setup.workflow } } },
+      });
+      await expect(receipt).toBeOK();
+      const id = (await receipt.json()).prompt_id;
+      interface Ref {
+        filename: string;
+        subfolder: string;
+        type: string;
       }
-      stable.push({ source: row.source, index: row.index, filename: image.filename, rgb });
-    }
-    const intended = setup.ids.map((source, i) => ({
-      source,
-      index: 1,
-      filename: refs[i]!.filename,
-      rgb: i === 0 ? [222, 38, 48] : [24, 72, 173],
-    }));
-    const actual = {
-      calls: result.calls.length,
-      sameRun: result.calls[0]?.sameRun ?? false,
-      restored: result.calls[0]?.restored ?? 0,
-      workflowLoaded: setup.ids.every((id) => result.loaded.includes(id)),
-      sources:
-        stable.length === 2 &&
-        intended.every((e) => stable.some((o) => JSON.stringify(o) === JSON.stringify(e))),
-    };
-    await observeInstalledBehavior(info, { run, refs, result, stable, intended }, actual);
-    expect(
-      actual,
-      'dropped-run-images: a real drop opens the saved workflow and independently restores both real PNGs, including the file not dropped, to their original node and index',
-    ).toEqual({ calls: 1, sameRun: true, restored: 2, workflowLoaded: true, sources: true });
-  });
-});
+      const outputs = async () => {
+        const r = await request.get('/history/' + id);
+        await expect(r).toBeOK();
+        return (await r.json())[id]?.outputs as Record<string, { images: Ref[] }> | undefined;
+      };
+      await expect.poll(outputs).toBeDefined();
+      const history = (await outputs())!,
+        refs = setup.ids.map((id) => history[id]!.images[0]!);
+      const dropped = await request.get('/view', { params: { ...refs[1]! } });
+      await expect(dropped).toBeOK();
+      const data = await dropped.body();
+      const png = UPNG.decode(Uint8Array.from(data).buffer);
+      const meta = png.tabs.tEXt?.sugarcubes_output;
+      if (!meta) throw new Error('Native managed PNG has no sugarcubes_output run metadata');
+      const run = JSON.parse(meta).run_id as string;
+      const result = await page.evaluate(
+        async ({ data, filename, run }) => {
+          const { app } = await import('/scripts/app.js');
+          const h = app as unknown as SavingHost;
+          await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
+          const base = '/extensions/SugarCubes/comfyui/ui/execution/infrastructure/';
+          const {
+            ComfyWorkflowExecutionRuntime,
+          }: typeof import('../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.js') =
+            await import(base + 'ComfyWorkflowExecutionRuntime.js');
+          const proto = ComfyWorkflowExecutionRuntime.prototype,
+            restore = proto.restoreRunImages;
+          const calls: {
+            sameRun: boolean;
+            restored: number;
+            images: { source: string; index: number; image: Record<string, unknown> }[];
+          }[] = [];
+          proto.restoreRunImages = function (runId, images) {
+            const restored = restore.call(this, runId, images);
+            calls.push({
+              sameRun: runId === run,
+              restored,
+              images: images.map((x) => ({
+                source: x.sourceNodeId,
+                index: x.imageIndex,
+                image: x.image,
+              })),
+            });
+            return restored;
+          };
+          try {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([Uint8Array.from(data)], filename, { type: 'image/png' }));
+            const canvas =
+              document.querySelector('canvas#graph-canvas') ??
+              document.querySelector('canvas.lgraphcanvas') ??
+              document.querySelector('canvas');
+            if (!canvas) throw Error('Native graph canvas missing');
+            canvas.dispatchEvent(
+              new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }),
+            );
+            for (let attempt = 0; attempt < 180 && !calls.length; attempt++)
+              await new Promise((r) => setTimeout(r, 25));
+            return { calls, loaded: h.graph._nodes.map((n) => String(n.id)) };
+          } finally {
+            proto.restoreRunImages = restore;
+          }
+        },
+        { data: Array.from(data), filename: refs[1]!.filename, run },
+      );
+      const rows = result.calls[0]?.images ?? [];
+      const stable: { source: string; index: number; filename: unknown; rgb: number[] }[] = [];
+      for (const row of rows) {
+        const image = row.image;
+        const f = await request.get('/view', {
+          params: {
+            filename: String(image.filename),
+            subfolder: String(image.subfolder),
+            type: String(image.type),
+          },
+        });
+        let rgb: number[] = [];
+        if (f.ok()) {
+          const p = UPNG.decode(Uint8Array.from(await f.body()).buffer);
+          rgb = [...new Uint8Array(UPNG.toRGBA8(p)[0]!).slice(0, 3)];
+        }
+        stable.push({ source: row.source, index: row.index, filename: image.filename, rgb });
+      }
+      const intended = setup.ids.map((source, i) => ({
+        source,
+        index: 1,
+        filename: refs[i]!.filename,
+        rgb: i === 0 ? [222, 38, 48] : [24, 72, 173],
+      }));
+      const actual = {
+        calls: result.calls.length,
+        sameRun: result.calls[0]?.sameRun ?? false,
+        restored: result.calls[0]?.restored ?? 0,
+        workflowLoaded: setup.ids.every((id) => result.loaded.includes(id)),
+        sources:
+          stable.length === 2 &&
+          intended.every((e) => stable.some((o) => JSON.stringify(o) === JSON.stringify(e))),
+      };
+      await observeInstalledBehavior(info, { run, refs, result, stable, intended }, actual);
+      expect(
+        actual,
+        'dropped-run-images: a real drop opens the saved workflow and independently restores both real PNGs, including the file not dropped, to their original node and index',
+      ).toEqual({ calls: 1, sameRun: true, restored: 2, workflowLoaded: true, sources: true });
+    });
+  },
+);

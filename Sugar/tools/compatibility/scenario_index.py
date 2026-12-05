@@ -13,7 +13,7 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Record which spec file declares the scenarios of each installed-host contract."""
+"""Record which spec file declares each installed-host contract and which scenarios run in Firefox."""
 
 from __future__ import annotations
 
@@ -26,6 +26,8 @@ from tools.compatibility.browser_plan import CaseSource, collect
 from tools.compatibility.contract_manifest import SUPPORT, LiveContract
 
 INDEX_NAME = "scenario-files.json"
+BROWSER_INDEX_NAME = "browser-scenarios.json"
+BROWSER_TAG = "@browser"
 
 
 def listed_scenarios(sugar: Path) -> dict[str, CaseSource]:
@@ -75,4 +77,26 @@ def write_scenario_files(
     """Store the index beside the contract register it is derived from."""
     (support / INDEX_NAME).write_text(
         json.dumps(index, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def browser_scenarios(scenarios: Mapping[str, CaseSource]) -> list[str]:
+    """List the scenarios tagged as reaching a browser-engine surface, which Firefox runs too."""
+    # Playwright's JSON report lists tags without their leading @.
+    listed_tag = BROWSER_TAG.removeprefix("@")
+    return sorted(
+        title for title, source in scenarios.items() if listed_tag in source["tags"]
+    )
+
+
+def load_browser_scenarios(support: Path = SUPPORT) -> frozenset[str]:
+    """Read the reviewed list of scenarios that run in both browsers."""
+    titles: list[str] = json.loads((support / BROWSER_INDEX_NAME).read_bytes())
+    return frozenset(titles)
+
+
+def write_browser_scenarios(titles: Sequence[str], support: Path = SUPPORT) -> None:
+    """Store the browser-dependent scenario list beside the spec index."""
+    (support / BROWSER_INDEX_NAME).write_text(
+        json.dumps(list(titles), indent=2) + "\n", encoding="utf-8"
     )

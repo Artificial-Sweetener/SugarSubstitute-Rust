@@ -22,6 +22,7 @@ repair = "Compare the compile response, refusal handling and graph prompt before
 [[contract]]
 id = "native-project-storage"
 test = "project files preserve Unicode"
+environment = true
 owners = ["frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "sugarcubes/backend/project_folder_routes.py"]
 assumption = "The per-user file API accepts encoded nested paths and preserves script text, arbitrary mask bytes and the original destination on a move conflict."
 repair = "Inspect userdata listing detail fields, move status codes and encoded destination handling in ComfyUI's user manager."
@@ -90,6 +91,7 @@ repair = "Check native Vue component discovery, projected widget binding and the
 [[contract]]
 id = "wildcard-storage"
 test = "wildcard files preserve line breaks"
+environment = true
 owners = ["frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts", "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts"]
 assumption = "The configured host user can create, read, rename and delete wildcard files. Conflicting creates and moves retain both files and their original UTF-8 lines."
 repair = "Check native userdata URL decoding, conflict statuses and the user-folder adapter's decoding of reads and writes."
@@ -104,6 +106,7 @@ repair = "Compare object_info with the installed output capability adapter, incl
 [[contract]]
 id = "model-root-startup"
 test = "saved model root redirects the native loader catalog"
+environment = true
 owners = ["prestartup_script.py", "load_model_roots.py", "sugarcubes_model_roots/host_registry.py", "sugarcubes_model_roots/startup.py", "sugarcubes/model_library/infrastructure/comfy_roots.py"]
 assumption = "The installation's persisted model directory replaces native category defaults before Comfy builds its loader menus. The status and active loader both point at the selected directory."
 repair = "Inspect the prestartup log, folder_paths.base_path, models_dir and folder_names_and_paths. Compare the reported active path with the CheckpointLoaderSimple file list."
@@ -125,6 +128,7 @@ repair = "Compare stale, wrongOrigin and replacement in measured-host-state. Che
 [[contract]]
 id = "recorded-editor-presentation"
 test = "recorded editor presentation survives Comfy startup"
+environment = true
 recorded_profile_directory = "integrations/shared/conformance/profiles"
 owners = ["frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts", "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts", "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts", "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts", "integrations/shared/PanelSession.ts", "integrations/shared/HostDescription.ts"]
 assumption = "The installed Comfy page negotiates the ready and applied envelopes captured from each editor release. Photoshop and GIMP own the style and Plugin Mode through their declaration. Substitute and standalone Comfy retain the saved user preference. The native resize clearance and PhotoPro palette match the released configuration."
@@ -148,6 +152,7 @@ repair = "Inspect the first route registration error in comfy.log and compare Pr
 [[contract]]
 id = "library"
 test = "installed frontend finishes setup and reads the Cube library"
+environment = true
 owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/index.ts", "sugarcubes/backend/routes.py"]
 assumption = "The host executes the registered setup hook and the browser's API shim serves the same library that is installed in the backend."
 repair = "Read browser-diagnostics for module, registration or setup failures. Inspect the trace for the library request and its JSON response."
@@ -263,6 +268,7 @@ repair = "Use the missing member in host-dependencies.json to locate each source
 [[contract]]
 id = "host-backend-members"
 test = "all contributed routes, node schemas and consumed backend members survive host startup"
+environment = true
 owners = ["__init__.py", "sugarcubes/nodes.py", "sugarcubes/backend/routes.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "Every recorded SugarCubes route and node schema is present after Comfy loads all node packs. The host provides the consumed queue, replacement, execution and storage members."
 repair = "Inspect the exact missing registration or native member in the snapshot diff. Find the matching consumer in host-dependencies.json and the registration exception in comfy.log."
@@ -335,6 +341,7 @@ repair = "Compare the actual advanced state, refresh count, and value, hidden an
 [[contract]]
 id = "native-projects-folder"
 test = "the projects folder returned to the desktop contains the file saved"
+environment = true
 owners = ["sugarcubes/comfy/user_files.py", "sugarcubes/comfy/server_http.py", "sugarcubes/backend/project_folder_routes.py", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"]
 assumption = "The absolute projects folder returned by SugarCubes names the directory Comfy uses for this user. A project file written through the native userdata API becomes readable there with its exact Unicode text."
 repair = "Compare the folder response and the native user's file against the resolver's request, projects/.folder path and create_dir argument. Check the PromptServer user manager and route registration."
@@ -371,6 +378,7 @@ repair = "Inspect the installed /scripts/ui.js export and the dialog element int
 [[contract]]
 id = "native-frontend-exports"
 test = "installed frontend modules expose every runtime binding"
+environment = true
 owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/page_load_report.ts", "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts", "frontend/comfyui/ui/settings/ComfyAboutInformation.ts"]
 assumption = "The installed frontend's ES modules evaluate successfully and provide the runtime export names and types used by SugarCubes. The probe loads the same paths directly, including when the extension fails to initialize."
 repair = "Compare the reported module path and export with the pinned browser reference. Follow its host module export entry to every production import or re-export. Inspect the corresponding scripts file in the installed frontend."
@@ -434,6 +442,7 @@ repair = "Compare before, after and reopened values. Each redraw records whether
 [[contract]]
 id = "native-prototypes"
 test = "upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks"
+environment = true
 owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
 assumption = "Before any SugarCubes browser script runs, native group serialization, configuration and title rendering, node collapse and canvas foreground rendering expose the recorded descriptors. The hooks retain the receiver and capture the current implementation."
 repair = "Compare native-prototypes.json against the candidate descriptor. Follow the reported LiteGraph class and property to its SugarCubes owner. Preserve fallback behavior where the pinned host lacks an optional method, and replay the corresponding drawing, collapse or persistence fixture."
@@ -504,6 +513,7 @@ repair = "Read the measured initial disclosure separately from the event order. 
 [[contract]]
 id = "native-server-listening-hook"
 test = "SugarCubes observes completed native server startup"
+environment = true
 owners = ["sugarcubes/backend/self_update/comfy_start.py", "sugarcubes/backend/self_update_routes.py"]
 assumption = "Comfy's asynchronous multi-address start accepts addresses, call_on_start and verbose. The running PromptServer instance has the SugarCubes observer installed before the first page can confirm a pending update. The observer reports node registration only after the native call returns."
 repair = "Inspect the reported native parameter list, coroutine status and installed observer, then follow server.PromptServer.start_multi_address to its upstream definition. Keep the page-load confirmation fallback for unsupported shapes and leave failures during native startup unconfirmed."
@@ -533,6 +543,7 @@ repair = "Compare the image and mask shapes returned by LoadImage with the fixtu
 id = "native-python-call-forms"
 case_prefix_source = "backend-call-forms.json"
 test = "installed Python providers accept the argument forms declared by SugarCubes"
+environment = true
 owners = ["sugarcubes/comfy/folder_registry.py", "sugarcubes/comfy/node_schema.py", "sugarcubes/comfy/server_http.py", "sugarcubes/comfy/user_files.py", "sugarcubes/execution/comfy_execution_port.py", "sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py", "sugarcubes/model_library/infrastructure/comfy_roots.py", "sugarcubes/runtime/model_output_preview.py"]
 assumption = "After Comfy registers nodes and services, native methods accept the positional argument counts and keyword-only names declared by the pack. Optional upstream parameters can be added while the existing call form remains valid."
 repair = "Compare each rejected form with its installed native signature. The evidence identifies the live collaborator, method, argument count, keyword names, installed Python symbol, definition location within the Comfy checkout and SugarCubes protocol declaration. Replay the owning feature's outcome fixture after adapting the host-facing call."
@@ -1169,6 +1180,7 @@ repair = "Inspect cube_output_images._save_preview_images, folder_paths.get_save
 [[contract]]
 id = "native-annotated-image-roots"
 test = "annotated native image filenames select their own input"
+environment = true
 owners = ["sugarcubes/input_canvas/infrastructure/comfy_media_path.py", "sugarcubes/comfy/media_directories.py", "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py"]
 assumption = "P29 and P22. An identical relative filename resolves to distinct input, output and temporary image bytes according to its native annotation. The SugarCubes image source decodes the selected RGBA sample."
 repair = "Read each file and pixel result. Check folder_paths.annotated_filepath and the LoadImage decoder, then inspect ComfyMediaDirectories.annotated_reference and validate_input_file. Keep the input default for unannotated files."
@@ -1239,6 +1251,7 @@ repair = "Inspect comfy.model_detection.model_config_from_diffusers_unet and the
 [[contract]]
 id = "native-checkpoint-multiple-roots"
 test = "checkpoint choices with matching basenames retain their native root and exact value across workflow reopen"
+environment = true
 owners = ["sugarcubes/model_library/infrastructure/comfy_roots.py"]
 assumption = "get_filename_list, get_folder_paths and get_full_path enumerate and resolve separate native roots with matching basenames."
 repair = "Compare the catalog paths, file sizes and restored CheckpointLoaderSimple widgets. Preserve native root precedence and the exact selectable value."
@@ -1478,6 +1491,7 @@ repair = "Compare the native Comfy.Workflow.Persist preference after reload with
 [[contract]]
 id = "desktop-native-front-version"
 test = "the desktop checkpoint carries the actual installed frontend version"
+environment = true
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts"]
 assumption = "S182. A captured desktop checkpoint identifies the installed frontend package. Losing the native version marker produces Unavailable without losing the SugarCubes version."
 repair = "Compare the frontend field in the transferred checkpoint against the installation receipt and the native window version marker."

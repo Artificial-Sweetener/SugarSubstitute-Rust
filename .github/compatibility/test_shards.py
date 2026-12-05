@@ -19,8 +19,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from contract_cases import (
+    SUPPORT,
+    firefox_cases,
+    load_contracts,
+    runs_in,
+    scheduled_browsers,
+)
 from report import InterruptedChecks, checks
-from shards import assemble, read, write
+from shards import SHARD_COUNT, assemble, read, shard_count, write
+from tools.compatibility.scenario_index import load_browser_scenarios
 
 
 class ShardedEvidence(unittest.TestCase):
@@ -193,3 +201,37 @@ class ShardedEvidence(unittest.TestCase):
         self.assertTrue(any("different shard" in item for item in issues))
         self.assertTrue(any("planned scenarios unavailable" in item for item in issues))
         self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])
+
+
+class BrowserSchedule(unittest.TestCase):
+    """Run Firefox only where a scenario reaches a browser-engine surface."""
+
+    def test_a_selection_never_gives_firefox_an_empty_shard(self) -> None:
+        rules = load_contracts()
+        tagged = load_browser_scenarios(SUPPORT)
+        dependent = next(r for r in rules if any(r["test"] in t for t in tagged))
+        independent = [r for r in rules if not any(r["test"] in t for t in tagged)]
+        selected = {r["id"]: r["test"] for r in [dependent, *independent]}
+        both = {"include": [], "selected_contracts": selected}
+        self.assertGreater(shard_count({**both, "browsers": ["chromium"]}), 1)
+        self.assertEqual(
+            shard_count({**both, "browsers": ["chromium", "firefox"]}),
+            len(firefox_cases([dependent])),
+        )
+        self.assertEqual(shard_count({"include": []}), SHARD_COUNT)
+
+    def test_a_matrix_names_only_known_browsers_once(self) -> None:
+        self.assertEqual(scheduled_browsers({}), ("chromium", "firefox"))
+        self.assertEqual(
+            scheduled_browsers({"browsers": ["firefox", "chromium"]}),
+            ("chromium", "firefox"),
+        )
+        for invalid in ([], ["chromium", "chromium"], ["webkit"], "chromium"):
+            with self.assertRaises(ValueError):
+                scheduled_browsers({"browsers": invalid})
+
+    def test_firefox_runs_only_tagged_scenarios(self) -> None:
+        tagged = next(iter(load_browser_scenarios(SUPPORT)))
+        self.assertTrue(runs_in("firefox", tagged))
+        self.assertTrue(runs_in("chromium", "a scenario nobody tagged"))
+        self.assertFalse(runs_in("firefox", "a scenario nobody tagged"))

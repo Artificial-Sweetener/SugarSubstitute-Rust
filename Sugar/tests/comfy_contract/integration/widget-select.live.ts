@@ -17,115 +17,117 @@
 import { test, expect } from '../support/LiveComfy.js';
 import { loadWorkflow, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
-test('Fluent sampler search follows its native field, accepts the highlighted option and releases the popup', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-  await loadWorkflow(page);
-  const id = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const node = window.LiteGraph?.createNode('KSampler');
-    if (!node) throw Error('Expected the installed KSampler node definition');
-    node.pos = [480, 110];
-    app.graph.add(node);
-    return String(node.id);
-  });
-  const card = page.locator('.lg-node[data-node-id="' + id + '"]');
-  const trigger = page
-    .getByRole('toolbar', { name: 'Global overrides' })
-    .getByRole('combobox', { name: 'Sampler', exact: true });
-  await expect(card).toHaveAttribute('data-sc-style-node', '');
-  await expect(
-    trigger,
-    'Adding KSampler exposes its native Sampler combobox in the Global overrides toolbar',
-  ).toBeVisible();
-  await trigger.click();
-  const list = page
-    .getByRole('listbox')
-    .filter({ has: page.getByTestId('widget-select-default-search-input') });
-  await expect(list, 'The sampler opens its own visible native listbox').toBeVisible();
-  const search = list.getByTestId('widget-select-default-search-input');
-  await expect(
-    search,
-    'The search input acquires the inline presentation on its native popup',
-  ).toHaveAttribute('data-sc-inline-search', '');
-  const owned = await list.evaluateHandle((popup) => {
-    const trigger = [...document.querySelectorAll('[aria-expanded="true"][role="combobox"]')].find(
-      (element) => element.getAttribute('aria-controls') === popup.id,
-    );
-    return { popup, trigger, search: popup.querySelector('[data-sc-inline-search]') };
-  });
-  const measure = () =>
-    owned.evaluate(({ popup, trigger, search }) => {
-      const field = trigger?.closest('[data-capture-wheel]')?.getBoundingClientRect();
-      const button = trigger?.getBoundingClientRect();
-      const input = search?.getBoundingClientRect();
-      return {
-        popupStyled: popup.hasAttribute('data-sc-style-popup'),
-        label: search?.getAttribute('aria-label'),
-        aligned:
-          field && input
-            ? Math.abs(input.left - field.left) <= 2 && Math.abs(input.top - field.top) <= 2
-            : false,
-        sized:
-          button && field && input
-            ? Math.abs(input.width - button.width) <= 2 &&
-              Math.abs(input.height - field.height) <= 2
-            : false,
-        field: field?.toJSON(),
-        button: button?.toJSON(),
-        input: input?.toJSON(),
-      };
+test(
+  'Fluent sampler search follows its native field, accepts the highlighted option and releases the popup',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    await loadWorkflow(page);
+    const id = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const node = window.LiteGraph?.createNode('KSampler');
+      if (!node) throw Error('Expected the installed KSampler node definition');
+      node.pos = [480, 110];
+      app.graph.add(node);
+      return String(node.id);
     });
-  try {
-    await info.attach('measured-host-state', {
-      body: JSON.stringify(await measure()),
-      contentType: 'application/json',
-    });
-    await expect
-      .poll(measure, {
-        message:
-          'Fluent links the styled sampler list to the original labeled field and aligns its search input',
-      })
-      .toMatchObject({
-        popupStyled: true,
-        label: 'Sampler',
-        aligned: true,
-        sized: true,
-      });
-    await search.fill('heunpp');
-    const option = list.getByRole('option', { name: 'heunpp2', exact: true });
-    await expect(option).toBeVisible();
-    await option.hover();
-    await expect(
-      list.locator('.sc-inline-search-ghost__rest'),
-      'The native highlight completes the typed sampler name',
-    ).toHaveText('2');
-    await search.press('End');
-    await search.press('ArrowRight');
+    const card = page.locator('.lg-node[data-node-id="' + id + '"]');
+    const trigger = page
+      .getByRole('toolbar', { name: 'Global overrides' })
+      .getByRole('combobox', { name: 'Sampler', exact: true });
+    await expect(card).toHaveAttribute('data-sc-style-node', '');
     await expect(
       trigger,
-      'Accepting the suggestion commits the native sampler selection',
-    ).toHaveText('heunpp2');
-    await expect(list).toBeHidden();
-    await expect
-      .poll(
-        () =>
-          owned.evaluate(({ popup, search, trigger }) => ({
-            popup: popup.hasAttribute('data-sc-style-popup'),
-            search: search?.hasAttribute('data-sc-inline-search'),
-            trigger: trigger?.hasAttribute('data-sc-inline-search-target'),
-          })),
-        { message: 'Closing the sampler releases the original popup, search and trigger' },
-      )
-      .toEqual({
-        popup: false,
-        search: false,
-        trigger: false,
+      'Adding KSampler exposes its native Sampler combobox in the Global overrides toolbar',
+    ).toBeVisible();
+    await trigger.click();
+    const list = page
+      .getByRole('listbox')
+      .filter({ has: page.getByTestId('widget-select-default-search-input') });
+    await expect(list, 'The sampler opens its own visible native listbox').toBeVisible();
+    const search = list.getByTestId('widget-select-default-search-input');
+    await expect(
+      search,
+      'The search input acquires the inline presentation on its native popup',
+    ).toHaveAttribute('data-sc-inline-search', '');
+    const owned = await list.evaluateHandle((popup) => {
+      const trigger = [
+        ...document.querySelectorAll('[aria-expanded="true"][role="combobox"]'),
+      ].find((element) => element.getAttribute('aria-controls') === popup.id);
+      return { popup, trigger, search: popup.querySelector('[data-sc-inline-search]') };
+    });
+    const measure = () =>
+      owned.evaluate(({ popup, trigger, search }) => {
+        const field = trigger?.closest('[data-capture-wheel]')?.getBoundingClientRect();
+        const button = trigger?.getBoundingClientRect();
+        const input = search?.getBoundingClientRect();
+        return {
+          popupStyled: popup.hasAttribute('data-sc-style-popup'),
+          label: search?.getAttribute('aria-label'),
+          aligned:
+            field && input
+              ? Math.abs(input.left - field.left) <= 2 && Math.abs(input.top - field.top) <= 2
+              : false,
+          sized:
+            button && field && input
+              ? Math.abs(input.width - button.width) <= 2 &&
+                Math.abs(input.height - field.height) <= 2
+              : false,
+          field: field?.toJSON(),
+          button: button?.toJSON(),
+          input: input?.toJSON(),
+        };
       });
-  } finally {
-    await owned.dispose();
-  }
-});
+    try {
+      await info.attach('measured-host-state', {
+        body: JSON.stringify(await measure()),
+        contentType: 'application/json',
+      });
+      await expect
+        .poll(measure, {
+          message:
+            'Fluent links the styled sampler list to the original labeled field and aligns its search input',
+        })
+        .toMatchObject({
+          popupStyled: true,
+          label: 'Sampler',
+          aligned: true,
+          sized: true,
+        });
+      await search.fill('heunpp');
+      const option = list.getByRole('option', { name: 'heunpp2', exact: true });
+      await expect(option).toBeVisible();
+      await option.hover();
+      await expect(
+        list.locator('.sc-inline-search-ghost__rest'),
+        'The native highlight completes the typed sampler name',
+      ).toHaveText('2');
+      await search.press('End');
+      await search.press('ArrowRight');
+      await expect(
+        trigger,
+        'Accepting the suggestion commits the native sampler selection',
+      ).toHaveText('heunpp2');
+      await expect(list).toBeHidden();
+      await expect
+        .poll(
+          () =>
+            owned.evaluate(({ popup, search, trigger }) => ({
+              popup: popup.hasAttribute('data-sc-style-popup'),
+              search: search?.hasAttribute('data-sc-inline-search'),
+              trigger: trigger?.hasAttribute('data-sc-inline-search-target'),
+            })),
+          { message: 'Closing the sampler releases the original popup, search and trigger' },
+        )
+        .toEqual({
+          popup: false,
+          search: false,
+          trigger: false,
+        });
+    } finally {
+      await owned.dispose();
+    }
+  },
+);

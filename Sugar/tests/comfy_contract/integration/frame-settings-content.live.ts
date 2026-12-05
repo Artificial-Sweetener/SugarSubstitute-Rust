@@ -166,94 +166,100 @@ async function effectiveUserSelect(target: Locator): Promise<string> {
     return 'auto';
   });
 }
-test('a native toast remains selectable inside the Substitute frame', async ({ loaded: page }) => {
-  await page.evaluate(async () => {
-    window.SugarCubes.setSubstituteFrame(true);
-    const { app } = await import('/scripts/app.js');
-    const host = app as unknown as { extensionManager: { toast: { add(msg: unknown): void } } };
-    host.extensionManager.toast.add({
-      severity: 'info',
-      summary: 'Compatibility notification',
-      detail: 'Selectable native message',
-      life: 60000,
+test(
+  'a native toast remains selectable inside the Substitute frame',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await page.evaluate(async () => {
+      window.SugarCubes.setSubstituteFrame(true);
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as { extensionManager: { toast: { add(msg: unknown): void } } };
+      host.extensionManager.toast.add({
+        severity: 'info',
+        summary: 'Compatibility notification',
+        detail: 'Selectable native message',
+        life: 60000,
+      });
     });
-  });
-  const message = page.getByText('Selectable native message', { exact: true });
-  await expect(message).toBeVisible();
-  await expect
-    .poll(() => effectiveUserSelect(message), {
-      message: 'S53: the visible native message permits text selection',
-    })
-    .toBe('text');
-  await expect(
-    page.locator('header.sc-substitute-frame .sc-app-orb'),
-    'The surrounding frame remains desktop chrome',
-  ).toHaveCSS('user-select', 'none');
-});
+    const message = page.getByText('Selectable native message', { exact: true });
+    await expect(message).toBeVisible();
+    await expect
+      .poll(() => effectiveUserSelect(message), {
+        message: 'S53: the visible native message permits text selection',
+      })
+      .toBe('text');
+    await expect(
+      page.locator('header.sc-substitute-frame .sc-app-orb'),
+      'The surrounding frame remains desktop chrome',
+    ).toHaveCSS('user-select', 'none');
+  },
+);
 
-test('a native markdown note can be selected and copied inside the Substitute frame', async ({
-  loaded: page,
-}) => {
-  await waitForWorkflowRestore(page);
-  await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const host = app as typeof app & { loadGraphData(data: unknown): Promise<void> };
-    window.SugarCubes.setSubstituteFrame(true);
-    await host.loadGraphData({
-      version: 0.4,
-      last_node_id: 1,
-      last_link_id: 0,
-      links: [],
-      groups: [],
-      config: {},
-      extra: {},
-      nodes: [
-        {
-          id: 1,
-          type: 'MarkdownNote',
-          pos: [120, 120],
-          size: [360, 180],
-          flags: {},
-          mode: 0,
-          order: 0,
-          inputs: [],
-          outputs: [],
-          properties: {},
-          widgets_values: ['Native markdown witness'],
-        },
-      ],
+test(
+  'a native markdown note can be selected and copied inside the Substitute frame',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await waitForWorkflowRestore(page);
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as typeof app & { loadGraphData(data: unknown): Promise<void> };
+      window.SugarCubes.setSubstituteFrame(true);
+      await host.loadGraphData({
+        version: 0.4,
+        last_node_id: 1,
+        last_link_id: 0,
+        links: [],
+        groups: [],
+        config: {},
+        extra: {},
+        nodes: [
+          {
+            id: 1,
+            type: 'MarkdownNote',
+            pos: [120, 120],
+            size: [360, 180],
+            flags: {},
+            mode: 0,
+            order: 0,
+            inputs: [],
+            outputs: [],
+            properties: {},
+            widgets_values: ['Native markdown witness'],
+          },
+        ],
+      });
     });
-  });
-  const witness = page
-    .getByText('Native markdown witness', { exact: true })
-    .filter({ visible: true })
-    .first();
-  await expect(witness).toBeVisible();
-  expect
-    .soft(
-      await effectiveUserSelect(witness),
-      'S161: the real rendered markdown content permits text selection',
-    )
-    .toBe('text');
-  const box = await witness.evaluate((element) => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const { x, y, width, height } = range.getBoundingClientRect();
-    return { x, y, width, height };
-  });
-  await page.mouse.move(box.x + 1, box.y + box.height / 2);
-  await page.mouse.down();
-  try {
-    await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 12 });
-  } finally {
-    await page.mouse.up();
-  }
-  expect(
-    await page.evaluate(() => getSelection()?.toString()),
-    'S161: dragging across native markdown selects the displayed words',
-  ).toContain('markdown');
-  await expect(page.locator('header.sc-substitute-frame .sc-app-orb')).toHaveCSS(
-    'user-select',
-    'none',
-  );
-});
+    const witness = page
+      .getByText('Native markdown witness', { exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(witness).toBeVisible();
+    expect
+      .soft(
+        await effectiveUserSelect(witness),
+        'S161: the real rendered markdown content permits text selection',
+      )
+      .toBe('text');
+    const box = await witness.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    await page.mouse.move(box.x + 1, box.y + box.height / 2);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 12 });
+    } finally {
+      await page.mouse.up();
+    }
+    expect(
+      await page.evaluate(() => getSelection()?.toString()),
+      'S161: dragging across native markdown selects the displayed words',
+    ).toContain('markdown');
+    await expect(page.locator('header.sc-substitute-frame .sc-app-orb')).toHaveCSS(
+      'user-select',
+      'none',
+    );
+  },
+);

@@ -23,95 +23,99 @@ async function frame(page: Page, enabled: boolean) {
   await page.evaluate((v) => window.SugarCubes.setSubstituteFrame(v), enabled);
   await expect(page.locator('header.sc-substitute-frame')).toHaveCount(enabled ? 1 : 0);
 }
-test('stored frame preference restores the toolbar layout after each real page reload', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  const key = 'SugarCubes.Appearance.SubstituteFrame';
-  const read = () =>
-    page.evaluate(async (key) => {
-      const { app } = await import('/scripts/app.js');
-      const host = app as unknown as {
-        ui: { settings: { getSettingValue(key: string): unknown } };
-      };
-      return {
-        stored: host.ui.settings.getSettingValue(key),
-        headers: document.querySelectorAll('header.sc-substitute-frame').length,
-        lines: document.querySelectorAll('[data-sc-substitute-toolbar-line]').length,
-        row:
-          document.querySelector('[data-sc-substitute-toolbar-line]')?.getBoundingClientRect()
-            .height ?? null,
-      };
-    }, key);
-  const results = [];
-  for (const selected of [true, false]) {
-    await setting(page, key, selected);
-    await page.reload({ waitUntil: 'domcontentloaded' });
+test(
+  'stored frame preference restores the toolbar layout after each real page reload',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
     await waitForWorkflowRestore(page);
-    const expected = {
-      stored: selected,
-      headers: selected ? 1 : 0,
-      lines: selected ? 1 : 0,
-      row: selected ? 44 : null,
-    };
-    await expect
-      .poll(read, {
-        message:
-          'S170: the saved ' +
-          selected +
-          ' frame choice and original toolbar layout survive reload',
-      })
-      .toEqual(expected);
-    results.push(await read());
-  }
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify(results),
-  });
-});
+    const key = 'SugarCubes.Appearance.SubstituteFrame';
+    const read = () =>
+      page.evaluate(async (key) => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as {
+          ui: { settings: { getSettingValue(key: string): unknown } };
+        };
+        return {
+          stored: host.ui.settings.getSettingValue(key),
+          headers: document.querySelectorAll('header.sc-substitute-frame').length,
+          lines: document.querySelectorAll('[data-sc-substitute-toolbar-line]').length,
+          row:
+            document.querySelector('[data-sc-substitute-toolbar-line]')?.getBoundingClientRect()
+              .height ?? null,
+        };
+      }, key);
+    const results = [];
+    for (const selected of [true, false]) {
+      await setting(page, key, selected);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitForWorkflowRestore(page);
+      const expected = {
+        stored: selected,
+        headers: selected ? 1 : 0,
+        lines: selected ? 1 : 0,
+        row: selected ? 44 : null,
+      };
+      await expect
+        .poll(read, {
+          message:
+            'S170: the saved ' +
+            selected +
+            ' frame choice and original toolbar layout survive reload',
+        })
+        .toEqual(expected);
+      results.push(await read());
+    }
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify(results),
+    });
+  },
+);
 
-test('the Substitute toolbar clears native panel padding and restores all four insets on release', async ({
-  loaded: page,
-}, info) => {
-  const panel = page.locator(
-    // PrimeVue's panel content before Comfy 1.57; the bar itself, a plain element, from then on.
-    '.actionbar-container [data-pc-section="content"], .actionbar-container .actionbar:not(:has([data-pc-section="content"]))',
-  );
-  await expect(
-    panel,
-    'S172: locate the actual toolbar panel content in the installed toolbar form',
-  ).toHaveCount(1);
-  const before = await panel.evaluate((el) => {
-    const p = el as HTMLElement;
-    p.style.padding = '11px 7px 13px 9px';
-    // Under reduced motion Comfy gives every element a near-instant transition, and an engine
-    // may still report the value it started from until that transition has ended.
-    void getComputedStyle(p).paddingTop;
-    for (const animation of p.getAnimations()) animation.finish();
-    return getComputedStyle(p).padding;
-  });
-  expect(before, 'S172: native toolbar has four distinguishable initial padding values').toBe(
-    '11px 7px 13px 9px',
-  );
-  await frame(page, true);
-  await expect(
-    panel,
-    'S172: native toolbar content has zero inset on every edge in the Substitute row',
-  ).toHaveCSS('padding', '0px');
-  await frame(page, false);
-  await expect(panel, 'S172: releasing the frame restores the native panel insets').toHaveCSS(
-    'padding',
-    before,
-  );
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify({
+test(
+  'the Substitute toolbar clears native panel padding and restores all four insets on release',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const panel = page.locator(
+      // PrimeVue's panel content before Comfy 1.57; the bar itself, a plain element, from then on.
+      '.actionbar-container [data-pc-section="content"], .actionbar-container .actionbar:not(:has([data-pc-section="content"]))',
+    );
+    await expect(
+      panel,
+      'S172: locate the actual toolbar panel content in the installed toolbar form',
+    ).toHaveCount(1);
+    const before = await panel.evaluate((el) => {
+      const p = el as HTMLElement;
+      p.style.padding = '11px 7px 13px 9px';
+      // Under reduced motion Comfy gives every element a near-instant transition, and an engine
+      // may still report the value it started from until that transition has ended.
+      void getComputedStyle(p).paddingTop;
+      for (const animation of p.getAnimations()) animation.finish();
+      return getComputedStyle(p).padding;
+    });
+    expect(before, 'S172: native toolbar has four distinguishable initial padding values').toBe(
+      '11px 7px 13px 9px',
+    );
+    await frame(page, true);
+    await expect(
+      panel,
+      'S172: native toolbar content has zero inset on every edge in the Substitute row',
+    ).toHaveCSS('padding', '0px');
+    await frame(page, false);
+    await expect(panel, 'S172: releasing the frame restores the native panel insets').toHaveCSS(
+      'padding',
       before,
-      during: '0px',
-      after: await panel.evaluate((el) => getComputedStyle(el).padding),
-    }),
-  });
-});
+    );
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        before,
+        during: '0px',
+        after: await panel.evaluate((el) => getComputedStyle(el).padding),
+      }),
+    });
+  },
+);
 
 test('the native batch selector yields to the frame control and retains the edited batch count after release', async ({
   loaded: page,
@@ -222,55 +226,60 @@ test('remounting the docked native queue moves its hide action to the new toolba
   }
 });
 
-test('pinned native queue selection follows sidebar switches and dismissal without reopening a stale tab', async ({
-  loaded: page,
-}, info) => {
-  await prepareDock(page);
-  const observed = [];
-  for (const id of ['job-history', 'node-library', 'job-history']) {
-    await activateSide(page, id);
-    await expect
-      .poll(() => selectedSide(page), { message: 'P10: native sidebar selection matches ' + id })
-      .toBe(id);
+test(
+  'pinned native queue selection follows sidebar switches and dismissal without reopening a stale tab',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await prepareDock(page);
+    const observed = [];
+    for (const id of ['job-history', 'node-library', 'job-history']) {
+      await activateSide(page, id);
+      await expect
+        .poll(() => selectedSide(page), { message: 'P10: native sidebar selection matches ' + id })
+        .toBe(id);
+      await expect(
+        page.getByTestId('job-history-sidebar'),
+        'P10: native job-history panel follows the active tab',
+      ).toHaveCount(id === 'job-history' ? 1 : 0);
+      await expect
+        .poll(
+          () => page.locator('html').evaluate((el) => el.hasAttribute('data-sc-queue-docked')),
+          {
+            message: 'P10: the frame reflects dock ownership for ' + id,
+          },
+        )
+        .toBe(id === 'job-history');
+      observed.push({ id, jobPanel: await page.getByTestId('job-history-sidebar').count() });
+    }
+    const dismiss = page.getByRole('button', { name: 'Hide full queue panel', exact: true });
+    const hit = await dismiss.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const actual = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        ownsPointer: actual !== null && button.contains(actual),
+        actual: actual?.closest('button')?.getAttribute('aria-label') ?? actual?.tagName,
+      };
+    });
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ dismissHit: hit }),
+    });
+    expect(
+      hit,
+      'P10: the visible queue dismiss button receives the pointer at its center',
+    ).toMatchObject({ ownsPointer: true });
+    await dismiss.click();
     await expect(
       page.getByTestId('job-history-sidebar'),
-      'P10: native job-history panel follows the active tab',
-    ).toHaveCount(id === 'job-history' ? 1 : 0);
-    await expect
-      .poll(() => page.locator('html').evaluate((el) => el.hasAttribute('data-sc-queue-docked')), {
-        message: 'P10: the frame reflects dock ownership for ' + id,
-      })
-      .toBe(id === 'job-history');
-    observed.push({ id, jobPanel: await page.getByTestId('job-history-sidebar').count() });
-  }
-  const dismiss = page.getByRole('button', { name: 'Hide full queue panel', exact: true });
-  const hit = await dismiss.evaluate((button) => {
-    const box = button.getBoundingClientRect();
-    const actual = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return {
-      ownsPointer: actual !== null && button.contains(actual),
-      actual: actual?.closest('button')?.getAttribute('aria-label') ?? actual?.tagName,
-    };
-  });
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify({ dismissHit: hit }),
-  });
-  expect(
-    hit,
-    'P10: the visible queue dismiss button receives the pointer at its center',
-  ).toMatchObject({ ownsPointer: true });
-  await dismiss.click();
-  await expect(
-    page.getByTestId('job-history-sidebar'),
-    'P10: dismissing the pinned queue closes the actual native tab',
-  ).toHaveCount(0);
-  expect(await selectedSide(page)).not.toBe('job-history');
-  await info.attach('measured-host-state', {
-    contentType: 'application/json',
-    body: JSON.stringify(observed),
-  });
-});
+      'P10: dismissing the pinned queue closes the actual native tab',
+    ).toHaveCount(0);
+    expect(await selectedSide(page)).not.toBe('job-history');
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify(observed),
+    });
+  },
+);
 
 test('the pinned native job panel enters and leaves from the right and honors reduced motion', async ({
   loaded: page,

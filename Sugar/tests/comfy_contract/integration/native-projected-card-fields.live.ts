@@ -137,84 +137,86 @@ test('projected field writes obey live read-only and disabled HTML inputs indepe
   );
 });
 
-test('a linked promoted width leaves the local native card while its other Cube fields remain editable', async ({
-  loaded: page,
-}, info) => {
-  const handles = await mountedNativeCards(page, { nested: true });
-  // The host loads some field components on demand, so a just-mounted card lists them late.
-  await expect
-    .poll(
-      () =>
-        handles.evaluate((cards) =>
-          cards.map(
-            (card) =>
-              card
-                .editor()
-                ?.fields.filter(
-                  (f) => f.element !== card.root() && f.element.getClientRects().length > 0,
-                )
-                .map((f) => f.name) ?? [],
+test(
+  'a linked promoted width leaves the local native card while its other Cube fields remain editable',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const handles = await mountedNativeCards(page, { nested: true });
+    // The host loads some field components on demand, so a just-mounted card lists them late.
+    await expect
+      .poll(
+        () =>
+          handles.evaluate((cards) =>
+            cards.map(
+              (card) =>
+                card
+                  .editor()
+                  ?.fields.filter(
+                    (f) => f.element !== card.root() && f.element.getClientRects().length > 0,
+                  )
+                  .map((f) => f.name) ?? [],
+            ),
           ),
-        ),
-      {
-        message: 'Both mounted cards list every field the host renders for them',
-        timeout: OPERATION_HANG_GUARD_MS,
-      },
-    )
-    .toEqual([
-      ['height', 'batch_size', 'color'],
-      ['width', 'height', 'batch_size', 'color'],
-    ]);
-  const details = await handles.evaluate(async (cards) => {
-    const [owner, neighbor] = cards;
-    const visible = (card: (typeof cards)[number]) =>
-      card
+        {
+          message: 'Both mounted cards list every field the host renders for them',
+          timeout: OPERATION_HANG_GUARD_MS,
+        },
+      )
+      .toEqual([
+        ['height', 'batch_size', 'color'],
+        ['width', 'height', 'batch_size', 'color'],
+      ]);
+    const details = await handles.evaluate(async (cards) => {
+      const [owner, neighbor] = cards;
+      const visible = (card: (typeof cards)[number]) =>
+        card
+          .editor()
+          ?.fields.filter((f) => f.element !== card.root() && f.element.getClientRects().length > 0)
+          .map((f) => f.name) ?? [];
+      const original = owner!.node.widgets.map((w) => [w.name, w.value]);
+      const inputs = owner!.node.inputs?.map((x) => ({ name: x.name, link: x.link }));
+      const before = visible(owner!);
+      const reference = visible(neighbor!);
+      const wrote = owner!
         .editor()
-        ?.fields.filter((f) => f.element !== card.root() && f.element.getClientRects().length > 0)
-        .map((f) => f.name) ?? [];
-    const original = owner!.node.widgets.map((w) => [w.name, w.value]);
-    const inputs = owner!.node.inputs?.map((x) => ({ name: x.name, link: x.link }));
-    const before = visible(owner!);
-    const reference = visible(neighbor!);
-    const wrote = owner!
-      .editor()
-      ?.fields.find((f) => f.name === 'height')
-      ?.write(328);
-    await owner!.settle();
-    return {
-      original,
-      inputs,
-      before,
-      reference,
-      wrote,
-      after: owner!.node.widgets.map((w) => [w.name, w.value]),
-      neighbor: neighbor!.node.widgets.map((w) => [w.name, w.value]),
+        ?.fields.find((f) => f.name === 'height')
+        ?.write(328);
+      await owner!.settle();
+      return {
+        original,
+        inputs,
+        before,
+        reference,
+        wrote,
+        after: owner!.node.widgets.map((w) => [w.name, w.value]),
+        neighbor: neighbor!.node.widgets.map((w) => [w.name, w.value]),
+      };
+    });
+    const value = (rows: unknown[][], name: string) => rows.find((r) => r[0] === name)?.[1];
+    const outcome = {
+      linked: details.inputs?.some((x) => x.name === 'width' && x.link != null),
+      local: details.before,
+      neighbor: details.reference,
+      wrote: details.wrote,
+      height: value(details.after, 'height'),
+      widthPreserved: value(details.original, 'width') === value(details.after, 'width'),
+      otherHeight: value(details.neighbor, 'height') !== 328,
     };
-  });
-  const value = (rows: unknown[][], name: string) => rows.find((r) => r[0] === name)?.[1];
-  const outcome = {
-    linked: details.inputs?.some((x) => x.name === 'width' && x.link != null),
-    local: details.before,
-    neighbor: details.reference,
-    wrote: details.wrote,
-    height: value(details.after, 'height'),
-    widthPreserved: value(details.original, 'width') === value(details.after, 'width'),
-    otherHeight: value(details.neighbor, 'height') !== 328,
-  };
-  await observeInstalledBehavior(info, details, outcome);
-  expect(
-    outcome,
-    'Only the connected width leaves the nested node, its local height still controls that node',
-  ).toEqual({
-    linked: true,
-    local: ['height', 'batch_size', 'color'],
-    neighbor: ['width', 'height', 'batch_size', 'color'],
-    wrote: true,
-    height: 328,
-    widthPreserved: true,
-    otherHeight: true,
-  });
-});
+    await observeInstalledBehavior(info, details, outcome);
+    expect(
+      outcome,
+      'Only the connected width leaves the nested node, its local height still controls that node',
+    ).toEqual({
+      linked: true,
+      local: ['height', 'batch_size', 'color'],
+      neighbor: ['width', 'height', 'batch_size', 'color'],
+      wrote: true,
+      height: 328,
+      widthPreserved: true,
+      otherHeight: true,
+    });
+  },
+);
 
 test('a projected collapse changes its own native flags while preserving pinned state', async ({
   loaded: page,
@@ -265,143 +267,149 @@ test('a projected collapse changes its own native flags while preserving pinned 
   );
 });
 
-test('advanced native controls keep their underlying owner when the active footer is removed', async ({
-  loaded: page,
-}, info) => {
-  const handles = await mountedNativeCards(page, { advanced: true });
-  const details = await handles.evaluate(async (cards) => {
-    const a = cards[0]!;
-    const b = cards[1]!;
-    const visible = () => {
-      const f = a.editor()?.fields.find((f) => f.name === 'height');
-      return !!f && f.element !== a.root() && !!f.element.getClientRects().length;
-    };
-    const owner = a.editor()?.advanced;
-    owner?.setShown(true);
-    await a.settle();
-    const button = a.root().querySelector<HTMLElement>('[data-testid=advanced-inputs-button]');
-    const before = visible();
-    button?.remove();
-    const detached = !!button && !button.isConnected;
-    const restored = a.editor()?.advanced;
-    const shown = restored?.shown();
-    restored?.setShown(false);
-    await a.settle();
-    return {
-      owner: !!owner,
-      before,
-      detached,
-      shown,
-      after: visible(),
-      final: a.editor()?.advanced?.shown(),
-      neighbor: b.editor()?.advanced?.shown() ?? false,
-    };
-  });
-  await observeInstalledBehavior(info, details, details);
-  expect(
-    details,
-    'After removing the actual footer control the mounted owner still hides the expanded native height row',
-  ).toEqual({
-    owner: true,
-    before: true,
-    detached: true,
-    shown: true,
-    after: false,
-    final: false,
-    neighbor: false,
-  });
-});
-
-test('a projected native disclosure follows the advanced field and the owning card collapse state', async ({
-  loaded: page,
-}, info) => {
-  const handles = await mountedNativeCards(page, { advanced: true });
-  const details = await handles.evaluate(async (cards) => {
-    const a = cards[0]!;
-    const states = [];
-    for (const collapsed of [false, true, false]) {
-      a.node.flags = { ...a.node.flags, collapsed };
+test(
+  'advanced native controls keep their underlying owner when the active footer is removed',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const handles = await mountedNativeCards(page, { advanced: true });
+    const details = await handles.evaluate(async (cards) => {
+      const a = cards[0]!;
+      const b = cards[1]!;
+      const visible = () => {
+        const f = a.editor()?.fields.find((f) => f.name === 'height');
+        return !!f && f.element !== a.root() && !!f.element.getClientRects().length;
+      };
+      const owner = a.editor()?.advanced;
+      owner?.setShown(true);
       await a.settle();
-      await a.refresh();
-      states.push(
-        cards.map((c) => {
-          const b = c.root().querySelector<HTMLElement>('[data-testid=advanced-inputs-button]');
-          return {
-            visible: !!b?.getClientRects().length,
-            nativeFooter: !!b,
-            footerText: b?.outerHTML.slice(0, 320) ?? null,
-            available: !!c.editor()?.advanced,
-            fields: c.node.widgets.map((w) => [w.name, w.options?.advanced ?? false]),
-            collapsed: !!c.node.flags.collapsed,
-          };
-        }),
-      );
-    }
-    return states;
-  });
-  const outcome = details.map((row) =>
-    row.map((c) => ({
-      visible: c.visible,
-      nativeFooter: c.collapsed
-        ? null
-        : c.fields.some((x) => x[1] === true)
-          ? c.nativeFooter
-          : null,
-      advanced: c.fields.some((x) => x[1] === true),
-      collapsed: c.collapsed,
-    })),
-  );
-  await observeInstalledBehavior(info, details, outcome);
-  expect(
-    outcome,
-    'Only the expanded card with an authored advanced height displays its native disclosure',
-  ).toEqual(
-    [false, true, false].map((collapsed) => [
-      { visible: !collapsed, nativeFooter: collapsed ? null : true, advanced: true, collapsed },
-      { visible: false, nativeFooter: null, advanced: false, collapsed: false },
-    ]),
-  );
-});
+      const button = a.root().querySelector<HTMLElement>('[data-testid=advanced-inputs-button]');
+      const before = visible();
+      button?.remove();
+      const detached = !!button && !button.isConnected;
+      const restored = a.editor()?.advanced;
+      const shown = restored?.shown();
+      restored?.setShown(false);
+      await a.settle();
+      return {
+        owner: !!owner,
+        before,
+        detached,
+        shown,
+        after: visible(),
+        final: a.editor()?.advanced?.shown(),
+        neighbor: b.editor()?.advanced?.shown() ?? false,
+      };
+    });
+    await observeInstalledBehavior(info, details, details);
+    expect(
+      details,
+      'After removing the actual footer control the mounted owner still hides the expanded native height row',
+    ).toEqual({
+      owner: true,
+      before: true,
+      detached: true,
+      shown: true,
+      after: false,
+      final: false,
+      neighbor: false,
+    });
+  },
+);
 
-test('the installed application providers serve a projected sampler edit through its native numeric control', async ({
-  loaded: page,
-}, info) => {
-  const handles = await mountedNativeCards(page, {
-    applicationProviders: true,
-    types: ['KSampler', 'KSampler'],
-  });
-  const field = page
-    .locator('[data-compatibility-projection="0"]')
-    .getByTestId('node-widget')
-    .filter({ has: page.getByText('steps', { exact: true }) })
-    .locator('input')
-    .first();
-  const before = await handles.evaluate((cards) =>
-    cards.map((c) => ({
-      acquisition: c.acquisition,
-      steps: c.node.widgets.find((w) => w.name === 'steps')?.value,
-      text: c.root().innerText,
-    })),
-  );
-  const available = await field.isVisible();
-  if (available) {
-    await field.fill('31');
-    await field.press('Enter');
-    await field.blur();
-  }
-  await handles.evaluate((cards) => cards[0]!.settle());
-  const after = await handles.evaluate((cards) =>
-    cards.map((c) => c.node.widgets.find((w) => w.name === 'steps')?.value),
-  );
-  const outcome = {
-    renderer: before[0]?.acquisition === 'available',
-    available,
-    steps: after[0],
-    neighborPreserved: after[1] === before[1]?.steps,
-  };
-  await observeInstalledBehavior(info, { before, after }, outcome);
-  expect(
-    outcome,
-    'The installed application context renders the native sampler steps field and routes the keyboard edit only to its owning graph node',
-  ).toEqual({ renderer: true, available: true, steps: 31, neighborPreserved: true });
-});
+test(
+  'a projected native disclosure follows the advanced field and the owning card collapse state',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const handles = await mountedNativeCards(page, { advanced: true });
+    const details = await handles.evaluate(async (cards) => {
+      const a = cards[0]!;
+      const states = [];
+      for (const collapsed of [false, true, false]) {
+        a.node.flags = { ...a.node.flags, collapsed };
+        await a.settle();
+        await a.refresh();
+        states.push(
+          cards.map((c) => {
+            const b = c.root().querySelector<HTMLElement>('[data-testid=advanced-inputs-button]');
+            return {
+              visible: !!b?.getClientRects().length,
+              nativeFooter: !!b,
+              footerText: b?.outerHTML.slice(0, 320) ?? null,
+              available: !!c.editor()?.advanced,
+              fields: c.node.widgets.map((w) => [w.name, w.options?.advanced ?? false]),
+              collapsed: !!c.node.flags.collapsed,
+            };
+          }),
+        );
+      }
+      return states;
+    });
+    const outcome = details.map((row) =>
+      row.map((c) => ({
+        visible: c.visible,
+        nativeFooter: c.collapsed
+          ? null
+          : c.fields.some((x) => x[1] === true)
+            ? c.nativeFooter
+            : null,
+        advanced: c.fields.some((x) => x[1] === true),
+        collapsed: c.collapsed,
+      })),
+    );
+    await observeInstalledBehavior(info, details, outcome);
+    expect(
+      outcome,
+      'Only the expanded card with an authored advanced height displays its native disclosure',
+    ).toEqual(
+      [false, true, false].map((collapsed) => [
+        { visible: !collapsed, nativeFooter: collapsed ? null : true, advanced: true, collapsed },
+        { visible: false, nativeFooter: null, advanced: false, collapsed: false },
+      ]),
+    );
+  },
+);
+
+test(
+  'the installed application providers serve a projected sampler edit through its native numeric control',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const handles = await mountedNativeCards(page, {
+      applicationProviders: true,
+      types: ['KSampler', 'KSampler'],
+    });
+    const field = page
+      .locator('[data-compatibility-projection="0"]')
+      .getByTestId('node-widget')
+      .filter({ has: page.getByText('steps', { exact: true }) })
+      .locator('input')
+      .first();
+    const before = await handles.evaluate((cards) =>
+      cards.map((c) => ({
+        acquisition: c.acquisition,
+        steps: c.node.widgets.find((w) => w.name === 'steps')?.value,
+        text: c.root().innerText,
+      })),
+    );
+    const available = await field.isVisible();
+    if (available) {
+      await field.fill('31');
+      await field.press('Enter');
+      await field.blur();
+    }
+    await handles.evaluate((cards) => cards[0]!.settle());
+    const after = await handles.evaluate((cards) =>
+      cards.map((c) => c.node.widgets.find((w) => w.name === 'steps')?.value),
+    );
+    const outcome = {
+      renderer: before[0]?.acquisition === 'available',
+      available,
+      steps: after[0],
+      neighborPreserved: after[1] === before[1]?.steps,
+    };
+    await observeInstalledBehavior(info, { before, after }, outcome);
+    expect(
+      outcome,
+      'The installed application context renders the native sampler steps field and routes the keyboard edit only to its owning graph node',
+    ).toEqual({ renderer: true, available: true, steps: 31, neighborPreserved: true });
+  },
+);

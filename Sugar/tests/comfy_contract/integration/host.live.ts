@@ -36,119 +36,130 @@ test('installed frontend finishes setup and reads the Cube library', async ({ lo
   });
 });
 
-test('Substitute frame retains a 44px toolbar row on the live graph', async ({
-  loaded: page,
-}, info) => {
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  const frame = page.locator('header.sc-substitute-frame');
-  await expect(frame).toBeVisible();
-  const landmarks = await page.evaluate(() =>
-    Object.fromEntries(
-      [
-        '.actionbar-container',
-        '[aria-label="Workflow actions"]',
-        '[data-sc-substitute-toolbar-line]',
-      ].map((selector) => [
-        selector,
-        [...document.querySelectorAll(selector)].map((element) => ({
-          tag: element.tagName.toLowerCase(),
-          role: element.getAttribute('role'),
-          height: getComputedStyle(element).height,
-          parent: element.parentElement?.className,
-        })),
-      ]),
-    ),
-  );
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(landmarks, null, 2),
-    contentType: 'application/json',
-  });
-  await expect(
-    page.locator('[data-sc-substitute-toolbar-line]'),
-    'native action bar and workflow selector share the Substitute row',
-  ).toHaveCSS('height', '44px');
-});
-
-test('the Substitute frame docks a third-party strip below the live workspace and restores its native position', async ({
-  loaded: page,
-}, info) => {
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  const strip = await page.locator('#comfyui-body-top').evaluateHandle((top) => {
-    const element = document.createElement('div');
-    element.style.height = '16px';
-    element.textContent = 'Third-party extension status';
-    top.append(element);
-    return element;
-  });
-  const measure = () =>
-    strip.evaluate((element) => {
-      const graph = document.getElementById('graph-canvas-container');
-      const workspace = graph?.getBoundingClientRect();
-      const bounds = element.getBoundingClientRect();
-      const grid = graph?.parentElement;
-      const row = (id: string) => {
-        const child = document.getElementById(id);
-        return child && child.parentElement === grid ? getComputedStyle(child).gridRowStart : null;
-      };
-      return {
-        height: bounds.height,
-        above: !!workspace && bounds.bottom <= workspace.top,
-        below: !!workspace && bounds.top >= workspace.bottom,
-        visible: bounds.width > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight,
-        rows: [
-          'comfyui-body-left',
-          'comfyui-body-right',
-          'graph-canvas-container',
-          'comfyui-body-top',
-        ].map(row),
-      };
-    });
-  try {
-    const native = await measure();
-    expect(native, 'Comfy places the extension strip above the graph').toMatchObject({
-      height: 16,
-      above: true,
-      visible: true,
-    });
+test(
+  'Substitute frame retains a 44px toolbar row on the live graph',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-    await expect(page.locator('header.sc-substitute-frame')).toBeVisible();
-    const docked = await measure();
+    const frame = page.locator('header.sc-substitute-frame');
+    await expect(frame).toBeVisible();
+    const landmarks = await page.evaluate(() =>
+      Object.fromEntries(
+        [
+          '.actionbar-container',
+          '[aria-label="Workflow actions"]',
+          '[data-sc-substitute-toolbar-line]',
+        ].map((selector) => [
+          selector,
+          [...document.querySelectorAll(selector)].map((element) => ({
+            tag: element.tagName.toLowerCase(),
+            role: element.getAttribute('role'),
+            height: getComputedStyle(element).height,
+            parent: element.parentElement?.className,
+          })),
+        ]),
+      ),
+    );
     await info.attach('measured-host-state', {
-      body: JSON.stringify({ native, docked }),
+      body: JSON.stringify(landmarks, null, 2),
       contentType: 'application/json',
     });
-    expect
-      .soft(docked, 'The frame docks the visible extension strip below the graph and both sidebars')
-      .toEqual({
-        height: 16,
-        above: false,
-        below: true,
-        visible: true,
-        rows: ['1', '1', '1', '2'],
-      });
-    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-    expect(
-      await measure(),
-      'Closing the frame restores native grid placement and strip visibility',
-    ).toEqual(native);
-  } finally {
-    await strip.evaluate((element) => element.remove());
-    await strip.dispose();
-  }
-});
+    await expect(
+      page.locator('[data-sc-substitute-toolbar-line]'),
+      'native action bar and workflow selector share the Substitute row',
+    ).toHaveCSS('height', '44px');
+  },
+);
 
-test('Substitute application menu opens and frame cleanup restores native controls', async ({
-  loaded: page,
-}) => {
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  const frame = page.locator('header.sc-substitute-frame');
-  await frame.locator('.sc-app-orb[aria-label="Application menu"]').click();
-  await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  await expect(frame).toHaveCount(0);
-  await expect(page.locator('[data-sc-substitute-toolbar-line]')).toHaveCount(0);
-});
+test(
+  'the Substitute frame docks a third-party strip below the live workspace and restores its native position',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    const strip = await page.locator('#comfyui-body-top').evaluateHandle((top) => {
+      const element = document.createElement('div');
+      element.style.height = '16px';
+      element.textContent = 'Third-party extension status';
+      top.append(element);
+      return element;
+    });
+    const measure = () =>
+      strip.evaluate((element) => {
+        const graph = document.getElementById('graph-canvas-container');
+        const workspace = graph?.getBoundingClientRect();
+        const bounds = element.getBoundingClientRect();
+        const grid = graph?.parentElement;
+        const row = (id: string) => {
+          const child = document.getElementById(id);
+          return child && child.parentElement === grid
+            ? getComputedStyle(child).gridRowStart
+            : null;
+        };
+        return {
+          height: bounds.height,
+          above: !!workspace && bounds.bottom <= workspace.top,
+          below: !!workspace && bounds.top >= workspace.bottom,
+          visible: bounds.width > 0 && bounds.top >= 0 && bounds.bottom <= innerHeight,
+          rows: [
+            'comfyui-body-left',
+            'comfyui-body-right',
+            'graph-canvas-container',
+            'comfyui-body-top',
+          ].map(row),
+        };
+      });
+    try {
+      const native = await measure();
+      expect(native, 'Comfy places the extension strip above the graph').toMatchObject({
+        height: 16,
+        above: true,
+        visible: true,
+      });
+      await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+      await expect(page.locator('header.sc-substitute-frame')).toBeVisible();
+      const docked = await measure();
+      await info.attach('measured-host-state', {
+        body: JSON.stringify({ native, docked }),
+        contentType: 'application/json',
+      });
+      expect
+        .soft(
+          docked,
+          'The frame docks the visible extension strip below the graph and both sidebars',
+        )
+        .toEqual({
+          height: 16,
+          above: false,
+          below: true,
+          visible: true,
+          rows: ['1', '1', '1', '2'],
+        });
+      await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+      expect(
+        await measure(),
+        'Closing the frame restores native grid placement and strip visibility',
+      ).toEqual(native);
+    } finally {
+      await strip.evaluate((element) => element.remove());
+      await strip.dispose();
+    }
+  },
+);
+
+test(
+  'Substitute application menu opens and frame cleanup restores native controls',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    const frame = page.locator('header.sc-substitute-frame');
+    await frame.locator('.sc-app-orb[aria-label="Application menu"]').click();
+    await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    await expect(frame).toHaveCount(0);
+    await expect(page.locator('[data-sc-substitute-toolbar-line]')).toHaveCount(0);
+  },
+);
 
 test('the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label', async ({
   loaded: page,
@@ -215,102 +226,106 @@ test('the Substitute frame keeps the native queue button, opens and closes its f
   );
 });
 
-test('the application menu opens the native node library by its shown name and closes its panel', async ({
-  loaded: page,
-}, info) => {
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  // The strip button carries its identity as a class before Comfy 1.57 and as a test id from then on.
-  const nativeButton = page.locator(
-    '.node-library-tab-button, [data-testid="node-library-tab-button"]',
-  );
-  await expect(nativeButton, 'Comfy mounts the registered node library strip button').toHaveCount(
-    1,
-  );
-  const shownName = await nativeButton.evaluate((element) =>
-    (
-      element.querySelector('.side-bar-button-label')?.textContent ??
-      element.getAttribute('aria-label') ??
-      ''
-    )
-      .replace(/\u00ad/g, '')
-      .replace(/\s*\([^)]*\)\s*$/, '')
-      .trim(),
-  );
-  expect(shownName, 'The native strip supplies a translated tab name').toBeTruthy();
-  const active = () =>
-    page.evaluate(async () => {
-      const { app } = await import('/scripts/app.js');
-      const manager = Reflect.get(app, 'extensionManager') as {
-        sidebarTab: { activeSidebarTabId?: string };
-      };
-      return manager.sidebarTab.activeSidebarTabId ?? null;
-    });
-  if ((await active()) === 'node-library') await nativeButton.click();
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  await page
-    .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
-    .click();
-  const entry = page.getByRole('menuitem', { name: shownName, exact: true });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify({
-      shownName,
-      menuEntries: await page.getByRole('menuitem').allTextContents(),
-    }),
-    contentType: 'application/json',
-  });
-  await entry.click();
-  await expect
-    .poll(active, { message: 'Choosing the translated entry activates Comfy’s own node library' })
-    .toBe('node-library');
-  const close = page
-    .locator('.side-bar-panel')
-    .getByRole('button', { name: 'Close panel', exact: true });
-  await expect(close, 'The open ordinary sidebar carries one frame close button').toHaveCount(1);
-  await expect(close).toHaveCSS('width', '28px');
-  await expect(close).toHaveCSS('height', '28px');
-  await close.click();
-  await expect
-    .poll(active, { message: 'Closing the frame panel releases the active native tab' })
-    .not.toBe('node-library');
-  await expect(close).toHaveCount(0);
-});
-
-test('the page-load observer reports successful, missing and restored extension registration to Comfy', async ({
-  page,
-}, info) => {
-  const endpoint = '/sugarcubes/self-update/page-load';
-  const entry = (url: URL) => url.pathname === '/extensions/SugarCubes/comfyui/ui.js';
-  const posts: unknown[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith(endpoint))
-      posts.push(request.postDataJSON());
-  });
-  const visit = async (phase: string, expected: boolean) => {
-    const acknowledgement = page.waitForResponse(
-      (reply) =>
-        reply.request().method() === 'POST' && new URL(reply.url()).pathname.endsWith(endpoint),
-      // The acknowledgement follows a whole page load, which a busy host finishes late.
-      { timeout: OPERATION_HANG_GUARD_MS },
+test(
+  'the application menu opens the native node library by its shown name and closes its panel',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    // The strip button carries its identity as a class before Comfy 1.57 and as a test id from then on.
+    const nativeButton = page.locator(
+      '.node-library-tab-button, [data-testid="node-library-tab-button"]',
     );
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const response = await acknowledgement;
-    expect(response.ok(), phase + ' reaches the installed page-load route').toBe(true);
-    expect(response.request().postDataJSON(), phase).toEqual({ loaded: expected });
+    await expect(nativeButton, 'Comfy mounts the registered node library strip button').toHaveCount(
+      1,
+    );
+    const shownName = await nativeButton.evaluate((element) =>
+      (
+        element.querySelector('.side-bar-button-label')?.textContent ??
+        element.getAttribute('aria-label') ??
+        ''
+      )
+        .replace(/\u00ad/g, '')
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .trim(),
+    );
+    expect(shownName, 'The native strip supplies a translated tab name').toBeTruthy();
+    const active = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const manager = Reflect.get(app, 'extensionManager') as {
+          sidebarTab: { activeSidebarTabId?: string };
+        };
+        return manager.sidebarTab.activeSidebarTabId ?? null;
+      });
+    if ((await active()) === 'node-library') await nativeButton.click();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    await page
+      .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
+      .click();
+    const entry = page.getByRole('menuitem', { name: shownName, exact: true });
     await info.attach('measured-host-state', {
-      body: JSON.stringify({ phase, loaded: expected, status: response.status() }),
+      body: JSON.stringify({
+        shownName,
+        menuEntries: await page.getByRole('menuitem').allTextContents(),
+      }),
       contentType: 'application/json',
     });
-  };
-  await visit('Main extension registered and finished setup', true);
-  await page.route(entry, (route) =>
-    route.fulfill({ contentType: 'application/javascript', body: 'export {};' }),
-  );
-  await visit('Independent observer detects a missing main extension', false);
-  await page.unroute(entry);
-  await visit('Restoring the entry module restores successful reporting', true);
-  expect(posts, 'One setup acknowledgement per document').toEqual([
-    { loaded: true },
-    { loaded: false },
-    { loaded: true },
-  ]);
-});
+    await entry.click();
+    await expect
+      .poll(active, { message: 'Choosing the translated entry activates Comfy’s own node library' })
+      .toBe('node-library');
+    const close = page
+      .locator('.side-bar-panel')
+      .getByRole('button', { name: 'Close panel', exact: true });
+    await expect(close, 'The open ordinary sidebar carries one frame close button').toHaveCount(1);
+    await expect(close).toHaveCSS('width', '28px');
+    await expect(close).toHaveCSS('height', '28px');
+    await close.click();
+    await expect
+      .poll(active, { message: 'Closing the frame panel releases the active native tab' })
+      .not.toBe('node-library');
+    await expect(close).toHaveCount(0);
+  },
+);
+
+test(
+  'the page-load observer reports successful, missing and restored extension registration to Comfy',
+  { tag: '@browser' },
+  async ({ page }, info) => {
+    const endpoint = '/sugarcubes/self-update/page-load';
+    const entry = (url: URL) => url.pathname === '/extensions/SugarCubes/comfyui/ui.js';
+    const posts: unknown[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith(endpoint))
+        posts.push(request.postDataJSON());
+    });
+    const visit = async (phase: string, expected: boolean) => {
+      const acknowledgement = page.waitForResponse(
+        (reply) =>
+          reply.request().method() === 'POST' && new URL(reply.url()).pathname.endsWith(endpoint),
+        // The acknowledgement follows a whole page load, which a busy host finishes late.
+        { timeout: OPERATION_HANG_GUARD_MS },
+      );
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      const response = await acknowledgement;
+      expect(response.ok(), phase + ' reaches the installed page-load route').toBe(true);
+      expect(response.request().postDataJSON(), phase).toEqual({ loaded: expected });
+      await info.attach('measured-host-state', {
+        body: JSON.stringify({ phase, loaded: expected, status: response.status() }),
+        contentType: 'application/json',
+      });
+    };
+    await visit('Main extension registered and finished setup', true);
+    await page.route(entry, (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: 'export {};' }),
+    );
+    await visit('Independent observer detects a missing main extension', false);
+    await page.unroute(entry);
+    await visit('Restoring the entry module restores successful reporting', true);
+    expect(posts, 'One setup acknowledgement per document').toEqual([
+      { loaded: true },
+      { loaded: false },
+      { loaded: true },
+    ]);
+  },
+);

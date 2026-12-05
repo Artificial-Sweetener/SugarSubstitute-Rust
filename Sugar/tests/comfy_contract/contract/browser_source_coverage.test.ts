@@ -16,7 +16,7 @@
 /** Attribute executed functions on either side of actual bundle boundaries. */
 import { readFileSync } from 'node:fs';
 import { bundledThemeProperties } from '../../../scripts/compatibility/bundled-theme-properties.js';
-import { measuredBrowserSources } from '../support/BrowserSourceCoverage.js';
+import { measuredBrowserPaths, measuredBrowserSources } from '../support/BrowserSourceCoverage.js';
 
 const entry = 'frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts';
 const recipe = 'frontend/sugarprompt/editor/src/reorder-native-recipe.ts';
@@ -31,7 +31,10 @@ function capture(source: string, names: string[], asset = url) {
     functions: names.map((name) => {
       const offset = source.indexOf('function ' + name + '(');
       expect(offset).toBeGreaterThanOrEqual(0);
-      return { functionName: name, ranges: [{ count: 1, startOffset: offset }] };
+      return {
+        functionName: name,
+        ranges: [{ count: 1, startOffset: offset, endOffset: offset + name.length }],
+      };
     }),
   };
 }
@@ -75,7 +78,12 @@ test('a standalone installed script maps to its authored counterpart and unmappe
   ).toEqual({ [entry]: ['mount'] });
   expect(() =>
     measuredBrowserSources([
-      { url, functions: [{ functionName: 'mount', ranges: [{ startOffset: 0, count: 1 }] }] },
+      {
+        url,
+        functions: [
+          { functionName: 'mount', ranges: [{ startOffset: 0, endOffset: 1, count: 1 }] },
+        ],
+      },
     ]),
   ).toThrow('without its installed source');
 });
@@ -93,11 +101,62 @@ test('the shipped SugarPrompt bundle maps a live recipe function to its authored
         url,
         source,
         functions: [
-          { functionName: name, ranges: [{ count: 1, startOffset: marker + declaration.index }] },
+          {
+            functionName: name,
+            ranges: [
+              {
+                count: 1,
+                startOffset: marker + declaration.index,
+                endOffset: marker + declaration.index + 1,
+              },
+            ],
+          },
         ],
       },
     ]),
   ).toEqual({ [recipe]: [name] });
+});
+
+test('a module records the same path wherever its bundle places it, and a block run by any load counts as taken', () => {
+  const module = [
+    '// ' + entry,
+    'function choose(store) { if (store) { useStore(); } else { useLegacy(); } }',
+  ].join('\n');
+  const body = module.indexOf('function choose');
+  const storeBranch = module.indexOf('{ useStore');
+  const legacyBranch = module.indexOf('{ useLegacy');
+  const run = (prefix: string, skipped: number[]) => {
+    const source = prefix + module;
+    const shift = prefix.length;
+    return {
+      url: url.replace('SugarPromptRuntime.js', 'chunk-' + prefix.length + '.js'),
+      source,
+      functions: [
+        {
+          functionName: '',
+          ranges: [
+            { count: 1, startOffset: shift + body, endOffset: source.length },
+            ...[storeBranch, legacyBranch].map((offset) => ({
+              count: skipped.includes(offset) ? 0 : 1,
+              startOffset: shift + offset,
+              endOffset: shift + offset + 13,
+            })),
+          ],
+        },
+      ],
+    };
+  };
+  const storeForm = measuredBrowserPaths([run('', [legacyBranch])]);
+  const [key, skipped] = Object.entries(storeForm[entry] ?? {})[0] ?? [];
+  expect(Object.keys(storeForm)).toEqual([entry]);
+  expect(skipped).toHaveLength(1);
+  expect(measuredBrowserPaths([run('function vendorPrelude() {}\n', [legacyBranch])])).toEqual(
+    storeForm,
+  );
+  expect(measuredBrowserPaths([run('', [storeBranch])])).not.toEqual(storeForm);
+  expect(
+    measuredBrowserPaths([run('', [legacyBranch]), run('x;\n', [storeBranch])])[entry],
+  ).toEqual({ [key!]: [] });
 });
 
 test('bundled CSS sites keep the deployed column, package version and literal declaration or reference', () => {

@@ -181,60 +181,62 @@ async function frameState(page: Page): Promise<void> {
   await page.mouse.move(700, 600);
 }
 
-test('the Substitute Frame keeps the control look: docked toolbar, flat buttons, flush tabs, one cluster look', async ({
-  loaded: page,
-}, info) => {
-  await frameState(page);
-  let previous = '';
-  let look: FrameLook | null = null;
-  // The frame settles over a few layout passes; measure until two readings agree.
-  await expect
-    .poll(
-      async () => {
-        look = await page.evaluate(measureFrame);
-        const current = JSON.stringify(look);
-        const settled = current === previous;
-        previous = current;
-        return settled;
-      },
-      { message: 'the frame layout settles', timeout: OPERATION_HANG_GUARD_MS },
-    )
-    .toBe(true);
-  const measured = look as unknown as FrameLook;
-  await info.attach('frame-look', {
-    body: JSON.stringify(measured, null, 2),
-    contentType: 'application/json',
-  });
-  const control = path.join(
-    path.dirname(info.file),
-    '..',
-    'support',
-    'reference-images',
-    info.project.name,
-    'frame-look.json',
-  );
-  const accepted = await readFile(control, 'utf8').then(
-    (text) => JSON.parse(text) as FrameLook,
-    () => null,
-  );
-  if (accepted)
-    for (const key of Object.keys(DIRECTION) as (keyof FrameLook)[])
-      expect
-        .soft(
-          measured[key],
-          `Frame look drift in ${key}: ${DIRECTION[key]}. This host: ${JSON.stringify(measured[key])}. Control: ${JSON.stringify(accepted[key])}`,
-        )
-        .toEqual(accepted[key]);
-  expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('frame-look.json');
-  await expect
-    .soft(page, 'the frame tab strip, orb and toolbar edge look as on the control')
-    .toHaveScreenshot('frame-top.png', {
-      clip: { x: 0, y: 0, width: 1440, height: 80 },
-      mask: [page.locator('[data-sc-substitute-toolbar]')],
-      animations: 'disabled',
-      caret: 'hide',
-      threshold: 0.15,
-      maxDiffPixelRatio: 0.003,
+test(
+  'the Substitute Frame keeps the control look: docked toolbar, flat buttons, flush tabs, one cluster look',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await frameState(page);
+    let previous = '';
+    let look: FrameLook | null = null;
+    // The frame settles over a few layout passes; measure until two readings agree.
+    await expect
+      .poll(
+        async () => {
+          look = await page.evaluate(measureFrame);
+          const current = JSON.stringify(look);
+          const settled = current === previous;
+          previous = current;
+          return settled;
+        },
+        { message: 'the frame layout settles', timeout: OPERATION_HANG_GUARD_MS },
+      )
+      .toBe(true);
+    const measured = look as unknown as FrameLook;
+    await info.attach('frame-look', {
+      body: JSON.stringify(measured, null, 2),
+      contentType: 'application/json',
     });
-  await recordAppearance(page.locator('header.sc-substitute-frame'), 'frame-top', 'frame-top');
-});
+    const control = path.join(
+      path.dirname(info.file),
+      '..',
+      'support',
+      'reference-images',
+      info.project.name,
+      'frame-look.json',
+    );
+    const accepted = await readFile(control, 'utf8').then(
+      (text) => JSON.parse(text) as FrameLook,
+      () => null,
+    );
+    if (accepted)
+      for (const key of Object.keys(DIRECTION) as (keyof FrameLook)[])
+        expect
+          .soft(
+            measured[key],
+            `Frame look drift in ${key}: ${DIRECTION[key]}. This host: ${JSON.stringify(measured[key])}. Control: ${JSON.stringify(accepted[key])}`,
+          )
+          .toEqual(accepted[key]);
+    expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('frame-look.json');
+    await expect
+      .soft(page, 'the frame tab strip, orb and toolbar edge look as on the control')
+      .toHaveScreenshot('frame-top.png', {
+        clip: { x: 0, y: 0, width: 1440, height: 80 },
+        mask: [page.locator('[data-sc-substitute-toolbar]')],
+        animations: 'disabled',
+        caret: 'hide',
+        threshold: 0.15,
+        maxDiffPixelRatio: 0.003,
+      });
+    await recordAppearance(page.locator('header.sc-substitute-frame'), 'frame-top', 'frame-top');
+  },
+);

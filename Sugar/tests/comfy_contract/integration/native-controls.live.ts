@@ -23,147 +23,155 @@ import {
   waitForWorkflowRestore,
 } from '../support/NativeWorkflow.js';
 
-test('Cube activation retains its native switch geometry, focus and checked presentation', async ({
-  loaded: page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const state = await page.evaluate(async () => {
-    const url = '/extensions/SugarCubes/comfyui/ui/surface/appearance/ActivationSwitchControl.js';
-    const {
-      createNativeActivationSwitch,
-    }: typeof import('../../../frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.js') =
-      await import(url);
-    const view = createNativeActivationSwitch(document);
-    const mount = document.createElement('div');
-    mount.setAttribute('data-cube-card-activation', '');
-    mount.append(view.root);
-    document.body.append(mount);
-    try {
-      const track = view.root.querySelector<HTMLElement>('.p-toggleswitch-slider');
-      const thumb = view.root.querySelector<HTMLElement>('.p-toggleswitch-handle');
-      if (!track || !thumb) throw new Error('Missing activation switch track or thumb');
-      const measure = (checked: boolean) => {
-        view.synchronize(checked, checked ? 'Disable Cube' : 'Enable Cube', checked ? 'On' : 'Off');
-        const rect = track.getBoundingClientRect();
-        const handle = thumb.getBoundingClientRect();
-        return {
-          width: rect.width,
-          height: rect.height,
-          thumbWidth: handle.width,
-          thumbHeight: handle.height,
-          thumbOffset: Math.round(handle.x - rect.x),
-          focused: document.activeElement === view.control,
-          checked: view.control.checked,
-          label: view.control.getAttribute('aria-label'),
-          checkedClass: !!view.root.querySelector('.p-toggleswitch-checked'),
+test(
+  'Cube activation retains its native switch geometry, focus and checked presentation',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const state = await page.evaluate(async () => {
+      const url = '/extensions/SugarCubes/comfyui/ui/surface/appearance/ActivationSwitchControl.js';
+      const {
+        createNativeActivationSwitch,
+      }: typeof import('../../../frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.js') =
+        await import(url);
+      const view = createNativeActivationSwitch(document);
+      const mount = document.createElement('div');
+      mount.setAttribute('data-cube-card-activation', '');
+      mount.append(view.root);
+      document.body.append(mount);
+      try {
+        const track = view.root.querySelector<HTMLElement>('.p-toggleswitch-slider');
+        const thumb = view.root.querySelector<HTMLElement>('.p-toggleswitch-handle');
+        if (!track || !thumb) throw new Error('Missing activation switch track or thumb');
+        const measure = (checked: boolean) => {
+          view.synchronize(
+            checked,
+            checked ? 'Disable Cube' : 'Enable Cube',
+            checked ? 'On' : 'Off',
+          );
+          const rect = track.getBoundingClientRect();
+          const handle = thumb.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+            thumbWidth: handle.width,
+            thumbHeight: handle.height,
+            thumbOffset: Math.round(handle.x - rect.x),
+            focused: document.activeElement === view.control,
+            checked: view.control.checked,
+            label: view.control.getAttribute('aria-label'),
+            checkedClass: !!view.root.querySelector('.p-toggleswitch-checked'),
+          };
         };
-      };
-      view.control.focus();
-      return [measure(false), measure(true)];
-    } finally {
-      mount.remove();
-    }
-  });
-  await test.info().attach('measured-host-state', {
-    body: JSON.stringify(state),
-    contentType: 'application/json',
-  });
-  expect(state).toEqual(
-    [false, true].map((checked) => ({
-      width: 40,
-      height: 20,
-      thumbWidth: 12,
-      thumbHeight: 12,
-      thumbOffset: checked ? 24 : 4,
-      focused: true,
-      checked,
-      label: checked ? 'Disable Cube' : 'Enable Cube',
-      checkedClass: checked,
-    })),
-  );
-});
+        view.control.focus();
+        return [measure(false), measure(true)];
+      } finally {
+        mount.remove();
+      }
+    });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(state),
+      contentType: 'application/json',
+    });
+    expect(state).toEqual(
+      [false, true].map((checked) => ({
+        width: 40,
+        height: 20,
+        thumbWidth: 12,
+        thumbHeight: 12,
+        thumbOffset: checked ? 24 : 4,
+        focused: true,
+        checked,
+        label: checked ? 'Disable Cube' : 'Enable Cube',
+        checkedClass: checked,
+      })),
+    );
+  },
+);
 
-test('native select and autocomplete popups stay above the modal and own Escape until hidden', async ({
-  loaded: page,
-}) => {
-  const state = await page.evaluate(async () => {
-    const dismissUrl = '/extensions/SugarCubes/comfyui/ui/dialogs/ModalDismissal.js';
-    const styleUrl = '/extensions/SugarCubes/comfyui/ui/dialogs/DialogStyles.js';
-    const {
-      ModalDismissal,
-    }: typeof import('../../../frontend/comfyui/ui/dialogs/ModalDismissal.js') = await import(
-      dismissUrl
+test(
+  'native select and autocomplete popups stay above the modal and own Escape until hidden',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const state = await page.evaluate(async () => {
+      const dismissUrl = '/extensions/SugarCubes/comfyui/ui/dialogs/ModalDismissal.js';
+      const styleUrl = '/extensions/SugarCubes/comfyui/ui/dialogs/DialogStyles.js';
+      const {
+        ModalDismissal,
+      }: typeof import('../../../frontend/comfyui/ui/dialogs/ModalDismissal.js') = await import(
+        dismissUrl
+      );
+      const {
+        injectDialogStyles,
+      }: typeof import('../../../frontend/comfyui/ui/dialogs/DialogStyles.js') = await import(
+        styleUrl
+      );
+      injectDialogStyles(document);
+      const mount = document.createElement('div');
+      const overlay = document.createElement('div');
+      overlay.className = 'sugarcubes-modal-overlay is-visible';
+      const dialog = document.createElement('section');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      overlay.append(dialog);
+      mount.append(overlay);
+      document.body.append(mount);
+      let cancellations = 0;
+      const dismissal = new ModalDismissal(
+        document,
+        () => dialog,
+        () => ({}),
+        () => {
+          cancellations++;
+        },
+      );
+      const escape = () => {
+        const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        dismissal.captureEscape(event);
+        return event.defaultPrevented;
+      };
+      try {
+        return ['p-select-overlay', 'p-autocomplete-overlay'].map((name) => {
+          const popup = document.createElement('div');
+          popup.className = name;
+          mount.append(popup);
+          const above =
+            Number(getComputedStyle(popup).zIndex) > Number(getComputedStyle(overlay).zIndex);
+          const before = cancellations,
+            visibleConsumed = escape();
+          const visibleCancellations = cancellations - before;
+          popup.hidden = true;
+          const hiddenConsumed = escape();
+          popup.remove();
+          return {
+            name,
+            above,
+            visibleConsumed,
+            visibleCancellations,
+            hiddenConsumed,
+            totalCancellations: cancellations - before,
+          };
+        });
+      } finally {
+        mount.remove();
+      }
+    });
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(state),
+      contentType: 'application/json',
+    });
+    expect(state).toEqual(
+      ['p-select-overlay', 'p-autocomplete-overlay'].map((name) => ({
+        name,
+        above: true,
+        visibleConsumed: false,
+        visibleCancellations: 0,
+        hiddenConsumed: true,
+        totalCancellations: 1,
+      })),
     );
-    const {
-      injectDialogStyles,
-    }: typeof import('../../../frontend/comfyui/ui/dialogs/DialogStyles.js') = await import(
-      styleUrl
-    );
-    injectDialogStyles(document);
-    const mount = document.createElement('div');
-    const overlay = document.createElement('div');
-    overlay.className = 'sugarcubes-modal-overlay is-visible';
-    const dialog = document.createElement('section');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    overlay.append(dialog);
-    mount.append(overlay);
-    document.body.append(mount);
-    let cancellations = 0;
-    const dismissal = new ModalDismissal(
-      document,
-      () => dialog,
-      () => ({}),
-      () => {
-        cancellations++;
-      },
-    );
-    const escape = () => {
-      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-      dismissal.captureEscape(event);
-      return event.defaultPrevented;
-    };
-    try {
-      return ['p-select-overlay', 'p-autocomplete-overlay'].map((name) => {
-        const popup = document.createElement('div');
-        popup.className = name;
-        mount.append(popup);
-        const above =
-          Number(getComputedStyle(popup).zIndex) > Number(getComputedStyle(overlay).zIndex);
-        const before = cancellations,
-          visibleConsumed = escape();
-        const visibleCancellations = cancellations - before;
-        popup.hidden = true;
-        const hiddenConsumed = escape();
-        popup.remove();
-        return {
-          name,
-          above,
-          visibleConsumed,
-          visibleCancellations,
-          hiddenConsumed,
-          totalCancellations: cancellations - before,
-        };
-      });
-    } finally {
-      mount.remove();
-    }
-  });
-  await test.info().attach('measured-host-state', {
-    body: JSON.stringify(state),
-    contentType: 'application/json',
-  });
-  expect(state).toEqual(
-    ['p-select-overlay', 'p-autocomplete-overlay'].map((name) => ({
-      name,
-      above: true,
-      visibleConsumed: false,
-      visibleCancellations: 0,
-      hiddenConsumed: true,
-      totalCancellations: 1,
-    })),
-  );
-});
+  },
+);
 
 const propertiesIcon =
   'i[class~="icon-[lucide--panel-right]"], i[class~="icon-[lucide--panel-left]"]';
@@ -175,94 +183,96 @@ function propertiesToggle(page: Page, surface: string) {
     .filter({ has: page.locator(propertiesIcon) });
 }
 
-test('masonry leases the native Properties button and restores the open panel', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await loadWorkflow(page);
-  await setting(page, 'Comfy.RightSidePanel.IsOpen', false);
-  const styleMatches = await page.evaluate(async () => {
-    const pluginUrl = '/extensions/SugarCubes/comfyui/ui/surface/frame/PluginFrameStyles.js';
-    const {
-      pluginToolbarPropertiesToggle,
-    }: typeof import('../../../frontend/comfyui/ui/surface/frame/PluginFrameStyles.js') =
-      await import(pluginUrl);
-    const toolbar = document.createElement('div');
-    toolbar.setAttribute('data-sc-plugin-toolbar', '');
-    const wrapper = toolbar.appendChild(document.createElement('div'));
-    const button = wrapper.appendChild(document.createElement('button'));
-    const icon = button.appendChild(document.createElement('i'));
-    const matches = () => wrapper.matches(pluginToolbarPropertiesToggle);
-    return [
-      'icon-[lucide--panel-right]',
-      'icon-[lucide--panel-left]',
-      'icon-[lucide--panel-right-close]',
-    ].map((name) => {
-      icon.className = name;
-      button.replaceChildren(icon);
-      const direct = matches();
-      const inner = button.appendChild(document.createElement('span'));
-      inner.append(icon);
-      return { name, direct, nested: matches() };
+test(
+  'masonry leases the native Properties button and restores the open panel',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await loadWorkflow(page);
+    await setting(page, 'Comfy.RightSidePanel.IsOpen', false);
+    const styleMatches = await page.evaluate(async () => {
+      const pluginUrl = '/extensions/SugarCubes/comfyui/ui/surface/frame/PluginFrameStyles.js';
+      const {
+        pluginToolbarPropertiesToggle,
+      }: typeof import('../../../frontend/comfyui/ui/surface/frame/PluginFrameStyles.js') =
+        await import(pluginUrl);
+      const toolbar = document.createElement('div');
+      toolbar.setAttribute('data-sc-plugin-toolbar', '');
+      const wrapper = toolbar.appendChild(document.createElement('div'));
+      const button = wrapper.appendChild(document.createElement('button'));
+      const icon = button.appendChild(document.createElement('i'));
+      const matches = () => wrapper.matches(pluginToolbarPropertiesToggle);
+      return [
+        'icon-[lucide--panel-right]',
+        'icon-[lucide--panel-left]',
+        'icon-[lucide--panel-right-close]',
+      ].map((name) => {
+        icon.className = name;
+        button.replaceChildren(icon);
+        const direct = matches();
+        const inner = button.appendChild(document.createElement('span'));
+        inner.append(icon);
+        return { name, direct, nested: matches() };
+      });
     });
-  });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(styleMatches),
-    contentType: 'application/json',
-  });
-  expect(styleMatches.map(({ direct, nested }) => [direct, nested])).toEqual([
-    [true, false],
-    [true, false],
-    [false, false],
-  ]);
-  const snapshot = () =>
-    page.evaluate(
-      (selector) =>
-        [...document.querySelectorAll<HTMLButtonElement>('button')].flatMap((button) => {
-          const icon = button.querySelector(selector);
-          if (!icon || !button.getClientRects().length) return [];
-          return [
-            {
-              inBar: !!button.closest('.actionbar-container'),
-              inPanel: !!button.closest('[data-testid="properties-panel"]'),
-              icon: [...icon.classList].find((name) => name.startsWith('icon-')),
-              disabled: button.disabled,
-              ariaDisabled: button.getAttribute('aria-disabled'),
-            },
-          ];
-        }),
-      propertiesIcon,
-    );
-  const capture = async (phase: string) => {
-    const buttons = await snapshot();
     await info.attach('measured-host-state', {
-      body: JSON.stringify({ phase, buttons }),
+      body: JSON.stringify(styleMatches),
       contentType: 'application/json',
     });
-    return buttons;
-  };
-  const panel = page.getByTestId('properties-panel');
-  const toggle = propertiesToggle(page, '.actionbar-container');
-  const initial = await capture('graph');
-  expect(initial.some((button) => button.inBar && !button.disabled)).toBe(true);
-  await toggle.click();
-  await expect(panel).toBeVisible();
-  const open = await capture('open');
-  expect(open.some((button) => button.inPanel && !button.disabled)).toBe(true);
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(panel).toBeHidden();
-  await expect(page.getByRole('region', { name: 'Workflow masonry' })).toBeVisible();
-  const active = await capture('masonry');
-  expect(active).toContainEqual(
-    expect.objectContaining({ inBar: true, disabled: true, ariaDisabled: 'true' }),
-  );
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(panel).toBeVisible();
-  expect(await capture('restored')).toEqual(open);
-  await propertiesToggle(page, '[data-testid="properties-panel"]').click();
-  await expect(panel).toBeHidden();
-  expect(await capture('closed')).toEqual(initial);
-});
+    expect(styleMatches.map(({ direct, nested }) => [direct, nested])).toEqual([
+      [true, false],
+      [true, false],
+      [false, false],
+    ]);
+    const snapshot = () =>
+      page.evaluate(
+        (selector) =>
+          [...document.querySelectorAll<HTMLButtonElement>('button')].flatMap((button) => {
+            const icon = button.querySelector(selector);
+            if (!icon || !button.getClientRects().length) return [];
+            return [
+              {
+                inBar: !!button.closest('.actionbar-container'),
+                inPanel: !!button.closest('[data-testid="properties-panel"]'),
+                icon: [...icon.classList].find((name) => name.startsWith('icon-')),
+                disabled: button.disabled,
+                ariaDisabled: button.getAttribute('aria-disabled'),
+              },
+            ];
+          }),
+        propertiesIcon,
+      );
+    const capture = async (phase: string) => {
+      const buttons = await snapshot();
+      await info.attach('measured-host-state', {
+        body: JSON.stringify({ phase, buttons }),
+        contentType: 'application/json',
+      });
+      return buttons;
+    };
+    const panel = page.getByTestId('properties-panel');
+    const toggle = propertiesToggle(page, '.actionbar-container');
+    const initial = await capture('graph');
+    expect(initial.some((button) => button.inBar && !button.disabled)).toBe(true);
+    await toggle.click();
+    await expect(panel).toBeVisible();
+    const open = await capture('open');
+    expect(open.some((button) => button.inPanel && !button.disabled)).toBe(true);
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Workflow masonry' })).toBeVisible();
+    const active = await capture('masonry');
+    expect(active).toContainEqual(
+      expect.objectContaining({ inBar: true, disabled: true, ariaDisabled: 'true' }),
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(panel).toBeVisible();
+    expect(await capture('restored')).toEqual(open);
+    await propertiesToggle(page, '[data-testid="properties-panel"]').click();
+    await expect(panel).toBeHidden();
+    expect(await capture('closed')).toEqual(initial);
+  },
+);
 
 test('the Properties control restores native disabled and ARIA states in both locations', async ({
   loaded: page,

@@ -19,98 +19,100 @@ import { waitForWorkflowRestore, setting, importIntoBlank } from '../support/Nat
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 
-test('the native node library scrolls to both ends using its themed replacement scrollbar', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await page.setViewportSize({ width: 1100, height: 650 });
-  await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    (
-      app as unknown as { extensionManager: { sidebarTab: { activeSidebarTabId: string } } }
-    ).extensionManager.sidebarTab.activeSidebarTabId = 'node-library';
-  });
-  await expect(page.locator('#tabpanel-all')).toBeAttached();
-  const receipts = [];
-  for (const style of ['fluent', 'photopro']) {
-    await setting(page, 'SugarCubes.Appearance.VisualStyle', style);
-    const owner = await page.evaluateHandle(() => {
-      const prime = document.querySelector<HTMLElement>(
-        '.comfy-vue-side-bar-body .p-scrollpanel-content',
-      );
-      const el = prime ?? document.getElementById('tabpanel-all')!.parentElement!;
-      const content = el.firstElementChild as HTMLElement;
-      content.style.minHeight = el.clientHeight + 480 + 'px';
-      el.scrollTop = 20;
-      return el;
+test(
+  'the native node library scrolls to both ends using its themed replacement scrollbar',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await page.setViewportSize({ width: 1100, height: 650 });
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      (
+        app as unknown as { extensionManager: { sidebarTab: { activeSidebarTabId: string } } }
+      ).extensionManager.sidebarTab.activeSidebarTabId = 'node-library';
     });
-    await owner.asElement()!.hover();
-    const id = await owner.evaluate((n) => n.id);
-    const bar = page.locator(
-      '.sc-style-scrollbar[aria-orientation=vertical][aria-controls="' + id + '"]',
-    );
-    await expect(bar)
-      .toBeVisible()
-      .catch(() => {});
-    const available = await bar.isVisible();
-    const sample = () =>
-      owner.evaluate((el) => {
-        const prime = el.closest('.p-scrollpanel')?.querySelector('.p-scrollpanel-bar-y');
-        return {
-          position: el.scrollTop,
-          max: el.scrollHeight - el.clientHeight,
-          width: getComputedStyle(el).scrollbarWidth,
-          prime: prime ? getComputedStyle(prime).display : null,
-        };
+    await expect(page.locator('#tabpanel-all')).toBeAttached();
+    const receipts = [];
+    for (const style of ['fluent', 'photopro']) {
+      await setting(page, 'SugarCubes.Appearance.VisualStyle', style);
+      const owner = await page.evaluateHandle(() => {
+        const prime = document.querySelector<HTMLElement>(
+          '.comfy-vue-side-bar-body .p-scrollpanel-content',
+        );
+        const el = prime ?? document.getElementById('tabpanel-all')!.parentElement!;
+        const content = el.firstElementChild as HTMLElement;
+        content.style.minHeight = el.clientHeight + 480 + 'px';
+        el.scrollTop = 20;
+        return el;
       });
-    const before = await sample();
-    if (available) await bar.press('End');
-    await expect
-      .poll(async () => {
-        const x = await sample();
-        return Math.abs(x.position - x.max) < 2;
-      })
-      .toBe(true)
-      .catch(() => {});
-    const end = await sample();
-    if (available) await bar.press('Home');
-    await expect
-      .poll(async () => (await sample()).position)
-      .toBe(0)
-      .catch(() => {});
-    const home = await sample();
-    receipts.push({ style, id, available, before, end, home });
-  }
-  const actual = receipts.map((r) => ({
-    style: r.style,
-    overflow: r.before.max > 60,
-    nativeHidden:
-      r.before.width === 'none' && (r.before.prime === null || r.before.prime === 'none'),
-    replacement: r.available,
-    end: Math.abs(r.end.position - r.end.max) < 2,
-    home: r.home.position === 0,
-  }));
-  await observeInstalledBehavior(info, receipts, actual);
-  expect(
-    actual,
-    'S54: Fluent and PhotoPro hide the native sidebar scrollbar and its overflowing content can be scrolled to both ends with the replacement control',
-  ).toEqual(
-    ['fluent', 'photopro'].map((style) => ({
-      style,
-      overflow: true,
-      nativeHidden: true,
-      replacement: true,
-      end: true,
-      home: true,
-    })),
-  );
-});
+      await owner.asElement()!.hover();
+      const id = await owner.evaluate((n) => n.id);
+      const bar = page.locator(
+        '.sc-style-scrollbar[aria-orientation=vertical][aria-controls="' + id + '"]',
+      );
+      await expect(bar)
+        .toBeVisible()
+        .catch(() => {});
+      const available = await bar.isVisible();
+      const sample = () =>
+        owner.evaluate((el) => {
+          const prime = el.closest('.p-scrollpanel')?.querySelector('.p-scrollpanel-bar-y');
+          return {
+            position: el.scrollTop,
+            max: el.scrollHeight - el.clientHeight,
+            width: getComputedStyle(el).scrollbarWidth,
+            prime: prime ? getComputedStyle(prime).display : null,
+          };
+        });
+      const before = await sample();
+      if (available) await bar.press('End');
+      await expect
+        .poll(async () => {
+          const x = await sample();
+          return Math.abs(x.position - x.max) < 2;
+        })
+        .toBe(true)
+        .catch(() => {});
+      const end = await sample();
+      if (available) await bar.press('Home');
+      await expect
+        .poll(async () => (await sample()).position)
+        .toBe(0)
+        .catch(() => {});
+      const home = await sample();
+      receipts.push({ style, id, available, before, end, home });
+    }
+    const actual = receipts.map((r) => ({
+      style: r.style,
+      overflow: r.before.max > 60,
+      nativeHidden:
+        r.before.width === 'none' && (r.before.prime === null || r.before.prime === 'none'),
+      replacement: r.available,
+      end: Math.abs(r.end.position - r.end.max) < 2,
+      home: r.home.position === 0,
+    }));
+    await observeInstalledBehavior(info, receipts, actual);
+    expect(
+      actual,
+      'S54: Fluent and PhotoPro hide the native sidebar scrollbar and its overflowing content can be scrolled to both ends with the replacement control',
+    ).toEqual(
+      ['fluent', 'photopro'].map((style) => ({
+        style,
+        overflow: true,
+        nativeHidden: true,
+        replacement: true,
+        end: true,
+        home: true,
+      })),
+    );
+  },
+);
 for (const target of ['navigation', 'unprojected'] as const) {
   const title =
     target === 'navigation'
       ? 'late native navigation preserves its inert state and opacity priority after framed masonry release'
       : 'an unprojected native card fades with masonry and regains its exact opacity and keyboard availability';
-  test(title, async ({ loaded: page }, info) => {
+  test(title, { tag: '@browser' }, async ({ loaded: page }, info) => {
     await waitForWorkflowRestore(page);
     await setting(page, 'Comfy.VueNodes.Enabled', true);
     await setting(page, 'Comfy.Minimap.Visible', false);
@@ -330,130 +332,131 @@ test('the generation settings restore the chosen native preview method on the ne
   });
 });
 
-test('native job row actions distinguish matching thumbnails by an exact ID and reject ambiguous titles', async ({
-  loaded: page,
-  request,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  const url = '/sugarcubes/output-saving/settings',
-    prior = (await (await request.get(url)).json()).data.preferences;
-  await expect(await request.post(url, { data: { ...prior, manage_workflow: false } })).toBeOK();
-  try {
-    const prefix = 'QueueOwner' + Date.now(),
-      jobs = [];
-    for (const [i, dir] of ['North', 'South', 'Only'].entries()) {
-      const res = await request.post('/prompt', {
-        data: {
-          prompt: {
-            A: {
-              class_type: 'EmptyImage',
-              inputs: { width: 16, height: 16, batch_size: 1, color: 16 + i },
-            },
-            B: {
-              class_type: 'SaveImage',
-              inputs: {
-                images: ['A', 0],
-                filename_prefix: dir + '/' + prefix + (i === 2 ? 'Only' : 'Twin'),
+test(
+  'native job row actions distinguish matching thumbnails by an exact ID and reject ambiguous titles',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await waitForWorkflowRestore(page);
+    const url = '/sugarcubes/output-saving/settings',
+      prior = (await (await request.get(url)).json()).data.preferences;
+    await expect(await request.post(url, { data: { ...prior, manage_workflow: false } })).toBeOK();
+    try {
+      const prefix = 'QueueOwner' + Date.now(),
+        jobs = [];
+      for (const [i, dir] of ['North', 'South', 'Only'].entries()) {
+        const res = await request.post('/prompt', {
+          data: {
+            prompt: {
+              A: {
+                class_type: 'EmptyImage',
+                inputs: { width: 16, height: 16, batch_size: 1, color: 16 + i },
+              },
+              B: {
+                class_type: 'SaveImage',
+                inputs: {
+                  images: ['A', 0],
+                  filename_prefix: dir + '/' + prefix + (i === 2 ? 'Only' : 'Twin'),
+                },
               },
             },
           },
-        },
-      });
-      await expect(res).toBeOK();
-      const id = (await res.json()).prompt_id as string;
-      const read = async () => {
-        const r = await request.get('/history/' + id);
-        return (await r.json())[id]?.outputs?.B?.images?.[0] as
-          | { filename: string; subfolder: string }
-          | undefined;
-      };
-      await expect.poll(read).toBeDefined();
-      jobs.push({ id, image: (await read())! });
-    }
-    // Exercise Comfy's original flyout as well as the historical unmarked-row fallback.
-    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-    const list = page.getByTestId('job-assets-list');
-    if (!(await list.isVisible()))
-      await page
-        .getByTestId('queue-overlay-toggle')
-        .first()
-        .evaluate((el) => (el as HTMLElement).click());
-    await expect(list).toBeVisible();
-    const installed = await page.evaluateHandle(async () => {
-      const { app } = await import('/scripts/app.js');
-      const url = '/extensions/SugarCubes/comfyui/ui/surface/frame/GenerationQueueRowMenu.js';
-      const {
-        GenerationQueueRowMenu,
-      }: typeof import('../../../frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.js') =
-        await import(url);
-      return new GenerationQueueRowMenu({
-        document,
-        app,
-        adoptSeeds: () => 0,
-        report: console.error,
-        notify: () => {},
-      });
-    });
-    const historyReads: string[] = [];
-    page.on('request', (r) => {
-      const path = new URL(r.url()).pathname;
-      const match = path.match(/\/history\/([^/]+)$/);
-      if (match) historyReads.push(decodeURIComponent(match[1]!));
-    });
-    const results = [];
-    try {
-      for (const mode of ['unique', 'ambiguous', 'marked']) {
-        const entry = mode === 'unique' ? jobs[2]! : jobs[1]!;
-        const rows = list.locator('.h-12 > div').filter({ hasText: entry.image.filename });
-        const count = await rows.count();
-        const row = rows.first();
-        await expect(row).toBeVisible();
-        await row.evaluate(
-          (el, { mode, id }) => {
-            el.closest('[data-job-id]')?.removeAttribute('data-job-id');
-            if (mode === 'marked') el.setAttribute('data-job-id', id);
-          },
-          { mode, id: entry.id },
-        );
-        const offset = historyReads.length;
-        await row.click({ button: 'right' });
-        const action = page.getByText('Use Seeds in Current Workflow', { exact: true }).last();
-        await expect(action).toBeAttached();
-        const menuRow = action.locator(
-          'xpath=ancestor-or-self::*[@role="menuitem" or @role="menuitemradio" or @role="menuitemcheckbox"][1]',
-        );
-        const enabled = await menuRow.isEnabled();
-        if (enabled) {
-          await action.click();
-          await expect
-            .poll(() => historyReads.length)
-            .toBeGreaterThan(offset)
-            .catch(() => {});
-        } else await page.keyboard.press('Escape');
-        const requested = historyReads.slice(offset);
-        results.push({ mode, count, enabled, requested, expectedId: entry.id });
+        });
+        await expect(res).toBeOK();
+        const id = (await res.json()).prompt_id as string;
+        const read = async () => {
+          const r = await request.get('/history/' + id);
+          return (await r.json())[id]?.outputs?.B?.images?.[0] as
+            | { filename: string; subfolder: string }
+            | undefined;
+        };
+        await expect.poll(read).toBeDefined();
+        jobs.push({ id, image: (await read())! });
       }
+      // Exercise Comfy's original flyout as well as the historical unmarked-row fallback.
+      await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+      const list = page.getByTestId('job-assets-list');
+      if (!(await list.isVisible()))
+        await page
+          .getByTestId('queue-overlay-toggle')
+          .first()
+          .evaluate((el) => (el as HTMLElement).click());
+      await expect(list).toBeVisible();
+      const installed = await page.evaluateHandle(async () => {
+        const { app } = await import('/scripts/app.js');
+        const url = '/extensions/SugarCubes/comfyui/ui/surface/frame/GenerationQueueRowMenu.js';
+        const {
+          GenerationQueueRowMenu,
+        }: typeof import('../../../frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.js') =
+          await import(url);
+        return new GenerationQueueRowMenu({
+          document,
+          app,
+          adoptSeeds: () => 0,
+          report: console.error,
+          notify: () => {},
+        });
+      });
+      const historyReads: string[] = [];
+      page.on('request', (r) => {
+        const path = new URL(r.url()).pathname;
+        const match = path.match(/\/history\/([^/]+)$/);
+        if (match) historyReads.push(decodeURIComponent(match[1]!));
+      });
+      const results = [];
+      try {
+        for (const mode of ['unique', 'ambiguous', 'marked']) {
+          const entry = mode === 'unique' ? jobs[2]! : jobs[1]!;
+          const rows = list.locator('.h-12 > div').filter({ hasText: entry.image.filename });
+          const count = await rows.count();
+          const row = rows.first();
+          await expect(row).toBeVisible();
+          await row.evaluate(
+            (el, { mode, id }) => {
+              el.closest('[data-job-id]')?.removeAttribute('data-job-id');
+              if (mode === 'marked') el.setAttribute('data-job-id', id);
+            },
+            { mode, id: entry.id },
+          );
+          const offset = historyReads.length;
+          await row.click({ button: 'right' });
+          const action = page.getByText('Use Seeds in Current Workflow', { exact: true }).last();
+          await expect(action).toBeAttached();
+          const menuRow = action.locator(
+            'xpath=ancestor-or-self::*[@role="menuitem" or @role="menuitemradio" or @role="menuitemcheckbox"][1]',
+          );
+          const enabled = await menuRow.isEnabled();
+          if (enabled) {
+            await action.click();
+            await expect
+              .poll(() => historyReads.length)
+              .toBeGreaterThan(offset)
+              .catch(() => {});
+          } else await page.keyboard.press('Escape');
+          const requested = historyReads.slice(offset);
+          results.push({ mode, count, enabled, requested, expectedId: entry.id });
+        }
+      } finally {
+        await installed.evaluate((menu) => menu.dispose());
+      }
+      const actual = results.map((r) => ({
+        mode: r.mode,
+        count: r.count,
+        enabled: r.enabled,
+        correctHistory: r.enabled
+          ? r.requested.includes(r.expectedId) && r.requested.every((id) => id === r.expectedId)
+          : !r.requested.length,
+      }));
+      await observeInstalledBehavior(info, { jobs, results }, actual);
+      expect(
+        actual,
+        'S166: a unique native row resolves its one history, identical thumbnail names are disabled until an exact job ID is present, and no adjacent history is requested',
+      ).toEqual([
+        { mode: 'unique', count: 1, enabled: true, correctHistory: true },
+        { mode: 'ambiguous', count: 2, enabled: false, correctHistory: true },
+        { mode: 'marked', count: 2, enabled: true, correctHistory: true },
+      ]);
     } finally {
-      await installed.evaluate((menu) => menu.dispose());
+      await expect(await request.post(url, { data: prior })).toBeOK();
     }
-    const actual = results.map((r) => ({
-      mode: r.mode,
-      count: r.count,
-      enabled: r.enabled,
-      correctHistory: r.enabled
-        ? r.requested.includes(r.expectedId) && r.requested.every((id) => id === r.expectedId)
-        : !r.requested.length,
-    }));
-    await observeInstalledBehavior(info, { jobs, results }, actual);
-    expect(
-      actual,
-      'S166: a unique native row resolves its one history, identical thumbnail names are disabled until an exact job ID is present, and no adjacent history is requested',
-    ).toEqual([
-      { mode: 'unique', count: 1, enabled: true, correctHistory: true },
-      { mode: 'ambiguous', count: 2, enabled: false, correctHistory: true },
-      { mode: 'marked', count: 2, enabled: true, correctHistory: true },
-    ]);
-  } finally {
-    await expect(await request.post(url, { data: prior })).toBeOK();
-  }
-});
+  },
+);

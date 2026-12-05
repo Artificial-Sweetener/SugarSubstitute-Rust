@@ -290,6 +290,7 @@ for (const feature of ['resize handles', 'workflow glyph'] as const) {
       feature +
       (feature === 'resize handles' ? ' are' : ' is') +
       ' suppressed while the ordinary card retains its controls',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       const key = feature === 'resize handles' ? 'S132' : 'S134';
       const mounting = await projectOrdinarySubgraph(page).catch(async (error: unknown) => {

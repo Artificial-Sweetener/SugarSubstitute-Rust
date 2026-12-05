@@ -335,176 +335,182 @@ function outcome(
     ),
   };
 }
-test('two selected native graph nodes settle within their group without moving an unselected member', async ({
-  loaded: page,
-}, info) => {
-  const scene = await managed(page),
-    modern = await scene.evaluate((s) => s.move('modern', false)),
-    legacy = await scene.evaluate((s) => s.move('historical', false));
-  await scene.evaluate((s) => s.release());
-  const measured = {
-    modern: outcome(modern, 2),
-    legacy: outcome(legacy, 2),
-    legacySelection: legacy.ids.slice(0, 2).every((id) => legacy.hostSelection.includes(id)),
-    nativeSelection: modern.ids.slice(0, 2).every((id) => modern.hostSelection.includes(id)),
-    selected: [modern, legacy].map(
-      (s) =>
-        s.ids.slice(0, 2).every((id) => s.selectedForMove.includes(id)) &&
-        s.selectedForMove.length === 2,
-    ),
-  };
-  await observeInstalledBehavior(info, { modern, legacy }, measured);
-  const expected = { inside: true, persisted: true, unselected: true, enforced: true };
-  expect(measured).toEqual({
-    modern: expected,
-    legacy: expected,
-    legacySelection: true,
-    nativeSelection: true,
-    selected: [true, true],
-  });
-});
-test('releasing a managed native drag preserves membership and saved containment after canvas rebinding', async ({
-  loaded: page,
-}, info) => {
-  const scene = await managed(page);
-  const gesture = await scene.evaluate((s) => s.pointerStart());
-  await page.mouse.move(gesture.x, gesture.y);
-  await page.mouse.down();
-  await page.mouse.move(gesture.end, gesture.y, { steps: 12 });
-  await page.mouse.up();
-  const released = await scene.evaluate((s) => s.pointerEnd());
-  const first = await scene.evaluate((s) => s.move('modern', true)),
-    rebound = await scene.evaluate((s) => s.move('rebound', true));
-  await scene.evaluate((s) => s.release());
-  const measured = {
-    gestureMoved: released.pos[0] !== gesture.initial[0],
-    memberRetained:
-      released.membership === 'contained-graph' &&
-      first.membership === released.membership &&
-      rebound.membership === released.membership,
-    first: outcome(first, 1),
-    rebound: outcome(rebound, 1),
-    automaticRebound: rebound.automaticRebound,
-    forwarded: rebound.forwarded,
-    returned: rebound.response,
-  };
-  await observeInstalledBehavior(info, { gesture, released, first, rebound }, measured);
-  const expected = { inside: true, persisted: true, unselected: true, enforced: true };
-  expect(measured).toEqual({
-    gestureMoved: true,
-    memberRetained: true,
-    first: expected,
-    rebound: expected,
-    automaticRebound: true,
-    forwarded: ['move', 'up'],
-    returned: 'native move',
-  });
-});
-test('pointer proximity follows the socket on a replacement graph container and clears the separated pair', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await importIntoBlank(
-    page,
-    'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Left\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as Right',
-  );
-  const result = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as { graph: Graph; canvas: Canvas },
-      canvas = h.canvas,
-      el = canvas.canvas;
-    const manager = Reflect.get(window.LiteGraph!, 'LGraphNode')!.prototype
-        .__sugarcubes_collapse_manager as Manager,
-      p = manager.proximity;
-    const path =
-      '/extensions/SugarCubes/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.js';
-    const {
-      ProximityPointerMoveTracker,
-    }: typeof import('../../../frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.js') =
-      await import(path);
-    const left = h.graph._nodes.find((n) => n.title === 'Left')!,
-      right = h.graph._nodes.find((n) => n.title === 'Right')!;
-    right.disconnectInput(0);
-    p.setEnabled(true);
-    const expected = [String(left.id), String(right.id)].join('>');
-    const calls: boolean[] = [],
-      schedule = p.schedulePreview;
-    p.schedulePreview = function (o) {
-      calls.push(o.graph === (h.graph as unknown as ComfyGraph));
-      return schedule.call(this, o);
+test(
+  'two selected native graph nodes settle within their group without moving an unselected member',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const scene = await managed(page),
+      modern = await scene.evaluate((s) => s.move('modern', false)),
+      legacy = await scene.evaluate((s) => s.move('historical', false));
+    await scene.evaluate((s) => s.release());
+    const measured = {
+      modern: outcome(modern, 2),
+      legacy: outcome(legacy, 2),
+      legacySelection: legacy.ids.slice(0, 2).every((id) => legacy.hostSelection.includes(id)),
+      nativeSelection: modern.ids.slice(0, 2).every((id) => modern.hostSelection.includes(id)),
+      selected: [modern, legacy].map(
+        (s) =>
+          s.ids.slice(0, 2).every((id) => s.selectedForMove.includes(id)) &&
+          s.selectedForMove.length === 2,
+      ),
     };
-    const tracker = new ProximityPointerMoveTracker(p),
-      surface = { graph: h.graph as unknown as ComfyGraph, node_dragged: right };
-    const original = el.closest<HTMLElement>('.graph-canvas-container') ?? el.parentElement!,
-      parent = el.parentElement!,
-      next = el.nextSibling;
-    const read = () =>
-      p
-        .executionDebugState()
-        .overlay.map((v) => [String(v.output_id), String(v.input_id)].join('>'));
-    const event = (target: Element) => {
-      const socket = right.getConnectionPos(true, 0);
-      const r = el.getBoundingClientRect();
-      target.dispatchEvent(
-        new PointerEvent('pointermove', {
-          bubbles: true,
-          clientX: r.left + (socket[0]! + canvas.ds.offset[0]!) * canvas.ds.scale,
-          clientY: r.top + (socket[1]! + canvas.ds.offset[1]!) * canvas.ds.scale,
-          buttons: 1,
-        }),
-      );
+    await observeInstalledBehavior(info, { modern, legacy }, measured);
+    const expected = { inside: true, persisted: true, unselected: true, enforced: true };
+    expect(measured).toEqual({
+      modern: expected,
+      legacy: expected,
+      legacySelection: true,
+      nativeSelection: true,
+      selected: [true, true],
+    });
+  },
+);
+test(
+  'releasing a managed native drag preserves membership and saved containment after canvas rebinding',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const scene = await managed(page);
+    const gesture = await scene.evaluate((s) => s.pointerStart());
+    await page.mouse.move(gesture.x, gesture.y);
+    await page.mouse.down();
+    await page.mouse.move(gesture.end, gesture.y, { steps: 12 });
+    await page.mouse.up();
+    const released = await scene.evaluate((s) => s.pointerEnd());
+    const first = await scene.evaluate((s) => s.move('modern', true)),
+      rebound = await scene.evaluate((s) => s.move('rebound', true));
+    await scene.evaluate((s) => s.release());
+    const measured = {
+      gestureMoved: released.pos[0] !== gesture.initial[0],
+      memberRetained:
+        released.membership === 'contained-graph' &&
+        first.membership === released.membership &&
+        rebound.membership === released.membership,
+      first: outcome(first, 1),
+      rebound: outcome(rebound, 1),
+      automaticRebound: rebound.automaticRebound,
+      forwarded: rebound.forwarded,
+      returned: rebound.response,
     };
-    const run = async (container: HTMLElement) => {
-      const child = document.createElement('span');
-      container.append(child);
-      const outside = document.createElement('div');
-      document.body.append(outside);
-      tracker.attach(el, surface);
-      right.pos = [left.pos[0] + left.size[0] + 800, left.pos[1]];
-      p.runPreview();
-      calls.length = 0;
-      right.pos = [left.pos[0] + left.size[0] + 30, left.pos[1]];
-      event(outside);
-      const external = calls.length;
-      event(child);
-      const accepted = calls.includes(true);
-      for (let i = 0; i < 12 && !read().includes(expected); i++)
-        await new Promise(requestAnimationFrame);
-      const near = read();
-      right.pos = [left.pos[0] + left.size[0] + 800, left.pos[1]];
-      calls.length = 0;
-      event(child);
-      const clearedOnCurrent = calls.includes(true);
-      for (let i = 0; i < 12 && read().includes(expected); i++)
-        await new Promise(requestAnimationFrame);
-      child.remove();
-      outside.remove();
-      return { near, far: read(), accepted, clearedOnCurrent, external };
-    };
-    const first = await run(original);
-    const replacement = document.createElement('div');
-    replacement.className = 'graph-canvas-container';
-    replacement.id = 'compatibility-replaced-graph';
-    document.body.append(replacement);
-    const inner = document.createElement('div');
-    replacement.append(inner);
-    inner.append(el);
-    window.dispatchEvent(
-      new CustomEvent('compatibility-replaced-container', { detail: replacement }),
+    await observeInstalledBehavior(info, { gesture, released, first, rebound }, measured);
+    const expected = { inside: true, persisted: true, unselected: true, enforced: true };
+    expect(measured).toEqual({
+      gestureMoved: true,
+      memberRetained: true,
+      first: expected,
+      rebound: expected,
+      automaticRebound: true,
+      forwarded: ['move', 'up'],
+      returned: 'native move',
+    });
+  },
+);
+test(
+  'pointer proximity follows the socket on a replacement graph container and clears the separated pair',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Left\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as Right',
     );
-    const rebound = await run(replacement);
-    parent.insertBefore(el, next);
-    replacement.remove();
-    p.schedulePreview = schedule;
-    return { first, rebound, expected };
-  });
-  await observeInstalledBehavior(info, result, { first: result.first, rebound: result.rebound });
-  const expected = {
-    near: [result.expected],
-    far: [],
-    accepted: true,
-    clearedOnCurrent: true,
-    external: 0,
-  };
-  expect([result.first, result.rebound]).toEqual([expected, expected]);
-});
+    const result = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as { graph: Graph; canvas: Canvas },
+        canvas = h.canvas,
+        el = canvas.canvas;
+      const manager = Reflect.get(window.LiteGraph!, 'LGraphNode')!.prototype
+          .__sugarcubes_collapse_manager as Manager,
+        p = manager.proximity;
+      const path =
+        '/extensions/SugarCubes/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.js';
+      const {
+        ProximityPointerMoveTracker,
+      }: typeof import('../../../frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.js') =
+        await import(path);
+      const left = h.graph._nodes.find((n) => n.title === 'Left')!,
+        right = h.graph._nodes.find((n) => n.title === 'Right')!;
+      right.disconnectInput(0);
+      p.setEnabled(true);
+      const expected = [String(left.id), String(right.id)].join('>');
+      const calls: boolean[] = [],
+        schedule = p.schedulePreview;
+      p.schedulePreview = function (o) {
+        calls.push(o.graph === (h.graph as unknown as ComfyGraph));
+        return schedule.call(this, o);
+      };
+      const tracker = new ProximityPointerMoveTracker(p),
+        surface = { graph: h.graph as unknown as ComfyGraph, node_dragged: right };
+      const original = el.closest<HTMLElement>('.graph-canvas-container') ?? el.parentElement!,
+        parent = el.parentElement!,
+        next = el.nextSibling;
+      const read = () =>
+        p
+          .executionDebugState()
+          .overlay.map((v) => [String(v.output_id), String(v.input_id)].join('>'));
+      const event = (target: Element) => {
+        const socket = right.getConnectionPos(true, 0);
+        const r = el.getBoundingClientRect();
+        target.dispatchEvent(
+          new PointerEvent('pointermove', {
+            bubbles: true,
+            clientX: r.left + (socket[0]! + canvas.ds.offset[0]!) * canvas.ds.scale,
+            clientY: r.top + (socket[1]! + canvas.ds.offset[1]!) * canvas.ds.scale,
+            buttons: 1,
+          }),
+        );
+      };
+      const run = async (container: HTMLElement) => {
+        const child = document.createElement('span');
+        container.append(child);
+        const outside = document.createElement('div');
+        document.body.append(outside);
+        tracker.attach(el, surface);
+        right.pos = [left.pos[0] + left.size[0] + 800, left.pos[1]];
+        p.runPreview();
+        calls.length = 0;
+        right.pos = [left.pos[0] + left.size[0] + 30, left.pos[1]];
+        event(outside);
+        const external = calls.length;
+        event(child);
+        const accepted = calls.includes(true);
+        for (let i = 0; i < 12 && !read().includes(expected); i++)
+          await new Promise(requestAnimationFrame);
+        const near = read();
+        right.pos = [left.pos[0] + left.size[0] + 800, left.pos[1]];
+        calls.length = 0;
+        event(child);
+        const clearedOnCurrent = calls.includes(true);
+        for (let i = 0; i < 12 && read().includes(expected); i++)
+          await new Promise(requestAnimationFrame);
+        child.remove();
+        outside.remove();
+        return { near, far: read(), accepted, clearedOnCurrent, external };
+      };
+      const first = await run(original);
+      const replacement = document.createElement('div');
+      replacement.className = 'graph-canvas-container';
+      replacement.id = 'compatibility-replaced-graph';
+      document.body.append(replacement);
+      const inner = document.createElement('div');
+      replacement.append(inner);
+      inner.append(el);
+      window.dispatchEvent(
+        new CustomEvent('compatibility-replaced-container', { detail: replacement }),
+      );
+      const rebound = await run(replacement);
+      parent.insertBefore(el, next);
+      replacement.remove();
+      p.schedulePreview = schedule;
+      return { first, rebound, expected };
+    });
+    await observeInstalledBehavior(info, result, { first: result.first, rebound: result.rebound });
+    const expected = {
+      near: [result.expected],
+      far: [],
+      accepted: true,
+      clearedOnCurrent: true,
+      external: 0,
+    };
+    expect([result.first, result.rebound]).toEqual([expected, expected]);
+  },
+);

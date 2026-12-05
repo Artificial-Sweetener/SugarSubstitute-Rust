@@ -24,7 +24,13 @@ import shutil
 from pathlib import Path
 from typing import Any, Iterator
 
-from contract_cases import case_prefixes, load_contracts, required_contracts
+from contract_cases import (
+    case_prefixes,
+    load_contracts,
+    firefox_cases,
+    required_contracts,
+    scheduled_browsers,
+)
 
 SHARD_COUNT = 3
 
@@ -37,7 +43,12 @@ def shard_count(matrix: dict[str, Any]) -> int:
     selected = required_contracts(matrix, rules)
     counts = {rule["id"]: len(case_prefixes(rule)) for rule in rules}
     per_shard = ceil(sum(counts.values()) / SHARD_COUNT)
-    return ceil(sum(counts[rule["id"]] for rule in selected) / per_shard)
+    partitions = ceil(sum(counts[rule["id"]] for rule in selected) / per_shard)
+    if "firefox" in scheduled_browsers(matrix):
+        # Firefox shares the shard count and runs only browser-dependent cases; keep each of its
+        # shards non-empty.
+        partitions = max(1, min(partitions, len(firefox_cases(selected))))
+    return partitions
 
 
 def specs(suites: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:

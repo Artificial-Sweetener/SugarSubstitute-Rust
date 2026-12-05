@@ -255,24 +255,29 @@ test('native paste adds an ordinary node and rejects a buried Cube before changi
   ).toEqual(result.before);
 });
 
-test('editing a projected Cube field in masonry persists the change when the card remounts', async ({
-  loaded: page,
-}) => {
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
-  await command(page, 'SugarCubes.ToggleMasonry');
-  const masonry = page.locator('.sugarcubes-workflow-masonry');
-  const row = masonry.getByTestId('node-widget').filter({ has: page.getByText(/^height$/i) });
-  const field = row.locator('input');
-  await expect(field).toHaveValue('16');
-  await field.fill('24');
-  await field.press('Enter');
-  await expect(field).toHaveValue('24');
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(masonry).toBeHidden();
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(field).toHaveValue('24');
-});
+test(
+  'editing a projected Cube field in masonry persists the change when the card remounts',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const masonry = page.locator('.sugarcubes-workflow-masonry');
+    const row = masonry.getByTestId('node-widget').filter({ has: page.getByText(/^height$/i) });
+    const field = row.locator('input');
+    await expect(field).toHaveValue('16');
+    await field.fill('24');
+    await field.press('Enter');
+    await expect(field).toHaveValue('24');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(masonry).toBeHidden();
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(field).toHaveValue('24');
+  },
+);
 
 test('two authored Cubes retain distinct aliases and widths through live graph serialization and script replay', async ({
   loaded: page,

@@ -16,7 +16,7 @@
 /** Capture the real page's extension diagnostics and require its completed startup. */
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { measuredBrowserSources } from './BrowserSourceCoverage.js';
+import { measuredBrowserPaths, measuredBrowserSources } from './BrowserSourceCoverage.js';
 import {
   expectSugarLoaded,
   PAGE_LOAD_ATTEMPTS,
@@ -282,6 +282,7 @@ export const test = base.extend<
       if (measure && !page.isClosed()) {
         const coverage = await page.coverage.stopJSCoverage();
         await record(info, 'javascript', measuredBrowserSources(coverage));
+        await record(info, 'javascript-paths', measuredBrowserPaths(coverage));
       }
     }
   },

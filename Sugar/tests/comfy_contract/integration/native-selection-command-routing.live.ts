@@ -180,164 +180,168 @@ test('installed LiteGraph final menus release their native actions and follow a 
   });
 });
 
-test('an existing native conversion shortcut follows Cube, ordinary subgraph and released command ownership', async ({
-  loaded: page,
-}, info) => {
-  const { attachments, nodes } = await selectionFixture(page);
-  const bindings = (await attachments.evaluate((a) => a.binding())) as {
-    key: string;
-    ctrl?: boolean;
-    shift?: boolean;
-    alt?: boolean;
-    meta?: boolean;
-  }[];
-  const b = bindings[0];
-  const hotkey = b
-    ? [
-        b.ctrl ? 'Control' : null,
-        b.shift ? 'Shift' : null,
-        b.alt ? 'Alt' : null,
-        b.meta ? 'Meta' : null,
-        b.key,
-      ]
-        .filter(Boolean)
-        .join('+')
-    : null;
-  const prepared = await nodes.evaluateHandle(({ h, cube, ordinary, select }) => {
-    h.graph.convertToSubgraph(new Set([ordinary]));
-    const sub = h.graph._nodes.find((n) => n !== cube)!;
-    sub.title = 'Ordinary bound subgraph';
-    const second = window.LiteGraph!.createNode('EmptyImage') as unknown as MenuNode;
-    second.title = 'Released shortcut target';
-    h.graph.add(second);
-    return { h, cube, sub, second, select };
-  });
-  const read = () =>
-    prepared.evaluate(({ h, cube, sub, second }) => ({
-      releasedInside: h.graph._nodes.some((n) =>
-        n.subgraph?._nodes.some((c) => c.id === second.id),
-      ),
-      cubeAtRoot: h.graph._nodes.includes(cube),
-      ordinaryAtRoot: h.graph._nodes.includes(sub),
-      cubeInside: h.graph._nodes.some((n) => n.subgraph?._nodes.some((c) => c.id === cube.id)),
-      ordinaryInside: h.graph._nodes.some((n) => n.subgraph?._nodes.some((c) => c.id === sub.id)),
-      tree: h.graph._nodes.map((n) => ({
-        id: n.id,
-        title: n.title,
-        children: n.subgraph?._nodes.map((c) => [c.id, c.title]),
-      })),
-    }));
-  await prepared.evaluate(({ cube, select }) => select([cube], cube));
-  if (hotkey) await page.keyboard.press(hotkey);
-  const protectedState = await read();
-  await prepared.evaluate(({ sub, select }) => select([sub], sub));
-  if (hotkey) await page.keyboard.press(hotkey);
-  await expect
-    .poll(async () => (await read()).ordinaryInside)
-    .toBe(true)
-    .catch(() => {});
-  const ordinary = await read();
-  const release = await attachments.evaluate((a) => {
-    const lease = a.live.ComfyCubeCommandAdapter;
-    if (!lease) return false;
-    lease.owner.dispose();
-    return a.command()?.function === lease.command;
-  });
-  await prepared.evaluate(({ second, select }) => select([second], second));
-  if (hotkey) await page.keyboard.press(hotkey);
-  await expect
-    .poll(async () => (await read()).releasedInside)
-    .toBe(true)
-    .catch(() => {});
-  const final = await read();
-  const outcome = {
-    bound: !!hotkey,
-    protected: protectedState.cubeAtRoot && !protectedState.cubeInside,
-    ordinary: !ordinary.ordinaryAtRoot && ordinary.ordinaryInside,
-    released: release,
-    native: final.releasedInside && final.cubeAtRoot,
-  };
-  await observeInstalledBehavior(info, { bindings, protectedState, ordinary, final }, outcome);
-  expect(
-    outcome,
-    'The preexisting shortcut protects the Cube, wraps the ordinary subgraph and invokes the restored native conversion on a fresh operand after release',
-  ).toEqual({ bound: true, protected: true, ordinary: true, released: true, native: true });
-});
-
-test('a native mixed-selection context menu protects Cubes and keeps its permitted pin action usable', async ({
-  loaded: page,
-}, info) => {
-  const { nodes } = await selectionFixture(page);
-  const open = async (mixed: boolean) => {
-    const selection = await nodes.evaluate(({ cube, ordinary, select, h }, mixed) => {
-      const target = mixed ? cube : ordinary;
-      select(mixed ? [cube, ordinary] : [ordinary], target);
-      return {
-        id: String(target.id),
-        selected: [...h.canvas.selectedItems].map((n) => String(n.id)),
-      };
-    }, mixed);
-    const root = page.locator('.lg-node[data-node-id="' + selection.id + '"]').first();
-    await root
-      .locator('.sugarcubes-cube-face__header:visible,.lg-node-header:visible')
-      .first()
-      .click({ button: 'right', position: { x: 22, y: 10 } });
-    const menu = page
-      .locator('[role=menu]:visible,.p-contextmenu:visible,.litecontextmenu:visible')
-      .last();
-    await expect(menu).toBeVisible();
-    return {
-      selection,
-      menu,
-      rows: (await menu.innerText())
-        .split('\n')
-        .map((t) => t.trim())
-        .filter(Boolean),
+test(
+  'an existing native conversion shortcut follows Cube, ordinary subgraph and released command ownership',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { attachments, nodes } = await selectionFixture(page);
+    const bindings = (await attachments.evaluate((a) => a.binding())) as {
+      key: string;
+      ctrl?: boolean;
+      shift?: boolean;
+      alt?: boolean;
+      meta?: boolean;
+    }[];
+    const b = bindings[0];
+    const hotkey = b
+      ? [
+          b.ctrl ? 'Control' : null,
+          b.shift ? 'Shift' : null,
+          b.alt ? 'Alt' : null,
+          b.meta ? 'Meta' : null,
+          b.key,
+        ]
+          .filter(Boolean)
+          .join('+')
+      : null;
+    const prepared = await nodes.evaluateHandle(({ h, cube, ordinary, select }) => {
+      h.graph.convertToSubgraph(new Set([ordinary]));
+      const sub = h.graph._nodes.find((n) => n !== cube)!;
+      sub.title = 'Ordinary bound subgraph';
+      const second = window.LiteGraph!.createNode('EmptyImage') as unknown as MenuNode;
+      second.title = 'Released shortcut target';
+      h.graph.add(second);
+      return { h, cube, sub, second, select };
+    });
+    const read = () =>
+      prepared.evaluate(({ h, cube, sub, second }) => ({
+        releasedInside: h.graph._nodes.some((n) =>
+          n.subgraph?._nodes.some((c) => c.id === second.id),
+        ),
+        cubeAtRoot: h.graph._nodes.includes(cube),
+        ordinaryAtRoot: h.graph._nodes.includes(sub),
+        cubeInside: h.graph._nodes.some((n) => n.subgraph?._nodes.some((c) => c.id === cube.id)),
+        ordinaryInside: h.graph._nodes.some((n) => n.subgraph?._nodes.some((c) => c.id === sub.id)),
+        tree: h.graph._nodes.map((n) => ({
+          id: n.id,
+          title: n.title,
+          children: n.subgraph?._nodes.map((c) => [c.id, c.title]),
+        })),
+      }));
+    await prepared.evaluate(({ cube, select }) => select([cube], cube));
+    if (hotkey) await page.keyboard.press(hotkey);
+    const protectedState = await read();
+    await prepared.evaluate(({ sub, select }) => select([sub], sub));
+    if (hotkey) await page.keyboard.press(hotkey);
+    await expect
+      .poll(async () => (await read()).ordinaryInside)
+      .toBe(true)
+      .catch(() => {});
+    const ordinary = await read();
+    const release = await attachments.evaluate((a) => {
+      const lease = a.live.ComfyCubeCommandAdapter;
+      if (!lease) return false;
+      lease.owner.dispose();
+      return a.command()?.function === lease.command;
+    });
+    await prepared.evaluate(({ second, select }) => select([second], second));
+    if (hotkey) await page.keyboard.press(hotkey);
+    await expect
+      .poll(async () => (await read()).releasedInside)
+      .toBe(true)
+      .catch(() => {});
+    const final = await read();
+    const outcome = {
+      bound: !!hotkey,
+      protected: protectedState.cubeAtRoot && !protectedState.cubeInside,
+      ordinary: !ordinary.ordinaryAtRoot && ordinary.ordinaryInside,
+      released: release,
+      native: final.releasedInside && final.cubeAtRoot,
     };
-  };
-  const mixed = await open(true);
-  const pin = mixed.menu.getByText('Pin', { exact: true }).first();
-  const canPin = await pin.isVisible();
-  if (canPin) await pin.click();
-  else await page.keyboard.press('Escape');
-  const pinned = await nodes.evaluate(({ ordinary, cube }) => ({
-    ordinary: !!ordinary.flags.pinned,
-    cube: !!cube.flags.pinned,
-  }));
-  const single = await open(false);
-  const outcome = {
-    mixed: mixed.selection.selected.length,
-    convert: mixed.rows.includes('Convert to Subgraph'),
-    unpack: mixed.rows.includes('Unpack Subgraph'),
-    library: mixed.rows.includes('Save Cube'),
-    canPin,
-    pinned: pinned.ordinary,
-    ordinary: single.selection.selected.length,
-    ordinaryConvert: single.rows.includes('Convert to Subgraph'),
-    ordinaryLibrary: single.rows.includes('Save Cube'),
-  };
-  await observeInstalledBehavior(
-    info,
-    {
-      mixed: mixed.rows,
-      pinned,
-      ordinary: single.rows,
-      selection: [mixed.selection, single.selection],
-    },
-    outcome,
-  );
-  expect(
-    outcome,
-    'The mixed selection retains Pin, excludes single-node library and structural operations and returns ordinary conversion after deselection',
-  ).toEqual({
-    mixed: 2,
-    convert: false,
-    unpack: false,
-    library: false,
-    canPin: true,
-    pinned: true,
-    ordinary: 1,
-    ordinaryConvert: true,
-    ordinaryLibrary: false,
-  });
-});
+    await observeInstalledBehavior(info, { bindings, protectedState, ordinary, final }, outcome);
+    expect(
+      outcome,
+      'The preexisting shortcut protects the Cube, wraps the ordinary subgraph and invokes the restored native conversion on a fresh operand after release',
+    ).toEqual({ bound: true, protected: true, ordinary: true, released: true, native: true });
+  },
+);
+
+test(
+  'a native mixed-selection context menu protects Cubes and keeps its permitted pin action usable',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { nodes } = await selectionFixture(page);
+    const open = async (mixed: boolean) => {
+      const selection = await nodes.evaluate(({ cube, ordinary, select, h }, mixed) => {
+        const target = mixed ? cube : ordinary;
+        select(mixed ? [cube, ordinary] : [ordinary], target);
+        return {
+          id: String(target.id),
+          selected: [...h.canvas.selectedItems].map((n) => String(n.id)),
+        };
+      }, mixed);
+      const root = page.locator('.lg-node[data-node-id="' + selection.id + '"]').first();
+      await root
+        .locator('.sugarcubes-cube-face__header:visible,.lg-node-header:visible')
+        .first()
+        .click({ button: 'right', position: { x: 22, y: 10 } });
+      const menu = page
+        .locator('[role=menu]:visible,.p-contextmenu:visible,.litecontextmenu:visible')
+        .last();
+      await expect(menu).toBeVisible();
+      return {
+        selection,
+        menu,
+        rows: (await menu.innerText())
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean),
+      };
+    };
+    const mixed = await open(true);
+    const pin = mixed.menu.getByText('Pin', { exact: true }).first();
+    const canPin = await pin.isVisible();
+    if (canPin) await pin.click();
+    else await page.keyboard.press('Escape');
+    const pinned = await nodes.evaluate(({ ordinary, cube }) => ({
+      ordinary: !!ordinary.flags.pinned,
+      cube: !!cube.flags.pinned,
+    }));
+    const single = await open(false);
+    const outcome = {
+      mixed: mixed.selection.selected.length,
+      convert: mixed.rows.includes('Convert to Subgraph'),
+      unpack: mixed.rows.includes('Unpack Subgraph'),
+      library: mixed.rows.includes('Save Cube'),
+      canPin,
+      pinned: pinned.ordinary,
+      ordinary: single.selection.selected.length,
+      ordinaryConvert: single.rows.includes('Convert to Subgraph'),
+      ordinaryLibrary: single.rows.includes('Save Cube'),
+    };
+    await observeInstalledBehavior(
+      info,
+      {
+        mixed: mixed.rows,
+        pinned,
+        ordinary: single.rows,
+        selection: [mixed.selection, single.selection],
+      },
+      outcome,
+    );
+    expect(
+      outcome,
+      'The mixed selection retains Pin, excludes single-node library and structural operations and returns ordinary conversion after deselection',
+    ).toEqual({
+      mixed: 2,
+      convert: false,
+      unpack: false,
+      library: false,
+      canPin: true,
+      pinned: true,
+      ordinary: 1,
+      ordinaryConvert: true,
+      ordinaryLibrary: false,
+    });
+  },
+);

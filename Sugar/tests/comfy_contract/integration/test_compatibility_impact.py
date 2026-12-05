@@ -102,6 +102,10 @@ def test_consumer_and_its_generated_output_use_area_fixtures_and_representative_
     assert impact.representative
     assert "native-dimension-actions" in impact.contracts
     assert "editor_actions/integration" in impact.groups
+    # The changed module and what it imports are compared on every host the contracts run on.
+    source = f"frontend/{change}.ts"
+    assert source in impact.touched
+    assert len(impact.touched) > 1
 
 
 def test_browser_selection_includes_historical_cases_outside_the_changed_area() -> None:
@@ -542,14 +546,32 @@ def test_the_explanation_names_each_path_and_its_reason() -> None:
     assert "frame_feedback_2026_11_24.test.ts: local proof" in text
 
 
+def test_firefox_runs_only_when_a_selected_scenario_is_browser_dependent() -> None:
+    spec = "Sugar/tests/comfy_contract/integration/{}.live.ts"
+    independent = assess((spec.format("backend-shapes"),))
+    assert independent.contracts
+    assert independent.browsers == ("chromium",)
+    assert "Browsers: Chromium; no selected scenario" in describe(independent)
+    dependent = assess((spec.format("workspace"),))
+    assert dependent.browsers == ("chromium", "firefox")
+    assert "Firefox runs only the selected scenarios tagged @browser" in describe(
+        dependent
+    )
+    assert assess(("Sugar/tools/compatibility/impact.py",)).browsers == (
+        "chromium",
+        "firefox",
+    )
+    assert assess(("Substitute/Cargo.toml",)).browsers == ()
+
+
 def test_the_scenario_index_refuses_unregistered_and_split_scenarios() -> None:
     contracts = [
         LiveContract(id=key, test=title, owners=[], assumption="", repair="")
         for key, title in (("a", "alpha"), ("b", "beta"))
     ]
     listed = {
-        "alpha one": CaseSource(file="one.live.ts", line=1),
-        "beta": CaseSource(file="two.live.ts", line=1),
+        "alpha one": CaseSource(file="one.live.ts", line=1, tags=[]),
+        "beta": CaseSource(file="two.live.ts", line=1, tags=[]),
     }
     assert scenario_files(contracts, listed) == {
         "one.live.ts": ["a"],
@@ -557,14 +579,18 @@ def test_the_scenario_index_refuses_unregistered_and_split_scenarios() -> None:
     }
     with pytest.raises(ValueError, match="matches 0"):
         scenario_files(
-            contracts, {**listed, "gamma": CaseSource(file="one.live.ts", line=2)}
+            contracts,
+            {**listed, "gamma": CaseSource(file="one.live.ts", line=2, tags=[])},
         )
     with pytest.raises(ValueError, match="split across"):
         scenario_files(
-            contracts, {**listed, "alpha two": CaseSource(file="two.live.ts", line=2)}
+            contracts,
+            {**listed, "alpha two": CaseSource(file="two.live.ts", line=2, tags=[])},
         )
     with pytest.raises(ValueError, match="without a scenario"):
-        scenario_files(contracts, {"alpha": CaseSource(file="one.live.ts", line=1)})
+        scenario_files(
+            contracts, {"alpha": CaseSource(file="one.live.ts", line=1, tags=[])}
+        )
 
 
 def test_working_tree_changes_include_untracked_files(tmp_path: Path) -> None:

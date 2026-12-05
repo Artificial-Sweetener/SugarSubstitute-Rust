@@ -43,10 +43,20 @@ from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.contract_manifest import load_contracts
 from tools.compatibility.python_inventory import python_observations
+from tools.compatibility.browser_surfaces import (
+    declared_scenarios,
+    load_look_contracts,
+    look_contracts,
+    untagged_browser_scenarios,
+    write_look_contracts,
+)
 from tools.compatibility.scenario_index import (
+    browser_scenarios,
     listed_scenarios,
+    load_browser_scenarios,
     load_scenario_files,
     scenario_files,
+    write_browser_scenarios,
     write_scenario_files,
 )
 from tools.testing.policy import load_test_policy
@@ -380,9 +390,21 @@ def main() -> None:
     path = SUPPORT / "host-dependencies.json"
     scope_path = SUPPORT / "source-scope.json"
     scope = source_scope()
-    scenarios = scenario_files(load_contracts(SUPPORT), listed_scenarios(ROOT))
+    listed = listed_scenarios(ROOT)
+    contracts = load_contracts(SUPPORT)
+    scenarios = scenario_files(contracts, listed)
+    firefox = browser_scenarios(listed)
+    declarations = declared_scenarios(ROOT)
+    looks = look_contracts(contracts, listed, declarations)
+    if untagged := untagged_browser_scenarios(declarations):
+        raise SystemExit(
+            "Tag these installed-host scenarios { tag: '@browser' } so Firefox runs them:\n"
+            + "\n".join(untagged)
+        )
     if args.write_index:
         write_scenario_files(scenarios, SUPPORT)
+        write_browser_scenarios(firefox, SUPPORT)
+        write_look_contracts(looks, SUPPORT)
         forms_path.write_text(json.dumps(forms, indent=2) + "\n", encoding="utf-8")
         path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
         counts_path.write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
@@ -399,6 +421,14 @@ def main() -> None:
         raise SystemExit(
             "Installed-host scenarios moved between spec files or contracts. Refresh the host inventory."
         )
+    if set(firefox) != load_browser_scenarios(SUPPORT):
+        raise SystemExit(
+            "The scenarios tagged to run in Firefox changed. Refresh the host inventory."
+        )
+    if set(looks) != load_look_contracts(SUPPORT):
+        raise SystemExit(
+            "The contracts that check the look changed. Refresh the host inventory."
+        )
     reviewed_scope = set(json.loads(scope_path.read_text(encoding="utf-8")))
     changed_scope = reviewed_scope.symmetric_difference(scope)
     if changed_scope:
@@ -411,7 +441,6 @@ def main() -> None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         policy = load_test_policy(ROOT / "TEST_POLICY.toml")
         owners = {p: [a.name for a in policy.areas if a.owns(p)] for p in assumptions}
-        contracts = load_contracts(SUPPORT)
         local_tests = assertion_sources(set(assumptions))
         from tools.compatibility.characterization import write_characterizations
 

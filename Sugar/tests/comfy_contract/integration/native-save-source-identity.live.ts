@@ -173,142 +173,146 @@ test('saving two unidentified native Cube instances persists independent identit
     catalog: [true, true],
   });
 });
-test('saving output preferences uses the newly active native canvas and only its chosen source', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  const lease = await page.evaluateHandle(async () => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Host,
-      graph = h.graph,
-      old = h.canvas;
-    graph.clear();
-    const nodes = ['Archive output', 'Working output'].map((title, i) => {
-      const n = window.LiteGraph!.createNode('SaveImage') as unknown as Native;
-      n.title = title;
-      n.pos = [60 + 340 * i, 120];
-      graph.add(n);
-      return n;
-    });
-    old.selectItems([nodes[0]!]);
-    const el = document.createElement('canvas');
-    el.width = 720;
-    el.height = 500;
-    document.body.append(el);
-    const NativeCanvas = old.constructor as new (
-      el: HTMLCanvasElement,
-      g: Graph,
-      o: Record<string, boolean>,
-    ) => Canvas;
-    const current = new NativeCanvas(el, graph, { skip_render: true, skip_events: true });
-    current.selectItems([nodes[1]!]);
-    // Two canvases on one graph each hold a selection on an older host and share one on a newer
-    // host; what each holds before saving is what saving must leave.
-    const initial = [old, current].map((c) => [...c.selectedItems].map((n) => n.id));
-    h.canvas = current;
-    const events: string[] = [];
-    let tracking = false;
-    for (const [label, c] of [
-      ['old', old],
-      ['current', current],
-    ] as const) {
-      for (const method of ['emitBeforeChange', 'emitAfterChange'] as const) {
-        const orig = c[method];
-        if (typeof orig === 'function')
-          c[method] = function () {
-            if (tracking) events.push(label + '.' + method);
-            return orig.call(this);
-          };
+test(
+  'saving output preferences uses the newly active native canvas and only its chosen source',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    const lease = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Host,
+        graph = h.graph,
+        old = h.canvas;
+      graph.clear();
+      const nodes = ['Archive output', 'Working output'].map((title, i) => {
+        const n = window.LiteGraph!.createNode('SaveImage') as unknown as Native;
+        n.title = title;
+        n.pos = [60 + 340 * i, 120];
+        graph.add(n);
+        return n;
+      });
+      old.selectItems([nodes[0]!]);
+      const el = document.createElement('canvas');
+      el.width = 720;
+      el.height = 500;
+      document.body.append(el);
+      const NativeCanvas = old.constructor as new (
+        el: HTMLCanvasElement,
+        g: Graph,
+        o: Record<string, boolean>,
+      ) => Canvas;
+      const current = new NativeCanvas(el, graph, { skip_render: true, skip_events: true });
+      current.selectItems([nodes[1]!]);
+      // Two canvases on one graph each hold a selection on an older host and share one on a newer
+      // host; what each holds before saving is what saving must leave.
+      const initial = [old, current].map((c) => [...c.selectedItems].map((n) => n.id));
+      h.canvas = current;
+      const events: string[] = [];
+      let tracking = false;
+      for (const [label, c] of [
+        ['old', old],
+        ['current', current],
+      ] as const) {
+        for (const method of ['emitBeforeChange', 'emitAfterChange'] as const) {
+          const orig = c[method];
+          if (typeof orig === 'function')
+            c[method] = function () {
+              if (tracking) events.push(label + '.' + method);
+              return orig.call(this);
+            };
+        }
       }
+      const uri = '/extensions/SugarCubes/comfyui/ui/settings/workspace/SettingsCatalog.js';
+      const {
+        settingsCatalogFor,
+      }: typeof import('../../../frontend/comfyui/ui/settings/workspace/SettingsCatalog.js') =
+        await import(uri);
+      const row = settingsCatalogFor(app).row('generation.output.sources'),
+        control = row?.controls?.find((c) => c.kind === 'button');
+      return {
+        h,
+        graph,
+        old,
+        current,
+        el,
+        nodes,
+        events,
+        initial,
+        open() {
+          if (control?.kind !== 'button')
+            throw Error('Missing registered Workflow outputs command');
+          window.dispatchEvent(
+            new CustomEvent('compatibility-source-save-canvas', { detail: { h, old } }),
+          );
+          void control.button.run();
+        },
+        track() {
+          tracking = true;
+        },
+        stop() {
+          tracking = false;
+        },
+      };
+    });
+    await page.locator('.lg-node').first().waitFor();
+    await lease.evaluate((l) => l.open());
+    const dialog = page.locator('.sugarcubes-source-saving-dialog');
+    await dialog.waitFor();
+    const row = dialog
+      .locator('fieldset')
+      .filter({ has: page.getByText('Working output', { exact: true }) });
+    const available = await row.count();
+    let labels: string[] = [];
+    if (available) {
+      await row.locator('input[type=text]').fill('Approved output');
+      await lease.evaluate((l) => l.track());
+      await dialog.getByRole('button', { name: 'Save output settings' }).click();
+    } else {
+      labels = await dialog.locator('legend').allTextContents();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
     }
-    const uri = '/extensions/SugarCubes/comfyui/ui/settings/workspace/SettingsCatalog.js';
-    const {
-      settingsCatalogFor,
-    }: typeof import('../../../frontend/comfyui/ui/settings/workspace/SettingsCatalog.js') =
-      await import(uri);
-    const row = settingsCatalogFor(app).row('generation.output.sources'),
-      control = row?.controls?.find((c) => c.kind === 'button');
-    return {
-      h,
-      graph,
-      old,
-      current,
-      el,
-      nodes,
-      events,
-      initial,
-      open() {
-        if (control?.kind !== 'button') throw Error('Missing registered Workflow outputs command');
-        window.dispatchEvent(
-          new CustomEvent('compatibility-source-save-canvas', { detail: { h, old } }),
-        );
-        void control.button.run();
-      },
-      track() {
-        tracking = true;
-      },
-      stop() {
-        tracking = false;
-      },
+    const seen = await lease.evaluate(async (l) => {
+      l.stop();
+      const picks = [l.old, l.current].map((c) => [...c.selectedItems].map((n) => n.id));
+      l.h.canvas = l.old;
+      l.graph.detachCanvas(l.current);
+      l.el.remove();
+      const saved = l.graph.serialize();
+      await l.h.loadGraphData(saved);
+      const uri =
+        '/extensions/SugarCubes/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
+      const {
+        readWorkflowSourceSavingPreferences,
+      }: typeof import('../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js') =
+        await import(uri);
+      return {
+        ids: l.nodes.map((n) => n.id),
+        picks,
+        initial: l.initial,
+        events: l.events,
+        saved: [...readWorkflowSourceSavingPreferences(saved)],
+        reopened: [...readWorkflowSourceSavingPreferences(l.h.graph)],
+      };
+    });
+    const chosen = String(seen.ids[1]),
+      pref = [[chosen, { enabled: true, label: 'Approved output' }]];
+    const got = {
+      available,
+      picks: seen.picks,
+      events: seen.events,
+      saved: seen.saved,
+      reopened: seen.reopened,
     };
-  });
-  await page.locator('.lg-node').first().waitFor();
-  await lease.evaluate((l) => l.open());
-  const dialog = page.locator('.sugarcubes-source-saving-dialog');
-  await dialog.waitFor();
-  const row = dialog
-    .locator('fieldset')
-    .filter({ has: page.getByText('Working output', { exact: true }) });
-  const available = await row.count();
-  let labels: string[] = [];
-  if (available) {
-    await row.locator('input[type=text]').fill('Approved output');
-    await lease.evaluate((l) => l.track());
-    await dialog.getByRole('button', { name: 'Save output settings' }).click();
-  } else {
-    labels = await dialog.locator('legend').allTextContents();
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-  }
-  const seen = await lease.evaluate(async (l) => {
-    l.stop();
-    const picks = [l.old, l.current].map((c) => [...c.selectedItems].map((n) => n.id));
-    l.h.canvas = l.old;
-    l.graph.detachCanvas(l.current);
-    l.el.remove();
-    const saved = l.graph.serialize();
-    await l.h.loadGraphData(saved);
-    const uri = '/extensions/SugarCubes/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
-    const {
-      readWorkflowSourceSavingPreferences,
-    }: typeof import('../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js') =
-      await import(uri);
-    return {
-      ids: l.nodes.map((n) => n.id),
-      picks,
-      initial: l.initial,
-      events: l.events,
-      saved: [...readWorkflowSourceSavingPreferences(saved)],
-      reopened: [...readWorkflowSourceSavingPreferences(l.h.graph)],
-    };
-  });
-  const chosen = String(seen.ids[1]),
-    pref = [[chosen, { enabled: true, label: 'Approved output' }]];
-  const got = {
-    available,
-    picks: seen.picks,
-    events: seen.events,
-    saved: seen.saved,
-    reopened: seen.reopened,
-  };
-  await observeInstalledBehavior(info, { ...seen, labels }, got);
-  expect(got).toEqual({
-    available: 1,
-    picks: seen.initial,
-    events: ['current.emitBeforeChange', 'current.emitAfterChange'],
-    saved: pref,
-    reopened: pref,
-  });
-  expect(seen.picks[1], 'The newly active canvas keeps its own chosen source').toEqual([
-    seen.ids[1],
-  ]);
-});
+    await observeInstalledBehavior(info, { ...seen, labels }, got);
+    expect(got).toEqual({
+      available: 1,
+      picks: seen.initial,
+      events: ['current.emitBeforeChange', 'current.emitAfterChange'],
+      saved: pref,
+      reopened: pref,
+    });
+    expect(seen.picks[1], 'The newly active canvas keeps its own chosen source').toEqual([
+      seen.ids[1],
+    ]);
+  },
+);

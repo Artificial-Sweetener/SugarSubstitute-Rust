@@ -181,27 +181,29 @@ test('the frame tab labels and identities follow the actual native documents whe
   });
 });
 
-test('closing one frame tab retires only its named native workflow and preserves the neighboring graph', async ({
-  loaded: page,
-}) => {
-  await openPair(page);
-  await confirmClose(page);
-  const before = await nativeState(page);
-  await tab(page, names[0]).hover();
-  await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
-  await expect(
-    tab(page, names[0]),
-    'S162-close: the closed workflow alone leaves the frame',
-  ).toHaveCount(0);
-  expect(
-    await nativeState(page),
-    'S162-close: native neighbors and the active graph survive unchanged',
-  ).toEqual({
-    ...before,
-    names: before.names.filter((x) => x !== names[0]),
-    paths: before.paths.filter((_, i) => before.names[i] !== names[0]),
-  });
-});
+test(
+  'closing one frame tab retires only its named native workflow and preserves the neighboring graph',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await openPair(page);
+    await confirmClose(page);
+    const before = await nativeState(page);
+    await tab(page, names[0]).hover();
+    await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
+    await expect(
+      tab(page, names[0]),
+      'S162-close: the closed workflow alone leaves the frame',
+    ).toHaveCount(0);
+    expect(
+      await nativeState(page),
+      'S162-close: native neighbors and the active graph survive unchanged',
+    ).toEqual({
+      ...before,
+      names: before.names.filter((x) => x !== names[0]),
+      paths: before.paths.filter((_, i) => before.names[i] !== names[0]),
+    });
+  },
+);
 
 test('the inactive workflow menu closes its own native document without switching the active graph', async ({
   loaded: page,
@@ -223,51 +225,53 @@ test('the inactive workflow menu closes its own native document without switchin
   ).toBe(names[1]);
 });
 
-test('reopening a closed edited workflow loads its captured graph beside the surviving document', async ({
-  loaded: page,
-}) => {
-  await openPair(page, true);
-  await confirmClose(page);
-  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[0] });
-  await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const graph = app.graph as unknown as {
-      getNodeById(id: number): { title: string; widgets: { name: string; value: unknown }[] };
-      change(): void;
-    };
-    const node = graph.getNodeById(1);
-    node.title = 'Edited apricot swatch';
-    node.widgets.find((w) => w.name === 'width')!.value = 96;
-    graph.change();
-  });
-  await tab(page, names[0]).hover();
-  await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
-  await expect(tab(page, names[0])).toHaveCount(0);
-  await expect.poll(() => nativeState(page)).toMatchObject({ active: names[1], width: 48 });
-  const reopen = page.getByRole('menuitem', { name: 'Reopen Closed Workflow', exact: true });
-  await page.locator('.sc-workflow-strip').evaluate((strip) => {
-    const box = strip.getBoundingClientRect();
-    strip.dispatchEvent(
-      new MouseEvent('contextmenu', {
-        bubbles: true,
-        cancelable: true,
-        button: 2,
-        clientX: box.right - 2,
-        clientY: box.top + box.height / 2,
-      }),
-    );
-  });
-  await expect(reopen, 'S163: the surviving frame offers its closed workflow').toBeVisible();
-  await expect(reopen, 'S163: the closed graph snapshot is available to restore').toBeEnabled();
-  await reopen.click();
-  await expect
-    .poll(() => nativeState(page), {
-      message: 'S163: reopening the closed workflow restores its modified graph title and width',
-    })
-    .toMatchObject({ active: names[0], graphTitle: 'Edited apricot swatch', width: 96 });
-  await expect(tab(page, names[0])).toHaveCount(1);
-  expect((await nativeState(page)).names).toContain(names[1]);
-});
+test(
+  'reopening a closed edited workflow loads its captured graph beside the surviving document',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await openPair(page, true);
+    await confirmClose(page);
+    await expect.poll(() => nativeState(page)).toMatchObject({ active: names[0] });
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const graph = app.graph as unknown as {
+        getNodeById(id: number): { title: string; widgets: { name: string; value: unknown }[] };
+        change(): void;
+      };
+      const node = graph.getNodeById(1);
+      node.title = 'Edited apricot swatch';
+      node.widgets.find((w) => w.name === 'width')!.value = 96;
+      graph.change();
+    });
+    await tab(page, names[0]).hover();
+    await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
+    await expect(tab(page, names[0])).toHaveCount(0);
+    await expect.poll(() => nativeState(page)).toMatchObject({ active: names[1], width: 48 });
+    const reopen = page.getByRole('menuitem', { name: 'Reopen Closed Workflow', exact: true });
+    await page.locator('.sc-workflow-strip').evaluate((strip) => {
+      const box = strip.getBoundingClientRect();
+      strip.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          button: 2,
+          clientX: box.right - 2,
+          clientY: box.top + box.height / 2,
+        }),
+      );
+    });
+    await expect(reopen, 'S163: the surviving frame offers its closed workflow').toBeVisible();
+    await expect(reopen, 'S163: the closed graph snapshot is available to restore').toBeEnabled();
+    await reopen.click();
+    await expect
+      .poll(() => nativeState(page), {
+        message: 'S163: reopening the closed workflow restores its modified graph title and width',
+      })
+      .toMatchObject({ active: names[0], graphTitle: 'Edited apricot swatch', width: 96 });
+    await expect(tab(page, names[0])).toHaveCount(1);
+    expect((await nativeState(page)).names).toContain(names[1]);
+  },
+);
 
 test('remounting the native topbar preserves workflow order selection and a single frame tab strip', async ({
   loaded: page,

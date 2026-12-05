@@ -141,162 +141,168 @@ test('renaming a native Cube socket reconciles its displayed type without renami
     meta: ['Matte inlet', 'MASK'],
   });
 });
-test('dragging the projected native output socket completes a wire on the receiving Cube and survives remount', async ({
-  loaded: page,
-}, info) => {
-  const { ids, cards } = await twoCubes(page);
-  const initial = await page.evaluate(async (ids) => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Host;
-    const pair = ids.map((id) => h.graph._nodes.find((n) => String(n.id) === id)!);
-    pair.forEach((n, i) => (n.pos = [80 + 1350 * i, 170]));
-    h.canvas.ds.scale = 0.62;
-    h.canvas.ds.offset = [15, 35];
-    h.canvas.draw(true, true);
-    for (const id of [...h.graph.links.keys()]) h.graph.removeLink?.(id);
-    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    return h.graph.links.size;
-  }, ids);
-  const dots = [
-    cards[0]!.locator('.lg-slot--output [data-testid=slot-dot]').first(),
-    cards[1]!.locator('.lg-slot--input [data-testid=slot-dot]').first(),
-  ];
-  const spots = await Promise.all(
-    dots.map((dot) =>
-      dot.evaluate((el) => {
-        const r = el.getBoundingClientRect(),
-          x = r.x + r.width / 2,
-          y = r.y + r.height / 2;
-        return {
-          x,
-          y,
-          key: el.getAttribute('data-slot-key'),
-          hit: document.elementFromPoint(x, y)?.outerHTML.slice(0, 180),
-        };
-      }),
-    ),
-  );
-  await dots[0]!.evaluate((el) =>
-    window.dispatchEvent(new CustomEvent('compatibility-slot-pointer', { detail: el })),
-  );
-  const [from, to] = spots;
-  await page.mouse.move(from!.x, from!.y);
-  await page.mouse.down();
-  await page.mouse.move(to!.x, to!.y, { steps: 18 });
-  await page.mouse.up();
-  const seen = await page.evaluate(async (ids) => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Host;
-    const wires = () =>
-      [...h.graph.links.values()].map((l) => [
-        String(l.origin_id) === ids[0],
-        l.origin_slot,
-        String(l.target_id) === ids[1],
-        l.target_slot,
-      ]);
-    const before = wires();
-    const graph = h.graph.serialize();
-    await h.loadGraphData(graph);
-    return { before, reopened: wires() };
-  }, ids);
-  await observeInstalledBehavior(info, { ids, spots, initial, ...seen }, { initial, ...seen });
-  expect({ initial, ...seen }).toEqual({
-    initial: 0,
-    before: [[true, 0, true, 0]],
-    reopened: [[true, 0, true, 0]],
-  });
-});
-test('the extracted native slot layout sync moves a connected wire with its displayed input socket', async ({
-  loaded: page,
-}, info) => {
-  const { ids } = await twoCubes(page);
-  const seen = await page.evaluate(async (ids) => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Host,
-      c = h.canvas;
-    const uri = '/extensions/SugarCubes/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
-    const {
-      loadComfyVueRuntime,
-    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js') =
-      await import(uri);
-    const nodes = ids.map((id) => h.graph._nodes.find((n) => String(n.id) === id)!);
-    nodes[0]!.connect(0, nodes[1]!, 0);
-    const dot = (i: number, dir: string) =>
-      document.querySelector<HTMLElement>(
-        '.lg-node[data-node-id="' + ids[i] + '"] .lg-slot--' + dir + ' [data-testid=slot-dot]',
-      )!;
-    const start = dot(0, 'output'),
-      end = dot(1, 'input');
-    const host = c.canvas.getBoundingClientRect();
-    const center = (el: HTMLElement) => {
-      const r = el.getBoundingClientRect();
-      return [r.x + r.width / 2, r.y + r.height / 2];
-    };
-    const settle = () =>
-      new Promise<void>((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
-      );
-    const read = () => {
-      const pair: { endpoints: number[][] }[] = [];
-      const renderer = c.linkRenderer?.pathRenderer,
-        orig = renderer?.drawLink;
-      if (renderer && orig) {
-        renderer.drawLink = function (...args: unknown[]) {
-          const l = args[1] as {
-            startPoint?: { x: number; y: number };
-            endPoint?: { x: number; y: number };
+test(
+  'dragging the projected native output socket completes a wire on the receiving Cube and survives remount',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { ids, cards } = await twoCubes(page);
+    const initial = await page.evaluate(async (ids) => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Host;
+      const pair = ids.map((id) => h.graph._nodes.find((n) => String(n.id) === id)!);
+      pair.forEach((n, i) => (n.pos = [80 + 1350 * i, 170]));
+      h.canvas.ds.scale = 0.62;
+      h.canvas.ds.offset = [15, 35];
+      h.canvas.draw(true, true);
+      for (const id of [...h.graph.links.keys()]) h.graph.removeLink?.(id);
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      return h.graph.links.size;
+    }, ids);
+    const dots = [
+      cards[0]!.locator('.lg-slot--output [data-testid=slot-dot]').first(),
+      cards[1]!.locator('.lg-slot--input [data-testid=slot-dot]').first(),
+    ];
+    const spots = await Promise.all(
+      dots.map((dot) =>
+        dot.evaluate((el) => {
+          const r = el.getBoundingClientRect(),
+            x = r.x + r.width / 2,
+            y = r.y + r.height / 2;
+          return {
+            x,
+            y,
+            key: el.getAttribute('data-slot-key'),
+            hit: document.elementFromPoint(x, y)?.outerHTML.slice(0, 180),
           };
-          if (l.startPoint && l.endPoint) {
-            const points = [l.startPoint, l.endPoint].map((p) => {
-              const xy = c.ds.convertOffsetToCanvas([p.x, p.y]);
-              return [host.x + xy[0]!, host.y + xy[1]!];
-            });
-            pair.push({ endpoints: points });
+        }),
+      ),
+    );
+    await dots[0]!.evaluate((el) =>
+      window.dispatchEvent(new CustomEvent('compatibility-slot-pointer', { detail: el })),
+    );
+    const [from, to] = spots;
+    await page.mouse.move(from!.x, from!.y);
+    await page.mouse.down();
+    await page.mouse.move(to!.x, to!.y, { steps: 18 });
+    await page.mouse.up();
+    const seen = await page.evaluate(async (ids) => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Host;
+      const wires = () =>
+        [...h.graph.links.values()].map((l) => [
+          String(l.origin_id) === ids[0],
+          l.origin_slot,
+          String(l.target_id) === ids[1],
+          l.target_slot,
+        ]);
+      const before = wires();
+      const graph = h.graph.serialize();
+      await h.loadGraphData(graph);
+      return { before, reopened: wires() };
+    }, ids);
+    await observeInstalledBehavior(info, { ids, spots, initial, ...seen }, { initial, ...seen });
+    expect({ initial, ...seen }).toEqual({
+      initial: 0,
+      before: [[true, 0, true, 0]],
+      reopened: [[true, 0, true, 0]],
+    });
+  },
+);
+test(
+  'the extracted native slot layout sync moves a connected wire with its displayed input socket',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { ids } = await twoCubes(page);
+    const seen = await page.evaluate(async (ids) => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Host,
+        c = h.canvas;
+      const uri = '/extensions/SugarCubes/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+      const {
+        loadComfyVueRuntime,
+      }: typeof import('../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js') =
+        await import(uri);
+      const nodes = ids.map((id) => h.graph._nodes.find((n) => String(n.id) === id)!);
+      nodes[0]!.connect(0, nodes[1]!, 0);
+      const dot = (i: number, dir: string) =>
+        document.querySelector<HTMLElement>(
+          '.lg-node[data-node-id="' + ids[i] + '"] .lg-slot--' + dir + ' [data-testid=slot-dot]',
+        )!;
+      const start = dot(0, 'output'),
+        end = dot(1, 'input');
+      const host = c.canvas.getBoundingClientRect();
+      const center = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      const settle = () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+        );
+      const read = () => {
+        const pair: { endpoints: number[][] }[] = [];
+        const renderer = c.linkRenderer?.pathRenderer,
+          orig = renderer?.drawLink;
+        if (renderer && orig) {
+          renderer.drawLink = function (...args: unknown[]) {
+            const l = args[1] as {
+              startPoint?: { x: number; y: number };
+              endPoint?: { x: number; y: number };
+            };
+            if (l.startPoint && l.endPoint) {
+              const points = [l.startPoint, l.endPoint].map((p) => {
+                const xy = c.ds.convertOffsetToCanvas([p.x, p.y]);
+                return [host.x + xy[0]!, host.y + xy[1]!];
+              });
+              pair.push({ endpoints: points });
+            }
+            return orig.apply(this, args);
+          };
+          try {
+            c.draw(true, true);
+          } finally {
+            renderer.drawLink = orig;
           }
-          return orig.apply(this, args);
-        };
-        try {
-          c.draw(true, true);
-        } finally {
-          renderer.drawLink = orig;
         }
+        return { sockets: [center(start), center(end)], wire: pair.at(-1)?.endpoints ?? null };
+      };
+      // A newly connected Cube animates its ports. Establish a stationary native reference before moving the input.
+      let previous = center(start),
+        steady = 0;
+      for (let frame = 0; frame < 50 && steady < 5; frame++) {
+        await settle();
+        const now = center(start);
+        steady = Math.hypot(now[0]! - previous[0]!, now[1]! - previous[1]!) < 0.2 ? steady + 1 : 0;
+        previous = now;
       }
-      return { sockets: [center(start), center(end)], wire: pair.at(-1)?.endpoints ?? null };
-    };
-    // A newly connected Cube animates its ports. Establish a stationary native reference before moving the input.
-    let previous = center(start),
-      steady = 0;
-    for (let frame = 0; frame < 50 && steady < 5; frame++) {
+      const before = read();
+      let error: string | null = null;
+      end
+        .closest<HTMLElement>('.lg-slot--input')!
+        .style.setProperty('transform', 'translateY(64px)', 'important');
+      window.dispatchEvent(new CustomEvent('compatibility-slot-sync', { detail: end }));
+      try {
+        const rt = await loadComfyVueRuntime(document);
+        rt.requestSlotLayoutSync?.();
+      } catch (e) {
+        error = String(e);
+      }
       await settle();
-      const now = center(start);
-      steady = Math.hypot(now[0]! - previous[0]!, now[1]! - previous[1]!) < 0.2 ? steady + 1 : 0;
-      previous = now;
-    }
-    const before = read();
-    let error: string | null = null;
-    end
-      .closest<HTMLElement>('.lg-slot--input')!
-      .style.setProperty('transform', 'translateY(64px)', 'important');
-    window.dispatchEvent(new CustomEvent('compatibility-slot-sync', { detail: end }));
-    try {
-      const rt = await loadComfyVueRuntime(document);
-      rt.requestSlotLayoutSync?.();
-    } catch (e) {
-      error = String(e);
-    }
-    await settle();
-    return { before, after: read(), scale: c.ds.scale, error };
-  }, ids);
-  const distance = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
-  const got = {
-    runtime: !seen.error,
-    moved: distance(seen.before.sockets[1]!, seen.after.sockets[1]!) >= 45,
-    anchored: distance(seen.before.sockets[0]!, seen.after.sockets[0]!) < 2,
-    wire: seen.after.wire?.map((p, i) => distance(p, seen.after.sockets[i]!) <= 2) ?? null,
-  };
-  await observeInstalledBehavior(info, seen, got);
-  expect(got).toEqual({ runtime: true, moved: true, anchored: true, wire: [true, true] });
-});
+      return { before, after: read(), scale: c.ds.scale, error };
+    }, ids);
+    const distance = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+    const got = {
+      runtime: !seen.error,
+      moved: distance(seen.before.sockets[1]!, seen.after.sockets[1]!) >= 45,
+      anchored: distance(seen.before.sockets[0]!, seen.after.sockets[0]!) < 2,
+      wire: seen.after.wire?.map((p, i) => distance(p, seen.after.sockets[i]!) <= 2) ?? null,
+    };
+    await observeInstalledBehavior(info, seen, got);
+    expect(got).toEqual({ runtime: true, moved: true, anchored: true, wire: [true, true] });
+  },
+);
 test('masonry identifies graph and nested cards with matching local identifiers by their actual visual owners', async ({
   loaded: page,
 }, info) => {

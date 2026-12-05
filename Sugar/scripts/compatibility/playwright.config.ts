@@ -39,6 +39,12 @@ function selectedCases(selection: string | undefined): RegExp[] | undefined {
 
 const selected = selectedCases(process.env.SUGAR_COMPAT_SELECTED_CONTRACTS);
 
+/** Firefox runs only the scenarios tagged as reaching a browser-engine surface. */
+const BROWSER_DEPENDENT = /@browser\b/;
+const browserDependent = selected
+  ? selected.map((title) => new RegExp(`^(?=.*@browser\\b)(?=.*${title.source})`, 's'))
+  : BROWSER_DEPENDENT;
+
 export default defineConfig({
   ...(selected ? { grep: selected } : {}),
   testDir: '../../tests/comfy_contract/integration',
@@ -70,6 +76,7 @@ export default defineConfig({
     { name: 'chromium', use: { browserName: 'chromium' } },
     {
       name: 'firefox',
+      grep: browserDependent,
       use: {
         browserName: 'firefox',
         launchOptions: {

@@ -103,276 +103,285 @@ const panelReplies = [
 ];
 
 for (const transport of ['native', 'uxp'] as const) {
-  test(`${transport} editor panel negotiates Plugin Mode and reserved geometry through real extension setup`, async ({
-    page,
-  }) => {
-    await openEditorPanel(page, editorHost, editorSession, transport, panelReplies);
-    const root = page.locator('html');
-    await expectSugarLoaded(page);
-    await expect(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
-    await expect(root).toHaveAttribute('data-sc-plugin-mode', '');
-    await expect(root).toHaveAttribute('data-sc-visual-style', 'photopro');
-    await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
-  });
+  test(
+    `${transport} editor panel negotiates Plugin Mode and reserved geometry through real extension setup`,
+    { tag: '@browser' },
+    async ({ page }) => {
+      await openEditorPanel(page, editorHost, editorSession, transport, panelReplies);
+      const root = page.locator('html');
+      await expectSugarLoaded(page);
+      await expect(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
+      await expect(root).toHaveAttribute('data-sc-plugin-mode', '');
+      await expect(root).toHaveAttribute('data-sc-visual-style', 'photopro');
+      await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
+    },
+  );
 }
 
-test('native editor identity survives an erased route and rejects partial or ambiguous navigation', async ({
-  page,
-}, info) => {
-  const root = page.locator('html');
-  await openEditorPanel(
-    page,
-    editorHost,
-    editorSession,
-    'native',
-    panelReplies,
-    '/?workflow=restored#workflow',
-  );
-  await expectSugarLoaded(page);
-  await expect(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
-  await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
-  const results: Record<string, unknown> = {
-    restored: await root.evaluate((element) => ({
-      applied: element.getAttribute('data-compatibility-receipt'),
-      plugin: element.hasAttribute('data-sc-plugin-mode'),
-      clearance: (element as HTMLElement).style.getPropertyValue('--sc-panel-resize-corner'),
-    })),
-  };
-  for (const [name, query] of [
-    ['partial', 'sc-panel-transport=native'],
-    [
-      'duplicate',
-      `sc-panel-host=${editorHost}&sc-panel-session=${editorSession}&sc-panel-transport=native&sc-panel-transport=native`,
-    ],
-    [
-      'different-session',
-      `sc-panel-host=${editorHost}&sc-panel-session=previous-editor-session&sc-panel-transport=native`,
-    ],
-  ] as const) {
-    await page.goto('/?' + query, { waitUntil: 'domcontentloaded' });
+test(
+  'native editor identity survives an erased route and rejects partial or ambiguous navigation',
+  { tag: '@browser' },
+  async ({ page }, info) => {
+    const root = page.locator('html');
+    await openEditorPanel(
+      page,
+      editorHost,
+      editorSession,
+      'native',
+      panelReplies,
+      '/?workflow=restored#workflow',
+    );
     await expectSugarLoaded(page);
-    const state = await root.evaluate((element) => ({
-      ready: element.getAttribute('data-compatibility-ready'),
-      applied: element.getAttribute('data-compatibility-receipt'),
-      plugin: element.hasAttribute('data-sc-plugin-mode'),
-    }));
-    results[name] = state;
-    expect.soft(state, name).toEqual({ ready: null, applied: null, plugin: false });
-  }
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(results),
-    contentType: 'application/json',
-  });
-});
+    await expect(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
+    await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
+    const results: Record<string, unknown> = {
+      restored: await root.evaluate((element) => ({
+        applied: element.getAttribute('data-compatibility-receipt'),
+        plugin: element.hasAttribute('data-sc-plugin-mode'),
+        clearance: (element as HTMLElement).style.getPropertyValue('--sc-panel-resize-corner'),
+      })),
+    };
+    for (const [name, query] of [
+      ['partial', 'sc-panel-transport=native'],
+      [
+        'duplicate',
+        `sc-panel-host=${editorHost}&sc-panel-session=${editorSession}&sc-panel-transport=native&sc-panel-transport=native`,
+      ],
+      [
+        'different-session',
+        `sc-panel-host=${editorHost}&sc-panel-session=previous-editor-session&sc-panel-transport=native`,
+      ],
+    ] as const) {
+      await page.goto('/?' + query, { waitUntil: 'domcontentloaded' });
+      await expectSugarLoaded(page);
+      const state = await root.evaluate((element) => ({
+        ready: element.getAttribute('data-compatibility-ready'),
+        applied: element.getAttribute('data-compatibility-receipt'),
+        plugin: element.hasAttribute('data-sc-plugin-mode'),
+      }));
+      results[name] = state;
+      expect.soft(state, name).toEqual({ ready: null, applied: null, plugin: false });
+    }
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(results),
+      contentType: 'application/json',
+    });
+  },
+);
 
-test('replacing the UXP bridge accepts only the current editor source and origin', async ({
-  page,
-}, info) => {
-  await openEditorPanel(page, editorHost, editorSession, 'uxp', panelReplies);
-  await expectSugarLoaded(page);
-  const root = page.locator('html');
-  await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
-  const observed = await page.evaluate(
-    ({ host, configuration }) => {
-      const stale: unknown = Reflect.get(window, 'uxpHost');
-      const acknowledgments: string[] = [];
-      const current = {
-        postMessage(message: { type: string }): void {
-          if (message.type === 'applied')
-            acknowledgments.push(this === current ? 'current' : 'unbound');
-        },
-      };
-      Reflect.set(window, 'uxpHost', current);
-      const deliver = (source: unknown, origin: string, clearance: number) => {
-        const data = {
-          ...configuration,
-          presentation: { ...configuration.presentation, resizeCornerSize: clearance },
+test(
+  'replacing the UXP bridge accepts only the current editor source and origin',
+  { tag: '@browser' },
+  async ({ page }, info) => {
+    await openEditorPanel(page, editorHost, editorSession, 'uxp', panelReplies);
+    await expectSugarLoaded(page);
+    const root = page.locator('html');
+    await expect(root).toHaveCSS('--sc-panel-resize-corner', '18px');
+    const observed = await page.evaluate(
+      ({ host, configuration }) => {
+        const stale: unknown = Reflect.get(window, 'uxpHost');
+        const acknowledgments: string[] = [];
+        const current = {
+          postMessage(message: { type: string }): void {
+            if (message.type === 'applied')
+              acknowledgments.push(this === current ? 'current' : 'unbound');
+          },
         };
-        const event = new MessageEvent('message', { origin, data });
-        Object.defineProperty(event, 'source', { value: source });
-        window.dispatchEvent(event);
+        Reflect.set(window, 'uxpHost', current);
+        const deliver = (source: unknown, origin: string, clearance: number) => {
+          const data = {
+            ...configuration,
+            presentation: { ...configuration.presentation, resizeCornerSize: clearance },
+          };
+          const event = new MessageEvent('message', { origin, data });
+          Object.defineProperty(event, 'source', { value: source });
+          window.dispatchEvent(event);
+          return {
+            clearance: document.documentElement.style.getPropertyValue('--sc-panel-resize-corner'),
+            acknowledgments: [...acknowledgments],
+          };
+        };
         return {
-          clearance: document.documentElement.style.getPropertyValue('--sc-panel-resize-corner'),
-          acknowledgments: [...acknowledgments],
+          stale: deliver(stale, host, 21),
+          wrongOrigin: deliver(current, 'other.editor', 22),
+          replacement: deliver(current, host, 23),
         };
-      };
-      return {
-        stale: deliver(stale, host, 21),
-        wrongOrigin: deliver(current, 'other.editor', 22),
-        replacement: deliver(current, host, 23),
-      };
-    },
-    { host: editorHost, configuration: panelConfiguration },
-  );
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(observed),
-    contentType: 'application/json',
-  });
-  expect(observed).toEqual({
-    stale: { clearance: '18px', acknowledgments: [] },
-    wrongOrigin: { clearance: '18px', acknowledgments: [] },
-    replacement: { clearance: '23px', acknowledgments: ['current'] },
-  });
-  await expect(root).toHaveCSS('--sc-panel-resize-corner', '23px');
-});
+      },
+      { host: editorHost, configuration: panelConfiguration },
+    );
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(observed),
+      contentType: 'application/json',
+    });
+    expect(observed).toEqual({
+      stale: { clearance: '18px', acknowledgments: [] },
+      wrongOrigin: { clearance: '18px', acknowledgments: [] },
+      replacement: { clearance: '23px', acknowledgments: ['current'] },
+    });
+    await expect(root).toHaveCSS('--sc-panel-resize-corner', '23px');
+  },
+);
 
 for (const slot of HOST_PROFILE_SLOTS) {
   for (const profile of recordedProfiles(slot)) {
-    test(`${slot} ${profile.release} recorded editor presentation survives Comfy startup`, async ({
-      loaded: page,
-    }, info) => {
-      // Use an explicit saved user style so hosts without presentation ownership exercise precedence.
-      await setting(page, 'SugarCubes.Appearance.PluginMode', false);
-      await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-      const root = page.locator('html');
-      await expect(root).toHaveAttribute('data-sc-visual-style', 'fluent');
-      const replies = profile.transcript
-        .filter((row) => row.from === 'host')
-        .map((row) => row.message);
-      const configure = replies.find(isPanelConfigure);
-      const description = replies.find(isHostDescriptionMessage);
-      const ownsStyle = description?.capabilities.some(
-        ({ name }) => name === 'presentation.host-styles',
-      );
-      if (profile.channel === 'panel') {
-        if (!profile.session || !configure || !description)
-          throw new Error(`Missing presentation handshake in ${slot} ${profile.release}`);
-        await openEditorPanel(
-          page,
-          'fixture.editor.panel',
-          profile.session,
-          slot === 'photoshop' ? 'uxp' : 'native',
-          replies.filter((message) => message === configure || message === description),
+    test(
+      `${slot} ${profile.release} recorded editor presentation survives Comfy startup`,
+      { tag: '@browser' },
+      async ({ loaded: page }, info) => {
+        // Use an explicit saved user style so hosts without presentation ownership exercise precedence.
+        await setting(page, 'SugarCubes.Appearance.PluginMode', false);
+        await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+        const root = page.locator('html');
+        await expect(root).toHaveAttribute('data-sc-visual-style', 'fluent');
+        const replies = profile.transcript
+          .filter((row) => row.from === 'host')
+          .map((row) => row.message);
+        const configure = replies.find(isPanelConfigure);
+        const description = replies.find(isHostDescriptionMessage);
+        const ownsStyle = description?.capabilities.some(
+          ({ name }) => name === 'presentation.host-styles',
         );
-      } else {
-        await page.reload({ waitUntil: 'domcontentloaded' });
-      }
-      await expectSugarLoaded(page);
-      const expectedStyle = ownsStyle ? configure?.presentation.visualStyle : 'fluent';
-      if (!expectedStyle) throw new Error('The recorded editor has no expected appearance.');
-      await expect.soft(root).toHaveAttribute('data-sc-visual-style', expectedStyle);
-      if (profile.channel === 'panel')
-        await expect.soft(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
-      const state = await root.evaluate((element) => {
-        const read = (key: string): unknown => JSON.parse(element.getAttribute(key) ?? 'null');
-        return {
-          ready: read('data-compatibility-ready'),
-          applied: read('data-compatibility-receipt'),
-          style: element.getAttribute('data-sc-visual-style'),
-          palette: element.getAttribute('data-sc-photopro-palette'),
-          plugin: element.hasAttribute('data-sc-plugin-mode'),
-          clearance: (element as HTMLElement).style.getPropertyValue('--sc-panel-resize-corner'),
-        };
-      });
-      await info.attach('measured-host-state', {
-        body: JSON.stringify({ host: slot, release: profile.release, ...state }),
-        contentType: 'application/json',
-      });
-      expect.soft(state.plugin).toBe(ownsStyle ? configure?.presentation.pluginMode : false);
-      if (configure?.presentation.photoProPalette && ownsStyle)
-        expect.soft(state.palette).toBe(configure.presentation.photoProPalette);
-      if (configure)
-        expect.soft(state.clearance).toBe(String(configure.presentation.resizeCornerSize) + 'px');
-      for (const type of ['ready', 'applied'] as const) {
-        const recorded = profile.transcript.find(
-          (row) =>
-            row.from === 'page' &&
-            typeof row.message === 'object' &&
-            row.message !== null &&
-            'type' in row.message &&
-            row.message.type === type,
-        );
-        if (profile.channel === 'panel') expect(recorded).toBeDefined();
-        expect.soft(state[type]).toEqual(recorded?.message ?? null);
-      }
-    });
+        if (profile.channel === 'panel') {
+          if (!profile.session || !configure || !description)
+            throw new Error(`Missing presentation handshake in ${slot} ${profile.release}`);
+          await openEditorPanel(
+            page,
+            'fixture.editor.panel',
+            profile.session,
+            slot === 'photoshop' ? 'uxp' : 'native',
+            replies.filter((message) => message === configure || message === description),
+          );
+        } else {
+          await page.reload({ waitUntil: 'domcontentloaded' });
+        }
+        await expectSugarLoaded(page);
+        const expectedStyle = ownsStyle ? configure?.presentation.visualStyle : 'fluent';
+        if (!expectedStyle) throw new Error('The recorded editor has no expected appearance.');
+        await expect.soft(root).toHaveAttribute('data-sc-visual-style', expectedStyle);
+        if (profile.channel === 'panel')
+          await expect.soft(root).toHaveAttribute('data-compatibility-receipt', /"type":"applied"/);
+        const state = await root.evaluate((element) => {
+          const read = (key: string): unknown => JSON.parse(element.getAttribute(key) ?? 'null');
+          return {
+            ready: read('data-compatibility-ready'),
+            applied: read('data-compatibility-receipt'),
+            style: element.getAttribute('data-sc-visual-style'),
+            palette: element.getAttribute('data-sc-photopro-palette'),
+            plugin: element.hasAttribute('data-sc-plugin-mode'),
+            clearance: (element as HTMLElement).style.getPropertyValue('--sc-panel-resize-corner'),
+          };
+        });
+        await info.attach('measured-host-state', {
+          body: JSON.stringify({ host: slot, release: profile.release, ...state }),
+          contentType: 'application/json',
+        });
+        expect.soft(state.plugin).toBe(ownsStyle ? configure?.presentation.pluginMode : false);
+        if (configure?.presentation.photoProPalette && ownsStyle)
+          expect.soft(state.palette).toBe(configure.presentation.photoProPalette);
+        if (configure)
+          expect.soft(state.clearance).toBe(String(configure.presentation.resizeCornerSize) + 'px');
+        for (const type of ['ready', 'applied'] as const) {
+          const recorded = profile.transcript.find(
+            (row) =>
+              row.from === 'page' &&
+              typeof row.message === 'object' &&
+              row.message !== null &&
+              'type' in row.message &&
+              row.message.type === type,
+          );
+          if (profile.channel === 'panel') expect(recorded).toBeDefined();
+          expect.soft(state[type]).toEqual(recorded?.message ?? null);
+        }
+      },
+    );
   }
 }
 
-test('the embedded Comfy page switches between its declared system accent and the saved custom color', async ({
-  page,
-  request,
-}, info) => {
-  const key = 'SugarCubes.Appearance.AccentColor',
-    source = 'SugarCubes.Appearance.AccentSource';
-  const expected = { system: '#a84a69', custom: '#216dab' };
-  const darkIndicator = { custom: '#52b1ff', system: '#ff87af' };
-  const prev = await (await request.get('/settings')).json();
-  try {
-    await openEditorPanel(page, editorHost, editorSession, 'native', [
-      {
-        protocol: 'sugarcubes.host',
-        version: 1,
-        session: editorSession,
-        type: 'description',
-        protocols: [{ name: 'sugarcubes.panel', version: 3 }],
-        capabilities: [{ name: 'presentation.system-accent' }],
-      },
-      {
-        ...panelConfiguration,
-        presentation: { ...panelConfiguration.presentation, accentColor: expected.system },
-      },
-    ]);
-    await expectSugarLoaded(page);
-    await expect(page.locator('html')).toHaveAttribute(
-      'data-compatibility-receipt',
-      /"type":"applied"/,
-    );
-    if (await page.locator('meta[name=sugar-compatibility-fault]').count())
-      await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
-    await setting(page, key, expected.custom);
-    const rows = [];
-    for (const chosen of ['custom', 'system', 'custom'] as const) {
-      await setting(page, source, chosen);
-      const color = () =>
-        page.evaluate(() =>
-          getComputedStyle(document.documentElement)
-            .getPropertyValue('--sc-accent-color')
-            .trim()
-            .toLowerCase(),
-        );
-      await expect
-        .poll(color)
-        .toBe(darkIndicator[chosen])
-        .catch(() => {});
-      const stored = async () => (await request.get('/settings')).json();
-      await expect
-        .poll(async () => {
-          const profile = await stored();
-          return [profile[key], profile[source]];
-        })
-        .toEqual([expected.custom, chosen])
-        .catch(() => {});
-      const preferences = await stored();
-      rows.push({
-        source: chosen,
-        displayed: await color(),
-        custom: preferences[key],
-        savedSource: preferences[source],
+test(
+  'the embedded Comfy page switches between its declared system accent and the saved custom color',
+  { tag: '@browser' },
+  async ({ page, request }, info) => {
+    const key = 'SugarCubes.Appearance.AccentColor',
+      source = 'SugarCubes.Appearance.AccentSource';
+    const expected = { system: '#a84a69', custom: '#216dab' };
+    const darkIndicator = { custom: '#52b1ff', system: '#ff87af' };
+    const prev = await (await request.get('/settings')).json();
+    try {
+      await openEditorPanel(page, editorHost, editorSession, 'native', [
+        {
+          protocol: 'sugarcubes.host',
+          version: 1,
+          session: editorSession,
+          type: 'description',
+          protocols: [{ name: 'sugarcubes.panel', version: 3 }],
+          capabilities: [{ name: 'presentation.system-accent' }],
+        },
+        {
+          ...panelConfiguration,
+          presentation: { ...panelConfiguration.presentation, accentColor: expected.system },
+        },
+      ]);
+      await expectSugarLoaded(page);
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-compatibility-receipt',
+        /"type":"applied"/,
+      );
+      if (await page.locator('meta[name=sugar-compatibility-fault]').count())
+        await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+      await setting(page, key, expected.custom);
+      const rows = [];
+      for (const chosen of ['custom', 'system', 'custom'] as const) {
+        await setting(page, source, chosen);
+        const color = () =>
+          page.evaluate(() =>
+            getComputedStyle(document.documentElement)
+              .getPropertyValue('--sc-accent-color')
+              .trim()
+              .toLowerCase(),
+          );
+        await expect
+          .poll(color)
+          .toBe(darkIndicator[chosen])
+          .catch(() => {});
+        const stored = async () => (await request.get('/settings')).json();
+        await expect
+          .poll(async () => {
+            const profile = await stored();
+            return [profile[key], profile[source]];
+          })
+          .toEqual([expected.custom, chosen])
+          .catch(() => {});
+        const preferences = await stored();
+        rows.push({
+          source: chosen,
+          displayed: await color(),
+          custom: preferences[key],
+          savedSource: preferences[source],
+        });
+      }
+      await info.attach('measured-host-state', {
+        contentType: 'application/json',
+        body: JSON.stringify({ configured: expected, darkIndicator, rows }),
+      });
+      await info.attach('measured-host-outcome', {
+        contentType: 'application/json',
+        body: JSON.stringify(rows),
+      });
+      expect(
+        rows,
+        'Both source changes repaint the installed page, and its saved custom color survives the system accent',
+      ).toEqual(
+        ['custom', 'system', 'custom'].map((source) => ({
+          source,
+          savedSource: source,
+          displayed: darkIndicator[source as keyof typeof darkIndicator],
+          custom: expected.custom,
+        })),
+      );
+    } finally {
+      await request.post('/settings', {
+        data: { [key]: prev[key] ?? '#479ef5', [source]: prev[source] ?? 'system' },
       });
     }
-    await info.attach('measured-host-state', {
-      contentType: 'application/json',
-      body: JSON.stringify({ configured: expected, darkIndicator, rows }),
-    });
-    await info.attach('measured-host-outcome', {
-      contentType: 'application/json',
-      body: JSON.stringify(rows),
-    });
-    expect(
-      rows,
-      'Both source changes repaint the installed page, and its saved custom color survives the system accent',
-    ).toEqual(
-      ['custom', 'system', 'custom'].map((source) => ({
-        source,
-        savedSource: source,
-        displayed: darkIndicator[source as keyof typeof darkIndicator],
-        custom: expected.custom,
-      })),
-    );
-  } finally {
-    await request.post('/settings', {
-      data: { [key]: prev[key] ?? '#479ef5', [source]: prev[source] ?? 'system' },
-    });
-  }
-});
+  },
+);

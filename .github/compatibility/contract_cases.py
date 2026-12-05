@@ -27,11 +27,41 @@ from tools.compatibility.contract_manifest import (
     SUPPORT as SUPPORT,
     load_contracts as reviewed_contracts,
 )
+from tools.compatibility.scenario_index import load_browser_scenarios
+
+BROWSERS = ("chromium", "firefox")
 
 
 def load_contracts() -> list[dict[str, Any]]:
     """Read the same expanded ownership as the SugarCubes PR selector."""
     return [dict(rule) for rule in reviewed_contracts(SUPPORT)]
+
+
+def scheduled_browsers(matrix: dict[str, Any]) -> tuple[str, ...]:
+    """Read the browsers a matrix runs; matrices without a browser choice run both."""
+    browsers = matrix.get("browsers", list(BROWSERS))
+    if (
+        not isinstance(browsers, list)
+        or not browsers
+        or len(set(browsers)) != len(browsers)
+        or set(browsers) - set(BROWSERS)
+    ):
+        raise ValueError(f"Invalid scheduled browsers: {browsers!r}")
+    return tuple(b for b in BROWSERS if b in browsers)
+
+
+def runs_in(browser: str, case: str) -> bool:
+    """Firefox runs only the scenarios tagged as reaching a browser-engine surface."""
+    return browser != "firefox" or case in load_browser_scenarios(SUPPORT)
+
+
+def firefox_cases(contracts: list[dict[str, Any]]) -> set[str]:
+    """Name the browser-dependent scenarios of the given contracts, which Firefox runs."""
+    return {
+        title
+        for title in load_browser_scenarios(SUPPORT)
+        if any(contract["test"] in title for contract in contracts)
+    }
 
 
 def contract_for_case(

@@ -36,6 +36,7 @@ from tools.compatibility.characterization import (
 )
 from tools.compatibility.api_reference import api_status, documented_read
 from tools.compatibility.inventory import ROOT, SUPPORT
+from tools.compatibility.scenario_index import browser_scenarios
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.ownership_report import write_scope_review
@@ -55,9 +56,9 @@ _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/run
 
 def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
     """Fail when a real-host scenario or a recorded contract loses its counterpart."""
-    cases = [collect(ROOT, tmp_path, browser, []) for browser in BROWSERS]
-    assert cases[0] == cases[1]
-    titles = set(cases[0])
+    chromium, firefox = (collect(ROOT, tmp_path, browser, []) for browser in BROWSERS)
+    assert sorted(firefox) == browser_scenarios(chromium)
+    titles = set(chromium)
     assert titles
     contracts = load_contracts()
     expected_images = set()

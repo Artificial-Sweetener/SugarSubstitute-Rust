@@ -31,6 +31,7 @@ from urllib.request import Request, urlopen
 from shards import shard_count
 
 CORE = "https://api.github.com/repos/Comfy-Org/ComfyUI"
+BROWSERS = ("chromium", "firefox")
 CONTROL = (
     Path(__file__).resolve().parents[2]
     / "Sugar/tests/comfy_contract/support/control.json"
@@ -59,7 +60,7 @@ def core_lane(ref: str, name: str) -> dict[str, str]:
     return {"name": name, "core": commit, "frontend": pin[1]}
 
 
-def resolve(*, representative: bool = False) -> list[dict[str, str]]:
+def resolve() -> list[dict[str, str]]:
     """Resolve the development control, three recent stable pairs and the latest standalone UI."""
     lanes = [{"name": "control", **json.loads(CONTROL.read_text(encoding="utf-8"))}]
     releases = fetch(CORE + "/releases?per_page=100")
@@ -68,7 +69,7 @@ def resolve(*, representative: bool = False) -> list[dict[str, str]]:
         key=lambda release: release["published_at"],
         reverse=True,
     )
-    count = 1 if representative else 3
+    count = 3
     for release in stable[:count]:
         tag = release["tag_name"]
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
@@ -76,8 +77,6 @@ def resolve(*, representative: bool = False) -> list[dict[str, str]]:
         lanes.append(core_lane(tag, tag))
     if len(lanes) != count + 1:
         raise ValueError(f"Could not resolve {count} recent ComfyUI releases")
-    if representative:
-        return lanes
     newest = fetch("https://pypi.org/pypi/comfyui-frontend-package/json")["info"][
         "version"
     ]
@@ -91,22 +90,46 @@ def resolve(*, representative: bool = False) -> list[dict[str, str]]:
     return lanes
 
 
+def needed_lanes(
+    lanes: list[dict[str, str]], skipped: list[str]
+) -> list[dict[str, str]]:
+    """Drop the registered hosts a selection assigns nothing; the control and new hosts stay."""
+    return [
+        lane
+        for lane in lanes
+        if lane["name"] == "control"
+        or f"{lane['core']}@{lane['frontend']}" not in skipped
+    ]
+
+
 def main() -> None:
     """Publish one immutable matrix and its cache identity to GitHub Actions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github-output")
     parser.add_argument(
-        "--representative",
-        action="store_true",
-        help="Run only the pinned control and the latest stable pair for an area-local change",
+        "--skip-hosts",
+        type=json.loads,
+        default=[],
+        help="Registered core@frontend hosts the selection assigns nothing; the control always runs",
     )
     parser.add_argument(
         "--selected-contracts",
         type=json.loads,
         help="Contract IDs and title fragments the change can affect",
     )
+    parser.add_argument(
+        "--browsers",
+        type=json.loads,
+        default=list(BROWSERS),
+        help="Browsers the change needs; Firefox runs only browser-dependent scenarios",
+    )
     options = parser.parse_args()
-    plan: dict[str, Any] = {"include": resolve(representative=options.representative)}
+    if not options.browsers or set(options.browsers) - set(BROWSERS):
+        parser.error(f"--browsers must name some of {list(BROWSERS)}")
+    plan: dict[str, Any] = {
+        "include": needed_lanes(resolve(), options.skip_hosts),
+        "browsers": [b for b in BROWSERS if b in options.browsers],
+    }
     if options.selected_contracts is not None:
         plan["selected_contracts"] = options.selected_contracts
     partitions = shard_count(plan)

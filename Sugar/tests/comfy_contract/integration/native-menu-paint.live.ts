@@ -184,6 +184,7 @@ for (const look of ['fluent', 'photopro', 'gimp'] as const) {
         ' installed ' +
         family +
         ' paints native rows on hover and keyboard focus and releases its appearance',
+      { tag: '@browser' },
       async ({ loaded: page }, info) => {
         await waitForWorkflowRestore(page);
         await setting(page, 'Comfy.VueNodes.Enabled', true);

@@ -214,50 +214,52 @@ test('the installed seed menu preserves its selected native radio and changes on
     after: { ...native, actions: [{ label: 'Reuse last', disabled: false }] },
   });
 });
-test('reusing the last accepted native seed restores its exact digits fixed mode and originating trigger focus', async ({
-  loaded: page,
-}, info) => {
-  const { scene, submit, menu, trigger, state } = await seedScene(page);
-  const accepted = await submit();
-  await scene.evaluate((s) => s.write(412, 'increment'));
-  const before = await scene.evaluate((s) => s.read());
-  const popup = await menu();
-  const action = popup.getByRole('button', { name: 'Reuse last' });
-  await expect(action)
-    .toBeEnabled()
-    .catch(() => {});
-  const offered = (await action.count()) === 1 && (await action.isEnabled());
-  if (offered) await action.evaluate((e) => (e as HTMLButtonElement).click());
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
-  const after = await scene.evaluate((s) => s.read());
-  const focused = await trigger.evaluate((e) => document.activeElement === e),
-    closed = (await trigger.getAttribute('aria-expanded')) === 'false';
-  const reopened = await state();
-  const outcome = {
-    accepted,
-    before: before.seed,
-    offered,
-    after: after.seed,
-    mode: after.mode,
-    focused,
-    closed,
-    radio: reopened.selected,
-  };
-  await observeInstalledBehavior(info, { before, after, reopened }, outcome);
-  expect(
-    outcome,
-    'Reuse last restores the accepted seed, fixes its native linked mode, closes the popup and focuses its originating button',
-  ).toEqual({
-    accepted: digits,
-    before: 412,
-    offered: true,
-    after: digits,
-    mode: 'fixed',
-    focused: true,
-    closed: true,
-    radio: 'fixed',
-  });
-});
+test(
+  'reusing the last accepted native seed restores its exact digits fixed mode and originating trigger focus',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, submit, menu, trigger, state } = await seedScene(page);
+    const accepted = await submit();
+    await scene.evaluate((s) => s.write(412, 'increment'));
+    const before = await scene.evaluate((s) => s.read());
+    const popup = await menu();
+    const action = popup.getByRole('button', { name: 'Reuse last' });
+    await expect(action)
+      .toBeEnabled()
+      .catch(() => {});
+    const offered = (await action.count()) === 1 && (await action.isEnabled());
+    if (offered) await action.evaluate((e) => (e as HTMLButtonElement).click());
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    const after = await scene.evaluate((s) => s.read());
+    const focused = await trigger.evaluate((e) => document.activeElement === e),
+      closed = (await trigger.getAttribute('aria-expanded')) === 'false';
+    const reopened = await state();
+    const outcome = {
+      accepted,
+      before: before.seed,
+      offered,
+      after: after.seed,
+      mode: after.mode,
+      focused,
+      closed,
+      radio: reopened.selected,
+    };
+    await observeInstalledBehavior(info, { before, after, reopened }, outcome);
+    expect(
+      outcome,
+      'Reuse last restores the accepted seed, fixes its native linked mode, closes the popup and focuses its originating button',
+    ).toEqual({
+      accepted: digits,
+      before: 412,
+      offered: true,
+      after: digits,
+      mode: 'fixed',
+      focused: true,
+      closed: true,
+      radio: 'fixed',
+    });
+  },
+);
 test('the linked native seed control advances a shared seed once and preserves its generation mode on reopen', async ({
   loaded: page,
 }, info) => {
@@ -379,165 +381,167 @@ test('moving a native seed into global overrides hides its linked companion and 
     sameSeed: true,
   });
 });
-test('undoing the shared seed mode focuses the replacement native numeric input with the original mode restored', async ({
-  loaded: page,
-}, info) => {
-  const { scene } = await seedScene(page);
-  await scene.evaluate((s) => {
-    s.override(true);
-    s.value(207);
-    s.shared('fixed');
-  });
-  // Keep a native mount alive across the workflow swap so this probes the renderer's
-  // focus restoration even when the frame retains or replaces its entire toolbar.
-  const mounted = await scene.evaluateHandle(async (s) => {
-    const uri =
-      '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js';
-    const {
-      NativeRelationWidgetRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
-      await import(uri);
-    const frame = document.createElement('section');
-    frame.className = 'sc-overrides-toolbar';
-    frame.dataset.compatibilitySeedHistory = '';
-    const root = document.createElement('div');
-    root.dataset.semantic = 'seed';
-    frame.append(root);
-    document.body.append(frame);
-    const errors: string[] = [];
-    const url =
-      '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeSeedWidgetMode.js';
-    const {
-      NativeSeedWidgetMode,
-    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeSeedWidgetMode.js') =
-      await import(url);
-    const modeProto = NativeSeedWidgetMode.prototype,
-      prepare = modeProto.prepare;
-    const revisions: { from: number; to: number; expected: string; managed: boolean }[] = [];
-    modeProto.prepare = function (widget, seed, managed) {
-      const from = this.key,
-        to = prepare.call(this, widget, seed, managed);
-      revisions.push({ from, to, expected: seed.readMode(), managed });
-      return to;
-    };
-    const renderer = new NativeRelationWidgetRenderer(document, (error) =>
-      errors.push(String(error)),
-    );
-    const controlsUrl =
-      '/extensions/SugarCubes/comfyui/ui/surface/appearance/NativeSeedControls.js';
-    const {
-      NativeSeedControls,
-    }: typeof import('../../../frontend/comfyui/ui/surface/appearance/NativeSeedControls.js') =
-      await import(controlsUrl);
-    const controls = NativeSeedControls.prototype,
-      reconcile = controls.reconcile;
-    let accessories: InstanceType<typeof NativeSeedControls> | undefined;
-    controls.reconcile = function (element, fields) {
-      if (element === root) accessories = this;
-      return reconcile.call(this, element, fields);
-    };
-    const mount = renderer.mount(
-      root,
-      s.group()!,
-      (value) => s.value(Number(value)),
-      (mode) => {
-        if (mode === 'increment' || mode === 'fixed') s.shared(mode);
-      },
-    );
-    return {
-      sync: () => {
-        accessories?.reconcile(root, []);
-        mount.update(s.group()!);
-      },
-      errors,
-      revisions,
-      dispose: () => {
-        controls.reconcile = reconcile;
-        modeProto.prepare = prepare;
-        mount.dispose();
-        frame.remove();
-      },
-    };
-  });
-  const input = page
-    .locator('[data-compatibility-seed-history] input[role=spinbutton]')
-    .filter({ visible: true })
-    .first();
-  const history = await scene.evaluateHandle((s) => {
-    const app = s.h as Host & {
-      extensionManager: {
-        workflow: {
-          activeWorkflow: {
-            changeTracker: { checkState(): void; undo(): Promise<unknown>; undoQueue: unknown[] };
+test(
+  'undoing the shared seed mode focuses the replacement native numeric input with the original mode restored',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene } = await seedScene(page);
+    await scene.evaluate((s) => {
+      s.override(true);
+      s.value(207);
+      s.shared('fixed');
+    });
+    // Keep a native mount alive across the workflow swap so this probes the renderer's
+    // focus restoration even when the frame retains or replaces its entire toolbar.
+    const mounted = await scene.evaluateHandle(async (s) => {
+      const uri =
+        '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js';
+      const {
+        NativeRelationWidgetRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
+        await import(uri);
+      const frame = document.createElement('section');
+      frame.className = 'sc-overrides-toolbar';
+      frame.dataset.compatibilitySeedHistory = '';
+      const root = document.createElement('div');
+      root.dataset.semantic = 'seed';
+      frame.append(root);
+      document.body.append(frame);
+      const errors: string[] = [];
+      const url =
+        '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeSeedWidgetMode.js';
+      const {
+        NativeSeedWidgetMode,
+      }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeSeedWidgetMode.js') =
+        await import(url);
+      const modeProto = NativeSeedWidgetMode.prototype,
+        prepare = modeProto.prepare;
+      const revisions: { from: number; to: number; expected: string; managed: boolean }[] = [];
+      modeProto.prepare = function (widget, seed, managed) {
+        const from = this.key,
+          to = prepare.call(this, widget, seed, managed);
+        revisions.push({ from, to, expected: seed.readMode(), managed });
+        return to;
+      };
+      const renderer = new NativeRelationWidgetRenderer(document, (error) =>
+        errors.push(String(error)),
+      );
+      const controlsUrl =
+        '/extensions/SugarCubes/comfyui/ui/surface/appearance/NativeSeedControls.js';
+      const {
+        NativeSeedControls,
+      }: typeof import('../../../frontend/comfyui/ui/surface/appearance/NativeSeedControls.js') =
+        await import(controlsUrl);
+      const controls = NativeSeedControls.prototype,
+        reconcile = controls.reconcile;
+      let accessories: InstanceType<typeof NativeSeedControls> | undefined;
+      controls.reconcile = function (element, fields) {
+        if (element === root) accessories = this;
+        return reconcile.call(this, element, fields);
+      };
+      const mount = renderer.mount(
+        root,
+        s.group()!,
+        (value) => s.value(Number(value)),
+        (mode) => {
+          if (mode === 'increment' || mode === 'fixed') s.shared(mode);
+        },
+      );
+      return {
+        sync: () => {
+          accessories?.reconcile(root, []);
+          mount.update(s.group()!);
+        },
+        errors,
+        revisions,
+        dispose: () => {
+          controls.reconcile = reconcile;
+          modeProto.prepare = prepare;
+          mount.dispose();
+          frame.remove();
+        },
+      };
+    });
+    const input = page
+      .locator('[data-compatibility-seed-history] input[role=spinbutton]')
+      .filter({ visible: true })
+      .first();
+    const history = await scene.evaluateHandle((s) => {
+      const app = s.h as Host & {
+        extensionManager: {
+          workflow: {
+            activeWorkflow: {
+              changeTracker: { checkState(): void; undo(): Promise<unknown>; undoQueue: unknown[] };
+            };
           };
         };
       };
-    };
-    return app.extensionManager.workflow.activeWorkflow.changeTracker;
-  });
-  await input.waitFor({ state: 'attached' }).catch(() => {});
-  await history.evaluate((h) => h.checkState());
-  const prior = await scene.evaluate((s) => s.group()?.seedMode);
-  await scene.evaluate((s) => s.shared('increment'));
-  await history.evaluate((h) => h.checkState());
-  const changed = await scene.evaluate((s) => s.group()?.seedMode);
-  await mounted.evaluate((m) => m.sync());
-  await page.evaluate(
-    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
-  );
-  const original = await input.elementHandle().catch(() => null);
-  if (original) await original.focus();
-  const focused = original ? await original.evaluate((e) => document.activeElement === e) : false;
-  await history.evaluate(async (h) => {
-    await h.undo();
-  });
-  await expect
-    .poll(() => scene.evaluate((s) => s.group()?.seedMode))
-    .toBe('fixed')
-    .catch(() => {});
-  const saved = await scene.evaluate((s) => s.group()?.seedMode);
-  await mounted.evaluate((m) => m.sync());
-  if (original)
+      return app.extensionManager.workflow.activeWorkflow.changeTracker;
+    });
+    await input.waitFor({ state: 'attached' }).catch(() => {});
+    await history.evaluate((h) => h.checkState());
+    const prior = await scene.evaluate((s) => s.group()?.seedMode);
+    await scene.evaluate((s) => s.shared('increment'));
+    await history.evaluate((h) => h.checkState());
+    const changed = await scene.evaluate((s) => s.group()?.seedMode);
+    await mounted.evaluate((m) => m.sync());
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+    const original = await input.elementHandle().catch(() => null);
+    if (original) await original.focus();
+    const focused = original ? await original.evaluate((e) => document.activeElement === e) : false;
+    await history.evaluate(async (h) => {
+      await h.undo();
+    });
     await expect
-      .poll(() => original.evaluate((e) => !e.isConnected))
-      .toBe(true)
+      .poll(() => scene.evaluate((s) => s.group()?.seedMode))
+      .toBe('fixed')
       .catch(() => {});
-  const current = await input.evaluateAll((es) =>
-    es.map((e) => ({
-      role: e.role ?? e.getAttribute('role'),
-      focused: e === document.activeElement,
-    })),
-  );
-  const replaced = original ? await original.evaluate((e) => !e.isConnected) : false;
-  const outcome = { prior, changed, saved, focused, replaced, after: current };
-  const diagnostic = await mounted.evaluate((m) => {
-    const result = { errors: m.errors, revisions: m.revisions };
-    m.dispose();
-    return result;
-  });
-  await observeInstalledBehavior(
-    info,
-    {
-      prior,
-      changed,
-      saved,
-      current,
-      focused,
-      replaced,
-      renderer: diagnostic,
-      undoDepth: await history.evaluate((h) => h.undoQueue.length),
-    },
-    outcome,
-  );
-  expect(
-    outcome,
-    'Undo restores fixed mode, replaces the native numeric widget and retains keyboard focus on the replacement spinbutton',
-  ).toEqual({
-    prior: 'fixed',
-    changed: 'increment',
-    saved: 'fixed',
-    focused: true,
-    replaced: true,
-    after: [{ role: 'spinbutton', focused: true }],
-  });
-});
+    const saved = await scene.evaluate((s) => s.group()?.seedMode);
+    await mounted.evaluate((m) => m.sync());
+    if (original)
+      await expect
+        .poll(() => original.evaluate((e) => !e.isConnected))
+        .toBe(true)
+        .catch(() => {});
+    const current = await input.evaluateAll((es) =>
+      es.map((e) => ({
+        role: e.role ?? e.getAttribute('role'),
+        focused: e === document.activeElement,
+      })),
+    );
+    const replaced = original ? await original.evaluate((e) => !e.isConnected) : false;
+    const outcome = { prior, changed, saved, focused, replaced, after: current };
+    const diagnostic = await mounted.evaluate((m) => {
+      const result = { errors: m.errors, revisions: m.revisions };
+      m.dispose();
+      return result;
+    });
+    await observeInstalledBehavior(
+      info,
+      {
+        prior,
+        changed,
+        saved,
+        current,
+        focused,
+        replaced,
+        renderer: diagnostic,
+        undoDepth: await history.evaluate((h) => h.undoQueue.length),
+      },
+      outcome,
+    );
+    expect(
+      outcome,
+      'Undo restores fixed mode, replaces the native numeric widget and retains keyboard focus on the replacement spinbutton',
+    ).toEqual({
+      prior: 'fixed',
+      changed: 'increment',
+      saved: 'fixed',
+      focused: true,
+      replaced: true,
+      after: [{ role: 'spinbutton', focused: true }],
+    });
+  },
+);

@@ -211,69 +211,75 @@ async function travel(page: Page, mode: Mode) {
     };
   }, mode);
 }
-test('graph to masonry captures both native wire types in each route mode and releases the native renderer', async ({
-  loaded: page,
-}, info) => {
-  const seen = await travel(page, 'route');
-  const got = seen.rows.map((r) => ({
-    routes: r.routeStates.map((s) => s.commands),
-    colors: new Set(r.routeStates.map((s) => s.color)).size,
-    intercepted: r.intercepted,
-    restored: r.restored,
-    links: r.links,
-  }));
-  await observeInstalledBehavior(info, seen, got);
-  expect(got).toEqual(
-    ['MLLLLL', 'MLLL', 'MC'].map((shape) => ({
-      routes: [shape, shape],
-      colors: 2,
-      intercepted: [true, true],
-      restored: [true, true],
-      links: [true, true],
-    })),
-  );
-});
-test('high DPI travelling wire endpoints coincide with their real native Vue sockets', async ({
-  loaded: page,
-}, info) => {
-  const seen = await travel(page, 'dpi');
-  const got = {
-    dpr: seen.dpr,
-    separate: seen.separate,
-    ends: seen.rows[0]!.routeStates.map((s) =>
-      s.ends.map((e) =>
-        e.error === null ? 'missing' : e.error <= 2 ? 'aligned' : Math.round(e.error),
+test(
+  'graph to masonry captures both native wire types in each route mode and releases the native renderer',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const seen = await travel(page, 'route');
+    const got = seen.rows.map((r) => ({
+      routes: r.routeStates.map((s) => s.commands),
+      colors: new Set(r.routeStates.map((s) => s.color)).size,
+      intercepted: r.intercepted,
+      restored: r.restored,
+      links: r.links,
+    }));
+    await observeInstalledBehavior(info, seen, got);
+    expect(got).toEqual(
+      ['MLLLLL', 'MLLL', 'MC'].map((shape) => ({
+        routes: [shape, shape],
+        colors: 2,
+        intercepted: [true, true],
+        restored: [true, true],
+        links: [true, true],
+      })),
+    );
+  },
+);
+test(
+  'high DPI travelling wire endpoints coincide with their real native Vue sockets',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const seen = await travel(page, 'dpi');
+    const got = {
+      dpr: seen.dpr,
+      separate: seen.separate,
+      ends: seen.rows[0]!.routeStates.map((s) =>
+        s.ends.map((e) =>
+          e.error === null ? 'missing' : e.error <= 2 ? 'aligned' : Math.round(e.error),
+        ),
       ),
-    ),
-  };
-  await observeInstalledBehavior(info, seen, got);
-  expect(got).toEqual({
-    dpr: 2,
-    separate: true,
-    ends: [
-      ['aligned', 'aligned'],
-      ['aligned', 'aligned'],
-    ],
-  });
-});
-test('travelling wire paint stays below the native card layer throughout masonry travel', async ({
-  loaded: page,
-}, info) => {
-  const seen = await travel(page, 'paint'),
-    r = seen.rows[0]!;
-  const got = {
-    aboveGraph: r.front >= 0 && r.overlay > r.front,
-    belowCards: r.nodeLayer > r.overlay && r.overlay >= 0,
-    transparent: r.transparent,
-    animated: (r.entering?.length ?? 0) >= 2 && r.entering?.every((offset) => offset === 1),
-    removed: r.removed,
-  };
-  await observeInstalledBehavior(info, seen, got);
-  expect(got).toEqual({
-    aboveGraph: true,
-    belowCards: true,
-    transparent: 'none',
-    animated: true,
-    removed: true,
-  });
-});
+    };
+    await observeInstalledBehavior(info, seen, got);
+    expect(got).toEqual({
+      dpr: 2,
+      separate: true,
+      ends: [
+        ['aligned', 'aligned'],
+        ['aligned', 'aligned'],
+      ],
+    });
+  },
+);
+test(
+  'travelling wire paint stays below the native card layer throughout masonry travel',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const seen = await travel(page, 'paint'),
+      r = seen.rows[0]!;
+    const got = {
+      aboveGraph: r.front >= 0 && r.overlay > r.front,
+      belowCards: r.nodeLayer > r.overlay && r.overlay >= 0,
+      transparent: r.transparent,
+      animated: (r.entering?.length ?? 0) >= 2 && r.entering?.every((offset) => offset === 1),
+      removed: r.removed,
+    };
+    await observeInstalledBehavior(info, seen, got);
+    expect(got).toEqual({
+      aboveGraph: true,
+      belowCards: true,
+      transparent: 'none',
+      animated: true,
+      removed: true,
+    });
+  },
+);

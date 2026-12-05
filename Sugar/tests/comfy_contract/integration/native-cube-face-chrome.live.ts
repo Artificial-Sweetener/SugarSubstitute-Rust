@@ -148,101 +148,106 @@ test('the owning native Cube footer opens its draft and leaves the neighboring n
     neighborEntered: true,
   });
 });
-test('the projected native subgraph footer stays hidden while the outer Cube action opens exactly its owner', async ({
-  loaded: page,
-}, info) => {
-  const { scene, button, enter, ids } = await draftScene(page);
-  const owner = await button.count();
-  await enter();
-  const opened = await scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id);
-  if (!opened)
+test(
+  'the projected native subgraph footer stays hidden while the outer Cube action opens exactly its owner',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, button, enter, ids } = await draftScene(page);
+    const owner = await button.count();
+    await enter();
+    const opened = await scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id);
+    if (!opened)
+      await scene.evaluate((s) =>
+        Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [s.draft.subgraph]),
+      );
+    await mountedNativeCards(page, { visibleNodeId: ids.nested });
+    const sub = page.locator('[data-compatibility-projection="0"] .lg-node').first();
+    await expect(sub)
+      .toBeAttached()
+      .catch(() => {});
+    const subState = await sub.evaluateAll((es) =>
+      es.map((e) => {
+        const b = [...e.querySelectorAll<HTMLButtonElement>('button')].find(
+          (b) => b.textContent?.trim() === 'Enter subgraph',
+        );
+        const wrap = b?.parentElement;
+        return {
+          native: !!b,
+          hidden:
+            !!wrap &&
+            (wrap.hidden || getComputedStyle(wrap).display === 'none') &&
+            b!.getClientRects().length === 0,
+        };
+      }),
+    );
+    const outcome = {
+      projected: subState.length,
+      native: subState[0]?.native ?? false,
+      hidden: subState[0]?.hidden ?? false,
+      owner,
+      opened,
+    };
+    await observeInstalledBehavior(info, { ids, subState, owner, opened }, outcome);
+    expect(
+      outcome,
+      'The nested card has its genuine native footer hidden and exactly one visible Cube footer opens the draft',
+    ).toEqual({ projected: 1, native: true, hidden: true, owner: 1, opened: true });
+  },
+);
+test(
+  'the editable Cube metadata HUD follows the actual native canvas gutter through a viewport resize',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene } = await draftScene(page);
     await scene.evaluate((s) =>
       Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [s.draft.subgraph]),
     );
-  await mountedNativeCards(page, { visibleNodeId: ids.nested });
-  const sub = page.locator('[data-compatibility-projection="0"] .lg-node').first();
-  await expect(sub)
-    .toBeAttached()
-    .catch(() => {});
-  const subState = await sub.evaluateAll((es) =>
-    es.map((e) => {
-      const b = [...e.querySelectorAll<HTMLButtonElement>('button')].find(
-        (b) => b.textContent?.trim() === 'Enter subgraph',
+    const hud = page.locator('.sugarcubes-cube-editor-metadata');
+    const canvas = page.locator('#graph-canvas');
+    const samples = [];
+    for (const [w, h] of [
+      [1440, 900],
+      [1000, 700],
+    ]) {
+      await page.setViewportSize({ width: w!, height: h! });
+      await page.evaluate(
+        () =>
+          new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
       );
-      const wrap = b?.parentElement;
-      return {
-        native: !!b,
-        hidden:
-          !!wrap &&
-          (wrap.hidden || getComputedStyle(wrap).display === 'none') &&
-          b!.getClientRects().length === 0,
-      };
-    }),
-  );
-  const outcome = {
-    projected: subState.length,
-    native: subState[0]?.native ?? false,
-    hidden: subState[0]?.hidden ?? false,
-    owner,
-    opened,
-  };
-  await observeInstalledBehavior(info, { ids, subState, owner, opened }, outcome);
-  expect(
-    outcome,
-    'The nested card has its genuine native footer hidden and exactly one visible Cube footer opens the draft',
-  ).toEqual({ projected: 1, native: true, hidden: true, owner: 1, opened: true });
-});
-test('the editable Cube metadata HUD follows the actual native canvas gutter through a viewport resize', async ({
-  loaded: page,
-}, info) => {
-  const { scene } = await draftScene(page);
-  await scene.evaluate((s) =>
-    Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [s.draft.subgraph]),
-  );
-  const hud = page.locator('.sugarcubes-cube-editor-metadata');
-  const canvas = page.locator('#graph-canvas');
-  const samples = [];
-  for (const [w, h] of [
-    [1440, 900],
-    [1000, 700],
-  ]) {
-    await page.setViewportSize({ width: w!, height: h! });
-    await page.evaluate(
-      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
-    );
-    const c = await canvas.boundingBox();
-    const box = await hud
-      .first()
-      .boundingBox()
-      .catch(() => null);
-    const limits = await hud.evaluateAll((es) =>
-      es.map((e) => ({
-        w: parseFloat(getComputedStyle(e).maxWidth),
-        h: parseFloat(getComputedStyle(e).maxHeight),
+      const c = await canvas.boundingBox();
+      const box = await hud
+        .first()
+        .boundingBox()
+        .catch(() => null);
+      const limits = await hud.evaluateAll((es) =>
+        es.map((e) => ({
+          w: parseFloat(getComputedStyle(e).maxWidth),
+          h: parseFloat(getComputedStyle(e).maxHeight),
+        })),
+      );
+      samples.push({ c, box, limits });
+    }
+    const outcome = {
+      entered: await scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id),
+      resized: (samples[0]?.c?.width ?? 0) - (samples[1]?.c?.width ?? 0) > 200,
+      samples: samples.map(({ c, box, limits }) => ({
+        x: !!c && !!box && Math.abs(box.x - c.x - 16) < 1.1,
+        y: !!c && !!box && Math.abs(box.y - c.y - 16) < 1.1,
+        width: !!c && Math.abs((limits[0]?.w ?? 0) - c.width + 32) < 2,
+        height: !!c && Math.abs((limits[0]?.h ?? 0) - c.height + 32) < 2,
       })),
-    );
-    samples.push({ c, box, limits });
-  }
-  const outcome = {
-    entered: await scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id),
-    resized: (samples[0]?.c?.width ?? 0) - (samples[1]?.c?.width ?? 0) > 200,
-    samples: samples.map(({ c, box, limits }) => ({
-      x: !!c && !!box && Math.abs(box.x - c.x - 16) < 1.1,
-      y: !!c && !!box && Math.abs(box.y - c.y - 16) < 1.1,
-      width: !!c && Math.abs((limits[0]?.w ?? 0) - c.width + 32) < 2,
-      height: !!c && Math.abs((limits[0]?.h ?? 0) - c.height + 32) < 2,
-    })),
-  };
-  await observeInstalledBehavior(info, samples, outcome);
-  expect(
-    outcome,
-    'The real HUD stays 16 pixels from the native graph viewport and reserves that gutter on every edge',
-  ).toEqual({
-    entered: true,
-    resized: true,
-    samples: [0, 1].map(() => ({ x: true, y: true, width: true, height: true })),
-  });
-});
+    };
+    await observeInstalledBehavior(info, samples, outcome);
+    expect(
+      outcome,
+      'The real HUD stays 16 pixels from the native graph viewport and reserves that gutter on every edge',
+    ).toEqual({
+      entered: true,
+      resized: true,
+      samples: [0, 1].map(() => ({ x: true, y: true, width: true, height: true })),
+    });
+  },
+);
 test('a native wrapper color change affects only its Cube scope and releasing that scope clears owned colors', async ({
   loaded: page,
 }, info) => {
@@ -303,39 +308,43 @@ test('a native wrapper color change affects only its Cube scope and releasing th
     native: ['rgb(130, 60, 10)', '#506478'],
   });
 });
-test('the native projected collapse gesture changes its nested node alone and disables a noncollapsible neighbor', async ({
-  loaded: page,
-}, info) => {
-  const cards = await mountedNativeCards(page, { nested: true });
-  await cards.evaluate(async (es) => {
-    Object.defineProperty(es[1]!.node, 'collapsible', { configurable: true, value: false });
-    await es[1]!.remount();
-  });
-  const owner = page.locator(
-      '[data-compatibility-projection="0"] [data-testid=node-collapse-button]',
-    ),
-    other = page.locator('[data-compatibility-projection="1"] [data-testid=node-collapse-button]');
-  const before = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));
-  if (await owner.isVisible()) await owner.evaluate((e) => (e as HTMLElement).click());
-  await expect
-    .poll(() => cards.evaluate((es) => !!es[0]!.node.flags.collapsed))
-    .toBe(true)
-    .catch(() => {});
-  const after = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));
-  const available = await other.evaluateAll((es) =>
-    es.map((e) => ({
-      disabled: (e as HTMLButtonElement).disabled,
-      visible: e.getClientRects().length > 0,
-    })),
-  );
-  const outcome = {
-    before,
-    after,
-    unavailable: available.length === 1 && (available[0]!.disabled || !available[0]!.visible),
-  };
-  await observeInstalledBehavior(info, { available, before, after }, outcome);
-  expect(
-    outcome,
-    'The clicked nested node alone collapses; its neighbor cannot be collapsed through the disabled native control',
-  ).toEqual({ before: [false, false], after: [true, false], unavailable: true });
-});
+test(
+  'the native projected collapse gesture changes its nested node alone and disables a noncollapsible neighbor',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const cards = await mountedNativeCards(page, { nested: true });
+    await cards.evaluate(async (es) => {
+      Object.defineProperty(es[1]!.node, 'collapsible', { configurable: true, value: false });
+      await es[1]!.remount();
+    });
+    const owner = page.locator(
+        '[data-compatibility-projection="0"] [data-testid=node-collapse-button]',
+      ),
+      other = page.locator(
+        '[data-compatibility-projection="1"] [data-testid=node-collapse-button]',
+      );
+    const before = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));
+    if (await owner.isVisible()) await owner.evaluate((e) => (e as HTMLElement).click());
+    await expect
+      .poll(() => cards.evaluate((es) => !!es[0]!.node.flags.collapsed))
+      .toBe(true)
+      .catch(() => {});
+    const after = await cards.evaluate((es) => es.map((e) => !!e.node.flags.collapsed));
+    const available = await other.evaluateAll((es) =>
+      es.map((e) => ({
+        disabled: (e as HTMLButtonElement).disabled,
+        visible: e.getClientRects().length > 0,
+      })),
+    );
+    const outcome = {
+      before,
+      after,
+      unavailable: available.length === 1 && (available[0]!.disabled || !available[0]!.visible),
+    };
+    await observeInstalledBehavior(info, { available, before, after }, outcome);
+    expect(
+      outcome,
+      'The clicked nested node alone collapses; its neighbor cannot be collapsed through the disabled native control',
+    ).toEqual({ before: [false, false], after: [true, false], unavailable: true });
+  },
+);

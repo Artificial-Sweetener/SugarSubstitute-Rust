@@ -310,77 +310,81 @@ test('the settings Controls page follows successive native keybindings for the s
   }
 });
 
-test('registered native setting categories preserve typed option values and unprefixed native color storage', async ({
-  loaded: page,
-}, info) => {
-  const read = await page.evaluateHandle(async () => {
-    const { app } = await import('/scripts/app.js');
-    const { settings: native } = (
-      app as unknown as {
-        ui: {
-          settings: {
-            addSetting(d: object): unknown;
-            getSettingValue(id: string): unknown;
+test(
+  'registered native setting categories preserve typed option values and unprefixed native color storage',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const read = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      const { settings: native } = (
+        app as unknown as {
+          ui: {
+            settings: {
+              addSetting(d: object): unknown;
+              getSettingValue(id: string): unknown;
+            };
           };
-        };
-      }
-    ).ui;
-    const category = ['Compatibility Controls', 'Native Values'];
-    native.addSetting({
-      id: 'SugarCompatibility.TypedChoice',
-      name: 'Native typed choice',
-      category,
-      type: 'combo',
-      defaultValue: 12,
-      options: [
-        { text: 'Twelve', value: 12 },
-        { text: 'Thirty four', value: 34 },
-      ],
+        }
+      ).ui;
+      const category = ['Compatibility Controls', 'Native Values'];
+      native.addSetting({
+        id: 'SugarCompatibility.TypedChoice',
+        name: 'Native typed choice',
+        category,
+        type: 'combo',
+        defaultValue: 12,
+        options: [
+          { text: 'Twelve', value: 12 },
+          { text: 'Thirty four', value: 34 },
+        ],
+      });
+      native.addSetting({
+        id: 'SugarCompatibility.NativeColor',
+        name: 'Native stored color',
+        category,
+        type: 'color',
+        defaultValue: '2b3c4d',
+      });
+      return () => ({
+        choice: native.getSettingValue('SugarCompatibility.TypedChoice'),
+        color: native.getSettingValue('SugarCompatibility.NativeColor'),
+      });
     });
-    native.addSetting({
-      id: 'SugarCompatibility.NativeColor',
-      name: 'Native stored color',
-      category,
-      type: 'color',
-      defaultValue: '2b3c4d',
-    });
-    return () => ({
-      choice: native.getSettingValue('SugarCompatibility.TypedChoice'),
-      color: native.getSettingValue('SugarCompatibility.NativeColor'),
-    });
-  });
-  const workspace = await openSettings(page);
-  const nav = workspace.getByRole('button', { name: 'Compatibility Controls', exact: true });
-  await expect(
-    nav,
-    'settings-native-categories: both native controls appear under their supplied category',
-  ).toBeVisible();
-  await nav.click();
-  await expect(workspace.getByText('Native Values', { exact: true })).toBeVisible();
-  const choice = workspace.locator('[data-row="SugarCompatibility.TypedChoice"] select');
-  const color = workspace.locator('[data-row="SugarCompatibility.NativeColor"] input[type=color]');
-  await expect(
-    choice,
-    'settings-native-categories: the stored numeric default selects the labeled native option',
-  ).toHaveValue('12');
-  await expect(
-    color,
-    'settings-native-categories: the six native hex digits render with the HTML color prefix',
-  ).toHaveValue('#2b3c4d');
-  await choice.selectOption({ label: 'Thirty four' });
-  await color.fill('#a6b7c8');
-  await color.dispatchEvent('change');
-  const actual = () => read.evaluate((fn) => fn());
-  await expect
-    .poll(actual, {
-      message:
-        'settings-native-categories: selecting and editing the controls preserves the numeric type and six-digit native color',
-    })
-    .toEqual({ choice: 34, color: 'a6b7c8' });
-  await observeInstalledBehavior(
-    info,
-    { category: await nav.innerText(), stored: await actual() },
-    await actual(),
-  );
-  await read.dispose();
-});
+    const workspace = await openSettings(page);
+    const nav = workspace.getByRole('button', { name: 'Compatibility Controls', exact: true });
+    await expect(
+      nav,
+      'settings-native-categories: both native controls appear under their supplied category',
+    ).toBeVisible();
+    await nav.click();
+    await expect(workspace.getByText('Native Values', { exact: true })).toBeVisible();
+    const choice = workspace.locator('[data-row="SugarCompatibility.TypedChoice"] select');
+    const color = workspace.locator(
+      '[data-row="SugarCompatibility.NativeColor"] input[type=color]',
+    );
+    await expect(
+      choice,
+      'settings-native-categories: the stored numeric default selects the labeled native option',
+    ).toHaveValue('12');
+    await expect(
+      color,
+      'settings-native-categories: the six native hex digits render with the HTML color prefix',
+    ).toHaveValue('#2b3c4d');
+    await choice.selectOption({ label: 'Thirty four' });
+    await color.fill('#a6b7c8');
+    await color.dispatchEvent('change');
+    const actual = () => read.evaluate((fn) => fn());
+    await expect
+      .poll(actual, {
+        message:
+          'settings-native-categories: selecting and editing the controls preserves the numeric type and six-digit native color',
+      })
+      .toEqual({ choice: 34, color: 'a6b7c8' });
+    await observeInstalledBehavior(
+      info,
+      { category: await nav.innerText(), stored: await actual() },
+      await actual(),
+    );
+    await read.dispose();
+  },
+);

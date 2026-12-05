@@ -17,23 +17,30 @@
 
 A changed spec runs its own scenarios, a changed support module runs the specs that import it,
 and a changed product module runs the contracts on its import chain. Those scenarios run on every
-host unless the change stays inside one proof area, which needs only the control and the latest
-release. A change whose reach cannot be traced (the harness, the selection itself, an unindexed or
+host unless the change stays inside one proof area; then the control runs them, and another
+host only where the adapters they run take a path the control and other chosen hosts do not
+(:mod:`tools.compatibility.host_assignment`). A change whose reach cannot be traced (the harness, the selection itself, an unindexed or
 unconnected source) runs every scenario on every host.
 """
 
 from __future__ import annotations
 
-import argparse
 import dataclasses
 import json
 import subprocess
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME
 from tools.compatibility.consumers import HostDependencies, reachable_modules
 from tools.compatibility.contract_manifest import LiveContract, load_contracts
-from tools.compatibility.scenario_index import INDEX_NAME, load_scenario_files
+from tools.compatibility.host_register import REGISTER_NAME
+from tools.compatibility.scenario_index import (
+    BROWSER_INDEX_NAME,
+    INDEX_NAME,
+    load_browser_scenarios,
+    load_scenario_files,
+)
 from tools.testing.policy import load_test_policy
 from tools.testing.selection import TestSelectionError, authored_path, select_paths
 
@@ -54,8 +61,12 @@ REGISTERS = frozenset(
         "unowned-host-sites.json",
         "backend-call-forms.json",
         INDEX_NAME,
+        BROWSER_INDEX_NAME,
+        LOOK_INDEX_NAME,
+        REGISTER_NAME,
     )
 )
+BROWSERS = ("chromium", "firefox")
 # The runner, the selection and the reports decide what every scenario proves.
 HARNESS = (
     "tools/",
@@ -79,6 +90,9 @@ class HostImpact:
     historical_fixtures: tuple[str, ...]
     complete: bool = False
     selections: tuple[str, ...] = ()
+    browsers: tuple[str, ...] = ()
+    # Changed product modules and the modules they import: a change can newly run any of them.
+    touched: tuple[str, ...] = ()
 
 
 @dataclass
@@ -89,6 +103,7 @@ class _Selection:
     all_hosts: list[str] = dataclasses.field(default_factory=list)
     unknown: list[str] = dataclasses.field(default_factory=list)
     explained: list[str] = dataclasses.field(default_factory=list)
+    touched: set[str] = dataclasses.field(default_factory=set)
 
     def select(self, path: str, ids: set[str], why: str) -> None:
         """Record the contracts a path selects and why."""
@@ -296,6 +311,10 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             )
             continue
         owners = reach.get(source, set()) | {source}
+        selection.touched.add(source)
+        selection.touched.update(
+            m for m, users in imported_by.items() if source in users
+        )
         reached = {c["id"] for c in contracts if owners & set(c["owners"])}
         own_area = {
             contract
@@ -325,7 +344,7 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
                 selection.everything(
                     fixture, "No unique installed-host contract for historical fixture"
                 )
-    return _choose_hosts(
+    impact = _choose_hosts(
         selection,
         contracts,
         areas,
@@ -335,6 +354,28 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
         tuple(sorted(groups)),
         tuple(sorted(fixtures)),
     )
+    return dataclasses.replace(
+        impact,
+        browsers=_choose_browsers(impact, contracts, root),
+        touched=tuple(sorted(selection.touched)),
+    )
+
+
+def _choose_browsers(
+    impact: HostImpact, contracts: list[LiveContract], root: Path
+) -> tuple[str, ...]:
+    """Add Firefox when a selected contract has a scenario tagged as browser-dependent."""
+    if not impact.contracts:
+        return ()
+    index = root / SUPPORT_DIRECTORY / BROWSER_INDEX_NAME
+    if impact.complete or not index.is_file():
+        return BROWSERS
+    tagged = load_browser_scenarios(root / SUPPORT_DIRECTORY)
+    chosen = set(impact.contracts)
+    fragments = [c["test"] for c in contracts if c["id"] in chosen]
+    if any(fragment in title for fragment in fragments for title in tagged):
+        return BROWSERS
+    return ("chromium",)
 
 
 def _choose_hosts(
@@ -414,43 +455,24 @@ def describe(impact: HostImpact) -> str:
     else:
         scope = f"{len(impact.contracts)} installed-host contracts"
     hosts = (
-        "the pinned control and the latest release"
+        "the pinned control and each host whose adapters take a path the others do not"
         if impact.representative
         else "every host"
+    )
+    browsers = (
+        "Chromium and Firefox; Firefox runs only the selected scenarios tagged @browser"
+        if "firefox" in impact.browsers
+        else "Chromium; no selected scenario reaches a browser-engine surface"
     )
     lines = [
         f"{scope} on {hosts}." if impact.contracts else f"{scope}.",
         f"Host matrix: {impact.reason}.",
+        *([f"Browsers: {browsers}."] if impact.contracts else []),
         "",
         "Why:",
         *(f"- {line}" for line in impact.selections),
     ]
     return "\n".join(lines)
-
-
-def main() -> None:
-    """Resolve changes against a base commit and publish the selection to Actions."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True)
-    parser.add_argument("--github-output", type=Path, required=True)
-    parser.add_argument("--summary", type=Path, required=True)
-    args = parser.parse_args()
-    impact = assess(changed_inputs(args.base, "HEAD", ROOT.parent))
-    with args.github_output.open("a", encoding="utf-8") as output:
-        if selected := selected_contracts(impact):
-            print(
-                "selected_contracts=" + json.dumps(selected, separators=(",", ":")),
-                file=output,
-            )
-        print(f"representative={str(impact.representative).lower()}", file=output)
-        print(
-            f"host_proof={'none' if not impact.contracts else 'required'}", file=output
-        )
-    with args.summary.open("a", encoding="utf-8") as output:
-        print("### Installed-host compatibility selection\n", file=output)
-        print(describe(impact), file=output)
-        details = json.dumps(asdict(impact), ensure_ascii=True, indent=2)
-        print("```json", details.replace("`", "\\u0060"), "```", sep="\n", file=output)
 
 
 def changed_inputs(
@@ -501,7 +523,3 @@ def changed_inputs(
             "and add the new host release alongside it so CI can replay both."
         )
     return tuple(paths)
-
-
-if __name__ == "__main__":
-    main()

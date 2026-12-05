@@ -259,62 +259,65 @@ test('a field action on the second native width edits only that card and preserv
     released: true,
   });
 });
-test('renaming a styled native card reports its resting title and its active native text editor', async ({
-  loaded: page,
-}, info) => {
-  const ids = await adjacentCards(page);
-  const card = page.locator('.lg-node[data-node-id="' + ids[0] + '"]').first();
-  const title = card.getByTestId('node-title');
-  const read = () =>
-    card.evaluate(async (root) => {
-      const { app } = await import('/scripts/app.js');
-      const url = '/extensions/SugarCubes/comfyui/ui/surface/appearance/NativeCardAdapter.js';
-      const {
-        NativeCardAdapter,
-      }: typeof import('../../../frontend/comfyui/ui/surface/appearance/NativeCardAdapter.js') =
-        await import(url);
-      if (!(root instanceof HTMLElement)) throw new Error('The native graph card must be HTML');
-      const adapter = new NativeCardAdapter(app);
-      adapter.beginBatch([root]);
-      try {
-        const card = adapter.annotate(root);
-        const span = root.querySelector('[data-testid="node-title"] .editable-text > span');
-        return {
-          text: span?.textContent ?? null,
-          identified: !!span && card.labelElements.some((el) => el === span),
-          editor:
-            root.querySelector<HTMLInputElement>('[data-testid="node-title"] input')?.value ?? null,
-        };
-      } finally {
-        adapter.endBatch();
-      }
+test(
+  'renaming a styled native card reports its resting title and its active native text editor',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const ids = await adjacentCards(page);
+    const card = page.locator('.lg-node[data-node-id="' + ids[0] + '"]').first();
+    const title = card.getByTestId('node-title');
+    const read = () =>
+      card.evaluate(async (root) => {
+        const { app } = await import('/scripts/app.js');
+        const url = '/extensions/SugarCubes/comfyui/ui/surface/appearance/NativeCardAdapter.js';
+        const {
+          NativeCardAdapter,
+        }: typeof import('../../../frontend/comfyui/ui/surface/appearance/NativeCardAdapter.js') =
+          await import(url);
+        if (!(root instanceof HTMLElement)) throw new Error('The native graph card must be HTML');
+        const adapter = new NativeCardAdapter(app);
+        adapter.beginBatch([root]);
+        try {
+          const card = adapter.annotate(root);
+          const span = root.querySelector('[data-testid="node-title"] .editable-text > span');
+          return {
+            text: span?.textContent ?? null,
+            identified: !!span && card.labelElements.some((el) => el === span),
+            editor:
+              root.querySelector<HTMLInputElement>('[data-testid="node-title"] input')?.value ??
+              null,
+          };
+        } finally {
+          adapter.endBatch();
+        }
+      });
+    const before = await read();
+    await title.dblclick();
+    const field = title.locator('input');
+    await expect(field)
+      .toBeVisible()
+      .catch(() => {});
+    const editing = await read();
+    if (await field.isVisible()) {
+      await field.fill('Native title revised');
+      await field.press('Enter');
+    }
+    const after = await read();
+    const other = await page
+      .locator('.lg-node[data-node-id="' + ids[1] + '"]')
+      .first()
+      .getByTestId('node-title')
+      .textContent();
+    const actual = { before, editing, after, other: other?.trim() };
+    await observeInstalledBehavior(info, { ids, ...actual }, actual);
+    expect(
+      actual,
+      'S158: the native resting title is identified before and after editing, the input retains the original text, and the neighboring title is unchanged',
+    ).toEqual({
+      before: { text: 'First dimensions', identified: true, editor: null },
+      editing: { text: null, identified: false, editor: 'First dimensions' },
+      after: { text: 'Native title revised', identified: true, editor: null },
+      other: 'Second dimensions',
     });
-  const before = await read();
-  await title.dblclick();
-  const field = title.locator('input');
-  await expect(field)
-    .toBeVisible()
-    .catch(() => {});
-  const editing = await read();
-  if (await field.isVisible()) {
-    await field.fill('Native title revised');
-    await field.press('Enter');
-  }
-  const after = await read();
-  const other = await page
-    .locator('.lg-node[data-node-id="' + ids[1] + '"]')
-    .first()
-    .getByTestId('node-title')
-    .textContent();
-  const actual = { before, editing, after, other: other?.trim() };
-  await observeInstalledBehavior(info, { ids, ...actual }, actual);
-  expect(
-    actual,
-    'S158: the native resting title is identified before and after editing, the input retains the original text, and the neighboring title is unchanged',
-  ).toEqual({
-    before: { text: 'First dimensions', identified: true, editor: null },
-    editing: { text: null, identified: false, editor: 'First dimensions' },
-    after: { text: 'Native title revised', identified: true, editor: null },
-    other: 'Second dimensions',
-  });
-});
+  },
+);

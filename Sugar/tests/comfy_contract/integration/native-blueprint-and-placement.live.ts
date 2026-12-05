@@ -102,64 +102,67 @@ test('installed Blueprint persistence rejects a marked Cube and round trips an o
   });
 });
 
-test('loading a historical registered Blueprint preserves its ordinary node and reports the Sugar marker once', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  const warnings: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'warning' && m.text().includes('legacy Sugar-marked')) warnings.push(m.text());
-  });
-  const actual = await page.evaluate(async (workflow) => {
-    const { app } = await import('/scripts/app.js');
-    const host = app as unknown as Host;
-    const lite = Reflect.get(window, 'LiteGraph') as unknown as {
-      registered_node_types: Record<string, new () => NativeNode>;
-      registerNodeType(name: string, ctor: new () => NativeNode): void;
-    };
-    const Native = lite.registered_node_types.EmptyImage!;
-    class Historical extends Native {
-      static comfyClass = 'SubgraphBlueprint.SugarCompatibilityLegacy';
-    }
-    lite.registerNodeType('SubgraphBlueprint.SugarCompatibilityLegacy', Historical);
-    const legacy = {
-      ...workflow.nodes[0],
-      type: 'SubgraphBlueprint.SugarCompatibilityLegacy',
-      title: 'Historic Swatch',
-      properties: { sugarcubes_kind: 'cube', sugarcubes_cube: { instance_id: 'old-blueprint' } },
-    };
-    await host.loadGraphData({ ...workflow, nodes: [legacy, workflow.nodes[1]] });
-    const mod = '/extensions/SugarCubes/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
-    const policy = (await import(mod)) as {
-      isSugarMarkedBlueprintNode(node: NativeNode): boolean;
-      isCubeNode(node: NativeNode): boolean;
-    };
-    return host.graph._nodes.map((n) => ({
-      id: String(n.id),
-      legacy: policy.isSugarMarkedBlueprintNode(n),
-      owned: policy.isCubeNode(n),
-      marker: n.properties.sugarcubes_kind ?? null,
-    }));
-  }, LINKED_IMAGES_WORKFLOW);
-  const hint = page.getByText('Legacy SugarCube Blueprint detected', { exact: true });
-  const visible = await hint.isVisible();
-  await observeInstalledBehavior(
-    info,
-    { actual, warnings, visible },
-    { actual, warningCount: warnings.length, visible },
-  );
-  expect(
-    { actual, warningCount: warnings.length, visible },
-    'S99: the installed graph preserves the ordinary and historical nodes and issues one migration notice without adopting either as a Cube',
-  ).toEqual({
-    actual: [
-      { id: '1', legacy: true, owned: false, marker: 'cube' },
-      { id: '2', legacy: false, owned: false, marker: null },
-    ],
-    warningCount: 1,
-    visible: true,
-  });
-});
+test(
+  'loading a historical registered Blueprint preserves its ordinary node and reports the Sugar marker once',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' && m.text().includes('legacy Sugar-marked'))
+        warnings.push(m.text());
+    });
+    const actual = await page.evaluate(async (workflow) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as Host;
+      const lite = Reflect.get(window, 'LiteGraph') as unknown as {
+        registered_node_types: Record<string, new () => NativeNode>;
+        registerNodeType(name: string, ctor: new () => NativeNode): void;
+      };
+      const Native = lite.registered_node_types.EmptyImage!;
+      class Historical extends Native {
+        static comfyClass = 'SubgraphBlueprint.SugarCompatibilityLegacy';
+      }
+      lite.registerNodeType('SubgraphBlueprint.SugarCompatibilityLegacy', Historical);
+      const legacy = {
+        ...workflow.nodes[0],
+        type: 'SubgraphBlueprint.SugarCompatibilityLegacy',
+        title: 'Historic Swatch',
+        properties: { sugarcubes_kind: 'cube', sugarcubes_cube: { instance_id: 'old-blueprint' } },
+      };
+      await host.loadGraphData({ ...workflow, nodes: [legacy, workflow.nodes[1]] });
+      const mod = '/extensions/SugarCubes/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
+      const policy = (await import(mod)) as {
+        isSugarMarkedBlueprintNode(node: NativeNode): boolean;
+        isCubeNode(node: NativeNode): boolean;
+      };
+      return host.graph._nodes.map((n) => ({
+        id: String(n.id),
+        legacy: policy.isSugarMarkedBlueprintNode(n),
+        owned: policy.isCubeNode(n),
+        marker: n.properties.sugarcubes_kind ?? null,
+      }));
+    }, LINKED_IMAGES_WORKFLOW);
+    const hint = page.getByText('Legacy SugarCube Blueprint detected', { exact: true });
+    const visible = await hint.isVisible();
+    await observeInstalledBehavior(
+      info,
+      { actual, warnings, visible },
+      { actual, warningCount: warnings.length, visible },
+    );
+    expect(
+      { actual, warningCount: warnings.length, visible },
+      'S99: the installed graph preserves the ordinary and historical nodes and issues one migration notice without adopting either as a Cube',
+    ).toEqual({
+      actual: [
+        { id: '1', legacy: true, owned: false, marker: 'cube' },
+        { id: '2', legacy: false, owned: false, marker: null },
+      ],
+      warningCount: 1,
+      visible: true,
+    });
+  },
+);
 
 test('two placements of one Cube keep their own native promoted widget IDs and executable edits', async ({
   loaded: page,

@@ -106,62 +106,70 @@ test('projected dimension menu swaps both native field values as one user action
   await expect(height.locator('input')).toHaveValue(originalWidth);
 });
 
-test('the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave', async ({
-  loaded: page,
-}) => {
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Solid');
-  const cube = page.locator('.lg-node[data-sugarcube-node="true"]');
-  await expect(cube.locator('.sugarcubes-cube-face__header')).toBeVisible();
-  const nativeTitle = cube.getByTestId('node-title').first();
-  await expect(nativeTitle).toBeAttached();
-  await expect(nativeTitle).toBeHidden();
-  const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
-  await trigger.hover();
-  const tooltip = nativeTooltip(page, 'Fit View (.)');
-  await expect(tooltip).toBeVisible();
-  await expect(tooltip.locator(NATIVE_TOOLTIP_TEXT).first()).toHaveText('Fit View (.)');
-  await expect(tooltip).toHaveAttribute('data-sc-pointer-tooltip', '');
-  const arrow = tooltip.locator(NATIVE_TOOLTIP_ARROW).first();
-  await expect(arrow).toHaveCSS('display', 'none');
-  const target = await trigger.boundingBox();
-  if (!target) throw new Error('The hovered toolbar action has no visible bounds');
-  const observed = await tooltip.evaluate(
-    (tip, [target, textPart]) => {
-      const text = tip.querySelector(textPart);
-      if (!text) throw new Error('The native tooltip has no text element');
-      const rect = tip.getBoundingClientRect();
-      const style = getComputedStyle(text);
-      return {
-        text: text.textContent,
-        width: rect.width,
-        height: rect.height,
-        offsetFromButtonCenter: [
-          rect.left - (target.x + target.width / 2),
-          rect.top - (target.y + target.height / 2),
-        ],
-        inViewport:
-          rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
-        color: style.color,
-        fill: style.backgroundColor,
-        font: style.font,
-        padding: style.padding,
-        radius: style.borderRadius,
-        pointerEvents: getComputedStyle(tip).pointerEvents,
-      };
-    },
-    [target, NATIVE_TOOLTIP_TEXT] as const,
-  );
-  await test.info().attach('measured-host-state', {
-    body: JSON.stringify(observed),
-    contentType: 'application/json',
-  });
-  expect(observed.inViewport).toBe(true);
-  expect.soft(JSON.stringify(observed, null, 2)).toMatchSnapshot('fit-view-pointer-tooltip.json');
-  await expectAppearance(tooltip, 'fit-view-pointer-tooltip');
-  await page.mouse.move(0, 0);
-  await expect(tooltip).toHaveCount(0);
-});
+test(
+  'the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Solid',
+    );
+    const cube = page.locator('.lg-node[data-sugarcube-node="true"]');
+    await expect(cube.locator('.sugarcubes-cube-face__header')).toBeVisible();
+    const nativeTitle = cube.getByTestId('node-title').first();
+    await expect(nativeTitle).toBeAttached();
+    await expect(nativeTitle).toBeHidden();
+    const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
+    await trigger.hover();
+    const tooltip = nativeTooltip(page, 'Fit View (.)');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip.locator(NATIVE_TOOLTIP_TEXT).first()).toHaveText('Fit View (.)');
+    await expect(tooltip).toHaveAttribute('data-sc-pointer-tooltip', '');
+    const arrow = tooltip.locator(NATIVE_TOOLTIP_ARROW).first();
+    await expect(arrow).toHaveCSS('display', 'none');
+    const target = await trigger.boundingBox();
+    if (!target) throw new Error('The hovered toolbar action has no visible bounds');
+    const observed = await tooltip.evaluate(
+      (tip, [target, textPart]) => {
+        const text = tip.querySelector(textPart);
+        if (!text) throw new Error('The native tooltip has no text element');
+        const rect = tip.getBoundingClientRect();
+        const style = getComputedStyle(text);
+        return {
+          text: text.textContent,
+          width: rect.width,
+          height: rect.height,
+          offsetFromButtonCenter: [
+            rect.left - (target.x + target.width / 2),
+            rect.top - (target.y + target.height / 2),
+          ],
+          inViewport:
+            rect.left >= 0 &&
+            rect.top >= 0 &&
+            rect.right <= innerWidth &&
+            rect.bottom <= innerHeight,
+          color: style.color,
+          fill: style.backgroundColor,
+          font: style.font,
+          padding: style.padding,
+          radius: style.borderRadius,
+          pointerEvents: getComputedStyle(tip).pointerEvents,
+        };
+      },
+      [target, NATIVE_TOOLTIP_TEXT] as const,
+    );
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify(observed),
+      contentType: 'application/json',
+    });
+    expect(observed.inViewport).toBe(true);
+    expect.soft(JSON.stringify(observed, null, 2)).toMatchSnapshot('fit-view-pointer-tooltip.json');
+    await expectAppearance(tooltip, 'fit-view-pointer-tooltip');
+    await page.mouse.move(0, 0);
+    await expect(tooltip).toHaveCount(0);
+  },
+);
 
 test('selecting a Cube changes the public labels of the same native command objects', async ({
   loaded: page,
@@ -397,161 +405,168 @@ test('the installed Cube selection observer hides legacy menu actions and releas
   }
 });
 
-test('the mounted native toolbar tooltip follows its owner through relabeling and restoration', async ({
-  loaded: page,
-}, info) => {
-  const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
-  await trigger.hover();
-  const tip = nativeTooltip(page, 'Fit View (.)');
-  await expect(tip).toBeVisible();
-  // A PrimeVue tooltip carries its id; a Reka owner names the hidden copy inside its tooltip.
-  const overlayId =
-    (await tip.getAttribute('id')) ?? (await trigger.getAttribute('aria-describedby'));
-  expect(overlayId, 'The mounted native overlay has an id').toBeTruthy();
-  const measured = await trigger.evaluate(
-    async (button, [id, textPart]) => {
-      const moduleUrl =
-        '/extensions/SugarCubes/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js';
-      const {
-        PrimeVueTooltipPresentationAdapter,
-      }: typeof import('../../../frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js') =
-        await import(moduleUrl);
-      if (!(button instanceof HTMLElement) || !id)
-        throw new Error('Missing native tooltip owner or mounted overlay');
-      const tooltip = document.getElementById(id);
-      const text = (tooltip?.closest('[data-slot="tooltip-content"]') ?? tooltip)?.querySelector(
-        textPart,
-      );
-      if (!text) throw new Error('The identified native tooltip has no text section');
-      // PrimeVue's directive keeps its tooltip's id on the owner; a Reka owner names it.
-      const mountedId = () =>
-        Reflect.get(button, '$_ptooltipId') ?? button.getAttribute('aria-describedby');
-      const target = new PrimeVueTooltipPresentationAdapter({ document, logger: console });
-      const original = target.capture(button);
-      const read = () => ({
-        matchesMountedId: mountedId() === tooltip?.id,
-        sameOverlay: document.getElementById(id) === tooltip,
-        valueType: typeof Reflect.get(button, '$_ptooltipValue'),
-        hasOriginalValue: Object.is(Reflect.get(button, '$_ptooltipValue'), original.tooltipValue),
-        valueIsLabel: Reflect.get(button, '$_ptooltipValue') === 'Save Cube',
-        ariaLabel: button.getAttribute('aria-label'),
-        title: button.getAttribute('title'),
-        text: text.textContent,
-      });
-      const before = read();
-      let during;
-      try {
-        target.present(button, 'Save Cube');
-        during = read();
-      } finally {
-        target.restore(button, original);
-      }
-      return { before, during, restored: read() };
-    },
-    [overlayId, NATIVE_TOOLTIP_TEXT] as const,
-  );
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(measured),
-    contentType: 'application/json',
-  });
-  expect
-    .soft(measured.before, 'Fit View owns the mounted directive before the action changes')
-    .toMatchObject({ matchesMountedId: true, sameOverlay: true, text: 'Fit View (.)' });
-  expect
-    .soft(measured.during, 'Relabel the same mounted overlay and its lazy directive together')
-    .toMatchObject({
-      matchesMountedId: true,
-      sameOverlay: true,
-      // A host whose tooltip draws its text as it opens keeps no value on the owner.
-      valueIsLabel: measured.before.valueType !== 'undefined',
-      ariaLabel: 'Save Cube',
-      title: null,
-      text: 'Save Cube',
-    });
-  expect(
-    measured.restored,
-    'Restore the same native value, accessible attributes and string tooltip text',
-  ).toEqual({
-    ...measured.before,
-    text: ['string', 'undefined'].includes(measured.before.valueType)
-      ? measured.before.text
-      : 'Save Cube',
-  });
-  await page.mouse.move(0, 0);
-  await expect(
-    page.locator('[role="tooltip"]').filter({ hasText: /Fit View|Save Cube/ }),
-  ).toHaveCount(0);
-});
-
-test('the native graph menu receives every frame menu property and releases them when the frame closes', async ({
-  loaded: page,
-}, info) => {
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await loadWorkflow(page);
-  const canvas = page.locator('#graph-canvas');
-  const sample = async (frame: boolean) => {
-    await page.evaluate((enabled) => window.SugarCubes.setSubstituteFrame(enabled), frame);
-    await canvas.click({ button: 'right', position: { x: 115, y: 340 } });
-    const entry = page.getByText('Create Empty SugarCube', { exact: true });
-    await expect(entry).toBeVisible();
-    const observed = await entry.evaluate((element, roles) => {
-      const root = element.closest('.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu');
-      if (!root)
-        throw new Error(
-          'The native Cube authoring action is outside the supported menu roots: ' +
-            element.parentElement?.outerHTML.slice(0, 500),
+test(
+  'the mounted native toolbar tooltip follows its owner through relabeling and restoration',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const trigger = page.getByRole('button', { name: 'Fit View (.)', exact: true });
+    await trigger.hover();
+    const tip = nativeTooltip(page, 'Fit View (.)');
+    await expect(tip).toBeVisible();
+    // A PrimeVue tooltip carries its id; a Reka owner names the hidden copy inside its tooltip.
+    const overlayId =
+      (await tip.getAttribute('id')) ?? (await trigger.getAttribute('aria-describedby'));
+    expect(overlayId, 'The mounted native overlay has an id').toBeTruthy();
+    const measured = await trigger.evaluate(
+      async (button, [id, textPart]) => {
+        const moduleUrl =
+          '/extensions/SugarCubes/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js';
+        const {
+          PrimeVueTooltipPresentationAdapter,
+        }: typeof import('../../../frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.js') =
+          await import(moduleUrl);
+        if (!(button instanceof HTMLElement) || !id)
+          throw new Error('Missing native tooltip owner or mounted overlay');
+        const tooltip = document.getElementById(id);
+        const text = (tooltip?.closest('[data-slot="tooltip-content"]') ?? tooltip)?.querySelector(
+          textPart,
         );
-      const css = getComputedStyle(root);
-      const native: Record<string, string> = {};
-      const intended: Record<string, string> = {};
-      for (const family of ['contextmenu', 'tieredmenu', 'menu']) {
-        for (const [slot, role] of Object.entries(roles)) {
-          const key = '--p-' + family + '-' + slot;
-          native[key] = css.getPropertyValue(key).trim();
-          intended[key] = css.getPropertyValue('--sc-menu-' + role).trim();
+        if (!text) throw new Error('The identified native tooltip has no text section');
+        // PrimeVue's directive keeps its tooltip's id on the owner; a Reka owner names it.
+        const mountedId = () =>
+          Reflect.get(button, '$_ptooltipId') ?? button.getAttribute('aria-describedby');
+        const target = new PrimeVueTooltipPresentationAdapter({ document, logger: console });
+        const original = target.capture(button);
+        const read = () => ({
+          matchesMountedId: mountedId() === tooltip?.id,
+          sameOverlay: document.getElementById(id) === tooltip,
+          valueType: typeof Reflect.get(button, '$_ptooltipValue'),
+          hasOriginalValue: Object.is(
+            Reflect.get(button, '$_ptooltipValue'),
+            original.tooltipValue,
+          ),
+          valueIsLabel: Reflect.get(button, '$_ptooltipValue') === 'Save Cube',
+          ariaLabel: button.getAttribute('aria-label'),
+          title: button.getAttribute('title'),
+          text: text.textContent,
+        });
+        const before = read();
+        let during;
+        try {
+          target.present(button, 'Save Cube');
+          during = read();
+        } finally {
+          target.restore(button, original);
         }
-      }
-      return { native, intended };
-    }, nativeMenuRoles);
-    await canvas.click({ position: { x: 45, y: 320 } });
-    await expect(entry).toBeHidden();
-    return observed;
-  };
-  const before = await sample(false);
-  const framed = await sample(true);
-  const restored = await sample(false);
-  await info.attach('measured-host-state', {
-    body: JSON.stringify({ before, framed, restored }),
-    contentType: 'application/json',
-  });
-  expect(Object.keys(framed.native)).toHaveLength(48);
-  const expected = Object.fromEntries(
-    ['contextmenu', 'tieredmenu', 'menu'].flatMap((family) =>
-      Object.entries(nativeMenuRoles).map(([slot, role]) => [
-        '--p-' + family + '-' + slot,
-        fluentDarkMenuValues[role],
-      ]),
-    ),
-  );
-  expect
-    .soft(
-      framed.native,
-      'The dark Fluent frame preserves the original colors, spacing, radii and shadow of every native menu family',
-    )
-    .toEqual(expected);
-  expect(
-    Object.entries(framed.intended).filter(([, value]) => !value),
-    'Every frame menu role resolves on the native menu',
-  ).toEqual([]);
-  expect
-    .soft(
-      framed.native,
-      'Native menu colors, geometry and interaction states follow the frame menu roles',
-    )
-    .toEqual(framed.intended);
-  expect(
-    restored.native,
-    'After frame release all native menu values match their original settings',
-  ).toEqual(before.native);
-});
+        return { before, during, restored: read() };
+      },
+      [overlayId, NATIVE_TOOLTIP_TEXT] as const,
+    );
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(measured),
+      contentType: 'application/json',
+    });
+    expect
+      .soft(measured.before, 'Fit View owns the mounted directive before the action changes')
+      .toMatchObject({ matchesMountedId: true, sameOverlay: true, text: 'Fit View (.)' });
+    expect
+      .soft(measured.during, 'Relabel the same mounted overlay and its lazy directive together')
+      .toMatchObject({
+        matchesMountedId: true,
+        sameOverlay: true,
+        // A host whose tooltip draws its text as it opens keeps no value on the owner.
+        valueIsLabel: measured.before.valueType !== 'undefined',
+        ariaLabel: 'Save Cube',
+        title: null,
+        text: 'Save Cube',
+      });
+    expect(
+      measured.restored,
+      'Restore the same native value, accessible attributes and string tooltip text',
+    ).toEqual({
+      ...measured.before,
+      text: ['string', 'undefined'].includes(measured.before.valueType)
+        ? measured.before.text
+        : 'Save Cube',
+    });
+    await page.mouse.move(0, 0);
+    await expect(
+      page.locator('[role="tooltip"]').filter({ hasText: /Fit View|Save Cube/ }),
+    ).toHaveCount(0);
+  },
+);
+
+test(
+  'the native graph menu receives every frame menu property and releases them when the frame closes',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await loadWorkflow(page);
+    const canvas = page.locator('#graph-canvas');
+    const sample = async (frame: boolean) => {
+      await page.evaluate((enabled) => window.SugarCubes.setSubstituteFrame(enabled), frame);
+      await canvas.click({ button: 'right', position: { x: 115, y: 340 } });
+      const entry = page.getByText('Create Empty SugarCube', { exact: true });
+      await expect(entry).toBeVisible();
+      const observed = await entry.evaluate((element, roles) => {
+        const root = element.closest('.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu');
+        if (!root)
+          throw new Error(
+            'The native Cube authoring action is outside the supported menu roots: ' +
+              element.parentElement?.outerHTML.slice(0, 500),
+          );
+        const css = getComputedStyle(root);
+        const native: Record<string, string> = {};
+        const intended: Record<string, string> = {};
+        for (const family of ['contextmenu', 'tieredmenu', 'menu']) {
+          for (const [slot, role] of Object.entries(roles)) {
+            const key = '--p-' + family + '-' + slot;
+            native[key] = css.getPropertyValue(key).trim();
+            intended[key] = css.getPropertyValue('--sc-menu-' + role).trim();
+          }
+        }
+        return { native, intended };
+      }, nativeMenuRoles);
+      await canvas.click({ position: { x: 45, y: 320 } });
+      await expect(entry).toBeHidden();
+      return observed;
+    };
+    const before = await sample(false);
+    const framed = await sample(true);
+    const restored = await sample(false);
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ before, framed, restored }),
+      contentType: 'application/json',
+    });
+    expect(Object.keys(framed.native)).toHaveLength(48);
+    const expected = Object.fromEntries(
+      ['contextmenu', 'tieredmenu', 'menu'].flatMap((family) =>
+        Object.entries(nativeMenuRoles).map(([slot, role]) => [
+          '--p-' + family + '-' + slot,
+          fluentDarkMenuValues[role],
+        ]),
+      ),
+    );
+    expect
+      .soft(
+        framed.native,
+        'The dark Fluent frame preserves the original colors, spacing, radii and shadow of every native menu family',
+      )
+      .toEqual(expected);
+    expect(
+      Object.entries(framed.intended).filter(([, value]) => !value),
+      'Every frame menu role resolves on the native menu',
+    ).toEqual([]);
+    expect
+      .soft(
+        framed.native,
+        'Native menu colors, geometry and interaction states follow the frame menu roles',
+      )
+      .toEqual(framed.intended);
+    expect(
+      restored.native,
+      'After frame release all native menu values match their original settings',
+    ).toEqual(before.native);
+  },
+);

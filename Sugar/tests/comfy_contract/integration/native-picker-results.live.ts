@@ -110,7 +110,7 @@ for (const [id, title] of [
   ],
   ['P8', 'choosing similarly named Cube and ordinary search results preserves each native origin'],
 ] as const) {
-  test(title, async ({ loaded: page }, info) => {
+  test(title, { tag: '@browser' }, async ({ loaded: page }, info) => {
     await waitForWorkflowRestore(page);
     const before = await inspectResults(page, 'first');
     await refreshPicker(page);

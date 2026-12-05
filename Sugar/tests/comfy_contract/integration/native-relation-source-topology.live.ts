@@ -149,252 +149,258 @@ test('native whole-node sharing tracks the output slot and withdraws unresolved 
   ]);
 });
 
-test('native relation fields preserve distinct root titles and the selected field identity', async ({
-  loaded: page,
-}, info) => {
-  const capture = await relationScene(page, 'PromptStudio', ['Reference']);
-  const scene = await capture.evaluateHandle(async (c) => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Application;
-    const path =
-      '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js';
-    const {
-      NativeRelationWidgetRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
-      await import(path);
-    const nodes = ['North panel', 'South panel'].map((title, i) => {
-      const n = window.LiteGraph!.createNode!('EmptyImage') as unknown as Node;
-      n.title = title;
-      h.graph.add(n);
-      n.widgets.find((w) => w.name === 'width')!.value = i ? 80 : 64;
-      return n;
-    });
-    const fields = () => {
-      const s = c.owner().reconcile();
-      return nodes.map(
-        (n) =>
-          s.fields.find(
-            (f) => f.nodeId === JSON.stringify(['node', String(n.id)]) && f.name === 'width',
-          )!,
-      );
-    };
-    const root = document.createElement('div');
-    root.dataset.nativeRootFieldChooser = '';
-    root.className = 'sc-field-relation';
-    Object.assign(root.style, {
-      position: 'fixed',
-      left: '100px',
-      top: '120px',
-      width: '260px',
-      zIndex: '1000',
-    });
-    document.body.append(root);
-    let selected = '';
-    const errors: string[] = [];
-    const mount = new NativeRelationWidgetRenderer(document, (e) =>
-      errors.push(String(e)),
-    ).mountChoice(root, 'Native root field', (id) => {
-      selected = id;
-      c.owner().setFieldValue(id, 112);
-      refresh();
-    });
-    const refresh = () =>
-      mount.update(
-        selected,
-        fields().map((f) => ({ value: f.id, label: f.label, blockers: [] })),
-      );
-    window.dispatchEvent(new CustomEvent('compatibility-relation-title', { detail: nodes[0]! }));
-    refresh();
-    return {
-      refresh,
-      fallback() {
-        Object.defineProperty(nodes[0]!, 'title', {
-          value: undefined,
-          configurable: true,
-          writable: true,
-        });
-        refresh();
-      },
-      read: () => ({
-        labels: fields().map((f) => f.label),
-        selected: fields().findIndex((f) => f.id === selected),
-        values: nodes.map((n) => n.widgets.find((w) => w.name === 'width')!.value),
-        errors,
-      }),
-      release() {
-        mount.dispose();
-        root.remove();
-        c.release();
-      },
-    };
-  });
-  const root = page.locator('[data-native-root-field-chooser]'),
-    trigger = root.locator('[role=combobox],[data-testid=widget-select-default-trigger]').first();
-  async function options(pick?: string) {
-    if (
-      !(await trigger.waitFor({ state: 'visible' }).then(
-        () => true,
-        () => false,
-      ))
-    )
-      return [];
-    if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
-      await trigger.press('ArrowDown');
-      await expect
-        .poll(() => trigger.getAttribute('aria-expanded'))
-        .toBe('true')
-        .catch(() => {});
-      if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
-    }
-    const rows = page.getByRole('option').filter({ visible: true });
-    await rows
-      .first()
-      .waitFor({ state: 'visible' })
-      .catch(() => {});
-    const labels = (await rows.allTextContents()).map((s) => s.trim());
-    const option = pick ? rows.filter({ hasText: pick }).last() : null;
-    if (option && (await option.count())) await option.click();
-    else await page.keyboard.press('Escape');
-    return labels;
-  }
-  const namedInventory = await scene.evaluate((s) => s.read().labels);
-  const named = await options();
-  await scene.evaluate((s) => s.fallback());
-  const fallback = await options('South panel');
-  const state = await scene.evaluate((s) => s.read());
-  await scene.evaluate((s) => s.release());
-  const actual = {
-    namedInventory,
-    named,
-    fallback,
-    selected: state.selected,
-    values: state.values,
-  };
-  await observeInstalledBehavior(info, { ...actual, state }, actual);
-  expect(actual).toEqual({
-    namedInventory: ['North panel · width', 'South panel · width'],
-    named: ['North panel · width', 'South panel · width'],
-    fallback: ['EmptyImage · width', 'South panel · width'],
-    selected: 1,
-    values: [64, 112],
-  });
-});
-
-test('legacy relation controls follow the measured native row through zoom scroll and historical widget coordinates', async ({
-  loaded: page,
-}, info) => {
-  const capture = await relationScene(page, 'RelationSampler', ['West', 'East'], true);
-  const measurements = await capture.evaluate(async (c) => {
-    const { app } = await import('/scripts/app.js'),
-      h = app as unknown as Application;
-    const base = '/extensions/SugarCubes/comfyui/ui/relations/';
-    const {
-      nativeRelationCards,
-    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.js') =
-      await import(base + 'infrastructure/NativeRelationCardAdapter.js');
-    const {
-      CubeRelationPresenter,
-    }: typeof import('../../../frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.js') =
-      await import(base + 'presentation/CubeRelationPresenter.js');
-    const {
-      NativeRelationWidgetRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
-      await import(base + 'infrastructure/NativeRelationWidgetRenderer.js');
-    const cube = h.graph._nodes.find((n) => n.title === 'East')!,
-      face = cube.subgraph._nodes.find((n) => n.properties?.sugarcubes_symbol === 'sampler')!;
-    const node = c
-        .owner()
-        .reconcile()
-        .nodes.find((n) => n.cubeLabel === 'East')!,
-      widget = face.widgets.find((w) => w.name === 'sampler_name')!;
-    h.canvas.centerOnNode(cube);
-    const errors: string[] = [],
-      views = () =>
-        nativeRelationCards(document, face, node.cubeId).map((surface) => ({
-          nodeId: node.id,
-          surface,
-        }));
-    const presenter = new CubeRelationPresenter(
-      document,
-      c.owner(),
-      views,
-      (e) => errors.push(String(e)),
-      new NativeRelationWidgetRenderer(document, (e) => errors.push(String(e))),
-    );
-    const next = () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-    const take = async (scale: number, historical: boolean) => {
-      h.canvas.ds.scale = scale;
-      h.canvas.ds.offset[1]! -= 30;
-      h.canvas.draw(true, true);
-      await next();
-      const projection = Reflect.get(face, Symbol.for('sugarcubes.cube-face-projection.v1')) as
-        | { container: HTMLElement; projectRect(r: number[]): { top: number } }
-        | undefined;
-      const y = widget.y ?? widget.last_y;
-      if (historical && y !== undefined) {
-        Object.defineProperty(widget, 'y', {
-          value: undefined,
-          configurable: true,
-          writable: true,
-        });
-        widget.last_y = y;
-      }
-      const anchor = y === undefined ? null : (projection?.projectRect([0, y, 1, 1]).top ?? null);
-      window.dispatchEvent(new CustomEvent('compatibility-relation-row', { detail: { widget } }));
-      presenter.reconcile();
-      const root = projection?.container,
-        rect = root?.getBoundingClientRect(),
-        button = root?.querySelector<HTMLElement>('.sc-relation-canvas-field:last-of-type'),
-        placement = button?.getBoundingClientRect();
-      return {
-        scale,
-        historical,
-        y,
-        anchor,
-        button: placement?.toJSON(),
-        container: rect?.toJSON(),
-        fieldTypes: node.fields.map((f) => [f.name, f.domain.kind]),
-        present: !!placement,
-        aligned: !!(
-          rect &&
-          placement &&
-          anchor !== null &&
-          Math.abs(placement.top - anchor) < 2 &&
-          Math.abs(placement.left - rect.left - 12 * scale) < 2 &&
-          Math.abs(placement.width - (rect.width - 24 * scale)) < 3
-        ),
-        yAfter: widget.y,
-        lastY: widget.last_y,
+test(
+  'native relation fields preserve distinct root titles and the selected field identity',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const capture = await relationScene(page, 'PromptStudio', ['Reference']);
+    const scene = await capture.evaluateHandle(async (c) => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Application;
+      const path =
+        '/extensions/SugarCubes/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js';
+      const {
+        NativeRelationWidgetRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
+        await import(path);
+      const nodes = ['North panel', 'South panel'].map((title, i) => {
+        const n = window.LiteGraph!.createNode!('EmptyImage') as unknown as Node;
+        n.title = title;
+        h.graph.add(n);
+        n.widgets.find((w) => w.name === 'width')!.value = i ? 80 : 64;
+        return n;
+      });
+      const fields = () => {
+        const s = c.owner().reconcile();
+        return nodes.map(
+          (n) =>
+            s.fields.find(
+              (f) => f.nodeId === JSON.stringify(['node', String(n.id)]) && f.name === 'width',
+            )!,
+        );
       };
-    };
-    const first = await take(1, false);
-    const container = h.canvas.canvas.parentElement!;
-    const spacer = document.createElement('div');
-    Object.assign(spacer.style, {
-      position: 'absolute',
-      top: container.clientHeight + 200 + 'px',
-      height: '1px',
-      width: '1px',
+      const root = document.createElement('div');
+      root.dataset.nativeRootFieldChooser = '';
+      root.className = 'sc-field-relation';
+      Object.assign(root.style, {
+        position: 'fixed',
+        left: '100px',
+        top: '120px',
+        width: '260px',
+        zIndex: '1000',
+      });
+      document.body.append(root);
+      let selected = '';
+      const errors: string[] = [];
+      const mount = new NativeRelationWidgetRenderer(document, (e) =>
+        errors.push(String(e)),
+      ).mountChoice(root, 'Native root field', (id) => {
+        selected = id;
+        c.owner().setFieldValue(id, 112);
+        refresh();
+      });
+      const refresh = () =>
+        mount.update(
+          selected,
+          fields().map((f) => ({ value: f.id, label: f.label, blockers: [] })),
+        );
+      window.dispatchEvent(new CustomEvent('compatibility-relation-title', { detail: nodes[0]! }));
+      refresh();
+      return {
+        refresh,
+        fallback() {
+          Object.defineProperty(nodes[0]!, 'title', {
+            value: undefined,
+            configurable: true,
+            writable: true,
+          });
+          refresh();
+        },
+        read: () => ({
+          labels: fields().map((f) => f.label),
+          selected: fields().findIndex((f) => f.id === selected),
+          values: nodes.map((n) => n.widgets.find((w) => w.name === 'width')!.value),
+          errors,
+        }),
+        release() {
+          mount.dispose();
+          root.remove();
+          c.release();
+        },
+      };
     });
-    container.append(spacer);
-    const oldOverflow = container.style.overflowY;
-    container.style.overflowY = 'auto';
-    const scrollStart = container.scrollTop;
-    container.scrollBy({ top: 32, behavior: 'instant' });
-    const scrollDelta = container.scrollTop - scrollStart;
-    const second = await take(1.45, true);
-    presenter.dispose();
-    c.release();
-    spacer.remove();
-    container.style.overflowY = oldOverflow;
-    return { first, second, errors, scrollDelta };
-  });
-  const actual = [measurements.first, measurements.second].map((x) => ({
-    present: x.present,
-    aligned: x.aligned,
-  }));
-  await observeInstalledBehavior(info, measurements, actual);
-  expect(actual).toEqual(Array(2).fill({ present: true, aligned: true }));
-  expect(measurements.scrollDelta).toBeGreaterThan(0);
-});
+    const root = page.locator('[data-native-root-field-chooser]'),
+      trigger = root.locator('[role=combobox],[data-testid=widget-select-default-trigger]').first();
+    async function options(pick?: string) {
+      if (
+        !(await trigger.waitFor({ state: 'visible' }).then(
+          () => true,
+          () => false,
+        ))
+      )
+        return [];
+      if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+        await trigger.press('ArrowDown');
+        await expect
+          .poll(() => trigger.getAttribute('aria-expanded'))
+          .toBe('true')
+          .catch(() => {});
+        if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+      }
+      const rows = page.getByRole('option').filter({ visible: true });
+      await rows
+        .first()
+        .waitFor({ state: 'visible' })
+        .catch(() => {});
+      const labels = (await rows.allTextContents()).map((s) => s.trim());
+      const option = pick ? rows.filter({ hasText: pick }).last() : null;
+      if (option && (await option.count())) await option.click();
+      else await page.keyboard.press('Escape');
+      return labels;
+    }
+    const namedInventory = await scene.evaluate((s) => s.read().labels);
+    const named = await options();
+    await scene.evaluate((s) => s.fallback());
+    const fallback = await options('South panel');
+    const state = await scene.evaluate((s) => s.read());
+    await scene.evaluate((s) => s.release());
+    const actual = {
+      namedInventory,
+      named,
+      fallback,
+      selected: state.selected,
+      values: state.values,
+    };
+    await observeInstalledBehavior(info, { ...actual, state }, actual);
+    expect(actual).toEqual({
+      namedInventory: ['North panel · width', 'South panel · width'],
+      named: ['North panel · width', 'South panel · width'],
+      fallback: ['EmptyImage · width', 'South panel · width'],
+      selected: 1,
+      values: [64, 112],
+    });
+  },
+);
+
+test(
+  'legacy relation controls follow the measured native row through zoom scroll and historical widget coordinates',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const capture = await relationScene(page, 'RelationSampler', ['West', 'East'], true);
+    const measurements = await capture.evaluate(async (c) => {
+      const { app } = await import('/scripts/app.js'),
+        h = app as unknown as Application;
+      const base = '/extensions/SugarCubes/comfyui/ui/relations/';
+      const {
+        nativeRelationCards,
+      }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.js') =
+        await import(base + 'infrastructure/NativeRelationCardAdapter.js');
+      const {
+        CubeRelationPresenter,
+      }: typeof import('../../../frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.js') =
+        await import(base + 'presentation/CubeRelationPresenter.js');
+      const {
+        NativeRelationWidgetRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.js') =
+        await import(base + 'infrastructure/NativeRelationWidgetRenderer.js');
+      const cube = h.graph._nodes.find((n) => n.title === 'East')!,
+        face = cube.subgraph._nodes.find((n) => n.properties?.sugarcubes_symbol === 'sampler')!;
+      const node = c
+          .owner()
+          .reconcile()
+          .nodes.find((n) => n.cubeLabel === 'East')!,
+        widget = face.widgets.find((w) => w.name === 'sampler_name')!;
+      h.canvas.centerOnNode(cube);
+      const errors: string[] = [],
+        views = () =>
+          nativeRelationCards(document, face, node.cubeId).map((surface) => ({
+            nodeId: node.id,
+            surface,
+          }));
+      const presenter = new CubeRelationPresenter(
+        document,
+        c.owner(),
+        views,
+        (e) => errors.push(String(e)),
+        new NativeRelationWidgetRenderer(document, (e) => errors.push(String(e))),
+      );
+      const next = () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        );
+      const take = async (scale: number, historical: boolean) => {
+        h.canvas.ds.scale = scale;
+        h.canvas.ds.offset[1]! -= 30;
+        h.canvas.draw(true, true);
+        await next();
+        const projection = Reflect.get(face, Symbol.for('sugarcubes.cube-face-projection.v1')) as
+          | { container: HTMLElement; projectRect(r: number[]): { top: number } }
+          | undefined;
+        const y = widget.y ?? widget.last_y;
+        if (historical && y !== undefined) {
+          Object.defineProperty(widget, 'y', {
+            value: undefined,
+            configurable: true,
+            writable: true,
+          });
+          widget.last_y = y;
+        }
+        const anchor = y === undefined ? null : (projection?.projectRect([0, y, 1, 1]).top ?? null);
+        window.dispatchEvent(new CustomEvent('compatibility-relation-row', { detail: { widget } }));
+        presenter.reconcile();
+        const root = projection?.container,
+          rect = root?.getBoundingClientRect(),
+          button = root?.querySelector<HTMLElement>('.sc-relation-canvas-field:last-of-type'),
+          placement = button?.getBoundingClientRect();
+        return {
+          scale,
+          historical,
+          y,
+          anchor,
+          button: placement?.toJSON(),
+          container: rect?.toJSON(),
+          fieldTypes: node.fields.map((f) => [f.name, f.domain.kind]),
+          present: !!placement,
+          aligned: !!(
+            rect &&
+            placement &&
+            anchor !== null &&
+            Math.abs(placement.top - anchor) < 2 &&
+            Math.abs(placement.left - rect.left - 12 * scale) < 2 &&
+            Math.abs(placement.width - (rect.width - 24 * scale)) < 3
+          ),
+          yAfter: widget.y,
+          lastY: widget.last_y,
+        };
+      };
+      const first = await take(1, false);
+      const container = h.canvas.canvas.parentElement!;
+      const spacer = document.createElement('div');
+      Object.assign(spacer.style, {
+        position: 'absolute',
+        top: container.clientHeight + 200 + 'px',
+        height: '1px',
+        width: '1px',
+      });
+      container.append(spacer);
+      const oldOverflow = container.style.overflowY;
+      container.style.overflowY = 'auto';
+      const scrollStart = container.scrollTop;
+      container.scrollBy({ top: 32, behavior: 'instant' });
+      const scrollDelta = container.scrollTop - scrollStart;
+      const second = await take(1.45, true);
+      presenter.dispose();
+      c.release();
+      spacer.remove();
+      container.style.overflowY = oldOverflow;
+      return { first, second, errors, scrollDelta };
+    });
+    const actual = [measurements.first, measurements.second].map((x) => ({
+      present: x.present,
+      aligned: x.aligned,
+    }));
+    await observeInstalledBehavior(info, measurements, actual);
+    expect(actual).toEqual(Array(2).fill({ present: true, aligned: true }));
+    expect(measurements.scrollDelta).toBeGreaterThan(0);
+  },
+);

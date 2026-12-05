@@ -125,22 +125,24 @@ test('the native command registry retains the actions used by the Substitute fra
   expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-command-bindings.json');
 });
 
-test('owned styles still match the native graph, Substitute frame and application menu', async ({
-  loaded: page,
-}) => {
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-  await loadWorkflow(page);
-  await expect(page.locator('.lg-node[data-sc-style-node]')).toBeVisible();
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  await page
-    .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
-    .click();
-  await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
-  const menu = page.getByRole('menu', { name: 'Application menu', exact: true });
-  await expectAppearance(menu, 'application-menu');
-  const bindings = await matchedRules(page);
-  expect(bindings).toHaveProperty(['sugarcubes-accent-theme']);
-  expect(bindings).toHaveProperty(['sugarcubes-substitute-frame']);
-  expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-style-selectors.json');
-});
+test(
+  'owned styles still match the native graph, Substitute frame and application menu',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    await loadWorkflow(page);
+    await expect(page.locator('.lg-node[data-sc-style-node]')).toBeVisible();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    await page
+      .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
+      .click();
+    await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
+    const menu = page.getByRole('menu', { name: 'Application menu', exact: true });
+    await expectAppearance(menu, 'application-menu');
+    const bindings = await matchedRules(page);
+    expect(bindings).toHaveProperty(['sugarcubes-accent-theme']);
+    expect(bindings).toHaveProperty(['sugarcubes-substitute-frame']);
+    expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-style-selectors.json');
+  },
+);

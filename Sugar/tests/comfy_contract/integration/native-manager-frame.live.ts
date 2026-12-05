@@ -35,65 +35,67 @@ async function managerState(page: Page) {
     renderer: await page.evaluate(() => window.LiteGraph?.vueNodesMode ?? null),
   };
 }
-test('the installed Manager toolbar button yields its row to the framed Extensions command and returns on release', async ({
-  loaded: page,
-}, info) => {
-  const state = await managerState(page);
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  const native = page.getByRole('button', { name: 'Extensions', exact: true });
-  if (state.enabled)
-    await expect(native)
-      .toBeVisible()
-      .catch(() => {});
-  const before = await native.isVisible(),
-    button = before ? await native.elementHandle() : null;
-  const describe = async () =>
-    button?.evaluate((b) => {
-      const p = b.parentElement!;
-      const r = b.getBoundingClientRect();
-      return {
-        marked: p.hasAttribute('data-sc-substitute-extensions'),
-        display: getComputedStyle(p).display,
-        reachable:
-          r.width > 0 &&
-          r.height > 0 &&
-          b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
-        row: !!p.closest('[data-sc-substitute-toolbar-line]'),
-      };
-    }) ?? null;
-  const original = await describe();
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  const entry = await menu(page);
-  const offered = await entry.isVisible();
-  await page.keyboard.press('Escape');
-  const active = await describe();
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
-  if (button)
-    await expect
-      .poll(async () => (await describe())?.reachable ?? false)
-      .toBe(true)
-      .catch(() => {});
-  const released = await describe();
-  const actual = {
-    nativeBefore: before,
-    originalReachable: original?.reachable ?? false,
-    offered,
-    hiddenInRow: !!active?.marked && active.row && active.display === 'none',
-    originalRestored:
-      !!released?.reachable && !released.marked && original?.display === released.display,
-  };
-  await observeInstalledBehavior(info, { state, original, active, released }, actual);
-  expect(
-    actual,
-    'S171: an enabled Manager supplies a reachable toolbar button, the frame suppresses just that wrapper in favor of its own Extensions item, then restores its original layout',
-  ).toEqual({
-    nativeBefore: state.enabled,
-    originalReachable: state.enabled,
-    offered: true,
-    hiddenInRow: state.enabled,
-    originalRestored: state.enabled,
-  });
-});
+test(
+  'the installed Manager toolbar button yields its row to the framed Extensions command and returns on release',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const state = await managerState(page);
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    const native = page.getByRole('button', { name: 'Extensions', exact: true });
+    if (state.enabled)
+      await expect(native)
+        .toBeVisible()
+        .catch(() => {});
+    const before = await native.isVisible(),
+      button = before ? await native.elementHandle() : null;
+    const describe = async () =>
+      button?.evaluate((b) => {
+        const p = b.parentElement!;
+        const r = b.getBoundingClientRect();
+        return {
+          marked: p.hasAttribute('data-sc-substitute-extensions'),
+          display: getComputedStyle(p).display,
+          reachable:
+            r.width > 0 &&
+            r.height > 0 &&
+            b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
+          row: !!p.closest('[data-sc-substitute-toolbar-line]'),
+        };
+      }) ?? null;
+    const original = await describe();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    const entry = await menu(page);
+    const offered = await entry.isVisible();
+    await page.keyboard.press('Escape');
+    const active = await describe();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    if (button)
+      await expect
+        .poll(async () => (await describe())?.reachable ?? false)
+        .toBe(true)
+        .catch(() => {});
+    const released = await describe();
+    const actual = {
+      nativeBefore: before,
+      originalReachable: original?.reachable ?? false,
+      offered,
+      hiddenInRow: !!active?.marked && active.row && active.display === 'none',
+      originalRestored:
+        !!released?.reachable && !released.marked && original?.display === released.display,
+    };
+    await observeInstalledBehavior(info, { state, original, active, released }, actual);
+    expect(
+      actual,
+      'S171: an enabled Manager supplies a reachable toolbar button, the frame suppresses just that wrapper in favor of its own Extensions item, then restores its original layout',
+    ).toEqual({
+      nativeBefore: state.enabled,
+      originalReachable: state.enabled,
+      offered: true,
+      hiddenInRow: state.enabled,
+      originalRestored: state.enabled,
+    });
+  },
+);
 test('the framed Extensions menu opens the actual installed Nodes Manager panel', async ({
   loaded: page,
 }, info) => {

@@ -187,58 +187,62 @@ async function guides(page: Page, info: TestInfo, focus: 'geometry' | 'color') {
   return rows.actual;
 }
 
-test('native proximity guides suppress markers restore the canvas and point both endpoints outward', async ({
-  loaded: page,
-}, info) => {
-  for (const row of await guides(page, info, 'geometry')) {
-    expect
-      .soft(
-        row.observed,
-        'S61: ' + row.mode + ' guide delegates one dashed stroke to native canvas',
-      )
-      .toHaveLength(1);
-    const call = row.observed[0];
-    expect
-      .soft(call?.marker, 'S61: the installed renderer sees its no-marker setting')
-      .toBe(row.expectedMarker);
-    expect.soft(row.restored, 'S61: original marker is restored after rendering').toBe(1);
-    expect.soft(call?.dash.length, 'S61: visible proximity uses a dash and a gap').toBe(2);
-    expect
-      .soft(call?.directions, 'S62: native output points right and input points left')
-      .toEqual(row.expectedDirections);
-    expect
-      .soft(row.outward, 'S62: both painted wire ends leave the actual socket horizontally')
-      .toEqual([true, true]);
-    expect
-      .soft(
-        row.pixels,
-        'The installed canvas must paint a visible guide for ' +
-          row.mode +
-          ' ' +
-          String(row.slotType),
-      )
-      .toBeGreaterThan(0);
-  }
-});
+test(
+  'native proximity guides suppress markers restore the canvas and point both endpoints outward',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    for (const row of await guides(page, info, 'geometry')) {
+      expect
+        .soft(
+          row.observed,
+          'S61: ' + row.mode + ' guide delegates one dashed stroke to native canvas',
+        )
+        .toHaveLength(1);
+      const call = row.observed[0];
+      expect
+        .soft(call?.marker, 'S61: the installed renderer sees its no-marker setting')
+        .toBe(row.expectedMarker);
+      expect.soft(row.restored, 'S61: original marker is restored after rendering').toBe(1);
+      expect.soft(call?.dash.length, 'S61: visible proximity uses a dash and a gap').toBe(2);
+      expect
+        .soft(call?.directions, 'S62: native output points right and input points left')
+        .toEqual(row.expectedDirections);
+      expect
+        .soft(row.outward, 'S62: both painted wire ends leave the actual socket horizontally')
+        .toEqual([true, true]);
+      expect
+        .soft(
+          row.pixels,
+          'The installed canvas must paint a visible guide for ' +
+            row.mode +
+            ' ' +
+            String(row.slotType),
+        )
+        .toBeGreaterThan(0);
+    }
+  },
+);
 
-test('installed proximity wires paint the native typed and event palette with and without a color callback', async ({
-  loaded: page,
-}, info) => {
-  for (const row of await guides(page, info, 'color')) {
-    expect
-      .soft(
-        row.observed[0]?.ink,
-        'S63: ' + row.mode + ' guide uses its resolved type or event color',
-      )
-      .toBe(row.expectedColor);
-    expect
-      .soft(
-        row.expectedPixels,
-        'S63: the actual native guide contains the expected ink ' +
-          row.visibleColor +
-          '; observed RGB ' +
-          JSON.stringify(row.primaryColors),
-      )
-      .toBeGreaterThan(0);
-  }
-});
+test(
+  'installed proximity wires paint the native typed and event palette with and without a color callback',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    for (const row of await guides(page, info, 'color')) {
+      expect
+        .soft(
+          row.observed[0]?.ink,
+          'S63: ' + row.mode + ' guide uses its resolved type or event color',
+        )
+        .toBe(row.expectedColor);
+      expect
+        .soft(
+          row.expectedPixels,
+          'S63: the actual native guide contains the expected ink ' +
+            row.visibleColor +
+            '; observed RGB ' +
+            JSON.stringify(row.primaryColors),
+        )
+        .toBeGreaterThan(0);
+    }
+  },
+);

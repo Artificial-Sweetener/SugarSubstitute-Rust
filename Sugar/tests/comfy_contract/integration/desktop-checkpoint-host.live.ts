@@ -190,107 +190,111 @@ async function capture(page: Page) {
   return JSON.parse(chunks.map((m) => m.text).join('')) as SessionCheckpoint;
 }
 
-test('committed desktop readiness honors the native workflow persistence preference from startup', async ({
-  loaded: page,
-}, info) => {
-  await connect(page, false);
-  await expect
-    .poll(async () => (await ready(page)).at(-1)?.message.operation, {
-      message:
-        'P15: committed startup reports the installed disabled workflow persistence preference',
-    })
-    .toMatchObject({ kind: 'ready', committed: true, workflowPersistence: false });
-  const states = await ready(page);
-  await observeInstalledBehavior(
-    info,
-    states.map((s) => ({
-      op:
-        s.message.operation.kind === 'ready'
-          ? {
-              committed: s.message.operation.committed,
-              persistence: s.message.operation.workflowPersistence,
-            }
-          : null,
-      spinner: s.spinner,
-      active: s.active,
-    })),
-    {
-      committedDisabled: states.some(
-        (s) =>
-          s.message.operation.kind === 'ready' &&
-          s.message.operation.committed &&
-          !s.message.operation.workflowPersistence,
-      ),
-      committedEnabled: states.some(
+test(
+  'committed desktop readiness honors the native workflow persistence preference from startup',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await connect(page, false);
+    await expect
+      .poll(async () => (await ready(page)).at(-1)?.message.operation, {
+        message:
+          'P15: committed startup reports the installed disabled workflow persistence preference',
+      })
+      .toMatchObject({ kind: 'ready', committed: true, workflowPersistence: false });
+    const states = await ready(page);
+    await observeInstalledBehavior(
+      info,
+      states.map((s) => ({
+        op:
+          s.message.operation.kind === 'ready'
+            ? {
+                committed: s.message.operation.committed,
+                persistence: s.message.operation.workflowPersistence,
+              }
+            : null,
+        spinner: s.spinner,
+        active: s.active,
+      })),
+      {
+        committedDisabled: states.some(
+          (s) =>
+            s.message.operation.kind === 'ready' &&
+            s.message.operation.committed &&
+            !s.message.operation.workflowPersistence,
+        ),
+        committedEnabled: states.some(
+          (s) =>
+            s.message.operation.kind === 'ready' &&
+            s.message.operation.committed &&
+            s.message.operation.workflowPersistence,
+        ),
+      },
+    );
+    expect(
+      states.some(
         (s) =>
           s.message.operation.kind === 'ready' &&
           s.message.operation.committed &&
           s.message.operation.workflowPersistence,
       ),
-    },
-  );
-  expect(
-    states.some(
-      (s) =>
-        s.message.operation.kind === 'ready' &&
-        s.message.operation.committed &&
-        s.message.operation.workflowPersistence,
-    ),
-    'P15: a disabled session never announces a committed opt-in',
-  ).toBe(false);
-  await setting(page, 'Comfy.Workflow.Persist', true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForWorkflowRestore(page, 30_000);
-  await expect
-    .poll(async () => (await ready(page)).at(-1)?.message.operation, {
-      message: 'P15: the next committed startup reports the new native persistence preference',
-    })
-    .toMatchObject({ committed: true, workflowPersistence: true });
-});
+      'P15: a disabled session never announces a committed opt-in',
+    ).toBe(false);
+    await setting(page, 'Comfy.Workflow.Persist', true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitForWorkflowRestore(page, 30_000);
+    await expect
+      .poll(async () => (await ready(page)).at(-1)?.message.operation, {
+        message: 'P15: the next committed startup reports the new native persistence preference',
+      })
+      .toMatchObject({ committed: true, workflowPersistence: true });
+  },
+);
 
-test('the desktop checkpoint carries the actual installed frontend version and its unavailable fallback', async ({
-  loaded: page,
-}, info) => {
-  const directory = process.env.SUGAR_COMPAT_OUTPUT;
-  if (!directory) throw new Error('Expected the host runner evidence directory.');
-  const host = JSON.parse(await readFile(path.join(directory, 'versions.json'), 'utf8')) as {
-    frontend: string;
-  };
-  await connect(page, true);
-  await loadWorkflow(page);
-  const current = await capture(page);
-  await observeInstalledBehavior(
-    info,
-    { installed: host.frontend, reported: current.frontend },
-    { matchesInstalledFrontend: current.frontend === host.frontend },
-  );
-  expect(
-    current.frontend,
-    'S182: the captured frontend version matches the installed frontend package',
-  ).toBe(host.frontend);
-  const old = await page.evaluateHandle(() =>
-    Object.getOwnPropertyDescriptor(window, '__COMFYUI_FRONTEND_VERSION__'),
-  );
-  try {
-    await page.evaluate(() => {
-      Reflect.deleteProperty(window, '__COMFYUI_FRONTEND_VERSION__');
-    });
-    const fallback = await capture(page);
+test(
+  'the desktop checkpoint carries the actual installed frontend version and its unavailable fallback',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const directory = process.env.SUGAR_COMPAT_OUTPUT;
+    if (!directory) throw new Error('Expected the host runner evidence directory.');
+    const host = JSON.parse(await readFile(path.join(directory, 'versions.json'), 'utf8')) as {
+      frontend: string;
+    };
+    await connect(page, true);
+    await loadWorkflow(page);
+    const current = await capture(page);
+    await observeInstalledBehavior(
+      info,
+      { installed: host.frontend, reported: current.frontend },
+      { matchesInstalledFrontend: current.frontend === host.frontend },
+    );
     expect(
-      fallback.frontend,
-      'S182: missing native frontend version is explicitly reported as Unavailable',
-    ).toBe('Unavailable');
-    expect(
-      fallback.sugarcubes,
-      'S182: the SugarCubes version survives loss of the frontend version',
-    ).toBe(current.sugarcubes);
-  } finally {
-    await old.evaluate((descriptor) => {
-      if (descriptor) Object.defineProperty(window, '__COMFYUI_FRONTEND_VERSION__', descriptor);
-    });
-    await old.dispose();
-  }
-});
+      current.frontend,
+      'S182: the captured frontend version matches the installed frontend package',
+    ).toBe(host.frontend);
+    const old = await page.evaluateHandle(() =>
+      Object.getOwnPropertyDescriptor(window, '__COMFYUI_FRONTEND_VERSION__'),
+    );
+    try {
+      await page.evaluate(() => {
+        Reflect.deleteProperty(window, '__COMFYUI_FRONTEND_VERSION__');
+      });
+      const fallback = await capture(page);
+      expect(
+        fallback.frontend,
+        'S182: missing native frontend version is explicitly reported as Unavailable',
+      ).toBe('Unavailable');
+      expect(
+        fallback.sugarcubes,
+        'S182: the SugarCubes version survives loss of the frontend version',
+      ).toBe(current.sugarcubes);
+    } finally {
+      await old.evaluate((descriptor) => {
+        if (descriptor) Object.defineProperty(window, '__COMFYUI_FRONTEND_VERSION__', descriptor);
+      });
+      await old.dispose();
+    }
+  },
+);
 
 async function namedDesktopWorkflow(page: Page) {
   await setting(page, 'Comfy.Workflow.Persist', true);
@@ -319,39 +323,41 @@ async function namedDesktopWorkflow(page: Page) {
     .toBe(true);
 }
 
-test('desktop readiness waits for Comfy to finish loading the named native document before committing', async ({
-  loaded: page,
-}, info) => {
-  await namedDesktopWorkflow(page);
-  await connect(page, true);
-  await expect
-    .poll(async () => (await ready(page)).at(-1)?.message.operation)
-    .toMatchObject({ committed: true });
-  const states = (await ready(page)).map(({ message, spinner, active, title }) => ({
-    committed: message.operation.kind === 'ready' && message.operation.committed,
-    spinner,
-    active,
-    title,
-  }));
-  await observeInstalledBehavior(info, states, {
-    loadingBeforeCommit: states.some((s) => s.spinner === true && !s.committed),
-    firstCommitted: states.find((s) => s.committed),
-    prematureCommit: states.some((s) => s.spinner === true && s.committed),
-  });
-  expect(
-    states.some((s) => s.spinner === true && !s.committed),
-    'S181: the real Comfy startup reports its loading window before commitment',
-  ).toBe(true);
-  const first = states.find((s) => s.committed);
-  expect(
-    first,
-    'S181: the first committed desktop message sees the native spinner settled, the restored named tab and its actual graph',
-  ).toMatchObject({ spinner: false, active: 'Desktop Amber', title: 'Compatibility swatch' });
-  expect(
-    states.filter((s) => s.spinner === true && s.committed),
-    'S181: no desktop commit can precede native loading completion',
-  ).toEqual([]);
-});
+test(
+  'desktop readiness waits for Comfy to finish loading the named native document before committing',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await namedDesktopWorkflow(page);
+    await connect(page, true);
+    await expect
+      .poll(async () => (await ready(page)).at(-1)?.message.operation)
+      .toMatchObject({ committed: true });
+    const states = (await ready(page)).map(({ message, spinner, active, title }) => ({
+      committed: message.operation.kind === 'ready' && message.operation.committed,
+      spinner,
+      active,
+      title,
+    }));
+    await observeInstalledBehavior(info, states, {
+      loadingBeforeCommit: states.some((s) => s.spinner === true && !s.committed),
+      firstCommitted: states.find((s) => s.committed),
+      prematureCommit: states.some((s) => s.spinner === true && s.committed),
+    });
+    expect(
+      states.some((s) => s.spinner === true && !s.committed),
+      'S181: the real Comfy startup reports its loading window before commitment',
+    ).toBe(true);
+    const first = states.find((s) => s.committed);
+    expect(
+      first,
+      'S181: the first committed desktop message sees the native spinner settled, the restored named tab and its actual graph',
+    ).toMatchObject({ spinner: false, active: 'Desktop Amber', title: 'Compatibility swatch' });
+    expect(
+      states.filter((s) => s.spinner === true && s.committed),
+      'S181: no desktop commit can precede native loading completion',
+    ).toEqual([]);
+  },
+);
 
 async function materialize(page: Page, checkpoint: SessionCheckpoint) {
   const id = await page.evaluate(
@@ -415,66 +421,68 @@ async function nativeTabs(page: Page) {
   });
 }
 
-test('desktop checkpoint restores recorded tab order and preserves unrelated native tabs in order', async ({
-  loaded: page,
-}, info) => {
-  await connect(page, true);
-  const names = ['Record Amber', 'Other Sage', 'Record Indigo', 'Other Coral'];
-  await openNamedDocuments(page, names);
-  const before = await nativeTabs(page);
-  const checkpoint = await capture(page);
-  const entries = ['Record Indigo', 'Record Amber'].map((name) => {
-    const entry = checkpoint.entries.find((entry) => entry.document.name === name);
-    if (!entry)
-      throw new Error(
-        'Missing named native checkpoint entry: ' +
-          name +
-          ' among ' +
-          JSON.stringify(
-            checkpoint.entries.map((e) => ({ name: e.document.name, path: e.document.path })),
-          ),
-      );
-    return entry;
-  });
-  const recorded = entries.map(
-    (e) =>
-      before.paths.find(
-        (path) =>
-          path.endsWith('/' + e.document.name + '.json') || path === e.document.name + '.json',
-      )!,
-  );
-  expect(
-    recorded.every(Boolean),
-    'Both recorded document names resolve to real native tab paths',
-  ).toBe(true);
-  const expected = [...recorded, ...before.paths.filter((path) => !recorded.includes(path))];
-  expect(before.paths).not.toEqual(expected);
-  const restore = { ...checkpoint, entries, activeEntry: entries[1].id };
-  await reopenDesktop(page);
-  expect(
-    (await nativeTabs(page)).paths,
-    'Native drafts restore the independent and recorded documents before checkpoint materialization',
-  ).toEqual(before.paths);
-  await materialize(page, restore);
-  const actual = await nativeTabs(page);
-  await observeInstalledBehavior(
-    info,
-    { before, recorded, expected, actual },
-    {
-      order: actual.paths.map((path) => expected.indexOf(path)),
-      active: actual.active === recorded[1],
-      title: actual.title,
-    },
-  );
-  expect(
-    actual.paths,
-    'desktop-tab-order: recorded documents lead in checkpoint order and all unrelated native tabs retain their relative order',
-  ).toEqual(expected);
-  expect(
-    [actual.active, actual.title],
-    'desktop-tab-order: the recorded active native tab shows its own graph',
-  ).toEqual([recorded[1], 'Record Amber swatch']);
-});
+test(
+  'desktop checkpoint restores recorded tab order and preserves unrelated native tabs in order',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await connect(page, true);
+    const names = ['Record Amber', 'Other Sage', 'Record Indigo', 'Other Coral'];
+    await openNamedDocuments(page, names);
+    const before = await nativeTabs(page);
+    const checkpoint = await capture(page);
+    const entries = ['Record Indigo', 'Record Amber'].map((name) => {
+      const entry = checkpoint.entries.find((entry) => entry.document.name === name);
+      if (!entry)
+        throw new Error(
+          'Missing named native checkpoint entry: ' +
+            name +
+            ' among ' +
+            JSON.stringify(
+              checkpoint.entries.map((e) => ({ name: e.document.name, path: e.document.path })),
+            ),
+        );
+      return entry;
+    });
+    const recorded = entries.map(
+      (e) =>
+        before.paths.find(
+          (path) =>
+            path.endsWith('/' + e.document.name + '.json') || path === e.document.name + '.json',
+        )!,
+    );
+    expect(
+      recorded.every(Boolean),
+      'Both recorded document names resolve to real native tab paths',
+    ).toBe(true);
+    const expected = [...recorded, ...before.paths.filter((path) => !recorded.includes(path))];
+    expect(before.paths).not.toEqual(expected);
+    const restore = { ...checkpoint, entries, activeEntry: entries[1].id };
+    await reopenDesktop(page);
+    expect(
+      (await nativeTabs(page)).paths,
+      'Native drafts restore the independent and recorded documents before checkpoint materialization',
+    ).toEqual(before.paths);
+    await materialize(page, restore);
+    const actual = await nativeTabs(page);
+    await observeInstalledBehavior(
+      info,
+      { before, recorded, expected, actual },
+      {
+        order: actual.paths.map((path) => expected.indexOf(path)),
+        active: actual.active === recorded[1],
+        title: actual.title,
+      },
+    );
+    expect(
+      actual.paths,
+      'desktop-tab-order: recorded documents lead in checkpoint order and all unrelated native tabs retain their relative order',
+    ).toEqual(expected);
+    expect(
+      [actual.active, actual.title],
+      'desktop-tab-order: the recorded active native tab shows its own graph',
+    ).toEqual([recorded[1], 'Record Amber swatch']);
+  },
+);
 
 async function reopenDesktop(page: Page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -553,6 +561,7 @@ function replaceCheckpointTitle(
 for (const authority of ['file', 'checkpoint'] as const) {
   test(
     authority + ' desktop restore keeps the native saved tab and shows the newer document',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       await connect(page, true);
       const file = await installSavedSwatch(page);
@@ -651,6 +660,7 @@ for (const newest of ['native', 'desktop'] as const) {
   test(
     newest +
       ' desktop restoration compares the newest recoverable draft across two native workspaces',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       await connect(page, true);
       await openNamedDocuments(page, ['Recoverable Amber']);

@@ -187,223 +187,239 @@ async function mountedChoices(page: Page, longList = false) {
     );
   return { scene, trigger, waitTrigger, open, pick, displayed };
 }
-test('a native related choice displays the named source while its exact workflow identity survives remount', async ({
-  loaded: page,
-}, info) => {
-  const { scene, pick, displayed, waitTrigger } = await mountedChoices(page);
-  const rows = await scene.evaluate((s) => s.rows());
-  const first = rows.find((n) => n.label === 'First')!;
-  const selected = await pick('🔗 First');
-  await page.waitForTimeout(80);
-  const before = await displayed();
-  const id = await scene.evaluate((s) => s.selected());
-  const payload = await scene.evaluate((s) => s.save());
-  const persisted =
-    payload.extra?.sugarcubes_relations?.nodeLinks?.[rows.find((n) => n.label === 'Third')!.id] ??
-    null;
-  await scene.evaluate(async (s, graph) => {
-    await s.restore(graph);
-    s.mountAgain();
-  }, payload);
-  await waitTrigger();
-  await page.waitForTimeout(80);
-  const after = await displayed();
-  const reopened = await scene.evaluate((s) => s.selected());
-  const outcome = {
-    offered: selected,
-    stored: id === first.id && persisted === first.id,
-    reopened: reopened === first.id,
-    before: before?.text ?? null,
-    after: after?.text ?? null,
-    tooltip: after?.title ?? null,
-  };
-  await observeInstalledBehavior(
-    info,
-    { rows, before, after, id, persisted, reopened, errors: await scene.evaluate((s) => s.errors) },
-    outcome,
-  );
-  expect(
-    outcome,
-    'The selection stores the First node ID; the mounted and reopened native select display 🔗 First with its full accessible title',
-  ).toEqual({
-    offered: true,
-    stored: true,
-    reopened: true,
-    before: '🔗 First',
-    after: '🔗 First',
-    tooltip: '🔗 First',
-  });
-});
-test('replacing an open native select releases the original inline search and leaves a custom combobox usable', async ({
-  loaded: page,
-}, info) => {
-  const { scene, trigger, waitTrigger, open } = await mountedChoices(page, true);
-  await open();
-  await page
-    .getByTestId('widget-select-default-search-input')
-    .last()
-    .waitFor({ state: 'attached' })
-    .catch(() => {});
-  const captured = await page.evaluateHandle(() => {
-    const field = document.querySelector('[data-compatibility-relation]');
-    return {
-      trigger: field?.querySelector('[role=combobox]'),
-      input: document.querySelector<HTMLInputElement>(
-        '[data-testid=widget-select-default-search-input]',
-      ),
-      custom: document.querySelector('select[aria-label="Independent custom filter"]')!,
-    };
-  });
-  const read = () =>
-    captured.evaluate((s) => ({
-      open: s.trigger?.getAttribute('aria-expanded'),
-      target: s.trigger?.hasAttribute('data-sc-inline-search-target') ?? false,
-      search: s.input?.hasAttribute('data-sc-inline-search') ?? false,
-      connected: s.trigger?.isConnected ?? false,
-      inputConnected: s.input?.isConnected ?? false,
-      customTagged: s.custom.hasAttribute('data-sc-inline-search-target'),
-    }));
-  await expect
-    .poll(async () => (await read()).search)
-    .toBe(true)
-    .catch(() => {});
-  const before = await read();
-  await scene.evaluate((s) => s.mountAgain());
-  await page.keyboard.press('Escape');
-  await waitTrigger();
-  await page.getByLabel('Independent custom filter').selectOption('green');
-  await page.waitForTimeout(100);
-  const after = await read();
-  const outcome = {
-    owned: before.target && before.search,
-    retired: !after.connected && !after.inputConnected,
-    released: !after.target && !after.search,
-    replacement: (await trigger.count()) === 1,
-    closed: (await page.getByRole('listbox').filter({ visible: true }).count()) === 0,
-    custom: await page.getByLabel('Independent custom filter').inputValue(),
-    untouched: !before.customTagged && !after.customTagged,
-  };
-  await observeInstalledBehavior(
-    info,
-    { before, after, errors: await scene.evaluate((s) => s.errors) },
-    outcome,
-  );
-  expect(
-    outcome,
-    'The decorated native search and field release their markers after remount and Escape. The separate custom combobox selects Green',
-  ).toEqual({
-    owned: true,
-    retired: true,
-    released: true,
-    replacement: true,
-    closed: true,
-    custom: 'green',
-    untouched: true,
-  });
-});
-test('switching between workflows with overlapping node IDs restores only that workflows relation source and edits', async ({
-  loaded: page,
-}, info) => {
-  const { scene, pick, displayed, waitTrigger } = await mountedChoices(page);
-  const rows = await scene.evaluate((s) => s.rows());
-  await scene.evaluate((s) => s.linked('Third', 'First'));
-  const first = await scene.evaluate((s) => s.save());
-  await scene.evaluate((s) => s.linked('Third', 'Second'));
-  const second = await scene.evaluate((s) => s.save());
-  const read = async (graph: unknown) => {
-    await scene.evaluate(async (s, g) => {
-      await s.restore(g);
+test(
+  'a native related choice displays the named source while its exact workflow identity survives remount',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, pick, displayed, waitTrigger } = await mountedChoices(page);
+    const rows = await scene.evaluate((s) => s.rows());
+    const first = rows.find((n) => n.label === 'First')!;
+    const selected = await pick('🔗 First');
+    await page.waitForTimeout(80);
+    const before = await displayed();
+    const id = await scene.evaluate((s) => s.selected());
+    const payload = await scene.evaluate((s) => s.save());
+    const persisted =
+      payload.extra?.sugarcubes_relations?.nodeLinks?.[rows.find((n) => n.label === 'Third')!.id] ??
+      null;
+    await scene.evaluate(async (s, graph) => {
+      await s.restore(graph);
       s.mountAgain();
-    }, graph);
+    }, payload);
     await waitTrigger();
-    return {
-      id: await scene.evaluate((s) => s.selected()),
-      display: await displayed(),
-      links: await scene.evaluate((s) => s.links()),
+    await page.waitForTimeout(80);
+    const after = await displayed();
+    const reopened = await scene.evaluate((s) => s.selected());
+    const outcome = {
+      offered: selected,
+      stored: id === first.id && persisted === first.id,
+      reopened: reopened === first.id,
+      before: before?.text ?? null,
+      after: after?.text ?? null,
+      tooltip: after?.title ?? null,
     };
-  };
-  const a = await read(first);
-  const touched = await pick('Independent');
-  const independent = await scene.evaluate((s) => s.selected());
-  const b = await read(second);
-  const again = await read(first);
-  const label = (id: string) => rows.find((n) => n.id === id)?.label ?? null;
-  const outcome = {
-    sources: [a, b, again].map((x) => label(x.id)),
-    labels: [a, b, again].map((x) => x.display?.text ?? null),
-    edited: touched && independent === '',
-  };
-  await observeInstalledBehavior(info, { rows, a, b, again, independent }, outcome);
-  expect(
-    outcome,
-    'After loading each workflow the same target ID uses its own saved source. Clearing it in the open workflow leaves both saved copies intact',
-  ).toEqual({
-    sources: ['First', 'Second', 'First'],
-    labels: ['🔗 First', '🔗 Second', '🔗 First'],
-    edited: true,
-  });
-});
+    await observeInstalledBehavior(
+      info,
+      {
+        rows,
+        before,
+        after,
+        id,
+        persisted,
+        reopened,
+        errors: await scene.evaluate((s) => s.errors),
+      },
+      outcome,
+    );
+    expect(
+      outcome,
+      'The selection stores the First node ID; the mounted and reopened native select display 🔗 First with its full accessible title',
+    ).toEqual({
+      offered: true,
+      stored: true,
+      reopened: true,
+      before: '🔗 First',
+      after: '🔗 First',
+      tooltip: '🔗 First',
+    });
+  },
+);
+test(
+  'replacing an open native select releases the original inline search and leaves a custom combobox usable',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, trigger, waitTrigger, open } = await mountedChoices(page, true);
+    await open();
+    await page
+      .getByTestId('widget-select-default-search-input')
+      .last()
+      .waitFor({ state: 'attached' })
+      .catch(() => {});
+    const captured = await page.evaluateHandle(() => {
+      const field = document.querySelector('[data-compatibility-relation]');
+      return {
+        trigger: field?.querySelector('[role=combobox]'),
+        input: document.querySelector<HTMLInputElement>(
+          '[data-testid=widget-select-default-search-input]',
+        ),
+        custom: document.querySelector('select[aria-label="Independent custom filter"]')!,
+      };
+    });
+    const read = () =>
+      captured.evaluate((s) => ({
+        open: s.trigger?.getAttribute('aria-expanded'),
+        target: s.trigger?.hasAttribute('data-sc-inline-search-target') ?? false,
+        search: s.input?.hasAttribute('data-sc-inline-search') ?? false,
+        connected: s.trigger?.isConnected ?? false,
+        inputConnected: s.input?.isConnected ?? false,
+        customTagged: s.custom.hasAttribute('data-sc-inline-search-target'),
+      }));
+    await expect
+      .poll(async () => (await read()).search)
+      .toBe(true)
+      .catch(() => {});
+    const before = await read();
+    await scene.evaluate((s) => s.mountAgain());
+    await page.keyboard.press('Escape');
+    await waitTrigger();
+    await page.getByLabel('Independent custom filter').selectOption('green');
+    await page.waitForTimeout(100);
+    const after = await read();
+    const outcome = {
+      owned: before.target && before.search,
+      retired: !after.connected && !after.inputConnected,
+      released: !after.target && !after.search,
+      replacement: (await trigger.count()) === 1,
+      closed: (await page.getByRole('listbox').filter({ visible: true }).count()) === 0,
+      custom: await page.getByLabel('Independent custom filter').inputValue(),
+      untouched: !before.customTagged && !after.customTagged,
+    };
+    await observeInstalledBehavior(
+      info,
+      { before, after, errors: await scene.evaluate((s) => s.errors) },
+      outcome,
+    );
+    expect(
+      outcome,
+      'The decorated native search and field release their markers after remount and Escape. The separate custom combobox selects Green',
+    ).toEqual({
+      owned: true,
+      retired: true,
+      released: true,
+      replacement: true,
+      closed: true,
+      custom: 'green',
+      untouched: true,
+    });
+  },
+);
+test(
+  'switching between workflows with overlapping node IDs restores only that workflows relation source and edits',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, pick, displayed, waitTrigger } = await mountedChoices(page);
+    const rows = await scene.evaluate((s) => s.rows());
+    await scene.evaluate((s) => s.linked('Third', 'First'));
+    const first = await scene.evaluate((s) => s.save());
+    await scene.evaluate((s) => s.linked('Third', 'Second'));
+    const second = await scene.evaluate((s) => s.save());
+    const read = async (graph: unknown) => {
+      await scene.evaluate(async (s, g) => {
+        await s.restore(g);
+        s.mountAgain();
+      }, graph);
+      await waitTrigger();
+      return {
+        id: await scene.evaluate((s) => s.selected()),
+        display: await displayed(),
+        links: await scene.evaluate((s) => s.links()),
+      };
+    };
+    const a = await read(first);
+    const touched = await pick('Independent');
+    const independent = await scene.evaluate((s) => s.selected());
+    const b = await read(second);
+    const again = await read(first);
+    const label = (id: string) => rows.find((n) => n.id === id)?.label ?? null;
+    const outcome = {
+      sources: [a, b, again].map((x) => label(x.id)),
+      labels: [a, b, again].map((x) => x.display?.text ?? null),
+      edited: touched && independent === '',
+    };
+    await observeInstalledBehavior(info, { rows, a, b, again, independent }, outcome);
+    expect(
+      outcome,
+      'After loading each workflow the same target ID uses its own saved source. Clearing it in the open workflow leaves both saved copies intact',
+    ).toEqual({
+      sources: ['First', 'Second', 'First'],
+      labels: ['🔗 First', '🔗 Second', '🔗 First'],
+      edited: true,
+    });
+  },
+);
 
-test('native card edits reach relations while a popup interaction keeps its source and target field', async ({
-  loaded: page,
-}, info) => {
-  const { scene, open, waitTrigger } = await mountedChoices(page, true);
-  await waitTrigger();
-  const rows = await scene.evaluate((s) => s.rows());
-  const plain = page.locator('.lg-node').filter({ visible: true }).first();
-  const plainEdit = await plain.evaluate(async (card) => {
-    const input = card.querySelector('input,textarea') ?? card;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await Promise.resolve();
-    await Promise.resolve();
-    return input.tagName;
-  });
-  const oldCount = await scene.evaluate((s) => s.values());
-  await plain.evaluate(async (card) => {
-    card.dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-  const delta = await scene.evaluate((s, n) => s.values() - n, oldCount);
-  await open();
-  const list = page.getByRole('listbox').filter({ visible: true }).last();
-  const option = list.getByRole('option', { name: '🔗 Second', exact: true }).first();
-  const opened = await option.waitFor({ state: 'visible' }).then(
-    () => true,
-    () => false,
-  );
-  const seen = await scene.evaluate((s) => s.values());
-  if (opened)
-    await option.evaluate(async (e) => {
-      e.dispatchEvent(new Event('input', { bubbles: true }));
+test(
+  'native card edits reach relations while a popup interaction keeps its source and target field',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, open, waitTrigger } = await mountedChoices(page, true);
+    await waitTrigger();
+    const rows = await scene.evaluate((s) => s.rows());
+    const plain = page.locator('.lg-node').filter({ visible: true }).first();
+    const plainEdit = await plain.evaluate(async (card) => {
+      const input = card.querySelector('input,textarea') ?? card;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      return input.tagName;
+    });
+    const oldCount = await scene.evaluate((s) => s.values());
+    await plain.evaluate(async (card) => {
+      card.dispatchEvent(new Event('change', { bubbles: true }));
       await Promise.resolve();
       await Promise.resolve();
     });
-  const extra = await scene.evaluate((s, n) => s.values() - n, seen);
-  if (opened) await option.click().catch(() => {});
-  const links = await scene.evaluate((s) => s.links());
-  const serialized = await scene.evaluate(
-    (s) => s.save().extra?.sugarcubes_relations?.nodeLinks ?? {},
-  );
-  const id = (name: string) => rows.find((n) => n.label === name)!.id;
-  const outcome = {
-    card: delta > 0,
-    popup: opened,
-    extra,
-    active: links[id('Third')] === id('Second'),
-    persisted: serialized[id('Third')] === id('Second'),
-    adjacent: !links[id('First')] && !links[id('Second')],
-  };
-  await observeInstalledBehavior(
-    info,
-    { rows, links, serialized, plainEdit, delta, extra },
-    outcome,
-  );
-  expect(
-    outcome,
-    'Card changes reconcile values, native popup input leaves the field alone and selecting Second changes only Third in the active and serialized workflow',
-  ).toEqual({ card: true, popup: true, extra: 0, active: true, persisted: true, adjacent: true });
-});
+    const delta = await scene.evaluate((s, n) => s.values() - n, oldCount);
+    await open();
+    const list = page.getByRole('listbox').filter({ visible: true }).last();
+    const option = list.getByRole('option', { name: '🔗 Second', exact: true }).first();
+    const opened = await option.waitFor({ state: 'visible' }).then(
+      () => true,
+      () => false,
+    );
+    const seen = await scene.evaluate((s) => s.values());
+    if (opened)
+      await option.evaluate(async (e) => {
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    const extra = await scene.evaluate((s, n) => s.values() - n, seen);
+    if (opened) await option.click().catch(() => {});
+    const links = await scene.evaluate((s) => s.links());
+    const serialized = await scene.evaluate(
+      (s) => s.save().extra?.sugarcubes_relations?.nodeLinks ?? {},
+    );
+    const id = (name: string) => rows.find((n) => n.label === name)!.id;
+    const outcome = {
+      card: delta > 0,
+      popup: opened,
+      extra,
+      active: links[id('Third')] === id('Second'),
+      persisted: serialized[id('Third')] === id('Second'),
+      adjacent: !links[id('First')] && !links[id('Second')],
+    };
+    await observeInstalledBehavior(
+      info,
+      { rows, links, serialized, plainEdit, delta, extra },
+      outcome,
+    );
+    expect(
+      outcome,
+      'Card changes reconcile values, native popup input leaves the field alone and selecting Second changes only Third in the active and serialized workflow',
+    ).toEqual({ card: true, popup: true, extra: 0, active: true, persisted: true, adjacent: true });
+  },
+);
 
 test('refreshing installed combo definitions preserves bilinear and offers the restored lanczos option on the mounted node', async ({
   loaded: page,

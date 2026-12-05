@@ -23,7 +23,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from contract_cases import SUPPORT, case_prefixes, contract_for_case
+from contract_cases import SUPPORT, case_prefixes, contract_for_case, runs_in
 from inventory_results import host_behavior_inventory, write_inventory_results
 
 if TYPE_CHECKING:
@@ -168,6 +168,17 @@ def write_behavior_review(
     )
 
 
+BROWSER_INDEPENDENT = "Browser-independent · proven in Chromium"
+
+
+def browser_independent(
+    contracts: list[str], browser: str, grouped: dict[str, list[Check]]
+) -> bool:
+    """Whether every scenario of these contracts stays out of this browser by design."""
+    checks = [check for contract in contracts for check in grouped.get(contract, [])]
+    return bool(checks) and not any(runs_in(browser, check.name) for check in checks)
+
+
 def shipped_commands(
     contracts: list[dict[str, Any]],
     browsers: tuple[str, ...],
@@ -225,6 +236,10 @@ def shipped_commands(
                         evidence.append(
                             f"Unverified · {check.installed_assertion} · {check.source}:{check.line}"
                         )
+            if not evidence and browser_independent(
+                [rule["id"] for rule in claims], browser, grouped
+            ):
+                evidence.append(BROWSER_INDEPENDENT)
             values = [
                 command_id + " · " + entry["label"],
                 browser,
@@ -279,6 +294,12 @@ def registered_behaviors(
                     evidence.append(f"{status} · {check.source}:{check.line}")
                     if check.failure_observations:
                         evidence.append(check.failure_observations[0][1])
+            if (
+                not evidence
+                and contract
+                and browser_independent([contract], browser, grouped)
+            ):
+                evidence.append(BROWSER_INDEPENDENT)
             if not evidence and entry.get("fixture"):
                 evidence.append("Fixture only · " + entry["fixture"])
             if not evidence:
@@ -328,7 +349,9 @@ def reviewed_interfaces(
                 continue
             for browser in browsers:
                 check = outcomes.get((title, browser))
-                if check and check.source == "Sugar/" + source:
+                if not runs_in(browser, title):
+                    installed.append(f"{title} ({browser}, browser-independent)")
+                elif check and check.source == "Sugar/" + source:
                     status = comparisons[title, browser]
                     installed.append(
                         f"{title} ({browser}, {check.installed_assertion}, {status})"
@@ -401,15 +424,32 @@ def write_behavior_coverage(
                 rows.append(table_row(values))
     location.mkdir(parents=True, exist_ok=True)
     inventory = host_behavior_inventory()
-    totals = write_inventory_results(location, inventory, contracts, browsers, grouped, comparisons)
+    totals = write_inventory_results(
+        location, inventory, contracts, browsers, grouped, comparisons
+    )
     rows[4:4] = [
         "Each inventoried SugarCubes behavior has its intended result, host dependency, repair owner and run evidence in [host-behavior-results.json](host-behavior-results.json).",
         "",
         "| Browser | Passed | Failed | Unavailable on this host | Unverified or partly exercised | No check assigned |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
-        *(table_row([browser, *(str(counts[key]) for key in (
-            "Passed on real Comfy", "Failed on real Comfy", "Unavailable on this host", "Unverified", "No check assigned"
-        ))]) for browser, counts in totals.items()),
+        *(
+            table_row(
+                [
+                    browser,
+                    *(
+                        str(counts[key])
+                        for key in (
+                            "Passed on real Comfy",
+                            "Failed on real Comfy",
+                            "Unavailable on this host",
+                            "Unverified",
+                            "No check assigned",
+                        )
+                    ),
+                ]
+            )
+            for browser, counts in totals.items()
+        ),
         "",
     ]
     rows.extend(shipped_commands(contracts, browsers, grouped))

@@ -48,16 +48,18 @@ jobs:
         working-directory: Sugar
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: python -m tools.compatibility.impact --base "$BASE_SHA" --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+        run: python -m tools.compatibility.select_proof --base "$BASE_SHA" --candidate HEAD --github-output "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
           SELECTED_CONTRACTS: ${{ steps.impact.outputs.selected_contracts }}
-          REPRESENTATIVE: ${{ steps.impact.outputs.representative }}
+          SKIP_HOSTS: ${{ steps.impact.outputs.skip_hosts }}
+          BROWSERS: ${{ steps.impact.outputs.browsers }}
         run: |
           args=()
           if [[ -n "$SELECTED_CONTRACTS" ]]; then args+=(--selected-contracts "$SELECTED_CONTRACTS"); fi
-          if [[ "$REPRESENTATIVE" == "true" ]]; then args+=(--representative); fi
+          if [[ -n "$BROWSERS" && "$BROWSERS" != "[]" ]]; then args+=(--browsers "$BROWSERS"); fi
+          if [[ -n "$SKIP_HOSTS" && "$SKIP_HOSTS" != "[]" ]]; then args+=(--skip-hosts "$SKIP_HOSTS"); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: window
@@ -92,7 +94,8 @@ jobs:
         env:
           SHARD_COUNT: ${{ fromJSON(needs.discover.outputs.shards)[0].total }}
           SUGAR_COMPAT_SELECTED_CONTRACTS: ${{ needs.discover.outputs.selected_contracts }}
-        run: python -m tools.compatibility.browser_plan --output ../browser-plan --shards "$SHARD_COUNT"
+          BROWSERS: ${{ join(fromJSON(needs.discover.outputs.matrix).browsers, ' ') }}
+        run: python -m tools.compatibility.browser_plan --output ../browser-plan --shards "$SHARD_COUNT" --browsers $BROWSERS
       - uses: actions/upload-artifact@v4
         with:
           name: browser-plan
@@ -115,7 +118,8 @@ jobs:
       fail-fast: false
       matrix:
         host: ${{ fromJSON(needs.discover.outputs.matrix).include }}
-        browser: [chromium, firefox]
+        # Firefox runs only browser-dependent scenarios, and only when the change selects one.
+        browser: ${{ fromJSON(needs.discover.outputs.matrix).browsers }}
         shard: ${{ fromJSON(needs.discover.outputs.shards) }}
     steps:
       - uses: actions/checkout@v6

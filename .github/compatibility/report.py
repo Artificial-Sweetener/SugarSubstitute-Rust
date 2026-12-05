@@ -71,15 +71,16 @@ from host_state import (
 )
 from host_errors import BackendFrame, backend_error_highlights, sugar_tracebacks
 from contract_cases import (
+    BROWSERS,
     SUPPORT,
     case_prefixes,
     contract_for_case,
     load_contracts,
     required_contracts,
+    runs_in,
+    scheduled_browsers,
 )
 from shards import assemble, shard_count, specs
-
-BROWSERS = ("chromium", "firefox")
 
 
 @dataclass(frozen=True)
@@ -712,7 +713,7 @@ def verify_contract_cases(
     outcomes: dict[tuple[str, str], Check],
     browsers: tuple[str, ...] = BROWSERS,
 ) -> None:
-    """Require the same named case for each declared renderer, transport or source in both browsers."""
+    """Require each declared renderer, transport or source case in every browser that runs it."""
     for contract in contracts:
         names = {name for name, _ in outcomes if contract["test"] in name}
         expected: set[str] = set()
@@ -729,7 +730,7 @@ def verify_contract_cases(
                 raise ValueError(f"Overlapping real-host case prefixes for {name}")
             expected.add(name)
             for browser in browsers:
-                if (name, browser) not in outcomes:
+                if runs_in(browser, name) and (name, browser) not in outcomes:
                     raise ValueError(f"Missing real-host proof for {name} ({browser})")
         if extra := names - expected:
             raise ValueError(
@@ -2337,6 +2338,7 @@ def summarize_browser_runs(
     require_ci_stages: bool,
 ) -> tuple[str, bool, bool]:
     """Compare each isolated browser to its own control, preserving independent acquisition failures."""
+    browsers = scheduled_browsers(matrix)
     reports = [
         summarize(
             matrix,
@@ -2346,7 +2348,7 @@ def summarize_browser_runs(
             require_ci_stages=require_ci_stages,
             browser_project=browser,
         )
-        for browser in BROWSERS
+        for browser in browsers
     ]
     parts = [
         MARKER,
@@ -2359,9 +2361,9 @@ def summarize_browser_runs(
     for lane in matrix["include"]:
         paths = [
             evidence / f"{browser}-{lane['name']}" / "pack-source.json"
-            for browser in BROWSERS
+            for browser in browsers
         ]
-        if all(path.is_file() for path in paths):
+        if len(paths) > 1 and all(path.is_file() for path in paths):
             try:
                 stamps = [json.loads(path.read_bytes()) for path in paths]
                 if stamps[0] != stamps[1]:
@@ -2374,7 +2376,7 @@ def summarize_browser_runs(
                     ]
                 )
                 consistent = False
-    for browser, (report, _, _) in zip(BROWSERS, reports, strict=True):
+    for browser, (report, _, _) in zip(browsers, reports, strict=True):
         parts.extend([f"## {browser.capitalize()}", "", report.split("\n", 5)[5]])
     return (
         "\n".join(parts),
@@ -2467,7 +2469,7 @@ def main() -> None:
             )
             partitions = shard_count(matrix)
             for lane in matrix["include"]:
-                for browser in BROWSERS:
+                for browser in scheduled_browsers(matrix):
                     shard_errors.extend(
                         assemble(
                             options.shard_artifacts,

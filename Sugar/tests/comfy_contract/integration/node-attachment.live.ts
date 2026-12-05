@@ -357,159 +357,163 @@ test('Flavor and host lookups keep the workflow root while the native canvas edi
   });
 });
 
-test('LiteGraph forwards drops to the hit Cube card and releases only its own callbacks', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', false);
-  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
-  // Comfy's canvas finds the node under a drop with the box it computes when it draws a frame.
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const { app } = await import('/scripts/app.js');
-        const host = app as unknown as {
-          graph: { _nodes: { subgraph?: unknown; pos: number[] }[] };
-          canvas: { graph: { getNodeOnPos(x: number, y: number): unknown } };
-        };
-        const cube = host.graph._nodes.find((node) => node.subgraph);
-        return (
-          !!cube && host.canvas.graph.getNodeOnPos(cube.pos[0]! + 20, cube.pos[1]! + 20) === cube
-        );
-      }),
-    )
-    .toBe(true);
-  const measured = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const base = '/extensions/SugarCubes/comfyui/ui/';
-    const { getGraphNodes }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
-      await import(base + 'graph/GraphQuery.js');
-    const {
-      isCubeNode,
-    }: typeof import('../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js') =
-      await import(base + 'cube/node/ComfyCubeNodeFactory.js');
-    const {
-      ComfyLiteGraphCubeDropTargetBridge,
-    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.js') =
-      await import(base + 'surface/ComfyLiteGraphCubeDropTargetBridge.js');
-    const cube = getGraphNodes(app.graph).find(isCubeNode);
-    const card = cube && getGraphNodes(cube.subgraph).find((node) => node.type === 'ImageInvert');
-    if (!cube || !card)
-      throw new Error('The Invert Cube and its internal ImageInvert card are required');
-    const restore: (() => void)[] = [];
-    for (const node of [cube, card]) {
-      for (const key of ['onDragOver', 'onDragDrop'] as const) {
-        const descriptor = Object.getOwnPropertyDescriptor(node, key);
-        restore.push(() => {
-          if (descriptor) Object.defineProperty(node, key, descriptor);
-          else Reflect.deleteProperty(node, key);
-        });
+test(
+  'LiteGraph forwards drops to the hit Cube card and releases only its own callbacks',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', false);
+    await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
+    // Comfy's canvas finds the node under a drop with the box it computes when it draws a frame.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { app } = await import('/scripts/app.js');
+          const host = app as unknown as {
+            graph: { _nodes: { subgraph?: unknown; pos: number[] }[] };
+            canvas: { graph: { getNodeOnPos(x: number, y: number): unknown } };
+          };
+          const cube = host.graph._nodes.find((node) => node.subgraph);
+          return (
+            !!cube && host.canvas.graph.getNodeOnPos(cube.pos[0]! + 20, cube.pos[1]! + 20) === cube
+          );
+        }),
+      )
+      .toBe(true);
+    const measured = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const base = '/extensions/SugarCubes/comfyui/ui/';
+      const { getGraphNodes }: typeof import('../../../frontend/comfyui/ui/graph/GraphQuery.js') =
+        await import(base + 'graph/GraphQuery.js');
+      const {
+        isCubeNode,
+      }: typeof import('../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js') =
+        await import(base + 'cube/node/ComfyCubeNodeFactory.js');
+      const {
+        ComfyLiteGraphCubeDropTargetBridge,
+      }: typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.js') =
+        await import(base + 'surface/ComfyLiteGraphCubeDropTargetBridge.js');
+      const cube = getGraphNodes(app.graph).find(isCubeNode);
+      const card = cube && getGraphNodes(cube.subgraph).find((node) => node.type === 'ImageInvert');
+      if (!cube || !card)
+        throw new Error('The Invert Cube and its internal ImageInvert card are required');
+      const restore: (() => void)[] = [];
+      for (const node of [cube, card]) {
+        for (const key of ['onDragOver', 'onDragDrop'] as const) {
+          const descriptor = Object.getOwnPropertyDescriptor(node, key);
+          restore.push(() => {
+            if (descriptor) Object.defineProperty(node, key, descriptor);
+            else Reflect.deleteProperty(node, key);
+          });
+        }
       }
-    }
-    const bridge = new ComfyLiteGraphCubeDropTargetBridge();
-    try {
-      const inside = Object.assign(new DragEvent('drop'), { canvasX: 125, canvasY: 125 });
-      const outside = Object.assign(new DragEvent('drop'), { canvasX: 20, canvasY: 20 });
-      const received: string[] = [];
-      const accepted = Promise.resolve(true);
-      const native: { recipient: string; type: string; coordinates: boolean }[] = [];
-      const capture = (recipient: string, event: DragEvent): void => {
-        if (event === inside || event === outside) return;
-        native.push({
-          recipient,
-          type: event.type,
-          coordinates:
-            Number.isFinite(Reflect.get(event, 'canvasX')) &&
-            Number.isFinite(Reflect.get(event, 'canvasY')),
+      const bridge = new ComfyLiteGraphCubeDropTargetBridge();
+      try {
+        const inside = Object.assign(new DragEvent('drop'), { canvasX: 125, canvasY: 125 });
+        const outside = Object.assign(new DragEvent('drop'), { canvasX: 20, canvasY: 20 });
+        const received: string[] = [];
+        const accepted = Promise.resolve(true);
+        const native: { recipient: string; type: string; coordinates: boolean }[] = [];
+        const capture = (recipient: string, event: DragEvent): void => {
+          if (event === inside || event === outside) return;
+          native.push({
+            recipient,
+            type: event.type,
+            coordinates:
+              Number.isFinite(Reflect.get(event, 'canvasX')) &&
+              Number.isFinite(Reflect.get(event, 'canvasY')),
+          });
+        };
+        card.onDragOver = function (event) {
+          capture('card', event);
+          if (this === card && event === inside) received.push('card over');
+          return true;
+        };
+        card.onDragDrop = function (event) {
+          capture('card', event);
+          if (this === card && event === inside) received.push('card drop');
+          return accepted;
+        };
+        const rootOver = (cube.onDragOver = function (event) {
+          capture('root', event);
+          if (this === cube && event === outside) received.push('root over');
+          return false;
         });
-      };
-      card.onDragOver = function (event) {
-        capture('card', event);
-        if (this === card && event === inside) received.push('card over');
-        return true;
-      };
-      card.onDragDrop = function (event) {
-        capture('card', event);
-        if (this === card && event === inside) received.push('card drop');
-        return accepted;
-      };
-      const rootOver = (cube.onDragOver = function (event) {
-        capture('root', event);
-        if (this === cube && event === outside) received.push('root over');
-        return false;
-      });
-      cube.onDragDrop = function (event) {
-        capture('root', event);
-        if (this === cube && event === outside) received.push('root drop');
-        return false;
-      };
-      const item = {
-        node: cube,
-        cards: [{ node: card, rect: { x: 100, y: 100, width: 100, height: 100 } }],
-      };
-      bridge.sync([item]);
-      const installed = cube.onDragDrop;
-      bridge.sync([item]);
-      const stable = cube.onDragDrop === installed;
-      const accepts = cube.onDragOver(inside);
-      const result = cube.onDragDrop(inside);
-      const outsideOver = cube.onDragOver(outside);
-      const outsideDrop = await cube.onDragDrop(outside);
-      const host = app as unknown as {
-        canvasEl: HTMLCanvasElement;
-        canvas: { ds: { convertOffsetToCanvas(point: number[]): number[] } };
-      };
-      const x = Number(cube.pos?.[0]);
-      const y = Number(cube.pos?.[1]);
-      bridge.sync([{ node: cube, cards: [{ node: card, rect: { x, y, width: 40, height: 40 } }] }]);
-      const [left, top] = host.canvas.ds.convertOffsetToCanvas([x + 20, y + 20]);
-      const bounds = host.canvasEl.getBoundingClientRect();
-      const init = {
-        clientX: bounds.left + Number(left),
-        clientY: bounds.top + Number(top),
-        bubbles: true,
-        cancelable: true,
-        dataTransfer: new DataTransfer(),
-      };
-      host.canvasEl.dispatchEvent(new DragEvent('dragover', init));
-      host.canvasEl.dispatchEvent(new DragEvent('drop', init));
-      const replacement = () => true;
-      cube.onDragDrop = replacement;
-      bridge.dispose();
-      return {
-        received,
-        native,
-        stable,
-        accepts,
-        samePromise: result === accepted,
-        accepted: await result,
-        outsideOver,
-        outsideDrop,
-        restored: cube.onDragOver === rootOver,
-        replacementKept: cube.onDragDrop === replacement,
-      };
-    } finally {
-      bridge.dispose();
-      for (const reset of restore) reset();
-    }
-  });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(measured),
-    contentType: 'application/json',
-  });
-  expect(measured).toEqual({
-    native: [
-      { recipient: 'card', type: 'dragover', coordinates: true },
-      { recipient: 'card', type: 'drop', coordinates: true },
-    ],
-    received: ['card over', 'card drop', 'root over', 'root drop'],
-    stable: true,
-    accepts: true,
-    samePromise: true,
-    accepted: true,
-    outsideOver: false,
-    outsideDrop: false,
-    restored: true,
-    replacementKept: true,
-  });
-});
+        cube.onDragDrop = function (event) {
+          capture('root', event);
+          if (this === cube && event === outside) received.push('root drop');
+          return false;
+        };
+        const item = {
+          node: cube,
+          cards: [{ node: card, rect: { x: 100, y: 100, width: 100, height: 100 } }],
+        };
+        bridge.sync([item]);
+        const installed = cube.onDragDrop;
+        bridge.sync([item]);
+        const stable = cube.onDragDrop === installed;
+        const accepts = cube.onDragOver(inside);
+        const result = cube.onDragDrop(inside);
+        const outsideOver = cube.onDragOver(outside);
+        const outsideDrop = await cube.onDragDrop(outside);
+        const host = app as unknown as {
+          canvasEl: HTMLCanvasElement;
+          canvas: { ds: { convertOffsetToCanvas(point: number[]): number[] } };
+        };
+        const x = Number(cube.pos?.[0]);
+        const y = Number(cube.pos?.[1]);
+        bridge.sync([
+          { node: cube, cards: [{ node: card, rect: { x, y, width: 40, height: 40 } }] },
+        ]);
+        const [left, top] = host.canvas.ds.convertOffsetToCanvas([x + 20, y + 20]);
+        const bounds = host.canvasEl.getBoundingClientRect();
+        const init = {
+          clientX: bounds.left + Number(left),
+          clientY: bounds.top + Number(top),
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: new DataTransfer(),
+        };
+        host.canvasEl.dispatchEvent(new DragEvent('dragover', init));
+        host.canvasEl.dispatchEvent(new DragEvent('drop', init));
+        const replacement = () => true;
+        cube.onDragDrop = replacement;
+        bridge.dispose();
+        return {
+          received,
+          native,
+          stable,
+          accepts,
+          samePromise: result === accepted,
+          accepted: await result,
+          outsideOver,
+          outsideDrop,
+          restored: cube.onDragOver === rootOver,
+          replacementKept: cube.onDragDrop === replacement,
+        };
+      } finally {
+        bridge.dispose();
+        for (const reset of restore) reset();
+      }
+    });
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(measured),
+      contentType: 'application/json',
+    });
+    expect(measured).toEqual({
+      native: [
+        { recipient: 'card', type: 'dragover', coordinates: true },
+        { recipient: 'card', type: 'drop', coordinates: true },
+      ],
+      received: ['card over', 'card drop', 'root over', 'root drop'],
+      stable: true,
+      accepts: true,
+      samePromise: true,
+      accepted: true,
+      outsideOver: false,
+      outsideDrop: false,
+      restored: true,
+      replacementKept: true,
+    });
+  },
+);

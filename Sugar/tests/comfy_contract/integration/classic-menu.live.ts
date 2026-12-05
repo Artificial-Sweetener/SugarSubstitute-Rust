@@ -89,50 +89,52 @@ async function sampleClassicMenu(page: Page, enabled: boolean) {
   });
 }
 
-test('the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration', async ({
-  loaded: page,
-}, info) => {
-  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
-  const before = await sampleClassicMenu(page, false);
-  const framed = await sampleClassicMenu(page, true);
-  const restored = await sampleClassicMenu(page, false);
-  await info.attach('measured-host-state', {
-    body: JSON.stringify({ before, framed, restored }),
-    contentType: 'application/json',
-  });
-  await info.attach('measured-host-outcome', {
-    body: JSON.stringify({
-      framed,
-      restoredNativeMenu: JSON.stringify(restored) === JSON.stringify(before),
-      nativeAction: {
-        disabledInert: before.disabledInert,
-        invoked: before.invoked,
-        dismissed: before.dismissed,
+test(
+  'the classic LiteGraph menu retains framed row styling, disabled actions and unframed restoration',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    const before = await sampleClassicMenu(page, false);
+    const framed = await sampleClassicMenu(page, true);
+    const restored = await sampleClassicMenu(page, false);
+    await info.attach('measured-host-state', {
+      body: JSON.stringify({ before, framed, restored }),
+      contentType: 'application/json',
+    });
+    await info.attach('measured-host-outcome', {
+      body: JSON.stringify({
+        framed,
+        restoredNativeMenu: JSON.stringify(restored) === JSON.stringify(before),
+        nativeAction: {
+          disabledInert: before.disabledInert,
+          invoked: before.invoked,
+          dismissed: before.dismissed,
+        },
+      }),
+      contentType: 'application/json',
+    });
+    expect(before).toMatchObject({ disabledInert: true, invoked: 1, dismissed: true });
+    expect(restored).toEqual(before);
+    expect(framed).toEqual({
+      disabledInert: true,
+      invoked: 1,
+      dismissed: true,
+      appearance: {
+        radius: '4px',
+        padding: '4px',
+        color: 'rgb(214, 214, 214)',
+        background: 'rgb(41, 41, 41)',
+        titleColor: 'rgb(92, 92, 92)',
+        disabledColor: 'rgb(92, 92, 92)',
+        rowRadius: '4px',
+        rowPadding: '0px 6px',
+        separatorHeight: '1px',
+        separatorColor: 'rgb(82, 82, 82)',
       },
-    }),
-    contentType: 'application/json',
-  });
-  expect(before).toMatchObject({ disabledInert: true, invoked: 1, dismissed: true });
-  expect(restored).toEqual(before);
-  expect(framed).toEqual({
-    disabledInert: true,
-    invoked: 1,
-    dismissed: true,
-    appearance: {
-      radius: '4px',
-      padding: '4px',
-      color: 'rgb(214, 214, 214)',
-      background: 'rgb(41, 41, 41)',
-      titleColor: 'rgb(92, 92, 92)',
-      disabledColor: 'rgb(92, 92, 92)',
-      rowRadius: '4px',
-      rowPadding: '0px 6px',
-      separatorHeight: '1px',
-      separatorColor: 'rgb(82, 82, 82)',
-    },
-  });
-  expect(before.appearance).not.toEqual(framed.appearance);
-});
+    });
+    expect(before.appearance).not.toEqual(framed.appearance);
+  },
+);
 
 const otherMenuLooks = {
   photopro: {
@@ -164,6 +166,7 @@ const otherMenuLooks = {
 for (const look of ['photopro', 'gimp'] as const) {
   test(
     look + ' classic menu rows paint the authored palette and restore the original native look',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       await setting(page, 'SugarCubes.Appearance.VisualStyle', look);
       const before = await sampleClassicMenu(page, false);

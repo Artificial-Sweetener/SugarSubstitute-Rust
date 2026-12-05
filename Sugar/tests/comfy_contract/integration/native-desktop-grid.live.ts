@@ -189,74 +189,80 @@ async function desktopGrid(page: Page) {
     .catch(() => {});
   return model;
 }
-test('desktop configuration presents the authored grid tile as translucent ink and returns the original native palette', async ({
-  loaded: page,
-}, info) => {
-  const model = await desktopGrid(page);
-  const state = await model.evaluate((m) => m.grid());
-  await model.evaluate((m) => m.release());
-  await observeInstalledBehavior(info, state, state);
-  expect(
-    state,
-    'Native dark grid uses white ink at 12% peak alpha, a transparent field and the original palette on release',
-  ).toEqual({
-    before: { clear: 'transparent', replaced: true, invalidated: true },
-    pixels: [
-      [255, 255, 255, 31],
-      [0, 0, 0, 0],
-    ],
-    restored: { clear: '#13283b', file: true, cache: true },
-  });
-});
-test('the front canvas removes only the grid pixels under a native node at the chosen opacity after panning', async ({
-  loaded: page,
-}, info) => {
-  const m = await desktopGrid(page);
-  const states = [];
-  for (const [strength, pan] of [
-    [0.5, 70],
-    [1, 110],
-  ] as const)
-    states.push(await m.evaluate((m, [s, p]) => m.pass(s!, p!), [strength, pan]));
-  const outcome = states.map((s, i) => {
-    const pass = s.samples.find((r) => r.before[0]!.some((a) => a > 0));
-    const factor = i === 0 ? 0.5 : 0;
-    return {
-      pan: s.pan,
-      drawn: !!pass,
-      under:
-        !!pass && pass.after[0]!.every((a, k) => Math.abs(a - pass.before[0]![k]! * factor) <= 1),
-      outside:
-        !!pass &&
-        pass.before[1]!.some((a) => a > 0) &&
-        pass.after[1]!.every((a, k) => a === pass.before[1]![k]),
-    };
-  });
-  await observeInstalledBehavior(info, states, outcome);
-  expect(
-    outcome,
-    'The panned canvas halves and then fully erases under-node grid ink while adjacent ink stays unchanged',
-  ).toEqual([70, 110].map((pan) => ({ pan, drawn: true, under: true, outside: true })));
-});
-test('overlapping native cards mask only the covered surface and retain exposed sockets as native opacity changes', async ({
-  loaded: page,
-}, info) => {
-  const m = await desktopGrid(page);
-  const states = [];
-  for (const value of [0, 0.5, 1]) states.push(await m.evaluate((m, v) => m.pass(v, 80), value));
-  const outcome = states.map((s, i) => {
-    const masked = s.masks.filter((x) => x && x.mask !== 'none');
-    const data = decodeURIComponent(masked[0]?.mask ?? '');
-    return {
-      cards: s.masks.filter(Boolean).length,
-      onlyRear: i === 0 ? masked.length === 0 : masked.length === 1 && masked[0] === s.masks[0],
-      covers: i === 0 || data.includes("fill-opacity='" + (i === 1 ? '0.5' : '1') + "'"),
-      ports: s.masks.every((x) => x && x.ports > 0) && (i === 0 || masked[0]?.clip === 'no-clip'),
-    };
-  });
-  await observeInstalledBehavior(info, states, outcome);
-  expect(
-    outcome,
-    'The rear native surface alone gets the overlapping-card mask at each opacity and exposed native sockets remain unclipped',
-  ).toEqual([0, 1, 2].map(() => ({ cards: 2, onlyRear: true, covers: true, ports: true })));
-});
+test(
+  'desktop configuration presents the authored grid tile as translucent ink and returns the original native palette',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const model = await desktopGrid(page);
+    const state = await model.evaluate((m) => m.grid());
+    await model.evaluate((m) => m.release());
+    await observeInstalledBehavior(info, state, state);
+    expect(
+      state,
+      'Native dark grid uses white ink at 12% peak alpha, a transparent field and the original palette on release',
+    ).toEqual({
+      before: { clear: 'transparent', replaced: true, invalidated: true },
+      pixels: [
+        [255, 255, 255, 31],
+        [0, 0, 0, 0],
+      ],
+      restored: { clear: '#13283b', file: true, cache: true },
+    });
+  },
+);
+test(
+  'the front canvas removes only the grid pixels under a native node at the chosen opacity after panning',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const m = await desktopGrid(page);
+    const states = [];
+    for (const [strength, pan] of [
+      [0.5, 70],
+      [1, 110],
+    ] as const)
+      states.push(await m.evaluate((m, [s, p]) => m.pass(s!, p!), [strength, pan]));
+    const outcome = states.map((s, i) => {
+      const pass = s.samples.find((r) => r.before[0]!.some((a) => a > 0));
+      const factor = i === 0 ? 0.5 : 0;
+      return {
+        pan: s.pan,
+        drawn: !!pass,
+        under:
+          !!pass && pass.after[0]!.every((a, k) => Math.abs(a - pass.before[0]![k]! * factor) <= 1),
+        outside:
+          !!pass &&
+          pass.before[1]!.some((a) => a > 0) &&
+          pass.after[1]!.every((a, k) => a === pass.before[1]![k]),
+      };
+    });
+    await observeInstalledBehavior(info, states, outcome);
+    expect(
+      outcome,
+      'The panned canvas halves and then fully erases under-node grid ink while adjacent ink stays unchanged',
+    ).toEqual([70, 110].map((pan) => ({ pan, drawn: true, under: true, outside: true })));
+  },
+);
+test(
+  'overlapping native cards mask only the covered surface and retain exposed sockets as native opacity changes',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const m = await desktopGrid(page);
+    const states = [];
+    for (const value of [0, 0.5, 1]) states.push(await m.evaluate((m, v) => m.pass(v, 80), value));
+    const outcome = states.map((s, i) => {
+      const masked = s.masks.filter((x) => x && x.mask !== 'none');
+      const data = decodeURIComponent(masked[0]?.mask ?? '');
+      return {
+        cards: s.masks.filter(Boolean).length,
+        onlyRear: i === 0 ? masked.length === 0 : masked.length === 1 && masked[0] === s.masks[0],
+        covers: i === 0 || data.includes("fill-opacity='" + (i === 1 ? '0.5' : '1') + "'"),
+        ports: s.masks.every((x) => x && x.ports > 0) && (i === 0 || masked[0]?.clip === 'no-clip'),
+      };
+    });
+    await observeInstalledBehavior(info, states, outcome);
+    expect(
+      outcome,
+      'The rear native surface alone gets the overlapping-card mask at each opacity and exposed native sockets remain unclipped',
+    ).toEqual([0, 1, 2].map(() => ({ cards: 2, onlyRear: true, covers: true, ports: true })));
+  },
+);

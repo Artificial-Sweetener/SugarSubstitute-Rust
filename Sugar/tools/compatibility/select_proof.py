@@ -13,20 +13,34 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Print and record the installed-host proof a local change needs, as CI selects it.
+"""Print and record the installed-host proof a change needs; CI runs this same selection.
 
 Run ``python -m tools.compatibility.select_proof --output selection.json`` from the component, then pass
-``--selection selection.json`` to ``python -m tools.compatibility.host`` for each host it names.
+``--selection selection.json`` to ``python -m tools.compatibility.host`` for each host; a host
+runs only the contracts the selection assigns to it.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
+from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME, load_look_contracts
+from tools.compatibility.contract_manifest import load_contracts
+from tools.compatibility.host_assignment import assign_hosts
+from tools.compatibility.host_forms import source_digests
+from tools.compatibility.host_register import (
+    DIGEST_LENGTH,
+    contract_reach,
+    host_key,
+    load_register,
+)
 from tools.compatibility.impact import (
     ROOT,
+    SUPPORT_DIRECTORY,
+    HostImpact,
     assess,
     changed_inputs,
     describe,
@@ -34,18 +48,130 @@ from tools.compatibility.impact import (
 )
 
 
+class SelectionError(ValueError):
+    """A stored selection that asks a host for no proof or for a browser it did not select."""
+
+
+def host_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, list[str]]:
+    """Assign an area-local selection to the registered hosts it needs; others run all of it."""
+    if impact.complete or not impact.representative or not impact.contracts:
+        return {}
+    support = root / SUPPORT_DIRECTORY
+    register = load_register(support)
+    if not register["hosts"]:
+        return {}
+    reach = contract_reach(register)
+    contracts = load_contracts(support)
+    modules = {
+        c["id"]: set(c["owners"]) | reach.get(c["id"], set()) | set(impact.touched)
+        for c in contracts
+    }
+    looks = (
+        load_look_contracts(support)
+        if (support / LOOK_INDEX_NAME).is_file()
+        else frozenset(c["id"] for c in contracts)
+    )
+    control = json.loads((support / "control.json").read_text(encoding="utf-8"))
+    return assign_hosts(
+        impact.contracts,
+        modules,
+        looks | {c["id"] for c in contracts if c.get("environment")},
+        register["hosts"],
+        {path: digest[:DIGEST_LENGTH] for path, digest in source_digests(root).items()},
+        host_key(control),
+    )
+
+
+def describe_hosts(
+    assigned: Mapping[str, list[str]], names: Mapping[str, list[str]]
+) -> list[str]:
+    """Say what each registered host runs, by its release names."""
+    return [
+        f"- {', '.join(names[key])}: "
+        + (
+            f"{len(ids)} contracts"
+            if ids
+            else "nothing; the control or another host covers"
+            " every selected contract's adapter paths"
+        )
+        for key, ids in assigned.items()
+    ]
+
+
 def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object], str]:
     """Return the stored selection and its explanation for a base and candidate."""
     impact = assess(changed_inputs(base, candidate, ROOT.parent))
+    assigned = host_contracts(impact)
     record: dict[str, object] = {
         "base": base,
         "candidate": candidate or "working tree",
         "complete": impact.complete,
-        "representative": impact.representative,
         "host_proof": "required" if impact.contracts else "none",
+        "browsers": list(impact.browsers),
         "selected_contracts": selected_contracts(impact) or None,
+        "hosts": assigned,
     }
-    return record, describe(impact)
+    explanation = describe(impact)
+    if assigned:
+        names = {
+            key: host["names"]
+            for key, host in load_register(ROOT / SUPPORT_DIRECTORY)["hosts"].items()
+        }
+        explanation += (
+            "\n\nRegistered hosts (unregistered hosts run every selected contract):\n"
+        )
+        explanation += "\n".join(describe_hosts(assigned, names))
+    return record, explanation
+
+
+def contracts_for_host(
+    record: Mapping[str, object], key: str, runs_firefox: bool
+) -> dict[str, str] | None:
+    """Return the contracts a stored selection runs on one host; None runs every contract."""
+    if record["host_proof"] == "none":
+        raise SelectionError("The selection needs no installed-host proof")
+    browsers = record["browsers"]
+    if runs_firefox and not (isinstance(browsers, list) and "firefox" in browsers):
+        raise SelectionError("The selection runs no scenario in Firefox")
+    selected = record["selected_contracts"]
+    if selected is None:
+        return None
+    if not isinstance(selected, dict):
+        raise SelectionError("Malformed selected contracts")
+    hosts = record.get("hosts") or {}
+    if not isinstance(hosts, dict) or key not in hosts:
+        return {str(k): str(v) for k, v in selected.items()}
+    mine = {str(k): str(v) for k, v in selected.items() if k in hosts[key]}
+    if not mine:
+        raise SelectionError("The selection assigns no contract to this host")
+    return mine
+
+
+def publish(
+    record: Mapping[str, object], explanation: str, output: Path, summary: Path
+) -> None:
+    """Hand the selection to the workflow's later jobs and its run summary."""
+    hosts = record["hosts"]
+    skipped = (
+        [key for key, ids in hosts.items() if not ids]
+        if isinstance(hosts, dict)
+        else []
+    )
+    with output.open("a", encoding="utf-8") as stream:
+        if record["selected_contracts"]:
+            print(
+                "selected_contracts="
+                + json.dumps(record["selected_contracts"], separators=(",", ":")),
+                file=stream,
+            )
+        print(f"host_proof={record['host_proof']}", file=stream)
+        print("browsers=" + json.dumps(record["browsers"]), file=stream)
+        print("skip_hosts=" + json.dumps(skipped), file=stream)
+    with summary.open("a", encoding="utf-8") as stream:
+        print("### Installed-host compatibility selection\n", file=stream)
+        print(explanation, file=stream)
+        details = json.dumps(record, ensure_ascii=True, indent=2)
+        print("```json", details.replace("`", "\\u0060"), "```", sep="\n", file=stream)
 
 
 def main() -> None:
@@ -55,12 +181,16 @@ def main() -> None:
     parser.add_argument(
         "--candidate", help="Commit to compare; the working tree when omitted"
     )
-    parser.add_argument("--output", type=Path)
+    parser.add_argument("--output", type=Path, help="Store the selection for host runs")
+    parser.add_argument("--github-output", type=Path)
+    parser.add_argument("--summary", type=Path)
     args = parser.parse_args()
     record, explanation = selection_record(args.base, args.candidate)
     print(explanation)
     if args.output:
         args.output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    if args.github_output and args.summary:
+        publish(record, explanation, args.github_output, args.summary)
 
 
 if __name__ == "__main__":

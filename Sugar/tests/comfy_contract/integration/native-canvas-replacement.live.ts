@@ -441,140 +441,144 @@ test('overlapping native history notifications record one undoable edit and fini
     finishedOriginal: true,
   });
 });
-test('dragging an offered file between two projected Cube faces routes each drop to its inner node and clears on leave', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await importIntoBlank(
-    page,
-    'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Source\nuse "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Filter',
-  );
-  const state = await page.evaluate(async (guard) => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as Host;
-    const [a, b] = h.graph._nodes,
-      outer = [a!, b!],
-      inn = outer.map((n) => n.subgraph!._nodes[0]!);
-    const seen: string[] = [];
-    for (const [i, n] of inn.entries()) {
-      Object.assign(n, {
-        onDragOver: () => true,
-        onDragDrop: (e: DragEvent) => {
-          seen.push(String(i) + ':' + e.dataTransfer?.files[0]?.name);
-          return true;
-        },
-      });
-    }
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(['swatch'], 'compatibility-swatch.png', { type: 'image/png' }));
-    const send = (node: Element, type: string) =>
-      node.dispatchEvent(
-        new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }),
-      );
-    const target = () => {
-      const n = h.dragOverNode;
-      return n === null || !n
-        ? null
-        : inn.includes(n)
-          ? 'inner' + inn.indexOf(n)
-          : outer.includes(n)
-            ? 'outer' + outer.indexOf(n)
-            : String(n.id);
-    };
-    const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.js';
-    const {
-      ComfyVueCubeDropTargetBridge,
-    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.js') =
-      await import(url);
-    const rows = [];
-    const delivered: (string | null)[] = [];
-    document.body.addEventListener('drop', () => delivered.push(target()));
-    for (const [i, n] of outer.entries()) {
-      (h.canvas as unknown as { centerOnNode(n: Node): void }).centerOnNode(n);
-      const id = String(inn[i]!.id);
-      let face: HTMLElement | null = null;
-      // A busy host mounts the face late, so the wait is bounded by the hang guard, not by frames.
-      const abandoned = performance.now() + guard;
-      while (!face && performance.now() < abandoned) {
-        await new Promise((r) => requestAnimationFrame(r));
-        face = document.querySelector<HTMLElement>(
-          '.lg-node[data-node-id="' + n.id + '"] [data-cube-node-id="' + id + '"]',
+test(
+  'dragging an offered file between two projected Cube faces routes each drop to its inner node and clears on leave',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Source\nuse "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Filter',
+    );
+    const state = await page.evaluate(async (guard) => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      const [a, b] = h.graph._nodes,
+        outer = [a!, b!],
+        inn = outer.map((n) => n.subgraph!._nodes[0]!);
+      const seen: string[] = [];
+      for (const [i, n] of inn.entries()) {
+        Object.assign(n, {
+          onDragOver: () => true,
+          onDragDrop: (e: DragEvent) => {
+            seen.push(String(i) + ':' + e.dataTransfer?.files[0]?.name);
+            return true;
+          },
+        });
+      }
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['swatch'], 'compatibility-swatch.png', { type: 'image/png' }));
+      const send = (node: Element, type: string) =>
+        node.dispatchEvent(
+          new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }),
         );
-      }
-      const nativeMounted = !!face;
-      let bridge: InstanceType<typeof ComfyVueCubeDropTargetBridge> | null = null;
-      if (!face) {
-        // Mount the bridge on the real outer card so a failed face renderer cannot hide
-        // an independent change in Comfy's document-level drop delivery.
-        const parent = document.querySelector<HTMLElement>('.lg-node[data-node-id="' + n.id + '"]');
-        if (parent) {
-          const boundary = document.createElement('div');
-          face = document.createElement('div');
-          face.dataset.cubeNodeId = id;
-          boundary.append(face);
-          parent.append(boundary);
-          bridge = new ComfyVueCubeDropTargetBridge({
-            face: boundary,
-            nodes: [inn[i]!],
-            setDropTarget: (node) => {
-              h.dragOverNode = node as Node;
-            },
-          });
+      const target = () => {
+        const n = h.dragOverNode;
+        return n === null || !n
+          ? null
+          : inn.includes(n)
+            ? 'inner' + inn.indexOf(n)
+            : outer.includes(n)
+              ? 'outer' + outer.indexOf(n)
+              : String(n.id);
+      };
+      const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.js';
+      const {
+        ComfyVueCubeDropTargetBridge,
+      }: typeof import('../../../frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.js') =
+        await import(url);
+      const rows = [];
+      const delivered: (string | null)[] = [];
+      document.body.addEventListener('drop', () => delivered.push(target()));
+      for (const [i, n] of outer.entries()) {
+        (h.canvas as unknown as { centerOnNode(n: Node): void }).centerOnNode(n);
+        const id = String(inn[i]!.id);
+        let face: HTMLElement | null = null;
+        // A busy host mounts the face late, so the wait is bounded by the hang guard, not by frames.
+        const abandoned = performance.now() + guard;
+        while (!face && performance.now() < abandoned) {
+          await new Promise((r) => requestAnimationFrame(r));
+          face = document.querySelector<HTMLElement>(
+            '.lg-node[data-node-id="' + n.id + '"] [data-cube-node-id="' + id + '"]',
+          );
         }
+        const nativeMounted = !!face;
+        let bridge: InstanceType<typeof ComfyVueCubeDropTargetBridge> | null = null;
+        if (!face) {
+          // Mount the bridge on the real outer card so a failed face renderer cannot hide
+          // an independent change in Comfy's document-level drop delivery.
+          const parent = document.querySelector<HTMLElement>(
+            '.lg-node[data-node-id="' + n.id + '"]',
+          );
+          if (parent) {
+            const boundary = document.createElement('div');
+            face = document.createElement('div');
+            face.dataset.cubeNodeId = id;
+            boundary.append(face);
+            parent.append(boundary);
+            bridge = new ComfyVueCubeDropTargetBridge({
+              face: boundary,
+              nodes: [inn[i]!],
+              setDropTarget: (node) => {
+                h.dragOverNode = node as Node;
+              },
+            });
+          }
+        }
+        const actual = face?.querySelector('.lg-node') ?? face;
+        const hovered = actual ? (send(actual, 'dragover'), target()) : null;
+        if (actual) send(actual, 'drop');
+        await Promise.resolve();
+        const dropped = target();
+        if (actual) {
+          send(actual, 'dragover');
+          document.body.addEventListener('drop', (e) => e.stopPropagation(), { once: true });
+          send(actual, 'drop');
+        }
+        const beforeLeave = target();
+        send(h.canvas.canvas, 'dragleave');
+        bridge?.dispose();
+        rows.push({
+          face: nativeMounted,
+          downstream: !!actual,
+          hovered,
+          dropped,
+          beforeLeave,
+          left: target(),
+          outer: String(n.id),
+          inner: id,
+        });
       }
-      const actual = face?.querySelector('.lg-node') ?? face;
-      const hovered = actual ? (send(actual, 'dragover'), target()) : null;
-      if (actual) send(actual, 'drop');
-      await Promise.resolve();
-      const dropped = target();
-      if (actual) {
-        send(actual, 'dragover');
-        document.body.addEventListener('drop', (e) => e.stopPropagation(), { once: true });
-        send(actual, 'drop');
-      }
-      const beforeLeave = target();
-      send(h.canvas.canvas, 'dragleave');
-      bridge?.dispose();
-      rows.push({
-        face: nativeMounted,
-        downstream: !!actual,
-        hovered,
-        dropped,
-        beforeLeave,
-        left: target(),
-        outer: String(n.id),
-        inner: id,
-      });
-    }
-    return {
-      rows,
-      seen,
-      delivered,
-      visible: [...document.querySelectorAll('[data-cube-node-id]')].map((e) => [
-        e.getAttribute('data-cube-node-id'),
-        e.closest('.lg-node')?.getAttribute('data-node-id'),
-      ]),
+      return {
+        rows,
+        seen,
+        delivered,
+        visible: [...document.querySelectorAll('[data-cube-node-id]')].map((e) => [
+          e.getAttribute('data-cube-node-id'),
+          e.closest('.lg-node')?.getAttribute('data-node-id'),
+        ]),
+      };
+    }, OPERATION_HANG_GUARD_MS);
+    const outcome = {
+      mounted: state.rows.map((r) => r.face),
+      downstream: state.rows.map((r) => r.downstream),
+      targets: state.delivered,
+      received: state.seen,
+      offered: state.rows.map((r) => r.beforeLeave),
+      cleared: state.rows.map((r) => r.left),
     };
-  }, OPERATION_HANG_GUARD_MS);
-  const outcome = {
-    mounted: state.rows.map((r) => r.face),
-    downstream: state.rows.map((r) => r.downstream),
-    targets: state.delivered,
-    received: state.seen,
-    offered: state.rows.map((r) => r.beforeLeave),
-    cleared: state.rows.map((r) => r.left),
-  };
-  await observeInstalledBehavior(info, state, outcome);
-  expect(
-    outcome,
-    'Each projected child receives the offered filename once, the hovered Cube changes from Source to Filter and leaving the canvas clears Comfy’s active target',
-  ).toEqual({
-    mounted: [true, true],
-    downstream: [true, true],
-    targets: ['inner0', 'inner0', 'inner1', 'inner1'],
-    received: ['0:compatibility-swatch.png', '1:compatibility-swatch.png'],
-    offered: ['inner0', 'inner1'],
-    cleared: [null, null],
-  });
-});
+    await observeInstalledBehavior(info, state, outcome);
+    expect(
+      outcome,
+      'Each projected child receives the offered filename once, the hovered Cube changes from Source to Filter and leaving the canvas clears Comfy’s active target',
+    ).toEqual({
+      mounted: [true, true],
+      downstream: [true, true],
+      targets: ['inner0', 'inner0', 'inner1', 'inner1'],
+      received: ['0:compatibility-swatch.png', '1:compatibility-swatch.png'],
+      offered: ['inner0', 'inner1'],
+      cleared: [null, null],
+    });
+  },
+);

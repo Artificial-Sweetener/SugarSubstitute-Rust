@@ -180,38 +180,40 @@ test('the installed widget registry supplies numeric, select, text and toggle co
   });
 });
 
-test('desktop frame reserves caption geometry and follows light and dark material colors', async ({
-  loaded: page,
-}) => {
-  for (const darkTheme of [true, false]) {
-    await page.evaluate(
-      (darkTheme) =>
-        window.SugarCubes.configureDesktopFrame({
-          schemaVersion: 1,
+test(
+  'desktop frame reserves caption geometry and follows light and dark material colors',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    for (const darkTheme of [true, false]) {
+      await page.evaluate(
+        (darkTheme) =>
+          window.SugarCubes.configureDesktopFrame({
+            schemaVersion: 1,
+            captionWidth: 138,
+            titlebarHeight: 34,
+            darkTheme,
+          }),
+        darkTheme,
+      );
+      await expect
+        .poll(() => page.evaluate(() => window.SugarCubes.readDesktopFrame()))
+        .toMatchObject({
+          darkTheme,
+          mounted: true,
           captionWidth: 138,
           titlebarHeight: 34,
-          darkTheme,
-        }),
-      darkTheme,
-    );
-    await expect
-      .poll(() => page.evaluate(() => window.SugarCubes.readDesktopFrame()))
-      .toMatchObject({
-        darkTheme,
-        mounted: true,
-        captionWidth: 138,
-        titlebarHeight: 34,
-      });
-    await expect(page.locator('[data-sc-desktop-frame-host]')).toHaveCSS(
-      '--sc-native-caption-width',
-      '138px',
-    );
-    await expect(page.locator('html')).toHaveCSS(
-      '--sc-desktop-body-wash',
-      darkTheme ? 'rgba(32, 32, 32, 0.5882)' : 'rgba(251, 251, 251, 0.7373)',
-    );
-  }
-});
+        });
+      await expect(page.locator('[data-sc-desktop-frame-host]')).toHaveCSS(
+        '--sc-native-caption-width',
+        '138px',
+      );
+      await expect(page.locator('html')).toHaveCSS(
+        '--sc-desktop-body-wash',
+        darkTheme ? 'rgba(32, 32, 32, 0.5882)' : 'rgba(251, 251, 251, 0.7373)',
+      );
+    }
+  },
+);
 
 test('the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename', async ({
   loaded: page,
@@ -345,57 +347,59 @@ test('the model picker commits a catalog checkpoint on the mounted native card a
   );
 });
 
-test('Cube picker opens the real catalog and cancels without editing the graph', async ({
-  loaded: page,
-}) => {
-  const graph = () =>
-    page.evaluate(async () => {
-      const { app } = await import('/scripts/app.js');
-      const host = app as typeof app & {
-        graphToPrompt(): Promise<{
-          output: unknown;
-          workflow: {
-            nodes: { id: unknown; type: unknown; widgets_values?: unknown; pos: unknown }[];
-            links: unknown;
-          };
-        }>;
-      };
-      const { output, workflow } = await host.graphToPrompt();
-      return {
-        output,
-        nodes: workflow.nodes.map(({ id, type, widgets_values, pos }) => ({
-          id,
-          type,
-          widgets_values,
-          pos,
-        })),
-        links: workflow.links,
-      };
+test(
+  'Cube picker opens the real catalog and cancels without editing the graph',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const graph = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as typeof app & {
+          graphToPrompt(): Promise<{
+            output: unknown;
+            workflow: {
+              nodes: { id: unknown; type: unknown; widgets_values?: unknown; pos: unknown }[];
+              links: unknown;
+            };
+          }>;
+        };
+        const { output, workflow } = await host.graphToPrompt();
+        return {
+          output,
+          nodes: workflow.nodes.map(({ id, type, widgets_values, pos }) => ({
+            id,
+            type,
+            widgets_values,
+            pos,
+          })),
+          links: workflow.links,
+        };
+      });
+    const previous = await graph();
+    await page.evaluate(() => {
+      void window.SugarCubes.openLibrary();
     });
-  const previous = await graph();
-  await page.evaluate(() => {
-    void window.SugarCubes.openLibrary();
-  });
-  const dialog = page.locator('.sc-cube-stack-cart-dialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'Refresh' })).toBeVisible();
-  const search = dialog.getByRole('searchbox', { name: 'Search cubes' });
-  await search.click();
-  await expect(search).toBeFocused();
-  await expectAppearance(dialog, 'cube-stack-picker');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
-  expect(await graph()).toEqual(previous);
-  const opened = command(page, 'SugarCubes.CubeStackCart');
-  await expect(dialog, 'The registered Cube stack command opens the same catalog').toBeVisible();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await opened;
-  await expect(dialog).toBeHidden();
-  expect(await graph(), 'Closing the command-opened cart leaves the graph intact').toEqual(
-    previous,
-  );
-});
+    const dialog = page.locator('.sc-cube-stack-cart-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Refresh' })).toBeVisible();
+    const search = dialog.getByRole('searchbox', { name: 'Search cubes' });
+    await search.click();
+    await expect(search).toBeFocused();
+    await expectAppearance(dialog, 'cube-stack-picker');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    expect(await graph()).toEqual(previous);
+    const opened = command(page, 'SugarCubes.CubeStackCart');
+    await expect(dialog, 'The registered Cube stack command opens the same catalog').toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await opened;
+    await expect(dialog).toBeHidden();
+    expect(await graph(), 'Closing the command-opened cart leaves the graph intact').toEqual(
+      previous,
+    );
+  },
+);
 
 test('the native picker creates a detached Invert Cube and still delegates ordinary node creation', async ({
   loaded: page,
@@ -526,61 +530,64 @@ test('refreshing the picker unregisters a removed Cube type and restores it with
   }
 });
 
-test('installed frontend modules expose every runtime binding imported by SugarCubes', async ({
-  page,
-}) => {
-  const inventory: Record<string, string[]> = JSON.parse(
-    await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
-  );
-  const prefix = 'host module export ';
-  const bindings = [
-    ...new Set(
-      Object.values(inventory)
-        .flat()
-        .filter((entry) => entry.startsWith(prefix))
-        .map((entry) => entry.slice(prefix.length)),
-    ),
-  ].sort();
-  expect(bindings).toEqual(
-    expect.arrayContaining(['/scripts/app.js#app', '/scripts/api.js#api', '/scripts/ui.js#$el']),
-  );
-  // Comfy can serve the document before its module shims have been initialized.
-  await Promise.all([
-    page.waitForRequest(
-      (request) => {
-        const path = new URL(request.url()).pathname;
-        return path.startsWith('/extensions/SugarCubes/') && path.endsWith('.js');
-      },
-      // The request follows a whole page load, which a busy host finishes late.
-      { timeout: OPERATION_HANG_GUARD_MS },
-    ),
-    page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS }),
-  ]);
-  const measured = await page.evaluate(async (bindings) => {
-    const result: Record<string, string> = {};
-    for (const binding of bindings) {
-      const index = binding.lastIndexOf('#');
-      const modulePath = binding.slice(0, index);
-      const name = binding.slice(index + 1);
-      try {
-        const exports: Record<string, unknown> = await import(modulePath);
-        result[binding] =
-          name === '*'
-            ? typeof exports
-            : Object.hasOwn(exports, name)
-              ? typeof exports[name]
-              : 'missing export';
-      } catch (error) {
-        const message = error instanceof Error ? error.name + ': ' + error.message : String(error);
-        result[binding] = message.replaceAll(location.origin, '');
+test(
+  'installed frontend modules expose every runtime binding imported by SugarCubes',
+  { tag: '@browser' },
+  async ({ page }) => {
+    const inventory: Record<string, string[]> = JSON.parse(
+      await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
+    );
+    const prefix = 'host module export ';
+    const bindings = [
+      ...new Set(
+        Object.values(inventory)
+          .flat()
+          .filter((entry) => entry.startsWith(prefix))
+          .map((entry) => entry.slice(prefix.length)),
+      ),
+    ].sort();
+    expect(bindings).toEqual(
+      expect.arrayContaining(['/scripts/app.js#app', '/scripts/api.js#api', '/scripts/ui.js#$el']),
+    );
+    // Comfy can serve the document before its module shims have been initialized.
+    await Promise.all([
+      page.waitForRequest(
+        (request) => {
+          const path = new URL(request.url()).pathname;
+          return path.startsWith('/extensions/SugarCubes/') && path.endsWith('.js');
+        },
+        // The request follows a whole page load, which a busy host finishes late.
+        { timeout: OPERATION_HANG_GUARD_MS },
+      ),
+      page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS }),
+    ]);
+    const measured = await page.evaluate(async (bindings) => {
+      const result: Record<string, string> = {};
+      for (const binding of bindings) {
+        const index = binding.lastIndexOf('#');
+        const modulePath = binding.slice(0, index);
+        const name = binding.slice(index + 1);
+        try {
+          const exports: Record<string, unknown> = await import(modulePath);
+          result[binding] =
+            name === '*'
+              ? typeof exports
+              : Object.hasOwn(exports, name)
+                ? typeof exports[name]
+                : 'missing export';
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.name + ': ' + error.message : String(error);
+          result[binding] = message.replaceAll(location.origin, '');
+        }
       }
-    }
-    return result;
-  }, bindings);
-  expect.soft(measured).toMatchObject({
-    '/scripts/api.js#api': 'object',
-    '/scripts/app.js#app': 'object',
-    '/scripts/ui.js#$el': 'function',
-  });
-  expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('native-module-exports.json');
-});
+      return result;
+    }, bindings);
+    expect.soft(measured).toMatchObject({
+      '/scripts/api.js#api': 'object',
+      '/scripts/app.js#app': 'object',
+      '/scripts/ui.js#$el': 'function',
+    });
+    expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('native-module-exports.json');
+  },
+);

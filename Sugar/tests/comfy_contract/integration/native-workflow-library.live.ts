@@ -180,161 +180,175 @@ async function nativeImage(page: Page) {
   });
 }
 
-test('the installed read-only Cube menu keeps the workflow copy and suppresses definition saving', async ({
-  loaded: page,
-}, info) => {
-  const source = await embeddedCopy(page, 'ReadOnlyMenu');
-  const menu = await openNodeMenu(page);
-  const labels = await menu.locator('.litemenu-entry,[role=menuitem]').allTextContents();
-  const before = await nativeImage(page);
-  const keep = menu.getByText('Keep workflow copy', { exact: true });
-  if (await keep.isVisible()) await keep.click();
-  const after = await nativeImage(page);
-  const outcome = {
-    kept: labels.includes('Keep workflow copy'),
-    capture: labels.includes('Capture Cube'),
-    fork: labels.includes('Fork to Local Cubes…'),
-    saved: labels.includes('Save Cube'),
-    unchanged: JSON.stringify(before) === JSON.stringify(after),
-    notice: await page.getByText('Cube kept in workflow', { exact: true }).isVisible(),
-  };
-  await observeInstalledBehavior(info, { source, before, after, labels, outcome }, outcome);
-  expect(
-    outcome,
-    'readonly-cube-menu: the renderable native menu retains read-only library actions, confirms Keep, preserves the instance and omits definition saving',
-  ).toEqual({ kept: true, capture: true, fork: true, saved: false, unchanged: true, notice: true });
-});
+test(
+  'the installed read-only Cube menu keeps the workflow copy and suppresses definition saving',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const source = await embeddedCopy(page, 'ReadOnlyMenu');
+    const menu = await openNodeMenu(page);
+    const labels = await menu.locator('.litemenu-entry,[role=menuitem]').allTextContents();
+    const before = await nativeImage(page);
+    const keep = menu.getByText('Keep workflow copy', { exact: true });
+    if (await keep.isVisible()) await keep.click();
+    const after = await nativeImage(page);
+    const outcome = {
+      kept: labels.includes('Keep workflow copy'),
+      capture: labels.includes('Capture Cube'),
+      fork: labels.includes('Fork to Local Cubes…'),
+      saved: labels.includes('Save Cube'),
+      unchanged: JSON.stringify(before) === JSON.stringify(after),
+      notice: await page.getByText('Cube kept in workflow', { exact: true }).isVisible(),
+    };
+    await observeInstalledBehavior(info, { source, before, after, labels, outcome }, outcome);
+    expect(
+      outcome,
+      'readonly-cube-menu: the renderable native menu retains read-only library actions, confirms Keep, preserves the instance and omits definition saving',
+    ).toEqual({
+      kept: true,
+      capture: true,
+      fork: true,
+      saved: false,
+      unchanged: true,
+      notice: true,
+    });
+  },
+);
 
-test('capturing edited native Cube content preserves the saved definition and its executing source instance', async ({
-  loaded: page,
-}, info) => {
-  const source = await embeddedCopy(page, 'CapturedHeight'),
-    before = await nativeImage(page);
-  const menu = await openNodeMenu(page);
-  const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/cubes/captured'), HOST_ANSWERS),
-    menu.getByText('Capture Cube', { exact: true }).click(),
-  ]);
-  const receipt = await response.json();
-  const artifact = receipt.semantic_hash
-    ? await page.request.get('/sugar-test-host/captured-definition/' + receipt.semantic_hash)
-    : null;
-  const saved = artifact?.ok() ? ((await artifact.json()) as Definition) : null;
-  const after = await nativeImage(page);
-  const captured = saved?.nodes.find((n) => n.type === 'EmptyImage');
-  const portable = saved?.extra.sugarcubes_document as Portable | undefined;
-  const actual = {
-    status: response.status(),
-    captured: receipt.classification?.primary_class,
-    hashMatches: receipt.semantic_hash === source.native.semantic_hash,
-    identity: receipt.cube_id,
-    version: receipt.cube_version,
-    sourceIds: receipt.classification?.instance_ids,
-    definition: saved?.id,
-    graphTitle: captured?.title,
-    graphHeight: captured?.widgets_values[1],
-    portableHeight: portable?.implementation.nodes.color.inputs.height,
-    executedHeight: after.heights,
-    stillSource: JSON.stringify(before) === JSON.stringify(after),
-  };
-  await observeInstalledBehavior(
-    info,
-    { source, receipt, captured, actual },
-    {
-      ...actual,
-      definition: actual.definition === source.identity.definition,
-      sourceIds: JSON.stringify(actual.sourceIds) === JSON.stringify([source.identity.instance]),
-    },
-  );
-  expect(
-    actual,
-    'workflow-library-content: the actual captured file retains the edited graph, portable prompt and exact identity of the still-running source Cube',
-  ).toEqual({
-    status: 200,
-    captured: 'captured',
-    hashMatches: true,
-    identity: source.cubeId,
-    version: '1.0.0',
-    sourceIds: [source.identity.instance],
-    definition: source.identity.definition,
-    graphTitle: 'Library content witness',
-    graphHeight: 37,
-    portableHeight: 37,
-    executedHeight: [37],
-    stillSource: true,
-  });
-});
+test(
+  'capturing edited native Cube content preserves the saved definition and its executing source instance',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const source = await embeddedCopy(page, 'CapturedHeight'),
+      before = await nativeImage(page);
+    const menu = await openNodeMenu(page);
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/cubes/captured'), HOST_ANSWERS),
+      menu.getByText('Capture Cube', { exact: true }).click(),
+    ]);
+    const receipt = await response.json();
+    const artifact = receipt.semantic_hash
+      ? await page.request.get('/sugar-test-host/captured-definition/' + receipt.semantic_hash)
+      : null;
+    const saved = artifact?.ok() ? ((await artifact.json()) as Definition) : null;
+    const after = await nativeImage(page);
+    const captured = saved?.nodes.find((n) => n.type === 'EmptyImage');
+    const portable = saved?.extra.sugarcubes_document as Portable | undefined;
+    const actual = {
+      status: response.status(),
+      captured: receipt.classification?.primary_class,
+      hashMatches: receipt.semantic_hash === source.native.semantic_hash,
+      identity: receipt.cube_id,
+      version: receipt.cube_version,
+      sourceIds: receipt.classification?.instance_ids,
+      definition: saved?.id,
+      graphTitle: captured?.title,
+      graphHeight: captured?.widgets_values[1],
+      portableHeight: portable?.implementation.nodes.color.inputs.height,
+      executedHeight: after.heights,
+      stillSource: JSON.stringify(before) === JSON.stringify(after),
+    };
+    await observeInstalledBehavior(
+      info,
+      { source, receipt, captured, actual },
+      {
+        ...actual,
+        definition: actual.definition === source.identity.definition,
+        sourceIds: JSON.stringify(actual.sourceIds) === JSON.stringify([source.identity.instance]),
+      },
+    );
+    expect(
+      actual,
+      'workflow-library-content: the actual captured file retains the edited graph, portable prompt and exact identity of the still-running source Cube',
+    ).toEqual({
+      status: 200,
+      captured: 'captured',
+      hashMatches: true,
+      identity: source.cubeId,
+      version: '1.0.0',
+      sourceIds: [source.identity.instance],
+      definition: source.identity.definition,
+      graphTitle: 'Library content witness',
+      graphHeight: 37,
+      portableHeight: 37,
+      executedHeight: [37],
+      stillSource: true,
+    });
+  },
+);
 
-test('forking the edited native Cube reopens its own executable local definition and preserves the workflow source', async ({
-  loaded: page,
-}, info) => {
-  const source = await embeddedCopy(page, 'ForkedHeight'),
-    before = await nativeImage(page),
-    menu = await openNodeMenu(page);
-  await menu.getByText('Fork to Local Cubes…', { exact: true }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Fork Cube to Local Cubes' });
-  const name = 'local/personal/Compatibility Fork ' + crypto.randomUUID() + '.cube';
-  await dialog.getByRole('textbox').fill(name);
-  const [response] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/cubes/forks'), HOST_ANSWERS),
-    dialog.getByText('Create fork', { exact: true }).click(),
-  ]);
-  const receipt = await response.json(),
-    after = await nativeImage(page);
-  let reopened: Awaited<ReturnType<typeof nativeImage>> | null = null;
-  let reopenError: string | null = null;
-  if (response.ok()) {
-    try {
-      await importIntoBlank(page, 'use "' + name + '" as Fork');
-      reopened = await nativeImage(page);
-    } catch (error) {
-      reopenError = String(error).split('\n')[0]!;
+test(
+  'forking the edited native Cube reopens its own executable local definition and preserves the workflow source',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const source = await embeddedCopy(page, 'ForkedHeight'),
+      before = await nativeImage(page),
+      menu = await openNodeMenu(page);
+    await menu.getByText('Fork to Local Cubes…', { exact: true }).click();
+    const dialog = page.getByRole('dialog').filter({ hasText: 'Fork Cube to Local Cubes' });
+    const name = 'local/personal/Compatibility Fork ' + crypto.randomUUID() + '.cube';
+    await dialog.getByRole('textbox').fill(name);
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/cubes/forks'), HOST_ANSWERS),
+      dialog.getByText('Create fork', { exact: true }).click(),
+    ]);
+    const receipt = await response.json(),
+      after = await nativeImage(page);
+    let reopened: Awaited<ReturnType<typeof nativeImage>> | null = null;
+    let reopenError: string | null = null;
+    if (response.ok()) {
+      try {
+        await importIntoBlank(page, 'use "' + name + '" as Fork');
+        reopened = await nativeImage(page);
+      } catch (error) {
+        reopenError = String(error).split('\n')[0]!;
+      }
     }
-  }
-  const actual = {
-    status: response.status(),
-    sourceId: receipt.source_cube_id,
-    hash: receipt.source_semantic_hash === source.native.semantic_hash,
-    forkId: receipt.fork_cube_id,
-    rebound: receipt.rebinds,
-    sourcePreserved: JSON.stringify(before) === JSON.stringify(after),
-    sourceHeight: after.heights,
-    reopenedId: reopened?.cubeId,
-    reopenedHeight: reopened?.heights,
-  };
-  await observeInstalledBehavior(
-    info,
-    { source, receipt, before, after, reopened, reopenError },
-    {
-      ...actual,
-      forkId: actual.forkId === name,
-      reopenedId: actual.reopenedId === name,
-      reopenError:
-        reopenError
-          ?.replaceAll(name, '<fork>')
-          ?.replaceAll(name.split('/').at(-1)!.slice(0, -5), '<fork name>') ?? null,
-    },
-  );
-  expect(
-    actual,
-    'workflow-library-fork: the newly reopened local fork executes the edited height under its own identity while the original instance stays linked to its unchanged source',
-  ).toEqual({
-    status: 201,
-    sourceId: source.cubeId,
-    hash: true,
-    forkId: name,
-    rebound: [],
-    sourcePreserved: true,
-    sourceHeight: [37],
-    reopenedId: name,
-    reopenedHeight: [37],
-  });
-});
+    const actual = {
+      status: response.status(),
+      sourceId: receipt.source_cube_id,
+      hash: receipt.source_semantic_hash === source.native.semantic_hash,
+      forkId: receipt.fork_cube_id,
+      rebound: receipt.rebinds,
+      sourcePreserved: JSON.stringify(before) === JSON.stringify(after),
+      sourceHeight: after.heights,
+      reopenedId: reopened?.cubeId,
+      reopenedHeight: reopened?.heights,
+    };
+    await observeInstalledBehavior(
+      info,
+      { source, receipt, before, after, reopened, reopenError },
+      {
+        ...actual,
+        forkId: actual.forkId === name,
+        reopenedId: actual.reopenedId === name,
+        reopenError:
+          reopenError
+            ?.replaceAll(name, '<fork>')
+            ?.replaceAll(name.split('/').at(-1)!.slice(0, -5), '<fork name>') ?? null,
+      },
+    );
+    expect(
+      actual,
+      'workflow-library-fork: the newly reopened local fork executes the edited height under its own identity while the original instance stays linked to its unchanged source',
+    ).toEqual({
+      status: 201,
+      sourceId: source.cubeId,
+      hash: true,
+      forkId: name,
+      rebound: [],
+      sourcePreserved: true,
+      sourceHeight: [37],
+      reopenedId: name,
+      reopenedHeight: [37],
+    });
+  },
+);
 
 for (const stale of [false, true]) {
   test(
     (stale ? 'stale edited' : 'approved current') +
       ' native Cube synchronization preserves embedded identity and verifies the source checkout',
+    { tag: '@browser' },
     async ({ loaded: page, request }, info) => {
       const repo = stale ? 'StaleFixture' : 'SourceFixture',
         path = '/sugar-test-host/library-source/' + repo;

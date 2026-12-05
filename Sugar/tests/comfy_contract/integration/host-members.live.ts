@@ -636,185 +636,189 @@ test('native graph observers deliver insertion and removal once and release the 
   ).toEqual([['add', 'remove']]);
 });
 
-test('modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone', async ({
-  loaded: page,
-}, info) => {
-  const state = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
-    const {
-      CreateModalGraphNavigator,
-    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
-      await import(url);
-    const navigator = new CreateModalGraphNavigator({
-      adapter: { getApp: () => app as unknown as ComfyApplication },
-    });
-    const canvas = navigator.resolveCanvas();
-    const ds = canvas?.ds;
-    if (!canvas || !ds || typeof ds.scale !== 'number' || !ds.offset)
-      throw new Error('Expected the installed canvas to have a numeric scale and offsets');
-    const before = ds.scale;
-    const [x, y] = ds.offset;
-    if (x === undefined || y === undefined)
-      throw new Error('Expected both native viewport offsets');
-    if (!(canvas.canvas instanceof HTMLCanvasElement))
-      throw new Error('Missing native drawing canvas');
-    const rect = canvas.canvas.getBoundingClientRect();
-    const clientX = Math.round(rect.left) + 137,
-      clientY = Math.round(rect.top) + 83;
-    const graphX = (clientX - rect.left) / before - x,
-      graphY = (clientY - rect.top) / before - y;
-    const cursorDrift = () => ({
-      x: (graphX + Number(ds.offset?.[0])) * Number(ds.scale) + rect.left - clientX,
-      y: (graphY + Number(ds.offset?.[1])) * Number(ds.scale) + rect.top - clientY,
-    });
-    const mount = document.body.appendChild(document.createElement('div'));
-    const dialog = mount.appendChild(document.createElement('section'));
-    const wheel = (target: Element, deltaY: number) =>
-      !target.dispatchEvent(
-        new WheelEvent('wheel', {
-          clientX,
-          clientY,
-          deltaY,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    try {
-      navigator.attach(mount, dialog);
-      const insideConsumed = wheel(dialog, -1);
-      const insideScale = ds.scale;
-      const upConsumed = wheel(mount, -1);
-      const upScale = ds.scale;
-      const upDrift = cursorDrift();
-      const downConsumed = wheel(mount, 1);
-      const downScale = ds.scale;
-      navigator.detach();
-      const afterDetach = wheel(mount, -1);
-      return {
-        before,
-        speed: Number(canvas.zoom_speed) || 1.1,
-        insideConsumed,
-        insideScale,
-        upConsumed,
-        upScale,
-        downConsumed,
-        downScale,
-        afterDetach,
-        finalScale: ds.scale,
-        upDrift,
-        finalDrift: cursorDrift(),
-      };
-    } finally {
-      navigator.detach();
-      mount.remove();
-      ds.scale = before;
-      ds.offset[0] = x;
-      ds.offset[1] = y;
-      canvas.setDirty?.(true, true);
-    }
-  });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(state),
-    contentType: 'application/json',
-  });
-  expect(state).toMatchObject({
-    insideConsumed: false,
-    insideScale: state.before,
-    upConsumed: true,
-    downConsumed: true,
-    afterDetach: false,
-  });
-  expect(state.upScale).toBeCloseTo(state.before * state.speed, 6);
-  expect(state.downScale).toBeCloseTo(state.before, 6);
-  expect(state.finalScale).toBe(state.downScale);
-  for (const drift of [state.upDrift, state.finalDrift]) {
-    expect(
-      drift.x,
-      'Horizontal movement of the graph point under the wheel cursor (pixels)',
-    ).toBeCloseTo(0, 3);
-    expect(
-      drift.y,
-      'Vertical movement of the graph point under the wheel cursor (pixels)',
-    ).toBeCloseTo(0, 3);
-  }
-});
-
-test('modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw', async ({
-  loaded: page,
-}, info) => {
-  const state = await page.evaluate(async () => {
-    const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
-    const {
-      CreateModalGraphNavigator,
-    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
-      await import(url);
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const mount = document.body.appendChild(document.createElement('div'));
-    const globalHolder = Object.getOwnPropertyDescriptor(window, 'LGraphCanvas');
-    const operations: unknown[] = [];
-    const canvas = {
-      ds: {
-        scale: 2,
-        offset: [0, 0],
-        changeScale(scale: number, center: [number, number], roundToScaleOne: boolean) {
-          operations.push(['zoom', this === canvas.ds, scale, center, roundToScaleOne]);
-        },
-      },
-      setDirty(foreground: boolean, background: boolean) {
-        operations.push(['redraw', this === canvas, foreground, background]);
-      },
-    };
-    const fallback = { id: 'global' };
-    const navigator = new CreateModalGraphNavigator({
-      adapter: { getWindow: () => frame.contentWindow },
-    });
-    try {
-      const host = frame.contentWindow;
-      if (!host) throw new Error('Missing isolated window for legacy canvas holders');
-      Object.defineProperty(window, 'LGraphCanvas', {
-        configurable: true,
-        value: { active_canvas: fallback },
+test(
+  'modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const state = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
+      const {
+        CreateModalGraphNavigator,
+      }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+        await import(url);
+      const navigator = new CreateModalGraphNavigator({
+        adapter: { getApp: () => app as unknown as ComfyApplication },
       });
-      host.LGraphCanvas = { active_canvas: canvas };
-      const windowWins = navigator.resolveCanvas() === canvas;
-      navigator.attach(mount, null);
-      mount.dispatchEvent(
-        new WheelEvent('wheel', {
-          clientX: 23,
-          clientY: 41,
-          deltaY: -1,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-      host.LGraphCanvas = Object.assign(function Constructor() {}, { active_canvas: canvas });
-      const skipsFunction = navigator.resolveCanvas() === fallback;
-      host.LGraphCanvas = { active_canvas: 0 };
-      const globalWins = navigator.resolveCanvas() === fallback;
-      return { windowWins, skipsFunction, globalWins, operations };
-    } finally {
-      if (globalHolder) Object.defineProperty(window, 'LGraphCanvas', globalHolder);
-      else Reflect.deleteProperty(window, 'LGraphCanvas');
-      navigator.detach();
-      mount.remove();
-      frame.remove();
+      const canvas = navigator.resolveCanvas();
+      const ds = canvas?.ds;
+      if (!canvas || !ds || typeof ds.scale !== 'number' || !ds.offset)
+        throw new Error('Expected the installed canvas to have a numeric scale and offsets');
+      const before = ds.scale;
+      const [x, y] = ds.offset;
+      if (x === undefined || y === undefined)
+        throw new Error('Expected both native viewport offsets');
+      if (!(canvas.canvas instanceof HTMLCanvasElement))
+        throw new Error('Missing native drawing canvas');
+      const rect = canvas.canvas.getBoundingClientRect();
+      const clientX = Math.round(rect.left) + 137,
+        clientY = Math.round(rect.top) + 83;
+      const graphX = (clientX - rect.left) / before - x,
+        graphY = (clientY - rect.top) / before - y;
+      const cursorDrift = () => ({
+        x: (graphX + Number(ds.offset?.[0])) * Number(ds.scale) + rect.left - clientX,
+        y: (graphY + Number(ds.offset?.[1])) * Number(ds.scale) + rect.top - clientY,
+      });
+      const mount = document.body.appendChild(document.createElement('div'));
+      const dialog = mount.appendChild(document.createElement('section'));
+      const wheel = (target: Element, deltaY: number) =>
+        !target.dispatchEvent(
+          new WheelEvent('wheel', {
+            clientX,
+            clientY,
+            deltaY,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      try {
+        navigator.attach(mount, dialog);
+        const insideConsumed = wheel(dialog, -1);
+        const insideScale = ds.scale;
+        const upConsumed = wheel(mount, -1);
+        const upScale = ds.scale;
+        const upDrift = cursorDrift();
+        const downConsumed = wheel(mount, 1);
+        const downScale = ds.scale;
+        navigator.detach();
+        const afterDetach = wheel(mount, -1);
+        return {
+          before,
+          speed: Number(canvas.zoom_speed) || 1.1,
+          insideConsumed,
+          insideScale,
+          upConsumed,
+          upScale,
+          downConsumed,
+          downScale,
+          afterDetach,
+          finalScale: ds.scale,
+          upDrift,
+          finalDrift: cursorDrift(),
+        };
+      } finally {
+        navigator.detach();
+        mount.remove();
+        ds.scale = before;
+        ds.offset[0] = x;
+        ds.offset[1] = y;
+        canvas.setDirty?.(true, true);
+      }
+    });
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(state),
+      contentType: 'application/json',
+    });
+    expect(state).toMatchObject({
+      insideConsumed: false,
+      insideScale: state.before,
+      upConsumed: true,
+      downConsumed: true,
+      afterDetach: false,
+    });
+    expect(state.upScale).toBeCloseTo(state.before * state.speed, 6);
+    expect(state.downScale).toBeCloseTo(state.before, 6);
+    expect(state.finalScale).toBe(state.downScale);
+    for (const drift of [state.upDrift, state.finalDrift]) {
+      expect(
+        drift.x,
+        'Horizontal movement of the graph point under the wheel cursor (pixels)',
+      ).toBeCloseTo(0, 3);
+      expect(
+        drift.y,
+        'Vertical movement of the graph point under the wheel cursor (pixels)',
+      ).toBeCloseTo(0, 3);
     }
-  });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(state),
-    contentType: 'application/json',
-  });
-  expect(state).toEqual({
-    windowWins: true,
-    skipsFunction: true,
-    globalWins: true,
-    operations: [
-      ['zoom', true, 2.2, [23, 41], false],
-      ['redraw', true, true, true],
-    ],
-  });
-});
+  },
+);
+
+test(
+  'modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const state = await page.evaluate(async () => {
+      const url = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
+      const {
+        CreateModalGraphNavigator,
+      }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+        await import(url);
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const mount = document.body.appendChild(document.createElement('div'));
+      const globalHolder = Object.getOwnPropertyDescriptor(window, 'LGraphCanvas');
+      const operations: unknown[] = [];
+      const canvas = {
+        ds: {
+          scale: 2,
+          offset: [0, 0],
+          changeScale(scale: number, center: [number, number], roundToScaleOne: boolean) {
+            operations.push(['zoom', this === canvas.ds, scale, center, roundToScaleOne]);
+          },
+        },
+        setDirty(foreground: boolean, background: boolean) {
+          operations.push(['redraw', this === canvas, foreground, background]);
+        },
+      };
+      const fallback = { id: 'global' };
+      const navigator = new CreateModalGraphNavigator({
+        adapter: { getWindow: () => frame.contentWindow },
+      });
+      try {
+        const host = frame.contentWindow;
+        if (!host) throw new Error('Missing isolated window for legacy canvas holders');
+        Object.defineProperty(window, 'LGraphCanvas', {
+          configurable: true,
+          value: { active_canvas: fallback },
+        });
+        host.LGraphCanvas = { active_canvas: canvas };
+        const windowWins = navigator.resolveCanvas() === canvas;
+        navigator.attach(mount, null);
+        mount.dispatchEvent(
+          new WheelEvent('wheel', {
+            clientX: 23,
+            clientY: 41,
+            deltaY: -1,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        host.LGraphCanvas = Object.assign(function Constructor() {}, { active_canvas: canvas });
+        const skipsFunction = navigator.resolveCanvas() === fallback;
+        host.LGraphCanvas = { active_canvas: 0 };
+        const globalWins = navigator.resolveCanvas() === fallback;
+        return { windowWins, skipsFunction, globalWins, operations };
+      } finally {
+        if (globalHolder) Object.defineProperty(window, 'LGraphCanvas', globalHolder);
+        else Reflect.deleteProperty(window, 'LGraphCanvas');
+        navigator.detach();
+        mount.remove();
+        frame.remove();
+      }
+    });
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(state),
+      contentType: 'application/json',
+    });
+    expect(state).toEqual({
+      windowWins: true,
+      skipsFunction: true,
+      globalWins: true,
+      operations: [
+        ['zoom', true, 2.2, [23, 41], false],
+        ['redraw', true, true, true],
+      ],
+    });
+  },
+);
 
 test('modal backdrop panning moves the native viewport by the drag distance at its current zoom', async ({
   loaded: page,
@@ -962,122 +966,126 @@ test('collapsed native nodes keep their title anchor and regain their expanded C
   }
 });
 
-test('Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded', async ({
-  loaded: page,
-}) => {
-  await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
-  await loadWorkflow(page);
-  const pane = page.locator('.sc-output-workspace-pane');
-  await expect(pane).toBeAttached();
-  await expect(pane).toBeHidden();
-  const drawing = page.locator('#graph-canvas');
-  const closedWidth = await drawing.evaluate((element) => element.getBoundingClientRect().width);
-  const panel = page.locator('.graph-canvas-panel');
-  try {
-    for (const paneOpen of [false, true]) {
-      if (paneOpen) {
-        await command(page, 'SugarCubes.ToggleOutputCanvas');
-        await expect(pane).toBeVisible();
-        await expect
-          .poll(() => drawing.evaluate((element) => element.getBoundingClientRect().width))
-          .toBeLessThan(closedWidth);
-        await expect
-          .poll(() =>
-            drawing.evaluate((element) => {
-              const root = document.getElementById('graph-canvas-container');
-              return element.getBoundingClientRect().width === root?.getBoundingClientRect().width;
-            }),
-          )
-          .toBe(true);
-      }
-      const measured = await page.evaluate(async () => {
-        const { app } = await import('/scripts/app.js');
-        const url = '/extensions/SugarCubes/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js';
-        const {
-          ComfyCanvasDropOriginAdapter,
-        }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
-          await import(url);
-        const coordinatesUrl = '/extensions/SugarCubes/comfyui/ui/core/ComfyCanvasTransform.js';
-        const {
-          optionalComfyCanvasOffset,
-        }: typeof import('../../../frontend/comfyui/ui/core/ComfyCanvasTransform.js') =
-          await import(coordinatesUrl);
-        const host = app as unknown as {
-          canvas: {
-            canvas: HTMLCanvasElement;
-            ds: { scale: number; offset: [number, number] };
-            convertCanvasToOffset(point: [number, number]): [number, number];
-          };
-        };
-        const native = host.canvas;
-        const element = native.canvas;
-        const rect = element.getBoundingClientRect();
-        const center: [number, number] = [rect.width / 2, rect.height / 2];
-        const calls: [number, number][] = [];
-        const placement = new ComfyCanvasDropOriginAdapter({
-          getCanvas: () => ({
-            canvas: element,
-            convertCanvasToOffset(point) {
-              calls.push([...point]);
-              return native.convertCanvasToOffset(point);
-            },
-          }),
-          logger: console,
-        });
-        const transform = native.ds;
-        const { scale, offset } = transform;
-        const [previousX, previousY] = offset;
-        try {
-          transform.scale = 2;
-          offset[0] = 17;
-          offset[1] = -11;
-          return {
-            mounted: element === document.getElementById('graph-canvas'),
-            center,
-            expected: [center[0] / 2 - 17, center[1] / 2 + 11],
-            placed: placement.compute(),
-            embedded: optionalComfyCanvasOffset(native, center),
-            calls,
-          };
-        } finally {
-          transform.scale = scale;
-          offset[0] = previousX;
-          offset[1] = previousY;
-        }
-      });
-      const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
-      const panelWidth = await panel.evaluate((element) => element.getBoundingClientRect().width);
-      const drawingWidth = measured.center[0] * 2;
-      await test.info().attach('measured-host-state', {
-        body: JSON.stringify({ paneOpen, paneWidth, panelWidth, drawingWidth, ...measured }),
-        contentType: 'application/json',
-      });
-      expect(measured.mounted).toBe(true);
-      expect(measured.center.every((value) => value > 0)).toBe(true);
-      expect(measured.calls).toEqual([measured.center]);
-      expect
-        .soft(
-          measured.placed,
-          'Cube placement maps the viewport center through native 2x zoom and pan',
-        )
-        .toEqual(measured.expected);
-      expect
-        .soft(
-          measured.embedded,
-          'Embedded widget hit coordinates map to the same graph point at native 2x zoom and pan',
-        )
-        .toEqual(measured.expected);
-      expect
-        .soft(drawingWidth, 'Mounted drawing element must span the visible graph panel')
-        .toBe(panelWidth);
-      expect
-        .soft(drawingWidth, 'Output pane must reserve its full width from the drawing element')
-        .toBe(closedWidth - paneWidth);
-    }
-  } finally {
+test(
+  'Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
     await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
-  }
-});
+    await loadWorkflow(page);
+    const pane = page.locator('.sc-output-workspace-pane');
+    await expect(pane).toBeAttached();
+    await expect(pane).toBeHidden();
+    const drawing = page.locator('#graph-canvas');
+    const closedWidth = await drawing.evaluate((element) => element.getBoundingClientRect().width);
+    const panel = page.locator('.graph-canvas-panel');
+    try {
+      for (const paneOpen of [false, true]) {
+        if (paneOpen) {
+          await command(page, 'SugarCubes.ToggleOutputCanvas');
+          await expect(pane).toBeVisible();
+          await expect
+            .poll(() => drawing.evaluate((element) => element.getBoundingClientRect().width))
+            .toBeLessThan(closedWidth);
+          await expect
+            .poll(() =>
+              drawing.evaluate((element) => {
+                const root = document.getElementById('graph-canvas-container');
+                return (
+                  element.getBoundingClientRect().width === root?.getBoundingClientRect().width
+                );
+              }),
+            )
+            .toBe(true);
+        }
+        const measured = await page.evaluate(async () => {
+          const { app } = await import('/scripts/app.js');
+          const url = '/extensions/SugarCubes/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js';
+          const {
+            ComfyCanvasDropOriginAdapter,
+          }: typeof import('../../../frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.js') =
+            await import(url);
+          const coordinatesUrl = '/extensions/SugarCubes/comfyui/ui/core/ComfyCanvasTransform.js';
+          const {
+            optionalComfyCanvasOffset,
+          }: typeof import('../../../frontend/comfyui/ui/core/ComfyCanvasTransform.js') =
+            await import(coordinatesUrl);
+          const host = app as unknown as {
+            canvas: {
+              canvas: HTMLCanvasElement;
+              ds: { scale: number; offset: [number, number] };
+              convertCanvasToOffset(point: [number, number]): [number, number];
+            };
+          };
+          const native = host.canvas;
+          const element = native.canvas;
+          const rect = element.getBoundingClientRect();
+          const center: [number, number] = [rect.width / 2, rect.height / 2];
+          const calls: [number, number][] = [];
+          const placement = new ComfyCanvasDropOriginAdapter({
+            getCanvas: () => ({
+              canvas: element,
+              convertCanvasToOffset(point) {
+                calls.push([...point]);
+                return native.convertCanvasToOffset(point);
+              },
+            }),
+            logger: console,
+          });
+          const transform = native.ds;
+          const { scale, offset } = transform;
+          const [previousX, previousY] = offset;
+          try {
+            transform.scale = 2;
+            offset[0] = 17;
+            offset[1] = -11;
+            return {
+              mounted: element === document.getElementById('graph-canvas'),
+              center,
+              expected: [center[0] / 2 - 17, center[1] / 2 + 11],
+              placed: placement.compute(),
+              embedded: optionalComfyCanvasOffset(native, center),
+              calls,
+            };
+          } finally {
+            transform.scale = scale;
+            offset[0] = previousX;
+            offset[1] = previousY;
+          }
+        });
+        const paneWidth = await pane.evaluate((element) => element.getBoundingClientRect().width);
+        const panelWidth = await panel.evaluate((element) => element.getBoundingClientRect().width);
+        const drawingWidth = measured.center[0] * 2;
+        await test.info().attach('measured-host-state', {
+          body: JSON.stringify({ paneOpen, paneWidth, panelWidth, drawingWidth, ...measured }),
+          contentType: 'application/json',
+        });
+        expect(measured.mounted).toBe(true);
+        expect(measured.center.every((value) => value > 0)).toBe(true);
+        expect(measured.calls).toEqual([measured.center]);
+        expect
+          .soft(
+            measured.placed,
+            'Cube placement maps the viewport center through native 2x zoom and pan',
+          )
+          .toEqual(measured.expected);
+        expect
+          .soft(
+            measured.embedded,
+            'Embedded widget hit coordinates map to the same graph point at native 2x zoom and pan',
+          )
+          .toEqual(measured.expected);
+        expect
+          .soft(drawingWidth, 'Mounted drawing element must span the visible graph panel')
+          .toBe(panelWidth);
+        expect
+          .soft(drawingWidth, 'Output pane must reserve its full width from the drawing element')
+          .toBe(closedWidth - paneWidth);
+      }
+    } finally {
+      await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
+    }
+  },
+);
 
 test('prompt fields route through either socket alias and keep the first matching port', async ({
   loaded: page,
@@ -1362,85 +1370,87 @@ test('disconnecting a native image wire refreshes associations after Comfy and p
   expect(measured.calls).not.toContain('wrong receiver');
 });
 
-test('an embedded native widget receives graph coordinates and saves its edited value', async ({
-  loaded: page,
-}, info) => {
-  await setting(page, 'Comfy.VueNodes.Enabled', false);
-  await loadWorkflow(page);
-  const measured = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js';
-    type Interaction =
-      typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js');
-    type Options = ConstructorParameters<Interaction['ComfyLiteGraphWidgetInteraction']>[0];
-    type Node = Parameters<Options['processWidgetClick']>[1];
-    const { ComfyLiteGraphWidgetInteraction }: Interaction = await import(url);
-    const host = app as unknown as {
-      canvas: {
-        graph_mouse: Options['graphMouse'];
-        processWidgetClick: Options['processWidgetClick'];
-        draw(front: boolean, back: boolean): void;
+test(
+  'an embedded native widget receives graph coordinates and saves its edited value',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', false);
+    await loadWorkflow(page);
+    const measured = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js';
+      type Interaction =
+        typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.js');
+      type Options = ConstructorParameters<Interaction['ComfyLiteGraphWidgetInteraction']>[0];
+      type Node = Parameters<Options['processWidgetClick']>[1];
+      const { ComfyLiteGraphWidgetInteraction }: Interaction = await import(url);
+      const host = app as unknown as {
+        canvas: {
+          graph_mouse: Options['graphMouse'];
+          processWidgetClick: Options['processWidgetClick'];
+          draw(front: boolean, back: boolean): void;
+        };
+        graph: {
+          getNodeById(id: number): Node;
+          serialize(): { nodes: { id: number; widgets_values: unknown[] }[] };
+        };
+        loadGraphData(workflow: unknown): Promise<void>;
       };
-      graph: {
-        getNodeById(id: number): Node;
-        serialize(): { nodes: { id: number; widgets_values: unknown[] }[] };
-      };
-      loadGraphData(workflow: unknown): Promise<void>;
-    };
-    host.canvas.draw(true, true);
-    const node = host.graph.getNodeById(1);
-    const width = node.widgets?.find((widget) => widget.name === 'width');
-    if (!width) throw new Error('EmptyImage has no width widget');
-    const x = node.pos[0] + node.size[0] - 18;
-    let y = node.pos[1];
-    while (y < node.pos[1] + node.size[1] && node.getWidgetOnPos(x, y) !== width) y++;
-    const before = width.value;
-    const down = new PointerEvent('pointerdown', { cancelable: true, clientX: 20, clientY: 20 });
-    const move = new PointerEvent('pointermove', { clientX: 20, clientY: 20 });
-    const up = new PointerEvent('pointerup', { clientX: 20, clientY: 20 });
-    let forwarded = false;
-    const interaction = new ComfyLiteGraphWidgetInteraction({
-      graphMouse: host.canvas.graph_mouse,
-      processWidgetClick(event, target, widget, pointer) {
-        forwarded = event === down && target === node && widget === width;
-        host.canvas.processWidgetClick(event, target, widget, pointer);
-      },
+      host.canvas.draw(true, true);
+      const node = host.graph.getNodeById(1);
+      const width = node.widgets?.find((widget) => widget.name === 'width');
+      if (!width) throw new Error('EmptyImage has no width widget');
+      const x = node.pos[0] + node.size[0] - 18;
+      let y = node.pos[1];
+      while (y < node.pos[1] + node.size[1] && node.getWidgetOnPos(x, y) !== width) y++;
+      const before = width.value;
+      const down = new PointerEvent('pointerdown', { cancelable: true, clientX: 20, clientY: 20 });
+      const move = new PointerEvent('pointermove', { clientX: 20, clientY: 20 });
+      const up = new PointerEvent('pointerup', { clientX: 20, clientY: 20 });
+      let forwarded = false;
+      const interaction = new ComfyLiteGraphWidgetInteraction({
+        graphMouse: host.canvas.graph_mouse,
+        processWidgetClick(event, target, widget, pointer) {
+          forwarded = event === down && target === node && widget === width;
+          host.canvas.processWidgetClick(event, target, widget, pointer);
+        },
+      });
+      const coordinates = (event: PointerEvent) =>
+        Reflect.get(event, 'canvasX') === x &&
+        Reflect.get(event, 'canvasY') === y &&
+        host.canvas.graph_mouse[0] === x &&
+        host.canvas.graph_mouse[1] === y;
+      const session = interaction.begin(node, down, x, y);
+      const pressed = coordinates(down);
+      session?.move(move, x, y);
+      const moved = coordinates(move);
+      session?.finish(up, x, y, false);
+      const released = coordinates(up);
+      const after = width.value;
+      const workflow = host.graph.serialize();
+      const saved = workflow.nodes.find(({ id }) => id === 1)?.widgets_values[0];
+      await host.loadGraphData(workflow);
+      const restored = host.graph
+        .getNodeById(1)
+        .widgets?.find((widget) => widget.name === 'width')?.value;
+      return { before, forwarded, pressed, moved, released, after, saved, restored };
     });
-    const coordinates = (event: PointerEvent) =>
-      Reflect.get(event, 'canvasX') === x &&
-      Reflect.get(event, 'canvasY') === y &&
-      host.canvas.graph_mouse[0] === x &&
-      host.canvas.graph_mouse[1] === y;
-    const session = interaction.begin(node, down, x, y);
-    const pressed = coordinates(down);
-    session?.move(move, x, y);
-    const moved = coordinates(move);
-    session?.finish(up, x, y, false);
-    const released = coordinates(up);
-    const after = width.value;
-    const workflow = host.graph.serialize();
-    const saved = workflow.nodes.find(({ id }) => id === 1)?.widgets_values[0];
-    await host.loadGraphData(workflow);
-    const restored = host.graph
-      .getNodeById(1)
-      .widgets?.find((widget) => widget.name === 'width')?.value;
-    return { before, forwarded, pressed, moved, released, after, saved, restored };
-  });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(measured),
-    contentType: 'application/json',
-  });
-  expect(measured).toMatchObject({
-    before: 32,
-    forwarded: true,
-    pressed: true,
-    moved: true,
-    released: true,
-  });
-  expect(measured.after).toBeGreaterThan(32);
-  expect(measured.saved).toBe(measured.after);
-  expect(measured.restored).toBe(measured.after);
-});
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(measured),
+      contentType: 'application/json',
+    });
+    expect(measured).toMatchObject({
+      before: 32,
+      forwarded: true,
+      pressed: true,
+      moved: true,
+      released: true,
+    });
+    expect(measured.after).toBeGreaterThan(32);
+    expect(measured.saved).toBe(measured.after);
+    expect(measured.restored).toBe(measured.after);
+  },
+);
 
 test('native prompt text and dimension settings preserve live values and historical storage', async ({
   loaded: page,

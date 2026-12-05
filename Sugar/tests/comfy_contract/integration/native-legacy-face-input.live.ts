@@ -225,7 +225,7 @@ const targetCases = [
   ],
 ] as const;
 for (const [mode, title] of targetCases)
-  test(title, async ({ loaded: page }, info) => {
+  test(title, { tag: '@browser' }, async ({ loaded: page }, info) => {
     const face = await legacyFace(page);
     try {
       const geometry = await face.evaluate((f) => ({
@@ -310,173 +310,179 @@ for (const [mode, title] of targetCases)
     }
   });
 
-test('a nondefault native title height shifts the complete Cube frame and projected card origin', async ({
-  loaded: page,
-}, info) => {
-  const face = await legacyFace(page, 42);
-  const details = await face.evaluate((f) => ({
-    height: Reflect.get(window.LiteGraph!, 'NODE_TITLE_HEIGHT'),
-    node: [...Array.from(f.cube.pos), ...Array.from(f.cube.size)],
-    frame: f.layout.frame,
-    header: f.layout.header,
-    child: f.title,
-  }));
-  const outcome = {
-    native: details.height,
-    origin: details.node[1]! - details.frame.y,
-    bottom: details.frame.height - details.node[3]!,
-    header: details.header.y === details.frame.y,
-    child: details.child,
-  };
-  await observeInstalledBehavior(info, details, outcome);
-  expect(outcome, 'Frame and child use the actual 42-pixel native title height').toEqual({
-    native: 42,
-    origin: 42,
-    bottom: 42,
-    header: true,
-    child: 42,
-  });
-});
+test(
+  'a nondefault native title height shifts the complete Cube frame and projected card origin',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const face = await legacyFace(page, 42);
+    const details = await face.evaluate((f) => ({
+      height: Reflect.get(window.LiteGraph!, 'NODE_TITLE_HEIGHT'),
+      node: [...Array.from(f.cube.pos), ...Array.from(f.cube.size)],
+      frame: f.layout.frame,
+      header: f.layout.header,
+      child: f.title,
+    }));
+    const outcome = {
+      native: details.height,
+      origin: details.node[1]! - details.frame.y,
+      bottom: details.frame.height - details.node[3]!,
+      header: details.header.y === details.frame.y,
+      child: details.child,
+    };
+    await observeInstalledBehavior(info, details, outcome);
+    expect(outcome, 'Frame and child use the actual 42-pixel native title height').toEqual({
+      native: 42,
+      origin: 42,
+      bottom: 42,
+      header: true,
+      child: 42,
+    });
+  },
+);
 
-test('native Cube wire attachment points follow the actual local input and output socket centers', async ({
-  loaded: page,
-}, info) => {
-  const face = await legacyFace(page);
-  const details = await face.evaluate(async (f) => {
-    const source = window.LiteGraph!.createNode('PrimitiveInt') as unknown as LegacyNode;
-    const sink = window.LiteGraph!.createNode('PreviewImage') as unknown as LegacyNode;
-    f.h.graph.add(source);
-    f.h.graph.add(sink);
-    source.connect(0, f.cube, 0);
-    f.cube.connect(0, sink, 0);
-    f.canvas.draw(true, true);
-    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    f.canvas.draw(true, true);
-    const layout = f.currentLayout();
-    const { frame } = layout;
-    const size = Number(Reflect.get(window.LiteGraph!, 'NODE_SLOT_HEIGHT'));
-    const endpoints = [true, false].map((input) => {
-      const port = (input ? layout.inputs : layout.outputs)[0]!;
-      const slot = (input ? f.cube.inputs : f.cube.outputs)[port.index]!;
-      const x = input ? frame.x + size / 2 - 1 : frame.x + frame.width + 1 - size / 2;
-      const under = Array.from(f.cube.getConnectionPos(input, port.index));
-      const local = slot.pos ? Array.from(slot.pos) : null;
+test(
+  'native Cube wire attachment points follow the actual local input and output socket centers',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const face = await legacyFace(page);
+    const details = await face.evaluate(async (f) => {
+      const source = window.LiteGraph!.createNode('PrimitiveInt') as unknown as LegacyNode;
+      const sink = window.LiteGraph!.createNode('PreviewImage') as unknown as LegacyNode;
+      f.h.graph.add(source);
+      f.h.graph.add(sink);
+      source.connect(0, f.cube, 0);
+      f.cube.connect(0, sink, 0);
+      f.canvas.draw(true, true);
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      f.canvas.draw(true, true);
+      const layout = f.currentLayout();
+      const { frame } = layout;
+      const size = Number(Reflect.get(window.LiteGraph!, 'NODE_SLOT_HEIGHT'));
+      const endpoints = [true, false].map((input) => {
+        const port = (input ? layout.inputs : layout.outputs)[0]!;
+        const slot = (input ? f.cube.inputs : f.cube.outputs)[port.index]!;
+        const x = input ? frame.x + size / 2 - 1 : frame.x + frame.width + 1 - size / 2;
+        const under = Array.from(f.cube.getConnectionPos(input, port.index));
+        const local = slot.pos ? Array.from(slot.pos) : null;
+        return {
+          input,
+          name: port.name,
+          linked: input
+            ? f.cube.inputs[port.index]!.link != null
+            : !!f.cube.outputs[port.index]!.links?.length,
+          expected: [x, port.y],
+          painted: [port.x, port.y],
+          under,
+          local,
+          origin: Array.from(f.cube.pos),
+        };
+      });
+      return { size, endpoints };
+    });
+    const outcome = details.endpoints.map((e) => ({
+      linked: e.linked,
+      painted: e.painted.every((v, i) => Math.abs(v - e.expected[i]!) < 0.6),
+      attachment: e.under.slice(0, 2).every((v, i) => Math.abs(v - e.expected[i]!) < 0.6),
+      local:
+        e.local?.slice(0, 2).every((v, i) => Math.abs(v + e.origin[i]! - e.expected[i]!) < 0.6) ??
+        false,
+    }));
+    await observeInstalledBehavior(info, details, outcome);
+    expect(
+      outcome,
+      'Both real native links meet the painted socket at its configured local offset',
+    ).toEqual([0, 1].map(() => ({ linked: true, painted: true, attachment: true, local: true })));
+  },
+);
+
+test(
+  'a real wheel gesture zooms the graph-only native canvas at the pointer and leaves the dialog alone',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const fixture = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as LegacyHost;
+      const canvas = h.canvas;
+      let reads = 0;
+      const graph = Object.create(h.graph, {
+        canvas: {
+          get: () => {
+            reads++;
+            return canvas;
+          },
+        },
+      });
+      const path = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
+      const {
+        CreateModalGraphNavigator,
+      }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
+        await import(path);
+      const nav = new CreateModalGraphNavigator({
+        adapter: { getApp: () => ({ graph }) as ComfyApplication },
+      });
+      const el = document.createElement('section');
+      el.dataset.compatibilityWheel = '';
+      Object.assign(el.style, {
+        position: 'fixed',
+        left: '140px',
+        top: '160px',
+        width: '320px',
+        height: '200px',
+        zIndex: '10000',
+      });
+      const dialog = document.createElement('div');
+      dialog.style.cssText = 'width:80px;height:80px';
+      el.append(dialog);
+      document.body.append(el);
+      nav.attach(el, dialog);
       return {
-        input,
-        name: port.name,
-        linked: input
-          ? f.cube.inputs[port.index]!.link != null
-          : !!f.cube.outputs[port.index]!.links?.length,
-        expected: [x, port.y],
-        painted: [port.x, port.y],
-        under,
-        local,
-        origin: Array.from(f.cube.pos),
+        read: (point: { x: number; y: number }) => {
+          const r = canvas.canvas.getBoundingClientRect();
+          return {
+            scale: canvas.ds.scale,
+            reads,
+            owns: Object.is(nav.resolveCanvas(), canvas),
+            graph: [
+              (point.x - r.left) / canvas.ds.scale - canvas.ds.offset[0]!,
+              (point.y - r.top) / canvas.ds.scale - canvas.ds.offset[1]!,
+            ],
+          };
+        },
+        release: () => {
+          nav.detach();
+          el.remove();
+        },
       };
     });
-    return { size, endpoints };
-  });
-  const outcome = details.endpoints.map((e) => ({
-    linked: e.linked,
-    painted: e.painted.every((v, i) => Math.abs(v - e.expected[i]!) < 0.6),
-    attachment: e.under.slice(0, 2).every((v, i) => Math.abs(v - e.expected[i]!) < 0.6),
-    local:
-      e.local?.slice(0, 2).every((v, i) => Math.abs(v + e.origin[i]! - e.expected[i]!) < 0.6) ??
-      false,
-  }));
-  await observeInstalledBehavior(info, details, outcome);
-  expect(
-    outcome,
-    'Both real native links meet the painted socket at its configured local offset',
-  ).toEqual([0, 1].map(() => ({ linked: true, painted: true, attachment: true, local: true })));
-});
-
-test('a real wheel gesture zooms the graph-only native canvas at the pointer and leaves the dialog alone', async ({
-  loaded: page,
-}, info) => {
-  const fixture = await page.evaluateHandle(async () => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as LegacyHost;
-    const canvas = h.canvas;
-    let reads = 0;
-    const graph = Object.create(h.graph, {
-      canvas: {
-        get: () => {
-          reads++;
-          return canvas;
-        },
-      },
-    });
-    const path = '/extensions/SugarCubes/comfyui/ui/dialogs/CreateModalGraphNavigator.js';
-    const {
-      CreateModalGraphNavigator,
-    }: typeof import('../../../frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.js') =
-      await import(path);
-    const nav = new CreateModalGraphNavigator({
-      adapter: { getApp: () => ({ graph }) as ComfyApplication },
-    });
-    const el = document.createElement('section');
-    el.dataset.compatibilityWheel = '';
-    Object.assign(el.style, {
-      position: 'fixed',
-      left: '140px',
-      top: '160px',
-      width: '320px',
-      height: '200px',
-      zIndex: '10000',
-    });
-    const dialog = document.createElement('div');
-    dialog.style.cssText = 'width:80px;height:80px';
-    el.append(dialog);
-    document.body.append(el);
-    nav.attach(el, dialog);
-    return {
-      read: (point: { x: number; y: number }) => {
-        const r = canvas.canvas.getBoundingClientRect();
-        return {
-          scale: canvas.ds.scale,
-          reads,
-          owns: Object.is(nav.resolveCanvas(), canvas),
-          graph: [
-            (point.x - r.left) / canvas.ds.scale - canvas.ds.offset[0]!,
-            (point.y - r.top) / canvas.ds.scale - canvas.ds.offset[1]!,
-          ],
-        };
-      },
-      release: () => {
-        nav.detach();
-        el.remove();
-      },
+    const point = { x: 370, y: 295 };
+    const read = () => fixture.evaluate((f, p) => f.read(p), point);
+    const before = await read();
+    await page.mouse.move(155, 175);
+    await page.mouse.wheel(0, -70);
+    await page.waitForTimeout(120);
+    const inside = await read();
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.wheel(0, -70);
+    await expect
+      .poll(async () => (await read()).scale)
+      .toBeGreaterThan(inside.scale)
+      .catch(() => {});
+    const after = await read();
+    await fixture.evaluate((f) => f.release());
+    const outcome = {
+      same: inside.scale === before.scale,
+      zoom: after.scale > inside.scale,
+      underPointer: after.graph.every((v, i) => Math.abs(v - before.graph[i]!) < 1),
+      rootRead: after.reads > before.reads,
+      owns: after.owns,
     };
-  });
-  const point = { x: 370, y: 295 };
-  const read = () => fixture.evaluate((f, p) => f.read(p), point);
-  const before = await read();
-  await page.mouse.move(155, 175);
-  await page.mouse.wheel(0, -70);
-  await page.waitForTimeout(120);
-  const inside = await read();
-  await page.mouse.move(point.x, point.y);
-  await page.mouse.wheel(0, -70);
-  await expect
-    .poll(async () => (await read()).scale)
-    .toBeGreaterThan(inside.scale)
-    .catch(() => {});
-  const after = await read();
-  await fixture.evaluate((f) => f.release());
-  const outcome = {
-    same: inside.scale === before.scale,
-    zoom: after.scale > inside.scale,
-    underPointer: after.graph.every((v, i) => Math.abs(v - before.graph[i]!) < 1),
-    rootRead: after.reads > before.reads,
-    owns: after.owns,
-  };
-  await observeInstalledBehavior(info, { point, before, inside, after }, outcome);
-  expect(
-    outcome,
-    'The active root graph provides the canvas for a cursor-anchored wheel gesture outside the dialog',
-  ).toEqual({ same: true, zoom: true, underPointer: true, rootRead: true, owns: true });
-});
+    await observeInstalledBehavior(info, { point, before, inside, after }, outcome);
+    expect(
+      outcome,
+      'The active root graph provides the canvas for a cursor-anchored wheel gesture outside the dialog',
+    ).toEqual({ same: true, zoom: true, underPointer: true, rootRead: true, owns: true });
+  },
+);
 
 const textCases = [
   [
@@ -490,7 +496,7 @@ const textCases = [
   ['margin', 'the legacy prompt allocation follows a custom native margin on all four sides'],
 ] as const;
 for (const [mode, title] of textCases)
-  test(title, async ({ loaded: page }, info) => {
+  test(title, { tag: '@browser' }, async ({ loaded: page }, info) => {
     const face = await legacyFace(page);
     const projection = await face.evaluateHandle(async (f) => {
       const native = window.LiteGraph!.createNode('CLIPTextEncode') as unknown as LegacyNode;

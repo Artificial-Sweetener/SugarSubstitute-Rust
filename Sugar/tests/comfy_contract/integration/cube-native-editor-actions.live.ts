@@ -126,6 +126,7 @@ async function nativeTrail(page: Page, draft = false) {
 for (const trigger of ['metadata row', 'double click'] as const) {
   test(
     trigger + ' on the native Cube breadcrumb focuses its metadata editor once',
+    { tag: '@browser' },
     async ({ loaded: page }, info) => {
       await scene(page);
       await page.evaluate(async () => {
@@ -257,54 +258,56 @@ test('native breadcrumb trash clears only the displayed Cube implementation and 
   }
 });
 
-test('hovering the native borrowed Cube breadcrumb rewrites the visible PrimeVue tooltip', async ({
-  loaded: page,
-}, info) => {
-  await scene(page);
-  const { entry, remount } = await nativeTrail(page);
-  try {
-    await entry.hover();
-    const text = async () =>
-      entry.evaluate((e) => {
-        const id =
-          e.getAttribute('aria-describedby') ||
-          (Reflect.get(e, '$_ptooltipId') as string | undefined);
-        const tip = id ? document.getElementById(id) : null;
-        return {
-          owner: e.getAttribute('aria-label'),
-          id,
-          visible: !!tip?.getClientRects().length,
-          text: (
-            tip?.querySelector('[data-pc-section="text"],.p-tooltip-text') ?? tip
-          )?.textContent?.trim(),
-        };
+test(
+  'hovering the native borrowed Cube breadcrumb rewrites the visible PrimeVue tooltip',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await scene(page);
+    const { entry, remount } = await nativeTrail(page);
+    try {
+      await entry.hover();
+      const text = async () =>
+        entry.evaluate((e) => {
+          const id =
+            e.getAttribute('aria-describedby') ||
+            (Reflect.get(e, '$_ptooltipId') as string | undefined);
+          const tip = id ? document.getElementById(id) : null;
+          return {
+            owner: e.getAttribute('aria-label'),
+            id,
+            visible: !!tip?.getClientRects().length,
+            text: (
+              tip?.querySelector('[data-pc-section="text"],.p-tooltip-text') ?? tip
+            )?.textContent?.trim(),
+          };
+        });
+      await expect
+        .poll(text, {
+          message:
+            'S6: the native tooltip identified by the hovered Cube navigation control displays the Cube action label',
+        })
+        .toMatchObject({
+          owner: 'Compatibility Cube actions',
+          visible: true,
+          text: 'Compatibility Cube actions',
+        });
+      const actual = await text();
+      await observeInstalledBehavior(info, actual, {
+        owner: actual.owner,
+        visible: actual.visible,
+        text: actual.text,
       });
-    await expect
-      .poll(text, {
-        message:
-          'S6: the native tooltip identified by the hovered Cube navigation control displays the Cube action label',
-      })
-      .toMatchObject({
-        owner: 'Compatibility Cube actions',
-        visible: true,
-        text: 'Compatibility Cube actions',
-      });
-    const actual = await text();
-    await observeInstalledBehavior(info, actual, {
-      owner: actual.owner,
-      visible: actual.visible,
-      text: actual.text,
-    });
-    await page.mouse.move(2, 2);
-    await expect(
-      page.locator('[role="tooltip"]').filter({ hasText: 'Compatibility Cube actions' }),
-      'S6: leaving the native owner dismisses its overlay',
-    ).toHaveCount(0);
-  } finally {
-    await remount.evaluate((restore) => restore());
-    await remount.dispose();
-  }
-});
+      await page.mouse.move(2, 2);
+      await expect(
+        page.locator('[role="tooltip"]').filter({ hasText: 'Compatibility Cube actions' }),
+        'S6: leaving the native owner dismisses its overlay',
+      ).toHaveCount(0);
+    } finally {
+      await remount.evaluate((restore) => restore());
+      await remount.dispose();
+    }
+  },
+);
 
 for (const action of ['save', 'trash'] as const) {
   test(

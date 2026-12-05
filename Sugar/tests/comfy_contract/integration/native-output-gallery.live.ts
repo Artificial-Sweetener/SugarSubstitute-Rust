@@ -198,143 +198,148 @@ async function gallery(page: Page, mode: 'vue' | 'legacy' | 'cube') {
   };
 }
 
-test('the second installed gallery image retains its reveal identity from the native button and context menu', async ({
-  loaded: page,
-}, info) => {
-  const { root, files, records, scene } = await gallery(page, 'vue');
-  await expect(root.locator('img')).toHaveCount(2);
-  const read = () => records.evaluate((r) => r.calls.slice());
-  const rows: (Awaited<ReturnType<typeof read>>[number] | null | undefined)[] = [];
-  const closeCanvas = async () => {
-    await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
-    await scene.evaluate((s) => s.h.canvas.centerOnNode(s.save));
-  };
-  const capture = async (action: () => Promise<void>) => {
-    const before = (await read()).length;
-    await action();
-    await expect
-      .poll(async () => (await read()).length)
-      .toBeGreaterThan(before)
-      .catch(() => {});
-    const all = await read();
-    rows.push(all.length > before ? all.at(-1) : null);
-    await closeCanvas();
-  };
-  await root.hover();
-  await capture(async () => {
-    const b = root.getByRole('button', { name: 'Show in output canvas' }).nth(1);
-    if (await b.count()) await b.click({ force: true });
-  });
-  await capture(async () => {
-    const thumb = root.getByRole('button', { name: 'View image 2 of 2', exact: true });
-    await thumb.click({ button: 'right', position: { x: 5, y: 5 } });
-    const item = page.getByText('Show in output canvas', { exact: true }).last();
-    if (await item.isVisible()) await item.click();
-    else await page.keyboard.press('Escape');
-  });
-  await root.getByRole('button', { name: 'View image 1 of 2', exact: true }).first().click();
-  await expect(root.locator('img')).toHaveCount(1);
-  await capture(async () => {
-    const b = root.getByRole('button', { name: 'Show in output canvas' }).first();
-    if (await b.count()) await b.click({ force: true });
-  });
-  const matches = rows.map((r, i) => ({
-    index: r?.target.batchIndex ?? null,
-    file: r?.file === files[i === 2 ? 0 : 1],
-  }));
-  const outcome = {
-    distinct: files[0] !== files[1],
-    actions: matches,
-    sameSecond: !!rows[0] && rows[0]?.target.itemId === rows[1]?.target.itemId,
-    changedFirst: !!rows[2] && rows[0]?.target.itemId !== rows[2]?.target.itemId,
-  };
-  await observeInstalledBehavior(info, { files, rows }, outcome);
-  expect(
-    outcome,
-    'Both second-image actions identify the blue file and changing the image selects the original red file',
-  ).toEqual({
-    distinct: true,
-    actions: [
-      { index: 1, file: true },
-      { index: 1, file: true },
-      { index: 0, file: true },
-    ],
-    sameSecond: true,
-    changedFirst: true,
-  });
-});
-
-test('the native reveal button remains beside the original image toolbar through a real node resize', async ({
-  loaded: page,
-}, info) => {
-  const { root, scene } = await gallery(page, 'vue');
-  await root.getByRole('button', { name: 'View image 2 of 2' }).click();
-  await expect(root.locator('img')).toHaveCount(1);
-  await root.hover();
-  const states = [];
-  for (const width of [360, 510]) {
-    await scene.evaluate(({ h, save }, width) => {
-      save.setSize([width, 330]);
-      h.canvas.draw(true, true);
-    }, width);
-    if (states.length)
+test(
+  'the second installed gallery image retains its reveal identity from the native button and context menu',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { root, files, records, scene } = await gallery(page, 'vue');
+    await expect(root.locator('img')).toHaveCount(2);
+    const read = () => records.evaluate((r) => r.calls.slice());
+    const rows: (Awaited<ReturnType<typeof read>>[number] | null | undefined)[] = [];
+    const closeCanvas = async () => {
+      await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
+      await scene.evaluate((s) => s.h.canvas.centerOnNode(s.save));
+    };
+    const capture = async (action: () => Promise<void>) => {
+      const before = (await read()).length;
+      await action();
       await expect
-        .poll(() =>
-          root.evaluate(
-            (el) =>
-              el instanceof HTMLElement &&
-              Math.abs(el.offsetWidth - Number(el.dataset.previousWidth)) > 8,
-          ),
-        )
-        .toBe(true)
+        .poll(async () => (await read()).length)
+        .toBeGreaterThan(before)
         .catch(() => {});
-    await root.evaluate(
-      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
-    );
-    states.push(
-      await root.evaluate((el) => {
-        if (!(el instanceof HTMLElement)) throw Error('Expected an HTML gallery');
-        const image = el.querySelector('img');
-        const holder = image?.closest('button') ?? image?.parentElement;
-        const btn = el.querySelector<HTMLElement>('[data-sc-image-reveal]');
-        const actions = holder?.querySelector<HTMLElement>('.actions');
-        const scale = el.getBoundingClientRect().width / el.offsetWidth;
-        const a = actions?.getBoundingClientRect(),
-          b = btn?.getBoundingClientRect(),
-          r = holder?.getBoundingClientRect();
-        el.dataset.previousWidth = String(el.offsetWidth);
-        return {
-          width: el.offsetWidth,
-          scale,
-          original: actions?.querySelector('button')?.ariaLabel ?? null,
-          button: !!b,
-          toolbar: !!a,
-          gap: a && b ? (a.left - b.right) / scale : null,
-          top: b && r ? (b.top - r.top) / scale : null,
-          size: b ? b.width / scale : null,
-        };
-      }),
-    );
-  }
-  const outcome = {
-    resized: Math.abs(states[1]!.width - states[0]!.width) > 20,
-    states: states.map((s) => ({
-      toolbar: s.toolbar && !!s.original,
-      button: s.button,
-      gap: s.gap !== null && Math.abs(s.gap - 8) < 2,
-      top: s.top !== null && Math.abs(s.top - 8) < 2,
-      size: s.size !== null && Math.abs(s.size - 32) < 1,
-    })),
-  };
-  await observeInstalledBehavior(info, states, outcome);
-  expect(
-    outcome,
-    'The 32-pixel reveal control stays eight graph pixels from the native toolbar and the image top at both measured widths',
-  ).toEqual({
-    resized: true,
-    states: [0, 1].map(() => ({ toolbar: true, button: true, gap: true, top: true, size: true })),
-  });
-});
+      const all = await read();
+      rows.push(all.length > before ? all.at(-1) : null);
+      await closeCanvas();
+    };
+    await root.hover();
+    await capture(async () => {
+      const b = root.getByRole('button', { name: 'Show in output canvas' }).nth(1);
+      if (await b.count()) await b.click({ force: true });
+    });
+    await capture(async () => {
+      const thumb = root.getByRole('button', { name: 'View image 2 of 2', exact: true });
+      await thumb.click({ button: 'right', position: { x: 5, y: 5 } });
+      const item = page.getByText('Show in output canvas', { exact: true }).last();
+      if (await item.isVisible()) await item.click();
+      else await page.keyboard.press('Escape');
+    });
+    await root.getByRole('button', { name: 'View image 1 of 2', exact: true }).first().click();
+    await expect(root.locator('img')).toHaveCount(1);
+    await capture(async () => {
+      const b = root.getByRole('button', { name: 'Show in output canvas' }).first();
+      if (await b.count()) await b.click({ force: true });
+    });
+    const matches = rows.map((r, i) => ({
+      index: r?.target.batchIndex ?? null,
+      file: r?.file === files[i === 2 ? 0 : 1],
+    }));
+    const outcome = {
+      distinct: files[0] !== files[1],
+      actions: matches,
+      sameSecond: !!rows[0] && rows[0]?.target.itemId === rows[1]?.target.itemId,
+      changedFirst: !!rows[2] && rows[0]?.target.itemId !== rows[2]?.target.itemId,
+    };
+    await observeInstalledBehavior(info, { files, rows }, outcome);
+    expect(
+      outcome,
+      'Both second-image actions identify the blue file and changing the image selects the original red file',
+    ).toEqual({
+      distinct: true,
+      actions: [
+        { index: 1, file: true },
+        { index: 1, file: true },
+        { index: 0, file: true },
+      ],
+      sameSecond: true,
+      changedFirst: true,
+    });
+  },
+);
+
+test(
+  'the native reveal button remains beside the original image toolbar through a real node resize',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { root, scene } = await gallery(page, 'vue');
+    await root.getByRole('button', { name: 'View image 2 of 2' }).click();
+    await expect(root.locator('img')).toHaveCount(1);
+    await root.hover();
+    const states = [];
+    for (const width of [360, 510]) {
+      await scene.evaluate(({ h, save }, width) => {
+        save.setSize([width, 330]);
+        h.canvas.draw(true, true);
+      }, width);
+      if (states.length)
+        await expect
+          .poll(() =>
+            root.evaluate(
+              (el) =>
+                el instanceof HTMLElement &&
+                Math.abs(el.offsetWidth - Number(el.dataset.previousWidth)) > 8,
+            ),
+          )
+          .toBe(true)
+          .catch(() => {});
+      await root.evaluate(
+        () =>
+          new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      );
+      states.push(
+        await root.evaluate((el) => {
+          if (!(el instanceof HTMLElement)) throw Error('Expected an HTML gallery');
+          const image = el.querySelector('img');
+          const holder = image?.closest('button') ?? image?.parentElement;
+          const btn = el.querySelector<HTMLElement>('[data-sc-image-reveal]');
+          const actions = holder?.querySelector<HTMLElement>('.actions');
+          const scale = el.getBoundingClientRect().width / el.offsetWidth;
+          const a = actions?.getBoundingClientRect(),
+            b = btn?.getBoundingClientRect(),
+            r = holder?.getBoundingClientRect();
+          el.dataset.previousWidth = String(el.offsetWidth);
+          return {
+            width: el.offsetWidth,
+            scale,
+            original: actions?.querySelector('button')?.ariaLabel ?? null,
+            button: !!b,
+            toolbar: !!a,
+            gap: a && b ? (a.left - b.right) / scale : null,
+            top: b && r ? (b.top - r.top) / scale : null,
+            size: b ? b.width / scale : null,
+          };
+        }),
+      );
+    }
+    const outcome = {
+      resized: Math.abs(states[1]!.width - states[0]!.width) > 20,
+      states: states.map((s) => ({
+        toolbar: s.toolbar && !!s.original,
+        button: s.button,
+        gap: s.gap !== null && Math.abs(s.gap - 8) < 2,
+        top: s.top !== null && Math.abs(s.top - 8) < 2,
+        size: s.size !== null && Math.abs(s.size - 32) < 1,
+      })),
+    };
+    await observeInstalledBehavior(info, states, outcome);
+    expect(
+      outcome,
+      'The 32-pixel reveal control stays eight graph pixels from the native toolbar and the image top at both measured widths',
+    ).toEqual({
+      resized: true,
+      states: [0, 1].map(() => ({ toolbar: true, button: true, gap: true, top: true, size: true })),
+    });
+  },
+);
 
 test('the Cube preview requests the installed format with the correct file and normalizes the native cache key', async ({
   loaded: page,
@@ -389,62 +394,64 @@ test('the Cube preview requests the installed format with the correct file and n
   });
 });
 
-test('the installed legacy preview hover places the reveal button over the correct image at nonunit zoom', async ({
-  loaded: page,
-}, info) => {
-  const { scene, files } = await gallery(page, 'legacy');
-  await expect
-    .poll(() => scene.evaluate((s) => s.save.imgs?.length ?? 0))
-    .toBe(2)
-    .catch(() => {});
-  const geometry = await scene.evaluate(({ h, save }) => {
-    const c = h.canvas;
-    c.ds.scale = 1.3;
-    c.ds.offset[0] = 250 / 1.3 - save.pos[0]!;
-    c.ds.offset[1] = 190 / 1.3 - save.pos[1]!;
-    c.draw(true, true);
-    const cell = save.imageRects?.[1];
-    const r = c.canvas.getBoundingClientRect();
-    if (!cell) return { scale: c.ds.scale, cell: null };
-    const x = r.left + (save.pos[0]! + cell[0]! + c.ds.offset[0]!) * c.ds.scale,
-      y = r.top + (save.pos[1]! + cell[1]! + c.ds.offset[1]!) * c.ds.scale;
-    return {
-      scale: c.ds.scale,
-      cell,
-      point: { x: x + (cell[2]! * c.ds.scale) / 2, y: y + (cell[3]! * c.ds.scale) / 2 },
-      expected: { x: x + 8, y: y + 8 },
-      file: save.imgs?.[1]?.src,
-    };
-  });
-  if (geometry.point) {
-    await page.mouse.move(geometry.point.x, geometry.point.y);
+test(
+  'the installed legacy preview hover places the reveal button over the correct image at nonunit zoom',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, files } = await gallery(page, 'legacy');
+    await expect
+      .poll(() => scene.evaluate((s) => s.save.imgs?.length ?? 0))
+      .toBe(2)
+      .catch(() => {});
+    const geometry = await scene.evaluate(({ h, save }) => {
+      const c = h.canvas;
+      c.ds.scale = 1.3;
+      c.ds.offset[0] = 250 / 1.3 - save.pos[0]!;
+      c.ds.offset[1] = 190 / 1.3 - save.pos[1]!;
+      c.draw(true, true);
+      const cell = save.imageRects?.[1];
+      const r = c.canvas.getBoundingClientRect();
+      if (!cell) return { scale: c.ds.scale, cell: null };
+      const x = r.left + (save.pos[0]! + cell[0]! + c.ds.offset[0]!) * c.ds.scale,
+        y = r.top + (save.pos[1]! + cell[1]! + c.ds.offset[1]!) * c.ds.scale;
+      return {
+        scale: c.ds.scale,
+        cell,
+        point: { x: x + (cell[2]! * c.ds.scale) / 2, y: y + (cell[3]! * c.ds.scale) / 2 },
+        expected: { x: x + 8, y: y + 8 },
+        file: save.imgs?.[1]?.src,
+      };
+    });
+    if (geometry.point) {
+      await page.mouse.move(geometry.point.x, geometry.point.y);
+      await scene.evaluate((s) => s.h.canvas.draw(true, true));
+    }
+    const button = page.locator('.sc-image-reveal-legacy');
+    await expect(button)
+      .toBeVisible()
+      .catch(() => {});
+    const box = await button
+      .first()
+      .boundingBox()
+      .catch(() => null);
+    await page.mouse.move(218, 197);
     await scene.evaluate((s) => s.h.canvas.draw(true, true));
-  }
-  const button = page.locator('.sc-image-reveal-legacy');
-  await expect(button)
-    .toBeVisible()
-    .catch(() => {});
-  const box = await button
-    .first()
-    .boundingBox()
-    .catch(() => null);
-  await page.mouse.move(218, 197);
-  await scene.evaluate((s) => s.h.canvas.draw(true, true));
-  await expect(button)
-    .toHaveCount(0)
-    .catch(() => {});
-  const outcome = {
-    zoom: geometry.scale,
-    second:
-      !!geometry.file &&
-      new URL(geometry.file, page.url()).searchParams.get('filename') === files[1],
-    x: !!box && !!geometry.expected && Math.abs(box.x - geometry.expected.x) < 1.5,
-    y: !!box && !!geometry.expected && Math.abs(box.y - geometry.expected.y) < 1.5,
-    released: (await button.count()) === 0,
-  };
-  await observeInstalledBehavior(info, { geometry, box, files }, outcome);
-  expect(
-    outcome,
-    'At zoom 1.3 the native second image owns a reveal action eight screen pixels inside its bounds until the pointer leaves',
-  ).toEqual({ zoom: 1.3, second: true, x: true, y: true, released: true });
-});
+    await expect(button)
+      .toHaveCount(0)
+      .catch(() => {});
+    const outcome = {
+      zoom: geometry.scale,
+      second:
+        !!geometry.file &&
+        new URL(geometry.file, page.url()).searchParams.get('filename') === files[1],
+      x: !!box && !!geometry.expected && Math.abs(box.x - geometry.expected.x) < 1.5,
+      y: !!box && !!geometry.expected && Math.abs(box.y - geometry.expected.y) < 1.5,
+      released: (await button.count()) === 0,
+    };
+    await observeInstalledBehavior(info, { geometry, box, files }, outcome);
+    expect(
+      outcome,
+      'At zoom 1.3 the native second image owns a reveal action eight screen pixels inside its bounds until the pointer leaves',
+    ).toEqual({ zoom: 1.3, second: true, x: true, y: true, released: true });
+  },
+);

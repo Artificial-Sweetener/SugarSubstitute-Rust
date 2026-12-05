@@ -36,6 +36,9 @@ class LiveContract(TypedDict):
     repair: str
     registered_commands: NotRequired[list[str]]
     appearance_states: NotRequired[list[str]]
+    # Checks the installed host's startup or environment rather than one adapter's path, so it
+    # runs on every host whatever forms the adapters resolved to.
+    environment: NotRequired[bool]
     appearance_reference: NotRequired[str]
     includes_registered_handlers: NotRequired[bool]
     activation_edge: NotRequired[tuple[str, str]]

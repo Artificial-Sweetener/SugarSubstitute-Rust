@@ -138,131 +138,135 @@ test('mounted prompt editors announce their own native titles and the fallback a
     'Cube prompt',
   ]);
 });
-test('native multiline prompt cards retain positive and negative order and widths across renderers', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await importIntoBlank(
-    page,
-    'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as PromptDeck',
-  );
-  const ids = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js'),
-      root = app.graph as unknown as Graph,
-      cube = root._nodes[0]!;
-    const g = Reflect.get(cube, 'subgraph') as Graph;
-    Reflect.set(cube, 'size', [1200, 700]);
-    const nodes = [
-      ['EmptyImage', 'Ordinary swatch'],
-      ['PrimitiveStringMultiline', 'Negative prompt'],
-      ['PrimitiveStringMultiline', 'Positive prompt'],
-    ].map(([t, title], i) => {
-      const n =
-        i === 0
-          ? g._nodes.find((n) => n.type === 'EmptyImage')!
-          : (window.LiteGraph!.createNode(t!) as N);
-      n.pos = [120 + i * 280, 150];
-      n.title = title!;
-      if (i) g.add(n);
-      return n;
-    });
-    window.dispatchEvent(new CustomEvent('compatibility-prompt-card-role', { detail: nodes }));
-    return nodes.map((n) => String(n.id));
-  });
-  const rows = [];
-  for (const vue of [true, false]) {
-    await setting(page, 'Comfy.VueNodes.Enabled', vue);
-    if (vue) await command(page, 'SugarCubes.ToggleMasonry');
-    const cell = page.locator('[data-masonry-card]');
-    if (vue)
-      await cell
-        .first()
-        .waitFor({ state: 'attached' })
-        .catch(() => {});
-    const state = await page.evaluate(
-      async ({ ids, vue }) => {
-        const { app } = await import('/scripts/app.js'),
-          g = app.graph as unknown as Graph;
-        const base = '/extensions/SugarCubes/comfyui/ui/surface/';
-        const {
-          projectWorkflowMasonry,
-        }: typeof import('../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js') =
-          await import(base + 'masonry/WorkflowMasonryProjection.js');
-        const {
-          cubeFacePromptRole,
-        }: typeof import('../../../frontend/comfyui/ui/surface/CubeFacePromptPolicy.js') =
-          await import(base + 'CubeFacePromptPolicy.js');
-        const cube = g._nodes[0] as unknown as Parameters<typeof projectWorkflowMasonry>[1][number];
-        const cards = projectWorkflowMasonry(g, [cube])
-          .flatMap((s) => s.cards)
-          .filter((c) => ids.includes(String(c.node.id)));
-        const {
-          computeCubeCanvasLayout,
-        }: typeof import('../../../frontend/comfyui/ui/surface/CubeCanvasLayout.js') = await import(
-          base + 'CubeCanvasLayout.js'
-        );
-        const {
-          readCubeFaceCardState,
-        }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js') =
-          await import(base + 'CubeFaceCardStateService.js');
-        const layout = computeCubeCanvasLayout(cube, readCubeFaceCardState(cube), 30);
-        const single = layout.cards.find((c) => String(c.node.id) === ids[0])?.rect.width ?? 0;
-        const planned = cards.map((c) => ({
-          node: ids.indexOf(String(c.node.id)),
-          role: cubeFacePromptRole(c.node),
-          span: c.columnSpan,
-          visible: c.visible,
-        }));
-        const rendered = cards.map((c) => {
-          const e = document.querySelector<HTMLElement>('[data-masonry-card="' + c.id + '"]'),
-            rect = e?.getBoundingClientRect();
-          return {
-            span: vue
-              ? (e?.dataset.cubeColumnSpan ??
-                e?.querySelector<HTMLElement>('[data-cube-column-span]')?.dataset.cubeColumnSpan ??
-                null)
-              : String(
-                  Math.round(
-                    (layout.cards.find((k) => String(k.node.id) === String(c.node.id))?.rect
-                      .width ?? 0) / single,
-                  ),
-                ),
-            top: rect?.top ?? null,
-            width: rect?.width ?? null,
-          };
-        });
-        return {
-          cells: [
-            ...document.querySelectorAll<HTMLElement>(
-              '[data-masonry-card],[data-cube-column-span]',
-            ),
-          ].map((e) => Object.fromEntries(Object.entries(e.dataset))),
-          planned,
-          rendered,
-          widgets: g._nodes.map((n) => n.widgets?.map((w) => [w.name, w.type])),
-        };
-      },
-      { ids, vue },
+test(
+  'native multiline prompt cards retain positive and negative order and widths across renderers',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as PromptDeck',
     );
-    rows.push({ vue, ...state });
-    if (vue) await command(page, 'SugarCubes.ToggleMasonry');
-  }
-  const got = rows.map((row) => ({
-    plan: row.planned.map((c) => [c.node, c.role, c.span]),
-    spans: row.rendered.map((c) => c.span),
-  }));
-  await observeInstalledBehavior(info, rows, got);
-  expect(got).toEqual(
-    [true, false].map(() => ({
-      plan: [
-        [2, 'positive', 2],
-        [1, 'negative', 2],
-        [0, null, 1],
-      ],
-      spans: ['2', '2', '1'],
-    })),
-  );
-});
+    const ids = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js'),
+        root = app.graph as unknown as Graph,
+        cube = root._nodes[0]!;
+      const g = Reflect.get(cube, 'subgraph') as Graph;
+      Reflect.set(cube, 'size', [1200, 700]);
+      const nodes = [
+        ['EmptyImage', 'Ordinary swatch'],
+        ['PrimitiveStringMultiline', 'Negative prompt'],
+        ['PrimitiveStringMultiline', 'Positive prompt'],
+      ].map(([t, title], i) => {
+        const n =
+          i === 0
+            ? g._nodes.find((n) => n.type === 'EmptyImage')!
+            : (window.LiteGraph!.createNode(t!) as N);
+        n.pos = [120 + i * 280, 150];
+        n.title = title!;
+        if (i) g.add(n);
+        return n;
+      });
+      window.dispatchEvent(new CustomEvent('compatibility-prompt-card-role', { detail: nodes }));
+      return nodes.map((n) => String(n.id));
+    });
+    const rows = [];
+    for (const vue of [true, false]) {
+      await setting(page, 'Comfy.VueNodes.Enabled', vue);
+      if (vue) await command(page, 'SugarCubes.ToggleMasonry');
+      const cell = page.locator('[data-masonry-card]');
+      if (vue)
+        await cell
+          .first()
+          .waitFor({ state: 'attached' })
+          .catch(() => {});
+      const state = await page.evaluate(
+        async ({ ids, vue }) => {
+          const { app } = await import('/scripts/app.js'),
+            g = app.graph as unknown as Graph;
+          const base = '/extensions/SugarCubes/comfyui/ui/surface/';
+          const {
+            projectWorkflowMasonry,
+          }: typeof import('../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js') =
+            await import(base + 'masonry/WorkflowMasonryProjection.js');
+          const {
+            cubeFacePromptRole,
+          }: typeof import('../../../frontend/comfyui/ui/surface/CubeFacePromptPolicy.js') =
+            await import(base + 'CubeFacePromptPolicy.js');
+          const cube = g._nodes[0] as unknown as Parameters<
+            typeof projectWorkflowMasonry
+          >[1][number];
+          const cards = projectWorkflowMasonry(g, [cube])
+            .flatMap((s) => s.cards)
+            .filter((c) => ids.includes(String(c.node.id)));
+          const {
+            computeCubeCanvasLayout,
+          }: typeof import('../../../frontend/comfyui/ui/surface/CubeCanvasLayout.js') =
+            await import(base + 'CubeCanvasLayout.js');
+          const {
+            readCubeFaceCardState,
+          }: typeof import('../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js') =
+            await import(base + 'CubeFaceCardStateService.js');
+          const layout = computeCubeCanvasLayout(cube, readCubeFaceCardState(cube), 30);
+          const single = layout.cards.find((c) => String(c.node.id) === ids[0])?.rect.width ?? 0;
+          const planned = cards.map((c) => ({
+            node: ids.indexOf(String(c.node.id)),
+            role: cubeFacePromptRole(c.node),
+            span: c.columnSpan,
+            visible: c.visible,
+          }));
+          const rendered = cards.map((c) => {
+            const e = document.querySelector<HTMLElement>('[data-masonry-card="' + c.id + '"]'),
+              rect = e?.getBoundingClientRect();
+            return {
+              span: vue
+                ? (e?.dataset.cubeColumnSpan ??
+                  e?.querySelector<HTMLElement>('[data-cube-column-span]')?.dataset
+                    .cubeColumnSpan ??
+                  null)
+                : String(
+                    Math.round(
+                      (layout.cards.find((k) => String(k.node.id) === String(c.node.id))?.rect
+                        .width ?? 0) / single,
+                    ),
+                  ),
+              top: rect?.top ?? null,
+              width: rect?.width ?? null,
+            };
+          });
+          return {
+            cells: [
+              ...document.querySelectorAll<HTMLElement>(
+                '[data-masonry-card],[data-cube-column-span]',
+              ),
+            ].map((e) => Object.fromEntries(Object.entries(e.dataset))),
+            planned,
+            rendered,
+            widgets: g._nodes.map((n) => n.widgets?.map((w) => [w.name, w.type])),
+          };
+        },
+        { ids, vue },
+      );
+      rows.push({ vue, ...state });
+      if (vue) await command(page, 'SugarCubes.ToggleMasonry');
+    }
+    const got = rows.map((row) => ({
+      plan: row.planned.map((c) => [c.node, c.role, c.span]),
+      spans: row.rendered.map((c) => c.span),
+    }));
+    await observeInstalledBehavior(info, rows, got);
+    expect(got).toEqual(
+      [true, false].map(() => ({
+        plan: [
+          [2, 'positive', 2],
+          [1, 'negative', 2],
+          [0, null, 1],
+        ],
+        spans: ['2', '2', '1'],
+      })),
+    );
+  },
+);
 test('optional native face cards retain the same reveal targets through authored titles and both fallbacks', async ({
   loaded: page,
 }, info) => {

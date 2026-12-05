@@ -221,102 +221,103 @@ test('a real websocket reconnect recovers the native job that completed while th
   });
 });
 
-test('the selected generation queue row applies its exact native seed beyond the JavaScript integer range', async ({
-  loaded: page,
-  request,
-}, info) => {
-  const seed = await seededNativeCube(page);
-  const digits = '18446744073709551615';
-  await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  const workflow = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    return (app.graph as unknown as { serialize(): unknown }).serialize();
-  });
-  const body = {
-    prompt: {
-      [seed.instanceId + ':' + seed.nodeSymbol]: {
-        class_type: 'RandomNoise',
-        inputs: { noise_seed: '__exact_integer__' },
-      },
-      A: {
-        class_type: 'EmptyImage',
-        inputs: { width: 16, height: 16, batch_size: 1, color: 1234 },
-      },
-      B: { class_type: 'PreviewImage', inputs: { images: ['A', 0] } },
-    },
-    extra_data: {
-      sugarcubes_output_saving: { workflow_name: 'Exact job seed' },
-      extra_pnginfo: { workflow },
-    },
-  };
-  const response = await request.post('/prompt', {
-    headers: { 'Content-Type': 'application/json' },
-    data: JSON.stringify(body).replace('"__exact_integer__"', digits),
-  });
-  await expect(response).toBeOK();
-  const id = (await response.json()).prompt_id;
-  await expect.poll(() => jobState(request, id)).toBe('completed');
-  const { pointer, obstruction } = await openGenerationQueue(page);
-  const row = page.locator('.sc-generation-queue-row[data-job-id="' + id + '"]');
-  await expect(
-    row,
-    'S167: the native completed job appears in the installed generation queue',
-  ).toBeVisible();
-  await row.click({ button: 'right' });
-  const action = page.getByText('Use Seeds in Current Workflow', { exact: true });
-  const [adoption] = await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/queue/job-seeds')),
-    action.click(),
-  ]);
-  const receipt = await adoption.json();
-  const read = () =>
-    page.evaluate(async (target) => {
+test(
+  'the selected generation queue row applies its exact native seed beyond the JavaScript integer range',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const seed = await seededNativeCube(page);
+    const digits = '18446744073709551615';
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    const workflow = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
-      const uri = '/extensions/SugarCubes/comfyui/ui/workflow/ExactIntegerRelations.js';
-      const {
-        readExactDigits,
-      }: typeof import('../../../frontend/comfyui/ui/workflow/ExactIntegerRelations.js') =
-        await import(uri);
-      const graph = app.graph as unknown as {
-        serialize(): object;
-        _nodes: {
-          subgraph: {
-            _nodes: {
-              properties: { sugarcubes_symbol?: string };
-              widgets: { name: string; value: unknown }[];
-            }[];
-          };
-        }[];
-      };
-      const noise = graph._nodes[0]!.subgraph._nodes.find(
-        (n) => n.properties.sugarcubes_symbol === target.nodeSymbol,
-      );
-      const widget = noise?.widgets.find((w) => w.name === target.inputName);
-      return {
-        digits: readExactDigits(graph, target, Number(widget?.value)),
-        persisted: readExactDigits(graph.serialize(), target, Number(widget?.value)),
-        nativeValue: String(widget?.value),
-      };
-    }, seed);
-  await expect
-    .poll(async () => (await read()).digits)
-    .toBe(digits)
-    .catch(() => {});
-  const field = await read(),
-    recorded = await (await request.get('/history/' + id)).text();
-  const actual = {
-    historyExact: recorded.includes(digits),
-    received: receipt.seeds?.map((s: { digits: string }) => s.digits),
-    digits: field.digits,
-    persisted: field.persisted,
-  };
-  await observeInstalledBehavior(
-    info,
-    { seed, id, receipt, field, pointer, obstruction, actual },
-    actual,
-  );
-  expect(
-    actual,
-    'S167: the selected job transfers its exact 20 decimal digits through the native row menu into the live and serialized Cube seed',
-  ).toEqual({ historyExact: true, received: [digits], digits, persisted: digits });
-});
+      return (app.graph as unknown as { serialize(): unknown }).serialize();
+    });
+    const body = {
+      prompt: {
+        [seed.instanceId + ':' + seed.nodeSymbol]: {
+          class_type: 'RandomNoise',
+          inputs: { noise_seed: '__exact_integer__' },
+        },
+        A: {
+          class_type: 'EmptyImage',
+          inputs: { width: 16, height: 16, batch_size: 1, color: 1234 },
+        },
+        B: { class_type: 'PreviewImage', inputs: { images: ['A', 0] } },
+      },
+      extra_data: {
+        sugarcubes_output_saving: { workflow_name: 'Exact job seed' },
+        extra_pnginfo: { workflow },
+      },
+    };
+    const response = await request.post('/prompt', {
+      headers: { 'Content-Type': 'application/json' },
+      data: JSON.stringify(body).replace('"__exact_integer__"', digits),
+    });
+    await expect(response).toBeOK();
+    const id = (await response.json()).prompt_id;
+    await expect.poll(() => jobState(request, id)).toBe('completed');
+    const { pointer, obstruction } = await openGenerationQueue(page);
+    const row = page.locator('.sc-generation-queue-row[data-job-id="' + id + '"]');
+    await expect(
+      row,
+      'S167: the native completed job appears in the installed generation queue',
+    ).toBeVisible();
+    await row.click({ button: 'right' });
+    const action = page.getByText('Use Seeds in Current Workflow', { exact: true });
+    const [adoption] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/queue/job-seeds')),
+      action.click(),
+    ]);
+    const receipt = await adoption.json();
+    const read = () =>
+      page.evaluate(async (target) => {
+        const { app } = await import('/scripts/app.js');
+        const uri = '/extensions/SugarCubes/comfyui/ui/workflow/ExactIntegerRelations.js';
+        const {
+          readExactDigits,
+        }: typeof import('../../../frontend/comfyui/ui/workflow/ExactIntegerRelations.js') =
+          await import(uri);
+        const graph = app.graph as unknown as {
+          serialize(): object;
+          _nodes: {
+            subgraph: {
+              _nodes: {
+                properties: { sugarcubes_symbol?: string };
+                widgets: { name: string; value: unknown }[];
+              }[];
+            };
+          }[];
+        };
+        const noise = graph._nodes[0]!.subgraph._nodes.find(
+          (n) => n.properties.sugarcubes_symbol === target.nodeSymbol,
+        );
+        const widget = noise?.widgets.find((w) => w.name === target.inputName);
+        return {
+          digits: readExactDigits(graph, target, Number(widget?.value)),
+          persisted: readExactDigits(graph.serialize(), target, Number(widget?.value)),
+          nativeValue: String(widget?.value),
+        };
+      }, seed);
+    await expect
+      .poll(async () => (await read()).digits)
+      .toBe(digits)
+      .catch(() => {});
+    const field = await read(),
+      recorded = await (await request.get('/history/' + id)).text();
+    const actual = {
+      historyExact: recorded.includes(digits),
+      received: receipt.seeds?.map((s: { digits: string }) => s.digits),
+      digits: field.digits,
+      persisted: field.persisted,
+    };
+    await observeInstalledBehavior(
+      info,
+      { seed, id, receipt, field, pointer, obstruction, actual },
+      actual,
+    );
+    expect(
+      actual,
+      'S167: the selected job transfers its exact 20 decimal digits through the native row menu into the live and serialized Cube seed',
+    ).toEqual({ historyExact: true, received: [digits], digits, persisted: digits });
+  },
+);

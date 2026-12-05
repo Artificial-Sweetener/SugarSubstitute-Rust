@@ -19,62 +19,63 @@ import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { loadMedia, media, type Host } from '../support/InstalledInputMedia.js';
 import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
-test('a native media replacement hides only its own decoded image and restores both cards', async ({
-  loaded: page,
-  request,
-}, info) => {
-  const ids = await loadMedia(page, request);
-  const state = await page.evaluate(async (ids) => {
-    const url = '/extensions/SugarCubes/comfyui/ui/surface/NativeNodeMediaPresentation.js';
-    const {
-      NativeNodeMediaReplacement,
-    }: typeof import('../../../frontend/comfyui/ui/surface/NativeNodeMediaPresentation.js') =
-      await import(url);
-    const roots = ids.map(
-      (id) => document.querySelector<HTMLElement>('.lg-node[data-node-id="' + id + '"]')!,
-    );
-    const sample = () =>
-      roots.map((root) => {
-        const img = root.querySelector('img')!;
-        const bitmap = document.createElement('canvas');
-        const ctx = bitmap.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        return {
-          file: new URL(img.currentSrc).searchParams.get('filename'),
-          visible: img.checkVisibility(),
-          color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3),
-        };
-      });
-    const before = sample(),
-      lease = new NativeNodeMediaReplacement(roots[0]!);
-    const during = sample();
-    lease.dispose();
-    return { before, during, after: sample() };
-  }, ids);
-  const actual = {
-    files: state.before.map((s) => s.file),
-    colors: state.before.map((s) => s.color),
-    visible: [state.before, state.during, state.after].map((rows) => rows.map((s) => s.visible)),
-    restored: JSON.stringify(state.before) === JSON.stringify(state.after),
-  };
-  await observeInstalledBehavior(info, state, actual);
-  expect(
-    actual,
-    'S141: only the red native image is hidden; both decoded images and their identities survive replacement and release',
-  ).toEqual({
-    files: [media[0][0], media[1][0]],
-    colors: [
-      [220, 16, 25],
-      [14, 90, 213],
-    ],
-    visible: [
-      [true, true],
-      [false, true],
-      [true, true],
-    ],
-    restored: true,
-  });
-});
+test(
+  'a native media replacement hides only its own decoded image and restores both cards',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const ids = await loadMedia(page, request);
+    const state = await page.evaluate(async (ids) => {
+      const url = '/extensions/SugarCubes/comfyui/ui/surface/NativeNodeMediaPresentation.js';
+      const {
+        NativeNodeMediaReplacement,
+      }: typeof import('../../../frontend/comfyui/ui/surface/NativeNodeMediaPresentation.js') =
+        await import(url);
+      const roots = ids.map(
+        (id) => document.querySelector<HTMLElement>('.lg-node[data-node-id="' + id + '"]')!,
+      );
+      const sample = () =>
+        roots.map((root) => {
+          const img = root.querySelector('img')!;
+          const bitmap = document.createElement('canvas');
+          const ctx = bitmap.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          return {
+            file: new URL(img.currentSrc).searchParams.get('filename'),
+            visible: img.checkVisibility(),
+            color: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3),
+          };
+        });
+      const before = sample(),
+        lease = new NativeNodeMediaReplacement(roots[0]!);
+      const during = sample();
+      lease.dispose();
+      return { before, during, after: sample() };
+    }, ids);
+    const actual = {
+      files: state.before.map((s) => s.file),
+      colors: state.before.map((s) => s.color),
+      visible: [state.before, state.during, state.after].map((rows) => rows.map((s) => s.visible)),
+      restored: JSON.stringify(state.before) === JSON.stringify(state.after),
+    };
+    await observeInstalledBehavior(info, state, actual);
+    expect(
+      actual,
+      'S141: only the red native image is hidden; both decoded images and their identities survive replacement and release',
+    ).toEqual({
+      files: [media[0][0], media[1][0]],
+      colors: [
+        [220, 16, 25],
+        [14, 90, 213],
+      ],
+      visible: [
+        [true, true],
+        [false, true],
+        [true, true],
+      ],
+      restored: true,
+    });
+  },
+);
 test('a newer decoded native preview survives a host image update during suppression', async ({
   loaded: page,
   request,
@@ -187,109 +188,110 @@ test('still and animated native media retain the authored height of the painted 
     { file: media[2][0], body: 390, measured: 390, painted: 420 },
   ]);
 });
-test('two mounted projections share the native loader controls until the last projection releases', async ({
-  loaded: page,
-  request,
-}, info) => {
-  const ids = await loadMedia(page, request);
-  const state = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as Host;
-    const node = h.graph._nodes[0]!;
-    const base = '/extensions/SugarCubes/comfyui/ui/';
-    const {
-      InputLoaderPresentation,
-    }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.js') =
-      await import(base + 'input_canvas/infrastructure/InputLoaderPresentation.js');
-    const {
-      isNativeWidgetPresented,
-    }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js') =
-      await import(base + 'surface/NativeWidgetPresentation.js');
-    const {
-      isNativeNodeMediaPresented,
-    }: typeof import('../../../frontend/comfyui/ui/surface/NativeNodeMediaPresentation.js') =
-      await import(base + 'surface/NativeNodeMediaPresentation.js');
-    const {
-      ComfyLiteGraphNodeCardRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.js') =
-      await import(base + 'surface/ComfyLiteGraphNodeCardRenderer.js');
-    const renderer = new ComfyLiteGraphNodeCardRenderer({
-      document,
-      canvasRenderer: h.canvas as unknown as ConstructorParameters<
-        typeof ComfyLiteGraphNodeCardRenderer
-      >[0]['canvasRenderer'],
-      titleHeight: 30,
+test(
+  'two mounted projections share the native loader controls until the last projection releases',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const ids = await loadMedia(page, request);
+    const state = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      const node = h.graph._nodes[0]!;
+      const base = '/extensions/SugarCubes/comfyui/ui/';
+      const {
+        InputLoaderPresentation,
+      }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.js') =
+        await import(base + 'input_canvas/infrastructure/InputLoaderPresentation.js');
+      const {
+        isNativeWidgetPresented,
+      }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js') =
+        await import(base + 'surface/NativeWidgetPresentation.js');
+      const {
+        isNativeNodeMediaPresented,
+      }: typeof import('../../../frontend/comfyui/ui/surface/NativeNodeMediaPresentation.js') =
+        await import(base + 'surface/NativeNodeMediaPresentation.js');
+      const {
+        ComfyLiteGraphNodeCardRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.js') =
+        await import(base + 'surface/ComfyLiteGraphNodeCardRenderer.js');
+      const renderer = new ComfyLiteGraphNodeCardRenderer({
+        document,
+        canvasRenderer: h.canvas as unknown as ConstructorParameters<
+          typeof ComfyLiteGraphNodeCardRenderer
+        >[0]['canvasRenderer'],
+        titleHeight: 30,
+      });
+      const roots = [0, 1].map(() => {
+        const t = document.createElement('div');
+        t.style.width = '290px';
+        document.body.append(t);
+        return t;
+      });
+      const mounts = roots.map((root) => renderer.mount(root, node));
+      const fields = [
+        node.widgets.find((w) => w.name === 'image')!,
+        node.widgets.find((w) => w.type === 'image_upload' || w.type === 'button')!,
+      ];
+      const inspect = () => ({
+        widgets: fields.map((w) => isNativeWidgetPresented(w)),
+        media: roots.map(isNativeNodeMediaPresented),
+        value: fields[0]?.value,
+        canvases: roots.filter((r) => r.querySelector('canvas')).length,
+      });
+      const before = inspect();
+      const leases = roots.map((root) => new InputLoaderPresentation(node, root, ['image']));
+      const both = inspect();
+      leases[0]!.dispose();
+      mounts[0]!.unmount();
+      const remaining = inspect();
+      leases[1]!.dispose();
+      const restored = inspect();
+      const data = h.graph.serialize() as { nodes: { id: number; widgets_values: unknown[] }[] };
+      const saved = data.nodes.find((n) => String(n.id) === String(node.id))?.widgets_values[0];
+      renderer.dispose();
+      roots.forEach((r) => r.remove());
+      return {
+        before,
+        both,
+        remaining,
+        restored,
+        saved,
+        identities: fields.every((w) => node.widgets.includes(w)),
+      };
     });
-    const roots = [0, 1].map(() => {
-      const t = document.createElement('div');
-      t.style.width = '290px';
-      document.body.append(t);
-      return t;
-    });
-    const mounts = roots.map((root) => renderer.mount(root, node));
-    const fields = [
-      node.widgets.find((w) => w.name === 'image')!,
-      node.widgets.find((w) => w.type === 'image_upload' || w.type === 'button')!,
-    ];
-    const inspect = () => ({
-      widgets: fields.map((w) => isNativeWidgetPresented(w)),
-      media: roots.map(isNativeNodeMediaPresented),
-      value: fields[0]?.value,
-      canvases: roots.filter((r) => r.querySelector('canvas')).length,
-    });
-    const before = inspect();
-    const leases = roots.map((root) => new InputLoaderPresentation(node, root, ['image']));
-    const both = inspect();
-    leases[0]!.dispose();
-    mounts[0]!.unmount();
-    const remaining = inspect();
-    leases[1]!.dispose();
-    const restored = inspect();
-    const data = h.graph.serialize() as { nodes: { id: number; widgets_values: unknown[] }[] };
-    const saved = data.nodes.find((n) => String(n.id) === String(node.id))?.widgets_values[0];
-    renderer.dispose();
-    roots.forEach((r) => r.remove());
-    return {
-      before,
-      both,
-      remaining,
-      restored,
-      saved,
-      identities: fields.every((w) => node.widgets.includes(w)),
+    const stages = [state.before, state.both, state.remaining, state.restored];
+    const actual = {
+      widgets: stages.map((x) => x.widgets),
+      media: stages.map((x) => x.media),
+      values: stages.map((x) => x.value),
+      canvases: stages.map((x) => x.canvases),
+      saved: state.saved,
+      identities: state.identities,
     };
-  });
-  const stages = [state.before, state.both, state.remaining, state.restored];
-  const actual = {
-    widgets: stages.map((x) => x.widgets),
-    media: stages.map((x) => x.media),
-    values: stages.map((x) => x.value),
-    canvases: stages.map((x) => x.canvases),
-    saved: state.saved,
-    identities: state.identities,
-  };
-  await observeInstalledBehavior(info, { ids, state }, actual);
-  expect(
-    actual,
-    'loader-control-lease: the last native projection restores both original field objects and the filename, while each media suppression ends with its own projection',
-  ).toEqual({
-    widgets: [
-      [true, true],
-      [false, false],
-      [false, false],
-      [true, true],
-    ],
-    media: [
-      [true, true],
-      [false, false],
-      [true, false],
-      [true, true],
-    ],
-    values: Array(4).fill(media[0][0]),
-    canvases: [2, 2, 1, 1],
-    saved: media[0][0],
-    identities: true,
-  });
-});
+    await observeInstalledBehavior(info, { ids, state }, actual);
+    expect(
+      actual,
+      'loader-control-lease: the last native projection restores both original field objects and the filename, while each media suppression ends with its own projection',
+    ).toEqual({
+      widgets: [
+        [true, true],
+        [false, false],
+        [false, false],
+        [true, true],
+      ],
+      media: [
+        [true, true],
+        [false, false],
+        [true, false],
+        [true, true],
+      ],
+      values: Array(4).fill(media[0][0]),
+      canvases: [2, 2, 1, 1],
+      saved: media[0][0],
+      identities: true,
+    });
+  },
+);
 
 for (const later of [false, true]) {
   const name = later
