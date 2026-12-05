@@ -249,7 +249,9 @@ def record_host(
 def write_register(register: HostRegister, support: Path = SUPPORT) -> None:
     """Store the register in a stable order so a refresh only shows what changed."""
     (support / REGISTER_NAME).write_text(
-        json.dumps(register, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(register, indent=1, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 
