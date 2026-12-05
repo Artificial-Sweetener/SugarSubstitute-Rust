@@ -24,10 +24,14 @@ interface BrowserFailure {
   stack?: string;
 }
 
+/**
+ * Name the failure an error's logged object describes. The host logs failures of its own, such as
+ * a code chunk it could not load, as plain objects that carry the message and the URL involved.
+ */
 async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
   const failure: BrowserFailure = { kind: 'console', message: event.text(), ...event.location() };
   const [headline, detail] = event.args();
-  if (!headline || !detail || !failure.url?.includes('/extensions/SugarCubes/')) return failure;
+  if (!headline || !detail) return failure;
   try {
     const [label, reason] = await Promise.all([
       headline.jsonValue(),
@@ -36,6 +40,13 @@ async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
         const error = 'error' in value ? value.error : value;
         if (error instanceof Error) return { message: error.message, stack: error.stack };
         if ('reason' in value && typeof value.reason === 'string') return { message: value.reason };
+        if ('message' in value && typeof value.message === 'string')
+          return {
+            message:
+              'url' in value && typeof value.url === 'string' && !value.message.includes(value.url)
+                ? value.message + ' (' + value.url + ')'
+                : value.message,
+          };
         return undefined;
       }),
     ]);
@@ -50,10 +61,10 @@ async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
 }
 
 export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promise<void> {
-  const messages: string[] = [];
+  const messages: Promise<string>[] = [];
   const failures: Promise<BrowserFailure>[] = [];
   page.on('pageerror', (error) => {
-    messages.push(error.stack ?? error.message);
+    messages.push(Promise.resolve(error.stack ?? error.message));
     failures.push(
       Promise.resolve({
         kind: 'exception',
@@ -77,8 +88,11 @@ export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promi
     }
   });
   page.on('console', (event) => {
-    if (event.type() === 'error') failures.push(consoleFailure(event));
-    if (['warning', 'error'].includes(event.type())) messages.push(event.text());
+    if (event.type() === 'error') {
+      const failure = consoleFailure(event);
+      failures.push(failure);
+      messages.push(failure.then((described) => described.message));
+    } else if (event.type() === 'warning') messages.push(Promise.resolve(event.text()));
   });
   return async (info) => {
     await info.attach('browser-errors', {
@@ -86,7 +100,7 @@ export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promi
       contentType: 'application/json',
     });
     await info.attach('browser-diagnostics', {
-      body: messages.join('\n'),
+      body: (await Promise.all(messages)).join('\n'),
       contentType: 'text/plain',
     });
   };

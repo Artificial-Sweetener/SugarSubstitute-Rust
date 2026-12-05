@@ -205,11 +205,25 @@ test('the mounted file accessory opens the correct picker and stays out of nativ
       })),
     );
   let chooserCurrent = false;
+  let pickerState = '';
   if (available) {
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser').catch(() => null),
       browse.click(),
     ]);
+    // A click that opened no picker leaves the state that decided it for the failure report.
+    if (!chooser)
+      pickerState = await row.evaluate((card) =>
+        JSON.stringify({
+          button: Array.from(card.querySelectorAll('[data-sc-field-action] [data-sc-button]')).map(
+            (button) => ({ text: button.textContent, disabled: button.hasAttribute('disabled') }),
+          ),
+          inputs: Array.from(
+            card.querySelectorAll<HTMLInputElement>('input[aria-label="Source file"]'),
+          ).map((input) => ({ disabled: input.disabled, connected: input.isConnected })),
+          status: Array.from(card.querySelectorAll('[role="status"]')).map((s) => s.textContent),
+        }),
+      );
     if (chooser) {
       chooserCurrent = await chooser
         .element()
@@ -242,7 +256,7 @@ test('the mounted file accessory opens the correct picker and stays out of nativ
   };
   const expected = media.slice(0, 2).map(([file]) => file);
   await observeInstalledBehavior(info, { before, after, landmarks, ...got }, got);
-  expect(got).toEqual({
+  expect(got, pickerState && 'No file picker opened; the card held ' + pickerState).toEqual({
     available: true,
     chooserCurrent: true,
     neighborButtons: 1,
