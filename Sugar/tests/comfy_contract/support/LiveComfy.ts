@@ -35,6 +35,7 @@ export async function expectAppearance(
   name: string,
   state = name,
 ): Promise<void> {
+  await settlePaintedImages(surface);
   await expect.soft(surface).toHaveScreenshot(name + '.png', {
     animations: 'disabled',
     caret: 'hide',
@@ -42,6 +43,41 @@ export async function expectAppearance(
     maxDiffPixelRatio: 0.003,
   });
   await recordAppearance(surface, name, state);
+}
+
+/**
+ * Wait for every CSS image the surface paints before its screenshot. A screenshot settles on two
+ * identical frames, so an icon whose request is still in flight looks stable while missing.
+ */
+async function settlePaintedImages(surface: Locator): Promise<void> {
+  if ((await surface.count()) !== 1 || !(await surface.isVisible())) return;
+  const failed = await surface.evaluate(async (root) => {
+    const urls = new Set<string>();
+    for (const element of [root, ...root.querySelectorAll('*')]) {
+      const style = getComputedStyle(element);
+      // Computed styles quote every url(), and a data URI may hold its own url(...) inside.
+      for (const value of [
+        style.backgroundImage,
+        style.maskImage,
+        style.getPropertyValue('-webkit-mask-image'),
+      ])
+        for (const match of value.matchAll(/url\("((?:[^"\\]|\\.)*)"\)/g))
+          urls.add(match[1]!.replace(/\\(.)/g, '$1'));
+    }
+    const failures = await Promise.all(
+      Array.from(urls, async (url) => {
+        const image = new Image();
+        image.src = url;
+        return image.decode().then(
+          () => null,
+          () => url,
+        );
+      }),
+    );
+    await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+    return failures.filter((url) => url !== null);
+  });
+  expect.soft(failed, 'Images the surface paints did not load').toEqual([]);
 }
 
 /** Record the same mounted surface as the golden image, including clipped legacy canvas captures. */
