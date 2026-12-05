@@ -118,6 +118,18 @@ def inject_fault(frontend: Path, fault: str) -> tuple[str, str, tuple[str, ...]]
             "fluent native node survives",
             ("--sc-motion-fast", "150ms", "471ms"),
         )
+    elif fault == "frame-look":
+        # The drift ComfyUI frontend 1.59 brought: a page-wide border colour outlining the frame's buttons.
+        rule = "header.sc-substitute-frame [data-sc-button],.sc-orb-actions [data-sc-button]{border-color:#494a50!important}"
+        outcome = (
+            "deliberate-frame-outline",
+            "the Substitute Frame keeps the control look",
+            (
+                "Frame look drift in frameButtonsWithVisibleBorder",
+                "transparent border",
+                "Add Cube",
+            ),
+        )
     elif fault == "prompt-paint":
         rule = ".sugarprompt-editor .sp-reorder-chip{--sp-reorder-native-0-0-outline:rgb(211,11,44)!important}"
         outcome = (
@@ -248,6 +260,7 @@ def main() -> int:
             "prompt-paint",
             "workflow-extra",
             "loaded-node-hook",
+            "frame-look",
         ),
         default="toolbar",
     )

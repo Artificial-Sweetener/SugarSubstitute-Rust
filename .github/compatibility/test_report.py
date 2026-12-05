@@ -1395,6 +1395,25 @@ class FailureEvidence(unittest.TestCase):
                 index.read_text().endswith("</head><body>Comfy</body></html>")
             )
 
+    def test_frame_drill_outlines_the_frame_buttons_in_the_upstream_frontend(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            index = root / "index.html"
+            index.write_text("<html><head></head><body>Comfy</body></html>")
+            broken, scenario, expected = inject_fault(root, "frame-look")
+            self.assertEqual(broken, "deliberate-frame-outline")
+            self.assertIn("Substitute Frame keeps the control look", scenario)
+            self.assertIn("Frame look drift in frameButtonsWithVisibleBorder", expected)
+            self.assertIn(
+                ".sc-orb-actions [data-sc-button]{border-color:#494a50!important}",
+                index.read_text(),
+            )
+            self.assertTrue(
+                index.read_text().endswith("</head><body>Comfy</body></html>")
+            )
+
     def test_module_drill_removes_only_the_reviewed_export(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
