@@ -80,12 +80,25 @@ jobs:
     needs: authorize
     uses: ./.github/workflows/release-tooling.yml
 
-  sugarcubes:
-    name: Release SugarCubes
+  sugarcubes-compatibility:
+    name: Qualify SugarCubes on every ComfyUI host
     needs: [authorize, tooling]
     if: >-
       needs.authorize.outputs.publish == 'true' &&
-      (needs.tooling.outputs.sugarcubes_release == 'true' || needs.tooling.outputs.sugarcubes_blocked != '')
+      needs.tooling.outputs.sugarcubes_release == 'true'
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    uses: ./.github/workflows/sugar-upstream-compatibility.yml
+
+  sugarcubes:
+    name: Release SugarCubes
+    needs: [authorize, tooling, sugarcubes-compatibility]
+    if: >-
+      always() && !cancelled() &&
+      needs.authorize.outputs.publish == 'true' &&
+      (needs.sugarcubes-compatibility.result == 'success' || needs.tooling.outputs.sugarcubes_blocked != '')
     runs-on: ubuntu-24.04
     environment: release
     permissions:

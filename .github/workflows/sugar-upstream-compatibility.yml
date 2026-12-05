@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
+  # A SugarCubes release qualifies its commit on every host before it publishes.
+  workflow_call:
   pull_request:
     paths:
       - 'Sugar/**'

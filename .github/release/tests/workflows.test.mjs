@@ -105,6 +105,7 @@ describe('release workflow', () => {
       'substitute-update-targets',
       'substitute-verify',
       'sugarcubes',
+      'sugarcubes-compatibility',
     ]);
     for (const [name, job] of privilegedJobs) {
       assert.ok([job.needs].flat().includes('authorize'), name);
@@ -112,6 +113,19 @@ describe('release workflow', () => {
     }
     assert.ok(!privileged(release.jobs.authorize));
     assert.ok(!privileged(release.jobs.tooling));
+  });
+
+  it('publishes SugarCubes only after the full compatibility matrix passes on its commit', () => {
+    const qualify = release.jobs['sugarcubes-compatibility'];
+    assert.equal(qualify.uses, './.github/workflows/sugar-upstream-compatibility.yml');
+    assert.ok(String(qualify.if).includes("needs.tooling.outputs.sugarcubes_release == 'true'"));
+    const sugarcubes = release.jobs.sugarcubes;
+    assert.ok(sugarcubes.needs.includes('sugarcubes-compatibility'));
+    assert.ok(String(sugarcubes.if).includes("needs.sugarcubes-compatibility.result == 'success'"));
+    const compatibility = parse(
+      readFileSync(join(WORKFLOWS, 'sugar-upstream-compatibility.yml'), 'utf8'),
+    );
+    assert.ok('workflow_call' in compatibility.on);
   });
 
   it('passes the publication switch to every real release, which checks it again', () => {
