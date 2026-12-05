@@ -91,14 +91,21 @@ def resolve() -> list[dict[str, str]]:
 
 
 def needed_lanes(
-    lanes: list[dict[str, str]], skipped: list[str]
+    lanes: list[dict[str, str]], skipped: list[str], standalone: bool
 ) -> list[dict[str, str]]:
-    """Drop the registered hosts a selection assigns nothing; the control and new hosts stay."""
+    """Drop the hosts a selection assigns nothing; the control and new pinned hosts stay.
+
+    The standalone frontend lane runs only a selection's look and environment contracts, so it
+    is dropped when the selection has none.
+    """
     return [
         lane
         for lane in lanes
         if lane["name"] == "control"
-        or f"{lane['core']}@{lane['frontend']}" not in skipped
+        or (
+            f"{lane['core']}@{lane['frontend']}" not in skipped
+            and (standalone or lane["name"] != "standalone-frontend")
+        )
     ]
 
 
@@ -111,6 +118,11 @@ def main() -> None:
         type=json.loads,
         default=[],
         help="Registered core@frontend hosts the selection assigns nothing; the control always runs",
+    )
+    parser.add_argument(
+        "--without-standalone",
+        action="store_true",
+        help="The selection has no look or environment contract for the standalone frontend",
     )
     parser.add_argument(
         "--selected-contracts",
@@ -127,7 +139,9 @@ def main() -> None:
     if not options.browsers or set(options.browsers) - set(BROWSERS):
         parser.error(f"--browsers must name some of {list(BROWSERS)}")
     plan: dict[str, Any] = {
-        "include": needed_lanes(resolve(), options.skip_hosts),
+        "include": needed_lanes(
+            resolve(), options.skip_hosts, not options.without_standalone
+        ),
         "browsers": [b for b in BROWSERS if b in options.browsers],
     }
     if options.selected_contracts is not None:

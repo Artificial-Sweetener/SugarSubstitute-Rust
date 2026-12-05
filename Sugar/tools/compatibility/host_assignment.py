@@ -18,8 +18,9 @@
 The control runs every selected contract. Another registered host runs a contract when the
 modules the contract depends on resolved there to a combination of forms that neither the control
 nor an already chosen host covers. A contract runs on every registered host when it checks the
-look or the installed environment, or when any of its modules has no current form record. Hosts
-outside the register run every selected contract.
+look or the installed environment, or when any of its modules has no current form record. A
+standalone host, serving a newer frontend than its core pins, runs only those look and environment
+contracts and covers no form for the others. Hosts outside the register run every selected contract.
 """
 
 from __future__ import annotations
@@ -97,7 +98,10 @@ def assign_hosts(
         )
         covered = {forms.get(control)}
         for key in hosts:
-            if unknown or forms[key] not in covered:
+            if register[key]["standalone"]:
+                if contract in every_host:
+                    runs[key].append(contract)
+            elif unknown or forms[key] not in covered:
                 covered.add(forms[key])
                 runs[key].append(contract)
     return runs

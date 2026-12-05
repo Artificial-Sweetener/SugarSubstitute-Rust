@@ -1988,9 +1988,13 @@ class ReleaseDiscovery(unittest.TestCase):
         ):
             matrix = resolve()
         self.assertEqual(
-            needed_lanes(matrix, ["v0.2.0@1.2.3", "v0.3.0@1.2.4", "v0.9.0@9.9.9"]),
+            needed_lanes(
+                matrix, ["v0.2.0@1.2.3", "v0.3.0@1.2.4", "v0.9.0@9.9.9"], True
+            ),
             [matrix[0], matrix[1], matrix[3]],
         )
+        # A selection with no look or environment contract leaves the standalone frontend out.
+        self.assertEqual(needed_lanes(matrix, [], False), matrix[:4])
         self.assertEqual(
             [entry["name"] for entry in matrix],
             ["control", "v0.3.0", "v0.2.0", "v0.1.0", "standalone-frontend"],

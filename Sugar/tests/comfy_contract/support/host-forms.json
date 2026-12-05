@@ -2285,7 +2285,8 @@
    },
    "names": [
     "v0.44.0"
-   ]
+   ],
+   "standalone": false
   },
   "a1c421994cdcc5044dbce2bb7628e89386311cc5@1.47.11": {
    "modules": {
@@ -4572,7 +4573,8 @@
    },
    "names": [
     "control"
-   ]
+   ],
+   "standalone": false
   }
  },
  "modules": [

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import tomllib
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
@@ -54,9 +55,13 @@ class OwnerForm(TypedDict):
 
 
 class RegisteredHost(TypedDict):
-    """The release names a host identity was measured as, and its module forms."""
+    """The release names a host identity was measured as, and its module forms.
+
+    ``standalone`` marks a host serving a newer frontend than its core pins.
+    """
 
     names: list[str]
+    standalone: bool
     modules: dict[str, OwnerForm]
 
 
@@ -75,6 +80,7 @@ class MeasuredHost(TypedDict):
     """One host's forms and the modules each contract's scenarios ran there."""
 
     key: str
+    standalone: bool
     modules: dict[str, OwnerForm]
     reach: dict[str, set[str]]
 
@@ -82,6 +88,20 @@ class MeasuredHost(TypedDict):
 def host_key(identity: Mapping[str, object]) -> str:
     """Name a host by the exact core commit and frontend it runs."""
     return f"{identity['core']}@{identity['frontend']}"
+
+
+def pinned_frontend(checkout: Path) -> str:
+    """The frontend version a ComfyUI checkout's requirements pin."""
+    requirements = (checkout / "requirements.txt").read_text(encoding="utf-8")
+    pin = re.search(r"(?m)^comfyui-frontend-package==(\S+)\s*$", requirements)
+    if not pin:
+        raise ValueError(f"{checkout} pins no comfyui-frontend-package")
+    return pin[1]
+
+
+def is_standalone(identity: Mapping[str, object]) -> bool:
+    """Whether a host serves a frontend other than the one its core pins."""
+    return identity["frontend"] != identity["core_frontend"]
 
 
 def load_register(support: Path = SUPPORT) -> HostRegister:
@@ -147,9 +167,12 @@ def measured_host(
     """
     if not runs:
         raise ValueError("Name the output folders of the host's run")
-    keys = {host_key(_read(run, "versions.json")) for run in runs}
+    identities = [_read(run, "versions.json") for run in runs]
+    keys = {host_key(identity) for identity in identities}
     if len(keys) != 1:
         raise ValueError(f"The runs come from different hosts: {sorted(keys)}")
+    if "core_frontend" not in identities[0]:
+        raise ValueError(f"{runs[0]} does not record the frontend its core pins")
     digests = [_read(run, DIGESTS_NAME) for run in runs]
     if any(other != digests[0] for other in digests[1:]):
         raise ValueError("The runs measured different SugarCubes sources")
@@ -179,6 +202,7 @@ def measured_host(
     sources = digests[0]
     return {
         "key": keys.pop(),
+        "standalone": is_standalone(identities[0]),
         "modules": {
             module: {
                 "source": str(sources[module])[:DIGEST_LENGTH],
@@ -200,7 +224,11 @@ def record_host(
     hosts = dict(register["hosts"])
     key = measured["key"]
     names = set(hosts[key]["names"]) if key in hosts else set()
-    hosts[key] = {"names": sorted(names | {name}), "modules": measured["modules"]}
+    hosts[key] = {
+        "names": sorted(names | {name}),
+        "standalone": measured["standalone"],
+        "modules": measured["modules"],
+    }
     reach = {
         contract: set(modules) for contract, modules in contract_reach(register).items()
     }

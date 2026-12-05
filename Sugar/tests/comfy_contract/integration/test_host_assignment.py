@@ -54,10 +54,13 @@ STORE = "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts"
 SOURCES = {MENU: "menu-v1", STORE: "store-v1"}
 
 
-def host(menu: str, store: str, *, menu_source: str = "menu-v1") -> RegisteredHost:
+def host(
+    menu: str, store: str, *, menu_source: str = "menu-v1", standalone: bool = False
+) -> RegisteredHost:
     """A recorded host whose menu and store adapters took the given paths."""
     return {
         "names": ["release"],
+        "standalone": standalone,
         "modules": {
             MENU: {"source": menu_source, "form": menu},
             STORE: {"source": "store-v1", "form": store},
@@ -114,6 +117,23 @@ def test_a_changed_adapter_runs_its_contracts_on_every_host() -> None:
     assert assign(register) == {NEW: ["menu-rows"], OLD: ["menu-rows"]}
 
 
+@pytest.mark.parametrize("look_or_environment", [False, True])
+def test_a_standalone_frontend_runs_only_look_and_environment_contracts(
+    look_or_environment: bool,
+) -> None:
+    register = {
+        CONTROL: host("legacy", "plain"),
+        NEW: host("modern", "plain"),
+        NEWEST: host("modern", "plain", standalone=True),
+    }
+    every_host = frozenset({"menu-rows"} if look_or_environment else ())
+    # The standalone host covers no path, so the newest pinned host proves the modern menu.
+    assert assign(register, every_host=every_host) == {
+        NEWEST: ["menu-rows"] if look_or_environment else [],
+        NEW: ["menu-rows"],
+    }
+
+
 @pytest.mark.parametrize(
     "case",
     ["look or environment", "unmeasured control", "no measured module", "never run"],
@@ -144,6 +164,7 @@ def write_run(
     run: Path,
     *,
     core: str = "c1",
+    core_frontend: str = "1.57.6",
     failed: int = 0,
     passed: int = 2,
     menu: list[str] | None = None,
@@ -152,7 +173,10 @@ def write_run(
     coverage = run / "source-coverage"
     coverage.mkdir(parents=True)
     (run / "versions.json").write_text(
-        json.dumps({"core": core, "frontend": "1.57.6"}), encoding="utf-8"
+        json.dumps(
+            {"core": core, "frontend": "1.57.6", "core_frontend": core_frontend}
+        ),
+        encoding="utf-8",
     )
     (run / "source-digests.json").write_text(
         json.dumps({MENU: "a" * 64, STORE: "b" * 64}), encoding="utf-8"
@@ -207,6 +231,7 @@ def test_a_host_record_combines_its_workers_and_keeps_what_each_contract_ran(
         write_run(tmp_path / "one"), write_run(tmp_path / "two"), scenarios=4
     )
     assert measured["key"] == "c1@1.57.6"
+    assert not measured["standalone"]
     assert measured["modules"][MENU]["source"] == "a" * 16
     assert measured["reach"] == {"menu": {MENU}, "store": {STORE}}
     empty: HostRegister = {"modules": [], "reach": {}, "hosts": {}}
@@ -214,15 +239,22 @@ def test_a_host_record_combines_its_workers_and_keeps_what_each_contract_ran(
     again = record_host("v0.44.1", measured, register)
     assert again["hosts"]["c1@1.57.6"]["names"] == ["v0.44.0", "v0.44.1"]
     assert contract_reach(again) == {"menu": {MENU}, "store": {STORE}}
+    newer = measure(write_run(tmp_path / "three", core_frontend="1.57.5"), scenarios=2)
+    assert record_host("standalone", newer, empty)["hosts"]["c1@1.57.6"]["standalone"]
 
 
-@pytest.mark.parametrize("fault", ["failed", "partial", "two hosts"])
+@pytest.mark.parametrize("fault", ["failed", "partial", "two hosts", "no pin"])
 def test_a_host_record_needs_one_hosts_complete_passing_run(
     tmp_path: Path, fault: str
 ) -> None:
     runs = [write_run(tmp_path / "one", failed=int(fault == "failed"))]
     if fault == "two hosts":
         runs.append(write_run(tmp_path / "two", core="c2"))
+    if fault == "no pin":
+        versions = runs[0] / "versions.json"
+        versions.write_text(
+            json.dumps({"core": "c1", "frontend": "1.57.6"}), encoding="utf-8"
+        )
     with pytest.raises(ValueError):
         measure(*runs, scenarios=3 if fault == "partial" else 2 * len(runs))
 
@@ -232,34 +264,42 @@ SELECTION: dict[str, object] = {
     "browsers": ["chromium"],
     "selected_contracts": {"menu": "menu rows paint", "store": "store keeps state"},
     "hosts": {OLD: ["menu"], NEW: []},
+    "standalone_contracts": ["store"],
 }
 
 
 def test_a_host_run_takes_its_own_share_of_the_selection() -> None:
-    assert contracts_for_host(SELECTION, OLD, False) == {"menu": "menu rows paint"}
+    assert contracts_for_host(SELECTION, OLD, False, False) == {
+        "menu": "menu rows paint"
+    }
     # A host the register does not know runs everything selected.
     assert (
-        contracts_for_host(SELECTION, NEWEST, False) == SELECTION["selected_contracts"]
+        contracts_for_host(SELECTION, NEWEST, False, False)
+        == SELECTION["selected_contracts"]
     )
-    assert (
-        contracts_for_host({**SELECTION, "selected_contracts": None}, OLD, False)
-        is None
-    )
+    # An unregistered standalone frontend runs only the look and environment contracts.
+    assert contracts_for_host(SELECTION, NEWEST, False, True) == {
+        "store": "store keeps state"
+    }
+    full = {**SELECTION, "selected_contracts": None, "standalone_contracts": None}
+    assert contracts_for_host(full, OLD, False, False) is None
+    assert contracts_for_host(full, NEWEST, False, True) is None
 
 
 @pytest.mark.parametrize(
-    "record, key, firefox",
+    "record, key, firefox, standalone",
     [
-        (SELECTION, NEW, False),
-        (SELECTION, OLD, True),
-        ({**SELECTION, "host_proof": "none"}, OLD, False),
+        (SELECTION, NEW, False, False),
+        (SELECTION, OLD, True, False),
+        (SELECTION, OLD, False, True),
+        ({**SELECTION, "host_proof": "none"}, OLD, False, False),
     ],
 )
 def test_a_host_refuses_a_selection_that_gives_it_nothing_to_run(
-    record: dict[str, object], key: str, firefox: bool
+    record: dict[str, object], key: str, firefox: bool, standalone: bool
 ) -> None:
     with pytest.raises(SelectionError):
-        contracts_for_host(record, key, firefox)
+        contracts_for_host(record, key, firefox, standalone)
 
 
 def test_a_change_across_proof_areas_still_chooses_hosts_by_adapter_paths() -> None:
@@ -274,5 +314,6 @@ def test_a_change_across_proof_areas_still_chooses_hosts_by_adapter_paths() -> N
         for contract, modules in contract_reach(load_register()).items()
         if "frontend/comfyui/ui/core/ComfyTooltipParts.ts" in modules
     }
-    for ids in assigned.values():
-        assert tooltip_users & set(impact.contracts) <= set(ids)
+    for key, ids in assigned.items():
+        if not recorded[key]["standalone"]:
+            assert tooltip_users & set(impact.contracts) <= set(ids)

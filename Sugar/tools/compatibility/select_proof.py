@@ -52,6 +52,17 @@ class SelectionError(ValueError):
     """A stored selection that asks a host for no proof or for a browser it did not select."""
 
 
+def every_host_contracts(support: Path) -> frozenset[str]:
+    """The contracts that check the look or the installed environment and run on every host."""
+    contracts = load_contracts(support)
+    looks = (
+        load_look_contracts(support)
+        if (support / LOOK_INDEX_NAME).is_file()
+        else frozenset(c["id"] for c in contracts)
+    )
+    return looks | {c["id"] for c in contracts if c.get("environment")}
+
+
 def host_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, list[str]]:
     """Assign a traced selection to the registered hosts it needs; unregistered hosts run all of it."""
     if impact.complete or not impact.contracts:
@@ -61,21 +72,15 @@ def host_contracts(impact: HostImpact, root: Path = ROOT) -> dict[str, list[str]
     if not register["hosts"]:
         return {}
     reach = contract_reach(register)
-    contracts = load_contracts(support)
     modules = {
         c["id"]: set(c["owners"]) | reach.get(c["id"], set()) | set(impact.touched)
-        for c in contracts
+        for c in load_contracts(support)
     }
-    looks = (
-        load_look_contracts(support)
-        if (support / LOOK_INDEX_NAME).is_file()
-        else frozenset(c["id"] for c in contracts)
-    )
     control = json.loads((support / "control.json").read_text(encoding="utf-8"))
     return assign_hosts(
         impact.contracts,
         modules,
-        looks | {c["id"] for c in contracts if c.get("environment")},
+        every_host_contracts(support),
         register["hosts"],
         {path: digest[:DIGEST_LENGTH] for path, digest in source_digests(root).items()},
         host_key(control),
@@ -110,6 +115,14 @@ def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object
         "browsers": list(impact.browsers),
         "selected_contracts": selected_contracts(impact) or None,
         "hosts": assigned,
+        # A standalone host runs only these of a traced selection; None runs all it is given.
+        "standalone_contracts": (
+            None
+            if impact.complete or not impact.contracts
+            else sorted(
+                set(impact.contracts) & every_host_contracts(ROOT / SUPPORT_DIRECTORY)
+            )
+        ),
     }
     explanation = describe(impact)
     if assigned:
@@ -125,9 +138,13 @@ def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object
 
 
 def contracts_for_host(
-    record: Mapping[str, object], key: str, runs_firefox: bool
+    record: Mapping[str, object], key: str, runs_firefox: bool, standalone: bool
 ) -> dict[str, str] | None:
-    """Return the contracts a stored selection runs on one host; None runs every contract."""
+    """Return the contracts a stored selection runs on one host; None runs every contract.
+
+    A standalone host serves a newer frontend than its core pins; of a traced selection it runs
+    only the contracts that check the look or the installed environment.
+    """
     if record["host_proof"] == "none":
         raise SelectionError("The selection needs no installed-host proof")
     browsers = record["browsers"]
@@ -139,9 +156,15 @@ def contracts_for_host(
     if not isinstance(selected, dict):
         raise SelectionError("Malformed selected contracts")
     hosts = record.get("hosts") or {}
-    if not isinstance(hosts, dict) or key not in hosts:
-        return {str(k): str(v) for k, v in selected.items()}
-    mine = {str(k): str(v) for k, v in selected.items() if k in hosts[key]}
+    if not isinstance(hosts, dict):
+        raise SelectionError("Malformed host assignment")
+    allowed = record.get("standalone_contracts") if standalone else None
+    mine = {
+        str(k): str(v)
+        for k, v in selected.items()
+        if (key not in hosts or k in hosts[key])
+        and (allowed is None or (isinstance(allowed, list) and k in allowed))
+    }
     if not mine:
         raise SelectionError("The selection assigns no contract to this host")
     return mine
@@ -167,6 +190,11 @@ def publish(
         print(f"host_proof={record['host_proof']}", file=stream)
         print("browsers=" + json.dumps(record["browsers"]), file=stream)
         print("skip_hosts=" + json.dumps(skipped), file=stream)
+        print(
+            "standalone_proof="
+            + ("false" if record["standalone_contracts"] == [] else "true"),
+            file=stream,
+        )
     with summary.open("a", encoding="utf-8") as stream:
         print("### Installed-host compatibility selection\n", file=stream)
         print(explanation, file=stream)

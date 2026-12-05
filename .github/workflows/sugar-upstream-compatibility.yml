@@ -55,11 +55,13 @@ jobs:
           SELECTED_CONTRACTS: ${{ steps.impact.outputs.selected_contracts }}
           SKIP_HOSTS: ${{ steps.impact.outputs.skip_hosts }}
           BROWSERS: ${{ steps.impact.outputs.browsers }}
+          STANDALONE_PROOF: ${{ steps.impact.outputs.standalone_proof }}
         run: |
           args=()
           if [[ -n "$SELECTED_CONTRACTS" ]]; then args+=(--selected-contracts "$SELECTED_CONTRACTS"); fi
           if [[ -n "$BROWSERS" && "$BROWSERS" != "[]" ]]; then args+=(--browsers "$BROWSERS"); fi
           if [[ -n "$SKIP_HOSTS" && "$SKIP_HOSTS" != "[]" ]]; then args+=(--skip-hosts "$SKIP_HOSTS"); fi
+          if [[ "$STANDALONE_PROOF" == "false" ]]; then args+=(--without-standalone); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       - id: window
