@@ -21,6 +21,11 @@ import json
 import subprocess
 from pathlib import Path
 
+# SugarSubstitute keeps one living recording under the version it was first made with
+# (`RECORDED_VERSION` in its conformance tests) and re-records it whenever the host changes; every
+# other host records a new profile per release and keeps the older ones for replay.
+LIVING_PROFILES = ("Sugar/integrations/shared/conformance/profiles/substitute/*.json",)
+
 
 def changed_inputs(
     base: str, candidate: str | None, repository: Path
@@ -46,7 +51,7 @@ def changed_inputs(
         paths.append(path)
         if not Path(path).match(
             "Sugar/integrations/shared/conformance/profiles/*/*.json"
-        ):
+        ) or any(Path(path).match(living) for living in LIVING_PROFILES):
             continue
         if status == "A":
             continue

@@ -91,6 +91,16 @@ def test_old_editor_releases_keep_their_transcripts_across_pr_changes(
     old.unlink()
     with pytest.raises(ValueError, match="Historical editor release profile changed"):
         changed_inputs(first, commit(), tmp_path)
+    old.write_text('{"schema":1,"transcript":[true]}')
+    living = tmp_path / "Sugar/integrations/shared/conformance/profiles/substitute"
+    living.mkdir()
+    (living / "0.1.0.json").write_text('{"schema":1,"transcript":[true]}')
+    recorded = commit()
+    # SugarSubstitute re-records its one living profile whenever the host changes.
+    (living / "0.1.0.json").write_text('{"schema":1,"transcript":[false]}')
+    assert changed_inputs(recorded, commit(), tmp_path) == (
+        "Sugar/integrations/shared/conformance/profiles/substitute/0.1.0.json",
+    )
 
 
 def test_consumer_and_its_generated_output_use_area_fixtures_and_area_local_hosts() -> (

@@ -326,11 +326,26 @@ def covering_contracts(
         or not set(hosts) <= set(entry["hosts"])
     ):
         return None
-    measured, functions = _expand(coverage)
-    if any(not set(contracts) <= measured.get(host, set()) for host in hosts):
+    # Expand only this module's sets: a change can touch most of the recorded modules at once.
+    names = coverage["contracts"]
+
+    def members(bits: str | None) -> set[str]:
+        value = int(bits, 16) if bits else 0
+        return {name for index, name in enumerate(names) if value >> index & 1}
+
+    if any(
+        not set(contracts) <= members(coverage["measured"].get(host)) for host in hosts
+    ):
         return None
     try:
-        blob = _git(code.repository, "rev-parse", f"{code.base}:{SUGAR}{asset}").strip()
+        # A module the base revision lacks is an expected answer, not an error to print.
+        blob = _git(
+            code.repository,
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            f"{code.base}:{SUGAR}{asset}",
+        ).strip()
     except subprocess.CalledProcessError:
         return None
     if blob != entry["blob"]:
@@ -338,7 +353,10 @@ def covering_contracts(
     ranges = changed_ranges(code, asset)
     if not ranges:
         return None
-    ran = functions[module]
+    ran = {
+        key: members(coverage["sets"][index])
+        for key, index in entry["functions"].items()
+    }
     whole = [key for key in ran if key.startswith("0-")]
     selected: set[str] = set()
     edited: set[str] = set()
