@@ -37,6 +37,7 @@ from tools.compatibility.host_register import (
 )
 from tools.compatibility.browser_plan import decode_share, encode_share
 from tools.compatibility.impact import ROOT, SUPPORT_DIRECTORY, assess
+from tools.compatibility import select_proof
 from tools.compatibility.select_proof import (
     SelectionError,
     contracts_for_host,
@@ -325,3 +326,20 @@ def test_a_hosts_share_survives_its_stored_bit_set() -> None:
     share = encode_share(selected, ["tooltip", "menu"])
     assert decode_share(selected, share) == {"menu", "tooltip"}
     assert decode_share(selected, encode_share(selected, [])) == set()
+
+
+def test_the_stored_selection_creates_its_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CI stores the selection under a runner folder nothing has created yet."""
+    record: dict[str, object] = {"host_proof": "none", "selected_contracts": None}
+    monkeypatch.setattr(
+        select_proof, "selection_record", lambda base, candidate: (record, "none")
+    )
+    output = tmp_path / "selection" / "selection.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["select_proof", "--base", "a", "--candidate", "b", "--output", str(output)],
+    )
+    select_proof.main()
+    assert json.loads(output.read_text(encoding="utf-8")) == record
