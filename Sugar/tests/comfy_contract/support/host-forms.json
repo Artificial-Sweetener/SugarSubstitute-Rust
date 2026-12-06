@@ -1027,7 +1027,7 @@
      "source": "886df620585876be"
     },
     "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
-     "form": "b86bf30dd9b76b9f",
+     "form": "0069234de344d51a",
      "source": "e6cff871471f77e6"
     },
     "frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts": {
@@ -1091,7 +1091,7 @@
      "source": "f43e3aa62aa98af9"
     },
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": {
-     "form": "e4abc9880e8c50fa",
+     "form": "8437ab79756df547",
      "source": "6b65ca45999d3bcd"
     },
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts": {
@@ -1199,7 +1199,7 @@
      "source": "a942033c59e6614a"
     },
     "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": {
-     "form": "7a2b0ec6fd80cae7",
+     "form": "9b35b1752c5dbe57",
      "source": "792dfa056abbdcaa"
     },
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": {
@@ -1263,7 +1263,7 @@
      "source": "4fb4a637ad60c834"
     },
     "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
-     "form": "82d2d2ed4a6c78fa",
+     "form": "06bb7ed5e7f6a347",
      "source": "6666a38588bd6189"
     },
     "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": {
@@ -1287,7 +1287,7 @@
      "source": "27f1477c22c90e51"
     },
     "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": {
-     "form": "a654516f1148f3a1",
+     "form": "75b9aec468e38008",
      "source": "3f708e7632b0ab0f"
     },
     "frontend/comfyui/ui/surface/ComfyVueTree.ts": {
@@ -1539,7 +1539,7 @@
      "source": "116172a5bf71ca03"
     },
     "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": {
-     "form": "930e86bbc0030623",
+     "form": "6afc169f23f3cd93",
      "source": "59a774eb34c641e8"
     },
     "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": {
@@ -1687,7 +1687,7 @@
      "source": "61e55ff985db38ab"
     },
     "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
-     "form": "249a0efe3a6425d7",
+     "form": "872e42fa6caa9ca5",
      "source": "d92fed5fd65d0708"
     },
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
@@ -2763,7 +2763,7 @@
      "source": "a880c3a493f3370e"
     },
     "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": {
-     "form": "69f9e4faa97fea55",
+     "form": "aeee1116e695519b",
      "source": "340e8fa7e4154999"
     },
     "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts": {
@@ -2791,7 +2791,7 @@
      "source": "4d0ada21f44ca944"
     },
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
-     "form": "c7a50f7bcc13ba02",
+     "form": "4319519738e101f7",
      "source": "4c65f9f0eeb8c2b5"
     },
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
@@ -3127,7 +3127,7 @@
      "source": "26b346ac15d8d252"
     },
     "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
-     "form": "8752ca825c2ced44",
+     "form": "147d163dd2a0891f",
      "source": "19236c826bbed43f"
     },
     "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": {
@@ -3163,7 +3163,7 @@
      "source": "c19b0a371b7acb36"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": {
-     "form": "65ea9deb5c2a044e",
+     "form": "2755cbd12cd762c1",
      "source": "e202b6ea9246f3d7"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts": {
@@ -3203,7 +3203,7 @@
      "source": "f716f9dff916f941"
     },
     "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": {
-     "form": "f3408a5ada075a0d",
+     "form": "dd1ea504c3d44b8c",
      "source": "25a79cd9dbc337d8"
     },
     "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
@@ -3575,7 +3575,7 @@
      "source": "27f1477c22c90e51"
     },
     "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": {
-     "form": "7ec27d59694ac892",
+     "form": "75b9aec468e38008",
      "source": "3f708e7632b0ab0f"
     },
     "frontend/comfyui/ui/surface/ComfyVueTree.ts": {
@@ -3975,7 +3975,7 @@
      "source": "61e55ff985db38ab"
     },
     "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
-     "form": "872e42fa6caa9ca5",
+     "form": "249a0efe3a6425d7",
      "source": "d92fed5fd65d0708"
     },
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
@@ -5415,7 +5415,7 @@
      "source": "26b346ac15d8d252"
     },
     "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
-     "form": "147d163dd2a0891f",
+     "form": "8752ca825c2ced44",
      "source": "19236c826bbed43f"
     },
     "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": {
@@ -5447,11 +5447,11 @@
      "source": "d602fd55ff98279c"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": {
-     "form": "1d0a56d615f80668",
+     "form": "6b6512b73f271097",
      "source": "c19b0a371b7acb36"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": {
-     "form": "2755cbd12cd762c1",
+     "form": "65ea9deb5c2a044e",
      "source": "e202b6ea9246f3d7"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts": {
@@ -6279,7 +6279,7 @@
      "source": "365843c143310ac9"
     },
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueRows.ts": {
-     "form": "abec2a1a2cd1f777",
+     "form": "8624a06f79e810ed",
      "source": "c75d2afc4868b034"
     },
     "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
@@ -9163,7 +9163,7 @@
      "source": "d0b9481028ce879c"
     },
     "frontend/comfyui/ui.ts": {
-     "form": "e28e7cff4dd9bd0d",
+     "form": "62db04ff726920e2",
      "source": "eaf32c5e433e590d"
     },
     "frontend/comfyui/ui/SugarCubesCommands.ts": {
@@ -9259,7 +9259,2295 @@
      "source": "9231a3fb0a4444c1"
     },
     "frontend/comfyui/ui/core/ComfyAdapter.ts": {
-     "form": "683dbdb566bb30ba",
+     "form": "98a91abe986d8eca",
+     "source": "af096c8a0fc9d6eb"
+    },
+    "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": {
+     "form": "f486fcf58f415a3a",
+     "source": "96f7badd30246dda"
+    },
+    "frontend/comfyui/ui/core/ComfyApplicationGraph.ts": {
+     "form": "0d96c4109fda461b",
+     "source": "ffcbc0b3b6359fff"
+    },
+    "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts": {
+     "form": "9ad8d8b1d8eacda2",
+     "source": "0587aac4b958b4db"
+    },
+    "frontend/comfyui/ui/core/ComfyCanvasTransform.ts": {
+     "form": "a22761c5e27b5668",
+     "source": "dc68cdde69d21d2f"
+    },
+    "frontend/comfyui/ui/core/ComfyCommandIds.ts": {
+     "form": "f8adcc2280167c5b",
+     "source": "f8d646b85a20248d"
+    },
+    "frontend/comfyui/ui/core/ComfyCommandService.ts": {
+     "form": "416702ae0bb0c459",
+     "source": "bfbcd66fae73671e"
+    },
+    "frontend/comfyui/ui/core/ComfyControlClasses.ts": {
+     "form": "266a74bc919122f9",
+     "source": "010a0f8e06f6e195"
+    },
+    "frontend/comfyui/ui/core/ComfyExtensionManager.ts": {
+     "form": "d5bab2581dd1c475",
+     "source": "1db4dbebe1362496"
+    },
+    "frontend/comfyui/ui/core/ComfyFileView.ts": {
+     "form": "294979f085978b0b",
+     "source": "e6a6c7dc6583e4fb"
+    },
+    "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": {
+     "form": "5953ade696fa0d8b",
+     "source": "d19c181a2fc49d3e"
+    },
+    "frontend/comfyui/ui/core/ComfyGraphContainer.ts": {
+     "form": "abbb1779f89fd226",
+     "source": "07e33c3c292d7a6e"
+    },
+    "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": {
+     "form": "ad339be58cf9b83e",
+     "source": "db8495c48e2393f9"
+    },
+    "frontend/comfyui/ui/core/ComfyMenuParts.ts": {
+     "form": "aa1a18714100dc73",
+     "source": "0482b52b7ae4fbd7"
+    },
+    "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": {
+     "form": "9c079b5078d15d72",
+     "source": "8c89476007f17d3d"
+    },
+    "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": {
+     "form": "a6985d341570efa7",
+     "source": "b232be428871b37d"
+    },
+    "frontend/comfyui/ui/core/ComfyPiniaStores.ts": {
+     "form": "5986ae8e1d782f23",
+     "source": "06acc2e044f9af45"
+    },
+    "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts": {
+     "form": "9ef193be40baa225",
+     "source": "d57fc8e9144bd029"
+    },
+    "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": {
+     "form": "2834b9d8b5f524eb",
+     "source": "f332f9a4ce2f5a69"
+    },
+    "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": {
+     "form": "3ab4009c9f52c76e",
+     "source": "a4296337654845ac"
+    },
+    "frontend/comfyui/ui/core/ComfyRendererMode.ts": {
+     "form": "44cac82cf87cf9df",
+     "source": "c8cd63bec0527624"
+    },
+    "frontend/comfyui/ui/core/ComfySidebarPanels.ts": {
+     "form": "6df023af4167486d",
+     "source": "a9d92c41da3b08a9"
+    },
+    "frontend/comfyui/ui/core/ComfySidebarStore.ts": {
+     "form": "95aed423fe5ed309",
+     "source": "4e2be3b9ff333842"
+    },
+    "frontend/comfyui/ui/core/ComfyStoreSubscription.ts": {
+     "form": "d9d95e340df619f4",
+     "source": "922b4797b9df7199"
+    },
+    "frontend/comfyui/ui/core/ComfyStyleProperties.ts": {
+     "form": "8e0e8314221c7647",
+     "source": "87316768d21677a1"
+    },
+    "frontend/comfyui/ui/core/ComfyToggleSwitch.ts": {
+     "form": "e4f888344112ea6b",
+     "source": "ff0008f96ee8c94d"
+    },
+    "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": {
+     "form": "a1c50f3f21901137",
+     "source": "403d364e2821182c"
+    },
+    "frontend/comfyui/ui/core/ComfyTooltipParts.ts": {
+     "form": "76e1e0431bff70aa",
+     "source": "ad9775eef24be50b"
+    },
+    "frontend/comfyui/ui/core/ComfyTrackedDocument.ts": {
+     "form": "f6f2ffe3fa7108ba",
+     "source": "2514f6ee5af886e4"
+    },
+    "frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts": {
+     "form": "3efc94465054531f",
+     "source": "dafca1f431921801"
+    },
+    "frontend/comfyui/ui/core/ComfyUiSettings.ts": {
+     "form": "bd5e8e9087433213",
+     "source": "9144ec014aab832a"
+    },
+    "frontend/comfyui/ui/core/ComfyVueComponents.ts": {
+     "form": "fc67aaf541629fd6",
+     "source": "34ec441a2f75a95d"
+    },
+    "frontend/comfyui/ui/core/ComfyVueMount.ts": {
+     "form": "d0fe3d1155c36d0f",
+     "source": "4f4fd4ed8dbfc6f3"
+    },
+    "frontend/comfyui/ui/core/ComfyVueSlotElements.ts": {
+     "form": "cd093d2d9a6a40c9",
+     "source": "900e1aee6b71b5f5"
+    },
+    "frontend/comfyui/ui/core/ComfyWheelCapture.ts": {
+     "form": "eafcd079219bbebf",
+     "source": "acfce1ddb73c771e"
+    },
+    "frontend/comfyui/ui/core/ComfyWidgetSelect.ts": {
+     "form": "c6e8164c26602811",
+     "source": "2898e3a29036bbee"
+    },
+    "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": {
+     "form": "d2978d3d01b4c2fc",
+     "source": "eb1623895155412d"
+    },
+    "frontend/comfyui/ui/core/CubeLibraryApi.ts": {
+     "form": "6d3264c1b85bee77",
+     "source": "73864ae5efd4e78a"
+    },
+    "frontend/comfyui/ui/core/FluentIcons.ts": {
+     "form": "b0c11dd93362f64b",
+     "source": "0aa7a872ab408efd"
+    },
+    "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts": {
+     "form": "e36ea4a118f531e3",
+     "source": "e681226201d05386"
+    },
+    "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts": {
+     "form": "5984d62c14324c63",
+     "source": "77a23d44d678f390"
+    },
+    "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts": {
+     "form": "3cc4cca4194f19f5",
+     "source": "1117ad7f493b922a"
+    },
+    "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts": {
+     "form": "d0b4d8f26dc544e9",
+     "source": "301e7b38f4da67f8"
+    },
+    "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts": {
+     "form": "d919407e3a4676c6",
+     "source": "2bee5c6d239cca20"
+    },
+    "frontend/comfyui/ui/core/release_notes/OwnReleaseNotesSource.ts": {
+     "form": "996e5c24279b5bc1",
+     "source": "ade36d65eb05d3b2"
+    },
+    "frontend/comfyui/ui/core/release_notes/WhatsNewPresenter.ts": {
+     "form": "49915ab0382d4723",
+     "source": "9dbcfa2f85ea7b9b"
+    },
+    "frontend/comfyui/ui/core/updates/PageLoadReport.ts": {
+     "form": "d8985aed1549478c",
+     "source": "d56c55abc16867ce"
+    },
+    "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts": {
+     "form": "882773908b4d822e",
+     "source": "d2264a2479de2c7f"
+    },
+    "frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts": {
+     "form": "8478064843e23542",
+     "source": "8a40c6fccd4f7567"
+    },
+    "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts": {
+     "form": "2c486fec7f7b2e17",
+     "source": "d36d5351a02c7392"
+    },
+    "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": {
+     "form": "f76004216281625c",
+     "source": "2a3e61daed6365d6"
+    },
+    "frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.ts": {
+     "form": "5573df2fd975f8c3",
+     "source": "508e0ca6a4650af4"
+    },
+    "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
+     "form": "9adadf52b12b5cef",
+     "source": "1a2c14715b17031f"
+    },
+    "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": {
+     "form": "035727f67c533016",
+     "source": "1eb7783922ca6ebd"
+    },
+    "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": {
+     "form": "14f4c78381c70ada",
+     "source": "ad773571302bd363"
+    },
+    "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": {
+     "form": "7cbbb71e28554858",
+     "source": "6c4ba0ea38066a80"
+    },
+    "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": {
+     "form": "5a137a0a45652a50",
+     "source": "27439e346dbb3021"
+    },
+    "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": {
+     "form": "0fa7977241c151ba",
+     "source": "76e362bdb77e0702"
+    },
+    "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": {
+     "form": "fdd9500116a75347",
+     "source": "adcb6f3ff2ce6fe4"
+    },
+    "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts": {
+     "form": "adf348aba186fc79",
+     "source": "44bff753bc23269f"
+    },
+    "frontend/comfyui/ui/cube/CubeWorkflowPreconfiguration.ts": {
+     "form": "33fa8702e365cd42",
+     "source": "953a348c9c6dcc03"
+    },
+    "frontend/comfyui/ui/cube/connection/CubeConnectionTypePolicy.ts": {
+     "form": "c13e895565e57dca",
+     "source": "63fd4e65c069082c"
+    },
+    "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts": {
+     "form": "d6905d4174d747ee",
+     "source": "eda161933b92e22f"
+    },
+    "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": {
+     "form": "49e6e569fa3e2d34",
+     "source": "028875e9e79fb4dc"
+    },
+    "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": {
+     "form": "43eb4866132747ef",
+     "source": "304ee442f6787cbc"
+    },
+    "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts": {
+     "form": "e11335bf1ead4ed4",
+     "source": "eccd717eed79578e"
+    },
+    "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts": {
+     "form": "0332a1676347b516",
+     "source": "d26c0bd003975bcb"
+    },
+    "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts": {
+     "form": "dce3de4aa7c10d96",
+     "source": "36f4ddd56c43c236"
+    },
+    "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": {
+     "form": "592875892c0b38f6",
+     "source": "fd41a18f88d27108"
+    },
+    "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": {
+     "form": "504f5dd3f5459932",
+     "source": "fef130eec6d93641"
+    },
+    "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": {
+     "form": "29f222fedd4da95f",
+     "source": "ff8135cd3ecd6132"
+    },
+    "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts": {
+     "form": "80b3b984592105bf",
+     "source": "1200f8a02c9d4b7c"
+    },
+    "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": {
+     "form": "d740d26f82c24fbc",
+     "source": "284effd84430e049"
+    },
+    "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": {
+     "form": "843962c1f67ce480",
+     "source": "55ce6bfa07e44f23"
+    },
+    "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": {
+     "form": "12228a390bbe8d06",
+     "source": "3e11180285d2d4ce"
+    },
+    "frontend/comfyui/ui/cube/placement/CubeClipboardPlacementPreflight.ts": {
+     "form": "f54f8bb476e6174f",
+     "source": "d0b09b7f817e362e"
+    },
+    "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": {
+     "form": "e076f9b1a24c52ea",
+     "source": "dbf87cc80cc92a9e"
+    },
+    "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts": {
+     "form": "fcd3a734056bb041",
+     "source": "71ec1d2e6eade0bd"
+    },
+    "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts": {
+     "form": "e2d6e455076eb845",
+     "source": "51751d06a424f465"
+    },
+    "frontend/comfyui/ui/dialogs/ConfirmDialog.ts": {
+     "form": "30c1409f3f6c6762",
+     "source": "684deec30045c4bb"
+    },
+    "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts": {
+     "form": "cb7742bd8a40c2e2",
+     "source": "a1f0dc0b0ae98dbd"
+    },
+    "frontend/comfyui/ui/dialogs/DialogStyles.ts": {
+     "form": "6fbda47f8a22c913",
+     "source": "7a8d3d5679efc90f"
+    },
+    "frontend/comfyui/ui/dialogs/FormModal.ts": {
+     "form": "da0af58a729d94d0",
+     "source": "cee30acb7ef36898"
+    },
+    "frontend/comfyui/ui/dialogs/ModalAppearance.ts": {
+     "form": "0bdd4461c6048f49",
+     "source": "6e06898ad3b1bccc"
+    },
+    "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": {
+     "form": "006e8b586bfeafee",
+     "source": "9258dae774850944"
+    },
+    "frontend/comfyui/ui/dialogs/ModalDismissal.ts": {
+     "form": "7ef4910c2855138e",
+     "source": "4abc501b4c544a23"
+    },
+    "frontend/comfyui/ui/dialogs/ModalShell.ts": {
+     "form": "1d378a6e5a365bcb",
+     "source": "1597d8474171fd3d"
+    },
+    "frontend/comfyui/ui/dialogs/WhatsNewModal.ts": {
+     "form": "e9df05d1a6376ee9",
+     "source": "6e30d6e39e30e086"
+    },
+    "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": {
+     "form": "1c8ce42b3550f02f",
+     "source": "1662c4aa27d1351d"
+    },
+    "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": {
+     "form": "2dd8dc81b4031736",
+     "source": "e0ebd25b2cc0201d"
+    },
+    "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts": {
+     "form": "4ab9eba73e5a7bb3",
+     "source": "b4edcb456a972e7e"
+    },
+    "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts": {
+     "form": "fb1fbb710c7394c8",
+     "source": "a880c3a493f3370e"
+    },
+    "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": {
+     "form": "69f9e4faa97fea55",
+     "source": "340e8fa7e4154999"
+    },
+    "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts": {
+     "form": "57b1930a830def76",
+     "source": "14e694f1c60d8111"
+    },
+    "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": {
+     "form": "8885dc6d65f15f38",
+     "source": "93f0df0dc624ade5"
+    },
+    "frontend/comfyui/ui/execution/application/WorkflowPromptTexts.ts": {
+     "form": "b87aef12717c3ba9",
+     "source": "926b6f27cdf41f18"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": {
+     "form": "74a8dfe930de19b4",
+     "source": "752c15b3cb743eaa"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": {
+     "form": "2826af06e70a9cf2",
+     "source": "05fb8c155f851988"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": {
+     "form": "b73c246c3a59b74c",
+     "source": "4d0ada21f44ca944"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
+     "form": "c7a50f7bcc13ba02",
+     "source": "4c65f9f0eeb8c2b5"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
+     "form": "28658cfdabd5edb0",
+     "source": "be6ee371ae5c860e"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": {
+     "form": "c8497c49dc09c0af",
+     "source": "13fcef8036a1f960"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": {
+     "form": "a9f156d1a20fdd88",
+     "source": "00364ba126edc9ae"
+    },
+    "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": {
+     "form": "a799f967a78a1421",
+     "source": "6f42a63f11b44576"
+    },
+    "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts": {
+     "form": "9a4b46e4acb98fca",
+     "source": "319f29d1036ea0fe"
+    },
+    "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": {
+     "form": "f70ea49af0c2998f",
+     "source": "d50c6c3b818642bf"
+    },
+    "frontend/comfyui/ui/geometry/RendererGeometryPolicy.ts": {
+     "form": "77daeb520961e67f",
+     "source": "d4c5cf04cfefb364"
+    },
+    "frontend/comfyui/ui/graph/Bounds.ts": {
+     "form": "40872d0a2b869676",
+     "source": "c3f15ef2d65bbb60"
+    },
+    "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": {
+     "form": "29e5f5a08048f3c5",
+     "source": "d4f13607e17ff6d8"
+    },
+    "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts": {
+     "form": "8848d142d4828b08",
+     "source": "913cc234bea80c87"
+    },
+    "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": {
+     "form": "ce65c272874b3bb2",
+     "source": "e63d94a423b331fa"
+    },
+    "frontend/comfyui/ui/graph/ComfyDrawingSurface.ts": {
+     "form": "43f9e36074aec8fb",
+     "source": "d1ba2e1223c22272"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphExtra.ts": {
+     "form": "f764d0c7f96702de",
+     "source": "f207f1a35c271712"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": {
+     "form": "9db4d6f4a8addea3",
+     "source": "39d284a1d4a15ebb"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts": {
+     "form": "cf1e41884fd71a15",
+     "source": "080b39cbad4ff763"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts": {
+     "form": "ae38c8d93dafcc46",
+     "source": "dec90be6b559453b"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts": {
+     "form": "2e8bb18b969c7cf8",
+     "source": "d8ef321300a28e05"
+    },
+    "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": {
+     "form": "3f9586f58ec8b2d9",
+     "source": "9f0bc58e163f35a4"
+    },
+    "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": {
+     "form": "85e9621ddf5e2017",
+     "source": "a6057005ce66ba0d"
+    },
+    "frontend/comfyui/ui/graph/ComfyInputWidget.ts": {
+     "form": "a0fa7dfa91ea072b",
+     "source": "816ec2d3313e1ec3"
+    },
+    "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": {
+     "form": "99d85c26c817831a",
+     "source": "72205952d8ce53b7"
+    },
+    "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": {
+     "form": "1175812ee0645f0d",
+     "source": "2f37a13fa83fac74"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts": {
+     "form": "863ba0229c5f8d3d",
+     "source": "448fdf522ad34462"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts": {
+     "form": "ac2d10b1360d9538",
+     "source": "27e41338c0947973"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeFlags.ts": {
+     "form": "9cea5e56ad35b09d",
+     "source": "c7901eec685a0c3a"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeGraph.ts": {
+     "form": "694922df9dd9d7b4",
+     "source": "64859c1f3debf1ec"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts": {
+     "form": "063acca0881bfc58",
+     "source": "85af82b73cbcf40d"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodePosition.ts": {
+     "form": "a42551972bf02713",
+     "source": "9e2659340e7e4281"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": {
+     "form": "b2a42125435b3660",
+     "source": "41f392de32c326f1"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeProperties.ts": {
+     "form": "e5321e2de20cbb35",
+     "source": "eef8a065aeaeb60e"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeProperty.ts": {
+     "form": "12a445717ca69d26",
+     "source": "8fb0113eb5844bdf"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeSize.ts": {
+     "form": "aae6d6fa232468ec",
+     "source": "fa5c67a09e3a356c"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeSockets.ts": {
+     "form": "f51c1f75dd0eddbd",
+     "source": "8d7a18692c2d5d1b"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": {
+     "form": "a57d29aa2ed832fa",
+     "source": "b5588fec03b8b7cb"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeType.ts": {
+     "form": "53607bde9f833a30",
+     "source": "e4e03c56cd6fa9c1"
+    },
+    "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts": {
+     "form": "edfc4dba965e5ffb",
+     "source": "363f0f81455cc533"
+    },
+    "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts": {
+     "form": "e0d692aa4e06250d",
+     "source": "76f166d9db54582e"
+    },
+    "frontend/comfyui/ui/graph/ComfySocketLinks.ts": {
+     "form": "98cd10c4121ef857",
+     "source": "f20456906fd18261"
+    },
+    "frontend/comfyui/ui/graph/ComfySocketName.ts": {
+     "form": "3e36c81bd80ccfa4",
+     "source": "a2cbe6e4b90d93b6"
+    },
+    "frontend/comfyui/ui/graph/ComfySocketType.ts": {
+     "form": "799780f291b44265",
+     "source": "91bf81fb6211ab7c"
+    },
+    "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts": {
+     "form": "a692bdd932d29cef",
+     "source": "9c92e20bd5bcdb90"
+    },
+    "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts": {
+     "form": "66e9d4e3fe73f1da",
+     "source": "07541ff497cf5260"
+    },
+    "frontend/comfyui/ui/graph/ComfyWidgetChange.ts": {
+     "form": "057daa95344beb8e",
+     "source": "8c17e71f0e38d95b"
+    },
+    "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": {
+     "form": "f90dd872f8d9f08f",
+     "source": "f412260b590e37d2"
+    },
+    "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": {
+     "form": "fbcc82ccc015fa7e",
+     "source": "956f4f23178231ca"
+    },
+    "frontend/comfyui/ui/graph/ComfyWidgetType.ts": {
+     "form": "7422d29508946e37",
+     "source": "90738bf48997208c"
+    },
+    "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": {
+     "form": "c80c596c7191cd85",
+     "source": "3a4cb80f1c0361a8"
+    },
+    "frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts": {
+     "form": "de07e3fe1d69d889",
+     "source": "8c046e582e1db688"
+    },
+    "frontend/comfyui/ui/graph/CubeBounds.ts": {
+     "form": "e0f70c6ae3c16afc",
+     "source": "554e4c539491b169"
+    },
+    "frontend/comfyui/ui/graph/DirtySnapshotter.ts": {
+     "form": "1face96a07810777",
+     "source": "67deb0685b5232ba"
+    },
+    "frontend/comfyui/ui/graph/GraphQuery.ts": {
+     "form": "d511c04787188b31",
+     "source": "f507814a78560374"
+    },
+    "frontend/comfyui/ui/graph/GroupMetadata.ts": {
+     "form": "0e5e8224931096e5",
+     "source": "79bfdd41ad1cce8a"
+    },
+    "frontend/comfyui/ui/graph/InstanceAliasSync.ts": {
+     "form": "0044a1a7c8a331eb",
+     "source": "9091254eb51a5acf"
+    },
+    "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": {
+     "form": "166e32135c1a30be",
+     "source": "76c11252c74fdf21"
+    },
+    "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": {
+     "form": "8ebffdad8bab2b53",
+     "source": "e490ffaf74aad4be"
+    },
+    "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts": {
+     "form": "af929cebf7dbe4b5",
+     "source": "1f3c48712493d3e4"
+    },
+    "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": {
+     "form": "50ef9c6852a38b7d",
+     "source": "a69fbb240ffdac03"
+    },
+    "frontend/comfyui/ui/graph/VectorUtils.ts": {
+     "form": "3a8fdefa1cfdc2c0",
+     "source": "2aeed669f8c363bd"
+    },
+    "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": {
+     "form": "a3a46383a07c960d",
+     "source": "3932e19b534e37cb"
+    },
+    "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": {
+     "form": "953881a598ac00d5",
+     "source": "b62299ea0b9dbce0"
+    },
+    "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": {
+     "form": "91d7f3a9575faf4f",
+     "source": "aac9e45b44381a5b"
+    },
+    "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": {
+     "form": "1f86bf26ee6f149a",
+     "source": "8b4123efc4860a37"
+    },
+    "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts": {
+     "form": "f9516705be82d733",
+     "source": "3811085d3e5f957c"
+    },
+    "frontend/comfyui/ui/import/ImportNodeWriter.ts": {
+     "form": "649bc70e2917bf22",
+     "source": "adb69f8c28d041cf"
+    },
+    "frontend/comfyui/ui/index.ts": {
+     "form": "823e4e16051af446",
+     "source": "519b03775bd46647"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.ts": {
+     "form": "7dcb02fbdc328970",
+     "source": "67d991534be47eed"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts": {
+     "form": "5c1524b1f4d36234",
+     "source": "e7d418bc8a6a7f91"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/CanvasInputComposition.ts": {
+     "form": "e5a57b90d0038601",
+     "source": "fba752fbc59f6fa2"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts": {
+     "form": "eb28eb436b374c9a",
+     "source": "afdc82cfddecf3b6"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": {
+     "form": "1ecf887eaf415177",
+     "source": "e57fea763a48a551"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": {
+     "form": "f5940309cb58ef5d",
+     "source": "a48ba761b8bab385"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": {
+     "form": "cec94005fab5413b",
+     "source": "5a1dec469783d738"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts": {
+     "form": "d6afffd1833e5651",
+     "source": "f0adc7bcc3c20dc4"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputWidgetObserver.ts": {
+     "form": "4f80563720fe5125",
+     "source": "3b424588577a3bc7"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts": {
+     "form": "8820a5eba6b89814",
+     "source": "47bc7dd45075cb1d"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts": {
+     "form": "ed6f3688cb79bf05",
+     "source": "3837fd9d6e6a488e"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowInputState.ts": {
+     "form": "e7719aabdc0996a0",
+     "source": "0f66232ad23784b3"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": {
+     "form": "429bf6f464cc69c5",
+     "source": "cd6e056db712038e"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": {
+     "form": "04d44a421825a1b7",
+     "source": "845dd6f86a93a2e3"
+    },
+    "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": {
+     "form": "a897b53198223693",
+     "source": "ade7e2394ae9bb75"
+    },
+    "frontend/comfyui/ui/layout/CubeContainmentService.ts": {
+     "form": "a73f10fb4312d43b",
+     "source": "3b3179482820a0e4"
+    },
+    "frontend/comfyui/ui/menus/MenuTokens.ts": {
+     "form": "3c495f07ccfadb39",
+     "source": "18e0383fff401be6"
+    },
+    "frontend/comfyui/ui/model_library/ComfyModelChoices.ts": {
+     "form": "a1507eed1eb97622",
+     "source": "26b346ac15d8d252"
+    },
+    "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
+     "form": "8752ca825c2ced44",
+     "source": "19236c826bbed43f"
+    },
+    "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": {
+     "form": "5dec9028065ffc9e",
+     "source": "f55b8fbb3f87f9e4"
+    },
+    "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts": {
+     "form": "c38dcd191a5c19f3",
+     "source": "2d37222c96a2f1d2"
+    },
+    "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts": {
+     "form": "663a805f9f1e6bf1",
+     "source": "f735ab5fe4a4ab4f"
+    },
+    "frontend/comfyui/ui/model_library/ModelFieldRecognition.ts": {
+     "form": "51031a8b8ece5a84",
+     "source": "05cd9b06aa4f7da3"
+    },
+    "frontend/comfyui/ui/model_library/ModelPickerHost.ts": {
+     "form": "e497974e72fe3e3c",
+     "source": "b6face299da74a8d"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts": {
+     "form": "dd563ffdce09810a",
+     "source": "83e4f814a6453d0d"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts": {
+     "form": "877241d94829c468",
+     "source": "d602fd55ff98279c"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": {
+     "form": "1d0a56d615f80668",
+     "source": "c19b0a371b7acb36"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": {
+     "form": "232edf3d3c11ae2d",
+     "source": "e202b6ea9246f3d7"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts": {
+     "form": "ef41f55c960c9c8d",
+     "source": "96ab42211ac0839e"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": {
+     "form": "81aec14174062fd0",
+     "source": "f9aa7b70da6a85bf"
+    },
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts": {
+     "form": "5ca94448ab7d2809",
+     "source": "ac61075268c0b731"
+    },
+    "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": {
+     "form": "801911be9a0de15f",
+     "source": "e1914c09f9fa0c40"
+    },
+    "frontend/comfyui/ui/output_saving/OutputSavingClient.ts": {
+     "form": "2fc0e03e9128a35f",
+     "source": "266057cc76a4f8ce"
+    },
+    "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": {
+     "form": "0f5447c07f8927b7",
+     "source": "3346f2b9a415b5cc"
+    },
+    "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": {
+     "form": "e6832a802b6e8475",
+     "source": "2e20782ab1d44279"
+    },
+    "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": {
+     "form": "b252002d597ff8ba",
+     "source": "beb3a7aa053af03d"
+    },
+    "frontend/comfyui/ui/overlays/CubeChromePainter.ts": {
+     "form": "67059994733ed165",
+     "source": "f716f9dff916f941"
+    },
+    "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": {
+     "form": "f3408a5ada075a0d",
+     "source": "25a79cd9dbc337d8"
+    },
+    "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
+     "form": "687156c4e8351c06",
+     "source": "e8964531571a26e5"
+    },
+    "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
+     "form": "5904310742ceb81e",
+     "source": "48b0622ebc386672"
+    },
+    "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts": {
+     "form": "086551ed1f708837",
+     "source": "cbca47cdef88e91d"
+    },
+    "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": {
+     "form": "18dd026a17f3c44f",
+     "source": "b2f605deac80d034"
+    },
+    "frontend/comfyui/ui/overlays/ProximityOverlay.ts": {
+     "form": "11b5df53cfeedad2",
+     "source": "3148108f04041ad2"
+    },
+    "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": {
+     "form": "24c6d58abae1d278",
+     "source": "f63bbe4cc2eb9d83"
+    },
+    "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": {
+     "form": "e45ed9e458ed3f98",
+     "source": "79a074c614760a3a"
+    },
+    "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
+     "form": "42fbe8aff303f9c7",
+     "source": "1e34e28de95fc0be"
+    },
+    "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts": {
+     "form": "dc2d7a29cf95347b",
+     "source": "125f8c2d3f28047f"
+    },
+    "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": {
+     "form": "affd78bd22fa20ab",
+     "source": "151723bbda336630"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubeNodeDefProjector.ts": {
+     "form": "54f8f7b626540e09",
+     "source": "ab333f154c1e5ca0"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": {
+     "form": "006d83c23c272025",
+     "source": "afa301a803b70e7f"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": {
+     "form": "ade370450d34f1d8",
+     "source": "822d12100ae5a790"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": {
+     "form": "a249ae7d8e7838c9",
+     "source": "a73f0f7370932364"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts": {
+     "form": "9cc949b6ea43e02a",
+     "source": "3a695078d0f6e81e"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts": {
+     "form": "a7004825cb9d032e",
+     "source": "a38bb67a14d021d3"
+    },
+    "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts": {
+     "form": "c967fe43b375a20f",
+     "source": "454db4ade222fdb0"
+    },
+    "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": {
+     "form": "2d4120ad267043cc",
+     "source": "adf567be51b33113"
+    },
+    "frontend/comfyui/ui/picker/CubePickerCatalogRegistry.ts": {
+     "form": "927bd37638c98fed",
+     "source": "5ce0d894b6d32590"
+    },
+    "frontend/comfyui/ui/picker/CubePickerHostIntegration.ts": {
+     "form": "7f6983f3dea0371c",
+     "source": "08d3f5c23bc48180"
+    },
+    "frontend/comfyui/ui/picker/CubePickerPlacementAdapter.ts": {
+     "form": "bc969e065d1f7ee5",
+     "source": "416d7f36c1878c69"
+    },
+    "frontend/comfyui/ui/picker/CubeStackCartHost.ts": {
+     "form": "759c7e3b9b2010a9",
+     "source": "eac0e98f006b1777"
+    },
+    "frontend/comfyui/ui/projects/ProjectComposition.ts": {
+     "form": "74c21e1fb23815ac",
+     "source": "ddb5f46a9d97fd99"
+    },
+    "frontend/comfyui/ui/projects/application/ProjectScripts.ts": {
+     "form": "59db3fcc0d745c58",
+     "source": "3497adc3242da7d3"
+    },
+    "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": {
+     "form": "5a2cf6dffc595e34",
+     "source": "42fc5f58604cb07f"
+    },
+    "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts": {
+     "form": "6bc0d7afa431b77d",
+     "source": "f8c96a9e040821d4"
+    },
+    "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts": {
+     "form": "1ddb1962b45af4f5",
+     "source": "886df620585876be"
+    },
+    "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
+     "form": "0069234de344d51a",
+     "source": "e6cff871471f77e6"
+    },
+    "frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts": {
+     "form": "df7bb00c0e753218",
+     "source": "b000c1547083b77c"
+    },
+    "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": {
+     "form": "f302dcd5267b5070",
+     "source": "f3b3f1cad114ae3d"
+    },
+    "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": {
+     "form": "5745af9f91fbbe74",
+     "source": "3aabb960d73eb59f"
+    },
+    "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": {
+     "form": "d92f3933a4a6fc50",
+     "source": "b12c1b44b90e1f65"
+    },
+    "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": {
+     "form": "a907770fc0e7d3b3",
+     "source": "cbc08614ada25593"
+    },
+    "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts": {
+     "form": "91d272cc76f14874",
+     "source": "4abdac8fe7095d25"
+    },
+    "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts": {
+     "form": "cf45eb8f7944d5e6",
+     "source": "afd3c27796217afe"
+    },
+    "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
+     "form": "bd9c27eb20ddea85",
+     "source": "07ac67f3c79f6b10"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts": {
+     "form": "3e9c1017214dcbd7",
+     "source": "02cf2461aec3b11c"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": {
+     "form": "4921740f602941c8",
+     "source": "73c4f13073edb15f"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts": {
+     "form": "352ad691e2091246",
+     "source": "a58715c0328d034e"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": {
+     "form": "c797a45c0f2797b8",
+     "source": "a8f9be3e811b67b2"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
+     "form": "d4365f0493594cb3",
+     "source": "e8f48279d917df02"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": {
+     "form": "966b94f80216e3bd",
+     "source": "e0cc16d84a6253aa"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": {
+     "form": "2e8f5232da47ab3f",
+     "source": "f43e3aa62aa98af9"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": {
+     "form": "8437ab79756df547",
+     "source": "6b65ca45999d3bcd"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts": {
+     "form": "2d7eb09053b98531",
+     "source": "873e770ea9b188fa"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": {
+     "form": "585374b0bdf0cc71",
+     "source": "25b76dfbcf24d671"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": {
+     "form": "e92b682398453395",
+     "source": "750481a21b1a59f7"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts": {
+     "form": "261cfed7eb9cb3cb",
+     "source": "1405d04a4e83077e"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts": {
+     "form": "468930b7b4b59c84",
+     "source": "47405875b71465f0"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": {
+     "form": "aa472123fcc69e04",
+     "source": "3d4fffbd2caecf75"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": {
+     "form": "c45b07985ad96c50",
+     "source": "25b0034e2fabf87b"
+    },
+    "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts": {
+     "form": "e3705a9f7b1fc827",
+     "source": "dc1660910c408853"
+    },
+    "frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.ts": {
+     "form": "746c10f070865350",
+     "source": "837929ef053c3333"
+    },
+    "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts": {
+     "form": "2451643df40cb633",
+     "source": "40f579d8c9098014"
+    },
+    "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts": {
+     "form": "850b14f2a73dade8",
+     "source": "42887e8a61c2df18"
+    },
+    "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts": {
+     "form": "46388e0fd80c45cf",
+     "source": "2ffd319ff07dfca1"
+    },
+    "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": {
+     "form": "de6150783b8a41dc",
+     "source": "dee293d2d5a1957d"
+    },
+    "frontend/comfyui/ui/search/presentation/MasonrySearchPresenter.ts": {
+     "form": "3c73b764f040b840",
+     "source": "c064accf5021a30f"
+    },
+    "frontend/comfyui/ui/settings/AboutSettingsPage.ts": {
+     "form": "367cef839d99caa0",
+     "source": "8e727c58337f9512"
+    },
+    "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": {
+     "form": "4e6b34a41d91b5db",
+     "source": "9fc00ef1e252f603"
+    },
+    "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": {
+     "form": "41b729814a6d512f",
+     "source": "1bb9785b607f022c"
+    },
+    "frontend/comfyui/ui/settings/WhatsNewSeenSetting.ts": {
+     "form": "3aeda976b873569f",
+     "source": "1039325b5a464d06"
+    },
+    "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts": {
+     "form": "7d9929ea85149ae1",
+     "source": "133946c59a553a0f"
+    },
+    "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts": {
+     "form": "b13d57caab95a450",
+     "source": "a0cab15f41d689c7"
+    },
+    "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceView.ts": {
+     "form": "7dd4ba513ae19249",
+     "source": "2034f27535753637"
+    },
+    "frontend/comfyui/ui/sugarscript/SugarScriptWorkflowCompanion.ts": {
+     "form": "6f0dca5ddf162c19",
+     "source": "70a3066b4df12019"
+    },
+    "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": {
+     "form": "e602faae7e6e7717",
+     "source": "9aab050123734579"
+    },
+    "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts": {
+     "form": "7717cbec8f90e299",
+     "source": "536f286a3595e80d"
+    },
+    "frontend/comfyui/ui/surface/ComfyChoiceOptions.ts": {
+     "form": "e8a83b559e55593c",
+     "source": "71163e243231e028"
+    },
+    "frontend/comfyui/ui/surface/ComfyEditorGraph.ts": {
+     "form": "585b39caea39df2a",
+     "source": "a942033c59e6614a"
+    },
+    "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": {
+     "form": "50523337834821f8",
+     "source": "792dfa056abbdcaa"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": {
+     "form": "8d5c852ce282900b",
+     "source": "f382afff9a4fef15"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": {
+     "form": "081c5581b461bcfa",
+     "source": "6a067f3e3b687dfb"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": {
+     "form": "abe273bc8ab544c6",
+     "source": "c71719d4edcaa2ae"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts": {
+     "form": "dadbe220cee84cb2",
+     "source": "2234df4185af347c"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": {
+     "form": "5a1e24367c0ce32f",
+     "source": "d972928d3ffb2e8c"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": {
+     "form": "7c53d341e33508cb",
+     "source": "3a9881b82ffad717"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts": {
+     "form": "1d3190897f29c2c2",
+     "source": "686555f1ea155dca"
+    },
+    "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts": {
+     "form": "46ccc1bbcb8eb491",
+     "source": "0871dd5905dd5a37"
+    },
+    "frontend/comfyui/ui/surface/ComfyMountedComponent.ts": {
+     "form": "bf03ccdca4f330e0",
+     "source": "be811d473c97748a"
+    },
+    "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts": {
+     "form": "9a2fb9df9f292ec7",
+     "source": "7e64eb20b15843cd"
+    },
+    "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": {
+     "form": "76979ae5981bb4e7",
+     "source": "bda6843d39315d43"
+    },
+    "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": {
+     "form": "0cd325b0c85dc882",
+     "source": "cb13b8357e1d8848"
+    },
+    "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": {
+     "form": "f551cdda1aaa7a28",
+     "source": "9328a064360e1128"
+    },
+    "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts": {
+     "form": "9fe830148eb582bc",
+     "source": "99c65df08b07e624"
+    },
+    "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": {
+     "form": "d5cc14f766e9e478",
+     "source": "4fb4a637ad60c834"
+    },
+    "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
+     "form": "379c7a2b2d898044",
+     "source": "6666a38588bd6189"
+    },
+    "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": {
+     "form": "13c8b8bc883b83f9",
+     "source": "adb43eb0c0a924c6"
+    },
+    "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": {
+     "form": "73f6c6f150043665",
+     "source": "3d122c4d3c96a180"
+    },
+    "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": {
+     "form": "bb57109ca868e0ca",
+     "source": "6a2a3e9ce71dc2ea"
+    },
+    "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": {
+     "form": "792f440470adbbcc",
+     "source": "8784cc6c5877ddc4"
+    },
+    "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts": {
+     "form": "71cd2a56e9534212",
+     "source": "27f1477c22c90e51"
+    },
+    "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": {
+     "form": "7ec27d59694ac892",
+     "source": "3f708e7632b0ab0f"
+    },
+    "frontend/comfyui/ui/surface/ComfyVueTree.ts": {
+     "form": "7ee1aea9ba6f4d02",
+     "source": "61a70286671843c7"
+    },
+    "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts": {
+     "form": "74b5522a6cb347fd",
+     "source": "3f8a976eb512df1f"
+    },
+    "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": {
+     "form": "c615b0c616c0ec49",
+     "source": "b00a560dbee653f8"
+    },
+    "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": {
+     "form": "fe9c12485a0a6eb0",
+     "source": "3145e80ca9c2a88d"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts": {
+     "form": "62878bfc379a28b0",
+     "source": "6c746c7c85edb123"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": {
+     "form": "6a23351a902570a3",
+     "source": "cf9b7eb803211a3d"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceCardStateController.ts": {
+     "form": "288b4b720e1d6a62",
+     "source": "d0c6daf2fe0ae8b6"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts": {
+     "form": "8a58299b2eb2115e",
+     "source": "fb376da7f64a9e60"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
+     "form": "a365377d025972ac",
+     "source": "4a9b0bf021fd1033"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts": {
+     "form": "9058af7a3d7e245d",
+     "source": "096be4517ed61420"
+    },
+    "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": {
+     "form": "b12f51cc03e684b5",
+     "source": "11221164daf0e824"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceRevealPolicy.ts": {
+     "form": "d863240be06efb2d",
+     "source": "412e1d293d9c50f6"
+    },
+    "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts": {
+     "form": "173e71e0c5d1f883",
+     "source": "859e1ae8f0deb3f8"
+    },
+    "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts": {
+     "form": "2b7dffc54398366e",
+     "source": "5f9a9453ac020ddf"
+    },
+    "frontend/comfyui/ui/surface/CubePortGutterLayout.ts": {
+     "form": "7ce631d53c8c3003",
+     "source": "ff9e078e7d33d88a"
+    },
+    "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts": {
+     "form": "a3ddbcd67e9184d5",
+     "source": "7ee8a2a4f0523c1f"
+    },
+    "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts": {
+     "form": "2b88c1e6967ae842",
+     "source": "92c88bf7e5229da4"
+    },
+    "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": {
+     "form": "5303d0ab50ee1251",
+     "source": "486a18d31e1866d3"
+    },
+    "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": {
+     "form": "587efce7327a6d7c",
+     "source": "5cc8240c3326a710"
+    },
+    "frontend/comfyui/ui/surface/NativeChoicePreparation.ts": {
+     "form": "a5a47f79ded4ee0c",
+     "source": "ea29eff38f3cc0f4"
+    },
+    "frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts": {
+     "form": "ef4dd764ec51283d",
+     "source": "3abae368d4a8332d"
+    },
+    "frontend/comfyui/ui/surface/NativeFieldActionMount.ts": {
+     "form": "c103ad5e28243c9b",
+     "source": "1ac09cfea1b580f9"
+    },
+    "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": {
+     "form": "70d5ab85c4d32935",
+     "source": "818e62d10c2e202e"
+    },
+    "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts": {
+     "form": "cca767e579dafe46",
+     "source": "cad42c24fbeb1ddf"
+    },
+    "frontend/comfyui/ui/surface/NativeNodeFields.ts": {
+     "form": "468e136a65a405a0",
+     "source": "c7e3713ca12c4c65"
+    },
+    "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": {
+     "form": "c0d14205d2192512",
+     "source": "fc86fd4c411be800"
+    },
+    "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts": {
+     "form": "4fb36f5aabccd12c",
+     "source": "ee03d4c144aeea30"
+    },
+    "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": {
+     "form": "2afa30ed2b2ab8bb",
+     "source": "b1a683034c26beaa"
+    },
+    "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": {
+     "form": "1d1190db51aebc23",
+     "source": "a5861f225696711d"
+    },
+    "frontend/comfyui/ui/surface/NativeVueNodeData.ts": {
+     "form": "1ebe8872901b340d",
+     "source": "d8065181d7929e5f"
+    },
+    "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
+     "form": "dd730564324eb925",
+     "source": "eb2ef0219b033300"
+    },
+    "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": {
+     "form": "bff83a9db9f9b6c8",
+     "source": "0b92694c99793b06"
+    },
+    "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
+     "form": "11d4fd4bbc862b34",
+     "source": "a819ffbf9a5898d6"
+    },
+    "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": {
+     "form": "f5232565294d6ccb",
+     "source": "69f74148b58e62fc"
+    },
+    "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts": {
+     "form": "fa6a4da6a0228332",
+     "source": "7089f0b1ffa101cf"
+    },
+    "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": {
+     "form": "9742a75e32541959",
+     "source": "0b8c46e48c6da791"
+    },
+    "frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.ts": {
+     "form": "5811d008f1f38f1e",
+     "source": "5441afcceaf12bf0"
+    },
+    "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts": {
+     "form": "c8c12fe1050580e1",
+     "source": "a915e2d084797141"
+    },
+    "frontend/comfyui/ui/surface/appearance/ComboToggleController.ts": {
+     "form": "03f0a6c56cd8b33e",
+     "source": "2db2e411d253745d"
+    },
+    "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts": {
+     "form": "dd80ab261fbf0abb",
+     "source": "48ede08f035b589c"
+    },
+    "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": {
+     "form": "2405d1ef442442e8",
+     "source": "a2328bbafb97e297"
+    },
+    "frontend/comfyui/ui/surface/appearance/DisplayLabels.ts": {
+     "form": "fba76ad0f63e256b",
+     "source": "cd34366e3029c44e"
+    },
+    "frontend/comfyui/ui/surface/appearance/FluentHostBorderStyles.ts": {
+     "form": "9e0f1268a31c2b4c",
+     "source": "c61c7cb5b3512ca6"
+    },
+    "frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts": {
+     "form": "342b1aa62b7a01ec",
+     "source": "9c78cf680f24d664"
+    },
+    "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts": {
+     "form": "249ad4796d3089f0",
+     "source": "05e4a5d81700bbaa"
+    },
+    "frontend/comfyui/ui/surface/appearance/GimpThemeTokens.ts": {
+     "form": "291aee65b2445d58",
+     "source": "fd1920c709ae377d"
+    },
+    "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": {
+     "form": "82e83810b0ab4976",
+     "source": "97fad59988d6b313"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts": {
+     "form": "5124298db7b7aa34",
+     "source": "5d672554256e7449"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": {
+     "form": "e6b23929e2bf1ac7",
+     "source": "d48059c93d3d3965"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts": {
+     "form": "3e51a83e59903dd7",
+     "source": "d7984bc66588fc65"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": {
+     "form": "a7e720955dbe01d9",
+     "source": "a9b04d76c5bae39e"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": {
+     "form": "5e431e0243c2fe1a",
+     "source": "cdda8c055e0752e4"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts": {
+     "form": "f9d6b0c36e06cddb",
+     "source": "94545db81a3fc965"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts": {
+     "form": "e343d84c14803c19",
+     "source": "f2802de4577273b6"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts": {
+     "form": "6e58510d6234cf6a",
+     "source": "4247546d763ddb2c"
+    },
+    "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts": {
+     "form": "e5cddbc48385d838",
+     "source": "f4d9adbb231e997b"
+    },
+    "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts": {
+     "form": "d36057e7b839a34e",
+     "source": "0a0f88782c026eb0"
+    },
+    "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": {
+     "form": "eacb405b02f0aba5",
+     "source": "782670d74a429d53"
+    },
+    "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": {
+     "form": "4c471287d1c0049e",
+     "source": "676a9585616df6c4"
+    },
+    "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": {
+     "form": "d20067ce872db4c6",
+     "source": "f129a50cc63402cb"
+    },
+    "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts": {
+     "form": "4f9a78166c671bda",
+     "source": "3753b3ee37d6beff"
+    },
+    "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": {
+     "form": "5e2c8a0751204d11",
+     "source": "116172a5bf71ca03"
+    },
+    "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": {
+     "form": "930e86bbc0030623",
+     "source": "59a774eb34c641e8"
+    },
+    "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": {
+     "form": "bcb1fecbd3871c66",
+     "source": "5812e07c62ec7c3b"
+    },
+    "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts": {
+     "form": "e0a0f1d2d7caffdd",
+     "source": "51e67786c3204ae2"
+    },
+    "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": {
+     "form": "288c09120c05739c",
+     "source": "23124c713951e829"
+    },
+    "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts": {
+     "form": "d26a1343647eafe2",
+     "source": "e9606bb107318af2"
+    },
+    "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts": {
+     "form": "e837675b1cbbc6c1",
+     "source": "978e8f2b87146798"
+    },
+    "frontend/comfyui/ui/surface/frame/AppOrbView.ts": {
+     "form": "710c1fdfd56b5290",
+     "source": "4e6ffc629fa462d9"
+    },
+    "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": {
+     "form": "9b0f6493a4a6789d",
+     "source": "0de2938755d421d5"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": {
+     "form": "db5a55d47fd6bd08",
+     "source": "8a2136cea9968d49"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": {
+     "form": "0125396889f7929e",
+     "source": "ca497393e9ad4a36"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": {
+     "form": "986d96e0f3c3a692",
+     "source": "ba1de326629c3388"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts": {
+     "form": "8aaef5ed92780d71",
+     "source": "52c9dc55f4af1b1d"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": {
+     "form": "953fe4b5ccee6d91",
+     "source": "5f290183cec66dbc"
+    },
+    "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts": {
+     "form": "99f118480f5d45da",
+     "source": "da18add3c5f83fde"
+    },
+    "frontend/comfyui/ui/surface/frame/DesktopFramePresentation.ts": {
+     "form": "cb7da12a9ae20b79",
+     "source": "8b2d72c6c2a82c94"
+    },
+    "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": {
+     "form": "e75e523a516ba125",
+     "source": "455865d06c3e80ff"
+    },
+    "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts": {
+     "form": "6c41212a349b7a28",
+     "source": "bdb6f7a567f579c1"
+    },
+    "frontend/comfyui/ui/surface/frame/DesktopMaterialWash.ts": {
+     "form": "b772b491696afde6",
+     "source": "65b35e8bd4a4e365"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
+     "form": "673958518ead071a",
+     "source": "4c598802f0013f31"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": {
+     "form": "9c3d1d37b2f82235",
+     "source": "858dbea5dee4d424"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts": {
+     "form": "eaddd302413154f5",
+     "source": "ca505317cf52dd21"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts": {
+     "form": "8ccdd2d9df73c77a",
+     "source": "a71a29aee2983927"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationStripStyles.ts": {
+     "form": "99a0e27ae365bcba",
+     "source": "a8fb23f0566edb48"
+    },
+    "frontend/comfyui/ui/surface/frame/GenerationStripView.ts": {
+     "form": "3d2ed7f36719ef5c",
+     "source": "34d3647c534ce8dd"
+    },
+    "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": {
+     "form": "28040f5106ed2264",
+     "source": "09b8030ed0f7887c"
+    },
+    "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": {
+     "form": "983d6860e3b11cc8",
+     "source": "cc24df35deb9e4d1"
+    },
+    "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": {
+     "form": "f2ae60bb31a33b62",
+     "source": "1bc8d0265a2a61a5"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": {
+     "form": "b66c3c95ab62071a",
+     "source": "9bba2aefaf9b432b"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteFrameMode.ts": {
+     "form": "6414846150cac52a",
+     "source": "f10052157818863b"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
+     "form": "aa1162ec1715172a",
+     "source": "84c886effdbb8384"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts": {
+     "form": "e2c2cce98bb53a31",
+     "source": "c7214c91e36c7ea6"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": {
+     "form": "58b9a1d5a41fa253",
+     "source": "3a665e771837b935"
+    },
+    "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": {
+     "form": "311a7b7fbdb25073",
+     "source": "5ea3cf6eb5c4a7a0"
+    },
+    "frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.ts": {
+     "form": "ae7324732a074adc",
+     "source": "401691c9a9811b9f"
+    },
+    "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": {
+     "form": "281af6fe4824d20e",
+     "source": "5c33a29b43f74f4f"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts": {
+     "form": "7b8e7b3910991af6",
+     "source": "d39db8f5ead64d0f"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": {
+     "form": "821eb956b37cb58d",
+     "source": "61e55ff985db38ab"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
+     "form": "872e42fa6caa9ca5",
+     "source": "d92fed5fd65d0708"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
+     "form": "bff22e7de925a3e3",
+     "source": "8af39aa2d24f905d"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": {
+     "form": "22b8f3a5908fcf93",
+     "source": "ab7a5662b87acb43"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": {
+     "form": "a3c247dc7d091cb2",
+     "source": "365843c143310ac9"
+    },
+    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueRows.ts": {
+     "form": "8624a06f79e810ed",
+     "source": "c75d2afc4868b034"
+    },
+    "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
+     "form": "6605bc68a116640e",
+     "source": "686238afd7cc143e"
+    },
+    "frontend/comfyui/ui/surface/masonry/CompactMasonryPreference.ts": {
+     "form": "354eaf9adeef317e",
+     "source": "8acc86a4b6414409"
+    },
+    "frontend/comfyui/ui/surface/masonry/MasonryPacking.ts": {
+     "form": "4717117d31959229",
+     "source": "0429e435f283a568"
+    },
+    "frontend/comfyui/ui/surface/masonry/MasonryStackInsetMotion.ts": {
+     "form": "918e0e503797da9d",
+     "source": "cca5bf921554ff54"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": {
+     "form": "7283993d0c24bf0a",
+     "source": "5660a3f109b6c16c"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": {
+     "form": "ad552eb562cb5b66",
+     "source": "a433ad498f2d12b4"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts": {
+     "form": "dc656876bc81cd8b",
+     "source": "7edd283d97eb77db"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": {
+     "form": "bc31606c38fc826f",
+     "source": "5e8475b31e1926e9"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts": {
+     "form": "62dc2d958219ccae",
+     "source": "ae77d4be479ed617"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": {
+     "form": "3c6819dac48b3e0e",
+     "source": "caf22ecdc917fcc0"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": {
+     "form": "5a6edc137c2130da",
+     "source": "d29433031caaf390"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": {
+     "form": "719cd68608973c76",
+     "source": "d78cd057b99799f3"
+    },
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": {
+     "form": "ff389afd7c3139c2",
+     "source": "5ebd0625bc2faee3"
+    },
+    "frontend/comfyui/ui/surface/motion/PanelReveal.ts": {
+     "form": "f8c904493beb3836",
+     "source": "87c58741ad242186"
+    },
+    "frontend/comfyui/ui/surface/stack/CubeStackHost.ts": {
+     "form": "f831554b6fb2d95a",
+     "source": "03331cd95b5c6fd9"
+    },
+    "frontend/comfyui/ui/surface/stack/CubeStackMetrics.ts": {
+     "form": "a2964751539a870d",
+     "source": "1c88e2e8ea4a4d41"
+    },
+    "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": {
+     "form": "dc40be30b76a2c6d",
+     "source": "4ea22b6477acfda4"
+    },
+    "frontend/comfyui/ui/types/graph.ts": {
+     "form": "adcb0f8525929e26",
+     "source": "89f568f149e4a713"
+    },
+    "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts": {
+     "form": "5a15b860499c5d2f",
+     "source": "1600b25317b0916d"
+    },
+    "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": {
+     "form": "9375a5e286e11a91",
+     "source": "8024fa51e661cdab"
+    },
+    "frontend/comfyui/ui/workflow/ExactIntegerRelations.ts": {
+     "form": "eb52c6ba91d6e9aa",
+     "source": "57b728c79bcbf781"
+    },
+    "frontend/comfyui/ui/workflow/ImportedNodeLinks.ts": {
+     "form": "5e1df0d15da46066",
+     "source": "6398ffb3cbca0182"
+    },
+    "frontend/comfyui/ui/workflow/ImportedScriptState.ts": {
+     "form": "ae0c83ec932c9cc1",
+     "source": "a9d9d1449d812099"
+    },
+    "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts": {
+     "form": "cfe6a2f9d4f0581d",
+     "source": "277a59f83b903fcc"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts": {
+     "form": "b89ba17d302613f7",
+     "source": "95c7c0e40b65f7b8"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts": {
+     "form": "b6171fd2c447d964",
+     "source": "53059fb6390e6749"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts": {
+     "form": "ee2adf776d5770fd",
+     "source": "57c70ccc1dfa081b"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts": {
+     "form": "6f0a4bcdcbd82d4c",
+     "source": "263b1ae63d410fc5"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts": {
+     "form": "1e8bfce472c66b7e",
+     "source": "2c8c3e6eefd404dd"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts": {
+     "form": "3049f2e9ed7359c9",
+     "source": "fee09382d0dd60a1"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
+     "form": "cf5058aeaf47d891",
+     "source": "a0ab24f10fd5ab9e"
+    },
+    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts": {
+     "form": "aaa48b8829396ae9",
+     "source": "b3ad600f220e9a7a"
+    },
+    "frontend/sugarprompt/editor/src/code-mirror-row-dom.ts": {
+     "form": "unreached",
+     "source": "cc45490f2103d054"
+    },
+    "frontend/sugarprompt/editor/src/editor-theme.ts": {
+     "form": "unreached",
+     "source": "ef5fbe565699a420"
+    },
+    "frontend/sugarprompt/editor/src/exact-weight-input.ts": {
+     "form": "76736e956253657a",
+     "source": "3c6ee072cb0fb1d7"
+    },
+    "frontend/sugarprompt/editor/src/exact-weight.ts": {
+     "form": "63bec9079504ac21",
+     "source": "109293e525db3370"
+    },
+    "frontend/sugarprompt/editor/src/projection-widgets.ts": {
+     "form": "03e4f9f69e334706",
+     "source": "307487527c3a0938"
+    },
+    "frontend/sugarprompt/editor/src/weight-target.ts": {
+     "form": "b0fa98adf194f1e1",
+     "source": "a671981a1e4448d8"
+    },
+    "integrations/gimp/companion/src/connection.rs": {
+     "form": "unreached",
+     "source": "7ddcff94f3fc7b47"
+    },
+    "integrations/gimp/companion/src/infrastructure/probe.rs": {
+     "form": "unreached",
+     "source": "25861eaae8a27647"
+    },
+    "integrations/photoshop/static/panel.css": {
+     "form": "unreached",
+     "source": "0ddb11330f56b9cf"
+    },
+    "integrations/shared/HostDescription.ts": {
+     "form": "d57753e6bc511ec3",
+     "source": "67411ce237134e7a"
+    },
+    "integrations/shared/PanelSession.ts": {
+     "form": "55f910e9e277fe29",
+     "source": "e2cf36896608efde"
+    },
+    "load_model_roots.py": {
+     "form": "unreached",
+     "source": "de4e4e1a015678b6"
+    },
+    "prestartup_script.py": {
+     "form": "unreached",
+     "source": "1be7f2ab41125237"
+    },
+    "sugarcubes/authoring/native_workflow_projection.py": {
+     "form": "e12cb550541e948f",
+     "source": "6cddff2882e98f7b"
+    },
+    "sugarcubes/authoring/queue_order.py": {
+     "form": "49d9a85ea6a2171b",
+     "source": "04d0a9c60a5e0f95"
+    },
+    "sugarcubes/authoring/workflow_script_state.py": {
+     "form": "0fee24da2f9bc981",
+     "source": "82221c6d1d312171"
+    },
+    "sugarcubes/authoring/workflow_sugarscript_projection.py": {
+     "form": "149505c6d89aa85c",
+     "source": "d6e54c7e77ea0dc1"
+    },
+    "sugarcubes/backend/catalog_routes.py": {
+     "form": "ae4e06bec00c9e19",
+     "source": "f6c180083925a71d"
+    },
+    "sugarcubes/backend/composition.py": {
+     "form": "5d7dae3bd4b2a3d1",
+     "source": "8dd0fea503112a5a"
+    },
+    "sugarcubes/backend/cube_routes.py": {
+     "form": "faaf761c3743f906",
+     "source": "8ab9e401b974a79f"
+    },
+    "sugarcubes/backend/dependency_routes.py": {
+     "form": "unreached",
+     "source": "dd31e0abf1972869"
+    },
+    "sugarcubes/backend/execution_routes.py": {
+     "form": "bbbef95a79bd0c66",
+     "source": "34cc98b4dc60450b"
+    },
+    "sugarcubes/backend/export_routes.py": {
+     "form": "unreached",
+     "source": "ef40e8e16edbd37c"
+    },
+    "sugarcubes/backend/flavor_routes.py": {
+     "form": "unreached",
+     "source": "cd5118a8c0138947"
+    },
+    "sugarcubes/backend/implementation_save_routes.py": {
+     "form": "20b5e4feef9e1dc0",
+     "source": "edfd472cd135d414"
+    },
+    "sugarcubes/backend/job_seed_routes.py": {
+     "form": "7fbe6451fad8fb1a",
+     "source": "e326583541409fb9"
+    },
+    "sugarcubes/backend/legacy_workflow_routes.py": {
+     "form": "unreached",
+     "source": "33b38e28e9fe9183"
+    },
+    "sugarcubes/backend/native_waiting_queue.py": {
+     "form": "1400160dd523c40e",
+     "source": "83551ab10f99ef81"
+    },
+    "sugarcubes/backend/project_folder_routes.py": {
+     "form": "22dec81ec9846695",
+     "source": "f7fc193ffaf4ed90"
+    },
+    "sugarcubes/backend/queue_order_routes.py": {
+     "form": "01bde5f250e982f7",
+     "source": "5b383c387880d82c"
+    },
+    "sugarcubes/backend/release_notes_routes.py": {
+     "form": "969d4a5f6a5c9ce7",
+     "source": "32fee02dc7aefc72"
+    },
+    "sugarcubes/backend/repository_routes.py": {
+     "form": "e5a7c108268f0211",
+     "source": "53055b8d949c04a5"
+    },
+    "sugarcubes/backend/routes.py": {
+     "form": "unreached",
+     "source": "f399eddb7601d50e"
+    },
+    "sugarcubes/backend/self_update/comfy_start.py": {
+     "form": "deee8b2e33895a0c",
+     "source": "fed742c5c940778c"
+    },
+    "sugarcubes/backend/self_update/wire.py": {
+     "form": "073b45dcf37d5315",
+     "source": "f76002b2eb760950"
+    },
+    "sugarcubes/backend/self_update_routes.py": {
+     "form": "9e206bacbb895e50",
+     "source": "c3f93005a570ced9"
+    },
+    "sugarcubes/backend/sugarscript_routes.py": {
+     "form": "e380791a267b1b0f",
+     "source": "b5e1a0650b9f3bbc"
+    },
+    "sugarcubes/backend/wildcard_folder_routes.py": {
+     "form": "unreached",
+     "source": "6521c64689d64373"
+    },
+    "sugarcubes/backend/workflow_analysis_routes.py": {
+     "form": "9fb63096f44eee59",
+     "source": "41044ae6ef5e068c"
+    },
+    "sugarcubes/backend/workflow_library_routes.py": {
+     "form": "82ea7eaaf8d0e3ac",
+     "source": "d14d7cb33fbba026"
+    },
+    "sugarcubes/backend/workflow_mutation_routes.py": {
+     "form": "61c4651e5e3f6804",
+     "source": "061568dbbf0cc53e"
+    },
+    "sugarcubes/comfy/folder_registry.py": {
+     "form": "50444a34c0ba40c5",
+     "source": "81d199d8820fc5ef"
+    },
+    "sugarcubes/comfy/image_metadata.py": {
+     "form": "29f719b1fb3cdad2",
+     "source": "76220bfad7980574"
+    },
+    "sugarcubes/comfy/installed_runtime.py": {
+     "form": "6ce3a5bcfd3e47d3",
+     "source": "2466d39965f757e0"
+    },
+    "sugarcubes/comfy/legacy_definition.py": {
+     "form": "29f0f5408c6daf1e",
+     "source": "c627704bdf60234f"
+    },
+    "sugarcubes/comfy/media_directories.py": {
+     "form": "bc8671a2b788ea33",
+     "source": "e95b043fde9c453c"
+    },
+    "sugarcubes/comfy/node_execution_mode.py": {
+     "form": "2f04a03f68697502",
+     "source": "df4c4a0d81283b4c"
+    },
+    "sugarcubes/comfy/node_registry.py": {
+     "form": "18aa407da0c2a3cb",
+     "source": "9c8e5d2cd1792031"
+    },
+    "sugarcubes/comfy/node_schema.py": {
+     "form": "0dd1fe0161ff7758",
+     "source": "2a2e4e2b2fc6ed4d"
+    },
+    "sugarcubes/comfy/queue_entries.py": {
+     "form": "7321845602e44185",
+     "source": "12f3082c6b5d43ba"
+    },
+    "sugarcubes/comfy/queue_methods.py": {
+     "form": "19384061e3253579",
+     "source": "9e4a61b21c0d9fe5"
+    },
+    "sugarcubes/comfy/server_http.py": {
+     "form": "dd6962110f04e5ba",
+     "source": "006803d68f4d5702"
+    },
+    "sugarcubes/comfy/server_queue.py": {
+     "form": "82fd5ba1a04b25bb",
+     "source": "6b32699f1b0c57ea"
+    },
+    "sugarcubes/comfy/user_files.py": {
+     "form": "49bad0cea36db893",
+     "source": "6e070a1c59b7f677"
+    },
+    "sugarcubes/cube_model/widget_values.py": {
+     "form": "d2d0dcc62ecdaed4",
+     "source": "3f89b92e96aa2c4c"
+    },
+    "sugarcubes/danbooru/api.py": {
+     "form": "unreached",
+     "source": "15c4879ea78ff71a"
+    },
+    "sugarcubes/execution/comfy_execution_port.py": {
+     "form": "753784dddc418e2f",
+     "source": "d6ae1013f2893452"
+    },
+    "sugarcubes/execution/comfy_spatial_probe.py": {
+     "form": "a73bbbdf72f6126b",
+     "source": "2ea69d0e84e22a27"
+    },
+    "sugarcubes/execution/spatial_measurement_node.py": {
+     "form": "c489ee07c43f87f3",
+     "source": "21c6b79239515aa8"
+    },
+    "sugarcubes/execution/spatial_probe_graph.py": {
+     "form": "562a0b389e8304aa",
+     "source": "3149fb597b2ba65f"
+    },
+    "sugarcubes/execution/spatial_probe_http.py": {
+     "form": "482631eb72e9efa6",
+     "source": "5c8ea1ef3c34f424"
+    },
+    "sugarcubes/execution/spatial_probe_measurement.py": {
+     "form": "792bb5b3fa0d14b9",
+     "source": "db3d6442eb6928d9"
+    },
+    "sugarcubes/execution/spatial_probe_registry.py": {
+     "form": "f8555741d57ed4bb",
+     "source": "1bb6f5268ed7853e"
+    },
+    "sugarcubes/execution/spatial_probe_service.py": {
+     "form": "3ed4626647e7896b",
+     "source": "c77b58a207fba585"
+    },
+    "sugarcubes/exporter/definition_snapshot.py": {
+     "form": "13d108fb4550bc7d",
+     "source": "aff2bd737580cf67"
+    },
+    "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": {
+     "form": "f3b4daa9565a9aca",
+     "source": "d0ee288480f5e666"
+    },
+    "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py": {
+     "form": "78c89b64383a70a3",
+     "source": "7a9fe091f2e413b5"
+    },
+    "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py": {
+     "form": "8b9151f26f9f97b8",
+     "source": "60c9cc23349e7f5b"
+    },
+    "sugarcubes/input_canvas/infrastructure/comfy_media_path.py": {
+     "form": "a2ece7b9771dbd37",
+     "source": "a65c432707bdbd20"
+    },
+    "sugarcubes/input_canvas/infrastructure/http_routes.py": {
+     "form": "a506874a1cf4959e",
+     "source": "f5f097707f782819"
+    },
+    "sugarcubes/input_canvas/infrastructure/native_preview_tensor.py": {
+     "form": "11fde9685342671e",
+     "source": "9520a2422767425c"
+    },
+    "sugarcubes/input_canvas/infrastructure/prepared_input_http.py": {
+     "form": "unreached",
+     "source": "0e7493a222c7df47"
+    },
+    "sugarcubes/language/compiler.py": {
+     "form": "f456423d8e379ce9",
+     "source": "a2e1c7cf6db060a7"
+    },
+    "sugarcubes/model_library/api.py": {
+     "form": "bad8839355786669",
+     "source": "2587ca82dbe77381"
+    },
+    "sugarcubes/model_library/cache_api.py": {
+     "form": "7597c5fa3eca4862",
+     "source": "774712b4ee8fbc74"
+    },
+    "sugarcubes/model_library/credential_api.py": {
+     "form": "unreached",
+     "source": "6908f3ee134da906"
+    },
+    "sugarcubes/model_library/detector_api.py": {
+     "form": "unreached",
+     "source": "46ab4ddb85b05578"
+    },
+    "sugarcubes/model_library/discovery_api.py": {
+     "form": "3a9f6b53549a9f65",
+     "source": "963b327d83af2b85"
+    },
+    "sugarcubes/model_library/domain/architecture.py": {
+     "form": "de5c129e9279a0f2",
+     "source": "465445bb667bcd2c"
+    },
+    "sugarcubes/model_library/download_api.py": {
+     "form": "ee9a02a369ce9b7a",
+     "source": "67bb72bf840e25f0"
+    },
+    "sugarcubes/model_library/fingerprint_api.py": {
+     "form": "unreached",
+     "source": "31368baa61c9ecbb"
+    },
+    "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": {
+     "form": "548195bbd09d824f",
+     "source": "8109000841f117d0"
+    },
+    "sugarcubes/model_library/infrastructure/comfy_credentials.py": {
+     "form": "1eaa2ba4dfd143f6",
+     "source": "5b8e76754b869e40"
+    },
+    "sugarcubes/model_library/infrastructure/comfy_model_usage.py": {
+     "form": "8ae88b620f7e790a",
+     "source": "7734e63b69817114"
+    },
+    "sugarcubes/model_library/infrastructure/comfy_roots.py": {
+     "form": "a8febacc6b729da6",
+     "source": "2f72458d5b335f63"
+    },
+    "sugarcubes/model_library/infrastructure/safetensors_architecture.py": {
+     "form": "unreached",
+     "source": "f31f7d5804aed859"
+    },
+    "sugarcubes/model_library/metadata_api.py": {
+     "form": "unreached",
+     "source": "c279d96a2ba1240c"
+    },
+    "sugarcubes/model_library/preference_api.py": {
+     "form": "853b69d8d67067c1",
+     "source": "23c94244aa1b3480"
+    },
+    "sugarcubes/model_library/release_api.py": {
+     "form": "unreached",
+     "source": "2b467b6b738a0b3c"
+    },
+    "sugarcubes/model_library/root_api.py": {
+     "form": "3aa7abc553125e02",
+     "source": "6051b0d79fee8d0c"
+    },
+    "sugarcubes/model_library/update_api.py": {
+     "form": "7b2c57072b43aceb",
+     "source": "15a5836a8cb1b38b"
+    },
+    "sugarcubes/nodes.py": {
+     "form": "8b7cb1382ea03c38",
+     "source": "7ed607999638255e"
+    },
+    "sugarcubes/output_saving/infrastructure/artifact_routes.py": {
+     "form": "unreached",
+     "source": "3578c79a3d8ca38b"
+    },
+    "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": {
+     "form": "8b13c68040aa097f",
+     "source": "27d2e7ed8f0304f1"
+    },
+    "sugarcubes/output_saving/infrastructure/http_routes.py": {
+     "form": "e2290c4ab4ff6230",
+     "source": "aea357f44e386088"
+    },
+    "sugarcubes/output_saving/infrastructure/media_routes.py": {
+     "form": "aa4e2495ffc6bb46",
+     "source": "e9c37463d3998189"
+    },
+    "sugarcubes/output_saving/infrastructure/native_mask_bridge.py": {
+     "form": "856f75d930bc46f9",
+     "source": "322258ff88340ce5"
+    },
+    "sugarcubes/output_saving/infrastructure/native_prompt_hook.py": {
+     "form": "5143df52b82c1dad",
+     "source": "aba65f560a5e4e2b"
+    },
+    "sugarcubes/output_saving/infrastructure/queue_lifecycle.py": {
+     "form": "5be4ea578f2a2132",
+     "source": "0d4c7718136867d1"
+    },
+    "sugarcubes/output_saving/infrastructure/queue_policy.py": {
+     "form": "030937d8becdbe4d",
+     "source": "e4d3cf43face1c4c"
+    },
+    "sugarcubes/output_saving/integration.py": {
+     "form": "07737ac131dac128",
+     "source": "2e9f723eab690329"
+    },
+    "sugarcubes/runtime/cube_output_images.py": {
+     "form": "835c6439c14bf3b2",
+     "source": "d564c380a5103692"
+    },
+    "sugarcubes/runtime/cube_output_preview.py": {
+     "form": "a31521dfa08bbac1",
+     "source": "e9dc8c4ecdb3f4bc"
+    },
+    "sugarcubes/runtime/model_output_preview.py": {
+     "form": "8d4474c293be419b",
+     "source": "21b703d31dfc1b19"
+    },
+    "sugarcubes/serialized_workflow_definitions.py": {
+     "form": "4191e51ab9ac9169",
+     "source": "22fd7f05fb76795c"
+    },
+    "sugarcubes/workflow/composed_values.py": {
+     "form": "7c4c6446f85cd1bd",
+     "source": "61555fce18709144"
+    },
+    "sugarcubes/workflow/composition_metadata.py": {
+     "form": "010be15988a03287",
+     "source": "a49071e204fd7307"
+    },
+    "sugarcubes/workflow/reader.py": {
+     "form": "d158742ac1142c50",
+     "source": "4cae0781bfe16a8a"
+    },
+    "sugarcubes/workflow_mutation.py": {
+     "form": "a4d0211854d05d8d",
+     "source": "3b4fae09e00a56a9"
+    },
+    "sugarcubes_model_roots/host_registry.py": {
+     "form": "70b753efe3be5842",
+     "source": "4d4122eaf1325765"
+    },
+    "sugarcubes_model_roots/startup.py": {
+     "form": "unreached",
+     "source": "a690b993db1a63c5"
+    },
+    "types/comfyui/app.d.ts": {
+     "form": "unreached",
+     "source": "9e86660cea06b4d1"
+    }
+   },
+   "names": [
+    "standalone"
+   ],
+   "standalone": true
+  },
+  "a277b5bf213e8a44fa34817b7770b54f86ef4cea@1.59.6": {
+   "modules": {
+    "__init__.py": {
+     "form": "unreached",
+     "source": "147464d1f2052e41"
+    },
+    "frontend/comfyui/page_load_report.ts": {
+     "form": "6033a0dac0d2f761",
+     "source": "d0b9481028ce879c"
+    },
+    "frontend/comfyui/ui.ts": {
+     "form": "62db04ff726920e2",
+     "source": "eaf32c5e433e590d"
+    },
+    "frontend/comfyui/ui/SugarCubesCommands.ts": {
+     "form": "e92aedfa8a986ca3",
+     "source": "9328a3135b167bc2"
+    },
+    "frontend/comfyui/ui/affordance/ComfyControlVisibility.ts": {
+     "form": "6b1b5e069195caba",
+     "source": "ec57ce9db9cbc68f"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts": {
+     "form": "1d931381ba9cffbd",
+     "source": "05b93f56fe659744"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": {
+     "form": "98e23ddcbe8eaab5",
+     "source": "c01c29f7a0e30afa"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
+     "form": "08aba938b9ad106e",
+     "source": "4604c56015399419"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": {
+     "form": "c100d8cfb941edd8",
+     "source": "53048de5e8b9642a"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": {
+     "form": "dbe7f4da650e9366",
+     "source": "a1f0d581d1ca4368"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": {
+     "form": "68b8e13aa83a0f2a",
+     "source": "33893aa719e2c517"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts": {
+     "form": "ce0b672e80e6f465",
+     "source": "bfb1156a5ebd1044"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts": {
+     "form": "22d8020f9d3e9721",
+     "source": "401db7baa1a454e6"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": {
+     "form": "78d8da9c1fa19259",
+     "source": "9eba12c29b84b4a2"
+    },
+    "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts": {
+     "form": "c4e0141c90824c35",
+     "source": "4cb903cb40ea98fd"
+    },
+    "frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.ts": {
+     "form": "718f6471b37917d6",
+     "source": "7072c136a29aba01"
+    },
+    "frontend/comfyui/ui/affordance/CubeAffordancePolicy.ts": {
+     "form": "2c2add7c8fb1aa26",
+     "source": "7fb94b76ba58b8e2"
+    },
+    "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": {
+     "form": "e735ecbedb459c4b",
+     "source": "ad1884e12503eefa"
+    },
+    "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts": {
+     "form": "c7e982007dd692f4",
+     "source": "7fb87d1d56c1a2e3"
+    },
+    "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts": {
+     "form": "6307403a8f9d6200",
+     "source": "08e2af4e4a16fa1f"
+    },
+    "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts": {
+     "form": "02810a73dcd95ffb",
+     "source": "b6f6753a2921e7f6"
+    },
+    "frontend/comfyui/ui/console/ComfyLogFeed.ts": {
+     "form": "5aa69b8ca467a6e4",
+     "source": "ea635c727156bff1"
+    },
+    "frontend/comfyui/ui/console/ConsolePanel.ts": {
+     "form": "ff28c172d6aec68b",
+     "source": "bc74b64c0b9756f7"
+    },
+    "frontend/comfyui/ui/console/ConsoleStyles.ts": {
+     "form": "ca3a0cf8b4bc2b8f",
+     "source": "f128f0e0c4d6b372"
+    },
+    "frontend/comfyui/ui/console/WorkspaceConsole.ts": {
+     "form": "9368b5cb03a14351",
+     "source": "d0dd79d4e494bdd0"
+    },
+    "frontend/comfyui/ui/controls/ComfySettingsSelect.ts": {
+     "form": "10a014b66bf909ee",
+     "source": "9231a3fb0a4444c1"
+    },
+    "frontend/comfyui/ui/core/ComfyAdapter.ts": {
+     "form": "98a91abe986d8eca",
      "source": "af096c8a0fc9d6eb"
     },
     "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": {
@@ -10027,7 +12315,7 @@
      "source": "c19b0a371b7acb36"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": {
-     "form": "2755cbd12cd762c1",
+     "form": "232edf3d3c11ae2d",
      "source": "e202b6ea9246f3d7"
     },
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts": {
@@ -10351,7 +12639,7 @@
      "source": "a942033c59e6614a"
     },
     "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": {
-     "form": "2bcbc3f43e9c8037",
+     "form": "50523337834821f8",
      "source": "792dfa056abbdcaa"
     },
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": {
@@ -10395,2295 +12683,7 @@
      "source": "7e64eb20b15843cd"
     },
     "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": {
-     "form": "d58ca58af844f4a3",
-     "source": "bda6843d39315d43"
-    },
-    "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": {
-     "form": "0cd325b0c85dc882",
-     "source": "cb13b8357e1d8848"
-    },
-    "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": {
-     "form": "f551cdda1aaa7a28",
-     "source": "9328a064360e1128"
-    },
-    "frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.ts": {
-     "form": "9fe830148eb582bc",
-     "source": "99c65df08b07e624"
-    },
-    "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": {
-     "form": "d5cc14f766e9e478",
-     "source": "4fb4a637ad60c834"
-    },
-    "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
-     "form": "379c7a2b2d898044",
-     "source": "6666a38588bd6189"
-    },
-    "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": {
-     "form": "13c8b8bc883b83f9",
-     "source": "adb43eb0c0a924c6"
-    },
-    "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": {
-     "form": "73f6c6f150043665",
-     "source": "3d122c4d3c96a180"
-    },
-    "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts": {
-     "form": "bb57109ca868e0ca",
-     "source": "6a2a3e9ce71dc2ea"
-    },
-    "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": {
-     "form": "792f440470adbbcc",
-     "source": "8784cc6c5877ddc4"
-    },
-    "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts": {
-     "form": "71cd2a56e9534212",
-     "source": "27f1477c22c90e51"
-    },
-    "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts": {
-     "form": "7ec27d59694ac892",
-     "source": "3f708e7632b0ab0f"
-    },
-    "frontend/comfyui/ui/surface/ComfyVueTree.ts": {
-     "form": "7ee1aea9ba6f4d02",
-     "source": "61a70286671843c7"
-    },
-    "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts": {
-     "form": "74b5522a6cb347fd",
-     "source": "3f8a976eb512df1f"
-    },
-    "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": {
-     "form": "c615b0c616c0ec49",
-     "source": "b00a560dbee653f8"
-    },
-    "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": {
-     "form": "fe9c12485a0a6eb0",
-     "source": "3145e80ca9c2a88d"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts": {
-     "form": "62878bfc379a28b0",
-     "source": "6c746c7c85edb123"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": {
-     "form": "6a23351a902570a3",
-     "source": "cf9b7eb803211a3d"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceCardStateController.ts": {
-     "form": "288b4b720e1d6a62",
-     "source": "d0c6daf2fe0ae8b6"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceNodeMeasurement.ts": {
-     "form": "8a58299b2eb2115e",
-     "source": "fb376da7f64a9e60"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts": {
-     "form": "a365377d025972ac",
-     "source": "4a9b0bf021fd1033"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts": {
-     "form": "9058af7a3d7e245d",
-     "source": "096be4517ed61420"
-    },
-    "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": {
-     "form": "b12f51cc03e684b5",
-     "source": "11221164daf0e824"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceRevealPolicy.ts": {
-     "form": "d863240be06efb2d",
-     "source": "412e1d293d9c50f6"
-    },
-    "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts": {
-     "form": "173e71e0c5d1f883",
-     "source": "859e1ae8f0deb3f8"
-    },
-    "frontend/comfyui/ui/surface/CubeNodeColorTheme.ts": {
-     "form": "2b7dffc54398366e",
-     "source": "5f9a9453ac020ddf"
-    },
-    "frontend/comfyui/ui/surface/CubePortGutterLayout.ts": {
-     "form": "7ce631d53c8c3003",
-     "source": "ff9e078e7d33d88a"
-    },
-    "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts": {
-     "form": "a3ddbcd67e9184d5",
-     "source": "7ee8a2a4f0523c1f"
-    },
-    "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts": {
-     "form": "2b88c1e6967ae842",
-     "source": "92c88bf7e5229da4"
-    },
-    "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": {
-     "form": "5303d0ab50ee1251",
-     "source": "486a18d31e1866d3"
-    },
-    "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": {
-     "form": "587efce7327a6d7c",
-     "source": "5cc8240c3326a710"
-    },
-    "frontend/comfyui/ui/surface/NativeChoicePreparation.ts": {
-     "form": "a5a47f79ded4ee0c",
-     "source": "ea29eff38f3cc0f4"
-    },
-    "frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts": {
-     "form": "ef4dd764ec51283d",
-     "source": "3abae368d4a8332d"
-    },
-    "frontend/comfyui/ui/surface/NativeFieldActionMount.ts": {
-     "form": "c103ad5e28243c9b",
-     "source": "1ac09cfea1b580f9"
-    },
-    "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": {
-     "form": "70d5ab85c4d32935",
-     "source": "818e62d10c2e202e"
-    },
-    "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts": {
-     "form": "cca767e579dafe46",
-     "source": "cad42c24fbeb1ddf"
-    },
-    "frontend/comfyui/ui/surface/NativeNodeFields.ts": {
-     "form": "468e136a65a405a0",
-     "source": "c7e3713ca12c4c65"
-    },
-    "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": {
-     "form": "c0d14205d2192512",
-     "source": "fc86fd4c411be800"
-    },
-    "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts": {
-     "form": "4fb36f5aabccd12c",
-     "source": "ee03d4c144aeea30"
-    },
-    "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": {
-     "form": "2afa30ed2b2ab8bb",
-     "source": "b1a683034c26beaa"
-    },
-    "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": {
-     "form": "1d1190db51aebc23",
-     "source": "a5861f225696711d"
-    },
-    "frontend/comfyui/ui/surface/NativeVueNodeData.ts": {
-     "form": "1ebe8872901b340d",
-     "source": "d8065181d7929e5f"
-    },
-    "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": {
-     "form": "dd730564324eb925",
-     "source": "eb2ef0219b033300"
-    },
-    "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts": {
-     "form": "bff83a9db9f9b6c8",
-     "source": "0b92694c99793b06"
-    },
-    "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": {
-     "form": "11d4fd4bbc862b34",
-     "source": "a819ffbf9a5898d6"
-    },
-    "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": {
-     "form": "f5232565294d6ccb",
-     "source": "69f74148b58e62fc"
-    },
-    "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts": {
-     "form": "fa6a4da6a0228332",
-     "source": "7089f0b1ffa101cf"
-    },
-    "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": {
-     "form": "9742a75e32541959",
-     "source": "0b8c46e48c6da791"
-    },
-    "frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.ts": {
-     "form": "5811d008f1f38f1e",
-     "source": "5441afcceaf12bf0"
-    },
-    "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts": {
-     "form": "c8c12fe1050580e1",
-     "source": "a915e2d084797141"
-    },
-    "frontend/comfyui/ui/surface/appearance/ComboToggleController.ts": {
-     "form": "03f0a6c56cd8b33e",
-     "source": "2db2e411d253745d"
-    },
-    "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts": {
-     "form": "dd80ab261fbf0abb",
-     "source": "48ede08f035b589c"
-    },
-    "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": {
-     "form": "2405d1ef442442e8",
-     "source": "a2328bbafb97e297"
-    },
-    "frontend/comfyui/ui/surface/appearance/DisplayLabels.ts": {
-     "form": "fba76ad0f63e256b",
-     "source": "cd34366e3029c44e"
-    },
-    "frontend/comfyui/ui/surface/appearance/FluentHostBorderStyles.ts": {
-     "form": "9e0f1268a31c2b4c",
-     "source": "c61c7cb5b3512ca6"
-    },
-    "frontend/comfyui/ui/surface/appearance/FluentThemeTokens.ts": {
-     "form": "342b1aa62b7a01ec",
-     "source": "9c78cf680f24d664"
-    },
-    "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts": {
-     "form": "249ad4796d3089f0",
-     "source": "05e4a5d81700bbaa"
-    },
-    "frontend/comfyui/ui/surface/appearance/GimpThemeTokens.ts": {
-     "form": "291aee65b2445d58",
-     "source": "fd1920c709ae377d"
-    },
-    "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": {
-     "form": "82e83810b0ab4976",
-     "source": "97fad59988d6b313"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts": {
-     "form": "5124298db7b7aa34",
-     "source": "5d672554256e7449"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": {
-     "form": "e6b23929e2bf1ac7",
-     "source": "d48059c93d3d3965"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts": {
-     "form": "3e51a83e59903dd7",
-     "source": "d7984bc66588fc65"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts": {
-     "form": "a7e720955dbe01d9",
-     "source": "a9b04d76c5bae39e"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": {
-     "form": "5e431e0243c2fe1a",
-     "source": "cdda8c055e0752e4"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts": {
-     "form": "f9d6b0c36e06cddb",
-     "source": "94545db81a3fc965"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts": {
-     "form": "e343d84c14803c19",
-     "source": "f2802de4577273b6"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts": {
-     "form": "6e58510d6234cf6a",
-     "source": "4247546d763ddb2c"
-    },
-    "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts": {
-     "form": "e5cddbc48385d838",
-     "source": "f4d9adbb231e997b"
-    },
-    "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts": {
-     "form": "d36057e7b839a34e",
-     "source": "0a0f88782c026eb0"
-    },
-    "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": {
-     "form": "eacb405b02f0aba5",
-     "source": "782670d74a429d53"
-    },
-    "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": {
-     "form": "4c471287d1c0049e",
-     "source": "676a9585616df6c4"
-    },
-    "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": {
-     "form": "d20067ce872db4c6",
-     "source": "f129a50cc63402cb"
-    },
-    "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts": {
-     "form": "4f9a78166c671bda",
-     "source": "3753b3ee37d6beff"
-    },
-    "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": {
-     "form": "5e2c8a0751204d11",
-     "source": "116172a5bf71ca03"
-    },
-    "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": {
-     "form": "6afc169f23f3cd93",
-     "source": "59a774eb34c641e8"
-    },
-    "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": {
-     "form": "bcb1fecbd3871c66",
-     "source": "5812e07c62ec7c3b"
-    },
-    "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts": {
-     "form": "e0a0f1d2d7caffdd",
-     "source": "51e67786c3204ae2"
-    },
-    "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts": {
-     "form": "288c09120c05739c",
-     "source": "23124c713951e829"
-    },
-    "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts": {
-     "form": "d26a1343647eafe2",
-     "source": "e9606bb107318af2"
-    },
-    "frontend/comfyui/ui/surface/appearance/VisualStylePreference.ts": {
-     "form": "e837675b1cbbc6c1",
-     "source": "978e8f2b87146798"
-    },
-    "frontend/comfyui/ui/surface/frame/AppOrbView.ts": {
-     "form": "710c1fdfd56b5290",
-     "source": "4e6ffc629fa462d9"
-    },
-    "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": {
-     "form": "9b0f6493a4a6789d",
-     "source": "0de2938755d421d5"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": {
-     "form": "db5a55d47fd6bd08",
-     "source": "8a2136cea9968d49"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": {
-     "form": "0125396889f7929e",
-     "source": "ca497393e9ad4a36"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": {
-     "form": "986d96e0f3c3a692",
-     "source": "ba1de326629c3388"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts": {
-     "form": "8aaef5ed92780d71",
-     "source": "52c9dc55f4af1b1d"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": {
-     "form": "953fe4b5ccee6d91",
-     "source": "5f290183cec66dbc"
-    },
-    "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts": {
-     "form": "99f118480f5d45da",
-     "source": "da18add3c5f83fde"
-    },
-    "frontend/comfyui/ui/surface/frame/DesktopFramePresentation.ts": {
-     "form": "cb7da12a9ae20b79",
-     "source": "8b2d72c6c2a82c94"
-    },
-    "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": {
-     "form": "e75e523a516ba125",
-     "source": "455865d06c3e80ff"
-    },
-    "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts": {
-     "form": "6c41212a349b7a28",
-     "source": "bdb6f7a567f579c1"
-    },
-    "frontend/comfyui/ui/surface/frame/DesktopMaterialWash.ts": {
-     "form": "b772b491696afde6",
-     "source": "65b35e8bd4a4e365"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
-     "form": "673958518ead071a",
-     "source": "4c598802f0013f31"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": {
-     "form": "9c3d1d37b2f82235",
-     "source": "858dbea5dee4d424"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts": {
-     "form": "eaddd302413154f5",
-     "source": "ca505317cf52dd21"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts": {
-     "form": "8ccdd2d9df73c77a",
-     "source": "a71a29aee2983927"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationStripStyles.ts": {
-     "form": "99a0e27ae365bcba",
-     "source": "a8fb23f0566edb48"
-    },
-    "frontend/comfyui/ui/surface/frame/GenerationStripView.ts": {
-     "form": "3d2ed7f36719ef5c",
-     "source": "34d3647c534ce8dd"
-    },
-    "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": {
-     "form": "28040f5106ed2264",
-     "source": "09b8030ed0f7887c"
-    },
-    "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": {
-     "form": "983d6860e3b11cc8",
-     "source": "cc24df35deb9e4d1"
-    },
-    "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": {
-     "form": "f2ae60bb31a33b62",
-     "source": "1bc8d0265a2a61a5"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": {
-     "form": "b66c3c95ab62071a",
-     "source": "9bba2aefaf9b432b"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteFrameMode.ts": {
-     "form": "6414846150cac52a",
-     "source": "f10052157818863b"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": {
-     "form": "aa1162ec1715172a",
-     "source": "84c886effdbb8384"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts": {
-     "form": "e2c2cce98bb53a31",
-     "source": "c7214c91e36c7ea6"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": {
-     "form": "58b9a1d5a41fa253",
-     "source": "3a665e771837b935"
-    },
-    "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": {
-     "form": "311a7b7fbdb25073",
-     "source": "5ea3cf6eb5c4a7a0"
-    },
-    "frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.ts": {
-     "form": "ae7324732a074adc",
-     "source": "401691c9a9811b9f"
-    },
-    "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": {
-     "form": "281af6fe4824d20e",
-     "source": "5c33a29b43f74f4f"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts": {
-     "form": "7b8e7b3910991af6",
-     "source": "d39db8f5ead64d0f"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": {
-     "form": "821eb956b37cb58d",
-     "source": "61e55ff985db38ab"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
-     "form": "249a0efe3a6425d7",
-     "source": "d92fed5fd65d0708"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
-     "form": "bff22e7de925a3e3",
-     "source": "8af39aa2d24f905d"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": {
-     "form": "22b8f3a5908fcf93",
-     "source": "ab7a5662b87acb43"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": {
-     "form": "a3c247dc7d091cb2",
-     "source": "365843c143310ac9"
-    },
-    "frontend/comfyui/ui/surface/frame/queue/GenerationQueueRows.ts": {
-     "form": "8624a06f79e810ed",
-     "source": "c75d2afc4868b034"
-    },
-    "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": {
-     "form": "6605bc68a116640e",
-     "source": "686238afd7cc143e"
-    },
-    "frontend/comfyui/ui/surface/masonry/CompactMasonryPreference.ts": {
-     "form": "354eaf9adeef317e",
-     "source": "8acc86a4b6414409"
-    },
-    "frontend/comfyui/ui/surface/masonry/MasonryPacking.ts": {
-     "form": "4717117d31959229",
-     "source": "0429e435f283a568"
-    },
-    "frontend/comfyui/ui/surface/masonry/MasonryStackInsetMotion.ts": {
-     "form": "918e0e503797da9d",
-     "source": "cca5bf921554ff54"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": {
-     "form": "7283993d0c24bf0a",
-     "source": "5660a3f109b6c16c"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": {
-     "form": "ad552eb562cb5b66",
-     "source": "a433ad498f2d12b4"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts": {
-     "form": "dc656876bc81cd8b",
-     "source": "7edd283d97eb77db"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": {
-     "form": "bc31606c38fc826f",
-     "source": "5e8475b31e1926e9"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts": {
-     "form": "62dc2d958219ccae",
-     "source": "ae77d4be479ed617"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": {
-     "form": "3c6819dac48b3e0e",
-     "source": "caf22ecdc917fcc0"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": {
-     "form": "5a6edc137c2130da",
-     "source": "d29433031caaf390"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": {
-     "form": "719cd68608973c76",
-     "source": "d78cd057b99799f3"
-    },
-    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": {
-     "form": "ff389afd7c3139c2",
-     "source": "5ebd0625bc2faee3"
-    },
-    "frontend/comfyui/ui/surface/motion/PanelReveal.ts": {
-     "form": "f8c904493beb3836",
-     "source": "87c58741ad242186"
-    },
-    "frontend/comfyui/ui/surface/stack/CubeStackHost.ts": {
-     "form": "f831554b6fb2d95a",
-     "source": "03331cd95b5c6fd9"
-    },
-    "frontend/comfyui/ui/surface/stack/CubeStackMetrics.ts": {
-     "form": "a2964751539a870d",
-     "source": "1c88e2e8ea4a4d41"
-    },
-    "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": {
-     "form": "dc40be30b76a2c6d",
-     "source": "4ea22b6477acfda4"
-    },
-    "frontend/comfyui/ui/types/graph.ts": {
-     "form": "adcb0f8525929e26",
-     "source": "89f568f149e4a713"
-    },
-    "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts": {
-     "form": "5a15b860499c5d2f",
-     "source": "1600b25317b0916d"
-    },
-    "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": {
-     "form": "9375a5e286e11a91",
-     "source": "8024fa51e661cdab"
-    },
-    "frontend/comfyui/ui/workflow/ExactIntegerRelations.ts": {
-     "form": "eb52c6ba91d6e9aa",
-     "source": "57b728c79bcbf781"
-    },
-    "frontend/comfyui/ui/workflow/ImportedNodeLinks.ts": {
-     "form": "5e1df0d15da46066",
-     "source": "6398ffb3cbca0182"
-    },
-    "frontend/comfyui/ui/workflow/ImportedScriptState.ts": {
-     "form": "ae0c83ec932c9cc1",
-     "source": "a9d9d1449d812099"
-    },
-    "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts": {
-     "form": "cfe6a2f9d4f0581d",
-     "source": "277a59f83b903fcc"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts": {
-     "form": "b89ba17d302613f7",
-     "source": "95c7c0e40b65f7b8"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts": {
-     "form": "b6171fd2c447d964",
-     "source": "53059fb6390e6749"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts": {
-     "form": "ee2adf776d5770fd",
-     "source": "57c70ccc1dfa081b"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts": {
-     "form": "6f0a4bcdcbd82d4c",
-     "source": "263b1ae63d410fc5"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts": {
-     "form": "1e8bfce472c66b7e",
-     "source": "2c8c3e6eefd404dd"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts": {
-     "form": "3049f2e9ed7359c9",
-     "source": "fee09382d0dd60a1"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
-     "form": "cf5058aeaf47d891",
-     "source": "a0ab24f10fd5ab9e"
-    },
-    "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts": {
-     "form": "aaa48b8829396ae9",
-     "source": "b3ad600f220e9a7a"
-    },
-    "frontend/sugarprompt/editor/src/code-mirror-row-dom.ts": {
-     "form": "unreached",
-     "source": "cc45490f2103d054"
-    },
-    "frontend/sugarprompt/editor/src/editor-theme.ts": {
-     "form": "unreached",
-     "source": "ef5fbe565699a420"
-    },
-    "frontend/sugarprompt/editor/src/exact-weight-input.ts": {
-     "form": "76736e956253657a",
-     "source": "3c6ee072cb0fb1d7"
-    },
-    "frontend/sugarprompt/editor/src/exact-weight.ts": {
-     "form": "63bec9079504ac21",
-     "source": "109293e525db3370"
-    },
-    "frontend/sugarprompt/editor/src/projection-widgets.ts": {
-     "form": "03e4f9f69e334706",
-     "source": "307487527c3a0938"
-    },
-    "frontend/sugarprompt/editor/src/weight-target.ts": {
-     "form": "b0fa98adf194f1e1",
-     "source": "a671981a1e4448d8"
-    },
-    "integrations/gimp/companion/src/connection.rs": {
-     "form": "unreached",
-     "source": "7ddcff94f3fc7b47"
-    },
-    "integrations/gimp/companion/src/infrastructure/probe.rs": {
-     "form": "unreached",
-     "source": "25861eaae8a27647"
-    },
-    "integrations/photoshop/static/panel.css": {
-     "form": "unreached",
-     "source": "0ddb11330f56b9cf"
-    },
-    "integrations/shared/HostDescription.ts": {
-     "form": "d57753e6bc511ec3",
-     "source": "67411ce237134e7a"
-    },
-    "integrations/shared/PanelSession.ts": {
-     "form": "55f910e9e277fe29",
-     "source": "e2cf36896608efde"
-    },
-    "load_model_roots.py": {
-     "form": "unreached",
-     "source": "de4e4e1a015678b6"
-    },
-    "prestartup_script.py": {
-     "form": "unreached",
-     "source": "1be7f2ab41125237"
-    },
-    "sugarcubes/authoring/native_workflow_projection.py": {
-     "form": "e12cb550541e948f",
-     "source": "6cddff2882e98f7b"
-    },
-    "sugarcubes/authoring/queue_order.py": {
-     "form": "49d9a85ea6a2171b",
-     "source": "04d0a9c60a5e0f95"
-    },
-    "sugarcubes/authoring/workflow_script_state.py": {
-     "form": "0fee24da2f9bc981",
-     "source": "82221c6d1d312171"
-    },
-    "sugarcubes/authoring/workflow_sugarscript_projection.py": {
-     "form": "149505c6d89aa85c",
-     "source": "d6e54c7e77ea0dc1"
-    },
-    "sugarcubes/backend/catalog_routes.py": {
-     "form": "ae4e06bec00c9e19",
-     "source": "f6c180083925a71d"
-    },
-    "sugarcubes/backend/composition.py": {
-     "form": "5d7dae3bd4b2a3d1",
-     "source": "8dd0fea503112a5a"
-    },
-    "sugarcubes/backend/cube_routes.py": {
-     "form": "faaf761c3743f906",
-     "source": "8ab9e401b974a79f"
-    },
-    "sugarcubes/backend/dependency_routes.py": {
-     "form": "unreached",
-     "source": "dd31e0abf1972869"
-    },
-    "sugarcubes/backend/execution_routes.py": {
-     "form": "bbbef95a79bd0c66",
-     "source": "34cc98b4dc60450b"
-    },
-    "sugarcubes/backend/export_routes.py": {
-     "form": "unreached",
-     "source": "ef40e8e16edbd37c"
-    },
-    "sugarcubes/backend/flavor_routes.py": {
-     "form": "unreached",
-     "source": "cd5118a8c0138947"
-    },
-    "sugarcubes/backend/implementation_save_routes.py": {
-     "form": "20b5e4feef9e1dc0",
-     "source": "edfd472cd135d414"
-    },
-    "sugarcubes/backend/job_seed_routes.py": {
-     "form": "7fbe6451fad8fb1a",
-     "source": "e326583541409fb9"
-    },
-    "sugarcubes/backend/legacy_workflow_routes.py": {
-     "form": "unreached",
-     "source": "33b38e28e9fe9183"
-    },
-    "sugarcubes/backend/native_waiting_queue.py": {
-     "form": "1400160dd523c40e",
-     "source": "83551ab10f99ef81"
-    },
-    "sugarcubes/backend/project_folder_routes.py": {
-     "form": "22dec81ec9846695",
-     "source": "f7fc193ffaf4ed90"
-    },
-    "sugarcubes/backend/queue_order_routes.py": {
-     "form": "01bde5f250e982f7",
-     "source": "5b383c387880d82c"
-    },
-    "sugarcubes/backend/release_notes_routes.py": {
-     "form": "969d4a5f6a5c9ce7",
-     "source": "32fee02dc7aefc72"
-    },
-    "sugarcubes/backend/repository_routes.py": {
-     "form": "e5a7c108268f0211",
-     "source": "53055b8d949c04a5"
-    },
-    "sugarcubes/backend/routes.py": {
-     "form": "unreached",
-     "source": "f399eddb7601d50e"
-    },
-    "sugarcubes/backend/self_update/comfy_start.py": {
-     "form": "deee8b2e33895a0c",
-     "source": "fed742c5c940778c"
-    },
-    "sugarcubes/backend/self_update/wire.py": {
-     "form": "073b45dcf37d5315",
-     "source": "f76002b2eb760950"
-    },
-    "sugarcubes/backend/self_update_routes.py": {
-     "form": "9e206bacbb895e50",
-     "source": "c3f93005a570ced9"
-    },
-    "sugarcubes/backend/sugarscript_routes.py": {
-     "form": "e380791a267b1b0f",
-     "source": "b5e1a0650b9f3bbc"
-    },
-    "sugarcubes/backend/wildcard_folder_routes.py": {
-     "form": "unreached",
-     "source": "6521c64689d64373"
-    },
-    "sugarcubes/backend/workflow_analysis_routes.py": {
-     "form": "9fb63096f44eee59",
-     "source": "41044ae6ef5e068c"
-    },
-    "sugarcubes/backend/workflow_library_routes.py": {
-     "form": "82ea7eaaf8d0e3ac",
-     "source": "d14d7cb33fbba026"
-    },
-    "sugarcubes/backend/workflow_mutation_routes.py": {
-     "form": "61c4651e5e3f6804",
-     "source": "061568dbbf0cc53e"
-    },
-    "sugarcubes/comfy/folder_registry.py": {
-     "form": "50444a34c0ba40c5",
-     "source": "81d199d8820fc5ef"
-    },
-    "sugarcubes/comfy/image_metadata.py": {
-     "form": "29f719b1fb3cdad2",
-     "source": "76220bfad7980574"
-    },
-    "sugarcubes/comfy/installed_runtime.py": {
-     "form": "6ce3a5bcfd3e47d3",
-     "source": "2466d39965f757e0"
-    },
-    "sugarcubes/comfy/legacy_definition.py": {
-     "form": "29f0f5408c6daf1e",
-     "source": "c627704bdf60234f"
-    },
-    "sugarcubes/comfy/media_directories.py": {
-     "form": "bc8671a2b788ea33",
-     "source": "e95b043fde9c453c"
-    },
-    "sugarcubes/comfy/node_execution_mode.py": {
-     "form": "2f04a03f68697502",
-     "source": "df4c4a0d81283b4c"
-    },
-    "sugarcubes/comfy/node_registry.py": {
-     "form": "18aa407da0c2a3cb",
-     "source": "9c8e5d2cd1792031"
-    },
-    "sugarcubes/comfy/node_schema.py": {
-     "form": "0dd1fe0161ff7758",
-     "source": "2a2e4e2b2fc6ed4d"
-    },
-    "sugarcubes/comfy/queue_entries.py": {
-     "form": "7321845602e44185",
-     "source": "12f3082c6b5d43ba"
-    },
-    "sugarcubes/comfy/queue_methods.py": {
-     "form": "19384061e3253579",
-     "source": "9e4a61b21c0d9fe5"
-    },
-    "sugarcubes/comfy/server_http.py": {
-     "form": "dd6962110f04e5ba",
-     "source": "006803d68f4d5702"
-    },
-    "sugarcubes/comfy/server_queue.py": {
-     "form": "82fd5ba1a04b25bb",
-     "source": "6b32699f1b0c57ea"
-    },
-    "sugarcubes/comfy/user_files.py": {
-     "form": "49bad0cea36db893",
-     "source": "6e070a1c59b7f677"
-    },
-    "sugarcubes/cube_model/widget_values.py": {
-     "form": "d2d0dcc62ecdaed4",
-     "source": "3f89b92e96aa2c4c"
-    },
-    "sugarcubes/danbooru/api.py": {
-     "form": "unreached",
-     "source": "15c4879ea78ff71a"
-    },
-    "sugarcubes/execution/comfy_execution_port.py": {
-     "form": "753784dddc418e2f",
-     "source": "d6ae1013f2893452"
-    },
-    "sugarcubes/execution/comfy_spatial_probe.py": {
-     "form": "a73bbbdf72f6126b",
-     "source": "2ea69d0e84e22a27"
-    },
-    "sugarcubes/execution/spatial_measurement_node.py": {
-     "form": "c489ee07c43f87f3",
-     "source": "21c6b79239515aa8"
-    },
-    "sugarcubes/execution/spatial_probe_graph.py": {
-     "form": "562a0b389e8304aa",
-     "source": "3149fb597b2ba65f"
-    },
-    "sugarcubes/execution/spatial_probe_http.py": {
-     "form": "482631eb72e9efa6",
-     "source": "5c8ea1ef3c34f424"
-    },
-    "sugarcubes/execution/spatial_probe_measurement.py": {
-     "form": "792bb5b3fa0d14b9",
-     "source": "db3d6442eb6928d9"
-    },
-    "sugarcubes/execution/spatial_probe_registry.py": {
-     "form": "f8555741d57ed4bb",
-     "source": "1bb6f5268ed7853e"
-    },
-    "sugarcubes/execution/spatial_probe_service.py": {
-     "form": "3ed4626647e7896b",
-     "source": "c77b58a207fba585"
-    },
-    "sugarcubes/exporter/definition_snapshot.py": {
-     "form": "13d108fb4550bc7d",
-     "source": "aff2bd737580cf67"
-    },
-    "sugarcubes/input_canvas/infrastructure/comfy_image_preview.py": {
-     "form": "f3b4daa9565a9aca",
-     "source": "d0ee288480f5e666"
-    },
-    "sugarcubes/input_canvas/infrastructure/comfy_mask_loader.py": {
-     "form": "78c89b64383a70a3",
-     "source": "7a9fe091f2e413b5"
-    },
-    "sugarcubes/input_canvas/infrastructure/comfy_mask_preview.py": {
-     "form": "8b9151f26f9f97b8",
-     "source": "60c9cc23349e7f5b"
-    },
-    "sugarcubes/input_canvas/infrastructure/comfy_media_path.py": {
-     "form": "a2ece7b9771dbd37",
-     "source": "a65c432707bdbd20"
-    },
-    "sugarcubes/input_canvas/infrastructure/http_routes.py": {
-     "form": "a506874a1cf4959e",
-     "source": "f5f097707f782819"
-    },
-    "sugarcubes/input_canvas/infrastructure/native_preview_tensor.py": {
-     "form": "11fde9685342671e",
-     "source": "9520a2422767425c"
-    },
-    "sugarcubes/input_canvas/infrastructure/prepared_input_http.py": {
-     "form": "unreached",
-     "source": "0e7493a222c7df47"
-    },
-    "sugarcubes/language/compiler.py": {
-     "form": "f456423d8e379ce9",
-     "source": "a2e1c7cf6db060a7"
-    },
-    "sugarcubes/model_library/api.py": {
-     "form": "bad8839355786669",
-     "source": "2587ca82dbe77381"
-    },
-    "sugarcubes/model_library/cache_api.py": {
-     "form": "7597c5fa3eca4862",
-     "source": "774712b4ee8fbc74"
-    },
-    "sugarcubes/model_library/credential_api.py": {
-     "form": "unreached",
-     "source": "6908f3ee134da906"
-    },
-    "sugarcubes/model_library/detector_api.py": {
-     "form": "unreached",
-     "source": "46ab4ddb85b05578"
-    },
-    "sugarcubes/model_library/discovery_api.py": {
-     "form": "3a9f6b53549a9f65",
-     "source": "963b327d83af2b85"
-    },
-    "sugarcubes/model_library/domain/architecture.py": {
-     "form": "de5c129e9279a0f2",
-     "source": "465445bb667bcd2c"
-    },
-    "sugarcubes/model_library/download_api.py": {
-     "form": "ee9a02a369ce9b7a",
-     "source": "67bb72bf840e25f0"
-    },
-    "sugarcubes/model_library/fingerprint_api.py": {
-     "form": "unreached",
-     "source": "31368baa61c9ecbb"
-    },
-    "sugarcubes/model_library/infrastructure/comfy_architecture_detector.py": {
-     "form": "548195bbd09d824f",
-     "source": "8109000841f117d0"
-    },
-    "sugarcubes/model_library/infrastructure/comfy_credentials.py": {
-     "form": "1eaa2ba4dfd143f6",
-     "source": "5b8e76754b869e40"
-    },
-    "sugarcubes/model_library/infrastructure/comfy_model_usage.py": {
-     "form": "8ae88b620f7e790a",
-     "source": "7734e63b69817114"
-    },
-    "sugarcubes/model_library/infrastructure/comfy_roots.py": {
-     "form": "a8febacc6b729da6",
-     "source": "2f72458d5b335f63"
-    },
-    "sugarcubes/model_library/infrastructure/safetensors_architecture.py": {
-     "form": "unreached",
-     "source": "f31f7d5804aed859"
-    },
-    "sugarcubes/model_library/metadata_api.py": {
-     "form": "unreached",
-     "source": "c279d96a2ba1240c"
-    },
-    "sugarcubes/model_library/preference_api.py": {
-     "form": "853b69d8d67067c1",
-     "source": "23c94244aa1b3480"
-    },
-    "sugarcubes/model_library/release_api.py": {
-     "form": "unreached",
-     "source": "2b467b6b738a0b3c"
-    },
-    "sugarcubes/model_library/root_api.py": {
-     "form": "3aa7abc553125e02",
-     "source": "6051b0d79fee8d0c"
-    },
-    "sugarcubes/model_library/update_api.py": {
-     "form": "7b2c57072b43aceb",
-     "source": "15a5836a8cb1b38b"
-    },
-    "sugarcubes/nodes.py": {
-     "form": "8b7cb1382ea03c38",
-     "source": "7ed607999638255e"
-    },
-    "sugarcubes/output_saving/infrastructure/artifact_routes.py": {
-     "form": "unreached",
-     "source": "3578c79a3d8ca38b"
-    },
-    "sugarcubes/output_saving/infrastructure/comfy_node_capabilities.py": {
-     "form": "8b13c68040aa097f",
-     "source": "27d2e7ed8f0304f1"
-    },
-    "sugarcubes/output_saving/infrastructure/http_routes.py": {
-     "form": "e2290c4ab4ff6230",
-     "source": "aea357f44e386088"
-    },
-    "sugarcubes/output_saving/infrastructure/media_routes.py": {
-     "form": "aa4e2495ffc6bb46",
-     "source": "e9c37463d3998189"
-    },
-    "sugarcubes/output_saving/infrastructure/native_mask_bridge.py": {
-     "form": "856f75d930bc46f9",
-     "source": "322258ff88340ce5"
-    },
-    "sugarcubes/output_saving/infrastructure/native_prompt_hook.py": {
-     "form": "5143df52b82c1dad",
-     "source": "aba65f560a5e4e2b"
-    },
-    "sugarcubes/output_saving/infrastructure/queue_lifecycle.py": {
-     "form": "5be4ea578f2a2132",
-     "source": "0d4c7718136867d1"
-    },
-    "sugarcubes/output_saving/infrastructure/queue_policy.py": {
-     "form": "030937d8becdbe4d",
-     "source": "e4d3cf43face1c4c"
-    },
-    "sugarcubes/output_saving/integration.py": {
-     "form": "07737ac131dac128",
-     "source": "2e9f723eab690329"
-    },
-    "sugarcubes/runtime/cube_output_images.py": {
-     "form": "835c6439c14bf3b2",
-     "source": "d564c380a5103692"
-    },
-    "sugarcubes/runtime/cube_output_preview.py": {
-     "form": "a31521dfa08bbac1",
-     "source": "e9dc8c4ecdb3f4bc"
-    },
-    "sugarcubes/runtime/model_output_preview.py": {
-     "form": "8d4474c293be419b",
-     "source": "21b703d31dfc1b19"
-    },
-    "sugarcubes/serialized_workflow_definitions.py": {
-     "form": "4191e51ab9ac9169",
-     "source": "22fd7f05fb76795c"
-    },
-    "sugarcubes/workflow/composed_values.py": {
-     "form": "7c4c6446f85cd1bd",
-     "source": "61555fce18709144"
-    },
-    "sugarcubes/workflow/composition_metadata.py": {
-     "form": "010be15988a03287",
-     "source": "a49071e204fd7307"
-    },
-    "sugarcubes/workflow/reader.py": {
-     "form": "d158742ac1142c50",
-     "source": "4cae0781bfe16a8a"
-    },
-    "sugarcubes/workflow_mutation.py": {
-     "form": "a4d0211854d05d8d",
-     "source": "3b4fae09e00a56a9"
-    },
-    "sugarcubes_model_roots/host_registry.py": {
-     "form": "70b753efe3be5842",
-     "source": "4d4122eaf1325765"
-    },
-    "sugarcubes_model_roots/startup.py": {
-     "form": "unreached",
-     "source": "a690b993db1a63c5"
-    },
-    "types/comfyui/app.d.ts": {
-     "form": "unreached",
-     "source": "9e86660cea06b4d1"
-    }
-   },
-   "names": [
-    "standalone"
-   ],
-   "standalone": true
-  },
-  "a277b5bf213e8a44fa34817b7770b54f86ef4cea@1.59.6": {
-   "modules": {
-    "__init__.py": {
-     "form": "unreached",
-     "source": "147464d1f2052e41"
-    },
-    "frontend/comfyui/page_load_report.ts": {
-     "form": "6033a0dac0d2f761",
-     "source": "d0b9481028ce879c"
-    },
-    "frontend/comfyui/ui.ts": {
-     "form": "e28e7cff4dd9bd0d",
-     "source": "eaf32c5e433e590d"
-    },
-    "frontend/comfyui/ui/SugarCubesCommands.ts": {
-     "form": "e92aedfa8a986ca3",
-     "source": "9328a3135b167bc2"
-    },
-    "frontend/comfyui/ui/affordance/ComfyControlVisibility.ts": {
-     "form": "6b1b5e069195caba",
-     "source": "ec57ce9db9cbc68f"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeCardVisibilityToolboxPresenter.ts": {
-     "form": "1d931381ba9cffbd",
-     "source": "05b93f56fe659744"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": {
-     "form": "98e23ddcbe8eaab5",
-     "source": "c01c29f7a0e30afa"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": {
-     "form": "08aba938b9ad106e",
-     "source": "4604c56015399419"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": {
-     "form": "c100d8cfb941edd8",
-     "source": "53048de5e8b9642a"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": {
-     "form": "dbe7f4da650e9366",
-     "source": "a1f0d581d1ca4368"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts": {
-     "form": "68b8e13aa83a0f2a",
-     "source": "33893aa719e2c517"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts": {
-     "form": "ce0b672e80e6f465",
-     "source": "bfb1156a5ebd1044"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts": {
-     "form": "22d8020f9d3e9721",
-     "source": "401db7baa1a454e6"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": {
-     "form": "78d8da9c1fa19259",
-     "source": "9eba12c29b84b4a2"
-    },
-    "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts": {
-     "form": "c4e0141c90824c35",
-     "source": "4cb903cb40ea98fd"
-    },
-    "frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.ts": {
-     "form": "718f6471b37917d6",
-     "source": "7072c136a29aba01"
-    },
-    "frontend/comfyui/ui/affordance/CubeAffordancePolicy.ts": {
-     "form": "2c2add7c8fb1aa26",
-     "source": "7fb94b76ba58b8e2"
-    },
-    "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": {
-     "form": "e735ecbedb459c4b",
-     "source": "ad1884e12503eefa"
-    },
-    "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts": {
-     "form": "c7e982007dd692f4",
-     "source": "7fb87d1d56c1a2e3"
-    },
-    "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts": {
-     "form": "6307403a8f9d6200",
-     "source": "08e2af4e4a16fa1f"
-    },
-    "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts": {
-     "form": "02810a73dcd95ffb",
-     "source": "b6f6753a2921e7f6"
-    },
-    "frontend/comfyui/ui/console/ComfyLogFeed.ts": {
-     "form": "5aa69b8ca467a6e4",
-     "source": "ea635c727156bff1"
-    },
-    "frontend/comfyui/ui/console/ConsolePanel.ts": {
-     "form": "ff28c172d6aec68b",
-     "source": "bc74b64c0b9756f7"
-    },
-    "frontend/comfyui/ui/console/ConsoleStyles.ts": {
-     "form": "ca3a0cf8b4bc2b8f",
-     "source": "f128f0e0c4d6b372"
-    },
-    "frontend/comfyui/ui/console/WorkspaceConsole.ts": {
-     "form": "9368b5cb03a14351",
-     "source": "d0dd79d4e494bdd0"
-    },
-    "frontend/comfyui/ui/controls/ComfySettingsSelect.ts": {
-     "form": "10a014b66bf909ee",
-     "source": "9231a3fb0a4444c1"
-    },
-    "frontend/comfyui/ui/core/ComfyAdapter.ts": {
-     "form": "683dbdb566bb30ba",
-     "source": "af096c8a0fc9d6eb"
-    },
-    "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": {
-     "form": "f486fcf58f415a3a",
-     "source": "96f7badd30246dda"
-    },
-    "frontend/comfyui/ui/core/ComfyApplicationGraph.ts": {
-     "form": "0d96c4109fda461b",
-     "source": "ffcbc0b3b6359fff"
-    },
-    "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts": {
-     "form": "9ad8d8b1d8eacda2",
-     "source": "0587aac4b958b4db"
-    },
-    "frontend/comfyui/ui/core/ComfyCanvasTransform.ts": {
-     "form": "a22761c5e27b5668",
-     "source": "dc68cdde69d21d2f"
-    },
-    "frontend/comfyui/ui/core/ComfyCommandIds.ts": {
-     "form": "f8adcc2280167c5b",
-     "source": "f8d646b85a20248d"
-    },
-    "frontend/comfyui/ui/core/ComfyCommandService.ts": {
-     "form": "416702ae0bb0c459",
-     "source": "bfbcd66fae73671e"
-    },
-    "frontend/comfyui/ui/core/ComfyControlClasses.ts": {
-     "form": "266a74bc919122f9",
-     "source": "010a0f8e06f6e195"
-    },
-    "frontend/comfyui/ui/core/ComfyExtensionManager.ts": {
-     "form": "d5bab2581dd1c475",
-     "source": "1db4dbebe1362496"
-    },
-    "frontend/comfyui/ui/core/ComfyFileView.ts": {
-     "form": "294979f085978b0b",
-     "source": "e6a6c7dc6583e4fb"
-    },
-    "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": {
-     "form": "5953ade696fa0d8b",
-     "source": "d19c181a2fc49d3e"
-    },
-    "frontend/comfyui/ui/core/ComfyGraphContainer.ts": {
-     "form": "abbb1779f89fd226",
-     "source": "07e33c3c292d7a6e"
-    },
-    "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": {
-     "form": "ad339be58cf9b83e",
-     "source": "db8495c48e2393f9"
-    },
-    "frontend/comfyui/ui/core/ComfyMenuParts.ts": {
-     "form": "aa1a18714100dc73",
-     "source": "0482b52b7ae4fbd7"
-    },
-    "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": {
-     "form": "9c079b5078d15d72",
-     "source": "8c89476007f17d3d"
-    },
-    "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": {
-     "form": "a6985d341570efa7",
-     "source": "b232be428871b37d"
-    },
-    "frontend/comfyui/ui/core/ComfyPiniaStores.ts": {
-     "form": "5986ae8e1d782f23",
-     "source": "06acc2e044f9af45"
-    },
-    "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts": {
-     "form": "9ef193be40baa225",
-     "source": "d57fc8e9144bd029"
-    },
-    "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": {
-     "form": "2834b9d8b5f524eb",
-     "source": "f332f9a4ce2f5a69"
-    },
-    "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": {
-     "form": "3ab4009c9f52c76e",
-     "source": "a4296337654845ac"
-    },
-    "frontend/comfyui/ui/core/ComfyRendererMode.ts": {
-     "form": "44cac82cf87cf9df",
-     "source": "c8cd63bec0527624"
-    },
-    "frontend/comfyui/ui/core/ComfySidebarPanels.ts": {
-     "form": "6df023af4167486d",
-     "source": "a9d92c41da3b08a9"
-    },
-    "frontend/comfyui/ui/core/ComfySidebarStore.ts": {
-     "form": "95aed423fe5ed309",
-     "source": "4e2be3b9ff333842"
-    },
-    "frontend/comfyui/ui/core/ComfyStoreSubscription.ts": {
-     "form": "d9d95e340df619f4",
-     "source": "922b4797b9df7199"
-    },
-    "frontend/comfyui/ui/core/ComfyStyleProperties.ts": {
-     "form": "8e0e8314221c7647",
-     "source": "87316768d21677a1"
-    },
-    "frontend/comfyui/ui/core/ComfyToggleSwitch.ts": {
-     "form": "e4f888344112ea6b",
-     "source": "ff0008f96ee8c94d"
-    },
-    "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": {
-     "form": "a1c50f3f21901137",
-     "source": "403d364e2821182c"
-    },
-    "frontend/comfyui/ui/core/ComfyTooltipParts.ts": {
-     "form": "76e1e0431bff70aa",
-     "source": "ad9775eef24be50b"
-    },
-    "frontend/comfyui/ui/core/ComfyTrackedDocument.ts": {
-     "form": "f6f2ffe3fa7108ba",
-     "source": "2514f6ee5af886e4"
-    },
-    "frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts": {
-     "form": "3efc94465054531f",
-     "source": "dafca1f431921801"
-    },
-    "frontend/comfyui/ui/core/ComfyUiSettings.ts": {
-     "form": "bd5e8e9087433213",
-     "source": "9144ec014aab832a"
-    },
-    "frontend/comfyui/ui/core/ComfyVueComponents.ts": {
-     "form": "fc67aaf541629fd6",
-     "source": "34ec441a2f75a95d"
-    },
-    "frontend/comfyui/ui/core/ComfyVueMount.ts": {
-     "form": "d0fe3d1155c36d0f",
-     "source": "4f4fd4ed8dbfc6f3"
-    },
-    "frontend/comfyui/ui/core/ComfyVueSlotElements.ts": {
-     "form": "cd093d2d9a6a40c9",
-     "source": "900e1aee6b71b5f5"
-    },
-    "frontend/comfyui/ui/core/ComfyWheelCapture.ts": {
-     "form": "eafcd079219bbebf",
-     "source": "acfce1ddb73c771e"
-    },
-    "frontend/comfyui/ui/core/ComfyWidgetSelect.ts": {
-     "form": "c6e8164c26602811",
-     "source": "2898e3a29036bbee"
-    },
-    "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": {
-     "form": "d2978d3d01b4c2fc",
-     "source": "eb1623895155412d"
-    },
-    "frontend/comfyui/ui/core/CubeLibraryApi.ts": {
-     "form": "6d3264c1b85bee77",
-     "source": "73864ae5efd4e78a"
-    },
-    "frontend/comfyui/ui/core/FluentIcons.ts": {
-     "form": "b0c11dd93362f64b",
-     "source": "0aa7a872ab408efd"
-    },
-    "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts": {
-     "form": "e36ea4a118f531e3",
-     "source": "e681226201d05386"
-    },
-    "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts": {
-     "form": "5984d62c14324c63",
-     "source": "77a23d44d678f390"
-    },
-    "frontend/comfyui/ui/core/embedded/EmbeddedPanelLayout.ts": {
-     "form": "3cc4cca4194f19f5",
-     "source": "1117ad7f493b922a"
-    },
-    "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts": {
-     "form": "d0b4d8f26dc544e9",
-     "source": "301e7b38f4da67f8"
-    },
-    "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts": {
-     "form": "d919407e3a4676c6",
-     "source": "2bee5c6d239cca20"
-    },
-    "frontend/comfyui/ui/core/release_notes/OwnReleaseNotesSource.ts": {
-     "form": "996e5c24279b5bc1",
-     "source": "ade36d65eb05d3b2"
-    },
-    "frontend/comfyui/ui/core/release_notes/WhatsNewPresenter.ts": {
-     "form": "49915ab0382d4723",
-     "source": "9dbcfa2f85ea7b9b"
-    },
-    "frontend/comfyui/ui/core/updates/PageLoadReport.ts": {
-     "form": "d8985aed1549478c",
-     "source": "d56c55abc16867ce"
-    },
-    "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts": {
-     "form": "882773908b4d822e",
-     "source": "d2264a2479de2c7f"
-    },
-    "frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts": {
-     "form": "8478064843e23542",
-     "source": "8a40c6fccd4f7567"
-    },
-    "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts": {
-     "form": "2c486fec7f7b2e17",
-     "source": "d36d5351a02c7392"
-    },
-    "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": {
-     "form": "f76004216281625c",
-     "source": "2a3e61daed6365d6"
-    },
-    "frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.ts": {
-     "form": "5573df2fd975f8c3",
-     "source": "508e0ca6a4650af4"
-    },
-    "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": {
-     "form": "9adadf52b12b5cef",
-     "source": "1a2c14715b17031f"
-    },
-    "frontend/comfyui/ui/cube/ComfyCubeRuntimeGraphBoundary.ts": {
-     "form": "035727f67c533016",
-     "source": "1eb7783922ca6ebd"
-    },
-    "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": {
-     "form": "14f4c78381c70ada",
-     "source": "ad773571302bd363"
-    },
-    "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": {
-     "form": "7cbbb71e28554858",
-     "source": "6c4ba0ea38066a80"
-    },
-    "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": {
-     "form": "5a137a0a45652a50",
-     "source": "27439e346dbb3021"
-    },
-    "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": {
-     "form": "0fa7977241c151ba",
-     "source": "76e362bdb77e0702"
-    },
-    "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts": {
-     "form": "fdd9500116a75347",
-     "source": "adcb6f3ff2ce6fe4"
-    },
-    "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts": {
-     "form": "adf348aba186fc79",
-     "source": "44bff753bc23269f"
-    },
-    "frontend/comfyui/ui/cube/CubeWorkflowPreconfiguration.ts": {
-     "form": "33fa8702e365cd42",
-     "source": "953a348c9c6dcc03"
-    },
-    "frontend/comfyui/ui/cube/connection/CubeConnectionTypePolicy.ts": {
-     "form": "c13e895565e57dca",
-     "source": "63fd4e65c069082c"
-    },
-    "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts": {
-     "form": "d6905d4174d747ee",
-     "source": "eda161933b92e22f"
-    },
-    "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": {
-     "form": "49e6e569fa3e2d34",
-     "source": "028875e9e79fb4dc"
-    },
-    "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": {
-     "form": "43eb4866132747ef",
-     "source": "304ee442f6787cbc"
-    },
-    "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts": {
-     "form": "e11335bf1ead4ed4",
-     "source": "eccd717eed79578e"
-    },
-    "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts": {
-     "form": "0332a1676347b516",
-     "source": "d26c0bd003975bcb"
-    },
-    "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts": {
-     "form": "dce3de4aa7c10d96",
-     "source": "36f4ddd56c43c236"
-    },
-    "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": {
-     "form": "592875892c0b38f6",
-     "source": "fd41a18f88d27108"
-    },
-    "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": {
-     "form": "504f5dd3f5459932",
-     "source": "fef130eec6d93641"
-    },
-    "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": {
-     "form": "29f222fedd4da95f",
-     "source": "ff8135cd3ecd6132"
-    },
-    "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts": {
-     "form": "80b3b984592105bf",
-     "source": "1200f8a02c9d4b7c"
-    },
-    "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": {
-     "form": "d740d26f82c24fbc",
-     "source": "284effd84430e049"
-    },
-    "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": {
-     "form": "843962c1f67ce480",
-     "source": "55ce6bfa07e44f23"
-    },
-    "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": {
-     "form": "12228a390bbe8d06",
-     "source": "3e11180285d2d4ce"
-    },
-    "frontend/comfyui/ui/cube/placement/CubeClipboardPlacementPreflight.ts": {
-     "form": "f54f8bb476e6174f",
-     "source": "d0b09b7f817e362e"
-    },
-    "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": {
-     "form": "e076f9b1a24c52ea",
-     "source": "dbf87cc80cc92a9e"
-    },
-    "frontend/comfyui/ui/dialogs/ComfyDialogElement.ts": {
-     "form": "fcd3a734056bb041",
-     "source": "71ec1d2e6eade0bd"
-    },
-    "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts": {
-     "form": "e2d6e455076eb845",
-     "source": "51751d06a424f465"
-    },
-    "frontend/comfyui/ui/dialogs/ConfirmDialog.ts": {
-     "form": "30c1409f3f6c6762",
-     "source": "684deec30045c4bb"
-    },
-    "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts": {
-     "form": "cb7742bd8a40c2e2",
-     "source": "a1f0dc0b0ae98dbd"
-    },
-    "frontend/comfyui/ui/dialogs/DialogStyles.ts": {
-     "form": "6fbda47f8a22c913",
-     "source": "7a8d3d5679efc90f"
-    },
-    "frontend/comfyui/ui/dialogs/FormModal.ts": {
-     "form": "da0af58a729d94d0",
-     "source": "cee30acb7ef36898"
-    },
-    "frontend/comfyui/ui/dialogs/ModalAppearance.ts": {
-     "form": "0bdd4461c6048f49",
-     "source": "6e06898ad3b1bccc"
-    },
-    "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts": {
-     "form": "006e8b586bfeafee",
-     "source": "9258dae774850944"
-    },
-    "frontend/comfyui/ui/dialogs/ModalDismissal.ts": {
-     "form": "7ef4910c2855138e",
-     "source": "4abc501b4c544a23"
-    },
-    "frontend/comfyui/ui/dialogs/ModalShell.ts": {
-     "form": "1d378a6e5a365bcb",
-     "source": "1597d8474171fd3d"
-    },
-    "frontend/comfyui/ui/dialogs/WhatsNewModal.ts": {
-     "form": "e9df05d1a6376ee9",
-     "source": "6e30d6e39e30e086"
-    },
-    "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": {
-     "form": "1c8ce42b3550f02f",
-     "source": "1662c4aa27d1351d"
-    },
-    "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": {
-     "form": "2dd8dc81b4031736",
-     "source": "e0ebd25b2cc0201d"
-    },
-    "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts": {
-     "form": "4ab9eba73e5a7bb3",
-     "source": "b4edcb456a972e7e"
-    },
-    "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts": {
-     "form": "fb1fbb710c7394c8",
-     "source": "a880c3a493f3370e"
-    },
-    "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": {
-     "form": "aeee1116e695519b",
-     "source": "340e8fa7e4154999"
-    },
-    "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts": {
-     "form": "57b1930a830def76",
-     "source": "14e694f1c60d8111"
-    },
-    "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": {
-     "form": "8885dc6d65f15f38",
-     "source": "93f0df0dc624ade5"
-    },
-    "frontend/comfyui/ui/execution/application/WorkflowPromptTexts.ts": {
-     "form": "b87aef12717c3ba9",
-     "source": "926b6f27cdf41f18"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": {
-     "form": "74a8dfe930de19b4",
-     "source": "752c15b3cb743eaa"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": {
-     "form": "2826af06e70a9cf2",
-     "source": "05fb8c155f851988"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": {
-     "form": "b73c246c3a59b74c",
-     "source": "4d0ada21f44ca944"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
-     "form": "d4d64058608342ce",
-     "source": "4c65f9f0eeb8c2b5"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
-     "form": "28658cfdabd5edb0",
-     "source": "be6ee371ae5c860e"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": {
-     "form": "c8497c49dc09c0af",
-     "source": "13fcef8036a1f960"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": {
-     "form": "a9f156d1a20fdd88",
-     "source": "00364ba126edc9ae"
-    },
-    "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": {
-     "form": "a799f967a78a1421",
-     "source": "6f42a63f11b44576"
-    },
-    "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts": {
-     "form": "9a4b46e4acb98fca",
-     "source": "319f29d1036ea0fe"
-    },
-    "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts": {
-     "form": "f70ea49af0c2998f",
-     "source": "d50c6c3b818642bf"
-    },
-    "frontend/comfyui/ui/geometry/RendererGeometryPolicy.ts": {
-     "form": "77daeb520961e67f",
-     "source": "d4c5cf04cfefb364"
-    },
-    "frontend/comfyui/ui/graph/Bounds.ts": {
-     "form": "40872d0a2b869676",
-     "source": "c3f15ef2d65bbb60"
-    },
-    "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": {
-     "form": "29e5f5a08048f3c5",
-     "source": "d4f13607e17ff6d8"
-    },
-    "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts": {
-     "form": "8848d142d4828b08",
-     "source": "913cc234bea80c87"
-    },
-    "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": {
-     "form": "ce65c272874b3bb2",
-     "source": "e63d94a423b331fa"
-    },
-    "frontend/comfyui/ui/graph/ComfyDrawingSurface.ts": {
-     "form": "43f9e36074aec8fb",
-     "source": "d1ba2e1223c22272"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphExtra.ts": {
-     "form": "f764d0c7f96702de",
-     "source": "f207f1a35c271712"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": {
-     "form": "9db4d6f4a8addea3",
-     "source": "39d284a1d4a15ebb"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts": {
-     "form": "cf1e41884fd71a15",
-     "source": "080b39cbad4ff763"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts": {
-     "form": "ae38c8d93dafcc46",
-     "source": "dec90be6b559453b"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts": {
-     "form": "2e8bb18b969c7cf8",
-     "source": "d8ef321300a28e05"
-    },
-    "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": {
-     "form": "3f9586f58ec8b2d9",
-     "source": "9f0bc58e163f35a4"
-    },
-    "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": {
-     "form": "85e9621ddf5e2017",
-     "source": "a6057005ce66ba0d"
-    },
-    "frontend/comfyui/ui/graph/ComfyInputWidget.ts": {
-     "form": "a0fa7dfa91ea072b",
-     "source": "816ec2d3313e1ec3"
-    },
-    "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": {
-     "form": "99d85c26c817831a",
-     "source": "72205952d8ce53b7"
-    },
-    "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": {
-     "form": "1175812ee0645f0d",
-     "source": "2f37a13fa83fac74"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts": {
-     "form": "863ba0229c5f8d3d",
-     "source": "448fdf522ad34462"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts": {
-     "form": "ac2d10b1360d9538",
-     "source": "27e41338c0947973"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeFlags.ts": {
-     "form": "9cea5e56ad35b09d",
-     "source": "c7901eec685a0c3a"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeGraph.ts": {
-     "form": "694922df9dd9d7b4",
-     "source": "64859c1f3debf1ec"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts": {
-     "form": "063acca0881bfc58",
-     "source": "85af82b73cbcf40d"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodePosition.ts": {
-     "form": "a42551972bf02713",
-     "source": "9e2659340e7e4281"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": {
-     "form": "b2a42125435b3660",
-     "source": "41f392de32c326f1"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeProperties.ts": {
-     "form": "e5321e2de20cbb35",
-     "source": "eef8a065aeaeb60e"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeProperty.ts": {
-     "form": "12a445717ca69d26",
-     "source": "8fb0113eb5844bdf"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeSize.ts": {
-     "form": "aae6d6fa232468ec",
-     "source": "fa5c67a09e3a356c"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeSockets.ts": {
-     "form": "f51c1f75dd0eddbd",
-     "source": "8d7a18692c2d5d1b"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": {
-     "form": "a57d29aa2ed832fa",
-     "source": "b5588fec03b8b7cb"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeType.ts": {
-     "form": "53607bde9f833a30",
-     "source": "e4e03c56cd6fa9c1"
-    },
-    "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts": {
-     "form": "edfc4dba965e5ffb",
-     "source": "363f0f81455cc533"
-    },
-    "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts": {
-     "form": "e0d692aa4e06250d",
-     "source": "76f166d9db54582e"
-    },
-    "frontend/comfyui/ui/graph/ComfySocketLinks.ts": {
-     "form": "98cd10c4121ef857",
-     "source": "f20456906fd18261"
-    },
-    "frontend/comfyui/ui/graph/ComfySocketName.ts": {
-     "form": "3e36c81bd80ccfa4",
-     "source": "a2cbe6e4b90d93b6"
-    },
-    "frontend/comfyui/ui/graph/ComfySocketType.ts": {
-     "form": "799780f291b44265",
-     "source": "91bf81fb6211ab7c"
-    },
-    "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts": {
-     "form": "a692bdd932d29cef",
-     "source": "9c92e20bd5bcdb90"
-    },
-    "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts": {
-     "form": "66e9d4e3fe73f1da",
-     "source": "07541ff497cf5260"
-    },
-    "frontend/comfyui/ui/graph/ComfyWidgetChange.ts": {
-     "form": "057daa95344beb8e",
-     "source": "8c17e71f0e38d95b"
-    },
-    "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": {
-     "form": "f90dd872f8d9f08f",
-     "source": "f412260b590e37d2"
-    },
-    "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": {
-     "form": "fbcc82ccc015fa7e",
-     "source": "956f4f23178231ca"
-    },
-    "frontend/comfyui/ui/graph/ComfyWidgetType.ts": {
-     "form": "7422d29508946e37",
-     "source": "90738bf48997208c"
-    },
-    "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": {
-     "form": "c80c596c7191cd85",
-     "source": "3a4cb80f1c0361a8"
-    },
-    "frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts": {
-     "form": "de07e3fe1d69d889",
-     "source": "8c046e582e1db688"
-    },
-    "frontend/comfyui/ui/graph/CubeBounds.ts": {
-     "form": "e0f70c6ae3c16afc",
-     "source": "554e4c539491b169"
-    },
-    "frontend/comfyui/ui/graph/DirtySnapshotter.ts": {
-     "form": "1face96a07810777",
-     "source": "67deb0685b5232ba"
-    },
-    "frontend/comfyui/ui/graph/GraphQuery.ts": {
-     "form": "d511c04787188b31",
-     "source": "f507814a78560374"
-    },
-    "frontend/comfyui/ui/graph/GroupMetadata.ts": {
-     "form": "0e5e8224931096e5",
-     "source": "79bfdd41ad1cce8a"
-    },
-    "frontend/comfyui/ui/graph/InstanceAliasSync.ts": {
-     "form": "0044a1a7c8a331eb",
-     "source": "9091254eb51a5acf"
-    },
-    "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": {
-     "form": "166e32135c1a30be",
-     "source": "76c11252c74fdf21"
-    },
-    "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": {
-     "form": "8ebffdad8bab2b53",
-     "source": "e490ffaf74aad4be"
-    },
-    "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts": {
-     "form": "af929cebf7dbe4b5",
-     "source": "1f3c48712493d3e4"
-    },
-    "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": {
-     "form": "50ef9c6852a38b7d",
-     "source": "a69fbb240ffdac03"
-    },
-    "frontend/comfyui/ui/graph/VectorUtils.ts": {
-     "form": "3a8fdefa1cfdc2c0",
-     "source": "2aeed669f8c363bd"
-    },
-    "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": {
-     "form": "a3a46383a07c960d",
-     "source": "3932e19b534e37cb"
-    },
-    "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": {
-     "form": "953881a598ac00d5",
-     "source": "b62299ea0b9dbce0"
-    },
-    "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts": {
-     "form": "91d7f3a9575faf4f",
-     "source": "aac9e45b44381a5b"
-    },
-    "frontend/comfyui/ui/import/ComfyCanvasDropOriginAdapter.ts": {
-     "form": "1f86bf26ee6f149a",
-     "source": "8b4123efc4860a37"
-    },
-    "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts": {
-     "form": "f9516705be82d733",
-     "source": "3811085d3e5f957c"
-    },
-    "frontend/comfyui/ui/import/ImportNodeWriter.ts": {
-     "form": "649bc70e2917bf22",
-     "source": "adb69f8c28d041cf"
-    },
-    "frontend/comfyui/ui/index.ts": {
-     "form": "823e4e16051af446",
-     "source": "519b03775bd46647"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.ts": {
-     "form": "7dcb02fbdc328970",
-     "source": "67d991534be47eed"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts": {
-     "form": "5c1524b1f4d36234",
-     "source": "e7d418bc8a6a7f91"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/CanvasInputComposition.ts": {
-     "form": "e5a57b90d0038601",
-     "source": "fba752fbc59f6fa2"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts": {
-     "form": "eb28eb436b374c9a",
-     "source": "afdc82cfddecf3b6"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": {
-     "form": "1ecf887eaf415177",
-     "source": "e57fea763a48a551"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": {
-     "form": "f5940309cb58ef5d",
-     "source": "a48ba761b8bab385"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": {
-     "form": "cec94005fab5413b",
-     "source": "5a1dec469783d738"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts": {
-     "form": "d6afffd1833e5651",
-     "source": "f0adc7bcc3c20dc4"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputWidgetObserver.ts": {
-     "form": "4f80563720fe5125",
-     "source": "3b424588577a3bc7"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts": {
-     "form": "8820a5eba6b89814",
-     "source": "47bc7dd45075cb1d"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPrompts.ts": {
-     "form": "ed6f3688cb79bf05",
-     "source": "3837fd9d6e6a488e"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowInputState.ts": {
-     "form": "e7719aabdc0996a0",
-     "source": "0f66232ad23784b3"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": {
-     "form": "429bf6f464cc69c5",
-     "source": "cd6e056db712038e"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/InputLoaderPresentation.ts": {
-     "form": "04d44a421825a1b7",
-     "source": "845dd6f86a93a2e3"
-    },
-    "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": {
-     "form": "a897b53198223693",
-     "source": "ade7e2394ae9bb75"
-    },
-    "frontend/comfyui/ui/layout/CubeContainmentService.ts": {
-     "form": "a73f10fb4312d43b",
-     "source": "3b3179482820a0e4"
-    },
-    "frontend/comfyui/ui/menus/MenuTokens.ts": {
-     "form": "3c495f07ccfadb39",
-     "source": "18e0383fff401be6"
-    },
-    "frontend/comfyui/ui/model_library/ComfyModelChoices.ts": {
-     "form": "a1507eed1eb97622",
-     "source": "26b346ac15d8d252"
-    },
-    "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts": {
-     "form": "8752ca825c2ced44",
-     "source": "19236c826bbed43f"
-    },
-    "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": {
-     "form": "5dec9028065ffc9e",
-     "source": "f55b8fbb3f87f9e4"
-    },
-    "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts": {
-     "form": "c38dcd191a5c19f3",
-     "source": "2d37222c96a2f1d2"
-    },
-    "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts": {
-     "form": "663a805f9f1e6bf1",
-     "source": "f735ab5fe4a4ab4f"
-    },
-    "frontend/comfyui/ui/model_library/ModelFieldRecognition.ts": {
-     "form": "51031a8b8ece5a84",
-     "source": "05cd9b06aa4f7da3"
-    },
-    "frontend/comfyui/ui/model_library/ModelPickerHost.ts": {
-     "form": "b104e46e080bf9d1",
-     "source": "b6face299da74a8d"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts": {
-     "form": "dd563ffdce09810a",
-     "source": "83e4f814a6453d0d"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts": {
-     "form": "877241d94829c468",
-     "source": "d602fd55ff98279c"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": {
-     "form": "1d0a56d615f80668",
-     "source": "c19b0a371b7acb36"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": {
-     "form": "2755cbd12cd762c1",
-     "source": "e202b6ea9246f3d7"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts": {
-     "form": "ef41f55c960c9c8d",
-     "source": "96ab42211ac0839e"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": {
-     "form": "81aec14174062fd0",
-     "source": "f9aa7b70da6a85bf"
-    },
-    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts": {
-     "form": "5ca94448ab7d2809",
-     "source": "ac61075268c0b731"
-    },
-    "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": {
-     "form": "801911be9a0de15f",
-     "source": "e1914c09f9fa0c40"
-    },
-    "frontend/comfyui/ui/output_saving/OutputSavingClient.ts": {
-     "form": "2fc0e03e9128a35f",
-     "source": "266057cc76a4f8ce"
-    },
-    "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": {
-     "form": "0f5447c07f8927b7",
-     "source": "3346f2b9a415b5cc"
-    },
-    "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": {
-     "form": "e6832a802b6e8475",
-     "source": "2e20782ab1d44279"
-    },
-    "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": {
-     "form": "b252002d597ff8ba",
-     "source": "beb3a7aa053af03d"
-    },
-    "frontend/comfyui/ui/overlays/CubeChromePainter.ts": {
-     "form": "67059994733ed165",
-     "source": "f716f9dff916f941"
-    },
-    "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": {
-     "form": "f3408a5ada075a0d",
-     "source": "25a79cd9dbc337d8"
-    },
-    "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
-     "form": "687156c4e8351c06",
-     "source": "e8964531571a26e5"
-    },
-    "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
-     "form": "5904310742ceb81e",
-     "source": "48b0622ebc386672"
-    },
-    "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts": {
-     "form": "086551ed1f708837",
-     "source": "cbca47cdef88e91d"
-    },
-    "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": {
-     "form": "18dd026a17f3c44f",
-     "source": "b2f605deac80d034"
-    },
-    "frontend/comfyui/ui/overlays/ProximityOverlay.ts": {
-     "form": "11b5df53cfeedad2",
-     "source": "3148108f04041ad2"
-    },
-    "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": {
-     "form": "24c6d58abae1d278",
-     "source": "f63bbe4cc2eb9d83"
-    },
-    "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": {
-     "form": "e45ed9e458ed3f98",
-     "source": "79a074c614760a3a"
-    },
-    "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": {
-     "form": "42fbe8aff303f9c7",
-     "source": "1e34e28de95fc0be"
-    },
-    "frontend/comfyui/ui/overlays/proximity/ProximityMatcher.ts": {
-     "form": "dc2d7a29cf95347b",
-     "source": "125f8c2d3f28047f"
-    },
-    "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": {
-     "form": "affd78bd22fa20ab",
-     "source": "151723bbda336630"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubeNodeDefProjector.ts": {
-     "form": "54f8f7b626540e09",
-     "source": "ab333f154c1e5ca0"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": {
-     "form": "006d83c23c272025",
-     "source": "afa301a803b70e7f"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": {
-     "form": "ade370450d34f1d8",
-     "source": "822d12100ae5a790"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": {
-     "form": "a249ae7d8e7838c9",
-     "source": "a73f0f7370932364"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts": {
-     "form": "9cc949b6ea43e02a",
-     "source": "3a695078d0f6e81e"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerPackPresenter.ts": {
-     "form": "a7004825cb9d032e",
-     "source": "a38bb67a14d021d3"
-    },
-    "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts": {
-     "form": "c967fe43b375a20f",
-     "source": "454db4ade222fdb0"
-    },
-    "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": {
-     "form": "2d4120ad267043cc",
-     "source": "adf567be51b33113"
-    },
-    "frontend/comfyui/ui/picker/CubePickerCatalogRegistry.ts": {
-     "form": "927bd37638c98fed",
-     "source": "5ce0d894b6d32590"
-    },
-    "frontend/comfyui/ui/picker/CubePickerHostIntegration.ts": {
-     "form": "7f6983f3dea0371c",
-     "source": "08d3f5c23bc48180"
-    },
-    "frontend/comfyui/ui/picker/CubePickerPlacementAdapter.ts": {
-     "form": "bc969e065d1f7ee5",
-     "source": "416d7f36c1878c69"
-    },
-    "frontend/comfyui/ui/picker/CubeStackCartHost.ts": {
-     "form": "759c7e3b9b2010a9",
-     "source": "eac0e98f006b1777"
-    },
-    "frontend/comfyui/ui/projects/ProjectComposition.ts": {
-     "form": "74c21e1fb23815ac",
-     "source": "ddb5f46a9d97fd99"
-    },
-    "frontend/comfyui/ui/projects/application/ProjectScripts.ts": {
-     "form": "59db3fcc0d745c58",
-     "source": "3497adc3242da7d3"
-    },
-    "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": {
-     "form": "5a2cf6dffc595e34",
-     "source": "42fc5f58604cb07f"
-    },
-    "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts": {
-     "form": "6bc0d7afa431b77d",
-     "source": "f8c96a9e040821d4"
-    },
-    "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts": {
-     "form": "1ddb1962b45af4f5",
-     "source": "886df620585876be"
-    },
-    "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": {
-     "form": "0069234de344d51a",
-     "source": "e6cff871471f77e6"
-    },
-    "frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts": {
-     "form": "df7bb00c0e753218",
-     "source": "b000c1547083b77c"
-    },
-    "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": {
-     "form": "f302dcd5267b5070",
-     "source": "f3b3f1cad114ae3d"
-    },
-    "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": {
-     "form": "5745af9f91fbbe74",
-     "source": "3aabb960d73eb59f"
-    },
-    "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": {
-     "form": "d92f3933a4a6fc50",
-     "source": "b12c1b44b90e1f65"
-    },
-    "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": {
-     "form": "a907770fc0e7d3b3",
-     "source": "cbc08614ada25593"
-    },
-    "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts": {
-     "form": "91d272cc76f14874",
-     "source": "4abdac8fe7095d25"
-    },
-    "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts": {
-     "form": "cf45eb8f7944d5e6",
-     "source": "afd3c27796217afe"
-    },
-    "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
-     "form": "bd9c27eb20ddea85",
-     "source": "07ac67f3c79f6b10"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/ComfyValueControl.ts": {
-     "form": "3e9c1017214dcbd7",
-     "source": "02cf2461aec3b11c"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": {
-     "form": "4921740f602941c8",
-     "source": "73c4f13073edb15f"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts": {
-     "form": "b565ef6499c57ad9",
-     "source": "a58715c0328d034e"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": {
-     "form": "c797a45c0f2797b8",
-     "source": "a8f9be3e811b67b2"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": {
-     "form": "d4365f0493594cb3",
-     "source": "e8f48279d917df02"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": {
-     "form": "966b94f80216e3bd",
-     "source": "e0cc16d84a6253aa"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": {
-     "form": "2e8f5232da47ab3f",
-     "source": "f43e3aa62aa98af9"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": {
-     "form": "8437ab79756df547",
-     "source": "6b65ca45999d3bcd"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts": {
-     "form": "2d7eb09053b98531",
-     "source": "873e770ea9b188fa"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": {
-     "form": "585374b0bdf0cc71",
-     "source": "25b76dfbcf24d671"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": {
-     "form": "e92b682398453395",
-     "source": "750481a21b1a59f7"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts": {
-     "form": "261cfed7eb9cb3cb",
-     "source": "1405d04a4e83077e"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts": {
-     "form": "468930b7b4b59c84",
-     "source": "47405875b71465f0"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": {
-     "form": "aa472123fcc69e04",
-     "source": "3d4fffbd2caecf75"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": {
-     "form": "c45b07985ad96c50",
-     "source": "25b0034e2fabf87b"
-    },
-    "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts": {
-     "form": "e3705a9f7b1fc827",
-     "source": "dc1660910c408853"
-    },
-    "frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.ts": {
-     "form": "746c10f070865350",
-     "source": "837929ef053c3333"
-    },
-    "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts": {
-     "form": "2451643df40cb633",
-     "source": "40f579d8c9098014"
-    },
-    "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts": {
-     "form": "850b14f2a73dade8",
-     "source": "42887e8a61c2df18"
-    },
-    "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts": {
-     "form": "46388e0fd80c45cf",
-     "source": "2ffd319ff07dfca1"
-    },
-    "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": {
-     "form": "de6150783b8a41dc",
-     "source": "dee293d2d5a1957d"
-    },
-    "frontend/comfyui/ui/search/presentation/MasonrySearchPresenter.ts": {
-     "form": "3c73b764f040b840",
-     "source": "c064accf5021a30f"
-    },
-    "frontend/comfyui/ui/settings/AboutSettingsPage.ts": {
-     "form": "367cef839d99caa0",
-     "source": "8e727c58337f9512"
-    },
-    "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": {
-     "form": "4e6b34a41d91b5db",
-     "source": "9fc00ef1e252f603"
-    },
-    "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": {
-     "form": "41b729814a6d512f",
-     "source": "1bb9785b607f022c"
-    },
-    "frontend/comfyui/ui/settings/WhatsNewSeenSetting.ts": {
-     "form": "3aeda976b873569f",
-     "source": "1039325b5a464d06"
-    },
-    "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts": {
-     "form": "7d9929ea85149ae1",
-     "source": "133946c59a553a0f"
-    },
-    "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts": {
-     "form": "b13d57caab95a450",
-     "source": "a0cab15f41d689c7"
-    },
-    "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceView.ts": {
-     "form": "7dd4ba513ae19249",
-     "source": "2034f27535753637"
-    },
-    "frontend/comfyui/ui/sugarscript/SugarScriptWorkflowCompanion.ts": {
-     "form": "6f0dca5ddf162c19",
-     "source": "70a3066b4df12019"
-    },
-    "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": {
-     "form": "e602faae7e6e7717",
-     "source": "9aab050123734579"
-    },
-    "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts": {
-     "form": "7717cbec8f90e299",
-     "source": "536f286a3595e80d"
-    },
-    "frontend/comfyui/ui/surface/ComfyChoiceOptions.ts": {
-     "form": "e8a83b559e55593c",
-     "source": "71163e243231e028"
-    },
-    "frontend/comfyui/ui/surface/ComfyEditorGraph.ts": {
-     "form": "585b39caea39df2a",
-     "source": "a942033c59e6614a"
-    },
-    "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": {
-     "form": "2bcbc3f43e9c8037",
-     "source": "792dfa056abbdcaa"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": {
-     "form": "8d5c852ce282900b",
-     "source": "f382afff9a4fef15"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": {
-     "form": "081c5581b461bcfa",
-     "source": "6a067f3e3b687dfb"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": {
-     "form": "abe273bc8ab544c6",
-     "source": "c71719d4edcaa2ae"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts": {
-     "form": "dadbe220cee84cb2",
-     "source": "2234df4185af347c"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": {
-     "form": "5a1e24367c0ce32f",
-     "source": "d972928d3ffb2e8c"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": {
-     "form": "7c53d341e33508cb",
-     "source": "3a9881b82ffad717"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphNodeColorTheme.ts": {
-     "form": "1d3190897f29c2c2",
-     "source": "686555f1ea155dca"
-    },
-    "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts": {
-     "form": "46ccc1bbcb8eb491",
-     "source": "0871dd5905dd5a37"
-    },
-    "frontend/comfyui/ui/surface/ComfyMountedComponent.ts": {
-     "form": "bf03ccdca4f330e0",
-     "source": "be811d473c97748a"
-    },
-    "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts": {
-     "form": "9a2fb9df9f292ec7",
-     "source": "7e64eb20b15843cd"
-    },
-    "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": {
-     "form": "09fc75ea5f4f2e11",
+     "form": "76979ae5981bb4e7",
      "source": "bda6843d39315d43"
     },
     "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": {
@@ -13127,7 +13127,7 @@
      "source": "61e55ff985db38ab"
     },
     "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": {
-     "form": "249a0efe3a6425d7",
+     "form": "872e42fa6caa9ca5",
      "source": "d92fed5fd65d0708"
     },
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": {
@@ -14408,16 +14408,16 @@
   "modal-backdrop-wheel": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "modal-legacy-active-canvas": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "modal-viewport-pan": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
-  "model-library-native-architecture": "2004800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-  "model-output-mesh": "773840000003a60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "model-library-native-architecture": "2084800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "model-output-mesh": "7738c0000003a60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
   "model-picker-native-checkpoint": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
-  "model-root-startup": "10002200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "model-root-startup": "10002280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
   "mounted-edit-frame-ownership": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "mounted-loader-combo-refresh": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "mounted-tooltip-relabel": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "native-about-core-version": "14807f8f800241c09f02821ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "native-annotated-image-roots": "2000390001a20000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-  "native-batched-preview-files": "373840000003a60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "native-batched-preview-files": "3738c0000003a60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
   "native-bound-command-release": "17807f8fc00241c0ff03aa1ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "native-boundary-inventory-reorder": "17807f8fc00241c0ff03aa1ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",
   "native-breadcrumb-clear": "17807f8fc00241c0ff03aa1ffffffffffffffffffffffdffffffffffffffffffffffffff7fffffffffffffeffffffffffffffffffffffffffffffffffffffffffffffffff",

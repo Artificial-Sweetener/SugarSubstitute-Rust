@@ -29,6 +29,8 @@ from pathlib import Path
 
 from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME, load_look_contracts
 from tools.compatibility.contract_manifest import load_contracts
+from tools.compatibility.changed_inputs import changed_inputs
+from tools.compatibility.function_coverage import ChangedCode
 from tools.compatibility.host_assignment import assign_hosts
 from tools.compatibility.host_forms import source_digests
 from tools.compatibility.host_register import (
@@ -42,7 +44,6 @@ from tools.compatibility.impact import (
     SUPPORT_DIRECTORY,
     HostImpact,
     assess,
-    changed_inputs,
     describe,
     selected_contracts,
 )
@@ -105,7 +106,10 @@ def describe_hosts(
 
 def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object], str]:
     """Return the stored selection and its explanation for a base and candidate."""
-    impact = assess(changed_inputs(base, candidate, ROOT.parent))
+    impact = assess(
+        changed_inputs(base, candidate, ROOT.parent),
+        code=ChangedCode(base, candidate, ROOT.parent),
+    )
     assigned = host_contracts(impact)
     record: dict[str, object] = {
         "base": base,
@@ -115,6 +119,8 @@ def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object
         "browsers": list(impact.browsers),
         "selected_contracts": selected_contracts(impact) or None,
         "hosts": assigned,
+        # Selected for Firefox only; Chromium leaves them out.
+        "chromium_skips": list(impact.chromium_skips),
         # A standalone host runs only these of a traced selection; None runs all it is given.
         "standalone_contracts": (
             None
@@ -143,7 +149,8 @@ def contracts_for_host(
     """Return the contracts a stored selection runs on one host; None runs every contract.
 
     A standalone host serves a newer frontend than its core pins; of a traced selection it runs
-    only the contracts that check the look or the installed environment.
+    only the contracts that check the look or the installed environment. Chromium leaves out the
+    contracts selected for Firefox alone.
     """
     if record["host_proof"] == "none":
         raise SelectionError("The selection needs no installed-host proof")
@@ -159,11 +166,15 @@ def contracts_for_host(
     if not isinstance(hosts, dict):
         raise SelectionError("Malformed host assignment")
     allowed = record.get("standalone_contracts") if standalone else None
+    skipped = () if runs_firefox else record.get("chromium_skips") or ()
+    if not isinstance(skipped, (list, tuple)):
+        raise SelectionError("Malformed Chromium skips")
     mine = {
         str(k): str(v)
         for k, v in selected.items()
         if (key not in hosts or k in hosts[key])
         and (allowed is None or (isinstance(allowed, list) and k in allowed))
+        and k not in skipped
     }
     if not mine:
         raise SelectionError("The selection assigns no contract to this host")

@@ -23,7 +23,8 @@ was measured on, so selection reuses it only while that code is unchanged, and k
 module a contract ran on any recorded host.
 
 Run ``python -m tools.compatibility.host_register --name v0.47.1 RUN [RUN ...]`` with the output
-folders of one host's complete run (one per worker) to record or refresh that host.
+folders of one host's complete run (one per worker) to record or refresh that host; it records
+the browser functions each contract ran there too (:mod:`tools.compatibility.function_coverage`).
 """
 
 from __future__ import annotations
@@ -154,28 +155,12 @@ def _count(stats: Mapping[str, object], kind: str) -> int:
     return value
 
 
-def measured_host(
-    runs: Sequence[Path],
-    contracts: Sequence[LiveContract],
-    modules: set[str],
-    scenarios: int,
-) -> MeasuredHost:
-    """Combine one host's complete run, split across workers, into its module forms.
+def run_samples(runs: Sequence[Path], scenarios: int) -> list[dict[str, object]]:
+    """Read the coverage samples of one host's complete passing run, split across workers.
 
-    Forms from a partial or failed run would understate the paths the host offers, so every
+    Samples from a partial or failed run would understate the paths the host offers, so every
     listed scenario must have run and none may have failed.
     """
-    if not runs:
-        raise ValueError("Name the output folders of the host's run")
-    identities = [_read(run, "versions.json") for run in runs]
-    keys = {host_key(identity) for identity in identities}
-    if len(keys) != 1:
-        raise ValueError(f"The runs come from different hosts: {sorted(keys)}")
-    if "core_frontend" not in identities[0]:
-        raise ValueError(f"{runs[0]} does not record the frontend its core pins")
-    digests = [_read(run, DIGESTS_NAME) for run in runs]
-    if any(other != digests[0] for other in digests[1:]):
-        raise ValueError("The runs measured different SugarCubes sources")
     ran = failed = 0
     samples: list[dict[str, object]] = []
     for run in runs:
@@ -191,6 +176,43 @@ def measured_host(
             f"A host's forms need its complete passing run: {ran} of {scenarios} scenarios ran"
             f" and {failed} failed"
         )
+    return samples
+
+
+def measured_commit(runs: Sequence[Path]) -> str:
+    """The SugarCubes commit whose shipped browser files a run measured.
+
+    Uncommitted changes elsewhere leave those files as committed; a run with uncommitted
+    browser files has no commit to name.
+    """
+    identity = _read(runs[0], "versions.json")
+    status = identity.get("sugar_status")
+    if not isinstance(status, str) or not isinstance(identity.get("sugar"), str):
+        raise ValueError(f"{runs[0]} does not record the SugarCubes commit it measured")
+    if any(line[3:].startswith("web/") for line in status.splitlines()):
+        raise ValueError(f"{runs[0]} measured uncommitted SugarCubes browser files")
+    return str(identity["sugar"])
+
+
+def measured_host(
+    runs: Sequence[Path],
+    contracts: Sequence[LiveContract],
+    modules: set[str],
+    scenarios: int,
+) -> MeasuredHost:
+    """Combine one host's complete run, split across workers, into its module forms."""
+    if not runs:
+        raise ValueError("Name the output folders of the host's run")
+    identities = [_read(run, "versions.json") for run in runs]
+    keys = {host_key(identity) for identity in identities}
+    if len(keys) != 1:
+        raise ValueError(f"The runs come from different hosts: {sorted(keys)}")
+    if "core_frontend" not in identities[0]:
+        raise ValueError(f"{runs[0]} does not record the frontend its core pins")
+    digests = [_read(run, DIGESTS_NAME) for run in runs]
+    if any(other != digests[0] for other in digests[1:]):
+        raise ValueError("The runs measured different SugarCubes sources")
+    samples = run_samples(runs, scenarios)
     forms = module_forms(samples)
     reach: dict[str, set[str]] = defaultdict(set)
     for sample in samples:
@@ -257,6 +279,13 @@ def write_register(register: HostRegister, support: Path = SUPPORT) -> None:
 
 def main() -> None:
     """Record a host from the output folders of its complete Chromium run."""
+    from tools.compatibility.function_coverage import (
+        load_coverage,
+        measured_functions,
+        record_coverage,
+        shipped_modules,
+        write_coverage,
+    )
     from tools.compatibility.inventory import ROOT
     from tools.compatibility.scenario_index import listed_scenarios
 
@@ -265,10 +294,16 @@ def main() -> None:
     parser.add_argument("runs", nargs="+", type=Path)
     args = parser.parse_args()
     contracts = load_contracts(SUPPORT)
+    scenarios = len(listed_scenarios(ROOT))
     measured = measured_host(
-        args.runs, contracts, recorded_modules(contracts), len(listed_scenarios(ROOT))
+        args.runs, contracts, recorded_modules(contracts), scenarios
     )
+    measured_ids, ran = measured_functions(run_samples(args.runs, scenarios), contracts)
+    blobs = shipped_modules(measured_commit(args.runs), ROOT.parent)
     write_register(record_host(args.name, measured, load_register()))
+    write_coverage(
+        record_coverage(load_coverage(), measured["key"], measured_ids, ran, blobs)
+    )
     print(f"Recorded {args.name} as {measured['key']}")
 
 

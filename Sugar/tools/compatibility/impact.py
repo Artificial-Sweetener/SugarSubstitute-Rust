@@ -16,7 +16,10 @@
 """Select the installed-host scenarios and hosts a change can affect, and say why.
 
 A changed spec runs its own scenarios, a changed support module runs the specs that import it,
-and a changed product module runs the contracts on its import chain. The control runs them, and
+and a changed product module runs the contracts on its import chain. A change that stays inside
+browser functions every registered host measured runs, in Chromium, only the contracts whose
+scenarios ran those functions (:mod:`tools.compatibility.function_coverage`); Firefox keeps the
+import-chain rule because the functions are measured in Chromium. The control runs them, and
 another recorded host runs a contract where the adapters it runs take a path the control and the
 other chosen hosts do not (:mod:`tools.compatibility.host_assignment`); a host the register does
 not know runs them all. A change whose reach cannot be traced (the harness, the selection itself,
@@ -26,15 +29,19 @@ an unindexed or unconnected source) runs every scenario on every host.
 from __future__ import annotations
 
 import dataclasses
-import json
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME
 from tools.compatibility.consumers import HostDependencies, reachable_modules
 from tools.compatibility.contract_manifest import LiveContract, load_contracts
-from tools.compatibility.host_register import REGISTER_NAME
+from tools.compatibility.function_coverage import (
+    COVERAGE_NAME,
+    ChangedCode,
+    covering_contracts,
+    load_coverage,
+)
+from tools.compatibility.host_register import REGISTER_NAME, load_register
 from tools.compatibility.scenario_index import (
     BROWSER_INDEX_NAME,
     INDEX_NAME,
@@ -64,6 +71,7 @@ REGISTERS = frozenset(
         BROWSER_INDEX_NAME,
         LOOK_INDEX_NAME,
         REGISTER_NAME,
+        COVERAGE_NAME,
     )
 )
 BROWSERS = ("chromium", "firefox")
@@ -94,6 +102,9 @@ class HostImpact:
     browsers: tuple[str, ...] = ()
     # Changed product modules and the modules they import: a change can newly run any of them.
     touched: tuple[str, ...] = ()
+    # Selected for Firefox alone: the import-chain rule keeps them where function coverage,
+    # measured in Chromium, narrowed the Chromium run.
+    chromium_skips: tuple[str, ...] = ()
 
 
 @dataclass
@@ -105,6 +116,7 @@ class _Selection:
     unknown: list[str] = dataclasses.field(default_factory=list)
     explained: list[str] = dataclasses.field(default_factory=list)
     touched: set[str] = dataclasses.field(default_factory=set)
+    firefox_only: set[str] = dataclasses.field(default_factory=set)
 
     def select(self, path: str, ids: set[str], why: str) -> None:
         """Record the contracts a path selects and why."""
@@ -197,10 +209,19 @@ def _specs_naming(
     return specs
 
 
-def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
-    """Select scenarios and hosts for repository paths relative to the monorepo root."""
+def assess(
+    paths: tuple[str, ...], root: Path = ROOT, code: ChangedCode | None = None
+) -> HostImpact:
+    """Select scenarios and hosts for repository paths relative to the monorepo root.
+
+    ``code`` names the revisions the paths changed between; without it no selection narrows to
+    the functions a change edits.
+    """
     policy = load_test_policy(root / "TEST_POLICY.toml")
     contracts = load_contracts(root / SUPPORT_DIRECTORY)
+    coverage = load_coverage(root / SUPPORT_DIRECTORY)
+    registered = tuple(load_register(root / SUPPORT_DIRECTORY)["hosts"])
+    contract_ids = {c["id"] for c in contracts}
     dependencies = policy.host_dependencies
     if dependencies is None:
         raise ValueError(
@@ -322,11 +343,21 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
             for area in feature_areas
             for contract in contracts_by_area.get(area, ())
         }
-        selection.select(
-            path,
-            reached | own_area,
-            f"product module on the import chain of {len(reached)} contracts",
+        covered = (
+            covering_contracts(coverage, source, code, registered, contract_ids)
+            if code
+            else None
         )
+        if covered is None:
+            selection.select(
+                path,
+                reached | own_area,
+                f"product module on the import chain of {len(reached)} contracts",
+            )
+        else:
+            ran, why = covered
+            selection.select(path, ran, why)
+            selection.firefox_only |= (reached | own_area) - ran
         callers: set[str] = set()
         for caller in downstream:
             owning = {area.name for area in policy.areas if area.owns(caller)}
@@ -345,6 +376,10 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
                 selection.everything(
                     fixture, "No unique installed-host contract for historical fixture"
                 )
+    firefox_only = _browser_dependent(
+        selection.firefox_only - selection.contracts, contracts, root
+    )
+    selection.contracts |= firefox_only
     impact = _choose_hosts(
         selection,
         contracts,
@@ -359,7 +394,22 @@ def assess(paths: tuple[str, ...], root: Path = ROOT) -> HostImpact:
         impact,
         browsers=_choose_browsers(impact, contracts, root),
         touched=tuple(sorted(selection.touched)),
+        chromium_skips=() if impact.complete else tuple(sorted(firefox_only)),
     )
+
+
+def _browser_dependent(
+    ids: set[str], contracts: list[LiveContract], root: Path
+) -> set[str]:
+    """Keep the contracts with a scenario tagged as browser-dependent; all without the index."""
+    if not ids or not (root / SUPPORT_DIRECTORY / BROWSER_INDEX_NAME).is_file():
+        return ids
+    tagged = load_browser_scenarios(root / SUPPORT_DIRECTORY)
+    return {
+        c["id"]
+        for c in contracts
+        if c["id"] in ids and any(c["test"] in title for title in tagged)
+    }
 
 
 def _choose_browsers(
@@ -463,62 +513,21 @@ def describe(impact: HostImpact) -> str:
         if "firefox" in impact.browsers
         else "Chromium; no selected scenario reaches a browser-engine surface"
     )
+    skips = (
+        [
+            f"Chromium skips {len(impact.chromium_skips)} of them: they run only in Firefox,"
+            " where function coverage is not measured."
+        ]
+        if impact.chromium_skips
+        else []
+    )
     lines = [
         f"{scope} on {hosts}." if impact.contracts else f"{scope}.",
         f"Scope: {impact.reason}.",
         *([f"Browsers: {browsers}."] if impact.contracts else []),
+        *skips,
         "",
         "Why:",
         *(f"- {line}" for line in impact.selections),
     ]
     return "\n".join(lines)
-
-
-def changed_inputs(
-    base: str, candidate: str | None, repository: Path
-) -> tuple[str, ...]:
-    """List changed paths, keeping recorded release transcripts immutable.
-
-    ``candidate`` None compares the base with the working tree, untracked files included.
-    """
-    revisions = [base, candidate] if candidate else [base]
-    delta = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-status", "-z", *revisions, "--"],
-        cwd=repository,
-    )
-    fields = iter(delta.decode("utf-8").split("\0")[:-1])
-    changes = list(zip(fields, fields, strict=True))
-    if candidate is None:
-        untracked = subprocess.check_output(
-            ["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=repository
-        )
-        changes += [("A", p) for p in untracked.decode("utf-8").split("\0")[:-1]]
-    paths = []
-    for status, path in changes:
-        paths.append(path)
-        if not Path(path).match(
-            "Sugar/integrations/shared/conformance/profiles/*/*.json"
-        ):
-            continue
-        if status == "A":
-            continue
-        if status == "M":
-            recordings = [
-                json.loads(
-                    subprocess.check_output(
-                        ["git", "show", f"{revision}:{path}"], cwd=repository
-                    )
-                    if revision
-                    else (repository / path).read_bytes()
-                )
-                for revision in (base, candidate)
-            ]
-            if json.dumps(recordings[0], sort_keys=True) == json.dumps(
-                recordings[1], sort_keys=True
-            ):
-                continue
-        raise ValueError(
-            f"Historical editor release profile changed: {path}. Keep the recorded transcript "
-            "and add the new host release alongside it so CI can replay both."
-        )
-    return tuple(paths)

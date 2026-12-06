@@ -24,11 +24,11 @@ import pytest
 
 from tools.compatibility.impact import (
     assess,
-    changed_inputs,
     describe,
     selected_contracts,
 )
 from tools.compatibility.browser_plan import CaseSource
+from tools.compatibility.changed_inputs import changed_inputs
 from tools.compatibility.contract_manifest import LiveContract, load_contracts
 from tools.compatibility.scenario_index import load_scenario_files, scenario_files
 
