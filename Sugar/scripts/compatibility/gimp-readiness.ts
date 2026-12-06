@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build the GIMP readiness contract in CI and execute its native socket probe against a running host. */
 import { execFile } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { nativeEnvironment } from '../gimp/NativeEnvironment.js';
 
@@ -24,6 +24,9 @@ export async function runCompanionReadinessTests(endpoint?: string): Promise<str
   const args = ['+1.93.1', 'test', '--locked', '--test', 'companion_connection'];
   if (endpoint) args.push('--', '--ignored', '--exact', 'accepts_the_installed_comfy_host');
   const env = nativeEnvironment();
+  // The companion's configured target directory is relative, and Cargo hands it to the MSVC linker
+  // unresolved; a host's scratch folder deep enough then pushes build paths past 260 characters.
+  env.CARGO_TARGET_DIR = fileURLToPath(new URL('../../build/gimp/native/', import.meta.url));
   if (endpoint) env.SUGAR_COMFY_URL = endpoint;
   const { stdout } = await promisify(execFile)('cargo', args, {
     cwd: new URL('../../integrations/gimp/companion/', import.meta.url),
