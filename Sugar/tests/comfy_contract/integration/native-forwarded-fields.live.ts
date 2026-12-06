@@ -207,22 +207,34 @@ test(
       );
     let chooserCurrent = false;
     let pickerState = '';
-    // Count clicks the hidden file input receives, so a picker that never opened says whether
-    // the product asked for it or the browser dropped the request.
-    await page.evaluate(() =>
+    // Record each click the Browse button and the hidden file input receive, with the input's
+    // effective disabled state (a disabled fieldset disables it without setting its property), so
+    // a picker that never opened says where the request stopped.
+    await page.evaluate(() => {
+      const clicks: string[] = [];
+      Reflect.set(window, '__scPickerClicks', clicks);
       document.addEventListener(
         'click',
         (event) => {
-          if (event.target instanceof HTMLInputElement && event.target.type === 'file')
-            Reflect.set(
-              window,
-              '__scFileInputClicks',
-              Number(Reflect.get(window, '__scFileInputClicks') ?? 0) + 1,
+          const target = event.target;
+          if (target instanceof HTMLInputElement && target.type === 'file')
+            clicks.push('file input');
+          else if (target instanceof Element && target.closest('[data-sc-field-action]')) {
+            const card = target.closest('[data-masonry-card]');
+            const input = card?.querySelector('input[aria-label="Source file"]');
+            clicks.push(
+              'browse: ' +
+                JSON.stringify({
+                  connected: target.isConnected,
+                  buttonDisabled: target.closest('[data-sc-button]')?.hasAttribute('disabled'),
+                  inputDisabled: input?.matches(':disabled') ?? null,
+                }),
             );
+          }
         },
         true,
-      ),
-    );
+      );
+    });
     if (available) {
       const [chooser] = await Promise.all([
         page.waitForEvent('filechooser').catch(() => null),
@@ -242,7 +254,7 @@ test(
               card.querySelectorAll<HTMLInputElement>('input[aria-label="Source file"]'),
             ).map((input) => ({ disabled: input.disabled, connected: input.isConnected })),
             status: Array.from(card.querySelectorAll('[role="status"]')).map((s) => s.textContent),
-            fileInputClicks: Number(Reflect.get(window, '__scFileInputClicks') ?? 0),
+            clicks: Reflect.get(window, '__scPickerClicks'),
           }),
         );
       if (chooser) {

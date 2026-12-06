@@ -128,6 +128,53 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
   );
 }
 
+/**
+ * Load the host page until SugarCubes reports its setup, loading again when the machine ran out of
+ * socket buffers. A load that still fails hands what the page was waiting for to `recordFailure`.
+ */
+async function openHostPage(
+  page: Page,
+  baseURL: string,
+  recordFailure: (
+    startup: ReturnType<ReturnType<typeof watchBrowserStartup>['state']>,
+  ) => Promise<void>,
+): Promise<void> {
+  let shortageSeen = false;
+  for (let attempt = 1; ; attempt += 1) {
+    const startup = watchBrowserStartup(page, baseURL);
+    try {
+      const settled = (async () => {
+        await page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS });
+        await expectSugarLoaded(page);
+      })();
+      const exhausted = await Promise.race([
+        settled.then(() => false),
+        startup.socketsExhausted.then(() => true),
+      ]);
+      if (exhausted) {
+        settled.catch(() => undefined);
+        throw new Error(SOCKETS_EXHAUSTED + ' while loading the host page');
+      }
+      return;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes(SOCKETS_EXHAUSTED)) shortageSeen = true;
+      // A document that failed for lack of buffers moves on to the browser's error page after
+      // its load has already been abandoned, which interrupts the next attempt's load.
+      if (
+        attempt < PAGE_LOAD_ATTEMPTS &&
+        error instanceof Error &&
+        (error.message.includes(SOCKETS_EXHAUSTED) ||
+          (shortageSeen && error.message.includes('is interrupted by another navigation')))
+      )
+        continue;
+      await recordFailure(startup.state(error));
+      throw error;
+    } finally {
+      startup.stop();
+    }
+  }
+}
+
 /** List measured sources separately from assertions that establish their intended behavior. */
 async function record(info: TestInfo, runtime: string, observed: unknown): Promise<void> {
   const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'source-coverage');
@@ -158,8 +205,18 @@ export const test = base.extend<
         await expect(state).toBeOK();
         if (!((await state.json()) as { baseline: boolean }).baseline) {
           const page = await context.newPage();
-          await page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS });
-          await expectSugarLoaded(page);
+          let startup: unknown = null;
+          await openHostPage(page, worker.project.use.baseURL!, async (state) => {
+            startup = state;
+          }).catch((error: unknown) => {
+            throw new Error(
+              "The host's first page did not load: " +
+                (error instanceof Error ? error.message : String(error)) +
+                '\nPage startup: ' +
+                JSON.stringify(startup),
+              { cause: error },
+            );
+          });
           await waitForWorkflowRestore(page);
           await page.close();
           await expect(await context.request.post('/sugar-test-host/user-state/baseline')).toBeOK();
@@ -169,7 +226,8 @@ export const test = base.extend<
       }
       await use();
     },
-    { scope: 'worker', auto: true },
+    // Each step has its own guard, so a stalled step reports itself before the fixture ends.
+    { scope: 'worker', auto: true, timeout: 3 * OPERATION_HANG_GUARD_MS },
   ],
   // Jobs, settings and user files live on the host for its whole session; each scenario starts
   // from an idle queue and the baseline instead of whatever the previous scenario left.
@@ -219,54 +277,19 @@ export const test = base.extend<
     await expect(settings).toBeOK();
     const attachDiagnostics = captureBrowserDiagnostics(page);
     try {
-      let shortageSeen = false;
-      for (let attempt = 1; ; attempt += 1) {
-        const startup = watchBrowserStartup(page, baseURL!);
-        try {
-          const settled = (async () => {
-            await page.goto('/', {
-              waitUntil: 'domcontentloaded',
-              timeout: OPERATION_HANG_GUARD_MS,
-            });
-            await expectSugarLoaded(page);
-          })();
-          const exhausted = await Promise.race([
-            settled.then(() => false),
-            startup.socketsExhausted.then(() => true),
-          ]);
-          if (exhausted) {
-            settled.catch(() => undefined);
-            throw new Error(SOCKETS_EXHAUSTED + ' while loading the host page');
-          }
-          const fault = page.locator('meta[name="sugar-compatibility-fault"]');
-          if (await fault.count()) {
-            await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
-            await expect(
-              fault,
-              'The controlled host change is active before the scenario starts',
-            ).toHaveAttribute('content', 'ready');
-          }
-          break;
-        } catch (error) {
-          if (error instanceof Error && error.message.includes(SOCKETS_EXHAUSTED))
-            shortageSeen = true;
-          // A document that failed for lack of buffers moves on to the browser's error page after
-          // its load has already been abandoned, which interrupts the next attempt's load.
-          if (
-            attempt < PAGE_LOAD_ATTEMPTS &&
-            error instanceof Error &&
-            (error.message.includes(SOCKETS_EXHAUSTED) ||
-              (shortageSeen && error.message.includes('is interrupted by another navigation')))
-          )
-            continue;
-          await info.attach('measured-host-state', {
-            body: JSON.stringify({ startup: startup.state(error) }),
-            contentType: 'application/json',
-          });
-          throw error;
-        } finally {
-          startup.stop();
-        }
+      await openHostPage(page, baseURL!, (startup) =>
+        info.attach('measured-host-state', {
+          body: JSON.stringify({ startup }),
+          contentType: 'application/json',
+        }),
+      );
+      const fault = page.locator('meta[name="sugar-compatibility-fault"]');
+      if (await fault.count()) {
+        await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
+        await expect(
+          fault,
+          'The controlled host change is active before the scenario starts',
+        ).toHaveAttribute('content', 'ready');
       }
       const templates = page
         .getByRole('dialog')
