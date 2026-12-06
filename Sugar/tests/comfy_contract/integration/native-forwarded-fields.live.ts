@@ -207,6 +207,22 @@ test(
       );
     let chooserCurrent = false;
     let pickerState = '';
+    // Count clicks the hidden file input receives, so a picker that never opened says whether
+    // the product asked for it or the browser dropped the request.
+    await page.evaluate(() =>
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (event.target instanceof HTMLInputElement && event.target.type === 'file')
+            Reflect.set(
+              window,
+              '__scFileInputClicks',
+              Number(Reflect.get(window, '__scFileInputClicks') ?? 0) + 1,
+            );
+        },
+        true,
+      ),
+    );
     if (available) {
       const [chooser] = await Promise.all([
         page.waitForEvent('filechooser').catch(() => null),
@@ -226,6 +242,7 @@ test(
               card.querySelectorAll<HTMLInputElement>('input[aria-label="Source file"]'),
             ).map((input) => ({ disabled: input.disabled, connected: input.isConnected })),
             status: Array.from(card.querySelectorAll('[role="status"]')).map((s) => s.textContent),
+            fileInputClicks: Number(Reflect.get(window, '__scFileInputClicks') ?? 0),
           }),
         );
       if (chooser) {
