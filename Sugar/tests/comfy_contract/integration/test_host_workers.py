@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -33,6 +34,7 @@ from tools.compatibility.host_workers import (
     measured_worker_bytes,
     run_workers,
     verdicts,
+    worker_command,
     worker_count,
 )
 from tools.compatibility.process_tree import stop_tree, tree_memory
@@ -44,6 +46,25 @@ def test_the_worker_count_fits_measured_memory_and_the_spec_files() -> None:
     assert worker_count(40 * GIB, 3 * GIB, 100) == min(10, os.cpu_count() or 1)
     assert worker_count(2 * GIB, 3 * GIB, 100) == 1
     assert worker_count(400 * GIB, 1 * GIB, 2) == 2
+
+
+def test_each_worker_starts_its_host_as_the_run_was_asked_to(tmp_path: Path) -> None:
+    """A worker's host keeps the Manager setting, selection and share the run was given."""
+    options = argparse.Namespace(
+        comfy=Path("core"),
+        python=Path("python.exe"),
+        selection=tmp_path / "selection.json",
+        test_timeout=60,
+        with_manager=True,
+    )
+    command = worker_command(options, tmp_path, ["--project", "firefox"], 2, 3)
+    host = command[command.index("tools.compatibility.host") + 1 : command.index("--")]
+    assert "--with-manager" in host
+    assert host[host.index("--selection") + 1] == str(tmp_path / "selection.json")
+    assert host[host.index("--output") + 1] == str(tmp_path / "worker-2")
+    assert command[command.index("--") + 1 :] == ["--project", "firefox", "--shard=2/3"]
+    options.with_manager = False
+    assert "--with-manager" not in worker_command(options, tmp_path, [], 1, 1)
 
 
 def test_an_unmeasured_machine_plans_for_a_large_worker(tmp_path: Path) -> None:

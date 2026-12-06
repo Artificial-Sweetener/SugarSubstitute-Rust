@@ -118,6 +118,39 @@ def verdicts(runs: Sequence[Path]) -> dict[str, str]:
     return outcomes
 
 
+def worker_command(
+    args: argparse.Namespace,
+    output: Path,
+    passthrough: Sequence[str],
+    index: int,
+    total: int,
+) -> list[str]:
+    """The host run one worker starts: its own output folder and its share of the scenarios."""
+    shard = [f"--shard={index}/{total}"] if total > 1 else []
+    selection = ["--selection", str(args.selection)] if args.selection else []
+    manager = ["--with-manager"] if args.with_manager else []
+    return [
+        sys.executable,
+        "-m",
+        "tools.compatibility.host",
+        *manager,
+        "--comfy",
+        str(args.comfy),
+        "--python",
+        str(args.python),
+        "--output",
+        str(output / f"worker-{index}"),
+        "--test-timeout",
+        str(args.test_timeout),
+        "--start-gate",
+        str(output / "gate"),
+        *selection,
+        "--",
+        *passthrough,
+        *shard,
+    ]
+
+
 def main() -> int:
     """Split one host's run across the workers its memory allows."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -127,6 +160,11 @@ def main() -> int:
     parser.add_argument("--workers", type=int, help="Use this many workers")
     parser.add_argument("--selection", type=Path)
     parser.add_argument("--test-timeout", type=int, default=10800)
+    parser.add_argument(
+        "--with-manager",
+        action="store_true",
+        help="Start every worker's host with ComfyUI-Manager enabled, as CI does",
+    )
     parser.add_argument("playwright_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     output = args.output.resolve()
@@ -139,27 +177,7 @@ def main() -> int:
     passthrough = [a for a in args.playwright_args if a != "--"]
 
     def command(index: int, total: int) -> list[str]:
-        shard = [f"--shard={index}/{total}"] if total > 1 else []
-        selection = ["--selection", str(args.selection)] if args.selection else []
-        return [
-            sys.executable,
-            "-m",
-            "tools.compatibility.host",
-            "--comfy",
-            str(args.comfy),
-            "--python",
-            str(args.python),
-            "--output",
-            str(output / f"worker-{index}"),
-            "--test-timeout",
-            str(args.test_timeout),
-            "--start-gate",
-            str(output / "gate"),
-            *selection,
-            "--",
-            *passthrough,
-            *shard,
-        ]
+        return worker_command(args, output, passthrough, index, total)
 
     started = time.monotonic()
     codes, used = run_workers(command, count, output / "gate")
