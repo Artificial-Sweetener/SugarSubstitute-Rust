@@ -14,10 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Position the metadata HUD inside the authoritative native graph viewport. */
-import { COMFY_GRAPH_CANVAS, COMFY_GRAPH_CONTAINER } from '../core/ComfyGraphContainer.js';
+import {
+  COMFY_GRAPH_CANVAS,
+  COMFY_GRAPH_CONTAINER,
+  COMFY_GRAPH_VIEWPORT,
+} from '../core/ComfyGraphContainer.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
-const VIEWPORT_SELECTOR = `${COMFY_GRAPH_CONTAINER.byId} > ${COMFY_GRAPH_CANVAS}`;
 const VIEWPORT_GUTTER_PX = 16;
 
 /** Follow graph allocation and renderer replacement without rediscovering graph contents or popups. */
@@ -56,7 +59,7 @@ export class CubeEditorHudPositioner {
   /** Keep the entire HUD within the current native graph rectangle and hide it before a viewport exists. */
   sync(): void {
     if (this.#disposed) return;
-    const viewport = this.document.querySelector<HTMLElement>(VIEWPORT_SELECTOR);
+    const viewport = this.document.querySelector<HTMLElement>(COMFY_GRAPH_VIEWPORT);
     if (viewport !== this.#viewport) {
       this.#resize?.disconnect();
       this.#viewport = viewport;

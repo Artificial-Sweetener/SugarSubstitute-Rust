@@ -358,7 +358,9 @@
   "frontend/comfyui/ui/core/ComfyGraphContainer.ts": [
     "DOM lookup \"#graph-canvas-container\"",
     "DOM lookup \"graph-canvas-container\"",
+    "DOM lookup `:scope > ${COMFY_GRAPH_CANVAS}, :scope > * > ${COMFY_GRAPH_CANVAS}`",
     "DOM probe #graph-canvas-container",
+    "DOM probe :scope > #graph-canvas, :scope > * > #graph-canvas",
     "DOM probe ID=graph-canvas-container",
     "DOM selector declaration #graph-canvas-container",
     "DOM selector declaration .graph-canvas-container",
@@ -2169,10 +2171,8 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": [
     "DOM lookup \".graph-canvas-panel\"",
     "DOM lookup '.comfyui-body'",
-    "DOM lookup `:scope > ${COMFY_GRAPH_CANVAS}`",
     "DOM probe .comfyui-body",
     "DOM probe .graph-canvas-panel",
-    "DOM probe :scope > #graph-canvas",
     "host selector or token .comfyui-body",
     "native selector consumer graph-canvas-container",
     "product CSS custom property --sc-output-graph-layer-clip"
@@ -3204,7 +3204,7 @@
     "host member graph.id"
   ],
   "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
-    "DOM lookup VIEWPORT_SELECTOR",
+    "DOM lookup COMFY_GRAPH_VIEWPORT",
     "native selector consumer #graph-canvas-container",
     "product CSS custom property --sugarcubes-cube-editor-metadata-left",
     "product CSS custom property --sugarcubes-cube-editor-metadata-top"

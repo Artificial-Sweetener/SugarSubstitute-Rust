@@ -110,6 +110,35 @@ test('uses actual graph bounds when the breadcrumb is hidden and follows graph r
   positioner.dispose();
 });
 
+test('measures a graph canvas held in its own drawing layer', () => {
+  document.body.replaceChildren();
+  const graph = document.createElement('div');
+  graph.id = 'graph-canvas-container';
+  const layer = document.createElement('div');
+  const canvas = document.createElement('canvas');
+  canvas.id = 'graph-canvas';
+  layer.append(canvas);
+  graph.append(layer);
+  jest.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+    x: 60,
+    y: 86,
+    left: 60,
+    top: 86,
+    right: 660,
+    bottom: 886,
+    width: 600,
+    height: 800,
+    toJSON: () => ({}),
+  });
+  const root = document.createElement('aside');
+  document.body.append(graph, root);
+  const positioner = new CubeEditorHudPositioner(document, root);
+  expect(root.hidden).toBe(false);
+  expect(root.style.getPropertyValue('--sugarcubes-cube-editor-metadata-left')).toBe('76px');
+  expect(root.style.maxWidth).toBe('568px');
+  positioner.dispose();
+});
+
 test('hides without a measured graph and ignores queued viewport work after disposal', async () => {
   document.body.replaceChildren();
   const root = document.createElement('aside');

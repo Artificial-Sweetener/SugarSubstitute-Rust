@@ -23,6 +23,18 @@ export const COMFY_GRAPH_CONTAINER = Object.freeze({
 });
 /** The drawing surface inside the graph container, distinct from its chrome and pointer layers. */
 export const COMFY_GRAPH_CANVAS = '#graph-canvas';
+/**
+ * The drawing surface in place: a direct child of the container, or of the drawing layer newer
+ * frontends wrap it in beside the chrome layer.
+ */
+export const COMFY_GRAPH_VIEWPORT = [
+    `${COMFY_GRAPH_CONTAINER.byId} > ${COMFY_GRAPH_CANVAS}`,
+    `${COMFY_GRAPH_CONTAINER.byId} > * > ${COMFY_GRAPH_CANVAS}`,
+].join(',');
+/** The drawing surface of the container `root`, in either placement. */
+export function graphCanvasOf(root) {
+    return root.querySelector(`:scope > ${COMFY_GRAPH_CANVAS}, :scope > * > ${COMFY_GRAPH_CANVAS}`);
+}
 /** Find the native container in the calling document. */
 export function findComfyGraphContainer(document) {
     return document.getElementById(COMFY_GRAPH_CONTAINER.id);

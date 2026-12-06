@@ -156,6 +156,23 @@ test('restores pre-existing inline styles and priorities on disposal and rejects
   expect(() => new ComfyCanvasFrameAllocation(f.root, f.panel)).toThrow('unsupported');
 });
 
+test('qualifies a graph canvas held in its own drawing layer beside the chrome layer', () => {
+  const f = frame();
+  // Newer frontends wrap the canvas in a drawing layer; the chrome layer stays a direct child.
+  const layer = document.createElement('div');
+  layer.className = 'absolute inset-0 isolate';
+  f.canvas.replaceWith(layer);
+  layer.append(f.canvas);
+  const adapter = new ComfyCanvasFrameAllocation(f.root, f.panel);
+  adapter.apply(480);
+  expect(f.root.style.width).toBe('calc(100% - 480px)');
+  expect(f.splitter.style.paddingRight).toBe('480px');
+  adapter.dispose();
+  expect(f.root.style.width).toBe('');
+  f.canvas.remove();
+  expect(() => new ComfyCanvasFrameAllocation(f.root, f.panel)).toThrow('unsupported');
+});
+
 test('allocates the real graph below chrome even with the output canvas closed and restores on suspension', () => {
   const f = frame();
   const spacing = { left: 4, top: 86, right: 4, bottom: 4 };
