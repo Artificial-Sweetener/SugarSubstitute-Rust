@@ -748,6 +748,15 @@ class FailureEvidence(unittest.TestCase):
                 ]
                 if side == "control":
                     samples.append(("open", "firefox", "python", {"host.py": [99]}))
+                # The function ranges a module ran differ between replays without being calls.
+                samples.append(
+                    (
+                        "edit",
+                        "chromium",
+                        "javascript-paths",
+                        {"ui.ts": {"0-90": [] if side == "control" else ["12-30"]}},
+                    )
+                )
                 for index, (scenario, browser, runtime, observed) in enumerate(samples):
                     (directory / f"{index}.json").write_text(
                         json.dumps(

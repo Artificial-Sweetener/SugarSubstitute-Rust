@@ -52,6 +52,9 @@ def execution_samples(directory: Path, indexed: set[str]) -> Samples:
         scenario, browser, runtime = (
             sample.get(key) for key in ("scenario", "browser", "runtime")
         )
+        # Function ranges per module feed change selection, which reads them on its own.
+        if runtime == "javascript-paths":
+            continue
         observed = sample.get("observed")
         if (
             not all(isinstance(key, str) and key for key in (scenario, browser))
