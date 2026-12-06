@@ -66,9 +66,12 @@ export class SubstituteToolbarLayout {
             const card = findComfyActionBarCard(bar);
             if (card)
                 next.set(card, 'data-sc-substitute-toolbar-card');
+            // The Manager's Extensions button sits in a wrapper beside the action bar, or inside the
+            // bar itself on newer frontends; the frame hides only that button's own box.
             const extensions = bar.parentElement?.querySelector(EXTENSIONS_ICON)?.closest('button');
-            if (extensions?.parentElement && !bar.contains(extensions))
-                next.set(extensions.parentElement, 'data-sc-substitute-extensions');
+            const extensionsBox = extensions && bar.contains(extensions) ? extensions : extensions?.parentElement;
+            if (extensionsBox)
+                next.set(extensionsBox, 'data-sc-substitute-extensions');
             let line = bar.parentElement;
             while (line && !line.contains(workflow))
                 line = line.parentElement;

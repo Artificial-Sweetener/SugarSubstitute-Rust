@@ -298,6 +298,30 @@ test('Extensions stays off the override row through late mounts and restores on 
   expect(open).toHaveBeenCalledTimes(1);
 });
 
+test('an Extensions button inside the action bar hides alone and returns on mode exit', async () => {
+  const row = document.createElement('div');
+  const bar = document.createElement('div');
+  bar.className = 'actionbar-container';
+  const run = document.createElement('button');
+  const extensions = document.createElement('button');
+  const icon = document.createElement('i');
+  icon.className = 'icon-[comfy--extensions-blocks] size-4';
+  extensions.append(icon);
+  bar.append(run, extensions);
+  row.append(bar);
+  document.body.append(row);
+  document.documentElement.setAttribute('data-sc-substitute-frame', '');
+  const layout = new SubstituteToolbarLayout(document, ...frameProgress());
+  expect(getComputedStyle(extensions).display).toBe('none');
+  expect(getComputedStyle(bar).display).not.toBe('none');
+  expect(getComputedStyle(run).display).not.toBe('none');
+  expect(bar.hasAttribute('data-sc-substitute-extensions')).toBe(false);
+  layout.dispose();
+  expect(document.querySelector('[data-sc-substitute-extensions]')).toBeNull();
+  expect(getComputedStyle(extensions).display).not.toBe('none');
+  document.documentElement.removeAttribute('data-sc-substitute-frame');
+});
+
 test('queue keeps its original parent, listeners and popover anchor while counts and geometry update', async () => {
   const parent = document.createElement('div');
   const button = document.createElement('button');

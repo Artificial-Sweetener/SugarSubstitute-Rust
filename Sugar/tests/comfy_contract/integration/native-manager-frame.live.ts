@@ -50,16 +50,19 @@ test(
       button = before ? await native.elementHandle() : null;
     const describe = async () =>
       button?.evaluate((b) => {
-        const p = b.parentElement!;
+        // The frame hides the button's own box: its wrapper beside the action bar, or the button
+        // itself where the frontend seats it inside the bar.
+        const box = b.closest<HTMLElement>('[data-sc-substitute-extensions]');
         const r = b.getBoundingClientRect();
         return {
-          marked: p.hasAttribute('data-sc-substitute-extensions'),
-          display: getComputedStyle(p).display,
+          marked: !!box,
+          ownBox: !box || box === b || box.querySelectorAll('button').length === 1,
+          display: getComputedStyle(box ?? b).display,
           reachable:
             r.width > 0 &&
             r.height > 0 &&
             b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
-          row: !!p.closest('[data-sc-substitute-toolbar-line]'),
+          row: !!b.closest('[data-sc-substitute-toolbar-line]'),
         };
       }) ?? null;
     const original = await describe();
@@ -79,7 +82,7 @@ test(
       nativeBefore: before,
       originalReachable: original?.reachable ?? false,
       offered,
-      hiddenInRow: !!active?.marked && active.row && active.display === 'none',
+      hiddenInRow: !!active?.marked && active.ownBox && active.row && active.display === 'none',
       originalRestored:
         !!released?.reachable && !released.marked && original?.display === released.display,
     };
