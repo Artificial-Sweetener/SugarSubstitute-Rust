@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
-import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
+import { HANG_GUARD_MS, OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { measuredBrowserPaths, measuredBrowserSources } from './BrowserSourceCoverage.js';
 import {
@@ -226,8 +226,8 @@ export const test = base.extend<
       }
       await use();
     },
-    // Each step has its own guard, so a stalled step reports itself before the fixture ends.
-    { scope: 'worker', auto: true, timeout: 3 * OPERATION_HANG_GUARD_MS },
+    // Each step's own guard ends before this one, so a stalled step reports what it waited on.
+    { scope: 'worker', auto: true, timeout: HANG_GUARD_MS },
   ],
   // Jobs, settings and user files live on the host for its whole session; each scenario starts
   // from an idle queue and the baseline instead of whatever the previous scenario left.
