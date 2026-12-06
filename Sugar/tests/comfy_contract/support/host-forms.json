@@ -7367,7 +7367,7 @@
      "source": "4d0ada21f44ca944"
     },
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
-     "form": "c7a50f7bcc13ba02",
+     "form": "d4d64058608342ce",
      "source": "4c65f9f0eeb8c2b5"
     },
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": {
@@ -7779,7 +7779,7 @@
      "source": "f716f9dff916f941"
     },
     "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": {
-     "form": "f3408a5ada075a0d",
+     "form": "dd1ea504c3d44b8c",
      "source": "25a79cd9dbc337d8"
     },
     "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": {
@@ -7919,7 +7919,7 @@
      "source": "4abdac8fe7095d25"
     },
     "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts": {
-     "form": "cf45eb8f7944d5e6",
+     "form": "152e34125ba2d7d8",
      "source": "afd3c27796217afe"
     },
     "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": {
@@ -8103,11 +8103,11 @@
      "source": "be811d473c97748a"
     },
     "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts": {
-     "form": "5eae51ce1cc89732",
+     "form": "9a2fb9df9f292ec7",
      "source": "7e64eb20b15843cd"
     },
     "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": {
-     "form": "09fc75ea5f4f2e11",
+     "form": "76979ae5981bb4e7",
      "source": "bda6843d39315d43"
     },
     "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": {
@@ -8127,7 +8127,7 @@
      "source": "4fb4a637ad60c834"
     },
     "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
-     "form": "e927181a67ff8e8e",
+     "form": "f9f705e1cf6318f5",
      "source": "6666a38588bd6189"
     },
     "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": {
@@ -8383,7 +8383,7 @@
      "source": "0a0f88782c026eb0"
     },
     "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts": {
-     "form": "cdd0940cf62fb8fd",
+     "form": "6fdc0c7bafb63ef6",
      "source": "782670d74a429d53"
     },
     "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": {
@@ -8403,7 +8403,7 @@
      "source": "116172a5bf71ca03"
     },
     "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts": {
-     "form": "0cd14a903d7a90bb",
+     "form": "a9c2b370cb9519b6",
      "source": "59a774eb34c641e8"
     },
     "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": {
@@ -8587,7 +8587,7 @@
      "source": "cca5bf921554ff54"
     },
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": {
-     "form": "977bd7235bf03a03",
+     "form": "0ab950cff6565712",
      "source": "5660a3f109b6c16c"
     },
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": {
@@ -8691,7 +8691,7 @@
      "source": "fee09382d0dd60a1"
     },
     "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts": {
-     "form": "bd7665e2378fc13f",
+     "form": "cf5058aeaf47d891",
      "source": "a0ab24f10fd5ab9e"
     },
     "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts": {
