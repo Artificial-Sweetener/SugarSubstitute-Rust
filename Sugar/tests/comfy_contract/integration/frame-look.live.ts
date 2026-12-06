@@ -25,7 +25,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, recordAppearance, test } from '../support/LiveComfy.js';
+import { expect, recordAppearance, settlePaintedImages, test } from '../support/LiveComfy.js';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 
 interface FrameLook {
@@ -227,6 +227,24 @@ test(
           )
           .toEqual(accepted[key]);
     expect(JSON.stringify(measured, null, 2)).toMatchSnapshot('frame-look.json');
+    const frame = page.locator('header.sc-substitute-frame');
+    // The page screenshot below bypasses expectAppearance, so it settles the frame's images itself;
+    // the orb is a canvas drawn once its layer images decode, so it waits for the orb's pixels too.
+    await settlePaintedImages(frame);
+    await expect
+      .poll(
+        () =>
+          frame
+            .locator('[aria-label="Application menu"] > canvas')
+            .evaluate(
+              (canvas: HTMLCanvasElement) =>
+                canvas.hidden ||
+                canvas.getContext('2d')!.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1)
+                  .data[3]! > 0,
+            ),
+        { message: 'the orb has painted', timeout: OPERATION_HANG_GUARD_MS },
+      )
+      .toBe(true);
     await expect
       .soft(page, 'the frame tab strip, orb and toolbar edge look as on the control')
       .toHaveScreenshot('frame-top.png', {
@@ -237,6 +255,6 @@ test(
         threshold: 0.15,
         maxDiffPixelRatio: 0.003,
       });
-    await recordAppearance(page.locator('header.sc-substitute-frame'), 'frame-top', 'frame-top');
+    await recordAppearance(frame, 'frame-top', 'frame-top');
   },
 );

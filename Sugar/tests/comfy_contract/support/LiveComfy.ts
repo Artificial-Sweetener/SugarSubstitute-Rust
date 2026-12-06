@@ -49,7 +49,7 @@ export async function expectAppearance(
  * Wait for every CSS image the surface paints before its screenshot. A screenshot settles on two
  * identical frames, so an icon whose request is still in flight looks stable while missing.
  */
-async function settlePaintedImages(surface: Locator): Promise<void> {
+export async function settlePaintedImages(surface: Locator): Promise<void> {
   if ((await surface.count()) !== 1 || !(await surface.isVisible())) return;
   const failed = await surface.evaluate(async (root) => {
     const urls = new Set<string>();
