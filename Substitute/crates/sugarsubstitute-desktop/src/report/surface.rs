@@ -37,6 +37,7 @@ pub(super) use crash::validate_content_capacity;
 pub use startup::StartupReport;
 pub use startup_error::StartupErrorReport;
 pub use update::{UpdateExport, UpdateReport};
+#[cfg(target_os = "windows")]
 pub(crate) use window::report_window;
 pub use window::show_report;
 use window::show_report_over;
