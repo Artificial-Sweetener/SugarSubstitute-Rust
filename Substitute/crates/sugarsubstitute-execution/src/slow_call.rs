@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 /// How long a call may hold its thread before it is reported.
 const SLOW_CALL: Duration = Duration::from_millis(200);
 
-/// Reports the named call when it is dropped after holding its thread for [`SLOW_CALL`] or more.
+/// Reports the named call when it is dropped after holding its thread past the slow-call limit.
 #[must_use = "the call is timed until this guard drops"]
 pub struct SlowCall {
     call: &'static str,
