@@ -25,24 +25,53 @@ import {
 } from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
 import { waitForWorkflowRestore } from './NativeWorkflow.js';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { observePresentation, presentationQueries } from './PresentationProbes.js';
 import path from 'node:path';
 
-/** Compare the mounted UI against its reviewed browser-specific image while retaining subsequent interaction evidence. */
+const SCREENSHOT = {
+  animations: 'disabled',
+  caret: 'hide',
+  threshold: 0.15,
+  maxDiffPixelRatio: 0.003,
+} as const;
+
+/**
+ * Compare the mounted UI against its reviewed browser-specific image while retaining subsequent
+ * interaction evidence.
+ *
+ * A reference may have a reviewed alternate, `<name>-alternate.png`, for a browser that draws the
+ * same surface in one of two settled ways (Firefox places some glyphs a subpixel apart from run to
+ * run). The surface passes when it matches either; a surface matching neither fails against the
+ * primary reference, which keeps the failure's evidence under the reference's own name.
+ */
 export async function expectAppearance(
   surface: Locator,
   name: string,
   state = name,
 ): Promise<void> {
   await settlePaintedImages(surface);
-  await expect.soft(surface).toHaveScreenshot(name + '.png', {
-    animations: 'disabled',
-    caret: 'hide',
-    threshold: 0.15,
-    maxDiffPixelRatio: 0.003,
-  });
+  const alternate = `${name}-alternate.png`;
+  if (
+    !existsSync(base.info().snapshotPath(alternate, { kind: 'screenshot' })) ||
+    !((await matchesQuietly(surface, name + '.png')) || (await matchesQuietly(surface, alternate)))
+  )
+    await expect.soft(surface).toHaveScreenshot(name + '.png', SCREENSHOT);
   await recordAppearance(surface, name, state);
+}
+
+/** Tell whether the surface matches one reference, leaving no failure or evidence when it does not. */
+async function matchesQuietly(surface: Locator, reference: string): Promise<boolean> {
+  const attachments = base.info().attachments;
+  const kept = attachments.length;
+  try {
+    await expect(surface).toHaveScreenshot(reference, SCREENSHOT);
+    return true;
+  } catch {
+    attachments.splice(kept);
+    return false;
+  }
 }
 
 /**

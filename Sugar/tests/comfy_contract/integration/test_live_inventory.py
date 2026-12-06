@@ -84,9 +84,13 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
         assert {style + "-native-theme.json" for style in styles} == {
             file.name for file in references.glob("*-native-theme.json")
         }, browser
-        assert expected_images == {
-            image.name for image in references.glob("*.png")
-        }, browser
+        images = {image.name for image in references.glob("*.png")}
+        # A reviewed alternate render stands beside its primary reference and nowhere else.
+        alternates = {name for name in images if name.endswith("-alternate.png")}
+        assert expected_images == images - alternates, browser
+        assert {
+            name.removesuffix("-alternate.png") + ".png" for name in alternates
+        } <= expected_images, browser
     for contract in contracts:
         assert any(contract["test"] in title for title in titles), contract["id"]
         assert all((ROOT / owner).is_file() for owner in contract["owners"])
