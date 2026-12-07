@@ -52,6 +52,10 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
   const socketsExhausted = new Promise<void>((resolve) => {
     reportExhaustion = resolve;
   });
+  let reportServerError = (_problem: string): void => undefined;
+  const serverError = new Promise<string>((resolve) => {
+    reportServerError = resolve;
+  });
   const failed = (request: Request) => {
     const path = pending.get(request);
     const problem = request.failure()?.errorText ?? 'Request failed';
@@ -62,6 +66,7 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
   const response = (reply: Response) => {
     const path = pending.get(reply.request());
     if (path && reply.status() >= 400) errors.push({ path, problem: 'HTTP ' + reply.status() });
+    if (path && reply.status() >= 500) reportServerError(path + ' answered HTTP ' + reply.status());
   };
   page
     .on('request', started)
@@ -71,6 +76,8 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
   return {
     /** Settles when a request to the host failed for lack of local socket buffers. */
     socketsExhausted,
+    /** Settles with the first host request the page made that the host answered with a server error. */
+    serverError,
     state(error: unknown) {
       return {
         outcome:
@@ -92,8 +99,8 @@ export function watchBrowserStartup(page: Page, baseURL: string) {
   };
 }
 
-/** Wait for Comfy to finish the installed extension's actual setup under the shared browser guard. */
-export async function expectSugarLoaded(page: Page): Promise<void> {
+/** Wait for Comfy to end the installed extension's setup, whichever way it ended. */
+export async function waitForSugarSetup(page: Page): Promise<'loaded' | 'failed'> {
   const signal = await page.waitForFunction(
     () => {
       const outcome = document.documentElement.getAttribute('data-sugarcubes-setup');
@@ -102,7 +109,12 @@ export async function expectSugarLoaded(page: Page): Promise<void> {
     undefined,
     { timeout: OPERATION_HANG_GUARD_MS },
   );
-  const outcome = await signal.jsonValue();
+  const outcome = (await signal.jsonValue()) as 'loaded' | 'failed';
   await signal.dispose();
-  if (outcome === 'failed') throw new Error(failedSetupMessage);
+  return outcome;
+}
+
+/** Wait for Comfy to finish the installed extension's actual setup under the shared browser guard. */
+export async function expectSugarLoaded(page: Page): Promise<void> {
+  if ((await waitForSugarSetup(page)) === 'failed') throw new Error(failedSetupMessage);
 }

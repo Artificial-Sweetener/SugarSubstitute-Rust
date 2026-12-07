@@ -59,6 +59,8 @@ function outcomeOf(value) {
  */
 export function reportPageLoad(options) {
     if (!options.registeredExtensions.includes(SUGARCUBES_EXTENSION_NAME)) {
+        // A main extension that never registered never ends a setup, so its outcome is recorded here.
+        announceSetupOutcome(options.document, false);
         options.report(false);
         return () => { };
     }

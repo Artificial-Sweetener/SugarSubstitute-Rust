@@ -28,7 +28,7 @@ import {
 
 afterEach(() => document.documentElement.removeAttribute(SETUP_OUTCOME_ATTRIBUTE));
 
-test('reports a failed load when the main extension never registered', () => {
+test('reports and records a failed load when the main extension never registered', () => {
   const reports: boolean[] = [];
   reportPageLoad({
     registeredExtensions: ['Other'],
@@ -36,6 +36,7 @@ test('reports a failed load when the main extension never registered', () => {
     report: (loaded) => reports.push(loaded),
   });
   expect(reports).toEqual([false]);
+  expect(document.documentElement.getAttribute(SETUP_OUTCOME_ATTRIBUTE)).toBe('failed');
 });
 
 test('waits for the main setup to end and reports its outcome once', () => {

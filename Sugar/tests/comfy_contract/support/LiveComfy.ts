@@ -21,6 +21,7 @@ import {
   expectSugarLoaded,
   PAGE_LOAD_ATTEMPTS,
   SOCKETS_EXHAUSTED,
+  waitForSugarSetup,
   watchBrowserStartup,
 } from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
@@ -160,6 +161,7 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
 /**
  * Load the host page until SugarCubes reports its setup, loading again when the machine ran out of
  * socket buffers. A load that still fails hands what the page was waiting for to `recordFailure`.
+ * `setupEnded` decides what the setup must have done; by default SugarCubes must have loaded.
  */
 async function openHostPage(
   page: Page,
@@ -167,6 +169,10 @@ async function openHostPage(
   recordFailure: (
     startup: ReturnType<ReturnType<typeof watchBrowserStartup>['state']>,
   ) => Promise<void>,
+  setupEnded: (
+    page: Page,
+    startup: ReturnType<typeof watchBrowserStartup>,
+  ) => Promise<unknown> = expectSugarLoaded,
 ): Promise<void> {
   let shortageSeen = false;
   for (let attempt = 1; ; attempt += 1) {
@@ -174,7 +180,7 @@ async function openHostPage(
     try {
       const settled = (async () => {
         await page.goto('/', { waitUntil: 'domcontentloaded', timeout: OPERATION_HANG_GUARD_MS });
-        await expectSugarLoaded(page);
+        await setupEnded(page, startup);
       })();
       const exhausted = await Promise.race([
         settled.then(() => false),
@@ -235,9 +241,28 @@ export const test = base.extend<
         if (!((await state.json()) as { baseline: boolean }).baseline) {
           const page = await context.newPage();
           let startup: unknown = null;
-          await openHostPage(page, worker.project.use.baseURL!, async (state) => {
-            startup = state;
-          }).catch((error: unknown) => {
+          const firstPage: { serverError?: string } = {};
+          // The first page settles Comfy's own first run, whether or not SugarCubes loads on this
+          // host; a scenario that needs SugarCubes reports its failed setup itself. A host that
+          // answers the page with a server error never starts Comfy's app, so there is no first
+          // run to settle and the stored files stand as they are.
+          await openHostPage(
+            page,
+            worker.project.use.baseURL!,
+            async (state) => {
+              startup = state;
+            },
+            async (opened, watch) => {
+              const setup = waitForSugarSetup(opened);
+              // The page closes before a setup that a failed host never ends.
+              setup.catch(() => undefined);
+              const serverError = await Promise.race([
+                setup.then(() => undefined),
+                watch.serverError,
+              ]);
+              if (serverError !== undefined) firstPage.serverError = serverError;
+            },
+          ).catch((error: unknown) => {
             throw new Error(
               "The host's first page did not load: " +
                 (error instanceof Error ? error.message : String(error)) +
@@ -246,7 +271,7 @@ export const test = base.extend<
               { cause: error },
             );
           });
-          await waitForWorkflowRestore(page);
+          if (firstPage.serverError === undefined) await waitForWorkflowRestore(page);
           await page.close();
           await expect(await context.request.post('/sugar-test-host/user-state/baseline')).toBeOK();
         }

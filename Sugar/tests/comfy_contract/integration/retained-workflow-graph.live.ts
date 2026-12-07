@@ -28,13 +28,23 @@ test('returning to a workflow tab keeps its Cube card and masonry working', asyn
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
-  const cubeTabName =
-    (await page.getByRole('tab', { selected: true }).first().textContent())?.trim() ?? '';
+  const cubeTabName = await page.evaluate(() => {
+    const host = window as Window & {
+      app?: { extensionManager?: { workflow?: { activeWorkflow?: { filename?: string } } } };
+    };
+    return host.app?.extensionManager?.workflow?.activeWorkflow?.filename ?? '';
+  });
+  expect(cubeTabName, 'Comfy names the workflow the Cube was imported into').not.toBe('');
+  // Every Comfy draws a workflow's tab with its name as the tab's label, whether the tab bar is a
+  // tab list or a row of toggle buttons.
+  const cubeTab = page
+    .locator('.workflow-tab')
+    .filter({ has: page.locator('.workflow-label').getByText(cubeTabName, { exact: true }) });
   const face = page.locator('.lg-node[data-sugarcube-node="true"] [data-sugarcube-face-host]');
   await expect(face, 'The imported Cube presents its face on the graph').toHaveCount(1);
   await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
   await expect(face, 'The blank workflow shows no Cube').toHaveCount(0);
-  await page.getByRole('tab', { name: cubeTabName, exact: true }).click();
+  await cubeTab.click();
   await expect(face, 'Returning to the Cube tab presents its Cube face again').toHaveCount(1);
   await command(page, 'SugarCubes.ToggleMasonry');
   const masonry = page.getByRole('region', { name: 'Workflow masonry' });
