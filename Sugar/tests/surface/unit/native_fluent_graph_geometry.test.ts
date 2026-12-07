@@ -16,6 +16,7 @@
 /** Prove initial native socket reconciliation is coalesced, scoped, cancellable, and observable. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { NativeCardGraphGeometry } from '../../../frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.js';
+import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -37,6 +38,11 @@ function fixture() {
   return { frames, cancel, synchronize, getSynchronizer, reportError, owner };
 }
 
+/** Let an acquired native capability reach its caller through every pending continuation. */
+async function settled(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 /** Create one real graph identity without mounting a projection. */
 function card(id: string): HTMLElement {
   const root = document.createElement('article');
@@ -54,7 +60,7 @@ test('coalesces newly styled graph cards and ignores repeated presentation and p
   expect(setup.frames).toHaveLength(1);
   expect(setup.synchronize).not.toHaveBeenCalled();
   setup.frames[0]?.(0);
-  await Promise.resolve();
+  await settled();
   expect(setup.synchronize).toHaveBeenCalledTimes(1);
   setup.owner.request(first);
   const popup = document.createElement('div');
@@ -94,12 +100,12 @@ test('discards a retired native capability acquisition and permits re-enabled st
   setup.frames[0]?.(0);
   setup.owner.clear();
   resolve(setup.synchronize);
-  await Promise.resolve();
+  await settled();
   expect(setup.synchronize).not.toHaveBeenCalled();
   setup.getSynchronizer.mockResolvedValue(setup.synchronize);
   setup.owner.request(root);
   setup.frames[1]?.(0);
-  await Promise.resolve();
+  await settled();
   expect(setup.synchronize).toHaveBeenCalledTimes(1);
   setup.owner.clear();
 });
@@ -113,19 +119,39 @@ test('cancels pending frames and reports native synchronization failures with th
   setup.getSynchronizer.mockRejectedValue(failure);
   setup.owner.request(card('2'));
   setup.frames[1]?.(0);
-  await Promise.resolve();
+  await settled();
   expect(setup.reportError).toHaveBeenCalledWith(failure);
   setup.owner.clear();
+});
+
+test('acquires the native layout again while Comfy is still serving its assets instead of reporting', async () => {
+  const setup = fixture();
+  jest.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  try {
+    setup.getSynchronizer.mockRejectedValueOnce(
+      new ComfyRuntimeAssetUnavailableError('/assets/useSlotElementTracking.js', new TypeError()),
+    );
+    setup.owner.request(card('1'));
+    setup.frames[0]?.(0);
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(setup.getSynchronizer).toHaveBeenCalledTimes(2);
+    expect(setup.synchronize).toHaveBeenCalledTimes(1);
+    expect(setup.reportError).not.toHaveBeenCalled();
+  } finally {
+    setup.owner.clear();
+    jest.useRealTimers();
+  }
 });
 
 test('resynchronizes the restored native layout once when Fluent styling is removed', async () => {
   const setup = fixture();
   setup.owner.request(card('1'));
   setup.frames[0]?.(0);
-  await Promise.resolve();
+  await settled();
   setup.owner.stylesRemoved();
   setup.frames[1]?.(0);
-  await Promise.resolve();
+  await settled();
   expect(setup.synchronize).toHaveBeenCalledTimes(2);
   setup.owner.stylesRemoved();
   expect(setup.frames).toHaveLength(2);

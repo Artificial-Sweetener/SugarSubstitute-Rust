@@ -163,7 +163,7 @@ test('initial styling synchronizes native sockets while popup activity leaves ca
   host.setup();
   host.setStyle('fluent');
   for (let index = 0; index < 3; index++) {
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     frames.splice(0).forEach((frame) => frame(0));
   }
   const annotate = jest.spyOn(NativeCardAdapter.prototype, 'annotate');
@@ -187,7 +187,7 @@ test('initial styling synchronizes native sockets while popup activity leaves ca
   expect(synchronize).toHaveBeenCalledTimes(1);
   host.setStyle('comfy');
   frames.splice(0).forEach((frame) => frame(0));
-  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   expect(synchronize).toHaveBeenCalledTimes(2);
   host.dispose();
 });

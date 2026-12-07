@@ -16,19 +16,27 @@
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
+import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 /** Coalesce initial graph styling without rebuilding inventory or responding to popup activity. */
 export class NativeCardGraphGeometry {
     #options;
     #getSynchronizer;
+    #acquisition;
     #synchronizer = null;
     #styled = new WeakSet();
     #frame = null;
     #generation = 0;
     #pendingGeneration = null;
     #hasStyles = false;
-    /** Resolve the native layout capability without loading another node renderer. */
+    /**
+     * Resolve the native layout capability without loading another node renderer.
+     *
+     * Styling can start while Comfy's connection is still coming up; the layout module is then
+     * acquired again once its assets are served instead of failing the presentation.
+     */
     constructor(options) {
         this.#options = options;
+        this.#acquisition = new NativeRendererAcquisition(options.document);
         this.#getSynchronizer =
             options.getSynchronizer ?? (() => loadComfyNativeSlotLayoutSync(options.document));
     }
@@ -72,15 +80,16 @@ export class NativeCardGraphGeometry {
         this.#pendingGeneration = null;
         this.#styled = new WeakSet();
         this.#hasStyles = false;
+        this.#acquisition.cancel();
         this.#synchronizer = null;
     }
     /** Ask the authoritative native layout owner after styling has had a browser frame to settle. */
     async #synchronize(generation) {
         this.#pendingGeneration = generation;
         try {
-            this.#synchronizer ??= this.#getSynchronizer();
+            this.#synchronizer ??= this.#acquisition.acquire(this.#getSynchronizer);
             const synchronize = await this.#synchronizer;
-            if (generation === this.#generation)
+            if (synchronize && generation === this.#generation)
                 synchronize();
         }
         catch (error) {

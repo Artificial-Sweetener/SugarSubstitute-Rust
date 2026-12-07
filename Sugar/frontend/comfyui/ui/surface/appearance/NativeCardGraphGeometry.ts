@@ -16,6 +16,7 @@
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
+import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 
 export interface NativeCardGraphGeometryOptions {
   document: Document;
@@ -27,16 +28,23 @@ export interface NativeCardGraphGeometryOptions {
 export class NativeCardGraphGeometry {
   readonly #options: NativeCardGraphGeometryOptions;
   readonly #getSynchronizer: () => Promise<() => void>;
-  #synchronizer: Promise<() => void> | null = null;
+  readonly #acquisition: NativeRendererAcquisition;
+  #synchronizer: Promise<(() => void) | null> | null = null;
   #styled = new WeakSet<HTMLElement>();
   #frame: number | null = null;
   #generation = 0;
   #pendingGeneration: number | null = null;
   #hasStyles = false;
 
-  /** Resolve the native layout capability without loading another node renderer. */
+  /**
+   * Resolve the native layout capability without loading another node renderer.
+   *
+   * Styling can start while Comfy's connection is still coming up; the layout module is then
+   * acquired again once its assets are served instead of failing the presentation.
+   */
   constructor(options: NativeCardGraphGeometryOptions) {
     this.#options = options;
+    this.#acquisition = new NativeRendererAcquisition(options.document);
     this.#getSynchronizer =
       options.getSynchronizer ?? (() => loadComfyNativeSlotLayoutSync(options.document));
   }
@@ -82,6 +90,7 @@ export class NativeCardGraphGeometry {
     this.#pendingGeneration = null;
     this.#styled = new WeakSet();
     this.#hasStyles = false;
+    this.#acquisition.cancel();
     this.#synchronizer = null;
   }
 
@@ -89,9 +98,9 @@ export class NativeCardGraphGeometry {
   async #synchronize(generation: number): Promise<void> {
     this.#pendingGeneration = generation;
     try {
-      this.#synchronizer ??= this.#getSynchronizer();
+      this.#synchronizer ??= this.#acquisition.acquire(this.#getSynchronizer);
       const synchronize = await this.#synchronizer;
-      if (generation === this.#generation) synchronize();
+      if (synchronize && generation === this.#generation) synchronize();
     } catch (error: unknown) {
       if (generation === this.#generation) this.#options.reportError(error);
     } finally {
