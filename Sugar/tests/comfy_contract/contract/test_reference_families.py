@@ -99,6 +99,29 @@ def test_reviewed_references_lie_over_the_controls_and_only_differences_are_kept
     assert keep_reviewed_changes(merged, tmp_path, "1.59.6") == []
 
 
+def test_an_alternate_accompanies_only_the_primary_it_was_reviewed_beside(
+    tmp_path: Path,
+) -> None:
+    control = tmp_path / CONTROL_REFERENCES / "firefox"
+    control.mkdir(parents=True)
+    for name in ("card", "picker", "menu"):
+        (control / f"{name}.png").write_bytes(b"control " + name.encode())
+        (control / f"{name}-alternate.png").write_bytes(b"control alt " + name.encode())
+    reviewed = tmp_path / REVIEWED_REFERENCES / "1.59.6" / "firefox"
+    reviewed.mkdir(parents=True)
+    (reviewed / "card.png").write_bytes(b"reviewed card")
+    (reviewed / "picker.png").write_bytes(b"reviewed picker")
+    (reviewed / "picker-alternate.png").write_bytes(b"reviewed alt picker")
+
+    merged = merged_references(tmp_path, "1.59.6", tmp_path / "merged") / "firefox"
+    # The control's alternate shows the control's card, which this host no longer draws.
+    assert not (merged / "card-alternate.png").exists()
+    assert (merged / "picker-alternate.png").read_bytes() == b"reviewed alt picker"
+    # A reference the host did not replace keeps the control's alternate beside it.
+    assert (merged / "menu-alternate.png").read_bytes() == b"control alt menu"
+    assert (control / "card-alternate.png").is_file()
+
+
 def test_the_frame_is_always_compared_with_the_controls_look(tmp_path: Path) -> None:
     control = tmp_path / CONTROL_REFERENCES / "chromium"
     control.mkdir(parents=True)

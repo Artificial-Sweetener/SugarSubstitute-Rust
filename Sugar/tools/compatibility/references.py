@@ -33,6 +33,8 @@ CONTROL_REFERENCES = SUPPORT / "reference-images"
 REVIEWED_REFERENCES = SUPPORT / "reviewed-reference-images"
 REVIEWED_HOSTS = SUPPORT / "reviewed-hosts.json"
 CONTROL_HELD_PREFIX = "frame-"
+# A reviewed second render of a reference, accepted beside it (see expectAppearance).
+ALTERNATE_SUFFIX = "-alternate.png"
 
 
 def version_key(version: str) -> tuple[int, ...]:
@@ -104,7 +106,24 @@ def merged_references(root: Path, frontend: str, target: Path) -> Path:
                 name for name in names if is_control_held(Path(name))
             ],
         )
+        _drop_replaced_alternates(reviewed, target)
     return target
+
+
+def _drop_replaced_alternates(reviewed: Path, merged: Path) -> None:
+    """Remove each control alternate whose primary reference the reviewed host replaced.
+
+    An alternate is a second accepted render of the primary it stands beside. Once a host has its
+    own reviewed primary, the control's alternate shows the control's look rather than this
+    host's, so only an alternate reviewed for the host itself may accompany that primary.
+    """
+    for primary in reviewed.rglob("*.png"):
+        name = primary.relative_to(reviewed)
+        if name.name.endswith(ALTERNATE_SUFFIX) or is_control_held(name):
+            continue
+        alternate = name.with_name(name.stem + ALTERNATE_SUFFIX)
+        if not (reviewed / alternate).is_file():
+            (merged / alternate).unlink(missing_ok=True)
 
 
 def keep_reviewed_changes(merged: Path, root: Path, frontend: str) -> list[str]:
